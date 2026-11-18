@@ -213,7 +213,18 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         }
         else
         {
-            Branches.Text = TranslateBranchName(previousBranch, branchNames, Module.GetRemoteNames());
+            string translatedBranch = TranslateBranchName(previousBranch, branchNames, Module.GetRemoteNames());
+
+            // Assigning Text only sets the edit text without selecting an item, which the validation rejects.
+            int translatedIndex = Branches.Items.IndexOf(translatedBranch);
+            if (translatedIndex >= 0)
+            {
+                Branches.SelectedIndex = translatedIndex;
+            }
+            else
+            {
+                Branches.Text = translatedBranch;
+            }
         }
 
         IReadOnlyList<string> GetContainsObjectIdBranches()
