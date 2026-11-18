@@ -25,13 +25,25 @@ public sealed class FormCheckoutBranchTests
     [Test]
     public void Local_branch_existing_in_the_new_list_should_strip_the_remote_prefix()
     {
-        Translate(previousBranchName: "origin/feature", branchNamesInNewMode: ["main", "feature"]).Should().Be("feature");
+        Translate(previousBranchName: "origin/feature", branchNamesInNewMode: ["main", "feature"], remoteNames: ["origin"]).Should().Be("feature");
     }
 
     [Test]
     public void Nested_local_branch_existing_in_the_new_list_should_strip_the_remote_prefix()
     {
-        Translate(previousBranchName: "origin/feature/login", branchNamesInNewMode: ["main", "feature/login"]).Should().Be("feature/login");
+        Translate(previousBranchName: "origin/feature/login", branchNamesInNewMode: ["main", "feature/login"], remoteNames: ["origin"]).Should().Be("feature/login");
+    }
+
+    [Test]
+    public void Name_with_a_slash_should_not_be_stripped_when_the_first_segment_is_not_a_remote()
+    {
+        Translate(previousBranchName: "feature/login", branchNamesInNewMode: ["main", "login"], remoteNames: ["upstream"]).Should().Be("feature/login");
+    }
+
+    [Test]
+    public void Name_with_a_slash_should_not_be_stripped_when_the_remote_names_are_unknown()
+    {
+        Translate(previousBranchName: "feature/login", branchNamesInNewMode: ["main", "login"]).Should().Be("feature/login");
     }
 
     [Test]
@@ -85,7 +97,7 @@ public sealed class FormCheckoutBranchTests
     [Test]
     public void Name_with_an_unrelated_shorter_local_branch_should_be_kept_as_free_text()
     {
-        Translate(previousBranchName: "origin/feature/login", branchNamesInNewMode: ["login"]).Should().Be("origin/feature/login");
+        Translate(previousBranchName: "origin/feature/login", branchNamesInNewMode: ["login"], remoteNames: ["origin"]).Should().Be("origin/feature/login");
     }
 
     [Test]
@@ -97,7 +109,7 @@ public sealed class FormCheckoutBranchTests
     [Test]
     public void Stripping_the_remote_prefix_should_prefer_the_full_remainder()
     {
-        Translate(previousBranchName: "origin/a/b", branchNamesInNewMode: ["b", "a/b"]).Should().Be("a/b");
+        Translate(previousBranchName: "origin/a/b", branchNamesInNewMode: ["b", "a/b"], remoteNames: ["origin"]).Should().Be("a/b");
     }
 
     [Test]
@@ -106,6 +118,6 @@ public sealed class FormCheckoutBranchTests
         Translate(previousBranchName: "feature/login/x", branchNamesInNewMode: ["origin/feature/login/x"]).Should().Be("origin/feature/login/x");
     }
 
-    private static string Translate(string previousBranchName, string[] branchNamesInNewMode)
-        => FormCheckoutBranch.TranslateBranchName(previousBranchName, branchNamesInNewMode);
+    private static string Translate(string previousBranchName, string[] branchNamesInNewMode, string[]? remoteNames = null)
+        => FormCheckoutBranch.TranslateBranchName(previousBranchName, branchNamesInNewMode, remoteNames);
 }

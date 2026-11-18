@@ -213,7 +213,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         }
         else
         {
-            Branches.Text = TranslateBranchName(previousBranch, branchNames);
+            Branches.Text = TranslateBranchName(previousBranch, branchNames, Module.GetRemoteNames());
         }
 
         IReadOnlyList<string> GetContainsObjectIdBranches()
@@ -247,7 +247,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         }
     }
 
-    internal static string TranslateBranchName(string previousBranchName, IEnumerable<string> branchNamesInNewMode)
+    internal static string TranslateBranchName(string previousBranchName, IReadOnlyCollection<string> branchNamesInNewMode, IReadOnlyCollection<string>? remoteNames = null)
     {
         if (string.IsNullOrWhiteSpace(previousBranchName))
         {
@@ -259,8 +259,10 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             return previousBranchName;
         }
 
+        // Remote-prefixed name -> local name: drop exactly one leading segment,
+        // only when the segment is a known remote name.
         int slashIndex = previousBranchName.IndexOf('/');
-        if (slashIndex > 0)
+        if (slashIndex > 0 && remoteNames?.Contains(previousBranchName[..slashIndex]) is true)
         {
             string strippedName = previousBranchName[(slashIndex + 1)..];
             if (branchNamesInNewMode.Contains(strippedName))
@@ -269,9 +271,10 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             }
         }
 
+        string suffix = string.Concat("/", previousBranchName);
         return branchNamesInNewMode.FirstOrDefault(branchName =>
-                   branchName.EndsWith("/" + previousBranchName, StringComparison.Ordinal) &&
-                   branchName.IndexOf('/') == branchName.Length - previousBranchName.Length - 1)
+                   branchName.EndsWith(suffix, StringComparison.Ordinal) &&
+                   branchName.IndexOf('/') == branchName.Length - suffix.Length)
                ?? previousBranchName;
     }
 
