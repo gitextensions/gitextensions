@@ -265,7 +265,9 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             return "";
         }
 
-        if (branchNamesInNewMode.Contains(previousBranchName))
+        HashSet<string> branchNames = [.. branchNamesInNewMode];
+
+        if (branchNames.Contains(previousBranchName))
         {
             return previousBranchName;
         }
@@ -276,7 +278,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         if (slashIndex > 0 && remoteNames?.Contains(previousBranchName[..slashIndex]) is true)
         {
             string strippedName = previousBranchName[(slashIndex + 1)..];
-            if (branchNamesInNewMode.Contains(strippedName))
+            if (branchNames.Contains(strippedName))
             {
                 return strippedName;
             }
