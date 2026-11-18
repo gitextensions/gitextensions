@@ -65,6 +65,18 @@ public sealed class FormCheckoutBranchTests
     }
 
     [Test]
+    public void A_tracked_remote_should_be_preferred_over_the_other_remotes()
+    {
+        Translate(previousBranchName: "feature", branchNamesInNewMode: ["upstream/feature", "origin/feature"], preferredRemote: "origin").Should().Be("origin/feature");
+    }
+
+    [Test]
+    public void An_unavailable_tracked_remote_should_fall_back_to_the_first_match()
+    {
+        Translate(previousBranchName: "feature", branchNamesInNewMode: ["upstream/feature"], preferredRemote: "origin").Should().Be("upstream/feature");
+    }
+
+    [Test]
     public void Unknown_name_should_be_kept_as_free_text()
     {
         Translate(previousBranchName: "demo/2026-11-11", branchNamesInNewMode: ["main", "dev"]).Should().Be("demo/2026-11-11");
@@ -118,6 +130,6 @@ public sealed class FormCheckoutBranchTests
         Translate(previousBranchName: "feature/login/x", branchNamesInNewMode: ["origin/feature/login/x"]).Should().Be("origin/feature/login/x");
     }
 
-    private static string Translate(string previousBranchName, string[] branchNamesInNewMode, string[]? remoteNames = null)
-        => FormCheckoutBranch.TranslateBranchName(previousBranchName, branchNamesInNewMode, remoteNames);
+    private static string Translate(string previousBranchName, string[] branchNamesInNewMode, string[]? remoteNames = null, string preferredRemote = "")
+        => FormCheckoutBranch.TranslateBranchName(previousBranchName, branchNamesInNewMode, preferredRemote, remoteNames);
 }

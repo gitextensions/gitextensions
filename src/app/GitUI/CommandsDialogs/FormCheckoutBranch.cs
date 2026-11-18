@@ -1,4 +1,5 @@
 ﻿using GitCommands;
+using GitCommands.Config;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -213,7 +214,8 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         }
         else
         {
-            string translatedBranch = TranslateBranchName(previousBranch, branchNames, Module.GetRemoteNames());
+            string preferredRemote = LocalBranch.Checked ? "" : GetPreferredRemote(previousBranch);
+            string translatedBranch = TranslateBranchName(previousBranch, branchNames, preferredRemote, Module.GetRemoteNames());
 
             // Assigning Text only sets the edit text without selecting an item, which the validation rejects.
             int translatedIndex = Branches.Items.IndexOf(translatedBranch);
@@ -256,9 +258,25 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
             return result.ToList();
         }
+
+        string GetPreferredRemote(string branchName)
+        {
+            // "." means the upstream is another local branch, which is irrelevant for the remote branch list.
+            string remote = Module.GetEffectiveSetting(string.Format(SettingKeyString.BranchRemote, branchName));
+            return remote == "." ? "" : remote;
+        }
     }
 
-    internal static string TranslateBranchName(string previousBranchName, IReadOnlyCollection<string> branchNamesInNewMode, IReadOnlyCollection<string>? remoteNames = null)
+    /// <summary>
+    ///  Keeps the typed branch name when the branch list is repopulated, translating it between the
+    ///  local (<c>feature</c>) and the remote-prefixed (<c>origin/feature</c>) form when possible.
+    /// </summary>
+    /// <param name="previousBranchName">The branch name typed before the list was repopulated.</param>
+    /// <param name="branchNamesInNewMode">The branch names available in the new mode.</param>
+    /// <param name="preferredRemote">The remote the branch tracks, preferred over the other remotes.</param>
+    /// <param name="remoteNames">The known remote names; a prefix is only stripped when its first segment is one of them.</param>
+    /// <returns>The name to keep in the selection box; the unchanged name when no translation applies.</returns>
+    internal static string TranslateBranchName(string previousBranchName, IReadOnlyCollection<string> branchNamesInNewMode, string preferredRemote = "", IReadOnlyCollection<string>? remoteNames = null)
     {
         if (string.IsNullOrWhiteSpace(previousBranchName))
         {
@@ -281,6 +299,16 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             if (branchNames.Contains(strippedName))
             {
                 return strippedName;
+            }
+        }
+
+        // Local name -> remote-prefixed name: the tracked remote wins over the other remotes.
+        if (!string.IsNullOrEmpty(preferredRemote))
+        {
+            string preferredName = string.Concat(preferredRemote, "/", previousBranchName);
+            if (branchNames.Contains(preferredName))
+            {
+                return preferredName;
             }
         }
 
