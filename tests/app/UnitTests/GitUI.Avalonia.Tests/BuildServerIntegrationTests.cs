@@ -63,7 +63,7 @@ public sealed class BuildServerIntegrationTests
         FormSettings form = new();
         try
         {
-            FormSettings.TestAccessor formAccessor = form.GetTestAccessor();
+            FormSettingsTestSupport.Accessor formAccessor = form.GetTestAccessor();
             formAccessor.InitializePages();
             BuildServerIntegrationSettingsPage page = formAccessor.SettingsTreeView.SettingsPages
                 .OfType<BuildServerIntegrationSettingsPage>()

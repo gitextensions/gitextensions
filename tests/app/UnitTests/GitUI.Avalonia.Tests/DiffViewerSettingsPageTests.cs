@@ -21,7 +21,7 @@ public sealed class DiffViewerSettingsPageTests
     {
         GitUI.ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
         FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.InitializePages();
         DetailedSettingsPage detailed = accessor.SettingsTreeView.SettingsPages
             .OfType<DetailedSettingsPage>()
@@ -87,37 +87,50 @@ public sealed class DiffViewerSettingsPageTests
 
             DiffViewerSettingsPage page = new();
             page.LoadSettings();
-            DiffViewerSettingsPage.TestAccessor accessor = page.GetTestAccessor();
-            accessor.RememberIgnoreWhitespace.IsChecked.Should().BeTrue();
-            accessor.OmitUninterestingDiff.IsChecked.Should().BeFalse();
-            accessor.RememberEntireFile.IsChecked.Should().BeTrue();
-            accessor.RememberDiffAppearance.IsChecked.Should().BeFalse();
-            accessor.RememberNonPrinting.IsChecked.Should().BeTrue();
-            accessor.RememberContextLines.IsChecked.Should().BeFalse();
-            accessor.RememberSyntaxHighlighting.IsChecked.Should().BeTrue();
-            accessor.OpenSubmoduleSeparately.IsChecked.Should().BeFalse();
-            accessor.AutomaticContinuousScroll.IsChecked.Should().BeTrue();
-            accessor.ShowAllParents.IsChecked.Should().BeFalse();
-            accessor.ShowAllDiffTools.IsChecked.Should().BeTrue();
-            accessor.VerticalRulerPosition.Value.Should().Be(91);
-            accessor.UseGitColoring.IsChecked.Should().BeTrue();
-            accessor.ReverseGitColoring.IsChecked.Should().BeFalse();
-            accessor.ReverseGitColoring.IsEnabled.Should().BeTrue();
+            CheckBox rememberIgnoreWhitespace = page.FindControl<CheckBox>("chkRememberIgnoreWhiteSpacePreference")!;
+            CheckBox omitUninterestingDiff = page.FindControl<CheckBox>("chkOmitUninterestingDiff")!;
+            CheckBox rememberEntireFile = page.FindControl<CheckBox>("chkRememberShowEntireFilePreference")!;
+            CheckBox rememberDiffAppearance = page.FindControl<CheckBox>("chkRememberDiffAppearancePreference")!;
+            CheckBox rememberNonPrinting = page.FindControl<CheckBox>("chkRememberShowNonPrintingCharsPreference")!;
+            CheckBox rememberContextLines = page.FindControl<CheckBox>("chkRememberNumberOfContextLines")!;
+            CheckBox rememberSyntaxHighlighting = page.FindControl<CheckBox>("chkRememberShowSyntaxHighlightingInDiff")!;
+            CheckBox openSubmoduleSeparately = page.FindControl<CheckBox>("chkOpenSubmoduleDiffInSeparateWindow")!;
+            CheckBox automaticContinuousScroll = page.FindControl<CheckBox>("chkContScrollToNextFileOnlyWithAlt")!;
+            CheckBox showAllParents = page.FindControl<CheckBox>("chkShowDiffForAllParents")!;
+            CheckBox showAllDiffTools = page.FindControl<CheckBox>("chkShowAllCustomDiffTools")!;
+            NumericUpDown verticalRulerPosition = page.FindControl<NumericUpDown>("VerticalRulerPosition")!;
+            CheckBox useGitColoring = page.FindControl<CheckBox>("chkUseGitColoring")!;
+            CheckBox reverseGitColoring = page.FindControl<CheckBox>("chkUseGEThemeGitColoring")!;
+            rememberIgnoreWhitespace.IsChecked.Should().BeTrue();
+            omitUninterestingDiff.IsChecked.Should().BeFalse();
+            rememberEntireFile.IsChecked.Should().BeTrue();
+            rememberDiffAppearance.IsChecked.Should().BeFalse();
+            rememberNonPrinting.IsChecked.Should().BeTrue();
+            rememberContextLines.IsChecked.Should().BeFalse();
+            rememberSyntaxHighlighting.IsChecked.Should().BeTrue();
+            openSubmoduleSeparately.IsChecked.Should().BeFalse();
+            automaticContinuousScroll.IsChecked.Should().BeTrue();
+            showAllParents.IsChecked.Should().BeFalse();
+            showAllDiffTools.IsChecked.Should().BeTrue();
+            verticalRulerPosition.Value.Should().Be(91);
+            useGitColoring.IsChecked.Should().BeTrue();
+            reverseGitColoring.IsChecked.Should().BeFalse();
+            reverseGitColoring.IsEnabled.Should().BeTrue();
 
-            accessor.RememberIgnoreWhitespace.IsChecked = false;
-            accessor.OmitUninterestingDiff.IsChecked = true;
-            accessor.RememberEntireFile.IsChecked = false;
-            accessor.RememberDiffAppearance.IsChecked = true;
-            accessor.RememberNonPrinting.IsChecked = false;
-            accessor.RememberContextLines.IsChecked = true;
-            accessor.RememberSyntaxHighlighting.IsChecked = false;
-            accessor.OpenSubmoduleSeparately.IsChecked = true;
-            accessor.AutomaticContinuousScroll.IsChecked = false;
-            accessor.ShowAllParents.IsChecked = true;
-            accessor.ShowAllDiffTools.IsChecked = false;
-            accessor.VerticalRulerPosition.Value = 73;
-            accessor.UseGitColoring.IsChecked = false;
-            accessor.ReverseGitColoring.IsChecked = true;
+            rememberIgnoreWhitespace.IsChecked = false;
+            omitUninterestingDiff.IsChecked = true;
+            rememberEntireFile.IsChecked = false;
+            rememberDiffAppearance.IsChecked = true;
+            rememberNonPrinting.IsChecked = false;
+            rememberContextLines.IsChecked = true;
+            rememberSyntaxHighlighting.IsChecked = false;
+            openSubmoduleSeparately.IsChecked = true;
+            automaticContinuousScroll.IsChecked = false;
+            showAllParents.IsChecked = true;
+            showAllDiffTools.IsChecked = false;
+            verticalRulerPosition.Value = 73;
+            useGitColoring.IsChecked = false;
+            reverseGitColoring.IsChecked = true;
             page.SaveSettings();
 
             AppSettings.RememberIgnoreWhiteSpacePreference.Should().BeFalse();
@@ -175,22 +188,28 @@ public sealed class DiffViewerSettingsPageTests
             DetailedSettings.MergeLogMessagesCount[settings] = 12;
 
             DetailedSettingsPage page = new();
+            _ = page.GuiControl;
             page.LoadSettings();
-            DetailedSettingsPage.TestAccessor accessor = page.GetTestAccessor();
-            accessor.MergeGraphLanesHavingCommonParent.IsChecked.Should().BeTrue();
-            accessor.RenderGraphWithDiagonals.IsChecked.Should().BeFalse();
-            accessor.StraightenGraphDiagonals.IsChecked.Should().BeTrue();
-            accessor.RemotesFromServer.IsChecked.Should().BeFalse();
-            accessor.AddLogMessages.IsChecked.Should().BeTrue();
-            accessor.NumberOfMessages.Text.Should().Be("12");
+            CheckBox mergeGraphLanesHavingCommonParent = page.FindControl<CheckBox>("chkMergeGraphLanesHavingCommonParent")!;
+            CheckBox renderGraphWithDiagonals = page.FindControl<CheckBox>("chkRenderGraphWithDiagonals")!;
+            CheckBox straightenGraphDiagonals = page.FindControl<CheckBox>("chkStraightenGraphDiagonals")!;
+            CheckBox remotesFromServer = page.FindControl<CheckBox>("chkRemotesFromServer")!;
+            CheckBox addLogMessages = page.FindControl<CheckBox>("addLogMessages")!;
+            TextBox numberOfMessages = page.FindControl<TextBox>("nbMessages")!;
+            mergeGraphLanesHavingCommonParent.IsChecked.Should().BeTrue();
+            renderGraphWithDiagonals.IsChecked.Should().BeFalse();
+            straightenGraphDiagonals.IsChecked.Should().BeTrue();
+            remotesFromServer.IsChecked.Should().BeFalse();
+            addLogMessages.IsChecked.Should().BeTrue();
+            numberOfMessages.Text.Should().Be("12");
 
-            accessor.MergeGraphLanesHavingCommonParent.IsChecked = false;
-            accessor.RenderGraphWithDiagonals.IsChecked = true;
-            accessor.StraightenGraphDiagonals.IsChecked = false;
-            accessor.RemotesFromServer.IsChecked = true;
-            accessor.AddLogMessages.IsChecked = false;
-            accessor.NumberOfMessages.Text = "24";
-            accessor.SaveSettings();
+            mergeGraphLanesHavingCommonParent.IsChecked = false;
+            renderGraphWithDiagonals.IsChecked = true;
+            straightenGraphDiagonals.IsChecked = false;
+            remotesFromServer.IsChecked = true;
+            addLogMessages.IsChecked = false;
+            numberOfMessages.Text = "24";
+            page.SaveSettings();
 
             AppSettings.MergeGraphLanesHavingCommonParent.Value.Should().BeFalse();
             AppSettings.RenderGraphWithDiagonals.Value.Should().BeTrue();
@@ -232,7 +251,7 @@ public sealed class DiffViewerSettingsPageTests
             "_saveCurrentViewSettingsAsDefaultTooltip",
             "Text",
             Arg.Any<string>());
-        ToolTip.GetTip(page.GetTestAccessor().SaveCurrentViewSettingsAsDefault)
+        ToolTip.GetTip(page.FindControl<Button>("btnSaveCurrentViewSettingsAsDefault")!)
             .Should().BeOfType<string>().Which.Should().Contain("Saves all current view settings");
     }
 }

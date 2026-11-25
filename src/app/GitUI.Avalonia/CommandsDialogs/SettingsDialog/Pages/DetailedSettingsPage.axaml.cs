@@ -71,23 +71,4 @@ public partial class DetailedSettingsPage : DistributedSettingsPage
 
         base.PageToSettings();
     }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(DetailedSettingsPage page)
-    {
-        public CheckBox MergeGraphLanesHavingCommonParent => page.chkMergeGraphLanesHavingCommonParent;
-
-        public CheckBox RenderGraphWithDiagonals => page.chkRenderGraphWithDiagonals;
-
-        public CheckBox StraightenGraphDiagonals => page.chkStraightenGraphDiagonals;
-
-        public CheckBox RemotesFromServer => page.chkRemotesFromServer;
-
-        public CheckBox AddLogMessages => page.addLogMessages;
-
-        public TextBox NumberOfMessages => page.nbMessages;
-
-        public void SaveSettings() => page.PageToSettings();
-    }
 }
