@@ -111,6 +111,21 @@ internal partial class ControlHotkeys : GitExtensionsControl
         txtHotkey.KeyData = command?.KeyData ?? Keys.None;
     }
 
+    private void ControlHotkeys_Load(object? sender, EventArgs e)
+    {
+        // The settings page can load data before Avalonia attaches the child control.
+        if (Design.IsDesignMode || Settings is not null)
+        {
+            return;
+        }
+
+        SettingsPageBase? page = this.GetLogicalAncestors().OfType<SettingsPageBase>().FirstOrDefault();
+        if (page?.ServiceProvider.GetService(typeof(IHotkeySettingsManager)) is IHotkeySettingsManager manager)
+        {
+            Settings = manager.LoadSettings();
+        }
+    }
+
     private void cmbSettings_SelectedIndexChanged(object? sender, EventArgs e)
     {
         SelectedHotkeySettings = cmbSettings.SelectedItem as HotkeySettings;
@@ -196,29 +211,11 @@ internal partial class ControlHotkeys : GitExtensionsControl
 
     private void WireEvents()
     {
+        Loaded += ControlHotkeys_Load;
         cmbSettings.SelectionChanged += cmbSettings_SelectedIndexChanged;
         listMappings.SelectionChanged += listMappings_SelectedIndexChanged;
         bApply.Click += bApply_Click;
         bClear.Click += bClear_Click;
         bResetToDefaults.Click += bResetToDefaults_Click;
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(ControlHotkeys control)
-    {
-        public ListBox Settings => control.cmbSettings;
-
-        public ListBox Mappings => control.listMappings;
-
-        public TextboxHotkey Hotkey => control.txtHotkey;
-
-        public Button Apply => control.bApply;
-
-        public Button Clear => control.bClear;
-
-        public Button Reset => control.bResetToDefaults;
-
-        public IReadOnlyList<HotkeySettings>? Values => control.Settings;
     }
 }

@@ -50,7 +50,6 @@
                              Margin="4,0,0,0"
                              Classes="gitextensions-icon-only"
                              Icon="{x:Static properties:Images.ResetWorkingDirChanges}"
-                             ToolTip.Tip="Reset to default"
                              compat:TranslationCompat.ToolTipPropertyName="consoleFontToolTip"
                              IsVisible="False" />
         </Grid>

@@ -1,6 +1,7 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AwesomeAssertions.Execution;
@@ -214,6 +215,30 @@ public sealed class P61SettingsPagesTests
     }
 
     [AvaloniaTest]
+    public void Browse_repository_settings_should_align_both_tables_to_the_widest_source_control()
+    {
+        FormBrowseRepoSettingsPage page = new();
+        GitUI.UserControls.Settings.SettingsCheckBox widest = page.FindControl<GitUI.UserControls.Settings.SettingsCheckBox>("chkShowGpgInformation")!;
+        widest.Text = new string('W', 44);
+        Window window = new() { Content = page, Width = 1000, Height = 650 };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Grid general = page.FindControl<Grid>("tlpnlGeneral")!;
+            Grid tabs = page.FindControl<Grid>("tlpnlTabs")!;
+            widest.Measure(Avalonia.Size.Infinity);
+            general.ColumnDefinitions[0].ActualWidth.Should().BeApproximately(widest.DesiredSize.Width, 1);
+            tabs.ColumnDefinitions[0].ActualWidth.Should().BeApproximately(widest.DesiredSize.Width, 1);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [NonParallelizable]
     public void Browse_repository_settings_should_roundtrip_all_values_and_panel_visibility()
     {
@@ -244,24 +269,31 @@ public sealed class P61SettingsPagesTests
 
             FormBrowseRepoSettingsPage page = new();
             page.LoadSettings();
-            FormBrowseRepoSettingsPage.TestAccessor accessor = page.GetTestAccessor();
-            accessor.ShowConsoleTab.Checked.Should().BeTrue();
-            accessor.UseBrowseForFileHistory.Checked.Should().BeFalse();
-            accessor.UseDiffViewerForBlame.Checked.Should().BeTrue();
-            accessor.ShowGpgInformation.Checked.Should().BeFalse();
-            accessor.ShowGitGrep.Checked.Should().BeTrue();
-            accessor.ShowRevisionGridTooltip.Checked.Should().BeFalse();
-            accessor.ShowOutputHistoryAsTab.Checked.Should().BeTrue();
-            accessor.OutputHistoryDepth.Value.Should().Be(77);
+            GitUI.UserControls.Settings.SettingsCheckBox showConsoleTab = page.FindControl<GitUI.UserControls.Settings.SettingsCheckBox>("chkShowConsoleTab")!;
+            GitUI.UserControls.Settings.SettingsCheckBox useBrowseForFileHistory = page.FindControl<GitUI.UserControls.Settings.SettingsCheckBox>("chkUseBrowseForFileHistory")!;
+            GitUI.UserControls.Settings.SettingsCheckBox useDiffViewerForBlame = page.FindControl<GitUI.UserControls.Settings.SettingsCheckBox>("chkUseDiffViewerForBlame")!;
+            GitUI.UserControls.Settings.SettingsCheckBox showGpgInformation = page.FindControl<GitUI.UserControls.Settings.SettingsCheckBox>("chkShowGpgInformation")!;
+            GitUI.UserControls.Settings.SettingsCheckBox showGitGrep = page.FindControl<GitUI.UserControls.Settings.SettingsCheckBox>("chkShowFindInCommitFilesGitGrep")!;
+            GitUI.UserControls.Settings.SettingsCheckBox showRevisionGridTooltip = page.FindControl<GitUI.UserControls.Settings.SettingsCheckBox>("chkShowRevisionGridTooltip")!;
+            GitUI.UserControls.Settings.SettingsCheckBox showOutputHistoryAsTab = page.FindControl<GitUI.UserControls.Settings.SettingsCheckBox>("chkShowOutputHistoryAsTab")!;
+            NumericUpDown outputHistoryDepth = page.FindControl<NumericUpDown>("_NO_TRANSLATE_OutputHistoryDepth")!;
+            showConsoleTab.Checked.Should().BeTrue();
+            useBrowseForFileHistory.Checked.Should().BeFalse();
+            useDiffViewerForBlame.Checked.Should().BeTrue();
+            showGpgInformation.Checked.Should().BeFalse();
+            showGitGrep.Checked.Should().BeTrue();
+            showRevisionGridTooltip.Checked.Should().BeFalse();
+            showOutputHistoryAsTab.Checked.Should().BeTrue();
+            outputHistoryDepth.Value.Should().Be(77);
 
-            accessor.ShowConsoleTab.Checked = false;
-            accessor.UseBrowseForFileHistory.Checked = true;
-            accessor.UseDiffViewerForBlame.Checked = false;
-            accessor.ShowGpgInformation.Checked = true;
-            accessor.ShowGitGrep.Checked = false;
-            accessor.ShowRevisionGridTooltip.Checked = true;
-            accessor.ShowOutputHistoryAsTab.Checked = false;
-            accessor.OutputHistoryDepth.Value = 42;
+            showConsoleTab.Checked = false;
+            useBrowseForFileHistory.Checked = true;
+            useDiffViewerForBlame.Checked = false;
+            showGpgInformation.Checked = true;
+            showGitGrep.Checked = false;
+            showRevisionGridTooltip.Checked = true;
+            showOutputHistoryAsTab.Checked = false;
+            outputHistoryDepth.Value = 42;
             page.SaveSettings();
 
             AppSettings.ShowConEmuTab.Value.Should().BeFalse();
@@ -308,11 +340,11 @@ public sealed class P61SettingsPagesTests
             AppSettings.ConEmuTerminal.Value = "pwsh";
             FormBrowseRepoSettingsPage page = new(serviceProvider);
             page.LoadSettings();
-            FormBrowseRepoSettingsPage.TestAccessor accessor = page.GetTestAccessor();
+            ComboBox terminal = page.FindControl<ComboBox>("cboTerminal")!;
 
-            accessor.Terminal.Items.Cast<IShellDescriptor>().Should().Equal(bash, pwsh);
-            accessor.Terminal.SelectedItem.Should().BeSameAs(pwsh);
-            accessor.Terminal.SelectedItem = bash;
+            terminal.Items.Cast<IShellDescriptor>().Should().Equal(bash, pwsh);
+            terminal.SelectedItem.Should().BeSameAs(pwsh);
+            terminal.SelectedItem = bash;
             page.SaveSettings();
             AppSettings.ConEmuTerminal.Value.Should().Be("bash");
         }
@@ -421,9 +453,9 @@ public sealed class P61SettingsPagesTests
         {
             AppSettings.Translation = string.Empty;
             using FormChooseTranslation form = new();
-            FormChooseTranslation.TestAccessor accessor = form.GetTestAccessor();
-            accessor.LoadTranslations();
-            List<ListBoxItem> items = accessor.Translations.Items.OfType<ListBoxItem>().ToList();
+            form.Show();
+            ListBox translations = form.FindControl<ListBox>("lvTranslations")!;
+            List<ListBoxItem> items = translations.Items.OfType<ListBoxItem>().ToList();
             items.Should().NotBeEmpty();
             items[0].Tag.Should().Be("English");
             Grid english = items[0].Content.Should().BeOfType<Grid>().Which;
@@ -432,12 +464,13 @@ public sealed class P61SettingsPagesTests
             english.Children.OfType<Border>().Single().Child.Should().BeOfType<Image>()
                 .Which.Source.Should().NotBeNull();
 
-            accessor.Translations.SelectedItem = items[0];
+            ListBoxItem selected = items.First(item => item.Tag is string and not "English");
+            translations.SelectedItem = selected;
 
             AppSettings.Translation.Should().BeEmpty("selecting a WinForms ListView item does not activate it");
-            accessor.ActivateSelectedTranslation();
+            translations.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
 
-            AppSettings.Translation.Should().Be("English");
+            AppSettings.Translation.Should().Be((string)selected.Tag!);
         }
         finally
         {
@@ -449,11 +482,9 @@ public sealed class P61SettingsPagesTests
     public void Translation_chooser_should_wrap_large_icon_items_in_the_original_three_column_shape()
     {
         using FormChooseTranslation form = new();
-        FormChooseTranslation.TestAccessor accessor = form.GetTestAccessor();
-        accessor.LoadTranslations();
         form.Show();
         Dispatcher.UIThread.RunJobs();
-        List<ListBoxItem> items = accessor.Translations.Items.OfType<ListBoxItem>().Take(4).ToList();
+        List<ListBoxItem> items = form.FindControl<ListBox>("lvTranslations")!.Items.OfType<ListBoxItem>().Take(4).ToList();
         items.Should().HaveCount(4);
 
         items[0].Bounds.Size.Should().Be(new Avalonia.Size(190, 119));

@@ -79,11 +79,13 @@ Diff selection:
 {LineNumber}
 {ColumnNumber}");
 
+    private static readonly IReadOnlyDictionary<string, string> EmbeddedIcons = Images.ResourcePaths;
+
     private readonly BindingList<ScriptInfoProxy> _scripts = [];
 
     // settings maybe loaded before page is shown or after
     // we load images before we bind the list
-    private readonly IReadOnlyList<IconChoice> _iconChoices;
+    private readonly IReadOnlyList<(string? Key, IImage? Image)> _iconChoices;
     private readonly IScriptsManager _scriptsManager;
     private SimpleHelpDisplayDialog? _argumentsCheatSheet;
     private bool _updatingEditor;
@@ -101,8 +103,21 @@ Diff selection:
         _iconChoices = CreateIconChoices();
 
         InitializeComponent();
+
+        // stop the localisation of the propertygrid
+        TranslationCompat.SetTranslateText(propertyGrid1, false);
         ConfigureSelectors();
         WireEvents();
+        lvScripts.SizeChanged += lvScripts_Resize;
+
+        // The header sits outside the native list's scrolling content.
+        if (chdrCommand.Parent is Grid header)
+        {
+            TranslateTransform offset = new();
+            header.RenderTransform = offset;
+            lvScripts.AddHandler(ScrollViewer.ScrollChangedEvent, (_, _) => offset.X = -(lvScripts.Scroll?.Offset.X ?? 0));
+        }
+
         InitializeComplete();
     }
 
@@ -110,6 +125,16 @@ Diff selection:
 
     public static SettingsPageReference GetPageReference()
         => new SettingsPageReferenceByType(typeof(ScriptsSettingsPage));
+
+    // The native page closes its helper when it leaves the visual tree.
+    protected void OnParentChanged(EventArgs e)
+        => _argumentsCheatSheet?.Close();
+
+    public override void OnPageShown()
+    {
+        base.OnPageShown();
+        BindScripts(_scripts, selectedScript: null);
+    }
 
     protected override void SettingsToPage()
     {
@@ -143,7 +168,7 @@ Diff selection:
     {
         cbxOnEvent.ItemsSource = Enum.GetValues<ScriptEvent>();
         cbxIcon.ItemsSource = _iconChoices;
-        cbxIcon.ItemTemplate = new FuncDataTemplate<IconChoice>(
+        cbxIcon.ItemTemplate = new FuncDataTemplate<(string? Key, IImage? Image)>(
             (choice, _) => new StackPanel
             {
                 Orientation = Orientation.Horizontal,
@@ -154,12 +179,12 @@ Diff selection:
                     {
                         Width = 16,
                         Height = 16,
-                        Source = choice?.Image,
-                        IsVisible = choice?.Image is not null,
+                        Source = choice.Image,
+                        IsVisible = choice.Image is not null,
                     },
                     new TextBlock
                     {
-                        Text = choice?.DisplayName ?? string.Empty,
+                        Text = choice.Key ?? "(none)",
                         VerticalAlignment = VerticalAlignment.Center,
                     },
                 },
@@ -192,17 +217,24 @@ Diff selection:
         chkRunInBackground.IsCheckedChanged += EditorValueChanged;
         chkIsPowerShell.IsCheckedChanged += EditorValueChanged;
         chkAddToRevisionGridContextMenu.IsCheckedChanged += EditorValueChanged;
-        DetachedFromVisualTree += (_, _) => _argumentsCheatSheet?.Close();
+        DetachedFromVisualTree += (_, e) => OnParentChanged(e);
     }
 
-    private void BindScripts(IEnumerable<ScriptInfoProxy> scripts, ScriptInfoProxy? selectedScript)
+    private void BindScripts(IList<ScriptInfoProxy> scripts, ScriptInfoProxy? selectedScript)
     {
         lvScripts.SelectionChanged -= lvScripts_SelectedIndexChanged;
         try
         {
             lvScripts.Items.Clear();
+
+            // script.Icon must match in case because assembly resources are case-sensitive
             foreach (ScriptInfoProxy script in scripts)
             {
+                if (script.Icon is not null && !EmbeddedIcons.ContainsKey(script.Icon))
+                {
+                    script.Icon = null;
+                }
+
                 ListBoxItem item = new()
                 {
                     Content = CreateScriptRow(script),
@@ -219,6 +251,14 @@ Diff selection:
                 ?? lvScripts.Items.OfType<ListBoxItem>().FirstOrDefault();
             lvScripts.SelectedItem = selectedItem;
             SetSelectedScript(selectedItem?.Tag as ScriptInfoProxy);
+
+            // Last column size fit the content
+            if (scripts.Count > 0)
+            {
+                double width = WinFormsListViewColumnSizer.Measure(
+                    lvScripts, scripts.Select(script => string.Concat(script.Command, " ", script.Arguments)));
+                SetCommandColumnWidth(width);
+            }
         }
         finally
         {
@@ -306,12 +346,12 @@ Diff selection:
         return property?.GetValue(obj: null) as IImage;
     }
 
-    private static IReadOnlyList<IconChoice> CreateIconChoices()
+    private static IReadOnlyList<(string? Key, IImage? Image)> CreateIconChoices()
     {
-        List<IconChoice> choices = [new(null, Image: null)];
-        choices.AddRange(Images.ResourcePaths.Keys
+        List<(string? Key, IImage? Image)> choices = [(null, null)];
+        choices.AddRange(EmbeddedIcons.Keys
             .Order(StringComparer.Ordinal)
-            .Select(key => new IconChoice(key, GetEmbeddedIcon(key))));
+            .Select(key => ((string?)key, GetEmbeddedIcon(key))));
         return choices;
     }
 
@@ -338,9 +378,7 @@ Diff selection:
             txtArguments.Text = script?.Arguments;
             cbxOnEvent.SelectedItem = script?.OnEvent ?? ScriptEvent.None;
 
-            // script.Icon must match in case because assembly resources are case-sensitive
-            cbxIcon.SelectedItem = _iconChoices.FirstOrDefault(choice => string.Equals(choice.Key, script?.Icon, StringComparison.Ordinal))
-                ?? _iconChoices[0];
+            cbxIcon.SelectedItem = _iconChoices.FirstOrDefault(choice => string.Equals(choice.Key, script?.Icon, StringComparison.Ordinal));
             txtIconFilePath.Text = script?.IconFilePath;
             chkAskConfirmation.IsChecked = script?.AskConfirmation ?? false;
             chkRunInBackground.IsChecked = script?.RunInBackground ?? false;
@@ -365,7 +403,7 @@ Diff selection:
         script.Command = txtCommand.Text;
         script.Arguments = txtArguments.Text;
         script.OnEvent = cbxOnEvent.SelectedItem is ScriptEvent scriptEvent ? scriptEvent : ScriptEvent.None;
-        script.Icon = (cbxIcon.SelectedItem as IconChoice)?.Key;
+        script.Icon = cbxIcon.SelectedItem is ValueTuple<string?, IImage?> icon ? icon.Item1 : null;
         script.IconFilePath = txtIconFilePath.Text;
         script.AskConfirmation = chkAskConfirmation.IsChecked == true;
         script.RunInBackground = chkRunInBackground.IsChecked == true;
@@ -463,6 +501,31 @@ Diff selection:
         SetSelectedScript((lvScripts.SelectedItem as ListBoxItem)?.Tag as ScriptInfoProxy);
     }
 
+    private void lvScripts_Resize(object? sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged && chdrCommand.Parent is Grid header)
+        {
+            double precedingWidth = header.ColumnDefinitions.Take(4).Sum(column => column.Width.Value);
+            SetCommandColumnWidth(Math.Max(0, e.NewSize.Width - precedingWidth));
+        }
+    }
+
+    private void SetCommandColumnWidth(double width)
+    {
+        if (chdrCommand.Parent is Grid header)
+        {
+            header.ColumnDefinitions[^1].Width = new GridLength(width);
+        }
+
+        foreach (ListBoxItem item in lvScripts.Items.OfType<ListBoxItem>())
+        {
+            if (item.Content is Grid row)
+            {
+                row.ColumnDefinitions[^1].Width = new GridLength(width);
+            }
+        }
+    }
+
     private async Task BrowseFileAsync(TextBox target, string title, IReadOnlyList<FilePickerFileType> fileTypes)
     {
         TopLevel? topLevel = TopLevel.GetTopLevel(this);
@@ -498,53 +561,10 @@ Diff selection:
 
     internal TestAccessor GetTestAccessor() => new(this);
 
-    private sealed record IconChoice(string? Key, IImage? Image)
-    {
-        public string DisplayName => Key ?? "(none)";
-    }
-
     internal readonly struct TestAccessor(ScriptsSettingsPage page)
     {
-        public IReadOnlyList<ScriptInfo> GetScripts()
-            => page._scripts.Select(script => (ScriptInfo)script).ToArray();
-
         public ListBox lvScripts => page.lvScripts;
 
-        public TextBox Name => page.txtName;
-
-        public CheckBox Enabled => page.chkEnabled;
-
-        public TextBox Command => page.txtCommand;
-
-        public TextBox Arguments => page.txtArguments;
-
-        public ComboBox OnEvent => page.cbxOnEvent;
-
-        public ComboBox Icon => page.cbxIcon;
-
-        public TextBox IconFilePath => page.txtIconFilePath;
-
-        public CheckBox AskConfirmation => page.chkAskConfirmation;
-
-        public CheckBox RunInBackground => page.chkRunInBackground;
-
-        public CheckBox IsPowerShell => page.chkIsPowerShell;
-
-        public CheckBox AddToRevisionGridContextMenu => page.chkAddToRevisionGridContextMenu;
-
-        public Button Add => page.btnAdd;
-
-        public Button Delete => page.btnDelete;
-
-        public Button MoveUp => page.btnMoveUp;
-
-        public Button MoveDown => page.btnMoveDown;
-
-        public Button ArgumentsHelp => page.btnArgumentsHelp;
-
-        public void Select(int index) => page.lvScripts.SelectedIndex = index;
-
-        public void SelectIcon(string? key)
-            => page.cbxIcon.SelectedItem = page._iconChoices.Single(choice => string.Equals(choice.Key, key, StringComparison.Ordinal));
+        public ScrollViewer propertyGrid1 => page.propertyGrid1;
     }
 }
