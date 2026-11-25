@@ -1,6 +1,7 @@
 <settings:GitConfigBaseSettingsPage xmlns="https://github.com/avaloniaui"
                                       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                                       xmlns:settings="using:GitUI.CommandsDialogs.SettingsDialog"
+                                      xmlns:wf="using:GitUI.Compat.WinFormsEvents"
                                       x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.GitConfigSettingsPage"
                                  Text="Config">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled"
@@ -76,7 +77,7 @@
                  Margin="3,0,12,0"
                  VerticalAlignment="Center"
                  Text="Mergetool" />
-      <ComboBox x:Name="_NO_TRANSLATE_cboMergeTool"
+      <wf:ComboBox x:Name="_NO_TRANSLATE_cboMergeTool"
                 Grid.Row="5"
                 Grid.Column="1"
                 Width="260"
@@ -118,7 +119,7 @@
                  Margin="3,0,12,0"
                  VerticalAlignment="Center"
                  Text="Difftool" />
-      <ComboBox x:Name="_NO_TRANSLATE_cboDiffTool"
+      <wf:ComboBox x:Name="_NO_TRANSLATE_cboDiffTool"
                 Grid.Row="8"
                 Grid.Column="1"
                 Width="260"
