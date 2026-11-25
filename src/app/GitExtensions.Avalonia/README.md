@@ -264,9 +264,10 @@ Use `linux-arm64` on ARM64. An ordinary Microsoft-provided SDK already reports a
 so the shorter commands above remain the default. The Flatpak build selects its release RID
 explicitly as part of publishing.
 
-The command-line arguments follow the Windows Forms application: the first argument is the
-command (for example `browse`), the second is the repository path. Without arguments the
-application starts without an opened repository. The standalone `--` separates `dotnet run`
+The first command-line argument names the command, for example `browse`. Commands that take a
+repository path accept it after the command. Use `compare HEAD~1 HEAD` to open a diff between
+the two revisions in the repository discovered from the current directory. Without arguments
+the application starts without an opened repository. The standalone `--` separates `dotnet run`
 options from application arguments; `--browse` is not a command. If the explicit MSBuild
 property is used on Windows, it must remain before that separator:
 
