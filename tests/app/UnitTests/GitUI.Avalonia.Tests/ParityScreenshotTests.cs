@@ -1851,7 +1851,7 @@ public sealed partial class ParityScreenshotTests
 
         if (root is CreatePullRequestForm createPullRequestForm)
         {
-            CreatePullRequestForm.TestAccessor accessor = createPullRequestForm.GetTestAccessor();
+            CreatePullRequestFormTestSupport.Accessor accessor = createPullRequestForm.GetTestAccessor();
             if (state?.Id == "initial.loading")
             {
                 Stopwatch loadingStopwatch = Stopwatch.StartNew();
@@ -1900,7 +1900,7 @@ public sealed partial class ParityScreenshotTests
 
         if (root is ForkAndCloneForm forkAndCloneForm)
         {
-            ForkAndCloneForm.TestAccessor accessor = forkAndCloneForm.GetTestAccessor();
+            ForkAndCloneFormTestSupport.Accessor accessor = forkAndCloneForm.GetTestAccessor();
             if (state?.Id == "initial.loading")
             {
                 Stopwatch loadingStopwatch = Stopwatch.StartNew();
@@ -1950,7 +1950,7 @@ public sealed partial class ParityScreenshotTests
         {
             // parity-scaffolding: Wait for the selected provider's pull request, diff, selected-file,
             // and discussion loaders so the capture cannot record a settled row over an empty viewer.
-            ViewPullRequestsForm.TestAccessor accessor = viewPullRequestsForm.GetTestAccessor();
+            ViewPullRequestsFormTestSupport.Accessor accessor = viewPullRequestsForm.GetTestAccessor();
             ListBox pullRequests = GetRequiredControl<ListBox>(root, "_pullRequestsList");
             ListBox discussion = GetRequiredControl<ListBox>(root, "_discussionWB");
             if (state?.Id == "initial.loading")
@@ -3083,7 +3083,7 @@ public sealed partial class ParityScreenshotTests
         if (control is ForkAndCloneForm forkAndCloneForm
             && state.Id is "protocol.open" or "clone.hover" or "clone.pressed")
         {
-            ForkAndCloneForm.TestAccessor accessor = forkAndCloneForm.GetTestAccessor();
+            ForkAndCloneFormTestSupport.Accessor accessor = forkAndCloneForm.GetTestAccessor();
             accessor.SelectMyRepository(0);
             Dispatcher.UIThread.RunJobs();
             forkAndCloneForm.FindControl<ListBox>("myReposLV")!.Focus();
