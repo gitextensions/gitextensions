@@ -309,9 +309,9 @@ public static class TaskDialog
                 button.Classes.Add("gitextensions-dialog-action");
                 button.Click += (_, _) =>
                 {
-                    result = pageButton;
                     if (pageButton.AllowCloseDialog)
                     {
+                        result = pageButton;
                         dialog.Close();
                     }
 
