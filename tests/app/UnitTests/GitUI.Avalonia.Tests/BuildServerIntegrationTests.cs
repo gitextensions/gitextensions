@@ -877,6 +877,7 @@ public sealed class BuildServerIntegrationTests
         TabControl tabs = new();
         tabs.Items.Add(new TabItem { Header = "Diff" });
         BuildReportTabPageExtension extension = new(() => module, tabs, "Build Report");
+        BuildReportTabPageExtension.TestAccessor accessor = extension.GetTestAccessor();
         GitRevision revision = new(ObjectId.Parse("1234567890abcdef1234567890abcdef12345678"));
         System.Reflection.FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField(
             "_osShell", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
@@ -886,9 +887,12 @@ public sealed class BuildServerIntegrationTests
         WinFormsShims.ShimHost.OsShell = shell;
         try
         {
+            accessor.BuildReportTabPage.Should().BeNull();
             extension.FillBuildReport(revision);
             tabs.Items.Should().HaveCount(1);
             extension.Control.Should().BeNull();
+            accessor.BuildReportTabPage.Should().BeNull();
+            shell.ReceivedCalls().Should().BeEmpty();
 
             revision.BuildStatus = new BuildInfo
             {
@@ -898,9 +902,11 @@ public sealed class BuildServerIntegrationTests
             Dispatcher.UIThread.RunJobs();
             tabs.Items.Should().HaveCount(2);
             TabItem buildTab = tabs.Items.OfType<TabItem>().Single(item => Equals(item.Header, "Build Report"));
+            accessor.BuildReportTabPage.Should().BeSameAs(buildTab);
             HyperlinkButton link = buildTab.Content.Should().BeOfType<HyperlinkButton>().Subject;
             link.Should().BeSameAs(extension.Control);
             link.Content.Should().Be(GitUI.TranslatedStrings.OpenReport);
+            shell.ReceivedCalls().Should().BeEmpty();
             link.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             shell.Received(1).TryLaunch("https://example.test/build/1", WinFormsShims.OsShellLaunchKind.OpenUri);
 
@@ -912,6 +918,7 @@ public sealed class BuildServerIntegrationTests
             settings.GetValue(BuildServerSettings.ShowBuildResultPage.Name).Returns("true");
             extension.FillBuildReport(revision);
             tabs.Items.Should().HaveCount(2);
+            tabs.Items.Should().Contain(buildTab);
 
             revision.BuildStatus = new BuildInfo { Url = string.Empty, ShowInBuildReportTab = showInBuildReportTab };
             Dispatcher.UIThread.RunJobs();
@@ -928,9 +935,13 @@ public sealed class BuildServerIntegrationTests
             Dispatcher.UIThread.RunJobs();
             tabs.Items.Should().HaveCount(1);
             extension.Control.Should().BeNull();
+            accessor.BuildReportTabPage.Should().BeSameAs(buildTab);
 
             extension.FillBuildReport(null);
+            revision.BuildStatus = new BuildInfo { Url = "https://example.test/build/3", ShowInBuildReportTab = showInBuildReportTab };
+            Dispatcher.UIThread.RunJobs();
             tabs.Items.Should().HaveCount(1);
+            extension.Control.Should().BeNull();
             shell.ReceivedCalls().Should().HaveCount(2);
         }
         finally
