@@ -2,6 +2,7 @@
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using CommonTestUtils;
 using GitCommands;
 using GitExtensions;
 using GitUI.Compat;
@@ -33,6 +34,28 @@ public sealed class ApplicationStartupTests
         bool expected)
     {
         Program.ShouldUseWayland(isLinux, waylandDisplay).Should().Be(expected);
+    }
+
+    [Test]
+    public void GetWorkingDir_should_resolve_compare_from_the_current_directory()
+    {
+        using GitModuleTestHelper current = new("compare-current");
+        using GitModuleTestHelper other = new("compare-argument");
+        string previousDirectory = Environment.CurrentDirectory;
+        try
+        {
+            Environment.CurrentDirectory = current.Module.WorkingDir;
+
+            string? workingDir = App.GetWorkingDir(["ge", "compare", other.Module.WorkingDir, "HEAD"]);
+
+            workingDir.Should().NotBeNull();
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(workingDir!))
+                .Should().Be(Path.TrimEndingDirectorySeparator(Path.GetFullPath(current.Module.WorkingDir)));
+        }
+        finally
+        {
+            Environment.CurrentDirectory = previousDirectory;
+        }
     }
 
     [Test]
