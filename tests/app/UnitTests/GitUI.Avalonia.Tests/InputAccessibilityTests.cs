@@ -51,7 +51,7 @@ public sealed class InputAccessibilityTests
                 Path.Combine(repositoryRoot, "src", "plugins", "Gource")),
         ]));
         WinFormsInputMetadata.ByType.Should().HaveCount(143);
-        WinFormsInputMetadata.ByType.Values.Sum(controls => controls.Count).Should().Be(1541);
+        WinFormsInputMetadata.ByType.Values.Sum(controls => controls.Count).Should().Be(1542);
         WinFormsInputMetadata.ByType["GitUI.CommandsDialogs.SettingsDialog.Pages.RevisionLinksSettingsPage"]
             .Select(control => control.FieldName).Should().Contain(["panel1", "tableLayoutPanel1", "tableLayoutPanel3"]);
         WinFormsInputMetadata.SourceByType.Should().ContainKey("GitUI.CommandsDialogs.FormBrowse");

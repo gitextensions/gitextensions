@@ -1,5 +1,6 @@
 ﻿using Avalonia.Controls;
 using ResourceManager;
+using RadioButton = GitUI.Compat.WinFormsEvents.RadioButton;
 
 namespace GitUI.CommandsDialogs.SettingsDialog;
 
@@ -40,7 +41,7 @@ public sealed partial class SettingsPageHeader : TranslatedControl
     {
         InitializeComponent();
         _page = page;
-        WireEvents();
+        GlobalRB.CheckedChanged += GlobalRB_CheckedChanged;
         InitializeComplete();
 
         if (page is not null)
@@ -54,18 +55,6 @@ public sealed partial class SettingsPageHeader : TranslatedControl
     {
         get => !settingsPagePanel.IsEnabled;
         private set => settingsPagePanel.IsEnabled = !value;
-    }
-
-    private void WireEvents()
-    {
-        GlobalRB.IsCheckedChanged += (_, _) =>
-        {
-            if (GlobalRB.IsChecked == true)
-            {
-                _page?.SetGlobalSettings();
-                ReadOnly = false;
-            }
-        };
     }
 
     private void ConfigureHeader(bool canSaveInsideRepo)
@@ -114,7 +103,7 @@ public sealed partial class SettingsPageHeader : TranslatedControl
 
         foreach (RadioButton layerButton in layerButtons)
         {
-            layerButton.IsCheckedChanged += (s, e) =>
+            layerButton.CheckedChanged += (s, e) =>
             {
                 if (layerButton.IsChecked == true)
                 {
@@ -126,7 +115,7 @@ public sealed partial class SettingsPageHeader : TranslatedControl
 
     private void WireLocalSettingsEvents(ILocalSettingsPage localSettingsPage)
     {
-        LocalRB.IsCheckedChanged += (_, _) =>
+        LocalRB.CheckedChanged += (_, _) =>
         {
             if (LocalRB.IsChecked == true)
             {
@@ -134,10 +123,14 @@ public sealed partial class SettingsPageHeader : TranslatedControl
                 ReadOnly = false;
             }
         };
-        EffectiveRB.IsCheckedChanged += (_, _) =>
+        EffectiveRB.CheckedChanged += (_, _) =>
         {
             bool selected = EffectiveRB.IsChecked == true;
-            SetArrowEmphasis(selected);
+            double opacity = selected ? 1 : 0;
+            arrowLocal.Opacity = opacity;
+            arrowDistributed.Opacity = opacity;
+            arrowGlobal.Opacity = opacity;
+            arrowSystem.Opacity = opacity;
             if (selected)
             {
                 localSettingsPage.SetEffectiveSettings();
@@ -148,7 +141,7 @@ public sealed partial class SettingsPageHeader : TranslatedControl
 
     private void WireDistributedSettingsEvent(IDistributedSettingsPage distributedSettingsPage)
     {
-        DistributedRB.IsCheckedChanged += (_, _) =>
+        DistributedRB.CheckedChanged += (_, _) =>
         {
             if (DistributedRB.IsChecked == true)
             {
@@ -160,7 +153,7 @@ public sealed partial class SettingsPageHeader : TranslatedControl
 
     private void WireSystemSettingsEvent(IGitConfigSettingsPage gitConfigSettingsPage)
     {
-        SystemRB.IsCheckedChanged += (_, _) =>
+        SystemRB.CheckedChanged += (_, _) =>
         {
             if (SystemRB.IsChecked == true)
             {
@@ -170,13 +163,13 @@ public sealed partial class SettingsPageHeader : TranslatedControl
         };
     }
 
-    private void SetArrowEmphasis(bool emphasized)
+    private void GlobalRB_CheckedChanged(object? sender, EventArgs e)
     {
-        double opacity = emphasized ? 1 : 0;
-        arrowLocal.Opacity = opacity;
-        arrowDistributed.Opacity = opacity;
-        arrowGlobal.Opacity = opacity;
-        arrowSystem.Opacity = opacity;
+        if (GlobalRB.IsChecked == true)
+        {
+            _page?.SetGlobalSettings();
+            ReadOnly = false;
+        }
     }
 
     private static void SetVisible(bool visible, params Control[] controls)
@@ -185,16 +178,5 @@ public sealed partial class SettingsPageHeader : TranslatedControl
         {
             control.IsVisible = visible;
         }
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(SettingsPageHeader header)
-    {
-        public Control? Page => header.settingsPagePanel.Content as Control;
-
-        public RadioButton Global => header.GlobalRB;
-
-        public RadioButton Effective => header.EffectiveRB;
     }
 }

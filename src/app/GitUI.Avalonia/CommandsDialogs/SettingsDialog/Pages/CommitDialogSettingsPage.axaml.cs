@@ -50,19 +50,4 @@ public partial class CommitDialogSettingsPage : SettingsPageWithHeader
 
     public static SettingsPageReference GetPageReference()
         => new SettingsPageReferenceByType(typeof(CommitDialogSettingsPage));
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(CommitDialogSettingsPage page)
-    {
-        internal CheckBox ShowErrorsWhenStagingFiles => page.chkShowErrorsWhenStagingFiles;
-        internal CheckBox EnsureSecondLineEmpty => page.chkEnsureCommitMessageSecondLineEmpty;
-        internal CheckBox WriteMessageInCommitWindow => page.chkWriteCommitMessageInCommitWindow;
-        internal NumericUpDown PreviousMessages => page._NO_TRANSLATE_CommitDialogNumberOfPreviousMessages;
-        internal CheckBox ShowCommitAndPush => page.chkShowCommitAndPush;
-        internal CheckBox ShowResetWorkTreeChanges => page.chkShowResetWorkTreeChanges;
-        internal CheckBox ShowResetAllChanges => page.chkShowResetAllChanges;
-        internal CheckBox Autocomplete => page.chkAutocomplete;
-        internal CheckBox RememberAmendState => page.cbRememberAmendCommitState;
-    }
 }

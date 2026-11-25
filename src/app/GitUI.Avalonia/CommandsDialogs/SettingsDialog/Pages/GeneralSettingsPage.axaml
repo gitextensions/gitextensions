@@ -1,6 +1,8 @@
 <settings:SettingsPageWithHeader xmlns="https://github.com/avaloniaui"
                                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                                  xmlns:compat="using:GitUI.Compat"
+                                 xmlns:wf="using:GitUI.Compat.WinFormsEvents"
+                                 xmlns:layout="using:GitUI.Compat.WinFormsControls"
                                  xmlns:settings="using:GitUI.CommandsDialogs.SettingsDialog"
                                  x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.GeneralSettingsPage"
                                  Text="General">
@@ -16,13 +18,13 @@
               ColumnDefinitions="Auto,*"
               RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
               RowSpacing="1">
-          <CheckBox x:Name="chkShowGitStatusInToolbar" Grid.ColumnSpan="2" Content="Show number of changed files on commit button" />
-          <CheckBox x:Name="chkShowGitStatusForArtificialCommits" Grid.Row="1" Grid.ColumnSpan="2" Content="Show number of changed files for artificial commits" />
+          <wf:CheckBox x:Name="chkShowGitStatusInToolbar" Grid.ColumnSpan="2" Content="Show number of changed files on commit button" />
+          <wf:CheckBox x:Name="chkShowGitStatusForArtificialCommits" Grid.Row="1" Grid.ColumnSpan="2" Content="Show number of changed files for artificial commits" />
           <CheckBox x:Name="chkShowSubmoduleStatusInBrowse" Grid.Row="2" Grid.ColumnSpan="2" Content="Show submodule status in browse menu" />
           <CheckBox x:Name="chkShowStashCountInBrowseWindow" Grid.Row="3" Grid.ColumnSpan="2" Content="Show stash count on status bar in browse window" />
           <CheckBox x:Name="chkShowAheadBehindDataInBrowseWindow" Grid.Row="4" Grid.ColumnSpan="2" Content="Show ahead and behind information on status bar in browse window" />
           <CheckBox x:Name="chkCheckForUncommittedChangesInCheckoutBranch" Grid.Row="5" Grid.ColumnSpan="2" Content="Check for uncommitted changes in checkout branch dialog" />
-          <CheckBox x:Name="lblCommitsLimit" Grid.Row="6" VerticalAlignment="Center" Content="Limit number of commits to be loaded" />
+          <wf:CheckBox x:Name="lblCommitsLimit" Grid.Row="6" VerticalAlignment="Center" Content="Limit number of commits to be loaded" />
           <NumericUpDown x:Name="_NO_TRANSLATE_MaxCommits"
                          Grid.Row="6"
                          Grid.Column="1"
@@ -37,7 +39,7 @@
       </GroupBox>
 
       <GroupBox x:Name="groupBoxBehaviour" Header="Behaviour">
-        <Grid x:Name="tlpnlBehaviour"
+        <layout:TableLayoutPanel x:Name="tlpnlBehaviour"
               Margin="8,4,8,8"
               ColumnDefinitions="Auto,*,Auto"
               RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
@@ -68,18 +70,20 @@
                            Minimum="100"
                            Value="1000" />
           </Grid>
-        </Grid>
+        </layout:TableLayoutPanel>
       </GroupBox>
 
       <GroupBox x:Name="groupBoxTelemetry" Header="Telemetry">
-        <StackPanel x:Name="tlpnlTelemetry"
-                    Margin="8,4,8,8"
-                    Orientation="Horizontal"
-                    Spacing="8">
+        <layout:TableLayoutPanel x:Name="tlpnlTelemetry"
+              Margin="8,4,8,8"
+              ColumnDefinitions="Auto,*">
           <CheckBox x:Name="chkTelemetry" Content="Yes, I allow telemetry!" />
           <HyperlinkButton x:Name="llblTelemetryPrivacyLink"
+                           Grid.Column="1"
+                           Margin="8,0,0,0"
+                           HorizontalAlignment="Left"
                            Content="Why and what is captured?" />
-        </StackPanel>
+        </layout:TableLayoutPanel>
       </GroupBox>
     </StackPanel>
   </ScrollViewer>

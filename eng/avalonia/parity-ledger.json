@@ -14760,7 +14760,7 @@
           ],
           "platforms": [],
           "findingCount": 20,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The original SelectFile identity and translated title use the owning window native storage provider. The previous value survives cancellation and denied portal availability. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md."
         },
         "visual": {
           "status": "notApplicable",
@@ -15816,7 +15816,7 @@
           ],
           "platforms": [],
           "findingCount": 234,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Native runtime load measures the same source labels and selectors after translation and shares both column widths across the three settings groups. The original named actions drive the native links, cache button and selector. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md."
         },
         "visual": {
           "status": "unverified",
@@ -17380,7 +17380,7 @@
           ],
           "platforms": [],
           "findingCount": 194,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Runtime load measures the clone destination label for Behaviour and Telemetry. Native pull action items retain the original captions, values and order. Named checked and privacy handlers preserve their source routes. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md."
         },
         "visual": {
           "status": "unverified",
@@ -17644,7 +17644,7 @@
           ],
           "platforms": [],
           "findingCount": 294,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Showing a read-only settings source collapses native editable selections after layout, and the writable source keeps its selection. Original named tool and template commands use the shared native storage provider. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md."
         },
         "visual": {
           "status": "unverified",
@@ -19040,7 +19040,7 @@
           ],
           "platforms": [],
           "findingCount": 38,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The plugin page inherits AutoLayoutSettingsPage and creates its native settings layout inside the original named table. Native bindings use the inherited load and save lifecycle. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md."
         },
         "visual": {
           "status": "unverified",

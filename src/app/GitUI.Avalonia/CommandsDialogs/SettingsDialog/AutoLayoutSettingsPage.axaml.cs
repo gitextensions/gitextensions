@@ -69,6 +69,8 @@ public abstract partial class AutoLayoutSettingsPage : DistributedSettingsPage, 
 
     internal void AddAvaloniaBinding(PluginSettingBinding binding) => _settingBindings.Add(binding);
 
+    protected IReadOnlyList<PluginSettingBinding> SettingBindings => _settingBindings;
+
     protected override void SettingsToPage()
     {
         SettingsSource settings = GetCurrentSettings();
@@ -137,9 +139,12 @@ public class TableSettingsLayout : BaseSettingsLayout
     }
 
     public override void AddSettingControlImpl(ISettingControlBinding controlBinding)
+        => AddSettingControl(PluginSettingControlFactory.Create(controlBinding));
+
+    // The native binding already owns its control when constructed by the plugin settings page.
+    internal void AddSettingControl(PluginSettingBinding binding)
     {
         _currentRow++;
-        PluginSettingBinding binding = PluginSettingControlFactory.Create(controlBinding);
         GetRootLayout().AddAvaloniaBinding(binding);
         Panel.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
 

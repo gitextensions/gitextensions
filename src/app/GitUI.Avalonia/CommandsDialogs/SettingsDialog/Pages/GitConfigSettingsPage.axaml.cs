@@ -1,9 +1,10 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Config;
 using GitCommands.DiffMergeTools;
@@ -106,6 +107,33 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
 
         ConfigureToolControls(_NO_TRANSLATE_cboMergeTool, txtMergeToolPath, btnMergeToolBrowse, txtMergeToolCommand, btnMergeToolCommandSuggest);
         ConfigureToolControls(_NO_TRANSLATE_cboDiffTool, txtDiffToolPath, btnDiffToolBrowse, txtDiffToolCommand, btnDiffToolCommandSuggest);
+
+        if (ReadOnly)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!ReadOnly)
+                {
+                    return;
+                }
+
+                // Unselect has no effect in SettingsToPage because ComboBox asynchronously lives its own life
+                ComboBox[] comboBoxes = [cbxCredentialHelper, GlobalEditor];
+                foreach (ComboBox comboBox in comboBoxes)
+                {
+                    comboBox.ApplyTemplate();
+                    TextBox? editor = comboBox.GetVisualDescendants().OfType<TextBox>()
+                        .FirstOrDefault(control => control.Name == "PART_EditableTextBox");
+                    if (editor is not null)
+                    {
+                        int end = comboBox.Text?.Length ?? 0;
+                        editor.CaretIndex = end;
+                        editor.SelectionStart = end;
+                        editor.SelectionEnd = end;
+                    }
+                }
+            }, DispatcherPriority.Loaded);
+        }
     }
 
     protected override void SettingsToPage()
@@ -159,18 +187,18 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
 
     private void WireEvents()
     {
-        btnMergeToolCommandSuggest.Click += (_, _) => SuggestMergeToolCommand();
-        btnDiffToolCommandSuggest.Click += (_, _) => SuggestDiffToolCommand();
-        btnMergeToolBrowse.Click += (_, _) => this.InvokeAndForget(() => BrowseToolAsync(DiffMergeToolType.Merge));
-        btnDiffToolBrowse.Click += (_, _) => this.InvokeAndForget(() => BrowseToolAsync(DiffMergeToolType.Diff));
-        btnCommitTemplateBrowse.Click += (_, _) => this.InvokeAndForget(BrowseCommitTemplateAsync);
+        btnMergeToolCommandSuggest.Click += btnMergeToolCommandSuggest_Click;
+        btnDiffToolCommandSuggest.Click += btnDiffToolCommandSuggest_Click;
+        btnMergeToolBrowse.Click += btnMergeToolBrowse_Click;
+        btnDiffToolBrowse.Click += btnDiffToolBrowse_Click;
+        btnCommitTemplateBrowse.Click += btnCommitTemplateBrowse_Click;
         ConfigureEncoding.Click += ConfigureEncoding_Click;
-        txtMergeToolPath.LostFocus += (_, _) => txtMergeToolPath.Text = txtMergeToolPath.Text.ToPosixPath();
-        txtDiffToolPath.LostFocus += (_, _) => txtDiffToolPath.Text = txtDiffToolPath.Text.ToPosixPath();
+        txtMergeToolPath.LostFocus += txtDiffMergeToolPath_LostFocus;
+        txtDiffToolPath.LostFocus += txtDiffMergeToolPath_LostFocus;
         txtMergeToolPath.TextChanged += txtMergeToolPath_TextChanged;
         txtDiffToolPath.TextChanged += txtDiffToolPath_TextChanged;
-        _NO_TRANSLATE_cboMergeTool.PropertyChanged += cboMergeTool_PropertyChanged;
-        _NO_TRANSLATE_cboDiffTool.PropertyChanged += cboDiffTool_PropertyChanged;
+        _NO_TRANSLATE_cboMergeTool.TextChanged += cboMergeTool_TextChanged;
+        _NO_TRANSLATE_cboDiffTool.TextChanged += cboDiffTool_TextChanged;
     }
 
     /// <summary>
@@ -202,6 +230,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         }
 
         Validates.NotNull(_diffMergeToolConfigurationManager);
+        DiffMergeToolConfigurationManager manager = _diffMergeToolConfigurationManager;
 
         // TODO: why use GUI???
         SaveTool(DiffMergeToolType.Diff, _NO_TRANSLATE_cboDiffTool.Text, txtDiffToolPath.Text, txtDiffToolCommand.Text);
@@ -214,6 +243,17 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
             : globalAutoCrlfTrue.IsChecked == true ? AutoCRLFType.@true
             : null;
         CurrentSettings.SetValue("core.autocrlf", autoCrlf?.ToString());
+
+        void SaveTool(DiffMergeToolType toolType, string? toolName, string? path, string? command)
+        {
+            if (string.IsNullOrWhiteSpace(toolName))
+            {
+                manager.UnsetCurrentTool(toolType);
+                return;
+            }
+
+            manager.ConfigureDiffMergeTool(toolName, toolType, path ?? string.Empty, command ?? string.Empty);
+        }
     }
 
     private IReadOnlyList<string> GetCredentialHelpers()
@@ -261,17 +301,42 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         }
     }
 
-    private void SaveTool(DiffMergeToolType toolType, string? toolName, string? path, string? command)
+#pragma warning disable VSTHRD200 // Preserve the original browser method name while awaiting the native picker.
+    private async Task BrowseDiffMergeTool(DiffMergeToolType toolType)
     {
-        Validates.NotNull(_diffMergeToolConfigurationManager);
+        ComboBox toolCombo = toolType == DiffMergeToolType.Diff ? _NO_TRANSLATE_cboDiffTool : _NO_TRANSLATE_cboMergeTool;
+        TextBox pathTextBox = toolType == DiffMergeToolType.Diff ? txtDiffToolPath : txtMergeToolPath;
+        string? toolName = toolCombo.Text;
         if (string.IsNullOrWhiteSpace(toolName))
         {
-            _diffMergeToolConfigurationManager.UnsetCurrentTool(toolType);
             return;
         }
 
-        _diffMergeToolConfigurationManager.ConfigureDiffMergeTool(toolName, toolType, path ?? string.Empty, command ?? string.Empty);
+        Validates.NotNull(_diffMergeToolConfigurationManager);
+        DiffMergeToolConfiguration config = PlatformToolLocator.Current.LoadDiffMergeToolConfig(_diffMergeToolConfigurationManager, toolName, null, CurrentSettings);
+        string initialDirectory = _controller.GetInitialDirectory(pathTextBox.Text ?? string.Empty, config.Path);
+        string? selectedPath = await CommonLogic.SelectFile(
+            this,
+            initialDirectory,
+            new FilePickerFileType(config.ExeFileName) { Patterns = [config.ExeFileName] },
+            prev: null,
+            title: _selectFile.Text);
+        if (selectedPath is null)
+        {
+            return;
+        }
+
+        pathTextBox.Text = selectedPath.ToPosixPath();
+        if (toolType == DiffMergeToolType.Diff)
+        {
+            SuggestDiffToolCommand();
+        }
+        else
+        {
+            SuggestMergeToolCommand();
+        }
     }
+#pragma warning restore VSTHRD200
 
     private void SuggestDiffToolCommand()
     {
@@ -301,82 +366,30 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         txtMergeToolCommand.Text = AdaptCommandIfWsl(config.FullMergeCommand);
     }
 
-    private async Task BrowseToolAsync(DiffMergeToolType toolType)
+    private void btnMergeToolCommandSuggest_Click(object? sender, EventArgs e)
+        => SuggestMergeToolCommand();
+
+    private void btnDiffToolCommandSuggest_Click(object? sender, EventArgs e)
+        => SuggestDiffToolCommand();
+
+    private void txtDiffMergeToolPath_LostFocus(object? sender, EventArgs e)
     {
-        ComboBox toolCombo = toolType == DiffMergeToolType.Diff ? _NO_TRANSLATE_cboDiffTool : _NO_TRANSLATE_cboMergeTool;
-        TextBox pathTextBox = toolType == DiffMergeToolType.Diff ? txtDiffToolPath : txtMergeToolPath;
-        string? toolName = toolCombo.Text;
-        if (string.IsNullOrWhiteSpace(toolName))
+        if (sender is TextBox path)
         {
-            return;
+            path.Text = path.Text.ToPosixPath();
         }
-
-        Validates.NotNull(_diffMergeToolConfigurationManager);
-        DiffMergeToolConfiguration config = PlatformToolLocator.Current.LoadDiffMergeToolConfig(_diffMergeToolConfigurationManager, toolName, null, CurrentSettings);
-        string initialDirectory = _controller.GetInitialDirectory(pathTextBox.Text ?? string.Empty, config.Path);
-        string? selectedPath = await SelectFileAsync(initialDirectory, config.ExeFileName);
-        if (selectedPath is null)
-        {
-            return;
-        }
-
-        pathTextBox.Text = selectedPath.ToPosixPath();
-        if (toolType == DiffMergeToolType.Diff)
-        {
-            SuggestDiffToolCommand();
-        }
-        else
-        {
-            SuggestMergeToolCommand();
-        }
-    }
-
-    private async Task BrowseCommitTemplateAsync()
-    {
-        string initialDirectory = Path.GetDirectoryName(txtCommitTemplatePath.Text) ?? Module?.WorkingDir ?? ".";
-        string? selectedPath = await SelectFileAsync(initialDirectory, "*.txt");
-        if (selectedPath is not null)
-        {
-            txtCommitTemplatePath.Text = selectedPath;
-        }
-    }
-
-    private async Task<string?> SelectFileAsync(string initialDirectory, string pattern)
-    {
-        TopLevel? topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null)
-        {
-            return null;
-        }
-
-        FilePickerOpenOptions options = new()
-        {
-            AllowMultiple = false,
-            Title = _selectFile.Text,
-            FileTypeFilter =
-            [
-                new FilePickerFileType(pattern) { Patterns = [pattern] },
-                FilePickerFileTypes.All,
-            ],
-        };
-        if (Directory.Exists(initialDirectory))
-        {
-            options.SuggestedStartLocation = await topLevel.StorageProvider.TryGetFolderFromPathAsync(initialDirectory);
-        }
-
-        if (!await PortalPickerGuard.IsAvailableAsync())
-        {
-            return null;
-        }
-
-        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(topLevel.StorageProvider, options);
-        return files.FirstOrDefault()?.TryGetLocalPath();
     }
 
     private void txtMergeToolPath_TextChanged(object? sender, EventArgs e)
     {
+        if (IsLoadingSettings || !txtMergeToolPath.IsFocused || sender != txtMergeToolPath)
+        {
+            return;
+        }
+
         // we only want to suggest command for known built-in tool types
-        if (!IsLoadingSettings && txtMergeToolPath.IsFocused && IsRegisteredTool(_NO_TRANSLATE_cboMergeTool.Text, DiffMergeToolType.Merge))
+        string? toolName = _NO_TRANSLATE_cboMergeTool.Text;
+        if (!string.IsNullOrWhiteSpace(toolName) && RegisteredDiffMergeTools.All(DiffMergeToolType.Merge).Contains(toolName))
         {
             SuggestMergeToolCommand();
         }
@@ -384,11 +397,42 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
 
     private void txtDiffToolPath_TextChanged(object? sender, EventArgs e)
     {
+        if (IsLoadingSettings || !txtDiffToolPath.IsFocused || sender != txtDiffToolPath)
+        {
+            return;
+        }
+
         // we only want to suggest command for known built-in tool types
-        if (!IsLoadingSettings && txtDiffToolPath.IsFocused && IsRegisteredTool(_NO_TRANSLATE_cboDiffTool.Text, DiffMergeToolType.Diff))
+        string? toolName = _NO_TRANSLATE_cboDiffTool.Text;
+        if (!string.IsNullOrWhiteSpace(toolName) && RegisteredDiffMergeTools.All(DiffMergeToolType.Diff).Contains(toolName))
         {
             SuggestDiffToolCommand();
         }
+    }
+
+    private void btnMergeToolBrowse_Click(object? sender, EventArgs e)
+        => this.InvokeAndForget(() => BrowseDiffMergeTool(DiffMergeToolType.Merge));
+
+    private void cboDiffTool_TextChanged(object? sender, EventArgs e)
+        => ToolChanged(DiffMergeToolType.Diff);
+
+    private void cboMergeTool_TextChanged(object? sender, EventArgs e)
+        => ToolChanged(DiffMergeToolType.Merge);
+
+    private void btnDiffToolBrowse_Click(object? sender, EventArgs e)
+        => this.InvokeAndForget(() => BrowseDiffMergeTool(DiffMergeToolType.Diff));
+
+    private void btnCommitTemplateBrowse_Click(object? sender, EventArgs e)
+    {
+        this.InvokeAndForget(async () =>
+        {
+            string initialDirectory = Path.GetDirectoryName(txtCommitTemplatePath.Text) ?? Module?.WorkingDir ?? ".";
+            txtCommitTemplatePath.Text = await CommonLogic.SelectFile(
+                this,
+                initialDirectory,
+                new FilePickerFileType("*.txt") { Patterns = ["*.txt"] },
+                txtCommitTemplatePath.Text);
+        });
     }
 
     private void ConfigureEncoding_Click(object? sender, EventArgs e)
@@ -398,22 +442,6 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
             == GitExtensions.Shims.WinForms.DialogResult.OK)
         {
             CommonLogic.FillEncodings(Global_FilesEncoding);
-        }
-    }
-
-    private void cboMergeTool_PropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-    {
-        if (e.Property == ComboBox.TextProperty)
-        {
-            ToolChanged(DiffMergeToolType.Merge);
-        }
-    }
-
-    private void cboDiffTool_PropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-    {
-        if (e.Property == ComboBox.TextProperty)
-        {
-            ToolChanged(DiffMergeToolType.Diff);
         }
     }
 
@@ -459,33 +487,10 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         suggest.IsEnabled = enabled;
     }
 
-    private static bool IsRegisteredTool(string? toolName, DiffMergeToolType toolType)
-        => !string.IsNullOrWhiteSpace(toolName) && RegisteredDiffMergeTools.All(toolType).Contains(toolName);
-
     private static GitConfigSettings? TryGetGitConfigSettings(SettingsSource settingsSource)
         => settingsSource is SettingsSource<IPersistentConfigValueStore> persistentSettingsSource
             ? persistentSettingsSource.ConfigValueStore as GitConfigSettings
             : settingsSource is SettingsSource<IConfigValueStore> otherGenericSettingsSource
                 ? otherGenericSettingsSource.ConfigValueStore as GitConfigSettings
                 : null;
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(GitConfigSettingsPage page)
-    {
-        public TextBox UserName => page.GlobalUserName;
-
-        public TextBox UserEmail => page.GlobalUserEmail;
-
-        public ComboBox Editor => page.GlobalEditor;
-
-        public ComboBox CredentialHelper => page.cbxCredentialHelper;
-
-        public ComboBox MergeTool => page._NO_TRANSLATE_cboMergeTool;
-
-        public ComboBox DiffTool => page._NO_TRANSLATE_cboDiffTool;
-
-        public IReadOnlyList<RadioButton> AutoCrlfOptions =>
-            [page.globalAutoCrlfTrue, page.globalAutoCrlfInput, page.globalAutoCrlfFalse, page.globalAutoCrlfNotSet];
-    }
 }

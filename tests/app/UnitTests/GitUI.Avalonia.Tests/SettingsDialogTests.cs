@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -293,7 +294,7 @@ public sealed class SettingsDialogTests
         form.GotoPage(GeneralSettingsPage.GetPageReference());
 
         SettingsPageHeader header = accessor.CurrentPage.Should().BeOfType<SettingsPageHeader>().Subject;
-        SettingsPageHeader.TestAccessor headerAccessor = header.GetTestAccessor();
+        SettingsPageHeaderTestSupport.Accessor headerAccessor = header.GetTestAccessor();
         headerAccessor.Page.Should().BeSameAs(page);
         headerAccessor.Global.IsChecked.Should().BeTrue();
         headerAccessor.Effective.IsVisible.Should().BeFalse();
@@ -328,13 +329,14 @@ public sealed class SettingsDialogTests
                 .Single();
             page.LoadSettings();
 
-            GeneralSettingsPage.TestAccessor accessor = page.GetTestAccessor();
+            GeneralSettingsPageTestSupport.Accessor accessor = page.GetTestAccessor();
             accessor.LimitCommits.IsChecked.Should().BeTrue();
             accessor.MaxCommits.Value.Should().Be(42000);
             accessor.UpdateModules.IsChecked.Should().BeNull();
             accessor.ShowSubmoduleStatusInBrowse.IsEnabled.Should().BeFalse();
             accessor.ShowSubmoduleStatusInBrowse.IsChecked.Should().BeFalse();
-            accessor.DefaultPullAction.SelectedItem!.ToString().Should().Be("Fetch all");
+            accessor.DefaultPullAction.SelectedItem.Should().BeOfType<ComboBoxItem>()
+                .Which.Content!.ToString().Should().Be("Fetch all");
             accessor.DefaultCloneDestination.Text.Should().Be(@"D:\Repositories");
 
             accessor.ShowGitStatusInToolbar.IsChecked = true;
@@ -342,8 +344,8 @@ public sealed class SettingsDialogTests
             accessor.LimitCommits.IsChecked = false;
             accessor.UpdateModules.IsChecked = false;
             accessor.DefaultPullAction.SelectedItem = accessor.DefaultPullAction.Items
-                .Cast<object>()
-                .Single(item => item.ToString() == "Pull - rebase");
+                .OfType<ComboBoxItem>()
+                .Single(item => item.Content?.ToString() == "Pull - rebase");
             accessor.DefaultCloneDestination.Text = @"C:\Source";
             page.SaveSettings();
 
@@ -679,10 +681,132 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    public void Common_settings_logic_should_register_the_original_file_picker_title()
+    {
+        using GitModuleTestHelper repository = new(nameof(SettingsDialogTests));
+        using CommonLogic logic = new(repository.Module);
+        ITranslation translation = Substitute.For<ITranslation>();
+
+        logic.AddTranslationItems(translation);
+
+        translation.Received(1).AddTranslationItem(nameof(CommonLogic), "_selectFile", "Text", "Select file");
+    }
+
+    [AvaloniaTest]
+    public void Appearance_tables_should_align_labels_and_fit_the_widest_translated_choice()
+    {
+        using AppearanceSettingsPage page = new();
+        TextBlock longestLabel = page.FindControl<TextBlock>("lblSpellingDictionary")!;
+        longestLabel.Text = new string('W', 42);
+        ComboBox truncation = page.FindControl<ComboBox>("truncatePathMethod")!;
+        truncation.ItemsSource = (string[])["Short", new string('M', 32)];
+        truncation.SelectedIndex = 0;
+
+        Window window = new() { Content = page.GuiControl, Width = 1150, Height = 760 };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            Grid general = truncation.GetVisualAncestors().OfType<Grid>().First();
+            Grid author = page.FindControl<Grid>("tlpnlAuthor")!;
+            Grid language = page.FindControl<Grid>("tlpnlLanguage")!;
+            longestLabel.Measure(Avalonia.Size.Infinity);
+            Grid[] tables = [general, author, language];
+            foreach (Grid table in tables)
+            {
+                table.ColumnDefinitions[0].ActualWidth.Should().BeApproximately(longestLabel.DesiredSize.Width, 1);
+                table.ColumnDefinitions[1].ActualWidth.Should().BeApproximately(general.ColumnDefinitions[1].ActualWidth, 1);
+            }
+
+            general.ColumnDefinitions[1].ActualWidth.Should().BeGreaterThan(180);
+            truncation.SelectedIndex.Should().Be(0);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void General_tables_should_align_the_privacy_link_with_the_clone_destination()
+    {
+        using GeneralSettingsPage page = new();
+        TextBlock destinationLabel = page.FindControl<TextBlock>("lblDefaultCloneDestination")!;
+        destinationLabel.Text = new string('W', 33);
+        Control destination = page.FindControl<ComboBox>("cbDefaultCloneDestination")!;
+        Control privacyLink = page.FindControl<HyperlinkButton>("llblTelemetryPrivacyLink")!;
+        Window window = new() { Content = page.GuiControl, Width = 1150, Height = 760 };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            double destinationX = destination.TranslatePoint(default, page)!.Value.X - destination.Margin.Left;
+            double privacyLinkX = privacyLink.TranslatePoint(default, page)!.Value.X - privacyLink.Margin.Left;
+            privacyLinkX.Should().BeApproximately(destinationX, 1);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Showing_read_only_git_config_should_clear_the_editor_text_selection()
+    {
+        using AppSettingsTestScope settingsScope = new();
+        using GitModuleTestHelper repository = new(nameof(SettingsDialogTests));
+        repository.Module.SetSetting("core.editor", "editor command");
+        using CommonLogic logic = new(repository.Module);
+        GitUI.GitUICommands commands = new(EmptyServiceProvider.Instance, repository.Module);
+        SettingsPageHostMock host = new(new CheckSettingsLogic(logic));
+        using GitConfigSettingsPage page = SettingsPageBase.Create<GitConfigSettingsPage>(host, commands);
+        SettingsPageHeader header = (SettingsPageHeader)page.GuiControl;
+        header.FindControl<RadioButton>("EffectiveRB")!.IsChecked = true;
+        Window window = new() { Content = header, Width = 900, Height = 640 };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            ComboBox combo = page.FindControl<ComboBox>("GlobalEditor")!;
+            TextBox editor = combo.GetVisualDescendants().OfType<TextBox>()
+                .Single(part => part.Name == "PART_EditableTextBox");
+            editor.Text.Should().Be("editor command");
+            page.ReadOnly.Should().BeTrue();
+            editor.SelectionStart = 0;
+            editor.SelectionEnd = editor.Text!.Length;
+
+            page.OnPageShown();
+            Dispatcher.UIThread.RunJobs();
+
+            editor.SelectionStart.Should().Be(editor.Text.Length);
+            editor.SelectionEnd.Should().Be(editor.Text.Length);
+            editor.Text.Should().Be("editor command");
+
+            header.FindControl<RadioButton>("LocalRB")!.IsChecked = true;
+            Dispatcher.UIThread.RunJobs();
+            page.ReadOnly.Should().BeFalse();
+            combo.Text = "editable command";
+            Dispatcher.UIThread.RunJobs();
+            editor.Text.Should().Be("editable command");
+            editor.SelectionStart = 0;
+            editor.SelectionEnd = 4;
+            page.OnPageShown();
+            Dispatcher.UIThread.RunJobs();
+            editor.SelectionStart.Should().Be(0);
+            editor.SelectionEnd.Should().Be(4);
+            editor.Text.Should().Be("editable command");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Git_config_pages_should_expose_the_original_editable_fields_and_tri_state_options()
     {
         GitConfigSettingsPage configPage = new();
-        GitConfigSettingsPage.TestAccessor config = configPage.GetTestAccessor();
+        GitConfigSettingsPageTestSupport.Accessor config = configPage.GetTestAccessor();
         GitConfigAdvancedSettingsPage advancedPage = new();
 
         config.Editor.IsEditable.Should().BeTrue();
@@ -931,9 +1055,11 @@ public sealed class SettingsDialogTests
             AppSettings.AvatarProvider = AvatarProvider.Default;
             AppSettings.AvatarFallbackType = AvatarFallbackType.AuthorInitials;
 
-            AppearanceSettingsPage page = new(cacheCleaner);
+            IServiceProvider services = Substitute.For<IServiceProvider>();
+            services.GetService(typeof(IAvatarCacheCleaner)).Returns(cacheCleaner);
+            AppearanceSettingsPage page = new(services);
             page.LoadSettings();
-            AppearanceSettingsPage.TestAccessor accessor = page.GetTestAccessor();
+            AppearanceSettingsPageTestSupport.Accessor accessor = page.GetTestAccessor();
             accessor.ShowRelativeDate.IsChecked.Should().BeTrue();
             accessor.ShowRepositoryBranch.IsChecked.Should().BeFalse();
             accessor.ShowVisualStudioBranch.IsChecked.Should().BeTrue();
@@ -1192,7 +1318,7 @@ public sealed class SettingsDialogTests
 
             AppearanceFontsSettingsPage page = new();
             page.LoadSettings();
-            AppearanceFontsSettingsPage.TestAccessor accessor = page.GetTestAccessor();
+            AppearanceFontsSettingsPageTestSupport.Accessor accessor = page.GetTestAccessor();
             accessor.DiffFont.Content.Should().Be("Consolas, 10");
             accessor.DiffFont.FontWeight.Should().Be(FontWeight.Bold);
             accessor.ApplicationFont.Content.Should().Be("Segoe UI, 9");

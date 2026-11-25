@@ -57,6 +57,7 @@ public partial class ShellExtensionSettingsPage : SettingsPageWithHeader
         CreateMenuEntries();
         RegisterButton.Click += RegisterButton_Click;
         UnregisterButton.Click += UnregisterButton_Click;
+        _NO_TRANSLATE_chlMenuEntries.SelectionChanged += chlMenuEntries_SelectedValueChanged;
         menuHelp.PointerReleased += menuHelp_Click;
         cbAlwaysShowAllCommands.IsCheckedChanged += (_, _) => UpdatePreview();
         UpdateRegistrationStatus();
@@ -206,15 +207,5 @@ public partial class ShellExtensionSettingsPage : SettingsPageWithHeader
         }
 
         _NO_TRANSLATE_chlMenuEntries.ItemsSource = _menuEntryControls;
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(ShellExtensionSettingsPage page)
-    {
-        internal IReadOnlyList<CheckBox> MenuEntries => page._menuEntryControls;
-        internal CheckBox AlwaysShowAllCommands => page.cbAlwaysShowAllCommands;
-        internal TextBlock Preview => page.labelPreview;
-        internal Control ExplorerIntegration => page.gbExplorerIntegration;
     }
 }

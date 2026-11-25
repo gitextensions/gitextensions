@@ -23,7 +23,6 @@ public partial class GitConfigAdvancedSettingsPage : GitConfigBaseSettingsPage
     private readonly string[] _boolValues = ["false", "true"];
 
     private readonly List<GitSettingUiMapping> _gitSettings;
-    private bool _settingNamesAppended;
 
     public GitConfigAdvancedSettingsPage()
         : this(EmptyServiceProvider.Instance)
@@ -105,12 +104,8 @@ public partial class GitConfigAdvancedSettingsPage : GitConfigBaseSettingsPage
 
     private void GitConfigAdvancedSettingsPage_Load(object? sender, EventArgs e)
     {
-        if (_settingNamesAppended)
-        {
-            return;
-        }
-
-        _settingNamesAppended = true;
+        // Avalonia raises Loaded again when the page is reattached.
+        Loaded -= GitConfigAdvancedSettingsPage_Load;
         foreach (GitSettingUiMapping gitSetting in _gitSettings)
         {
             gitSetting.DescriptionLabel.Content += $" [{gitSetting.GitSettingKey}]";
@@ -147,12 +142,5 @@ public partial class GitConfigAdvancedSettingsPage : GitConfigBaseSettingsPage
         }
 
         base.PageToSettings();
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(GitConfigAdvancedSettingsPage page)
-    {
-        public IReadOnlyList<ComboBox> Settings => [.. page._gitSettings.Select(mapping => mapping.MappedComboBox)];
     }
 }
