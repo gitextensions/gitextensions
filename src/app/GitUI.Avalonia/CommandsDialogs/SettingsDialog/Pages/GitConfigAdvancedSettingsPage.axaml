@@ -4,7 +4,7 @@
                                  x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.GitConfigAdvancedSettingsPage"
                                  Text="Advanced">
   <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-    <Grid x:Name="tlpnlMain" Margin="0" ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*" HorizontalAlignment="Left">
+    <Grid x:Name="tlpnlMain" Margin="0" ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*" HorizontalAlignment="Left">
       <Label x:Name="lblPullFF" Grid.Row="0" Classes="gitextensions-dialog-label" VerticalAlignment="Center" Margin="3" Content="Fast-forward behavior when pulling" />
       <Label x:Name="lblPullRebase" Grid.Row="1" Classes="gitextensions-dialog-label" VerticalAlignment="Center" Margin="3" Content="Rebase local branch when pulling (instead of merge)" />
       <Label x:Name="lblFetchPrune" Grid.Row="2" Classes="gitextensions-dialog-label" VerticalAlignment="Center" Margin="3" Content="Prune remote branches during fetch" />
@@ -15,6 +15,8 @@
       <Label x:Name="lblReReReEnabled" Grid.Row="7" Classes="gitextensions-dialog-label" VerticalAlignment="Center" Margin="3" Content="Reuse recorded resolution of conflicted merges" />
       <Label x:Name="lblReReReAutoUpdate" Grid.Row="8" Classes="gitextensions-dialog-label" VerticalAlignment="Center" Margin="3" Content="Automatically apply recorded resolution of conflicted merges" />
       <Label x:Name="lblStatusShowUntrackedFiles" Grid.Row="9" Classes="gitextensions-dialog-label" VerticalAlignment="Center" Margin="3" Content="Show untracked files" />
+      <Label x:Name="lblCoreUntrackedCache" Grid.Row="10" Classes="gitextensions-dialog-label" VerticalAlignment="Center" Margin="3" Content="Cache the untracked files in the index" />
+      <Label x:Name="lblCoreFsMonitor" Grid.Row="11" Classes="gitextensions-dialog-label" VerticalAlignment="Center" Margin="3" Content="Run a file system monitor daemon per working directory" />
     </Grid>
   </ScrollViewer>
 </settings:SettingsPageWithHeader>
