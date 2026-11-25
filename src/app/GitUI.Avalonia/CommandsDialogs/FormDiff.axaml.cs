@@ -290,6 +290,9 @@ public partial class FormDiff : GitModuleForm
 
     internal readonly struct TestAccessor(FormDiff form)
     {
+        public ObjectId? FirstId => form._firstRevision?.ObjectId;
+        public ObjectId? SecondId => form._secondRevision?.ObjectId;
+
         internal Label FirstCommit => form.lblFirstCommit;
         internal Label SecondCommit => form.lblSecondCommit;
         internal Button Swap => form.btnSwap;
