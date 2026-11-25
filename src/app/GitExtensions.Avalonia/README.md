@@ -275,6 +275,9 @@ property is used on Windows, it must remain before that separator:
 dotnet run --project src/app/GitExtensions.Avalonia -p:BuildAvalonia=true -- browse .
 ```
 
+FileViewer previews WebP and AVIF images from the working tree and from Git blobs.
+The application includes the AVIF fallback codec.
+
 ## Debugging
 
 Build and launch the application with debug symbols from the repository root:
