@@ -9,9 +9,8 @@ using Microsoft;
 
 namespace GitUI.CommandsDialogs.SettingsDialog.Plugins;
 
-public partial class PluginSettingsPage : DistributedSettingsPage
+public partial class PluginSettingsPage : AutoLayoutSettingsPage
 {
-    private readonly List<PluginSettingBinding> _settingBindings = [];
     private IGitPlugin? _gitPlugin;
     private GitPluginSettingsContainer? _settingsContainer;
 
@@ -36,16 +35,15 @@ public partial class PluginSettingsPage : DistributedSettingsPage
             ISetting[] settings = [.. GetSettings()];
             state.Append($", enumerable with {settings.Length} setting(s)");
 
+            TableSettingsLayout layout = (TableSettingsLayout)GetSettingsLayout();
             foreach (ISetting setting in settings)
             {
-                PluginSettingBinding binding = PluginSettingControlFactory.Create(setting);
-                _settingBindings.Add(binding);
-                settingsPanel.Children.Add(CreateSettingRow(binding));
+                layout.AddSettingControl(PluginSettingControlFactory.Create(setting));
                 state.Append('.');
             }
 
             labelNoSettings.IsVisible = settings.Length == 0;
-            settingsPanel.IsVisible = settings.Length != 0;
+            layout.GetControl().IsVisible = settings.Length != 0;
         }
         catch (Exception exception)
         {
@@ -104,22 +102,13 @@ public partial class PluginSettingsPage : DistributedSettingsPage
         => new SettingsPageReferenceByType(
             _gitPlugin?.GetType() ?? throw new InvalidOperationException("Plugin settings page has not been initialized."));
 
-    protected override void SettingsToPage()
+    protected override ISettingsLayout CreateSettingsLayout()
     {
-        SettingsSource settings = GetCurrentSettings();
-        foreach (PluginSettingBinding binding in _settingBindings)
-        {
-            binding.Load(settings);
-        }
-    }
-
-    protected override void PageToSettings()
-    {
-        SettingsSource settings = GetCurrentSettings();
-        foreach (PluginSettingBinding binding in _settingBindings)
-        {
-            binding.Save(settings);
-        }
+        ISettingsLayout layout = base.CreateSettingsLayout();
+        Control control = layout.GetControl();
+        Grid.SetRow(control, 1);
+        tableLayoutPanel1.Children.Add(control);
+        return layout;
     }
 
     public override void TranslateItems(ITranslation translation)
@@ -135,41 +124,9 @@ public partial class PluginSettingsPage : DistributedSettingsPage
             "_stringSettingPlaceholder",
             "Text",
             () => PluginSettingControlFactory.StringPlaceholder) ?? PluginSettingControlFactory.StringPlaceholder;
-        foreach (PluginSettingBinding binding in _settingBindings)
+        foreach (PluginSettingBinding binding in SettingBindings)
         {
             binding.SetPlaceholder(numberPlaceholder, stringPlaceholder);
         }
-    }
-
-    private static Grid CreateSettingRow(PluginSettingBinding binding)
-    {
-        Grid row = new()
-        {
-            ColumnDefinitions = new ColumnDefinitions("Auto,*"),
-            ColumnSpacing = 10,
-        };
-        string? caption = binding.Caption();
-        if (caption is not null)
-        {
-            TextBlock label = new()
-            {
-                Text = caption,
-                Margin = new Avalonia.Thickness(0, 2, 0, 0),
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
-            };
-            Grid.SetColumn(label, 0);
-            row.Children.Add(label);
-        }
-
-        Grid.SetColumn(binding.Control, 1);
-        row.Children.Add(binding.Control);
-        return row;
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(PluginSettingsPage page)
-    {
-        internal IReadOnlyList<PluginSettingBinding> Bindings => page._settingBindings;
     }
 }

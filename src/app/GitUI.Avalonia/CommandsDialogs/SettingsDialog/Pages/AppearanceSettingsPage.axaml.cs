@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Avalonia.Interactivity;
 using GitCommands;
 using GitCommands.Utils;
 using GitExtensions.Extensibility.Settings;
@@ -24,9 +25,6 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
     private readonly TranslationString _avatarProviderTooltip = new(
         "The avatar provider defines the source for user-defined avatar images.\r\nThe \"Default\" provider uses GitHub and Gravatar,\r\nthe \"Custom\" provider allows you to set custom provider URLs and\r\n\"None\" disables user-defined avatars.\r\n\r\nClick this info icon for more details.");
 
-    // parity-scaffolding: isolate external cache I/O without bypassing settings mapping.
-    private readonly IAvatarCacheCleaner? _cacheCleanerOverride;
-
     public AppearanceSettingsPage()
         : this(EmptyServiceProvider.Instance)
     {
@@ -40,16 +38,9 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
         FillComboBoxWithEnumValues<GitCommands.AvatarProvider>(AvatarProvider);
         FillComboBoxWithEnumValues<AvatarFallbackType>(_NO_TRANSLATE_NoImageService);
         ConfigurePlatformControls();
-        ConfigureToolTips();
         WireEvents();
+        Loaded += (_, _) => OnRuntimeLoad();
         InitializeComplete();
-    }
-
-    // parity-scaffolding: tests supply only the external cache service.
-    internal AppearanceSettingsPage(IAvatarCacheCleaner cacheCleaner)
-        : this()
-    {
-        _cacheCleanerOverride = cacheCleaner;
     }
 
     private static void FillComboBoxWithEnumValues<T>(ComboBox comboBox) where T : struct, Enum
@@ -61,6 +52,29 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
         comboBox.ItemTemplate = new FuncDataTemplate<ComboBoxItem<T>>(
             (item, _) => new TextBlock { Text = item?.Text },
             supportsRecycling: true);
+    }
+
+    protected override void OnRuntimeLoad()
+    {
+        base.OnRuntimeLoad();
+
+        ToolTip.SetToolTip(_NO_TRANSLATE_NoImageService, _noImageServiceTooltip.Text);
+        ToolTip.SetToolTip(pictureAvatarHelp, _noImageServiceTooltip.Text);
+        ToolTip.SetToolTip(avatarProviderHelp, _avatarProviderTooltip.Text);
+
+        // The native help buttons use device-independent sizes and scale with the window.
+
+        // align 1st columns across all tables
+        tlpnlGeneral.AdjustWidthToSize(0, truncateLongFilenames, lblCacheDays, lblNoImageService, lblLanguage, lblSpellingDictionary);
+        tlpnlAuthor.AdjustWidthToSize(0, truncateLongFilenames, lblCacheDays, lblNoImageService, lblLanguage, lblSpellingDictionary);
+        tlpnlLanguage.AdjustWidthToSize(0, truncateLongFilenames, lblCacheDays, lblNoImageService, lblLanguage, lblSpellingDictionary);
+
+        // align 2nd columns across all tables
+        truncatePathMethod.AdjustWidthToFitContent();
+        Language.AdjustWidthToFitContent();
+        tlpnlGeneral.AdjustWidthToSize(1, truncatePathMethod, _NO_TRANSLATE_NoImageService, Language);
+        tlpnlAuthor.AdjustWidthToSize(1, truncatePathMethod, _NO_TRANSLATE_NoImageService, Language);
+        tlpnlLanguage.AdjustWidthToSize(1, truncatePathMethod, _NO_TRANSLATE_NoImageService, Language);
     }
 
     public static SettingsPageReference GetPageReference()
@@ -126,24 +140,17 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
     private void WireEvents()
     {
         Dictionary.DropDownOpened += Dictionary_DropDown;
-        helpTranslate.Click += (_, _) => OsShellUtil.OpenUrlInDefaultBrowser(_translationsWikiURL);
-        downloadDictionary.Click += (_, _) => OsShellUtil.OpenUrlInDefaultBrowser(_spellingWikiURL);
-        ClearImageCache.Click += (_, _) => ThreadHelper.FileAndForget((_cacheCleanerOverride ?? AvatarService.CacheCleaner).ClearCacheAsync);
-        pictureAvatarHelp.Click += (_, _) => OsShellUtil.OpenUrlInDefaultBrowser(UserManual.UserManual.UrlFor("settings", "author-images-avatar-fallback"));
-        avatarProviderHelp.Click += (_, _) => OsShellUtil.OpenUrlInDefaultBrowser(UserManual.UserManual.UrlFor("settings", "author-images-avatar-provider"));
-        AvatarProvider.SelectionChanged += (_, _) => ManageAvatarOptionsDisplay();
+        helpTranslate.Click += helpTranslate_LinkClicked;
+        downloadDictionary.Click += downloadDictionary_LinkClicked;
+        ClearImageCache.Click += ClearImageCache_Click;
+        pictureAvatarHelp.Click += pictureAvatarHelp_Click;
+        avatarProviderHelp.Click += customAvatarHelp_Click;
+        AvatarProvider.SelectionChanged += AvatarProvider_SelectedIndexChanged;
     }
 
     private void ConfigurePlatformControls()
     {
         chkShowCurrentBranchInVisualStudio.IsVisible = OperatingSystem.IsWindows();
-    }
-
-    private void ConfigureToolTips()
-    {
-        ToolTip.SetToolTip(_NO_TRANSLATE_NoImageService, _noImageServiceTooltip.Text);
-        ToolTip.SetToolTip(pictureAvatarHelp, _noImageServiceTooltip.Text);
-        ToolTip.SetToolTip(avatarProviderHelp, _avatarProviderTooltip.Text);
     }
 
     private void PopulateLanguages()
@@ -215,7 +222,7 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
             // Clear the cache directly instead of through a throwaway control, which would never be
             // disposed and would keep listening to the cache
             AvatarService.UpdateAvatarProvider();
-            ThreadHelper.FileAndForget((_cacheCleanerOverride ?? AvatarService.CacheCleaner).ClearCacheAsync);
+            ClearImageCache_Click(this, EventArgs.Empty);
         }
 
         AppSettings.Translation = Language.SelectedItem as string ?? Language.Text ?? "English";
@@ -273,6 +280,34 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
             .FirstOrDefault(item => EqualityComparer<T>.Default.Equals(item.Value, value));
     }
 
+    private void ClearImageCache_Click(object? sender, EventArgs e)
+    {
+        IAvatarCacheCleaner cacheCleaner = ServiceProvider.GetService(typeof(IAvatarCacheCleaner)) as IAvatarCacheCleaner
+            ?? AvatarService.CacheCleaner;
+        ThreadHelper.FileAndForget(cacheCleaner.ClearCacheAsync);
+    }
+
+    private void helpTranslate_LinkClicked(object? sender, RoutedEventArgs e)
+    {
+        OsShellUtil.OpenUrlInDefaultBrowser(_translationsWikiURL);
+    }
+
+    private void downloadDictionary_LinkClicked(object? sender, RoutedEventArgs e)
+    {
+        OsShellUtil.OpenUrlInDefaultBrowser(_spellingWikiURL);
+    }
+
+    private void pictureAvatarHelp_Click(object? sender, EventArgs e)
+        => OsShellUtil.OpenUrlInDefaultBrowser(UserManual.UserManual.UrlFor("settings", "author-images-avatar-fallback"));
+
+    private void customAvatarHelp_Click(object? sender, EventArgs e)
+        => OsShellUtil.OpenUrlInDefaultBrowser(UserManual.UserManual.UrlFor("settings", "author-images-avatar-provider"));
+
+    private void AvatarProvider_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        ManageAvatarOptionsDisplay();
+    }
+
     private void ManageAvatarOptionsDisplay()
     {
         bool showCustomTemplate = GetSelectedEnumValue(AvatarProvider, GitCommands.AvatarProvider.Default)
@@ -280,8 +315,6 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
         lblCustomAvatarTemplate.IsVisible = showCustomTemplate;
         txtCustomAvatarTemplate.IsVisible = showCustomTemplate;
     }
-
-    internal TestAccessor GetTestAccessor() => new(this);
 
     private sealed class ComboBoxItem<T>
     {
@@ -293,38 +326,5 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
             Text = text;
             Value = value;
         }
-    }
-
-    internal readonly struct TestAccessor(AppearanceSettingsPage page)
-    {
-        public CheckBox ShowRelativeDate => page.chkShowRelativeDate;
-
-        public CheckBox ShowRepositoryBranch => page.chkShowRepoCurrentBranch;
-
-        public CheckBox ShowVisualStudioBranch => page.chkShowCurrentBranchInVisualStudio;
-
-        public CheckBox EnableAutoScale => page.chkEnableAutoScale;
-
-        public ComboBox TruncatePathMethod => page.truncatePathMethod;
-
-        public ComboBox Language => page.Language;
-
-        public ComboBox Dictionary => page.Dictionary;
-
-        public Control AuthorImages => page.gbAuthorImages;
-
-        public CheckBox ShowAvatarInCommitGraph => page.ShowAuthorAvatarInCommitGraph;
-
-        public CheckBox ShowAvatarInCommitInfo => page.ShowAuthorAvatarInCommitInfo;
-
-        public NumericUpDown CacheDays => page._NO_TRANSLATE_DaysToCacheImages;
-
-        public ComboBox AvatarProvider => page.AvatarProvider;
-
-        public ComboBox AvatarFallback => page._NO_TRANSLATE_NoImageService;
-
-        public TextBox CustomAvatarTemplate => page.txtCustomAvatarTemplate;
-
-        public Button ClearAvatarCache => page.ClearImageCache;
     }
 }

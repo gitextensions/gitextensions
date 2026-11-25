@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using GitCommands;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
 using ResourceManager;
@@ -15,7 +14,7 @@ public abstract class GroupSettingsPage : Translate, ISettingsPage
     protected GroupSettingsPage(string title)
     {
         Title = title;
-        Translator.Translate(this, AppSettings.CurrentTranslation);
+        Translator.Translate(this, GitCommands.AppSettings.CurrentTranslation);
     }
 
     public string GetTitle() => Title;

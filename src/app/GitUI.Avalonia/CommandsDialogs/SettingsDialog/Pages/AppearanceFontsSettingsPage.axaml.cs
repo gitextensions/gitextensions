@@ -150,33 +150,4 @@ public partial class AppearanceFontsSettingsPage : SettingsPageWithHeader
         commitFontChangeButton.Click += commitFontChangeButton_Click;
         monospaceFontChangeButton.Click += monospaceFontChangeButton_Click;
     }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(AppearanceFontsSettingsPage page)
-    {
-        public Button DiffFont => page.diffFontChangeButton;
-
-        public Button ApplicationFont => page.applicationFontChangeButton;
-
-        public Button CommitFont => page.commitFontChangeButton;
-
-        public Button MonospaceFont => page.monospaceFontChangeButton;
-
-        public CheckBox ShowEolMarkerAsGlyph => page.ShowEolMarkerAsGlyph;
-
-        public bool DiffDialogFixedPitchOnly => page.diffFontDialog.FixedPitchOnly;
-
-        public void SetFonts(
-            WinFormsShims.Font diff,
-            WinFormsShims.Font application,
-            WinFormsShims.Font commit,
-            WinFormsShims.Font monospace)
-        {
-            page.SetCurrentDiffFont(diff);
-            page.SetCurrentApplicationFont(application);
-            page.SetCurrentCommitFont(commit);
-            page.SetCurrentMonospaceFont(monospace);
-        }
-    }
 }

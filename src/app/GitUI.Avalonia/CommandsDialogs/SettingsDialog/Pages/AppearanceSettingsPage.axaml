@@ -3,6 +3,7 @@
                                  xmlns:compat="using:GitUI.Compat"
                                  xmlns:settings="using:GitUI.CommandsDialogs.SettingsDialog"
                                  xmlns:properties="using:GitUI.Properties"
+                                 xmlns:layout="using:GitUI.Compat.WinFormsControls"
                                  x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.AppearanceSettingsPage"
                                  Text="Appearance">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled"
@@ -11,38 +12,46 @@
                 Margin="8"
                 Spacing="6">
       <GroupBox x:Name="gbGeneral" Header="_General">
-        <StackPanel x:Name="tlpnlGeneral"
-                    Margin="8,4,8,8"
-                    Spacing="0">
+        <layout:TableLayoutPanel x:Name="tlpnlGeneral"
+              Margin="8,4,8,8"
+              ColumnDefinitions="Auto,Auto,*"
+              RowDefinitions="Auto,Auto,Auto,Auto,Auto">
           <CheckBox x:Name="chkShowRelativeDate"
+                    Grid.ColumnSpan="3"
                     Height="28"
                     Content="Show relative date instead of full date" />
           <CheckBox x:Name="chkShowRepoCurrentBranch"
+                    Grid.Row="1"
+                    Grid.ColumnSpan="3"
                     Height="28"
                     Content="Show current branch names in the dashboard and the recent repositories dropdown menu" />
           <CheckBox x:Name="chkShowCurrentBranchInVisualStudio"
+                    Grid.Row="2"
+                    Grid.ColumnSpan="3"
                     Height="28"
                     Content="Show current branch in Visual Studio" />
           <CheckBox x:Name="chkEnableAutoScale"
+                    Grid.Row="3"
+                    Grid.ColumnSpan="3"
                     Height="28"
                     Content="Auto scale user interface when high DPI is used" />
-          <Grid ColumnDefinitions="Auto,180,*">
-            <TextBlock x:Name="truncateLongFilenames"
-                       Margin="3,0,12,0"
-                       VerticalAlignment="Center"
-                       Text="Truncate long filenames" />
-            <ComboBox x:Name="truncatePathMethod"
-                      Grid.Column="1"
-                      HorizontalAlignment="Stretch" />
-          </Grid>
-        </StackPanel>
+          <TextBlock x:Name="truncateLongFilenames"
+                     Grid.Row="4"
+                     Margin="3,0,12,0"
+                     VerticalAlignment="Center"
+                     Text="Truncate long filenames" />
+          <ComboBox x:Name="truncatePathMethod"
+                    Grid.Row="4"
+                    Grid.Column="1"
+                    HorizontalAlignment="Stretch" />
+        </layout:TableLayoutPanel>
       </GroupBox>
 
       <GroupBox x:Name="gbAuthorImages"
                 Header="_Author images">
-        <Grid x:Name="tlpnlAuthor"
+        <layout:TableLayoutPanel x:Name="tlpnlAuthor"
               Margin="8,4,8,8"
-              ColumnDefinitions="Auto,180,Auto,*"
+              ColumnDefinitions="Auto,Auto,Auto,*"
               RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
               RowSpacing="5">
           <CheckBox x:Name="ShowAuthorAvatarInCommitGraph"
@@ -113,13 +122,13 @@
                   Grid.Row="6"
                   Grid.Column="1"
                   Content="Clear image cache" />
-        </Grid>
+        </layout:TableLayoutPanel>
       </GroupBox>
 
       <GroupBox x:Name="gbLanguages" Header="_Language">
-        <Grid x:Name="tlpnlLanguage"
+        <layout:TableLayoutPanel x:Name="tlpnlLanguage"
               Margin="8,4,8,8"
-              ColumnDefinitions="Auto,180,Auto,*"
+              ColumnDefinitions="Auto,Auto,Auto,*"
               RowDefinitions="Auto,Auto"
               RowSpacing="5">
           <TextBlock x:Name="lblLanguage"
@@ -149,7 +158,7 @@
                            Margin="6,0,0,0"
                            HorizontalAlignment="Left"
                            Content="Download dictionary" />
-        </Grid>
+        </layout:TableLayoutPanel>
       </GroupBox>
     </StackPanel>
   </ScrollViewer>

@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:compat="using:GitUI.Compat"
              x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.ChecklistSettingsPage"
              MinWidth="680"
              MinHeight="460"
@@ -25,6 +26,7 @@
   <ScrollViewer HorizontalScrollBarVisibility="Auto"
                 VerticalScrollBarVisibility="Auto">
     <HeaderedContentControl x:Name="groupBox1"
+                            compat:TranslationCompat.TranslateText="False"
                             Classes="gitextensions-group-box"
                             Header=""
                             MinWidth="680"
