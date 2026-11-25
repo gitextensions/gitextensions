@@ -26541,6 +26541,142 @@
       }
     },
     {
+      "source": "src/app/GitUI/LeftPanel/BisectNode.cs",
+      "twin": "src/app/GitUI.Avalonia/LeftPanel/BisectNode.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "verified",
+          "verifiedOn": "2026-11-25",
+          "commit": "750cf73492d3152c0125028a7e3881cbca56b25c",
+          "evidence": [
+            "src/app/GitUI.Avalonia/LeftPanel/BisectNode.cs",
+            "eng/avalonia/parity-evidence/gates/20261125-105852-batch/receipt.json"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Source review retained the original names and member order, and the reviewed inventory reported zero findings for this type."
+        },
+        "functional": {
+          "status": "partial",
+          "verifiedOn": "2026-11-25",
+          "commit": "750cf73492d3152c0125028a7e3881cbca56b25c",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Headless tree refresh covers the original ref order, icons, navigation and removal."
+        },
+        "visual": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-25",
+          "commit": "750cf73492d3152c0125028a7e3881cbca56b25c",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Native paired appearance remains pending."
+        },
+        "themingAndColor": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-25",
+          "commit": "750cf73492d3152c0125028a7e3881cbca56b25c",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Native theme and color comparisons remain pending."
+        },
+        "behavioralState": {
+          "status": "partial",
+          "verifiedOn": "2026-11-25",
+          "commit": "750cf73492d3152c0125028a7e3881cbca56b25c",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Headless tests exercise selection and visibility. Native interaction states remain pending."
+        },
+        "platform": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-25",
+          "commit": "750cf73492d3152c0125028a7e3881cbca56b25c",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Native desktop verification remains pending."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI/LeftPanel/BisectTree.cs",
+      "twin": "src/app/GitUI.Avalonia/LeftPanel/BisectTree.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "verified",
+          "verifiedOn": "2026-11-25",
+          "commit": "750cf73492d3152c0125028a7e3881cbca56b25c",
+          "evidence": [
+            "src/app/GitUI.Avalonia/LeftPanel/BisectTree.cs",
+            "eng/avalonia/parity-evidence/gates/20261125-105852-batch/receipt.json"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Source review retained the original names and member order, and the reviewed inventory reported zero findings for this type."
+        },
+        "functional": {
+          "status": "partial",
+          "verifiedOn": "2026-11-25",
+          "commit": "750cf73492d3152c0125028a7e3881cbca56b25c",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Headless tree refresh covers the original ref order, icons, navigation and removal."
+        },
+        "visual": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-25",
+          "commit": "750cf73492d3152c0125028a7e3881cbca56b25c",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Native paired appearance remains pending."
+        },
+        "themingAndColor": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-25",
+          "commit": "750cf73492d3152c0125028a7e3881cbca56b25c",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Native theme and color comparisons remain pending."
+        },
+        "behavioralState": {
+          "status": "partial",
+          "verifiedOn": "2026-11-25",
+          "commit": "750cf73492d3152c0125028a7e3881cbca56b25c",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Headless tests exercise selection and visibility. Native interaction states remain pending."
+        },
+        "platform": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-25",
+          "commit": "750cf73492d3152c0125028a7e3881cbca56b25c",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Native desktop verification remains pending."
+        }
+      }
+    },
+    {
       "source": "src/app/GitUI/LeftPanel/BranchPathNode.cs",
       "twin": "src/app/GitUI.Avalonia/LeftPanel/BranchPathNode.cs",
       "complete": false,

@@ -27,7 +27,7 @@ partial class RepoObjectsTree
 
     private Dictionary<Tree, int> GetTreeToPositionIndex()
     {
-        return _rootNodes.ToDictionary(tree => tree, tree => tree.PositionIndex);
+        return _rootNodes.Where(tree => tree is not BisectTree).ToDictionary(tree => tree, tree => tree.PositionIndex);
     }
 
     private void SaveTreeToPositionIndex(Dictionary<Tree, int> treeToPositionIndex)
@@ -40,7 +40,8 @@ partial class RepoObjectsTree
 
     private void ReorderTreeNode(TreeViewItem node, bool up)
     {
-        if (node.Tag is not Tree tree)
+        // The Bisect tree is always the first one and cannot be moved, nor can another tree be moved above it.
+        if (node.Tag is not Tree tree || tree is BisectTree)
         {
             return;
         }
@@ -80,11 +81,13 @@ partial class RepoObjectsTree
 
     public void ClearTrees()
     {
-        foreach (Tree tree in _rootNodes)
+        foreach (Tree tree in _rootNodes.Where(tree => tree is not BisectTree))
         {
             tree.TreeViewNode.Items.Clear();
             tree.Nodes.Clear();
         }
+
+        _bisectTree?.ClearTree();
     }
 
     private void ShowEnabledTrees()

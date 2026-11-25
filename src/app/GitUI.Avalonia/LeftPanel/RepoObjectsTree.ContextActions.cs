@@ -63,7 +63,8 @@ partial class RepoObjectsTree : IMenuItemFactory
 
     private void EnableMoveTreeUpDownContexMenu(bool hasSingleSelection, NodeBase? selectedNode)
     {
-        Tree[] visibleTrees = [.. _rootNodes.Where(tree => tree.IsEnabled).OrderBy(tree => tree.PositionIndex)];
+        // The Bisect tree is always the first one and cannot be moved.
+        Tree[] visibleTrees = [.. _rootNodes.Where(tree => tree is not BisectTree && tree.IsEnabled).OrderBy(tree => tree.PositionIndex)];
         int index = selectedNode is Tree tree ? Array.IndexOf(visibleTrees, tree) : -1;
         SetAction(RepoAction.MoveUp, hasSingleSelection && index >= 0, index > 0);
         SetAction(RepoAction.MoveDown, hasSingleSelection && index >= 0, index < visibleTrees.Length - 1);
