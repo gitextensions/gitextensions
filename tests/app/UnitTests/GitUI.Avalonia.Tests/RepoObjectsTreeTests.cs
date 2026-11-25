@@ -1498,6 +1498,80 @@ public sealed class RepoObjectsTreeTests
     }
 
     [AvaloniaTest]
+    public void Bisect_refs_should_appear_first_in_source_order_and_stay_out_of_saved_tree_order()
+    {
+        SettingsSnapshot settings = SettingsSnapshot.Capture();
+        try
+        {
+            settings.EnableAllTrees();
+            IGitModule module = Substitute.For<IGitModule>();
+            IBrowseRepo browse = Substitute.For<IBrowseRepo>();
+            IGitUICommands commands = Substitute.For<IGitUICommands>();
+            commands.Module.Returns(module);
+            commands.BrowseRepo.Returns(browse);
+            IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+            source.UICommands.Returns(commands);
+            ICheckRefs refsSource = Substitute.For<ICheckRefs>();
+            refsSource.Contains(Arg.Any<ObjectId>()).Returns(true);
+            using RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create(source, refsSource: refsSource);
+            RepoObjectsTree.TestAccessor accessor = control.GetTestAccessor();
+            GitRef branch = new(module, ObjectId.Random(), "refs/heads/main");
+            GitRef bad = new(module, ObjectId.Random(), "refs/bisect/bad");
+            ObjectId goodId = ObjectId.Random();
+            ObjectId skippedId = ObjectId.Random();
+            GitRef good = new(module, goodId, "refs/bisect/good-" + goodId);
+            GitRef skip = new(module, skippedId, "refs/bisect/skip-" + skippedId);
+            GitRef invalid = new(module, default, "refs/bisect/skip-invalid");
+
+            control.SetRefs([branch, invalid]);
+            accessor.TreeView.Items.OfType<TreeViewItem>().Select(HeaderText).Should().NotContain(GitUI.TranslatedStrings.Bisect);
+
+            control.SetRefs([skip, branch, invalid, good, bad]);
+            WaitForVisibilityUpdate(() => Roots().FirstOrDefault() is { } root
+                && HeaderText(root) == GitUI.TranslatedStrings.Bisect && root.Items.Count == 3);
+            TreeViewItem[] roots = Roots();
+            TreeViewItem bisect = roots[0];
+            HeaderText(bisect).Should().Be(GitUI.TranslatedStrings.Bisect);
+            bisect.IsExpanded.Should().BeTrue();
+            TreeViewItem[] nodes = [.. bisect.Items.OfType<TreeViewItem>()];
+            nodes.Select(HeaderText).Should().Equal("bad", "good-" + goodId.ToShortString(), "skip-" + skippedId.ToShortString());
+            nodes.Select(ToolTip.GetTip).Should().Equal(bad.CompleteName, good.CompleteName, skip.CompleteName);
+
+            NativeIcon(nodes[0]).Should().BeSameAs(NativeTreeImageListImage.Create(GitUI.Properties.Images.BisectBad));
+            NativeIcon(nodes[1]).Should().BeSameAs(NativeTreeImageListImage.Create(GitUI.Properties.Images.BisectGood));
+            NativeIcon(nodes[2]).Should().BeSameAs(NativeTreeImageListImage.Create(GitUI.Properties.Images.BisectSkip));
+
+            refsSource.Contains(skippedId).Returns(false);
+            control.RefreshRevisionsLoaded();
+            IImage hidden = NativeTreeImageListImage.Create(GitUI.Properties.Images.EyeClosed);
+            WaitForVisibilityUpdate(() => ReferenceEquals(NativeIcon(nodes[2]), hidden));
+            NativeIcon(nodes[2]).Should().BeSameAs(hidden);
+            ToolTip.GetTip(nodes[2]).Should().Be(skip.CompleteName);
+
+            control.SelectGitRef("good-" + goodId);
+            browse.Received(1).GoToRef(goodId.ToString(), showNoRevisionMsg: true, toggleSelection: false);
+            control.SelectedRevisionObjectId.Should().Be(goodId);
+
+            accessor.ReorderTreeNode(bisect, up: false);
+            accessor.ReorderTreeNode(roots[1], up: true);
+            Roots().Should().Equal(roots);
+
+            control.SetRefs([branch]);
+            WaitForVisibilityUpdate(() => !Roots().Contains(bisect));
+            Roots().Should().Equal(roots.Skip(1));
+
+            TreeViewItem[] Roots() => [.. accessor.TreeView.Items.OfType<TreeViewItem>()];
+
+            static IImage NativeIcon(TreeViewItem item)
+                => NativeTreeImageListImage.Create(((Image)((StackPanel)item.Header!).Children[0]).Source!);
+        }
+        finally
+        {
+            settings.Restore();
+        }
+    }
+
+    [AvaloniaTest]
     [Category("P4.3")]
     public void Current_branch_double_click_should_use_the_original_checkout_route()
     {

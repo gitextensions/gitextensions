@@ -232,7 +232,22 @@ public sealed class RevisionGridMessageLayoutTests
         fixture.Refresh();
         fixture.SetWidth(width);
 
-        Origin(fixture.Subject, fixture.Cell).X.Should().Be(6 + 16 + 4);
+        const int labelStart = 6 + 16 + 4;
+        RevisionGridRefRenderer.RefLabelControl label = fixture.Cell.GetVisualDescendants()
+            .OfType<RevisionGridRefRenderer.RefLabelControl>().Should().ContainSingle().Which;
+        label.GitRef.Should().BeSameAs(bisect);
+        Origin(label, fixture.Cell).X.Should().Be(labelStart);
+        if (width <= labelStart)
+        {
+            label.CapsuleBounds.Width.Should().Be(0);
+            Origin(fixture.Subject, fixture.Cell).X.Should().Be(labelStart);
+        }
+        else
+        {
+            label.CapsuleBounds.Width.Should().BeGreaterThan(0);
+            Origin(fixture.Subject, fixture.Cell).X.Should().Be(labelStart + label.CapsuleBounds.Width + 5);
+        }
+
         Image marker = fixture.Cell.GetVisualDescendants().OfType<Image>()
             .Single(image => image.Classes.Contains("revision-bisect-marker"));
         marker.Clip.Should().BeNull("a 16-DIP bisect image fits the source minimum 25-DIP column");
@@ -742,7 +757,19 @@ public sealed class RevisionGridMessageLayoutTests
             origin.X.Should().Be(6);
             origin.Y.Should().Be(((int)Cell.Bounds.Height - (int)marker.Height) / 2,
                 "DrawImage uses integer division, including truncation toward zero for a bitmap taller than the cell");
-            Origin(Subject, Cell).X.Should().Be(6 + 16 + 4);
+            double subjectX = 6 + 16 + 4;
+            if (marker.Classes.Contains("revision-bisect-marker"))
+            {
+                RevisionGridRefRenderer.RefLabelControl label = Cell.GetVisualDescendants()
+                    .OfType<RevisionGridRefRenderer.RefLabelControl>().Should().ContainSingle().Which;
+                Origin(label, Cell).X.Should().Be(subjectX);
+                if (label.CapsuleBounds.Width > 0)
+                {
+                    subjectX += label.CapsuleBounds.Width + 5;
+                }
+            }
+
+            Origin(Subject, Cell).X.Should().Be(subjectX);
         }
 
         private void AssertMarkerPixels(Image marker)
