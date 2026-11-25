@@ -14,7 +14,7 @@
         Title="Stash">
   <wf:SplitContainer x:Name="splitContainer1" ColumnDefinitions="280,5,*">
     <wf:TableLayoutPanel x:Name="tableLayoutPanel2"
-                         RowDefinitions="27,*,18,75,149">
+                         RowDefinitions="27,*,18,75,Auto">
       <Grid x:Name="toolStrip1"
             ColumnDefinitions="41,*"
             Background="{DynamicResource GitExtensionsKnownColorControlBrush}">
@@ -64,10 +64,11 @@
                Background="{DynamicResource GitExtensionsKnownColorInfoBrush}"
                Foreground="{DynamicResource GitExtensionsKnownColorControlTextBrush}" />
 
+      <!-- Auto rows use each button's preferred height, including the shared 25-DIP minimum (50 px at 192 DPI). -->
       <wf:TableLayoutPanel x:Name="tableLayoutPanel1"
                            Grid.Row="4"
                            ColumnDefinitions="*,*"
-                           RowDefinitions="25,31,31,31,31">
+                           RowDefinitions="25,Auto,Auto,Auto,Auto">
         <CheckBox x:Name="StashKeepIndex"
                   Margin="3"
                   HorizontalAlignment="Left"

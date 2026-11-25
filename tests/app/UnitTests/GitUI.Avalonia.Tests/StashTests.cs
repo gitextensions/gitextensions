@@ -204,6 +204,52 @@ public sealed class StashTests
     }
 
     [AvaloniaTest]
+    [TestCase(9)]
+    [TestCase(12)]
+    [TestCase(24)]
+    public void FormStash_should_fit_the_buttons_at_larger_text_sizes(int fontSizeInPoints)
+    {
+        GitExtensions.Shims.WinForms.Font originalFont = AppSettings.Font;
+        FormStash? form = null;
+        try
+        {
+            AppSettings.Font = new GitExtensions.Shims.WinForms.Font(originalFont.Name, fontSizeInPoints);
+            AvaloniaFontSettings.ApplyAppSettings();
+            form = new(CreateCommands().Commands);
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            FormStash.TestAccessor accessor = form.GetTestAccessor();
+            Grid buttonsAndOptions = accessor.ButtonsAndOptions;
+            Controls children = buttonsAndOptions.Children;
+            foreach (Control child in children)
+            {
+                child.Bounds.Right.Should().BeLessThanOrEqualTo(buttonsAndOptions.Bounds.Width);
+                child.Bounds.Bottom.Should().BeLessThanOrEqualTo(buttonsAndOptions.Bounds.Height);
+            }
+
+            double previousBottom = children.Where(child => Grid.GetRow(child) == 0).Max(child => child.Bounds.Bottom);
+            Button[] buttons = [accessor.StashAll, accessor.StashSelected, accessor.Drop, accessor.ApplySelected];
+            foreach (Button button in buttons)
+            {
+                button.FontSize.Should().Be(AvaloniaFontSettings.ToDeviceIndependentPixels(fontSizeInPoints));
+                button.Bounds.Top.Should().BeGreaterThanOrEqualTo(previousBottom);
+                previousBottom = button.Bounds.Bottom;
+
+                button.Measure(Size.Infinity);
+                button.Bounds.Height.Should().BeGreaterThanOrEqualTo(Math.Max(25, button.DesiredSize.Height - button.Margin.Top - button.Margin.Bottom));
+                button.Bounds.Width.Should().BeGreaterThanOrEqualTo(button.DesiredSize.Width - button.Margin.Left - button.Margin.Right);
+            }
+        }
+        finally
+        {
+            form?.Close();
+            AppSettings.Font = originalFont;
+            AvaloniaFontSettings.ApplyAppSettings();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormStash_should_show_worktree_changes_and_stash_selected_files()
     {
         (IGitUICommands commands, IGitModule module) = CreateCommands();
