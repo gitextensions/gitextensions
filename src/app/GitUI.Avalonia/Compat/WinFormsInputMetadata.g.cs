@@ -1586,6 +1586,7 @@ internal static class WinFormsInputMetadata
             ["GitUI.CommandsDialogs.SettingsDialog.Plugins.PluginSettingsPage"] =
             [
                 new("labelNoSettings", 1, null, null),
+                new("tableLayoutPanel1", 3, null, null),
             ],
             ["GitUI.CommandsDialogs.SettingsDialog.SettingsPageHeader"] =
             [
@@ -4031,6 +4032,7 @@ internal static class WinFormsInputMetadata
             ["GitUI.CommandsDialogs.SettingsDialog.Plugins.PluginSettingsPage"] =
             [
                 new("labelNoSettings", "Label"),
+                new("tableLayoutPanel1", "TableLayoutPanel"),
             ],
             ["GitUI.CommandsDialogs.SettingsDialog.SettingsPageHeader"] =
             [
@@ -6398,6 +6400,7 @@ internal static class WinFormsInputMetadata
             ["GitUI.CommandsDialogs.SettingsDialog.Plugins.PluginSettingsPage"] =
             [
                 new("labelNoSettings", ["Top", "Bottom", "Left", "Right"], null, true, null, null, "MiddleCenter", null, null, false, false),
+                new("tableLayoutPanel1", null, "Fill", null, null, null, null, null, null, false, false),
             ],
             ["GitUI.CommandsDialogs.SettingsDialog.SettingsPageHeader"] =
             [

@@ -218,7 +218,10 @@ public sealed class PluginSettingsTests
                 .OfType<PluginSettingsPage>()
                 .Single(candidate => candidate.GetTitle() == plugin.Name);
             page.PageReference.Should().Be(new SettingsPageReferenceByType(plugin.GetType()));
-            page.GetTestAccessor().Bindings.Should().HaveCount(2);
+            Grid table = page.FindControl<Grid>("tableLayoutPanel1")!;
+            Grid settings = table.Children.OfType<Grid>().Should().ContainSingle().Subject;
+            Control[] editors = [.. settings.Children.Where(control => Grid.GetColumn(control) == 1)];
+            editors.Should().HaveCount(2);
 
             form.GotoPage(page.PageReference);
             SettingsPageHeader header = accessor.CurrentPage.Should().BeOfType<SettingsPageHeader>().Subject;
@@ -232,7 +235,7 @@ public sealed class PluginSettingsTests
                     Arg.Any<Func<string>>())
                 .Returns("translated {0}");
             page.TranslateItems(translation);
-            TextBox stringControl = page.GetTestAccessor().Bindings[1].Control.Should().BeOfType<TextBox>().Subject;
+            TextBox stringControl = editors[1].Should().BeOfType<TextBox>().Subject;
             stringControl.PlaceholderText.Should().Be("translated <empty string>");
 
             form.Show();

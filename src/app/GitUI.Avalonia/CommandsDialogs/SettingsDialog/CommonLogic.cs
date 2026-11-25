@@ -2,12 +2,14 @@ using System.Runtime.Versioning;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Avalonia.Platform.Storage;
 using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
+using GitUI.Compat;
 using Microsoft;
 using Microsoft.Win32;
 using ResourceManager;
@@ -16,8 +18,7 @@ using WinFormsShims = GitExtensions.Shims.WinForms;
 namespace GitUI.CommandsDialogs.SettingsDialog;
 
 /// <summary>
-/// Settings stores shared by the Avalonia pages. UI-specific pickers are added with the pages
-/// that consume them; the storage boundary remains identical to WinForms.
+/// Settings stores and file selection shared by the Avalonia settings pages.
 /// </summary>
 public sealed class CommonLogic : Translate, IDisposable
 {
@@ -26,6 +27,9 @@ public sealed class CommonLogic : Translate, IDisposable
 
     private static readonly TranslationString _cantReadRegistry =
         new("Git Extensions has insufficient permissions to check the registry.");
+
+    private readonly TranslationString _selectFile =
+        new("Select file");
 
     public readonly DistributedSettingsSet DistributedSettingsSet;
     public readonly GitConfigSettingsSet GitConfigSettingsSet;
@@ -130,6 +134,37 @@ public sealed class CommonLogic : Translate, IDisposable
             yield return Environment.GetEnvironmentVariable(AmbientGitEditorEnvVariableName);
         }
     }
+
+    // Avalonia uses the owning top-level window's asynchronous storage provider.
+#pragma warning disable VSTHRD200 // Preserve the original settings picker member name.
+    public async Task<string?> SelectFile(Control owner, string initialDirectory, FilePickerFileType filter, string? prev, string? title = null)
+    {
+        TopLevel? topLevel = TopLevel.GetTopLevel(owner);
+        if (topLevel is null)
+        {
+            return prev;
+        }
+
+        FilePickerOpenOptions options = new()
+        {
+            Title = title ?? _selectFile.Text,
+            AllowMultiple = false,
+            FileTypeFilter = [filter, FilePickerFileTypes.All],
+        };
+        if (Directory.Exists(initialDirectory))
+        {
+            options.SuggestedStartLocation = await topLevel.StorageProvider.TryGetFolderFromPathAsync(initialDirectory);
+        }
+
+        if (!await PortalPickerGuard.IsAvailableAsync())
+        {
+            return prev;
+        }
+
+        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(topLevel.StorageProvider, options);
+        return files.FirstOrDefault()?.TryGetLocalPath() ?? prev;
+    }
+#pragma warning restore VSTHRD200
 
     public static void FillEncodings(ComboBox combo)
     {
