@@ -30,7 +30,7 @@ public class CheckSettingsLogic
     {
         if (string.IsNullOrEmpty(commonLogic.GetGlobalEditor()))
         {
-            Environment.SetEnvironmentVariable(CommonLogic.AmbientGitEditorEnvVariableName, EditorHelper.GetDefaultEditor());
+            Environment.SetEnvironmentVariable(CommonLogic.AmbientGitEditorEnvVariableName, EditorHelper.GetBuiltInEditorCommand());
         }
 
         return true;

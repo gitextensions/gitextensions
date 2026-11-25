@@ -6,13 +6,6 @@ namespace GitUI.CommandsDialogs.SettingsDialog.Pages;
 
 public partial class AdvancedSettingsPage : SettingsPageWithHeader
 {
-    private readonly AutoNormaliseSymbolItem[] _autoNormaliseSymbols =
-    [
-        new("_", "_"),
-        new("-", "-"),
-        new("(none)", ""),
-    ];
-
     public AdvancedSettingsPage()
         : this(EmptyServiceProvider.Instance)
     {
@@ -25,7 +18,7 @@ public partial class AdvancedSettingsPage : SettingsPageWithHeader
         WireEvents();
         InitializeComplete();
 
-        cboAutoNormaliseSymbol.ItemsSource = _autoNormaliseSymbols;
+        cboAutoNormaliseSymbol.ItemsSource = new[] { "_", "-", "(none)" };
         cboAutoNormaliseSymbol.SelectedIndex = 0;
     }
 
@@ -40,9 +33,12 @@ public partial class AdvancedSettingsPage : SettingsPageWithHeader
         chkConsoleEmulator.IsChecked = AppSettings.UseConsoleEmulatorForCommands;
         chkAutoNormaliseBranchName.IsChecked = AppSettings.AutoNormaliseBranchName;
         cboAutoNormaliseSymbol.IsEnabled = chkAutoNormaliseBranchName.IsChecked == true;
-        cboAutoNormaliseSymbol.SelectedItem = _autoNormaliseSymbols
-            .FirstOrDefault(item => item.Value == AppSettings.AutoNormaliseSymbol)
-            ?? _autoNormaliseSymbols[0];
+        cboAutoNormaliseSymbol.SelectedItem = AppSettings.AutoNormaliseSymbol switch
+        {
+            "-" => "-",
+            "" => "(none)",
+            _ => "_",
+        };
         chkCommitAndPushForcedWhenAmend.IsChecked = AppSettings.CommitAndPushForcedWhenAmend;
 
         base.SettingsToPage();
@@ -58,8 +54,8 @@ public partial class AdvancedSettingsPage : SettingsPageWithHeader
         AppSettings.CheckForReleaseCandidates = chkCheckForRCVersions.IsChecked == true;
         AppSettings.UseConsoleEmulatorForCommands.Value = chkConsoleEmulator.IsChecked == true;
         AppSettings.AutoNormaliseBranchName.Value = chkAutoNormaliseBranchName.IsChecked == true;
-        AppSettings.AutoNormaliseSymbol =
-            (cboAutoNormaliseSymbol.SelectedItem as AutoNormaliseSymbolItem)?.Value ?? "_";
+        string symbol = cboAutoNormaliseSymbol.SelectedItem as string ?? "_";
+        AppSettings.AutoNormaliseSymbol = symbol == "(none)" ? string.Empty : symbol;
         AppSettings.CommitAndPushForcedWhenAmend = chkCommitAndPushForcedWhenAmend.IsChecked == true;
 
         base.PageToSettings();
@@ -70,41 +66,9 @@ public partial class AdvancedSettingsPage : SettingsPageWithHeader
 
     private void WireEvents()
     {
-        chkAutoNormaliseBranchName.IsCheckedChanged += (_, _) =>
-            cboAutoNormaliseSymbol.IsEnabled = chkAutoNormaliseBranchName.IsChecked == true;
+        chkAutoNormaliseBranchName.CheckedChanged += chkAutoNormaliseBranchName_CheckedChanged;
     }
 
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(AdvancedSettingsPage page)
-    {
-        public CheckBox AlwaysShowCheckoutDialog => page.chkAlwaysShowCheckoutDlg;
-
-        public CheckBox UseLocalChangesAction => page.chkUseLocalChangesAction;
-
-        public CheckBox DontShowHelpImages => page.chkDontSHowHelpImages;
-
-        public CheckBox AlwaysShowAdvancedOptions => page.chkAlwaysShowAdvOpt;
-
-        public CheckBox CheckForUpdates => page.chkCheckForUpdates;
-
-        public CheckBox CheckForReleaseCandidates => page.chkCheckForRCVersions;
-
-        public CheckBox ConsoleEmulator => page.chkConsoleEmulator;
-
-        public Control ConsoleEmulatorRow => page._NO_TRANSLATE_ConsoleEmulatorRow;
-
-        public CheckBox AutoNormaliseBranchName => page.chkAutoNormaliseBranchName;
-
-        public ComboBox AutoNormaliseSymbol => page.cboAutoNormaliseSymbol;
-
-        public CheckBox CommitAndPushForcedWhenAmend => page.chkCommitAndPushForcedWhenAmend;
-
-        public Control UpdatesGroup => page.grpUpdates;
-    }
-
-    private sealed record AutoNormaliseSymbolItem(string DisplayName, string Value)
-    {
-        public override string ToString() => DisplayName;
-    }
+    private void chkAutoNormaliseBranchName_CheckedChanged(object? sender, EventArgs e)
+        => cboAutoNormaliseSymbol.IsEnabled = chkAutoNormaliseBranchName.IsChecked == true;
 }

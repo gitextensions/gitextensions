@@ -1,5 +1,6 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -117,14 +118,22 @@ public partial class FormChooseTranslation : GitExtensionsForm
         }
     }
 
-    private void lvTranslations_ItemActivate(object? sender, PointerReleasedEventArgs e)
+    private void lvTranslations_ItemActivate(object? sender, RoutedEventArgs e)
     {
-        // take the selection if any, else see the fallback in FormChooseTranslation_FormClosing
-        if (e.InitialPressMouseButton == MouseButton.Left)
+        // Avalonia exposes the two input routes separately from the list's selected item.
+        if (e is PointerReleasedEventArgs { InitialPressMouseButton: not MouseButton.Left })
         {
-            ActivateSelectedTranslation();
-            e.Handled = true;
+            return;
         }
+
+        // take the selection if any, else see the fallback in FormChooseTranslation_FormClosing
+        if (lvTranslations.SelectedItem is ListBoxItem { Tag: string translation })
+        {
+            AppSettings.Translation = translation;
+            Close();
+        }
+
+        e.Handled = true;
     }
 
     private void lvTranslations_ItemPointerEntered(object? sender, PointerEventArgs e)
@@ -136,30 +145,11 @@ public partial class FormChooseTranslation : GitExtensionsForm
         }
     }
 
-    private void ActivateSelectedTranslation()
-    {
-        if (lvTranslations.SelectedItem is ListBoxItem { Tag: string translation })
-        {
-            AppSettings.Translation = translation;
-            Close();
-        }
-    }
-
     private void lvTranslations_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter)
         {
-            ActivateSelectedTranslation();
-            e.Handled = true;
+            lvTranslations_ItemActivate(sender, e);
         }
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormChooseTranslation form)
-    {
-        internal ListBox Translations => form.lvTranslations;
-        internal void LoadTranslations() => form.LoadTranslations();
-        internal void ActivateSelectedTranslation() => form.ActivateSelectedTranslation();
     }
 }

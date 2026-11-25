@@ -33,8 +33,6 @@ public static class EditorHelper
         ];
     }
 
-    internal static string GetDefaultEditor() => GetBuiltInEditorCommand();
-
     internal static string GetBuiltInEditorCommand()
     {
         if (FlatpakEnvironment.IsFlatpak())
