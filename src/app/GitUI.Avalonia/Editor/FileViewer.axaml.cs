@@ -1231,8 +1231,39 @@ public partial class FileViewer : GitModuleControl
     }
 
     // Avalonia's bitmap decoder handles icons and ordinary images through one stream API.
-    private static Bitmap CreateImage(Stream stream)
-        => new(stream);
+    private static Bitmap CreateImage(string fileName, Stream stream)
+    {
+        try
+        {
+            return new Bitmap(stream);
+        }
+        catch (ArgumentException) when (fileName.EndsWith(".avif", StringComparison.OrdinalIgnoreCase))
+        {
+            stream.Position = 0;
+
+            // Use libvips as fallback for formats Avalonia's Skia decoder doesn't support (e.g. AVIF).
+            try
+            {
+                return CreateImageFromAvif();
+            }
+            catch (Exception ex)
+            {
+                Trace.WriteLine($"The display of image '{fileName}' failed in the bundled AVIF codec.\n{ex.Message}");
+                throw;
+            }
+        }
+
+        Bitmap CreateImageFromAvif()
+        {
+            using NetVips.Image image = NetVips.Image.HeifloadStream(stream, n: 1);
+            using MemoryStream pngStream = new();
+            image.PngsaveStream(pngStream);
+            pngStream.Position = 0;
+
+            // Avalonia's bitmap owns the decoded image, so we can dispose the MemoryStream.
+            return new Bitmap(pngStream);
+        }
+    }
 
     private void OnIgnoreWhitespaceChanged()
     {
@@ -2334,7 +2365,7 @@ public partial class FileViewer : GitModuleControl
         await ViewItemAsync(
             file.Name,
             file.IsSubmodule,
-            getImage: () => LoadBlobImageAsync(blobId, viewToken),
+            getImage: () => LoadBlobImageAsync(file.Name, blobId, viewToken),
             getFileText: async () => (await LoadBlobTextAsync(file.Name, blobId, viewToken), []),
             getSubmoduleText: () => SubmoduleResources.GetSubmoduleText(Module, file.Name.TrimEnd('/'), blobId.ToString()),
             item: item,
@@ -2392,7 +2423,7 @@ public partial class FileViewer : GitModuleControl
             () => ViewItemAsync(
                 fileName,
                 isSubmodule,
-                getImage: () => LoadFileImageAsync(fullPath, viewToken),
+                getImage: () => LoadFileImageAsync(fileName, fullPath, viewToken),
                 getFileText: () => LoadFileTextAsync(fullPath, viewToken),
                 getSubmoduleText: () => SubmoduleResources.GetSubmoduleText(Module, fileName.TrimEnd('/'), ""),
                 item: item,
@@ -2491,7 +2522,7 @@ public partial class FileViewer : GitModuleControl
             cancellationToken);
     }
 
-    private async Task<Bitmap?> LoadBlobImageAsync(ObjectId blobId, CancellationToken cancellationToken)
+    private async Task<Bitmap?> LoadBlobImageAsync(string fileName, ObjectId blobId, CancellationToken cancellationToken)
     {
         IGitModule module = Module;
         await TaskScheduler.Default.SwitchTo(alwaysYield: true);
@@ -2500,7 +2531,7 @@ public partial class FileViewer : GitModuleControl
             cancellationToken.ThrowIfCancellationRequested();
             using MemoryStream? stream = await module.GetFileStreamAsync(blobId.ToString(), cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            return stream is null ? null : CreateImage(stream);
+            return stream is null ? null : CreateImage(fileName, stream);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -2508,7 +2539,7 @@ public partial class FileViewer : GitModuleControl
         }
     }
 
-    private static async Task<Bitmap?> LoadFileImageAsync(string fullPath, CancellationToken cancellationToken)
+    private static async Task<Bitmap?> LoadFileImageAsync(string fileName, string fullPath, CancellationToken cancellationToken)
     {
         await TaskScheduler.Default.SwitchTo(alwaysYield: true);
         try
@@ -2519,7 +2550,7 @@ public partial class FileViewer : GitModuleControl
             await stream.CopyToAsync(copy, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             copy.Position = 0;
-            return CreateImage(copy);
+            return CreateImage(fileName, copy);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

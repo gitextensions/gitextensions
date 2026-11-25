@@ -209,6 +209,10 @@
     <PackageReference Include="ExCSS" />
     <PackageReference Include="EnvDTE" />
     <PackageReference Include="JetBrains.Annotations" />
+    <PackageVersion Include="NetVips" Version="3.2.0" />
+    <PackageVersion Include="NetVips.Native" Version="8.18.7" />
+    <PackageReference Include="NetVips" />
+    <PackageReference Include="NetVips.Native" />
     <PackageReference Include="Tmds.DBus.Protocol" />
   </ItemGroup>
 

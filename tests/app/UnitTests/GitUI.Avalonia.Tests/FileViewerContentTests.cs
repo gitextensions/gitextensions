@@ -1863,6 +1863,43 @@ public sealed class FileViewerContentTests
     }
 
     [AvaloniaTest]
+    [TestCase("webp")]
+    [TestCase("avif")]
+    public async Task ViewFile_and_ViewGitItem_should_preview_the_original_new_image_formats(string extension)
+    {
+        const string webp = "UklGRjgAAABXRUJQVlA4ICwAAADwAQCdASoIAAYAAUAmJaACdLoB+AAF9AAA/vFNr/zNExzH7V//hV8bkLCgAA==";
+        const string avif = "AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAKQAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAACAAAAAYAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAMW1kYXQSAAoIGAi9aICGg0IyGxTHh4ZlAgggnlAAAABIWtlc1jHEfIpQP81rqA==";
+        string imageName = $"tiny.{extension}";
+        string imagePath = Path.Combine(_workingDirectory, imageName);
+        await File.WriteAllBytesAsync(imagePath, Convert.FromBase64String(extension == "webp" ? webp : avif));
+        _module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", imageName }).Should().BeTrue();
+        _module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "image" }).Should().BeTrue();
+        ObjectId revision = _module.GetCurrentCheckout();
+        GitItemStatus item = new(imageName) { TreeId = _module.GetFileBlobHash(imageName, revision) };
+        using FileViewer viewer = CreateViewer();
+        PictureBoxEx preview = viewer.FindControl<PictureBoxEx>("ImagePreview")!;
+
+        await viewer.ViewFileAsync(imagePath);
+        AssertPreview();
+
+        await File.WriteAllBytesAsync(imagePath, [0, 1, 2, 3]);
+        await viewer.ViewGitItemAsync(item, revision);
+        AssertPreview();
+
+        await viewer.ViewFileAsync(imagePath);
+        viewer.GetTestAccessor().ViewMode.Should().Be(ViewMode.Text);
+        viewer.GetText().Should().Contain($"Cannot view image {imagePath}");
+        preview.Source.Should().BeNull();
+
+        void AssertPreview()
+        {
+            viewer.GetTestAccessor().ViewMode.Should().Be(ViewMode.Image);
+            Bitmap bitmap = preview.Source.Should().BeOfType<Bitmap>().Subject;
+            bitmap.PixelSize.Should().Be(new PixelSize(8, 6));
+        }
+    }
+
+    [AvaloniaTest]
     public async Task ViewGitItemAsync_should_render_an_image_blob_and_preserve_view_state()
     {
         string imagePath = Path.Combine(_workingDirectory, "tiny.png");
