@@ -63,6 +63,10 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
         LinuxToolsDir.Text = AppSettings.LinuxToolsDir;
 
         base.SettingsToPage();
+        return;
+
+        static string FormatEnvironmentName(string name)
+            => OperatingSystem.IsWindows() ? $"%{name}%" : $"${name}";
     }
 
     protected override void PageToSettings()
@@ -78,12 +82,11 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
 
     private void WireEvents()
     {
-        BrowseGitPath.Click += (_, _) => this.InvokeAndForget(BrowseGitPathAsync);
+        BrowseGitPath.Click += BrowseGitPath_Click;
         BrowseLinuxToolsDir.Click += BrowseLinuxToolsDir_Click;
         GitPath.TextChanged += GitPath_TextChanged;
         LinuxToolsDir.TextChanged += LinuxToolsDir_TextChanged;
-        downloadGitForWindows.Click += (_, _) => OsShellUtil.OpenUrlInDefaultBrowser(
-            "https://github.com/gitextensions/gitextensions/wiki/Application-Dependencies#git");
+        downloadGitForWindows.Click += downloadGitForWindows_LinkClicked;
         ChangeHomeButton.Click += ChangeHomeButton_Click;
     }
 
@@ -107,6 +110,9 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
         _NO_TRANSLATE_lblPortableGlobalConfigPath.Text = PortableGlobalConfigPath;
         _NO_TRANSLATE_lblPortableGlobalConfigPath.IsVisible = true;
     }
+
+    private void BrowseGitPath_Click(object? sender, EventArgs e)
+        => this.InvokeAndForget(BrowseGitPathAsync);
 
     private async Task BrowseGitPathAsync()
     {
@@ -177,6 +183,9 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
         }
     }
 
+    private void downloadGitForWindows_LinkClicked(object? sender, EventArgs e)
+        => OsShellUtil.OpenUrlInDefaultBrowser("https://github.com/gitextensions/gitextensions/wiki/Application-Dependencies#git");
+
     private void ChangeHomeButton_Click(object? sender, EventArgs e)
     {
         PageHost.SaveAll();
@@ -192,23 +201,5 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
         ////            LoadSettings();
         ////            Rescan_Click(null, null);
         ////            ");
-    }
-
-    private static string FormatEnvironmentName(string name)
-        => OperatingSystem.IsWindows() ? $"%{name}%" : $"${name}";
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(GitSettingsPage page)
-    {
-        public TextBox GitPath => page.GitPath;
-
-        public TextBox LinuxToolsDir => page.LinuxToolsDir;
-
-        public Control LinuxToolsLabel => page.lblShPath;
-
-        public Control DownloadGit => page.downloadGitForWindows;
-
-        public TextBlock EnvironmentStatus => page.homeIsSetToLabel;
     }
 }

@@ -38,11 +38,4 @@ public partial class HotkeysSettingsPage : SettingsPageWithHeader
 
     public static SettingsPageReference GetPageReference()
         => new SettingsPageReferenceByType(typeof(HotkeysSettingsPage));
-
-    internal TestAccessor GetTestAccessor() => new(controlHotkeys);
-
-    internal readonly struct TestAccessor(ControlHotkeys controlHotkeys)
-    {
-        public ControlHotkeys.TestAccessor Hotkeys => controlHotkeys.GetTestAccessor();
-    }
 }

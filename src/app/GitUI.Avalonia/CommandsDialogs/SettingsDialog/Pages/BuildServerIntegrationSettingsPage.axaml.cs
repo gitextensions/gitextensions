@@ -185,6 +185,5 @@ public partial class BuildServerIntegrationSettingsPage : DistributedSettingsPag
         public ComboBox BuildServerType => _form.BuildServerType;
         public CheckBox checkBoxEnableBuildServerIntegration => _form.checkBoxEnableBuildServerIntegration;
         public CheckBox checkBoxShowBuildResultPage => _form.checkBoxShowBuildResultPage;
-        public JoinableTask<string[]>? PopulateBuildServerTypeTask => _form._populateBuildServerTypeTask;
     }
 }

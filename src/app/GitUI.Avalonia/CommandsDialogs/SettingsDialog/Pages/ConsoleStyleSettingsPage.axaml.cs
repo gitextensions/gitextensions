@@ -8,6 +8,7 @@ using GitUI.Compat;
 using GitUI.ConsoleEmulation;
 using GitUI.ConsoleEmulation.PlainText;
 using ResourceManager;
+using ToolTip = GitUI.Compat.Components.ToolTip;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.CommandsDialogs.SettingsDialog.Pages;
@@ -15,6 +16,7 @@ namespace GitUI.CommandsDialogs.SettingsDialog.Pages;
 public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
 {
 #pragma warning disable SX1309 // Preserve the original designer field name for port parity.
+    private readonly ToolTip consoleFontToolTip = new();
     private readonly FontDialog consoleFontDialog = new();
     private readonly TranslationString _defaultThemeDisplayName = new("Default");
     private readonly TranslationString _consoleDefaultFontText = new("Console Default");
@@ -43,6 +45,7 @@ public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
         }
 
         WireEvents();
+        consoleFontToolTip.SetToolTip(consoleFontResetButton, "Reset to default");
         InitializeComplete();
     }
 
@@ -160,20 +163,5 @@ public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
         consoleFontChangeButton.FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size);
         consoleFontChangeButton.FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal;
         consoleFontChangeButton.FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal;
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(ConsoleStyleSettingsPage page)
-    {
-        public ComboBox ConsoleEmulator => page.cboConsoleEmulator;
-
-        public ComboBox ConsoleStyle => page._NO_TRANSLATE_cboStyle;
-
-        public Button ConsoleFont => page.consoleFontChangeButton;
-
-        public Button ConsoleFontReset => page.consoleFontResetButton;
-
-        public void SetConsoleFont(WinFormsShims.Font? font) => page.SetCurrentConsoleFont(font);
     }
 }

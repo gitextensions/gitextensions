@@ -3,6 +3,7 @@
                                  xmlns:compat="using:GitUI.Compat"
                                  xmlns:settings="using:GitUI.CommandsDialogs.SettingsDialog"
                                  xmlns:usercontrols="using:GitUI.UserControls"
+                                 xmlns:winFormsEvents="using:GitUI.Compat.WinFormsEvents"
                                  x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.AdvancedSettingsPage"
                                  MinWidth="650"
                                  MinHeight="360"
@@ -55,7 +56,7 @@
           <Grid x:Name="tableLayoutPanel4"
                 ColumnDefinitions="Auto,Auto,*"
                 RowDefinitions="Auto,Auto">
-            <CheckBox x:Name="chkAutoNormaliseBranchName"
+            <winFormsEvents:CheckBox x:Name="chkAutoNormaliseBranchName"
                       Grid.ColumnSpan="2"
                       compat:TranslationCompat.ToolTipPropertyName="ToolTipText"
                       Content="Auto normalise branch name"
