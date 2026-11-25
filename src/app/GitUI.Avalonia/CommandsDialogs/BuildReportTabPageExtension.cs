@@ -38,39 +38,39 @@ public class BuildReportTabPageExtension
     public void FillBuildReport(GitRevision? revision)
     {
         SetSelectedRevision(revision);
-        bool showReport = revision is not null
-            && BuildServerSettings.ShowBuildResultPage.ValueOrDefault(GetModule().GetEffectiveSettings())
-            && !string.IsNullOrWhiteSpace(revision.BuildStatus?.Url);
-
-        if (!showReport)
+        bool buildResultPageEnabled = revision is not null && IsBuildResultPageEnabled();
+        bool buildInfoIsAvailable = !string.IsNullOrWhiteSpace(revision?.BuildStatus?.Url);
+        if (buildResultPageEnabled && buildInfoIsAvailable)
         {
-            RemoveBuildReportTab();
-            return;
+            if (_buildReportTabPage is null)
+            {
+                CreateBuildReportTabPage();
+            }
+
+            SetTabPageContent(revision!);
+
+            if (!_tabControl.Items.Contains(_buildReportTabPage))
+            {
+                _tabControl.Items.Add(_buildReportTabPage!);
+            }
         }
-
-        _buildReportTabPage ??= new TabItem
+        else
         {
-            Header = _caption,
-            Icon = Properties.Images.Integration,
-            Classes = { "gitextensions-workspace-tab" },
-        };
-        _url = revision!.BuildStatus!.Url;
-        _buildReportTabPage.Content = _openReportLink;
-        Control = _openReportLink;
-        if (!_tabControl.Items.Contains(_buildReportTabPage))
-        {
-            _tabControl.Items.Add(_buildReportTabPage);
+            // The native tab clears its external link state when removed from the tab control.
+            _url = null;
+            Control = null;
+            if (_buildReportTabPage is not null && _tabControl.Items.Contains(_buildReportTabPage))
+            {
+                _tabControl.Items.Remove(_buildReportTabPage);
+            }
         }
     }
 
-    private void RemoveBuildReportTab()
+    private void SetTabPageContent(GitRevision revision)
     {
-        _url = null;
-        Control = null;
-        if (_buildReportTabPage is not null)
-        {
-            _tabControl.Items.Remove(_buildReportTabPage);
-        }
+        _url = revision.BuildStatus?.Url;
+        Control = _openReportLink;
+        _buildReportTabPage!.Content = _openReportLink;
     }
 
     private void SetSelectedRevision(GitRevision? revision)
@@ -89,6 +89,29 @@ public class BuildReportTabPageExtension
         }
     }
 
+    // The native tab gets its order from the TabControl items collection.
+    private void CreateBuildReportTabPage()
+    {
+        _buildReportTabPage = new TabItem
+        {
+            Header = _caption,
+            Icon = Properties.Images.Integration,
+            Classes = { "gitextensions-workspace-tab" },
+        };
+    }
+
+    private bool IsBuildResultPageEnabled()
+    {
+        return BuildServerSettings.ShowBuildResultPage.ValueOrDefault(GetModule().GetEffectiveSettings());
+    }
+
     private IGitModule GetModule()
         => _getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
+
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor(BuildReportTabPageExtension extension)
+    {
+        public TabItem? BuildReportTabPage => extension._buildReportTabPage;
+    }
 }
