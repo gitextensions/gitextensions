@@ -21,6 +21,7 @@ using GitUI.CommandsDialogs;
 using GitUI.Help;
 using GitUI.HelperDialogs;
 using GitUI.ScriptsEngine;
+using GitUI.SpellChecker;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -290,6 +291,107 @@ public sealed class MergeBranchTests
             if (form.IsVisible)
             {
                 form.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, null, true)]
+    [TestCase(false, "A prepared squash message", true)]
+    [TestCase(true, "A prepared squash message", true)]
+    [TestCase(false, null, false)]
+    public async Task FormMergeBranch_should_offer_to_commit_only_a_changed_squash_with_commit_enabled(bool noCommit, string? message, bool changes)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.UseFormCommitMessage = true;
+        TestScriptEventRecorder scriptEvents = TestScriptEventRecorder.Install(_serviceContainer);
+        GitModule module = CreateRepositoryWithFeatureBranch(out _);
+        ObjectId before = module.GetCurrentCheckout();
+        string mergeBranch = changes ? "feature" : "up-to-date";
+        if (!changes)
+        {
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { mergeBranch }).Should().BeTrue();
+        }
+
+        GitUICommands commands = new(_serviceContainer, module);
+        using FormMergeBranch form = new(commands, mergeBranch);
+        FormCommit? commit = null;
+        Exception? observationFailure = null;
+        List<ScriptEvent> observedScriptEvents = [];
+        string? observedMessage = null;
+        AppSettings.TestAccessor settingsAccessor = AppSettings.GetTestAccessor();
+        string originalExecutablePath = settingsAccessor.ApplicationExecutablePath;
+        using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<FormCommit>((window, _) =>
+        {
+            commit = window;
+            Dispatcher.UIThread.Post(() => ThreadHelper.FileAndForget(async () =>
+            {
+                try
+                {
+                    observedScriptEvents.AddRange(scriptEvents.Events);
+                    if (message is not null)
+                    {
+                        EditNetSpell editor = window.FindControl<EditNetSpell>("Message")!;
+                        await WaitUntilAsync(() => editor.Text == message);
+                        observedMessage = editor.Text;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    observationFailure = ex;
+                }
+                finally
+                {
+                    window.Close();
+                }
+            }));
+        });
+        try
+        {
+            settingsAccessor.ApplicationExecutablePath = Path.Combine(TestContext.CurrentContext.WorkDirectory, "GitExtensions.Avalonia.exe");
+            form.Show();
+            await WaitUntilAsync(() => form.Branches.GetSelectedText() == mergeBranch);
+            form.advanced.IsChecked = true;
+            form.squash.IsChecked = true;
+            form.noCommit.IsChecked = noCommit;
+            form.addMergeMessage.IsChecked = message is not null;
+            form.mergeMessage.Text = message;
+            form.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            await WaitUntilAsync(() => !form.IsVisible);
+
+            observationFailure.Should().BeNull();
+            module.GetCurrentCheckout().Should().Be(before);
+            module.GitExecutable.GetOutput("diff --cached --name-only").Trim().Should().Be(changes ? "tracked.txt" : string.Empty);
+            module.InTheMiddleOfConflictedMerge().Should().BeFalse();
+            scriptEvents.Events.Should().Equal(ScriptEvent.BeforeMerge, ScriptEvent.AfterMerge);
+            if (noCommit || !changes)
+            {
+                commit.Should().BeNull();
+            }
+            else
+            {
+                commit.Should().NotBeNull();
+                observedScriptEvents.Should().Equal(ScriptEvent.BeforeMerge, ScriptEvent.AfterMerge);
+                observedMessage.Should().Be(message);
+            }
+        }
+        finally
+        {
+            try
+            {
+                if (commit is not null)
+                {
+                    commit.Close();
+                    await commit.GetTestAccessor().ClosePersistenceTask;
+                }
+
+                form.Close();
+            }
+            finally
+            {
+                settingsAccessor.ApplicationExecutablePath = originalExecutablePath;
             }
         }
     }
