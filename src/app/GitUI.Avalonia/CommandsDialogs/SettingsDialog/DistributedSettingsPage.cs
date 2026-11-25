@@ -22,6 +22,8 @@ public partial class DistributedSettingsPage : SettingsPageWithHeader, IDistribu
     {
     }
 
+    protected DistributedSettingsSet DistributedSettingsSet => CommonLogic.DistributedSettingsSet;
+
     protected DistributedSettings? CurrentSettings { get; private set; }
 
     protected override void Init(ISettingsPageHost pageHost)
@@ -29,7 +31,7 @@ public partial class DistributedSettingsPage : SettingsPageWithHeader, IDistribu
         base.Init(pageHost);
         if (ServiceProvider is GitExtensions.Extensibility.Git.IGitUICommands)
         {
-            CurrentSettings = CommonLogic.DistributedSettingsSet.EffectiveSettings;
+            CurrentSettings = DistributedSettingsSet.EffectiveSettings;
         }
     }
 
@@ -40,7 +42,7 @@ public partial class DistributedSettingsPage : SettingsPageWithHeader, IDistribu
     {
         if (CurrentSettings is not null)
         {
-            SetCurrentSettings(CommonLogic.DistributedSettingsSet.EffectiveSettings);
+            SetCurrentSettings(DistributedSettingsSet.EffectiveSettings);
         }
     }
 
@@ -48,7 +50,7 @@ public partial class DistributedSettingsPage : SettingsPageWithHeader, IDistribu
     {
         if (CurrentSettings is not null)
         {
-            SetCurrentSettings(CommonLogic.DistributedSettingsSet.LocalSettings);
+            SetCurrentSettings(DistributedSettingsSet.LocalSettings);
         }
     }
 
@@ -56,7 +58,7 @@ public partial class DistributedSettingsPage : SettingsPageWithHeader, IDistribu
     {
         if (CurrentSettings is not null)
         {
-            SetCurrentSettings(CommonLogic.DistributedSettingsSet.DistributedSettings);
+            SetCurrentSettings(DistributedSettingsSet.DistributedSettings);
         }
     }
 
@@ -68,7 +70,7 @@ public partial class DistributedSettingsPage : SettingsPageWithHeader, IDistribu
             return;
         }
 
-        SetCurrentSettings(CommonLogic.DistributedSettingsSet.GlobalSettings);
+        SetCurrentSettings(DistributedSettingsSet.GlobalSettings);
     }
 
     private void SetCurrentSettings(DistributedSettings settings)

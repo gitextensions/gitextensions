@@ -94,43 +94,4 @@ public partial class ConfirmationsSettingsPage : SettingsPageWithHeader
 
     private static bool? ToBooleanInverted(bool? state)
         => state.HasValue ? !state.Value : null;
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(ConfirmationsSettingsPage page)
-    {
-        public CheckBox Amend => page.chkAmend;
-
-        public CheckBox UndoLastCommit => page.chkUndoLastCommitConfirmation;
-
-        public CheckBox CommitIfNoBranch => page.chkCommitIfNoBranch;
-
-        public CheckBox RebaseOnTop => page.chkRebaseOnTopOfSelectedCommit;
-
-        public CheckBox FetchAndPruneAll => page.chkFetchAndPruneAllConfirmation;
-
-        public CheckBox PushNewBranch => page.chkPushNewBranch;
-
-        public CheckBox AddTrackingRef => page.chkAddTrackingRef;
-
-        public CheckBox DeleteUnmergedBranch => page.chkBranchDeleteUnmerged;
-
-        public CheckBox BranchCheckout => page.chkBranchCheckoutConfirmation;
-
-        public CheckBox AutoPopStashAfterCheckout => page.chkAutoPopStashAfterCheckout;
-
-        public CheckBox AutoPopStashAfterPull => page.chkAutoPopStashAfterPull;
-
-        public CheckBox ConfirmStashDrop => page.chkConfirmStashDrop;
-
-        public CheckBox ResolveConflicts => page.chkResolveConflicts;
-
-        public CheckBox CommitAfterConflictsResolved => page.chkCommitAfterConflictsResolved;
-
-        public CheckBox SecondAbort => page.chkSecondAbortConfirmation;
-
-        public CheckBox UpdateModules => page.chkUpdateModules;
-
-        public CheckBox SwitchWorktree => page.chkSwitchWorktree;
-    }
 }

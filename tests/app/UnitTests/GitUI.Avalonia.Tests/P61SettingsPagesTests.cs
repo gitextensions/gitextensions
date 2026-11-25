@@ -26,7 +26,7 @@ public sealed class P61SettingsPagesTests
     {
         GitUI.ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
         using FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.InitializePages();
 
         List<ISettingsPage> pages = accessor.SettingsTreeView.SettingsPages.ToList();
@@ -88,28 +88,37 @@ public sealed class P61SettingsPagesTests
 
             BlameViewerSettingsPage page = new();
             page.LoadSettings();
-            BlameViewerSettingsPage.TestAccessor accessor = page.GetTestAccessor();
-            accessor.IgnoreWhitespace.IsChecked.Should().BeTrue();
-            accessor.DetectCopyInFile.Checked.Should().BeFalse();
-            accessor.DetectCopyInAll.Checked.Should().BeTrue();
-            accessor.DisplayAuthorFirst.IsChecked.Should().BeFalse();
-            accessor.ShowAuthor.IsChecked.Should().BeTrue();
-            accessor.ShowAuthorDate.IsChecked.Should().BeFalse();
-            accessor.ShowAuthorTime.IsChecked.Should().BeTrue();
-            accessor.ShowLineNumbers.IsChecked.Should().BeFalse();
-            accessor.ShowOriginalFilePath.IsChecked.Should().BeTrue();
-            accessor.ShowAuthorAvatar.IsChecked.Should().BeFalse();
+            CheckBox ignoreWhitespace = page.FindControl<CheckBox>("cbIgnoreWhitespace")!;
+            GitUI.UserControls.Settings.SettingsCheckBox detectCopyInFile = page.FindControl<GitUI.UserControls.Settings.SettingsCheckBox>("cbDetectMoveAndCopyInThisFile")!;
+            GitUI.UserControls.Settings.SettingsCheckBox detectCopyInAll = page.FindControl<GitUI.UserControls.Settings.SettingsCheckBox>("cbDetectMoveAndCopyInAllFiles")!;
+            CheckBox displayAuthorFirst = page.FindControl<CheckBox>("cbDisplayAuthorFirst")!;
+            CheckBox showAuthor = page.FindControl<CheckBox>("cbShowAuthor")!;
+            CheckBox showAuthorDate = page.FindControl<CheckBox>("cbShowAuthorDate")!;
+            CheckBox showAuthorTime = page.FindControl<CheckBox>("cbShowAuthorTime")!;
+            CheckBox showLineNumbers = page.FindControl<CheckBox>("cbShowLineNumbers")!;
+            CheckBox showOriginalFilePath = page.FindControl<CheckBox>("cbShowOriginalFilePath")!;
+            CheckBox showAuthorAvatar = page.FindControl<CheckBox>("cbShowAuthorAvatar")!;
+            ignoreWhitespace.IsChecked.Should().BeTrue();
+            detectCopyInFile.Checked.Should().BeFalse();
+            detectCopyInAll.Checked.Should().BeTrue();
+            displayAuthorFirst.IsChecked.Should().BeFalse();
+            showAuthor.IsChecked.Should().BeTrue();
+            showAuthorDate.IsChecked.Should().BeFalse();
+            showAuthorTime.IsChecked.Should().BeTrue();
+            showLineNumbers.IsChecked.Should().BeFalse();
+            showOriginalFilePath.IsChecked.Should().BeTrue();
+            showAuthorAvatar.IsChecked.Should().BeFalse();
 
-            accessor.IgnoreWhitespace.IsChecked = false;
-            accessor.DetectCopyInFile.Checked = true;
-            accessor.DetectCopyInAll.Checked = false;
-            accessor.DisplayAuthorFirst.IsChecked = true;
-            accessor.ShowAuthor.IsChecked = false;
-            accessor.ShowAuthorDate.IsChecked = true;
-            accessor.ShowAuthorTime.IsChecked = false;
-            accessor.ShowLineNumbers.IsChecked = true;
-            accessor.ShowOriginalFilePath.IsChecked = false;
-            accessor.ShowAuthorAvatar.IsChecked = true;
+            ignoreWhitespace.IsChecked = false;
+            detectCopyInFile.Checked = true;
+            detectCopyInAll.Checked = false;
+            displayAuthorFirst.IsChecked = true;
+            showAuthor.IsChecked = false;
+            showAuthorDate.IsChecked = true;
+            showAuthorTime.IsChecked = false;
+            showLineNumbers.IsChecked = true;
+            showOriginalFilePath.IsChecked = false;
+            showAuthorAvatar.IsChecked = true;
             page.SaveSettings();
 
             AppSettings.IgnoreWhitespaceOnBlame.Should().BeFalse();
