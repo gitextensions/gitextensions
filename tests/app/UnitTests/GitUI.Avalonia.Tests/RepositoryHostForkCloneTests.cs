@@ -347,7 +347,7 @@ public sealed class RepositoryHostForkCloneTests
         IRepositoryHostPlugin host = Substitute.For<IRepositoryHostPlugin>();
         host.GetMyRepos().Returns([beta, alpha]);
         using ForkAndCloneForm form = CreateForm(host);
-        ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.Destination = Path.Combine(Path.GetTempPath(), "fork-clone");
 
         await accessor.LoadMyRepositoriesAsync().WaitAsync(TimeSpan.FromSeconds(5));
@@ -399,7 +399,7 @@ public sealed class RepositoryHostForkCloneTests
         host.GetMyRepos().Returns([repository]);
         host.SearchForRepository("wide").Returns([repository]);
         using ForkAndCloneForm form = CreateForm(host);
-        ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
 
         await accessor.LoadMyRepositoriesAsync().WaitAsync(TimeSpan.FromSeconds(5));
         Grid myHeader = (Grid)form.FindControl<ContentControl>("columnHeaderMyReposName")!.Parent!;
@@ -420,7 +420,7 @@ public sealed class RepositoryHostForkCloneTests
         IRepositoryHostPlugin host = Substitute.For<IRepositoryHostPlugin>();
         host.SearchForRepository("query").Returns([zulu, alpha]);
         using ForkAndCloneForm form = CreateForm(host);
-        ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.Destination = Path.Combine(Path.GetTempPath(), "fork-clone");
 
         await accessor.SearchAsync("query", byUser: false).WaitAsync(TimeSpan.FromSeconds(5));
@@ -439,7 +439,7 @@ public sealed class RepositoryHostForkCloneTests
         host.SearchForRepository("  repository  ").Returns([]);
         host.GetRepositoriesOfUser("user").Returns([]);
         using ForkAndCloneForm form = CreateForm(host);
-        ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
 
         accessor.StartSearch("  repository  ", byUser: false);
         await accessor.JoinOperationsAsync().WaitAsync(TimeSpan.FromSeconds(5));
@@ -466,7 +466,7 @@ public sealed class RepositoryHostForkCloneTests
         });
         host.SearchForRepository("second").Returns([current]);
         using ForkAndCloneForm form = CreateForm(host);
-        ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
 
         accessor.StartSearch("first", byUser: false);
         await firstSearchStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -493,7 +493,7 @@ public sealed class RepositoryHostForkCloneTests
             return Array.Empty<IHostedRepository>();
         });
         using ForkAndCloneForm form = CreateForm(host);
-        ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
 
         accessor.StartSearch("pending", byUser: false);
         await searchStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -514,7 +514,7 @@ public sealed class RepositoryHostForkCloneTests
         host.SearchForRepository("project").Returns([repository]);
         host.SearchForRepository("failure").Returns(_ => throw new InvalidOperationException("search failed"));
         using ForkAndCloneForm form = CreateForm(host);
-        ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.Destination = Path.GetTempPath();
 
         await accessor.SearchAsync("project", byUser: false).WaitAsync(TimeSpan.FromSeconds(5));
@@ -537,7 +537,7 @@ public sealed class RepositoryHostForkCloneTests
         IRepositoryHostPlugin host = Substitute.For<IRepositoryHostPlugin>();
         host.GetMyRepos().Returns(_ => throw new InvalidOperationException("owned repositories failed"));
         using ForkAndCloneForm form = CreateForm(host);
-        ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
 
         await accessor.LoadMyRepositoriesAsync().WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -554,7 +554,7 @@ public sealed class RepositoryHostForkCloneTests
         IRepositoryHostPlugin host = Substitute.For<IRepositoryHostPlugin>();
         host.GetMyRepos().Returns([first, second]);
         using ForkAndCloneForm form = CreateForm(host);
-        ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.Destination = Path.GetTempPath();
         await accessor.LoadMyRepositoriesAsync().WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -571,7 +571,7 @@ public sealed class RepositoryHostForkCloneTests
     public void ForkAndCloneForm_should_preserve_target_directory_and_depth_rules()
     {
         using ForkAndCloneForm form = CreateForm(Substitute.For<IRepositoryHostPlugin>());
-        ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.Destination = Path.Combine(Path.GetTempPath(), "destination");
         accessor.CreateDirectory = "project";
 
@@ -592,7 +592,7 @@ public sealed class RepositoryHostForkCloneTests
         IRepositoryHostPlugin host = Substitute.For<IRepositoryHostPlugin>();
         host.GetMyRepos().Returns([repository]);
         using ForkAndCloneForm form = CreateForm(host);
-        ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.Destination = Path.GetTempPath();
         await accessor.LoadMyRepositoriesAsync().WaitAsync(TimeSpan.FromSeconds(5));
         accessor.SelectMyRepository(0);
@@ -610,7 +610,7 @@ public sealed class RepositoryHostForkCloneTests
     public void ForkAndCloneForm_should_report_an_empty_clone_destination()
     {
         using ForkAndCloneForm form = CreateForm(Substitute.For<IRepositoryHostPlugin>());
-        ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.Destination = string.Empty;
         accessor.CreateDirectory = "project";
 
@@ -627,7 +627,7 @@ public sealed class RepositoryHostForkCloneTests
         host.GetRepositoriesOfUser("missing-user")
             .Returns(_ => throw new InvalidOperationException("HTTP 404"));
         using ForkAndCloneForm form = CreateForm(host);
-        ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
 
         accessor.StartSearch("missing-user", byUser: true);
         await accessor.JoinOperationsAsync().WaitAsync(TimeSpan.FromSeconds(5));
@@ -646,7 +646,7 @@ public sealed class RepositoryHostForkCloneTests
         host.SearchForRepository("project").Returns([repository]);
         host.GetMyRepos().Returns([repository]);
         using ForkAndCloneForm form = CreateForm(host);
-        ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.Destination = Path.GetTempPath();
 
         accessor.StartSearch("project", byUser: false);
@@ -670,7 +670,7 @@ public sealed class RepositoryHostForkCloneTests
         host.SearchForRepository("project").Returns([repository]);
         host.GetMyRepos().Returns([]);
         using ForkAndCloneForm form = CreateForm(host);
-        ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.Destination = Path.GetTempPath();
 
         accessor.StartSearch("project", byUser: false);
@@ -689,7 +689,7 @@ public sealed class RepositoryHostForkCloneTests
     public void ForkAndCloneForm_should_route_folder_picker_accept_and_cancel()
     {
         using ForkAndCloneForm form = CreateForm(Substitute.For<IRepositoryHostPlugin>());
-        ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
         string initialDirectory = Path.Combine(Path.GetTempPath(), "initial-clone-root");
         string selectedDirectory = Path.Combine(Path.GetTempPath(), "selected-clone-root");
         accessor.Destination = initialDirectory;
@@ -742,7 +742,7 @@ public sealed class RepositoryHostForkCloneTests
                 commands,
                 host,
                 (_, args) => selectedModule = args.GitModule);
-            ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+            ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
             accessor.Destination = destinationRoot;
             await accessor.LoadMyRepositoriesAsync().WaitAsync(TimeSpan.FromSeconds(5));
             accessor.SelectMyRepository(0);
@@ -789,7 +789,7 @@ public sealed class RepositoryHostForkCloneTests
                 commands,
                 host,
                 (_, _) => moduleChanged = true);
-            ForkAndCloneForm.TestAccessor accessor = form.GetTestAccessor();
+            ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
             accessor.Destination = destinationRoot;
             await accessor.LoadMyRepositoriesAsync().WaitAsync(TimeSpan.FromSeconds(5));
             accessor.SelectMyRepository(0);
