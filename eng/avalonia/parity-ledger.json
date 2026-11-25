@@ -10112,7 +10112,7 @@
             "linux"
           ],
           "findingCount": 26,
-          "note": "The 30-test affected remote-dialog cohort passes on Windows and Linux. The inventory retains 26 functional-contract differences, so the axis remains a gap. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "The 30-test affected remote-dialog cohort passes on Windows and Linux. The inventory retains 26 functional-contract differences, so the axis remains a gap. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The native controls restore the original source validation, prune change notifications, named tooltip component and Pull.Text key. Tests exercise visible URL validation and the original conflict flow. Native per-state and platform checks stay open. Current bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md."
         },
         "visual": {
           "status": "gap",
@@ -10214,7 +10214,7 @@
           ],
           "platforms": ["windows", "linux"],
           "findingCount": 97,
-          "note": "The 30-test affected remote-dialog cohort passes on Windows and Linux, including selected ComboBox text evidence. The inventory retains 85 actionable plus 12 dependent functional-contract differences, so the axis remains a gap."
+          "note": "The 30-test affected remote-dialog cohort passes on Windows and Linux, including selected ComboBox text evidence. The inventory retains 85 actionable plus 12 dependent functional-contract differences, so the axis remains a gap. The Push header opens the original bulk menu on left and right clicks. The native row template uses the original DataTable, commits action exclusivity immediately, and shares header-preferred column widths and the real list viewport. The portable guard keeps Select all from setting Push on a remote-only row, which WinForms may do when it hides only the glyph. An explicit Delete still generates the deletion refspec. Native pointer placement, paint, per-state and platform checks stay open. Current bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md."
         },
         "visual": {
           "status": "gap",
