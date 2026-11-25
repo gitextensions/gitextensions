@@ -17,6 +17,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.Git.Extensions;
@@ -4415,7 +4416,7 @@ public sealed class FormBrowseTests
             form.RevisionGrid.MenuCommands.MenuChanged += (_, _) => menuStyle ??= provider.RevisionGraphDrawStyle;
             form.RevisionGrid.FilterChanged += (_, _) => filterStyle ??= provider.RevisionGraphDrawStyle;
 
-            form.RevisionGrid.PerformRefreshRevisions(forceRefresh: true);
+            form.RevisionGrid.PerformRefreshRevisions(forceRefreshRefs: true);
 
             menuStyle.Should().Be(drawNonRelativesGray
                 ? RevisionGraphDrawStyle.DrawNonRelativesGray
@@ -6868,6 +6869,64 @@ public sealed class FormBrowseTests
             File.WriteAllText(Path.Combine(_workingDirectory, $"{prefix}-b.txt"), $"{prefix} b\n");
             module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", $"{prefix}-a.txt", $"{prefix}-b.txt" }).Should().BeTrue();
             module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", prefix }).Should().BeTrue();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Refresh_should_replace_an_active_revision_load(bool switchRepository)
+    {
+        // Regression test for #12792: switching the repository while the revision grid was still loading
+        // silently dropped the refresh for the new repository, so the grid kept displaying the revisions of
+        // the previous one. This is a latch state, not a race: with a refresh flagged as running at the time
+        // of the switch, the refresh was dropped in 100% of the cases, so the flag can be set artificially.
+        GitModule module = CreateRepositoryWithInitialCommit();
+        ObjectId originalCommit = module.GetCurrentCheckout();
+        using ReferenceRepository otherRepository = new();
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        form.Show();
+        try
+        {
+            RevisionGridControl revisionGrid = form.RevisionGrid;
+            RevisionGridControl.TestAccessor accessor = revisionGrid.GetTestAccessor();
+            await WaitUntilAsync(() => accessor.IsDataLoadComplete && revisionGrid.GetRevision(originalCommit) is not null);
+
+            ObjectId nextCommit;
+            if (switchRepository)
+            {
+                nextCommit = ObjectId.Parse(otherRepository.CreateCommit("Switched repository commit", "other repository"));
+            }
+            else
+            {
+                File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), "\nnew revision\n");
+                module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "new revision".Quote() }).Should().BeTrue();
+                nextCommit = module.GetCurrentCheckout();
+            }
+
+            revisionGrid.GetRevision(nextCommit).Should().BeNull();
+            // Pretend that the revisions are still being loaded - the refresh must supersede that load
+            accessor.IsRefreshingRevisions = true;
+
+            if (switchRepository)
+            {
+                form.SetWorkingDir(otherRepository.Module.WorkingDir);
+            }
+            else
+            {
+                form.KeyPress(Key.F5, RawInputModifiers.None, PhysicalKey.F5, keySymbol: null);
+                form.KeyRelease(Key.F5, RawInputModifiers.None, PhysicalKey.F5, keySymbol: null);
+            }
+
+            await WaitUntilAsync(() => accessor.IsDataLoadComplete && revisionGrid.GetRevision(nextCommit) is not null);
+            if (switchRepository)
+            {
+                revisionGrid.GetRevision(originalCommit).Should().BeNull();
+            }
+        }
+        finally
+        {
+            form.Close();
         }
     }
 

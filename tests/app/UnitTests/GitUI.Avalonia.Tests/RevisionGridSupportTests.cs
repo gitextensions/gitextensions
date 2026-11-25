@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CommonTestUtils;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Extensions;
@@ -189,6 +190,87 @@ public sealed class RevisionGridSupportTests
             control.GetNativeTestAccessor().JoinBackgroundOperations();
             loadingCount.Should().Be(2);
             control.GetNativeTestAccessor().PendingSelectedObjectId.Should().Be(requestedSelection);
+        }
+        finally
+        {
+            control.CancelBackgroundTasks();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Refresh_should_ignore_a_superseded_repository_readers_late_error()
+    {
+        using AppSettingsTestScope settings = new();
+        using ReferenceRepository previous = new();
+        using ReferenceRepository next = new();
+        previous.CreateCommit("Previous repository");
+        next.CreateCommit("Replacement repository");
+        ObjectId previousCommit = previous.Module.GetCurrentCheckout();
+        ObjectId nextCommit = next.Module.GetCurrentCheckout();
+        IGitUICommandsSource source = CreateUICommandsSource();
+        source.UICommands.Module.Returns(previous.Module);
+        RevisionGridControl control = new() { UICommandsSource = source };
+        TaskCompletionSource oldReaderStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using ManualResetEventSlim releaseOldReader = new();
+        TaskCompletionSource<IGitModule> revisionsLoaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        control.RevisionsLoaded += (_, e) => revisionsLoaded.TrySetResult(e.GitModule);
+        try
+        {
+            control.PerformRefreshRevisions(_ =>
+            {
+                oldReaderStarted.TrySetResult();
+                if (!releaseOldReader.Wait(TimeSpan.FromSeconds(20)))
+                {
+                    throw new TimeoutException("The superseded reader was not released.");
+                }
+
+                throw new InvalidOperationException("Late failure from the previous repository.");
+            });
+            await oldReaderStarted.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            control.GetTestAccessor().IsDataLoadComplete.Should().BeFalse();
+
+            IGitUICommands replacementCommands = CreateUICommandsSource().UICommands;
+            replacementCommands.Module.Returns(next.Module);
+            source.UICommands.Returns(replacementCommands);
+            control.OnRepositoryChanged();
+            control.PerformRefreshRevisions(next.Module.GetRefs);
+            IGitModule publishedModule = await revisionsLoaded.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            publishedModule.Should().BeSameAs(next.Module);
+
+            releaseOldReader.Set();
+            control.GetNativeTestAccessor().JoinBackgroundOperations();
+            Dispatcher.UIThread.RunJobs();
+
+            control.GetTestAccessor().IsDataLoadComplete.Should().BeTrue();
+            control.GetRevision(nextCommit).Should().NotBeNull();
+            control.GetRevision(previousCommit).Should().BeNull();
+            control.revisionPage.Content.Should().BeSameAs(control._gridView);
+        }
+        finally
+        {
+            releaseOldReader.Set();
+            control.CancelBackgroundTasks();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Refresh_should_not_reenter_during_synchronous_loading_callbacks()
+    {
+        RevisionGridControl control = new() { UICommandsSource = CreateUICommandsSource() };
+        int loadingCount = 0;
+        control.RevisionsLoading += (_, _) =>
+        {
+            loadingCount++;
+            if (loadingCount == 1)
+            {
+                control.PerformRefreshRevisions(_ => []);
+            }
+        };
+
+        try
+        {
+            control.PerformRefreshRevisions(_ => []);
+            loadingCount.Should().Be(1);
         }
         finally
         {
