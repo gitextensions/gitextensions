@@ -6,6 +6,7 @@ using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils.GitUI;
 using GitUI.Compat;
+using GitUI.Compat.WinFormsControls;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using ResourceManager;
@@ -463,5 +464,16 @@ public sealed partial class FormStash : GitModuleForm
     {
         // shown when form is first displayed
         RefreshAll(force: true);
+    }
+
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor(FormStash form)
+    {
+        public TableLayoutPanel ButtonsAndOptions => form.tableLayoutPanel1;
+        public Button StashAll => form.Stash;
+        public Button StashSelected => form.StashSelectedFiles;
+        public Button Drop => form.Clear;
+        public Button ApplySelected => form.Apply;
     }
 }
