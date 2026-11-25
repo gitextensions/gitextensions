@@ -2,6 +2,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -130,6 +131,103 @@ public sealed class ResolveConflictsTests
 
             TestDirectory.Delete(root);
         }
+    }
+
+    [AvaloniaTest]
+    [TestCase(true, "theirs")]
+    [TestCase(false, "ours")]
+    public async Task Missing_side_dialog_should_diff_the_index_versions_without_resolving_the_conflict(bool deletedLocally, string side)
+    {
+        const string fileName = "conflicted.txt";
+        const string baseContent = "base\n";
+        const string modifiedContent = "modified\n";
+        using ReferenceRepository repository = new();
+        GitModule module = repository.Module;
+        string targetBase = Path.Combine(module.WorkingDir, ".git", "diffed-base.txt");
+        string targetModified = Path.Combine(module.WorkingDir, ".git", "diffed-modified.txt");
+        module.SetSetting("diff.guitool", "copy");
+        module.SetSetting("difftool.copy.cmd", $"cp \"$LOCAL\" \"{targetBase.ToPosixPath()}\" && cp \"$REMOTE\" \"{targetModified.ToPosixPath()}\"");
+        repository.CreateCommit("base", baseContent, fileName);
+        Git("checkout -qb other");
+        ModifyOrDelete(!deletedLocally);
+        Git("checkout -q -");
+        ModifyOrDelete(deletedLocally);
+        module.GitExecutable.RunCommand("merge other", throwOnErrorExit: false).Should().BeFalse();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormResolveConflicts form = new(commands, offerCommit: false);
+        form.Show();
+
+        TaskDialogPage? page = null;
+        FormResolveConflicts.TestAccessor accessor = form.GetTestAccessor();
+        accessor.SolveMergeConflictDialogPageCreated = created => page = created;
+        using UpstreamTaskDialogObserver observer = new(window =>
+        {
+            page.Should().NotBeNull();
+            page!.Buttons.OfType<TaskDialogCommandLinkButton>()
+                .Single(button => button.Text == $"Diff base with modified ({side})")
+                .AllowCloseDialog.Should().BeFalse();
+            StackPanel diffContent = window.GetVisualDescendants().OfType<Button>()
+                .Select(button => button.Content)
+                .OfType<StackPanel>()
+                .Single(content => content.Children.OfType<AccessText>().Any(text => text.Text == $"Diff base with modified ({side})"));
+            diffContent.Children.OfType<TextBlock>().Where(text => text is not AccessText).Should().ContainSingle()
+                .Which.Text.Should().Be("Opens the difftool. This dialog stays open, so solve conflict afterwards.");
+            Button diff = window.GetVisualDescendants().OfType<Button>().Single(button => button.Content == diffContent);
+            diff.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            window.IsVisible.Should().BeTrue();
+            window.Close();
+        });
+        form.ConflictedFiles.SelectedIndex = 0;
+        MenuItem chooseSide = deletedLocally ? form.ContextChooseLocal : form.ContextChooseRemote;
+        chooseSide.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+
+        observer.Count.Should().Be(1);
+        observer.Failure.Should().BeNull();
+        await WaitUntilAsync(() => File.Exists(targetBase) && File.Exists(targetModified));
+        File.ReadAllText(targetBase).ReplaceLineEndings("\n").Should().Be(baseContent);
+        File.ReadAllText(targetModified).ReplaceLineEndings("\n").Should().Be(modifiedContent);
+        (await module.GetConflictAsync(fileName)).Filename.Should().Be(fileName);
+        form.Close();
+
+        void ModifyOrDelete(bool delete)
+        {
+            if (delete)
+            {
+                Git($"rm -q {fileName}");
+                Git("-c user.name=test -c user.email=test@test commit -qm deleted");
+            }
+            else
+            {
+                repository.CreateCommit("modified", modifiedContent, fileName);
+            }
+        }
+
+        void Git(string arguments) => module.GitExecutable.RunCommand(arguments).Should().BeTrue(arguments);
+    }
+
+    [AvaloniaTest]
+    public void Missing_side_dialog_should_omit_diff_when_the_base_is_missing()
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands();
+        module.GetConflictsAsync(Arg.Any<string?>()).Returns(
+            [CreateConflict("conflicted.txt", hasBase: false, hasLocal: true, hasRemote: false)]);
+        using FormResolveConflicts form = new(commands, offerCommit: false);
+        form.Show();
+
+        using UpstreamTaskDialogObserver observer = new(window =>
+        {
+            window.GetVisualDescendants().OfType<AccessText>().Should()
+                .NotContain(text => text.Text!.StartsWith("Diff base with modified", StringComparison.Ordinal));
+            window.Close();
+        });
+        form.ConflictedFiles.SelectedIndex = 0;
+        form.ContextChooseRemote.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+
+        observer.Count.Should().Be(1);
+        observer.Failure.Should().BeNull();
+        module.DidNotReceiveWithAnyArgs().OpenFilesWithDifftool(null, null, customTool: null);
+        form.Close();
     }
 
     [AvaloniaTest]
