@@ -1,9 +1,12 @@
 ﻿using System.ComponentModel.Design;
 using System.Reflection;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
@@ -146,6 +149,7 @@ public sealed class FormPullTests
         translation.Received(1).AddTranslationItem(nameof(FormPull), "PullFromUrl", "Tooltip", "Url to pull from");
         translation.Received(1).AddTranslationItem(nameof(FormPull), "lblLocalBranch", "Tooltip", "Local branch to create or reset to the remote branch selected.");
         translation.Received(1).AddTranslationItem(nameof(FormPull), "lblRemoteBranch", "Tooltip", "Remote branch to pull. Leave empty to pull all branches.");
+        translation.Received(1).AddTranslationItem(nameof(FormPull), "Pull", "Text", "Pull");
         translation.Received(1).AddTranslationItem(nameof(FormPull), "_buttonFetch", "Text", "&Fetch");
         translation.Received(1).AddTranslationItem(nameof(FormPull), "_buttonPull", "Text", "&Pull");
         translation.Received(1).AddTranslationItem(nameof(FormPull), "_formTitleFetch", "Text", "Fetch ({0})");
@@ -247,6 +251,29 @@ public sealed class FormPullTests
         string text = checkBox.Content as string ?? string.Empty;
         text = AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(text);
         return Math.Ceiling(WinFormsTextMeasurer.MeasureSize(checkBox, text).Width + 26);
+    }
+
+    [AvaloniaTest]
+    public void FormPull_should_validate_an_empty_URL_when_the_user_clicks_Pull()
+    {
+        GitModule module = CreateRepositoryWithNewRemoteCommit(out _);
+        using FormPull form = new(new GitUICommands(_serviceContainer, module), module.GetSelectedBranch(), "origin", GitPullAction.Merge);
+        form.Show();
+        try
+        {
+            form.FindControl<RadioButton>("PullFromUrl")!.IsChecked = true;
+            form.FindControl<ComboBox>("comboBoxPullSource")!.Text = string.Empty;
+            Button pull = form.FindControl<Button>("Pull")!;
+            Point point = pull.TranslatePoint(new Rect(pull.Bounds.Size).Center, form)!.Value;
+            form.MouseDown(point, MouseButton.Left);
+            form.MouseUp(point, MouseButton.Left);
+
+            _messageBoxes.Messages.Should().Contain("Please select a source directory");
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
@@ -359,6 +386,10 @@ public sealed class FormPullTests
     public void FormPull_should_build_rebase_and_complete_fetch_arguments()
     {
         GitModule module = CreateRepositoryWithNewRemoteCommit(out _);
+        TestConsoleCommandRecorder recorder = TestConsoleCommandRecorder.Install(_serviceContainer);
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.AutoStash = false;
+        AppSettings.UpdateSubmodulesOnCheckout = false;
         FormPull form = new(new GitUICommands(_serviceContainer, module), module.GetSelectedBranch(), "origin", GitPullAction.Merge);
         try
         {
@@ -370,23 +401,25 @@ public sealed class FormPullTests
             accessor.Rebase.IsChecked = true;
             noTags.IsChecked = true;
             unshallow.IsChecked = true;
-            using (FormProcess rebase = accessor.CreateFormProcess("origin", module.GetSelectedBranch(), module.GetSelectedBranch()))
-            {
-                rebase.ProcessArguments.Should().Contain("pull");
-                rebase.ProcessArguments.Should().Contain("--rebase");
-                rebase.ProcessArguments.Should().Contain("--no-tags");
-                rebase.ProcessArguments.Should().Contain("--unshallow");
-            }
+            form.PullChanges(form).Should().Be(WinFormsShims.DialogResult.OK);
+            string rebaseArguments = recorder.Arguments.Should().ContainSingle().Which;
+            rebaseArguments.Should().Contain("pull");
+            rebaseArguments.Should().Contain("--rebase");
+            rebaseArguments.Should().Contain("--no-tags");
+            rebaseArguments.Should().Contain("--unshallow");
 
             accessor.Fetch.IsChecked = true;
             allTags.IsChecked = true;
             accessor.PruneTags.IsChecked = true;
-            using FormProcess fetch = accessor.CreateFormProcess("origin", localBranch: null, remoteBranch: null);
-            fetch.ProcessArguments.Should().Contain("fetch");
-            fetch.ProcessArguments.Should().Contain("--tags");
-            fetch.ProcessArguments.Should().Contain("--unshallow");
-            fetch.ProcessArguments.Should().Contain("--prune");
-            fetch.ProcessArguments.Should().Contain("--prune-tags");
+            form.FindControl<ComboBox>("Branches")!.Text = string.Empty;
+            form.PullChanges(form).Should().Be(WinFormsShims.DialogResult.OK);
+            recorder.Arguments.Should().HaveCount(2);
+            string fetchArguments = recorder.Arguments[1];
+            fetchArguments.Should().Contain("fetch");
+            fetchArguments.Should().Contain("--tags");
+            fetchArguments.Should().Contain("--unshallow");
+            fetchArguments.Should().Contain("--prune");
+            fetchArguments.Should().Contain("--prune-tags");
         }
         finally
         {
@@ -490,6 +523,8 @@ public sealed class FormPullTests
     public void FormPull_should_offer_conflict_recovery_after_a_failed_merge()
     {
         AppSettings.DontConfirmResolveConflicts.Value = false;
+        AppSettings.AutoStash = false;
+        TestScriptEventRecorder scripts = TestScriptEventRecorder.Install(_serviceContainer);
         bool confirmationPresented = false;
         GitUI.MessageBoxes.TestAccessor.TaskDialogPresenter = (_, _) =>
         {
@@ -503,24 +538,44 @@ public sealed class FormPullTests
         FormPull form = new(new GitUICommands(_serviceContainer, module), module.GetSelectedBranch(), "origin", GitPullAction.Merge);
         try
         {
-            FormPull.TestAccessor accessor = form.GetTestAccessor();
-            using FormProcess process = accessor.CreateFormProcess("origin", module.GetSelectedBranch(), module.GetSelectedBranch());
-            process.Show();
-            DateTime timeout = DateTime.UtcNow.AddSeconds(30);
-            while (!process.Ok.IsEnabled && DateTime.UtcNow < timeout)
+            FormProcess? observed = null;
+            bool completed = false;
+            using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
             {
-                Dispatcher.UIThread.RunJobs();
-                Thread.Sleep(25);
-            }
+                if (window is FormProcess process)
+                {
+                    observed = process;
+                }
+            });
+            DateTime timeout = DateTime.UtcNow.AddSeconds(30);
+            using IDisposable closeProcess = DispatcherTimer.Run(() =>
+            {
+                if (observed is not { IsVisible: true } process)
+                {
+                    return true;
+                }
 
-            process.Ok.IsEnabled.Should().BeTrue("the conflicting pull process should finish");
-            process.ErrorOccurred().Should().BeTrue();
-            process.Close();
+                if (process.Ok.IsEnabled)
+                {
+                    completed = true;
+                    process.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                else if (DateTime.UtcNow >= timeout)
+                {
+                    process.Abort.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+
+                return true;
+            }, TimeSpan.FromMilliseconds(25));
+
+            form.PullChanges(form).Should().Be(WinFormsShims.DialogResult.OK);
+            completed.Should().BeTrue("the conflicting pull process should finish");
+            form.ErrorOccurred.Should().BeTrue();
             module.InTheMiddleOfConflictedMerge().Should().BeTrue(
                 "the pull should fail because of the expected content conflict, but its output was:{0}{1}",
                 Environment.NewLine,
-                process.GetOutputString());
-            accessor.CheckMergeConflictsOnError(form).Should().BeTrue();
+                observed?.GetOutputString());
+            scripts.Events.Should().Equal(ScriptEvent.BeforePull, ScriptEvent.BeforeFetch, ScriptEvent.AfterFetch, ScriptEvent.AfterPull);
             confirmationPresented.Should().BeTrue("the failed pull should offer the shared conflict-resolution flow");
         }
         finally

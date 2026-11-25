@@ -4,6 +4,7 @@
         xmlns:properties="using:GitUI.Properties"
         xmlns:usercontrols="using:GitUI.UserControls"
         xmlns:wf="using:GitUI.Compat.WinFormsControls"
+        xmlns:winFormsEvents="using:GitUI.Compat.WinFormsEvents"
         x:Class="GitUI.CommandsDialogs.FormPush"
         Width="584"
         Height="290"
@@ -44,6 +45,7 @@
                 SelectedIndex="0">
       <wf:TabPage x:Name="BranchTab"
                   Classes="gitextensions-dialog-tab"
+                  compat:TranslationCompat.UseToolTipText="True"
                   Header="Push branches">
         <ToolTip.Tip>Push branches and commits to remote repository.</ToolTip.Tip>
         <Grid Margin="4,1,0,0">
@@ -63,7 +65,7 @@
                                HorizontalAlignment="Left"
                                VerticalAlignment="Top"
                                ColumnDefinitions="196,24,196">
-            <ComboBox x:Name="_NO_TRANSLATE_Branch"
+            <winFormsEvents:ComboBox x:Name="_NO_TRANSLATE_Branch"
                       Height="21"
                       HorizontalAlignment="Stretch"
                       IsEditable="True" />
@@ -101,6 +103,7 @@
               <StackPanel x:Name="ForcePushOptionPanel"
                           Orientation="Horizontal">
                 <CheckBox x:Name="ckForceWithLease"
+                          compat:TranslationCompat.TranslateToolTip="False"
                           Content="_Force with lease" />
                 <CheckBox x:Name="ForcePushBranches"
                           Margin="12,0,0,0"
@@ -117,7 +120,11 @@
                        Target="{Binding #RecursiveSubmodules}" />
                 <ComboBox x:Name="RecursiveSubmodules"
                           Width="120"
-                          compat:TranslationCompat.TranslateText="False" />
+                          compat:TranslationCompat.TranslateText="False">
+                  <x:String>None</x:String>
+                  <x:String>Check</x:String>
+                  <x:String>On-demand</x:String>
+                </ComboBox>
               </StackPanel>
               <CheckBox x:Name="ReplaceTrackingReference"
                         Grid.Row="1"
@@ -136,7 +143,9 @@
 
       <wf:TabPage x:Name="TagTab"
                   Classes="gitextensions-dialog-tab"
+                  compat:TranslationCompat.UseToolTipText="True"
                   Header="Push tags">
+        <ToolTip.Tip>Push tags to remote repository</ToolTip.Tip>
         <Grid Margin="4,1,0,0">
           <Label x:Name="label1"
                  Classes="gitextensions-dialog-label"
@@ -163,8 +172,17 @@
                   Classes="gitextensions-dialog-tab"
                   Header="Push multiple branches">
         <Grid Margin="4"
+              Grid.IsSharedSizeScope="True"
               RowDefinitions="Auto,*">
-          <Grid ColumnDefinitions="2*,2*,110,65,65,120">
+          <Grid HorizontalAlignment="Left">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="NewColumn" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="PushColumn" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="ForceColumn" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="DeleteColumn" />
+            </Grid.ColumnDefinitions>
             <wf:DataGridViewTextBoxColumn x:Name="LocalColumn"
                     Padding="4,3"
                     BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
@@ -187,12 +205,13 @@
             </wf:DataGridViewTextBoxColumn>
             <wf:DataGridViewCheckBoxColumn x:Name="PushColumn"
                     Grid.Column="3"
+                    Background="{StaticResource GitExtensionsTransparentBrush}"
                     Text="Push"
                     Padding="4,3"
                     BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
                     BorderThickness="0,1,1,1">
               <wf:DataGridViewCheckBoxColumn.ContextMenu>
-                <wf:ContextMenuStrip x:Name="menuPushSelection">
+                <wf:ContextMenuStrip x:Name="menuPushSelection" Placement="Pointer">
                   <MenuItem x:Name="unselectAllToolStripMenuItem"
                             Header="Unselect all" />
                   <MenuItem x:Name="selectTrackedToolStripMenuItem"
@@ -219,8 +238,12 @@
             </wf:DataGridViewCheckBoxColumn>
           </Grid>
           <wf:DataGridView x:Name="BranchGrid"
-                           Classes="gitextensions-stretch-items"
+                           Classes="gitextensions-dense-items"
                            Grid.Row="1"
+                           BorderThickness="0"
+                           Padding="0"
+                           ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                           ScrollViewer.AllowAutoHide="False"
                            Background="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
         </Grid>
       </wf:TabPage>
@@ -235,12 +258,14 @@
             Height="80"
             Margin="0,-16,0,0">
         <RadioButton x:Name="PushToRemote"
+                     ToolTip.Tip="Remote repository to push to"
+                     compat:TranslationCompat.ToolTipPropertyName="toolTip1"
                      Margin="14,19,0,0"
                      HorizontalAlignment="Left"
                      VerticalAlignment="Top"
                      Content="_Remote"
                      IsChecked="True" />
-        <ComboBox x:Name="_NO_TRANSLATE_Remotes"
+        <winFormsEvents:ComboBox x:Name="_NO_TRANSLATE_Remotes"
                   Width="262"
                   Height="23"
                   Margin="128,19,0,0"
@@ -257,6 +282,8 @@
                            Content="_Manage remotes" />
 
         <RadioButton x:Name="PushToUrl"
+                     ToolTip.Tip="Url to push to"
+                     compat:TranslationCompat.ToolTipPropertyName="toolTip1"
                      Margin="14,49,0,0"
                      HorizontalAlignment="Left"
                      VerticalAlignment="Top"

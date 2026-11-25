@@ -1,8 +1,13 @@
 ﻿using System.ComponentModel.Design;
+using System.Reflection;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.Git.Extensions;
@@ -236,35 +241,23 @@ public sealed class FormPushTests
     }
 
     [AvaloniaTest]
-    public void FormPush_should_enable_and_build_the_Azure_DevOps_pull_request_fallback()
+    public void FormPush_should_validate_an_empty_destination_when_the_user_clicks_Push()
     {
         GitModule module = CreateRepositoryAndRemote();
-        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote")
-        {
-            "set-url",
-            "origin",
-            "https://example@dev.azure.com/example/Project/_git/Repository",
-        });
-        module.InvalidateGitSettings();
+        StubMessageBoxHost messages = new();
+        WinFormsShims.ShimHost.MessageBoxHost = messages;
         using FormPush form = new(new GitUICommands(_serviceContainer, module));
-
         form.Show();
         try
         {
-            CheckBox createPullRequest = form.FindControl<CheckBox>("_createPullRequestCB")
-                ?? throw new InvalidOperationException("The create-pull-request checkbox was not created.");
+            form.FindControl<RadioButton>("PushToUrl")!.IsChecked = true;
+            form.FindControl<ComboBox>("PushDestination")!.Text = string.Empty;
+            Button push = form.FindControl<Button>("Push")!;
+            Point point = push.TranslatePoint(new Rect(push.Bounds.Size).Center, form)!.Value;
+            form.MouseDown(point, MouseButton.Left);
+            form.MouseUp(point, MouseButton.Left);
 
-            createPullRequest.IsEnabled.Should().BeTrue();
-            FormPush.BuildAzureDevOpsPullRequestUrl(
-                    "https://example@dev.azure.com/example/Project/_git/Repository",
-                    "feature/test #1")
-                .Should().Be("https://dev.azure.com/example/Project/_git/Repository/pullrequestcreate?sourceRef=feature%2Ftest%20%231");
-            FormPush.BuildAzureDevOpsPullRequestUrl(
-                    "git@ssh.dev.azure.com:v3/example/Project/Repository",
-                    "main")
-                .Should().Be("https://dev.azure.com/example/Project/_git/Repository/pullrequestcreate?sourceRef=main");
-            FormPush.BuildAzureDevOpsPullRequestUrl("https://github.com/example/repository.git", "main")
-                .Should().BeNull();
+            messages.Messages.Should().Contain("Please select a destination directory");
         }
         finally
         {
@@ -273,28 +266,106 @@ public sealed class FormPushTests
     }
 
     [AvaloniaTest]
-    public void FormPush_should_enable_and_route_the_repository_host_pull_request_continuation()
+    [TestCase("https://example@dev.azure.com/example/Project/_git/Repository", "feature/test #1",
+        "https://dev.azure.com/example/Project/_git/Repository/pullrequestcreate?sourceRef=feature%2Ftest%20%231")]
+    [TestCase("git@ssh.dev.azure.com:v3/example/Project/Repository", "main",
+        "https://dev.azure.com/example/Project/_git/Repository/pullrequestcreate?sourceRef=main")]
+    [TestCase("https://github.com/example/repository.git", "main", null)]
+    public void FormPush_should_route_the_Azure_DevOps_pull_request_fallback(string remoteUrl, string branch, string? expectedUrl)
     {
         GitModule module = CreateRepositoryAndRemote();
-        IRepositoryHostPlugin host = Substitute.For<IRepositoryHostPlugin>();
-        host.GitModuleIsRelevantToMe().Returns(true);
-        PluginRegistry.GitHosters.Add(host);
-        IGitUICommands commands = Substitute.For<IGitUICommands>();
-        commands.Module.Returns(module);
-        using FormPush form = new(commands);
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "set-url", "origin", remoteUrl });
+        if (expectedUrl is null)
+        {
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("remote")
+            {
+                "add", "azure", "https://example@dev.azure.com/example/Project/_git/Repository",
+            });
+        }
+
+        module.InvalidateGitSettings();
+        TestConsoleCommandRecorder recorder = TestConsoleCommandRecorder.Install(_serviceContainer);
+        FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField("_osShell", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousShell = shellField.GetValue(null);
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(Arg.Any<string>(), WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        bool closeProcessDialog = AppSettings.CloseProcessDialog;
+        bool dontConfirmNewBranch = AppSettings.DontConfirmPushNewBranch.Value;
+        bool dontConfirmTracking = AppSettings.DontConfirmAddTrackingRef.Value;
+        using FormPush form = new(new GitUICommands(_serviceContainer, module), branch);
 
         try
         {
+            WinFormsShims.ShimHost.OsShell = shell;
+            AppSettings.CloseProcessDialog = true;
+            AppSettings.DontConfirmPushNewBranch.Value = true;
+            AppSettings.DontConfirmAddTrackingRef.Value = true;
             form.Show();
             CheckBox createPullRequest = form.FindControl<CheckBox>("_createPullRequestCB")
                 ?? throw new InvalidOperationException("The create-pull-request checkbox was not created.");
 
             createPullRequest.IsEnabled.Should().BeTrue();
-            form.GetTestAccessor().StartPullRequestAfterPush();
-            commands.Received(1).StartCreatePullRequest(owner: null);
+            createPullRequest.IsChecked = true;
+            form.PushAndShowDialogWhenFailed(form).Should().Be(WinFormsShims.DialogResult.OK);
+            recorder.Arguments.Should().ContainSingle();
+            if (expectedUrl is null)
+            {
+                shell.DidNotReceive().TryLaunch(Arg.Any<string>(), Arg.Any<WinFormsShims.OsShellLaunchKind>());
+            }
+            else
+            {
+                shell.Received(1).TryLaunch(expectedUrl, WinFormsShims.OsShellLaunchKind.OpenUri);
+            }
         }
         finally
         {
+            shellField.SetValue(null, previousShell);
+            AppSettings.CloseProcessDialog = closeProcessDialog;
+            AppSettings.DontConfirmPushNewBranch.Value = dontConfirmNewBranch;
+            AppSettings.DontConfirmAddTrackingRef.Value = dontConfirmTracking;
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormPush_should_enable_and_route_the_repository_host_pull_request_continuation()
+    {
+        GitModule module = CreateRepositoryAndRemote();
+        bool closeProcessDialog = AppSettings.CloseProcessDialog;
+        bool dontConfirmNewBranch = AppSettings.DontConfirmPushNewBranch.Value;
+        bool dontConfirmTracking = AppSettings.DontConfirmAddTrackingRef.Value;
+        IRepositoryHostPlugin host = Substitute.For<IRepositoryHostPlugin>();
+        host.GitModuleIsRelevantToMe().Returns(true);
+        PluginRegistry.GitHosters.Add(host);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(Arg.Any<Type>()).Returns(call => _serviceContainer.GetService(call.Arg<Type>()));
+        using FormPush form = new(commands);
+
+        try
+        {
+            AppSettings.CloseProcessDialog = true;
+            AppSettings.DontConfirmPushNewBranch.Value = true;
+            AppSettings.DontConfirmAddTrackingRef.Value = true;
+            form.Show();
+            CheckBox createPullRequest = form.FindControl<CheckBox>("_createPullRequestCB")
+                ?? throw new InvalidOperationException("The create-pull-request checkbox was not created.");
+
+            createPullRequest.IsEnabled.Should().BeTrue();
+            createPullRequest.IsChecked = true;
+            Button push = form.FindControl<Button>("Push")!;
+            Point point = push.TranslatePoint(new Rect(push.Bounds.Size).Center, form)!.Value;
+            form.MouseDown(point, MouseButton.Left);
+            form.MouseUp(point, MouseButton.Left);
+
+            GitModule remote = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _bareRemoteDirectory);
+            remote.RevParse($"refs/heads/{module.GetSelectedBranch()}").Should().Be(module.GetCurrentCheckout());
+            commands.Received(1).StartCreatePullRequest(form);
+        }
+        finally
+        {
+            AppSettings.CloseProcessDialog = closeProcessDialog;
+            AppSettings.DontConfirmPushNewBranch.Value = dontConfirmNewBranch;
+            AppSettings.DontConfirmAddTrackingRef.Value = dontConfirmTracking;
             PluginRegistry.GitHosters.Remove(host);
             if (form.IsVisible)
             {
@@ -557,9 +628,18 @@ public sealed class FormPushTests
     public void FormPush_should_build_branch_all_and_tag_push_arguments()
     {
         GitModule module = CreateRepositoryAndRemote();
-        FormPush form = new(new GitUICommands(_serviceContainer, module));
+        TestConsoleCommandRecorder recorder = TestConsoleCommandRecorder.Install(_serviceContainer);
+        bool previousCloseProcessDialog = AppSettings.CloseProcessDialog;
+        bool previousConfirmNewBranch = AppSettings.DontConfirmPushNewBranch.Value;
+        bool previousConfirmTracking = AppSettings.DontConfirmAddTrackingRef.Value;
+        int previousRecursiveSubmodules = AppSettings.RecursiveSubmodules;
+        using FormPush form = new(new GitUICommands(_serviceContainer, module));
+        form.Show();
         try
         {
+            AppSettings.CloseProcessDialog = true;
+            AppSettings.DontConfirmPushNewBranch.Value = true;
+            AppSettings.DontConfirmAddTrackingRef.Value = true;
             ComboBox branches = form.FindControl<ComboBox>("_NO_TRANSLATE_Branch")!;
             ComboBox remoteBranch = form.FindControl<ComboBox>("RemoteBranch")!;
             ComboBox recursiveSubmodules = form.FindControl<ComboBox>("RecursiveSubmodules")!;
@@ -569,7 +649,6 @@ public sealed class FormPushTests
             TabItem tagTab = form.FindControl<TabItem>("TagTab")!;
             ComboBox tags = form.FindControl<ComboBox>("TagComboBox")!;
             CheckBox forceTags = form.FindControl<CheckBox>("ForcePushTags")!;
-            FormPush.TestAccessor accessor = form.GetTestAccessor();
 
             tabs.SelectedItem = branchTab;
             branches.SelectedItem = module.GetSelectedBranch();
@@ -577,7 +656,9 @@ public sealed class FormPushTests
             remoteBranch.Text = "published-main";
             recursiveSubmodules.SelectedIndex = 2;
             forceWithLease.IsChecked = true;
-            string branchArguments = accessor.CreatePushArguments("origin", track: true).ToString();
+            form.FindControl<CheckBox>("ReplaceTrackingReference")!.IsChecked = true;
+            form.PushAndShowDialogWhenFailed(form).Should().Be(WinFormsShims.DialogResult.OK);
+            string branchArguments = recorder.Arguments.Should().ContainSingle().Which;
             branchArguments.Should().Contain("--force-with-lease");
             branchArguments.Should().Contain("--recurse-submodules=on-demand");
             branchArguments.Should().Contain("-u");
@@ -585,20 +666,30 @@ public sealed class FormPushTests
 
             branches.SelectedItem = "[ All ]";
             branches.Text = "[ All ]";
-            accessor.CreatePushArguments("origin").ToString().Should().Contain("--all");
+            form.PushAndShowDialogWhenFailed(form).Should().Be(WinFormsShims.DialogResult.OK);
+            recorder.Arguments.Should().HaveCount(2);
+            recorder.Arguments[1].Should().Contain("--all");
 
             tabs.SelectedItem = tagTab;
             tags.Text = "v1.0";
             forceTags.IsChecked = true;
-            string tagArguments = accessor.CreatePushArguments("origin").ToString();
+            form.PushAndShowDialogWhenFailed(form).Should().Be(WinFormsShims.DialogResult.OK);
+            recorder.Arguments.Should().HaveCount(3);
+            string tagArguments = recorder.Arguments[2];
             tagArguments.Should().Contain("push -f --progress");
             tagArguments.Should().Contain("tag v1.0");
 
             tags.Text = "[ All ]";
-            accessor.CreatePushArguments("origin").ToString().Should().Contain("--tags");
+            form.PushAndShowDialogWhenFailed(form).Should().Be(WinFormsShims.DialogResult.OK);
+            recorder.Arguments.Should().HaveCount(4);
+            recorder.Arguments[3].Should().Contain("--tags");
         }
         finally
         {
+            AppSettings.CloseProcessDialog = previousCloseProcessDialog;
+            AppSettings.DontConfirmPushNewBranch.Value = previousConfirmNewBranch;
+            AppSettings.DontConfirmAddTrackingRef.Value = previousConfirmTracking;
+            AppSettings.RecursiveSubmodules = previousRecursiveSubmodules;
             form.Close();
         }
     }
@@ -629,6 +720,142 @@ public sealed class FormPushTests
     }
 
     [AvaloniaTest]
+    public void FormPush_should_open_bulk_selection_from_either_mouse_button_and_dispatch_actions()
+    {
+        GitModule module = CreateRepositoryAndRemote();
+        string currentBranch = module.GetSelectedBranch();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("push") { "-u", "origin", currentBranch });
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "local-only" });
+        using FormPush form = new(new GitUICommands(_serviceContainer, module));
+        form.Show();
+        try
+        {
+            form.FindControl<TabControl>("TabControlTagBranch")!.SelectedItem = form.FindControl<TabItem>("MultipleBranchTab");
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            SourceDataGridView grid = form.FindControl<SourceDataGridView>("BranchGrid")!;
+            Control pushHeader = grid.Columns.Single(column => column.Name == "PushColumn");
+            Control forceHeader = grid.Columns.Single(column => column.Name == "ForceColumn");
+            ContextMenu menu = pushHeader.ContextMenu!;
+
+            ClickHeader(forceHeader, MouseButton.Left);
+            menu.IsOpen.Should().BeFalse();
+
+            ClickHeader(pushHeader, MouseButton.Left);
+            menu.IsOpen.Should().BeTrue();
+            Choose("selectTrackedToolStripMenuItem");
+            PushCheckBoxes().Count(checkBox => checkBox.IsChecked == true).Should().Be(1);
+
+            ClickHeader(pushHeader, MouseButton.Right);
+            menu.IsOpen.Should().BeTrue();
+            Choose("selectAllToolStripMenuItem");
+            PushCheckBoxes().Count(checkBox => checkBox.IsChecked == true).Should().Be(2);
+
+            ClickHeader(pushHeader, MouseButton.Left);
+            Choose("unselectAllToolStripMenuItem");
+            PushCheckBoxes().Should().OnlyContain(checkBox => checkBox.IsChecked == false);
+
+            CheckBox[] PushCheckBoxes() => [.. grid.GetVisualDescendants().OfType<CheckBox>()
+                .Where(checkBox => Grid.GetColumn(checkBox) == 3)];
+
+            void Choose(string name)
+            {
+                menu.Items.OfType<MenuItem>().Single(item => item.Name == name).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                menu.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            void ClickHeader(Control header, MouseButton button)
+            {
+                Avalonia.Point point = header.TranslatePoint(new Avalonia.Rect(header.Bounds.Size).Center, form)!.Value;
+                Visual hit = form.InputHitTest(point).Should().BeAssignableTo<Visual>().Subject;
+                hit.GetSelfAndVisualAncestors().Should().Contain(header);
+                form.MouseMove(point);
+                form.MouseDown(point, button);
+                form.MouseUp(point, button);
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(0)]
+    [TestCase(12)]
+    public void FormPush_should_align_branch_headers_and_rows(int extraBranches)
+    {
+        GitModule module = CreateRepositoryAndRemote();
+        for (int index = 0; index < extraBranches; index++)
+        {
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { $"extra-{index}" });
+        }
+
+        using FormPush form = new(new GitUICommands(_serviceContainer, module));
+        form.Show();
+        try
+        {
+            form.FindControl<TabControl>("TabControlTagBranch")!.SelectedItem = form.FindControl<TabItem>("MultipleBranchTab");
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            SourceDataGridView grid = form.FindControl<SourceDataGridView>("BranchGrid")!;
+            Grid row = grid.GetVisualDescendants().OfType<TextBox>()
+                .First(textBox => Grid.GetColumn(textBox) == 0).GetVisualParent<Grid>()!;
+
+            foreach (Control cell in row.Children)
+            {
+                int column = Grid.GetColumn(cell);
+                Control header = grid.Columns[column];
+                double headerStart = header.TranslatePoint(default, form)!.Value.X;
+                double rowStart = row.TranslatePoint(default, form)!.Value.X
+                    + row.ColumnDefinitions.Take(column).Sum(definition => definition.ActualWidth);
+                rowStart.Should().BeApproximately(headerStart, 1, $"column {header.Name} should start at the same position in the header and row");
+                row.ColumnDefinitions[column].ActualWidth.Should().BeApproximately(header.Bounds.Width, 1,
+                    $"column {header.Name} should have the same width in the header and row");
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormPush_should_hide_the_push_and_force_glyphs_for_a_remote_only_branch()
+    {
+        GitModule module = CreateRepositoryAndRemote();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "remote-only" });
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("push") { "origin", "remote-only" });
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "-D", "remote-only" });
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("fetch") { "origin" });
+        using FormPush form = new(new GitUICommands(_serviceContainer, module));
+        form.Show();
+        try
+        {
+            form.FindControl<TabControl>("TabControlTagBranch")!.SelectedItem = form.FindControl<TabItem>("MultipleBranchTab");
+            form.UpdateLayout();
+            SourceDataGridView grid = form.FindControl<SourceDataGridView>("BranchGrid")!;
+            TextBox remote = grid.GetVisualDescendants().OfType<TextBox>()
+                .Single(textBox => Grid.GetColumn(textBox) == 1 && textBox.Text == "remote-only");
+            Grid row = remote.GetVisualParent<Grid>()!;
+            CheckBox[] actions = [.. row.Children.OfType<CheckBox>().Where(checkBox => checkBox.IsEffectivelyVisible)];
+            actions.Select(Grid.GetColumn).Should().Equal(5);
+            actions.Single().IsEnabled.Should().BeTrue();
+
+            ContextMenu menu = grid.Columns.Single(column => column.Name == "PushColumn").ContextMenu!;
+            menu.Items.OfType<MenuItem>().Single(item => item.Name == "selectAllToolStripMenuItem")
+                .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            row.Children.OfType<CheckBox>().Should().OnlyContain(checkBox => checkBox.IsChecked == false);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormPush_should_build_mutually_exclusive_multiple_branch_actions()
     {
         GitModule module = CreateRepositoryAndRemote();
@@ -639,33 +866,52 @@ public sealed class FormPushTests
         module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "-D", "remote-only" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("fetch") { "origin" });
 
-        FormPush form = new(new GitUICommands(_serviceContainer, module));
+        TestConsoleCommandRecorder recorder = TestConsoleCommandRecorder.Install(_serviceContainer);
+        bool previousCloseProcessDialog = AppSettings.CloseProcessDialog;
+        bool previousConfirmTracking = AppSettings.DontConfirmAddTrackingRef.Value;
+        int previousRecursiveSubmodules = AppSettings.RecursiveSubmodules;
+        using FormPush form = new(new GitUICommands(_serviceContainer, module));
+        form.Show();
         try
         {
+            AppSettings.CloseProcessDialog = true;
+            AppSettings.DontConfirmAddTrackingRef.Value = true;
             TabControl tabs = form.FindControl<TabControl>("TabControlTagBranch")!;
             tabs.SelectedItem = form.FindControl<TabItem>("MultipleBranchTab")!;
-            FormPush.TestAccessor accessor = form.GetTestAccessor();
-            accessor.UpdateMultiBranchView();
+            form.UpdateLayout();
+            SourceDataGridView grid = form.FindControl<SourceDataGridView>("BranchGrid")!;
+            Grid current = FindRow(currentBranch);
+            Grid feature = FindRow("feature");
+            Grid remoteOnly = FindRow("remote-only", column: 1);
 
-            FormPush.BranchPushRow current = accessor.BranchRows.Single(row => row.LocalBranch == currentBranch);
-            FormPush.BranchPushRow feature = accessor.BranchRows.Single(row => row.LocalBranch == "feature");
-            FormPush.BranchPushRow remoteOnly = accessor.BranchRows.Single(row => row.RemoteBranch == "remote-only" && !row.CanPush);
-            current.SetPush(true);
-            feature.SetForce(true);
-            remoteOnly.SetDelete(true);
+            ActionCell(current, 3).IsChecked = true;
+            ActionCell(feature, 4).IsChecked = true;
+            ActionCell(remoteOnly, 5).IsChecked = true;
 
-            string arguments = accessor.CreatePushArguments("origin").ToString();
+            form.PushAndShowDialogWhenFailed(form).Should().Be(WinFormsShims.DialogResult.OK);
+            string arguments = recorder.Arguments.Should().ContainSingle().Which;
             arguments.Should().Contain($"refs/heads/{currentBranch}:refs/heads/{currentBranch}");
             arguments.Should().Contain("+refs/heads/feature:refs/heads/feature");
             arguments.Should().Contain(":refs/heads/remote-only");
 
-            feature.SetDelete(true);
-            feature.Push.Should().BeFalse();
-            feature.Force.Should().BeFalse();
-            feature.Delete.Should().BeTrue();
+            ActionCell(feature, 5).IsChecked = true;
+            ActionCell(feature, 3).IsChecked.Should().BeFalse();
+            ActionCell(feature, 4).IsChecked.Should().BeFalse();
+            ActionCell(feature, 5).IsChecked.Should().BeTrue();
+
+            Grid FindRow(string text, int column = 0)
+                => grid.GetVisualDescendants().OfType<TextBox>()
+                    .Single(textBox => Grid.GetColumn(textBox) == column && textBox.Text == text)
+                    .GetVisualParent<Grid>()!;
+
+            static CheckBox ActionCell(Grid row, int column)
+                => row.Children.OfType<CheckBox>().Single(checkBox => Grid.GetColumn(checkBox) == column);
         }
         finally
         {
+            AppSettings.CloseProcessDialog = previousCloseProcessDialog;
+            AppSettings.DontConfirmAddTrackingRef.Value = previousConfirmTracking;
+            AppSettings.RecursiveSubmodules = previousRecursiveSubmodules;
             form.Close();
         }
     }

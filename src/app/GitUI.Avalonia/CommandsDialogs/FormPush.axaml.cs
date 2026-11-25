@@ -1,8 +1,11 @@
-﻿using System.Text.RegularExpressions;
+﻿using System.Data;
+using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Config;
 using GitCommands.Git;
@@ -20,12 +23,17 @@ using GitUI.ScriptsEngine;
 using Microsoft;
 using ResourceManager;
 using ColumnHeader = GitUI.Compat.WinFormsControls.ColumnHeader;
+using ToolTip = GitUI.Compat.Components.ToolTip;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.CommandsDialogs;
 
 public sealed partial class FormPush : GitModuleForm
 {
+#pragma warning disable SX1309 // Preserve the original Designer component name.
+    private readonly ToolTip toolTip1 = new();
+#pragma warning restore SX1309
+
     private const string HeadText = "HEAD";
     private const string AllRefs = "[ All ]";
     private const string LocalColumnName = "Local";
@@ -34,10 +42,6 @@ public sealed partial class FormPush : GitModuleForm
     private const string PushColumnName = "Push";
     private const string ForceColumnName = "Force";
     private const string DeleteColumnName = "Delete";
-    private const string BranchTabToolTip = "Push branches and commits to remote repository.";
-    private const string TagTabToolTip = "Push tags to remote repository";
-    private const string PushToRemoteToolTip = "Remote repository to push to";
-    private const string PushToUrlToolTip = "Url to push to";
     private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(1);
     private string? _currentBranchName;
     private ConfigFileRemote? _currentBranchRemote;
@@ -50,6 +54,7 @@ public sealed partial class FormPush : GitModuleForm
     private readonly IConfigFileRemoteSettingsManager _remotesManager = null!;
 
     public bool ErrorOccurred { get; private set; }
+    private readonly int _pushColumnIndex;
 
     private readonly TranslationString _branchNewForRemote = new(
         "The branch you are about to push seems to be a new branch for the remote."
@@ -75,7 +80,6 @@ public sealed partial class FormPush : GitModuleForm
     private readonly TranslationString _pullRebaseButton = new("Pull with &rebase");
     private readonly TranslationString _pullMergeButton = new("Pull with &merge");
     private readonly TranslationString _pushForceButton = new("&Force push with lease");
-    private readonly List<BranchPushRow> _branchRows = [];
     private readonly TranslationString _pullActionNone = new("none");
     private readonly TranslationString _pullActionFetch = new("fetch");
     private readonly TranslationString _pullActionRebase = new("rebase");
@@ -92,7 +96,6 @@ public sealed partial class FormPush : GitModuleForm
         InitializeComponent();
         ApplySourceAutoSize();
         WireControls();
-        PopulateRecursiveSubmoduleOptions();
         InitializeComplete();
     }
 
@@ -112,11 +115,13 @@ public sealed partial class FormPush : GitModuleForm
         // refresh registered git remotes
         UserGitRemotes = [.. _remotesManager.LoadRemotes(loadDisabled: false)];
 
-        PopulateRecursiveSubmoduleOptions();
         RecursiveSubmodules.SelectedIndex = Math.Clamp(AppSettings.RecursiveSubmodules, 0, 2);
         BindRemotesDropDown(selectedRemoteName: null);
         UpdateBranchDropDown();
-        SelectBranch(DetachedHeadParser.IsDetachedHead(branchName ?? _currentBranchName) ? HeadText : branchName ?? _currentBranchName);
+        branchName ??= _currentBranchName;
+        string selectedBranch = DetachedHeadParser.IsDetachedHead(branchName) ? HeadText : branchName ?? string.Empty;
+        _NO_TRANSLATE_Branch.SelectedItem = _NO_TRANSLATE_Branch.Items.OfType<string>().FirstOrDefault(item => item == selectedBranch);
+        _NO_TRANSLATE_Branch.Text = selectedBranch;
         UpdateRemoteBranchDropDown();
         BranchSelectedValueChanged(this, EventArgs.Empty);
         EnableLoadSshButton();
@@ -127,12 +132,12 @@ public sealed partial class FormPush : GitModuleForm
         }
 
         // Save the value because later the value for all the columns will be at '0'
-        // Avalonia retains the source display index directly on the column object.
+        _pushColumnIndex = PushColumn.DisplayIndex;
 
         // Handle left button click to also open the context menu
-        // Avalonia's native ContextMenu owns pointer opening through its column header.
+        // Avalonia renders the header outside the list's visual tree.
+        PushColumn.PointerReleased += BranchGrid_ColumnHeaderMouseClick;
         InitializeComplete();
-        UpdatePushButton();
     }
 
     /// <summary>
@@ -185,55 +190,35 @@ public sealed partial class FormPush : GitModuleForm
         LoadSSHKey.Click += LoadSshKeyClick;
         ShowOptions.Click += ShowOptions_LinkClicked;
         PushToUrl.IsCheckedChanged += PushToUrlCheckedChanged;
-        PushToRemote.IsCheckedChanged += PushToUrlCheckedChanged;
         _NO_TRANSLATE_Remotes.SelectionChanged += RemotesUpdated;
-        _NO_TRANSLATE_Remotes.LostFocus += RemotesValidated;
+        _NO_TRANSLATE_Remotes.Validated += RemotesValidated;
         _NO_TRANSLATE_Branch.GotFocus += _NO_TRANSLATE_Branch_Enter;
         _NO_TRANSLATE_Branch.SelectionChanged += _NO_TRANSLATE_Branch_SelectedIndexChanged;
         _NO_TRANSLATE_Branch.SelectionChanged += BranchSelectedValueChanged;
-        RemoteBranch.SelectionChanged += (_, _) => UpdatePushButton();
-        TagComboBox.SelectionChanged += (_, _) => UpdatePushButton();
         TabControlTagBranch.SelectionChanged += TabControlTagBranch_Selected;
         ckForceWithLease.IsCheckedChanged += ForceWithLeaseCheckedChanged;
         ForcePushBranches.IsCheckedChanged += ForcePushBranchesCheckedChanged;
-        ForcePushTags.IsCheckedChanged += ForcePushTagsCheckedChanged;
+        ForcePushTags.IsCheckedChanged += ForceWithLeaseCheckedChanged;
         unselectAllToolStripMenuItem.Click += unselectAllToolStripMenuItem_Click;
         selectTrackedToolStripMenuItem.Click += selectTrackedToolStripMenuItem_Click;
         selectAllToolStripMenuItem.Click += selectAllToolStripMenuItem_Click;
 
-        PushDestination.PropertyChanged += (_, args) =>
-        {
-            if (args.Property == ComboBox.TextProperty)
-            {
-                UpdatePushButton();
-            }
-        };
-        _NO_TRANSLATE_Branch.PropertyChanged += (_, args) =>
-        {
-            if (args.Property == ComboBox.TextProperty)
-            {
-                BranchSelectedValueChanged(this, EventArgs.Empty);
-            }
-        };
-        RemoteBranch.PropertyChanged += (_, args) =>
-        {
-            if (args.Property == ComboBox.TextProperty)
-            {
-                UpdatePushButton();
-            }
-        };
-        TagComboBox.PropertyChanged += (_, args) =>
-        {
-            if (args.Property == ComboBox.TextProperty)
-            {
-                UpdatePushButton();
-            }
-        };
+        _NO_TRANSLATE_Branch.TextChanged += BranchSelectedValueChanged;
 
-        BranchGrid.ItemTemplate = new FuncDataTemplate<BranchPushRow>(
-            (row, _) => row is null ? new TextBlock() : CreateBranchRow(row),
+        // Avalonia's list renders individual rows as their containers are realized.
+        BranchGrid.ItemTemplate = new FuncDataTemplate<DataRow>(
+            (row, _) => row is null ? new TextBlock() : BranchGrid_DataBindingComplete(row),
             supportsRecycling: false);
         BranchGrid.AddColumns(LocalColumn, RemoteColumn, NewColumn, PushColumn, ForceColumn, DeleteColumn);
+
+        // The header sits outside the list and must use the viewport width when a scrollbar takes space.
+        BranchGrid.AddHandler(ScrollViewer.ScrollChangedEvent, (_, _) =>
+        {
+            if (BranchGrid.Scroll is { Viewport.Width: > 0 } scroll && PushColumn.GetVisualParent<Grid>() is Grid header)
+            {
+                header.Width = scroll.Viewport.Width;
+            }
+        });
         folderBrowserButton1.PathShowingControl = PushDestination;
         Push.Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(TranslatedStrings.ButtonPush);
     }
@@ -288,118 +273,6 @@ public sealed partial class FormPush : GitModuleForm
         RemotesUpdated(this, EventArgs.Empty);
     }
 
-    private bool? ShouldUpdateTrackingReference(WinFormsShims.IWin32Window? owner, string localBranch, string remoteBranch)
-    {
-        bool track = ReplaceTrackingReference.IsChecked == true;
-        if (track || localBranch == AllRefs || string.IsNullOrWhiteSpace(remoteBranch) || _selectedRemote is null)
-        {
-            return track;
-        }
-
-        IGitRef? selectedLocalBranch = _gitRefs.FirstOrDefault(branch => branch.IsHead && branch.Name == localBranch);
-        track = selectedLocalBranch is not null
-            && string.IsNullOrEmpty(selectedLocalBranch.TrackingRemote)
-            && !(UserGitRemotes?.Any(remote => localBranch.StartsWith(remote.Name + "/", StringComparison.OrdinalIgnoreCase)) ?? false);
-        if (string.Equals(Module.GetEffectiveSetting("branch.autosetupmerge"), "false", StringComparison.OrdinalIgnoreCase))
-        {
-            track = false;
-        }
-
-        if (!track || AppSettings.DontConfirmAddTrackingRef)
-        {
-            return track;
-        }
-
-        WinFormsShims.DialogResult result = MessageBoxes.Show(
-            owner,
-            string.Format(_updateTrackingReference.Text, selectedLocalBranch!.Name, remoteBranch),
-            _pushCaption.Text,
-            WinFormsShims.MessageBoxButtons.YesNoCancel,
-            WinFormsShims.MessageBoxIcon.Question,
-            WinFormsShims.MessageBoxDefaultButton.Button1);
-        return result switch
-        {
-            WinFormsShims.DialogResult.Yes => true,
-            WinFormsShims.DialogResult.No => false,
-            _ => null,
-        };
-    }
-
-    private bool ConfirmForcePush(WinFormsShims.IWin32Window? owner)
-    {
-        if (ForcePushBranches.IsChecked != true)
-        {
-            return true;
-        }
-
-        WinFormsShims.DialogResult choice = MessageBoxes.Show(
-            owner,
-            _useForceWithLeaseInstead.Text,
-            "Question",
-            WinFormsShims.MessageBoxButtons.YesNoCancel,
-            WinFormsShims.MessageBoxIcon.Question,
-            WinFormsShims.MessageBoxDefaultButton.Button1);
-        if (choice == WinFormsShims.DialogResult.Yes)
-        {
-            ForcePushBranches.IsChecked = false;
-            ckForceWithLease.IsChecked = true;
-        }
-
-        return choice != WinFormsShims.DialogResult.Cancel;
-    }
-
-    private ArgumentString CreatePushArguments(string destination, bool track)
-    {
-        if (TabControlTagBranch.SelectedItem == BranchTab)
-        {
-            string localBranch = GetSelectedBranchName();
-            return localBranch == AllRefs
-                ? Commands.PushAll(destination, GetForcePushOption(), track, RecursiveSubmodules.SelectedIndex)
-                : Commands.Push(
-                    destination,
-                    Module.FormatBranchName(localBranch),
-                    RemoteBranch.Text?.Trim(),
-                    GetForcePushOption(),
-                    track,
-                    RecursiveSubmodules.SelectedIndex);
-        }
-
-        if (TabControlTagBranch.SelectedItem == TagTab)
-        {
-            string tag = TagComboBox.Text?.Trim() ?? string.Empty;
-            bool pushAllTags = tag == AllRefs;
-            return Commands.PushTag(destination, pushAllTags ? string.Empty : tag, pushAllTags, GetForcePushOption());
-        }
-
-        // Push Multiple Branches Tab selected
-        List<GitPushAction> pushActions = CreateMultiplePushActions();
-        return pushActions.Count == 0 ? "" : Commands.PushMultiple(destination, pushActions);
-    }
-
-    private List<GitPushAction> CreateMultiplePushActions()
-    {
-        List<GitPushAction> pushActions = [];
-        foreach (BranchPushRow row in _branchRows)
-        {
-            string? remoteBranch = string.IsNullOrWhiteSpace(row.RemoteBranch) ? row.LocalBranch : row.RemoteBranch;
-            if (string.IsNullOrWhiteSpace(remoteBranch))
-            {
-                continue;
-            }
-
-            if (row.Push || row.Force)
-            {
-                pushActions.Add(new GitPushAction(row.LocalBranch, remoteBranch, row.Force));
-            }
-            else if (row.Delete)
-            {
-                pushActions.Add(GitPushAction.DeleteRemoteBranch(remoteBranch));
-            }
-        }
-
-        return pushActions;
-    }
-
     private bool IsBranchKnownToRemote(string? remote, string branch)
         => GetRemoteBranches(remote).Any(reference => reference.LocalName == branch)
             || _gitRefs.Any(reference => reference.IsHead && reference.Name == branch && reference.TrackingRemote == remote);
@@ -414,7 +287,12 @@ public sealed partial class FormPush : GitModuleForm
         if (pushToUrl)
         {
             destination = PushDestination.Text?.Trim() ?? string.Empty;
-            if (!IsValidPushDestination(destination))
+
+            // Cross-platform destinations also include native paths and Git's SCP-style URLs.
+            if (destination.Length == 0
+                || (!Path.IsPathRooted(destination)
+                    && !Uri.IsWellFormedUriString(destination, UriKind.Absolute)
+                    && !Regex.IsMatch(destination, @"^[^\s@]+@[^\s:]+:.+$", RegexOptions.None, RegexTimeout)))
             {
                 MessageBoxes.Show(owner, _selectDestinationDirectory.Text, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
                 return false;
@@ -448,7 +326,7 @@ public sealed partial class FormPush : GitModuleForm
         }
 
         // controls can be accessed only from UI thread
-        string localBranch = GetSelectedBranchName();
+        string localBranch = _NO_TRANSLATE_Branch.Text?.Trim() ?? string.Empty;
         string remoteBranch = RemoteBranch.Text?.Trim() ?? string.Empty;
         if (TabControlTagBranch.SelectedItem == BranchTab
             && localBranch != AllRefs
@@ -479,14 +357,14 @@ public sealed partial class FormPush : GitModuleForm
             return false;
         }
 
-        bool? trackingChoice = pushToUrl ? false : ShouldUpdateTrackingReference(owner, localBranch, remoteBranch);
+        bool? trackingChoice = pushToUrl ? false : ShouldUpdateTrackingReference();
         if (trackingChoice is null)
         {
             return false;
         }
 
         bool track = trackingChoice.Value;
-        if (!ConfirmForcePush(owner))
+        if (!ConfirmForcePush())
         {
             return false;
         }
@@ -497,10 +375,56 @@ public sealed partial class FormPush : GitModuleForm
         }
 
         AppSettings.RecursiveSubmodules = Math.Max(RecursiveSubmodules.SelectedIndex, 0);
-        ArgumentString pushArguments = CreatePushArguments(destination, track);
-        if (string.IsNullOrWhiteSpace(pushArguments.ToString()))
+        ArgumentString pushArguments;
+        if (TabControlTagBranch.SelectedItem == BranchTab)
         {
-            return false;
+            pushArguments = localBranch == AllRefs
+                ? Commands.PushAll(destination, GetForcePushOption(), track, RecursiveSubmodules.SelectedIndex)
+                : Commands.Push(destination, Module.FormatBranchName(localBranch), remoteBranch, GetForcePushOption(), track, RecursiveSubmodules.SelectedIndex);
+        }
+        else if (TabControlTagBranch.SelectedItem == TagTab)
+        {
+            string tag = TagComboBox.Text?.Trim() ?? string.Empty;
+            bool pushAllTags = tag == AllRefs;
+            pushArguments = Commands.PushTag(destination, pushAllTags ? string.Empty : tag, pushAllTags, GetForcePushOption());
+        }
+        else
+        {
+            // Push Multiple Branches Tab selected
+            List<GitPushAction> pushActions = [];
+            foreach (DataRow row in _branchTable?.Rows.Cast<DataRow>() ?? [])
+            {
+                bool push = Convert.ToBoolean(row[PushColumnName]);
+                bool force = Convert.ToBoolean(row[ForceColumnName]);
+                bool delete = Convert.ToBoolean(row[DeleteColumnName]);
+                string? sourceBranch = row[LocalColumnName].ToString();
+                string? destinationBranch = row[RemoteColumnName].ToString();
+                if (string.IsNullOrWhiteSpace(destinationBranch))
+                {
+                    destinationBranch = sourceBranch;
+                }
+
+                if (string.IsNullOrWhiteSpace(destinationBranch))
+                {
+                    continue;
+                }
+
+                if ((push || force) && !string.IsNullOrWhiteSpace(sourceBranch))
+                {
+                    pushActions.Add(new GitPushAction(sourceBranch, destinationBranch, force));
+                }
+                else if (delete)
+                {
+                    pushActions.Add(GitPushAction.DeleteRemoteBranch(destinationBranch));
+                }
+            }
+
+            if (pushActions.Count == 0)
+            {
+                return false;
+            }
+
+            pushArguments = Commands.PushMultiple(destination, pushActions);
         }
 
         bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
@@ -529,13 +453,80 @@ public sealed partial class FormPush : GitModuleForm
             ScriptsRunner.RunEventScripts(ScriptEvent.AfterPush, this);
             if (_createPullRequestCB.IsChecked == true)
             {
-                StartPullRequestAfterPush(owner);
+                if (PluginRegistry.TryGetGitHosterForModule(Module) is not null)
+                {
+                    UICommands.StartCreatePullRequest(owner);
+                }
+                else
+                {
+                    TryOpenAzureDevOpsPullRequestInBrowser();
+                }
             }
 
             return true;
         }
 
         return false;
+
+        bool ConfirmForcePush()
+        {
+            if (ForcePushBranches.IsChecked != true)
+            {
+                return true;
+            }
+
+            WinFormsShims.DialogResult choice = MessageBoxes.Show(
+                owner,
+                _useForceWithLeaseInstead.Text,
+                "Question",
+                WinFormsShims.MessageBoxButtons.YesNoCancel,
+                WinFormsShims.MessageBoxIcon.Question,
+                WinFormsShims.MessageBoxDefaultButton.Button1);
+            if (choice == WinFormsShims.DialogResult.Yes)
+            {
+                ForcePushBranches.IsChecked = false;
+                ckForceWithLease.IsChecked = true;
+            }
+
+            return choice != WinFormsShims.DialogResult.Cancel;
+        }
+
+        bool? ShouldUpdateTrackingReference()
+        {
+            bool track = ReplaceTrackingReference.IsChecked == true;
+            if (track || localBranch == AllRefs || string.IsNullOrWhiteSpace(remoteBranch) || _selectedRemote is null)
+            {
+                return track;
+            }
+
+            IGitRef? selectedLocalBranch = _gitRefs.FirstOrDefault(branch => branch.IsHead && branch.Name == localBranch);
+            track = selectedLocalBranch is not null
+                && string.IsNullOrEmpty(selectedLocalBranch.TrackingRemote)
+                && !(UserGitRemotes?.Any(remote => localBranch.StartsWith(remote.Name + "/", StringComparison.OrdinalIgnoreCase)) ?? false);
+            if (string.Equals(Module.GetEffectiveSetting("branch.autosetupmerge"), "false", StringComparison.OrdinalIgnoreCase))
+            {
+                track = false;
+            }
+
+            if (!track || AppSettings.DontConfirmAddTrackingRef)
+            {
+                return track;
+            }
+
+            WinFormsShims.DialogResult result = MessageBoxes.Show(
+                owner,
+                string.Format(_updateTrackingReference.Text, selectedLocalBranch!.Name, remoteBranch),
+                _pushCaption.Text,
+                WinFormsShims.MessageBoxButtons.YesNoCancel,
+                WinFormsShims.MessageBoxIcon.Question,
+                WinFormsShims.MessageBoxDefaultButton.Button1);
+            return result switch
+            {
+                WinFormsShims.DialogResult.Yes => true,
+                WinFormsShims.DialogResult.No => false,
+                _ => null,
+            };
+        }
     }
 
     private ForcePushOptions GetForcePushOption()
@@ -734,7 +725,7 @@ public sealed partial class FormPush : GitModuleForm
 
     private void UpdateBranchDropDown(bool clear = true)
     {
-        string selected = GetSelectedBranchName();
+        string selected = _NO_TRANSLATE_Branch.Text?.Trim() ?? string.Empty;
         if (clear)
         {
             _NO_TRANSLATE_Branch.Items.Clear();
@@ -747,23 +738,14 @@ public sealed partial class FormPush : GitModuleForm
             _NO_TRANSLATE_Branch.Items.Add(branch);
         }
 
-        SelectBranch(selected);
+        _NO_TRANSLATE_Branch.SelectedItem = _NO_TRANSLATE_Branch.Items.OfType<string>().FirstOrDefault(item => item == selected);
+        _NO_TRANSLATE_Branch.Text = selected;
     }
 
     private IEnumerable<IGitRef> GetLocalBranches() => _gitRefs.Where(reference => reference.IsHead);
 
     private IEnumerable<IGitRef> GetRemoteBranches(string? remoteName)
         => _gitRefs.Where(reference => reference.IsRemote && reference.Remote == remoteName);
-
-    private void SelectBranch(string? branch)
-    {
-        string value = string.IsNullOrWhiteSpace(branch) ? string.Empty : branch;
-        _NO_TRANSLATE_Branch.SelectedItem = _NO_TRANSLATE_Branch.Items.OfType<string>().FirstOrDefault(item => item == value);
-        _NO_TRANSLATE_Branch.Text = value;
-    }
-
-    private string GetSelectedBranchName()
-        => _NO_TRANSLATE_Branch.SelectedItem as string ?? _NO_TRANSLATE_Branch.Text?.Trim() ?? string.Empty;
 
     private void PullClick(object? sender, EventArgs e)
         => UICommands.StartPullDialog(this);
@@ -772,7 +754,7 @@ public sealed partial class FormPush : GitModuleForm
     {
         string previous = RemoteBranch.Text?.Trim() ?? string.Empty;
         RemoteBranch.Items.Clear();
-        string localBranch = GetSelectedBranchName();
+        string localBranch = _NO_TRANSLATE_Branch.Text?.Trim() ?? string.Empty;
         if (!string.IsNullOrEmpty(localBranch) && !DetachedHeadParser.IsDetachedHead(localBranch) && localBranch != HeadText && localBranch != AllRefs)
         {
             RemoteBranch.Items.Add(localBranch);
@@ -792,12 +774,11 @@ public sealed partial class FormPush : GitModuleForm
 
     private void BranchSelectedValueChanged(object? sender, EventArgs e)
     {
-        string localBranch = GetSelectedBranchName();
+        string localBranch = _NO_TRANSLATE_Branch.Text?.Trim() ?? string.Empty;
         RemoteBranch.IsEnabled = localBranch != AllRefs;
         if (localBranch == AllRefs)
         {
             RemoteBranch.Text = string.Empty;
-            UpdatePushButton();
             return;
         }
 
@@ -813,7 +794,6 @@ public sealed partial class FormPush : GitModuleForm
                 if (!string.IsNullOrEmpty(defaultRemoteBranch))
                 {
                     RemoteBranch.Text = defaultRemoteBranch;
-                    UpdatePushButton();
                     return;
                 }
 
@@ -821,15 +801,12 @@ public sealed partial class FormPush : GitModuleForm
                     && !string.IsNullOrEmpty(selectedBranch.MergeWith))
                 {
                     RemoteBranch.Text = selectedBranch.MergeWith;
-                    UpdatePushButton();
                     return;
                 }
             }
 
             RemoteBranch.Text = $"{_selectedRemote?.Prefix}{localBranch}";
         }
-
-        UpdatePushButton();
     }
 
     private void FormPushLoad(object sender, EventArgs e)
@@ -867,8 +844,6 @@ public sealed partial class FormPush : GitModuleForm
         {
             RemotesUpdated(sender, e);
         }
-
-        UpdatePushButton();
     }
 
     private void ApplySourceAutoSize()
@@ -894,7 +869,6 @@ public sealed partial class FormPush : GitModuleForm
         EnableLoadSshButton();
         if (_selectedRemote is null)
         {
-            UpdatePushButton();
             return;
         }
 
@@ -919,8 +893,6 @@ public sealed partial class FormPush : GitModuleForm
         {
             UpdateMultiBranchView();
         }
-
-        UpdatePushButton();
     }
 
     private void EnableLoadSshButton()
@@ -975,13 +947,24 @@ public sealed partial class FormPush : GitModuleForm
         _updatingForceOptions = false;
     }
 
+    #region Multi-Branch Methods
+
+    private DataTable? _branchTable;
+
     private void UpdateMultiBranchView()
     {
-        _branchRows.Clear();
         BranchGrid.ItemsSource = null;
+        _branchTable?.Dispose();
+        _branchTable = new DataTable();
+        _branchTable.Columns.Add(LocalColumnName, typeof(string));
+        _branchTable.Columns.Add(RemoteColumnName, typeof(string));
+        _branchTable.Columns.Add(AheadColumnName, typeof(string));
+        _branchTable.Columns.Add(PushColumnName, typeof(bool));
+        _branchTable.Columns.Add(ForceColumnName, typeof(bool));
+        _branchTable.Columns.Add(DeleteColumnName, typeof(bool));
+        _branchTable.ColumnChanged += BranchTable_ColumnChanged;
         if (_selectedRemote?.Name is null)
         {
-            UpdatePushButton();
             return;
         }
 
@@ -990,33 +973,180 @@ public sealed partial class FormPush : GitModuleForm
 
     private void LoadMultiBranchViewData(string remote)
     {
-        IReadOnlyList<IGitRef> remoteHeads;
-        if (DetailedSettings.GetRemoteBranchesDirectlyFromRemote.ValueOrDefault(Module.GetEffectiveSettings()))
+        using (WaitCursorScope.Enter())
         {
-            StartPageant(remote);
+            IReadOnlyList<IGitRef> remoteHeads;
 
-            using FormRemoteProcess form = new(UICommands, $"ls-remote --heads \"{remote}\"")
+            if (DetailedSettings.GetRemoteBranchesDirectlyFromRemote.ValueOrDefault(Module.GetEffectiveSettings()))
             {
-                Remote = remote,
-            };
-            form.ShowDialog(this);
-            if (form.ErrorOccurred())
+                StartPageant(remote);
+
+                FormRemoteProcess formProcess = new(UICommands, $"ls-remote --heads \"{remote}\"")
+                {
+                    Remote = remote
+                };
+
+                using (formProcess)
+                {
+                    formProcess.ShowDialog(this);
+
+                    if (formProcess.ErrorOccurred())
+                    {
+                        return;
+                    }
+
+                    string refList = CleanCommandOutput(formProcess.GetOutputString());
+
+                    remoteHeads = Module.ParseRefs(refList);
+                }
+            }
+            else
             {
-                return;
+                // use remote branches from git's local database if there were problems with receiving branches from the remote server
+                remoteHeads = [.. Module.GetRemoteBranches().Where(r => r.Remote == remote)];
             }
 
-            string output = CleanCommandOutput(form.GetOutputString());
-            remoteHeads = Module.ParseRefs(output);
-        }
-        else
-        {
-            // use remote branches from git's local database if there were problems with receiving branches from the remote server
-            remoteHeads = [.. Module.GetRemoteBranches().Where(reference => reference.Remote == remote)];
+            ProcessHeads(remoteHeads);
         }
 
-        ProcessHeads(remoteHeads, remote);
-        BranchGrid.ItemsSource = _branchRows;
-        UpdatePushButton();
+        return;
+
+        string CleanCommandOutput(string processOutput)
+        {
+            // Command output consists of lines of format:
+            //
+            //     <SHA1> \t <full-ref>
+            //
+            // Such as:
+            //
+            //     fa77791d780a01a06d1f7d4ccad4ef93ed0ae2fd\trefs/heads/branchName
+
+            int firstTabIdx = processOutput.IndexOf('\t');
+
+            return firstTabIdx == 40
+                ? processOutput
+                : firstTabIdx > 40
+                    ? processOutput[(firstTabIdx - 40)..]
+                    : string.Empty;
+        }
+
+        void ProcessHeads(IReadOnlyList<IGitRef> remoteHeads)
+        {
+            List<IGitRef> localHeads = [.. GetLocalBranches()];
+            Dictionary<string, IGitRef> remoteBranches = remoteHeads.ToDictionary(h => h.LocalName, h => h);
+
+            Validates.NotNull(_branchTable);
+            _branchTable.BeginLoadData();
+            AheadBehindDataProvider aheadBehindDataProvider = new(() => Module.GitExecutable);
+            IReadOnlyDictionary<string, AheadBehindData>? aheadBehindData = aheadBehindDataProvider.GetData();
+
+            // Add all the local branches.
+            foreach (IGitRef head in localHeads)
+            {
+                string remoteName = head.Remote == remote
+                    ? head.MergeWith ?? head.LocalName
+                    : string.Empty;
+                bool isKnownAtRemote = remoteBranches.TryGetValue(head.Name, out IGitRef? remoteBranch);
+                DataRow row = _branchTable.NewRow();
+
+                // Check if aheadBehind is relevant for this branch
+                AheadBehindData aheadBehind = default;
+                bool isAheadRemote = aheadBehindData?.TryGetValue(head.Name, out aheadBehind) is true
+                                     && GitRefName.GetRemoteName(aheadBehind.RemoteRef) == remote;
+
+                row[ForceColumnName] = false;
+                row[DeleteColumnName] = false;
+                row[LocalColumnName] = head.Name;
+                row[RemoteColumnName] = isAheadRemote
+                    ? GitRefName.GetRemoteBranch(aheadBehind.RemoteRef)
+                    : remoteName;
+
+                row[AheadColumnName] = isAheadRemote
+                    ? aheadBehindData![head.Name].ToDisplay()
+                    : !isKnownAtRemote
+                    ? string.Empty
+                    : head.ObjectId == remoteBranch!.ObjectId
+                    ? "="
+                    : "<>";
+                row[PushColumnName] = false;
+                _branchTable.Rows.Add(row);
+            }
+
+            // Offer to delete all the left over remote branches.
+            foreach (IGitRef remoteHead in remoteHeads)
+            {
+                if (localHeads.All(h => h.Name != remoteHead.LocalName))
+                {
+                    DataRow row = _branchTable.NewRow();
+
+                    row[LocalColumnName] = null;
+                    row[RemoteColumnName] = remoteHead.LocalName;
+                    row[AheadColumnName] = string.Empty;
+                    row[PushColumnName] = false;
+                    row[ForceColumnName] = false;
+                    row[DeleteColumnName] = false;
+
+                    _branchTable.Rows.Add(row);
+                }
+            }
+
+            _branchTable.EndLoadData();
+
+            // Avalonia's list consumes the data rows through its native item template.
+            BranchGrid.ItemsSource = _branchTable.Rows.Cast<DataRow>().ToArray();
+            BranchGrid.IsEnabled = true;
+        }
+    }
+
+    private void BranchTable_ColumnChanged(object? sender, DataColumnChangeEventArgs e)
+    {
+        switch (e.Column!.ColumnName)
+        {
+            case PushColumnName:
+                {
+                    if ((bool)e.ProposedValue!)
+                    {
+                        e.Row[ForceColumnName] = false;
+                        e.Row[DeleteColumnName] = false;
+                    }
+
+                    break;
+                }
+
+            case ForceColumnName:
+                {
+                    if ((bool)e.ProposedValue!)
+                    {
+                        e.Row[PushColumnName] = false;
+                        e.Row[DeleteColumnName] = false;
+                    }
+
+                    break;
+                }
+
+            case DeleteColumnName:
+                {
+                    if ((bool)e.ProposedValue!)
+                    {
+                        e.Row[PushColumnName] = false;
+                        e.Row[ForceColumnName] = false;
+                    }
+
+                    break;
+                }
+        }
+
+        // Avalonia may have no realized container for a data row yet.
+        if (BranchGrid.ContainerFromItem(e.Row) is Control container)
+        {
+            foreach (CheckBox checkBox in container.GetVisualDescendants().OfType<CheckBox>())
+            {
+                if (checkBox.Tag is string column)
+                {
+                    checkBox.IsChecked = e.Row.Field<bool>(column);
+                }
+            }
+        }
     }
 
     private void TabControlTagBranch_Selected(object? sender, EventArgs e)
@@ -1045,9 +1175,84 @@ public sealed partial class FormPush : GitModuleForm
             UpdateRemoteBranchDropDown();
             BranchSelectedValueChanged(this, EventArgs.Empty);
         }
-
-        UpdatePushButton();
     }
+
+    private void BranchGrid_CurrentCellDirtyStateChanged(object? sender, RoutedEventArgs e)
+    {
+        // Push grid checkbox changes immediately into the underlying data table.
+        if (sender is CheckBox { Tag: string column, DataContext: DataRow row } checkBox
+            && row.Field<bool>(column) != checkBox.IsChecked)
+        {
+            row[column] = checkBox.IsChecked == true;
+        }
+    }
+
+    private Control BranchGrid_DataBindingComplete(DataRow row)
+    {
+        // The native row template shares the header-sized columns while both branch columns fill the remaining width.
+        Grid grid = new() { DataContext = row };
+        grid.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star));
+        grid.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star));
+        foreach (ColumnHeader header in BranchGrid.Columns.Skip(2))
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = header.Name });
+        }
+
+        bool remoteOnly = row.IsNull(LocalColumnName);
+        TextBox local = new() { Text = row.Field<string>(LocalColumnName) ?? string.Empty, BorderThickness = new Thickness(0), IsReadOnly = remoteOnly };
+        TextBox remote = new() { Text = row.Field<string>(RemoteColumnName), BorderThickness = new Thickness(0) };
+        TextBlock ahead = new()
+        {
+            Text = row.Field<string>(AheadColumnName),
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+        };
+        Grid.SetColumn(remote, 1);
+        Grid.SetColumn(ahead, 2);
+        grid.Children.Add(local);
+        grid.Children.Add(remote);
+        grid.Children.Add(ahead);
+
+        local.TextChanged += (_, _) => row[LocalColumnName] = local.Text ?? string.Empty;
+        remote.TextChanged += (_, _) => row[RemoteColumnName] = remote.Text ?? string.Empty;
+
+        AddCheckBox(3, PushColumnName, !remoteOnly);
+        AddCheckBox(4, ForceColumnName, !remoteOnly);
+        AddCheckBox(5, DeleteColumnName, enabled: true);
+        return new Border
+        {
+            BorderBrush = LocalColumn.BorderBrush,
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Child = grid,
+        };
+
+        void AddCheckBox(int column, string name, bool enabled)
+        {
+            CheckBox checkBox = new()
+            {
+                Tag = name,
+                IsChecked = row.Field<bool>(name),
+                IsEnabled = enabled,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            };
+            Grid.SetColumn(checkBox, column);
+            BranchGrid_CellPainting(row, checkBox, column);
+            checkBox.IsCheckedChanged += BranchGrid_CurrentCellDirtyStateChanged;
+            grid.Children.Add(checkBox);
+        }
+    }
+
+    private static void BranchGrid_CellPainting(DataRow row, CheckBox checkBox, int column)
+    {
+        // Avalonia draws each action as a control, so the empty cell has no glyph to paint.
+        if ((column == 3 || column == 4) && row.IsNull(LocalColumnName))
+        {
+            checkBox.IsVisible = false;
+        }
+    }
+
+    #endregion
 
     private void ShowOptions_LinkClicked(object sender, EventArgs e)
     {
@@ -1066,7 +1271,19 @@ public sealed partial class FormPush : GitModuleForm
 
     private void _NO_TRANSLATE_Branch_SelectedIndexChanged(object sender, EventArgs e)
     {
-        RemoteBranch.IsEnabled = GetSelectedBranchName() != AllRefs;
+        RemoteBranch.IsEnabled = (_NO_TRANSLATE_Branch.Text?.Trim() ?? string.Empty) != AllRefs;
+    }
+
+    /// <summary>
+    /// Clean up any resources being used.
+    /// </summary>
+    protected override void OnClosed(EventArgs e)
+    {
+        // Avalonia releases controls when the window closes.
+        BranchGrid.ItemsSource = null;
+        _branchTable?.Dispose();
+        _branchTable = null;
+        base.OnClosed(e);
     }
 
     private void ForceWithLeaseCheckedChanged(object? sender, EventArgs e)
@@ -1077,6 +1294,12 @@ public sealed partial class FormPush : GitModuleForm
         }
 
         _updatingForceOptions = true;
+        if (ReferenceEquals(sender, ForcePushTags))
+        {
+            // Avalonia's two checkboxes synchronize through their native change events.
+            ckForceWithLease.IsChecked = ForcePushTags.IsChecked;
+        }
+
         if (ckForceWithLease.IsChecked == true)
         {
             ForcePushBranches.IsChecked = false;
@@ -1090,6 +1313,16 @@ public sealed partial class FormPush : GitModuleForm
         _updatingForceOptions = false;
     }
 
+    private void BranchGrid_ColumnHeaderMouseClick(object? sender, PointerReleasedEventArgs e)
+    {
+        // The native header supplies the pointer position to the attached menu.
+        if (sender is ColumnHeader column && column.DisplayIndex == _pushColumnIndex && e.InitialPressMouseButton == MouseButton.Left)
+        {
+            menuPushSelection.Open(column);
+            e.Handled = true;
+        }
+    }
+
     private void unselectAllToolStripMenuItem_Click(object sender, EventArgs e)
     {
         SetBranchesPushCheckboxesState(_ => false);
@@ -1097,212 +1330,36 @@ public sealed partial class FormPush : GitModuleForm
 
     private void selectAllToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        SetBranchesPushCheckboxesState(row => row.CanPush);
-    }
-
-    private void ForcePushTagsCheckedChanged(object? sender, EventArgs e)
-    {
-        if (_updatingForceOptions)
-        {
-            return;
-        }
-
-        _updatingForceOptions = true;
-        ckForceWithLease.IsChecked = ForcePushTags.IsChecked;
-        if (ForcePushTags.IsChecked == true)
-        {
-            ForcePushBranches.IsChecked = false;
-        }
-
-        _updatingForceOptions = false;
+        SetBranchesPushCheckboxesState(_ => true);
     }
 
     private void selectTrackedToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        // Check if the branch is tracked (i.e. not new)
-        SetBranchesPushCheckboxesState(row => row.IsTracked);
+        SetBranchesPushCheckboxesState(row =>
+            {
+                // Check if the branch is tracked (i.e. not new)
+                return !string.IsNullOrEmpty(row.Field<string>(LocalColumnName)) &&
+                       !string.IsNullOrEmpty(row.Field<string>(RemoteColumnName));
+            });
     }
 
-    private static string CleanCommandOutput(string processOutput)
+    private void SetBranchesPushCheckboxesState(Func<DataRow, bool> willPush)
     {
-        // Command output consists of lines of format:
-        //
-        //     <SHA1> \t <full-ref>
-        //
-        // Such as:
-        //
-        //     fa77791d780a01a06d1f7d4ccad4ef93ed0ae2fd\trefs/heads/branchName
-        int firstTabIndex = processOutput.IndexOf('\t');
-        return firstTabIndex == 40
-            ? processOutput
-            : firstTabIndex > 40
-                ? processOutput[(firstTabIndex - 40)..]
-                : string.Empty;
-    }
-
-    private void ProcessHeads(IReadOnlyList<IGitRef> remoteHeads, string remote)
-    {
-        List<IGitRef> localHeads = [.. GetLocalBranches()];
-        Dictionary<string, IGitRef> remoteBranches = remoteHeads.ToDictionary(head => head.LocalName, head => head);
-        AheadBehindDataProvider provider = new(() => Module.GitExecutable);
-        IReadOnlyDictionary<string, AheadBehindData>? aheadBehindData = provider.GetData();
-
-        // Add all the local branches.
-        foreach (IGitRef head in localHeads)
-        {
-            string remoteName = head.Remote == remote ? head.MergeWith ?? head.LocalName : string.Empty;
-            bool isKnownAtRemote = remoteBranches.TryGetValue(head.Name, out IGitRef? remoteBranch);
-            AheadBehindData aheadBehind = default;
-
-            // Check if aheadBehind is relevant for this branch
-            bool isAheadRemote = aheadBehindData is not null
-                && aheadBehindData.TryGetValue(head.Name, out aheadBehind)
-                && GitRefName.GetRemoteName(aheadBehind.RemoteRef) == remote;
-            string destination = isAheadRemote ? GitRefName.GetRemoteBranch(aheadBehind.RemoteRef) : remoteName;
-            string ahead = GetAheadDisplay(head, remoteBranch, isKnownAtRemote, isAheadRemote, aheadBehind);
-            _branchRows.Add(new BranchPushRow(head.Name, destination, ahead));
-        }
-
-        // Offer to delete all the left over remote branches.
-        foreach (IGitRef remoteHead in remoteHeads.Where(remoteHead => localHeads.All(local => local.Name != remoteHead.LocalName)))
-        {
-            _branchRows.Add(new BranchPushRow(localBranch: string.Empty, remoteHead.LocalName, ahead: string.Empty));
-        }
-    }
-
-    private static string GetAheadDisplay(
-        IGitRef localHead,
-        IGitRef? remoteHead,
-        bool isKnownAtRemote,
-        bool isAheadRemote,
-        AheadBehindData aheadBehind)
-    {
-        if (isAheadRemote)
-        {
-            return aheadBehind.ToDisplay();
-        }
-
-        if (!isKnownAtRemote)
-        {
-            return string.Empty;
-        }
-
-        return localHead.ObjectId == remoteHead!.ObjectId ? "=" : "<>";
-    }
-
-    private Control CreateBranchRow(BranchPushRow row)
-    {
-        Grid grid = new()
-        {
-            ColumnDefinitions = new ColumnDefinitions("2*,2*,110,65,65,120"),
-        };
-        TextBox local = new() { Text = row.LocalBranch, BorderThickness = new Thickness(0), IsReadOnly = !row.CanPush };
-        TextBox remote = new() { Text = row.RemoteBranch, BorderThickness = new Thickness(0) };
-        TextBlock ahead = new() { Text = row.Ahead, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
-        CheckBox push = new() { HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, IsEnabled = row.CanPush };
-        CheckBox force = new() { HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, IsEnabled = row.CanPush };
-        CheckBox delete = new() { HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
-        Grid.SetColumn(remote, 1);
-        Grid.SetColumn(ahead, 2);
-        Grid.SetColumn(push, 3);
-        Grid.SetColumn(force, 4);
-        Grid.SetColumn(delete, 5);
-        grid.Children.Add(local);
-        grid.Children.Add(remote);
-        grid.Children.Add(ahead);
-        grid.Children.Add(push);
-        grid.Children.Add(force);
-        grid.Children.Add(delete);
-        Border border = new()
-        {
-            BorderBrush = LocalColumn.BorderBrush,
-            BorderThickness = new Thickness(1, 0, 1, 1),
-            Child = grid,
-        };
-
-        row.Attach(local, remote, push, force, delete, UpdatePushButton);
-        return border;
-    }
-
-    private void SetBranchesPushCheckboxesState(Func<BranchPushRow, bool> willPush)
-    {
-        foreach (BranchPushRow row in _branchRows)
-        {
-            row.SetPush(willPush(row));
-        }
-
         // Necessary to end the edit mode of the Cell.
-        UpdatePushButton();
-    }
-
-    private void UpdatePushButton()
-    {
-        bool hasDestination = PushToUrl.IsChecked == true
-            ? IsValidPushDestination(PushDestination.Text)
-            : _NO_TRANSLATE_Remotes.SelectedItem is string;
-        bool hasSource = TabControlTagBranch.SelectedItem == TagTab
-            ? !string.IsNullOrWhiteSpace(TagComboBox.Text)
-            : TabControlTagBranch.SelectedItem == MultipleBranchTab
-                ? _branchRows.Any(row => row.Push || row.Force || row.Delete)
-                : GetSelectedBranchName() == AllRefs
-                    || (!string.IsNullOrWhiteSpace(GetSelectedBranchName()) && !string.IsNullOrWhiteSpace(RemoteBranch.Text));
-        Push.IsEnabled = hasDestination && hasSource;
-    }
-
-    private static bool IsValidPushDestination(string? destination)
-    {
-        if (string.IsNullOrWhiteSpace(destination))
+        // Avalonia's action controls commit each change before a bulk action runs.
+        foreach (DataRow row in _branchTable?.Rows.Cast<DataRow>() ?? [])
         {
-            return false;
+            // The local source is required for Push. Only the explicit Delete cell may remove a remote-only branch.
+            if (!string.IsNullOrWhiteSpace(row.Field<string>(LocalColumnName)))
+            {
+                row[PushColumnName] = willPush(row);
+            }
         }
-
-        return Path.IsPathRooted(destination)
-            || Uri.IsWellFormedUriString(destination, UriKind.Absolute)
-            || Regex.IsMatch(destination, @"^[^\s@]+@[^\s:]+:.+$", RegexOptions.None, RegexTimeout);
-    }
-
-    private void PopulateRecursiveSubmoduleOptions(ITranslation? translation = null)
-    {
-        int selectedIndex = RecursiveSubmodules.SelectedIndex;
-        string[] items = ["None", "Check", "On-demand"];
-        for (int index = 0; index < items.Length && translation is not null; index++)
-        {
-            items[index] = translation.TranslateItem(nameof(FormPush), nameof(RecursiveSubmodules), $"Item{index}", () => items[index]) ?? items[index];
-        }
-
-        RecursiveSubmodules.Items.Clear();
-        foreach (string item in items)
-        {
-            RecursiveSubmodules.Items.Add(item);
-        }
-
-        RecursiveSubmodules.SelectedIndex = selectedIndex;
     }
 
     public override void AddTranslationItems(ITranslation translation)
     {
-        object? forceTip = ToolTip.GetTip(ckForceWithLease);
-        object? remoteTip = ToolTip.GetTip(PushToRemote);
-        object? urlTip = ToolTip.GetTip(PushToUrl);
-        object? branchTip = ToolTip.GetTip(BranchTab);
-        object? tagTip = ToolTip.GetTip(TagTab);
-        ToolTip.SetTip(ckForceWithLease, null);
-        ToolTip.SetTip(PushToRemote, null);
-        ToolTip.SetTip(PushToUrl, null);
-        ToolTip.SetTip(BranchTab, null);
-        ToolTip.SetTip(TagTab, null);
-        try
-        {
-            base.AddTranslationItems(translation);
-        }
-        finally
-        {
-            ToolTip.SetTip(ckForceWithLease, forceTip);
-            ToolTip.SetTip(PushToRemote, remoteTip);
-            ToolTip.SetTip(PushToUrl, urlTip);
-            ToolTip.SetTip(BranchTab, branchTip);
-            ToolTip.SetTip(TagTab, tagTip);
-        }
+        base.AddTranslationItems(translation);
 
         translation.AddTranslationItem(nameof(FormPush), nameof(LocalColumn), "HeaderText", "Local Branch");
         translation.AddTranslationItem(nameof(FormPush), nameof(RemoteColumn), "HeaderText", "Remote Branch");
@@ -1314,22 +1371,20 @@ public sealed partial class FormPush : GitModuleForm
         translation.AddTranslationItem(nameof(FormPush), nameof(RecursiveSubmodules), "Item1", "Check");
         translation.AddTranslationItem(nameof(FormPush), nameof(RecursiveSubmodules), "Item2", "On-demand");
         translation.AddTranslationItem(nameof(FormPush), nameof(folderBrowserButton1), "Text", "Bro&wse...");
-        translation.AddTranslationItem(nameof(FormPush), nameof(PushToRemote), "toolTip1", PushToRemoteToolTip);
-        translation.AddTranslationItem(nameof(FormPush), nameof(PushToUrl), "toolTip1", PushToUrlToolTip);
-        translation.AddTranslationItem(nameof(FormPush), nameof(BranchTab), "ToolTipText", BranchTabToolTip);
-        translation.AddTranslationItem(nameof(FormPush), nameof(TagTab), "ToolTipText", TagTabToolTip);
     }
 
     public override void TranslateItems(ITranslation translation)
     {
-        ToolTip.SetTip(ckForceWithLease, null);
-        ToolTip.SetTip(PushToRemote, null);
-        ToolTip.SetTip(PushToUrl, null);
-        ToolTip.SetTip(BranchTab, null);
-        ToolTip.SetTip(TagTab, null);
         base.TranslateItems(translation);
         Push.Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(TranslatedStrings.ButtonPush);
-        PopulateRecursiveSubmoduleOptions(translation);
+        int selectedIndex = RecursiveSubmodules.SelectedIndex;
+        string[] items = ["None", "Check", "On-demand"];
+        for (int index = 0; index < items.Length; index++)
+        {
+            RecursiveSubmodules.Items[index] = translation.TranslateItem(nameof(FormPush), nameof(RecursiveSubmodules), $"Item{index}", () => items[index]) ?? items[index];
+        }
+
+        RecursiveSubmodules.SelectedIndex = selectedIndex;
         TranslateHeader(translation, nameof(LocalColumn), LocalColumn, "Local Branch");
         TranslateHeader(translation, nameof(RemoteColumn), RemoteColumn, "Remote Branch");
         TranslateHeader(translation, nameof(NewColumn), NewColumn, "Ahead/Behind");
@@ -1341,14 +1396,7 @@ public sealed partial class FormPush : GitModuleForm
             nameof(folderBrowserButton1),
             "Text",
             () => "Bro&wse...") ?? "Bro&wse...";
-        ToolTip.SetTip(ckForceWithLease, _forceWithLeaseTooltips.Text);
-        ToolTip.SetTip(PushToRemote, Translate(PushToRemote, "toolTip1", PushToRemoteToolTip));
-        ToolTip.SetTip(PushToUrl, Translate(PushToUrl, "toolTip1", PushToUrlToolTip));
-        ToolTip.SetTip(BranchTab, Translate(BranchTab, "ToolTipText", BranchTabToolTip));
-        ToolTip.SetTip(TagTab, Translate(TagTab, "ToolTipText", TagTabToolTip));
-
-        string Translate(Control control, string property, string fallback)
-            => translation.TranslateItem(nameof(FormPush), control.Name!, property, () => fallback) ?? fallback;
+        toolTip1.SetToolTip(ckForceWithLease, _forceWithLeaseTooltips.Text);
     }
 
     private static void TranslateHeader(ITranslation translation, string fieldName, ColumnHeader header, string defaultText)
@@ -1379,51 +1427,35 @@ public sealed partial class FormPush : GitModuleForm
     }
 
     /// <summary>
-    ///  Opens the Azure DevOps "create pull request" page in the default browser for the currently selected remote and branch.
+    ///  Opens the Azure DevOps "create pull request" page in the default browser
+    ///  for the currently selected remote and branch.
     /// </summary>
     private void TryOpenAzureDevOpsPullRequestInBrowser()
     {
-        string branch = _selectedBranch is not null and not HeadText and not AllRefs
-            ? _selectedBranch
-            : Module.GetSelectedBranch();
-        string? pullRequestUrl = BuildAzureDevOpsPullRequestUrl(_selectedRemote?.Url, branch);
-        if (pullRequestUrl is null)
-        {
-            return;
-        }
-
-        OsShellUtil.OpenUrlInDefaultBrowser(pullRequestUrl);
-    }
-
-    private void StartPullRequestAfterPush(WinFormsShims.IWin32Window? owner)
-    {
-        if (PluginRegistry.TryGetGitHosterForModule(Module) is not null)
-        {
-            UICommands.StartCreatePullRequest(owner);
-        }
-        else
-        {
-            TryOpenAzureDevOpsPullRequestInBrowser();
-        }
-    }
-
-    internal static string? BuildAzureDevOpsPullRequestUrl(string? remoteUrl, string branch)
-    {
+        string? remoteUrl = _selectedRemote?.Url;
         if (string.IsNullOrWhiteSpace(remoteUrl))
         {
-            return null;
+            return;
         }
 
         AzureDevOpsRemoteParser parser = new();
         if (!parser.TryExtractAzureDevopsDataFromRemoteUrl(remoteUrl, out string? owner, out string? project, out string? repo))
         {
-            return null;
+            return;
         }
 
         string? repoWebUrl = AzureDevOpsRemoteParser.BuildRepositoryUrl(remoteUrl, owner, project, repo);
-        return repoWebUrl is null
-            ? null
-            : $"{repoWebUrl}/pullrequestcreate?sourceRef={Uri.EscapeDataString(branch)}";
+        if (repoWebUrl is null)
+        {
+            return;
+        }
+
+        string branch = _selectedBranch is not null and not HeadText and not AllRefs
+            ? _selectedBranch
+            : Module.GetSelectedBranch();
+
+        string pullRequestUrl = $"{repoWebUrl}/pullrequestcreate?sourceRef={Uri.EscapeDataString(branch)}";
+        OsShellUtil.OpenUrlInDefaultBrowser(pullRequestUrl);
     }
 
     internal TestAccessor GetTestAccessor() => new(this);
@@ -1437,124 +1469,12 @@ public sealed partial class FormPush : GitModuleForm
             _form = form;
         }
 
-        internal IReadOnlyList<BranchPushRow> BranchRows => _form._branchRows;
-        internal ArgumentString CreatePushArguments(string destination, bool track = false) => _form.CreatePushArguments(destination, track);
-        internal ForcePushOptions GetForcePushOption() => _form.GetForcePushOption();
-        internal void StartPullRequestAfterPush(WinFormsShims.IWin32Window? owner = null) => _form.StartPullRequestAfterPush(owner);
-        internal void UpdateMultiBranchView() => _form.UpdateMultiBranchView();
-    }
+        public CheckBox ckForceWithLease => _form.ckForceWithLease;
 
-    internal sealed class BranchPushRow
-    {
-        private bool _updating;
-        private CheckBox? _push;
-        private CheckBox? _force;
-        private CheckBox? _delete;
-        private Action? _changed;
+        public CheckBox ForcePushBranches => _form.ForcePushBranches;
 
-        internal BranchPushRow(string localBranch, string remoteBranch, string ahead)
-        {
-            LocalBranch = localBranch;
-            RemoteBranch = remoteBranch;
-            Ahead = ahead;
-        }
+        public CheckBox ForcePushTags => _form.ForcePushTags;
 
-        internal string LocalBranch { get; private set; }
-        internal string RemoteBranch { get; private set; }
-        internal string Ahead { get; }
-        internal bool Push { get; private set; }
-        internal bool Force { get; private set; }
-        internal bool Delete { get; private set; }
-        internal bool CanPush => !string.IsNullOrWhiteSpace(LocalBranch);
-        internal bool IsTracked => CanPush && !string.IsNullOrWhiteSpace(RemoteBranch);
-
-        internal void Attach(TextBox local, TextBox remote, CheckBox push, CheckBox force, CheckBox delete, Action changed)
-        {
-            _push = push;
-            _force = force;
-            _delete = delete;
-            _changed = changed;
-            local.TextChanged += (_, _) => LocalBranch = local.Text ?? string.Empty;
-            remote.TextChanged += (_, _) => RemoteBranch = remote.Text ?? string.Empty;
-
-            // Push grid checkbox changes immediately into the underlying row.
-            push.IsCheckedChanged += (_, _) => SetPush(push.IsChecked == true);
-            force.IsCheckedChanged += (_, _) => SetForce(force.IsChecked == true);
-            delete.IsCheckedChanged += (_, _) => SetDelete(delete.IsChecked == true);
-            SyncControls();
-        }
-
-        internal void SetPush(bool value)
-        {
-            if (_updating)
-            {
-                return;
-            }
-
-            Push = value && CanPush;
-            if (Push)
-            {
-                Force = false;
-                Delete = false;
-            }
-
-            SyncControls();
-        }
-
-        internal void SetForce(bool value)
-        {
-            if (_updating)
-            {
-                return;
-            }
-
-            Force = value && CanPush;
-            if (Force)
-            {
-                Push = false;
-                Delete = false;
-            }
-
-            SyncControls();
-        }
-
-        internal void SetDelete(bool value)
-        {
-            if (_updating)
-            {
-                return;
-            }
-
-            Delete = value;
-            if (Delete)
-            {
-                Push = false;
-                Force = false;
-            }
-
-            SyncControls();
-        }
-
-        private void SyncControls()
-        {
-            _updating = true;
-            if (_push is not null)
-            {
-                _push.IsChecked = Push;
-            }
-
-            if (_force is not null)
-            {
-                _force.IsChecked = Force;
-            }
-
-            if (_delete is not null)
-            {
-                _delete.IsChecked = Delete;
-            }
-
-            _updating = false;
-            _changed?.Invoke();
-        }
+        public ForcePushOptions GetForcePushOption() => _form.GetForcePushOption();
     }
 }
