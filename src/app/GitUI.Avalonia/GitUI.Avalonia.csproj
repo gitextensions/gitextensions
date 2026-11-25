@@ -125,6 +125,7 @@
     <Compile Include="..\GitUI\SpellChecker\TextPos.cs" Link="SpellChecker\TextPos.cs" />
     <Compile Include="..\GitUI\SpellChecker\WordAtCursorExtractor.cs" Link="SpellChecker\WordAtCursorExtractor.cs" />
     <Compile Include="..\GitUI\TranslatedStrings.cs" Link="TranslatedStrings.cs" />
+    <Compile Include="..\GitUI\UserControls\DiffProvider.cs" Link="UserControls\DiffProvider.cs" />
     <Compile Include="..\GitUI\UserControls\FileStatusItem.cs" Link="UserControls\FileStatusItem.cs" />
     <Compile Include="..\GitUI\UserControls\FileStatusItemExtensions.cs" Link="UserControls\FileStatusItemExtensions.cs" />
     <Compile Include="..\GitUI\UserControls\FileStatusDiffCalculator.cs" Link="UserControls\FileStatusDiffCalculator.cs" />

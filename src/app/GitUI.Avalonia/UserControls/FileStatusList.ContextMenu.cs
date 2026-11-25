@@ -1,12 +1,16 @@
+using System.Text;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.Git.Extended;
+using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Extensibility.Settings;
 using GitExtUtils;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
@@ -76,6 +80,9 @@ partial class FileStatusList
     private readonly IFileStatusListContextMenuController _itemContextMenuController = new FileStatusListContextMenuController();
     private readonly CancellationTokenSequence _interactiveAddResetChunkSequence = new();
     private readonly RememberFileContextMenuController _rememberFileContextMenuController = RememberFileContextMenuController.Default;
+    private readonly TranslationString _aiCaption = new("AI prompt");
+    private readonly TranslationString _aiNoChanges = new("No changes found for the selected files.");
+    private readonly TranslationString _aiPromptCopied = new("AI prompt with {0} chars copied to clipboard.");
     private readonly TranslationString _deleteSelectedFilesCaption = new("Delete");
     private readonly TranslationString _deleteSelectedFiles = new("Are you sure you want to delete the selected file(s)?");
     private readonly TranslationString _deleteFailed = new("Delete file failed");
@@ -205,6 +212,41 @@ partial class FileStatusList
     private void CherryPickChanges_Click(object sender, EventArgs e)
     {
         _cherryPickChanges?.Invoke();
+    }
+
+    private void CopyAiPromptToClipboard_Click(object sender, EventArgs e)
+    {
+        List<FileStatusItem> selectedItems = [.. SelectedItems];
+        IGitModule module = Module;
+
+        // Avalonia requires a live top level to resolve the clipboard before the asynchronous diff read.
+        IClipboard? clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        ThreadHelper.FileAndForget(async () =>
+            {
+                StringBuilder prompt = new();
+                SettingsSource effectiveSettings = module.GetEffectiveSettings();
+                prompt.AppendLine(DetailedSettings.AiDiffPromptPrefix.ValueOrDefault(effectiveSettings));
+                int lengthBeforeDiffs = prompt.Length;
+
+                const int contextLinesForAi = 10;
+                await DiffProvider.AppendDiffsAsync(prompt, selectedItems, module, contextLinesForAi);
+
+                await this.SwitchToMainThreadAsync();
+
+                if (prompt.Length == lengthBeforeDiffs)
+                {
+                    MessageBoxes.Show(GetOwner(), _aiNoChanges.Text, _aiCaption.Text, WinFormsShims.MessageBoxButtons.OK);
+                    return;
+                }
+
+                prompt.Append(DetailedSettings.AiDiffPromptSuffix.ValueOrDefault(effectiveSettings));
+
+                if (clipboard is not null)
+                {
+                    await clipboard.SetTextAsync(prompt.ToString());
+                    MessageBoxes.Show(GetOwner(), string.Format(_aiPromptCopied.Text, prompt.Length), _aiCaption.Text, WinFormsShims.MessageBoxButtons.OK);
+                }
+            });
     }
 
     private void CommitSubmoduleChanges_Click(object sender, EventArgs e)
@@ -1280,6 +1322,8 @@ partial class FileStatusList
 
         ToolTip.SetTip(tsmiSkipWorktree, _skipWorktreeToolTip.Text);
         ToolTip.SetTip(tsmiAssumeUnchanged, _assumeUnchangedToolTip.Text);
+
+        tsmiCopyAiPromptToClipboard.IsEnabled = selectionInfo.SelectedGitItemCount > 0;
     }
 
     private void UpdateSubmodule_Click(object sender, EventArgs e)
@@ -1340,6 +1384,7 @@ partial class FileStatusList
         tsmiSaveAs.Click += SaveAs_Click;
         tsmiMove.Click += Move_Click;
         tsmiDeleteFile.Click += DeleteFile_Click;
+        tsmiCopyAiPromptToClipboard.Click += CopyAiPromptToClipboard_Click;
         tsmiAddFileToGitIgnore.Click += AddFileToGitIgnore_Click;
         tsmiAddFileToGitInfoExclude.Click += AddFileToGitInfoExclude_Click;
         tsmiSkipWorktree.Click += SkipWorktree_Click;

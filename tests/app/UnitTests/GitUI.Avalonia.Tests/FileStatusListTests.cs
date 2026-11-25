@@ -1,5 +1,7 @@
+using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.Globalization;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
@@ -9,11 +11,14 @@ using Avalonia.Controls.Selection;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CommonTestUtils;
 using GitCommands;
+using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitUI;
@@ -867,6 +872,98 @@ public sealed class FileStatusListTests
         {
             control.FindControl<ContextMenu>("ItemContextMenu")!.Close();
             window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FileStatusList_should_copy_an_ai_prompt_for_the_selected_file(bool fileExists)
+    {
+        AvaloniaSynchronizationContext.InstallIfNeeded();
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new(nameof(FileStatusListTests));
+        const string selectedName = "selected.txt";
+        const string otherName = "unselected.txt";
+        const string prefix = "Review this";
+        const string suffix = "Summarize findings";
+        const string previousText = "Existing clipboard contents";
+        const string selectedText = "a selected change";
+        const string otherText = "an unselected change";
+        DetailedSettings.AiDiffPromptPrefix[repository.Module.LocalSettings] = prefix;
+        DetailedSettings.AiDiffPromptSuffix[repository.Module.LocalSettings] = suffix;
+        repository.CreateRepoFile("", otherName, otherText);
+        if (fileExists)
+        {
+            repository.CreateRepoFile("", selectedName, selectedText);
+        }
+
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        GitUICommands commands = new(services, repository.Module);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        using FileStatusList control = new() { UICommandsSource = source };
+        GitItemStatus selected = new(selectedName) { Staged = StagedStatus.WorkTree, IsNew = true };
+        GitItemStatus other = new(otherName) { Staged = StagedStatus.WorkTree, IsNew = true };
+        control.SetDiffs(new GitRevision(ObjectId.IndexId), new GitRevision(ObjectId.WorkTreeId), [selected, other]);
+        Window window = new() { Width = 640, Height = 360, Content = control };
+        FieldInfo messageBoxHostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        WinFormsShims.IMessageBoxHost? previousHost = (WinFormsShims.IMessageBoxHost?)messageBoxHostField.GetValue(null);
+        WinFormsShims.IMessageBoxHost messageHost = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        TaskCompletionSource<(string? Caption, string? Text)> notice = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        messageHost.Show(Arg.Any<WinFormsShims.IWin32Window?>(), Arg.Any<string?>(), Arg.Any<string?>(),
+                WinFormsShims.MessageBoxButtons.OK, Arg.Any<WinFormsShims.MessageBoxIcon>(), Arg.Any<WinFormsShims.MessageBoxDefaultButton>())
+            .Returns(call =>
+            {
+                notice.TrySetResult((call.ArgAt<string?>(2), call.ArgAt<string?>(1)));
+                return WinFormsShims.DialogResult.OK;
+            });
+
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = messageHost;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            await window.Clipboard!.SetTextAsync(previousText);
+
+            TreeView diffTree = control.FindControl<TreeView>("tvDiffFiles")!;
+            control.SelectFileOrFolder(RelativePath.From(selectedName)).Should().BeTrue();
+            TreeViewItem row = diffTree.ContainerFromItem(diffTree.SelectedItem!).Should().BeOfType<TreeViewItem>().Which;
+            Control header = row.GetVisualDescendants().OfType<Control>().Single(item => item.Name == "PART_HeaderPresenter");
+            Point point = header.TranslatePoint(new Point(header.Bounds.Width / 2, header.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Right);
+            window.MouseUp(point, MouseButton.Right);
+            Dispatcher.UIThread.RunJobs();
+            diffTree.ContextMenu!.IsOpen.Should().BeTrue();
+            control.SelectedGitItems.Should().Equal(selected);
+
+            MenuItem copyPrompt = control.FindControl<MenuItem>("tsmiCopyAiPromptToClipboard").Should().BeOfType<MenuItem>().Subject;
+            copyPrompt.IsEnabled.Should().BeTrue();
+            copyPrompt.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            (string? caption, string? text) = await notice.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            caption.Should().Be("AI prompt");
+            string? copied = await window.Clipboard!.TryGetTextAsync();
+            if (fileExists)
+            {
+                string expected = string.Join(Environment.NewLine, prefix, "--- /dev/null", $"+++ b/{selectedName}", "@@ -0,0 +1,1 @@", $"+{selectedText}", suffix);
+                copied.Should().Be(expected);
+                text.Should().Be($"AI prompt with {expected.Length} chars copied to clipboard.");
+            }
+            else
+            {
+                copied.Should().Be(previousText);
+                text.Should().Be("No changes found for the selected files.");
+            }
+        }
+        finally
+        {
+            control.FindControl<ContextMenu>("ItemContextMenu")!.Close();
+            window.Close();
+            WinFormsShims.ShimHost.MessageBoxHost = previousHost!;
         }
     }
 

@@ -35577,6 +35577,72 @@
       }
     },
     {
+      "source": "src/app/GitUI/UserControls/DiffProvider.cs",
+      "twin": "src/app/GitUI/UserControls/DiffProvider.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "verified",
+          "verifiedOn": "2026-11-25",
+          "commit": "b862ae8955f0c1f1ae68d4d2b0fc6342589138fc",
+          "evidence": [
+            "src/app/GitUI.Avalonia/GitUI.Avalonia.csproj"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The exact original source is compiled into the twin through an MSBuild Link."
+        },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-11-25",
+          "commit": "b862ae8955f0c1f1ae68d4d2b0fc6342589138fc",
+          "evidence": [
+            "src/app/GitUI/UserControls/DiffProvider.cs",
+            "src/app/GitUI.Avalonia/GitUI.Avalonia.csproj"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The exact original implementation is compiled into the twin."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-11-25",
+          "commit": "b862ae8955f0c1f1ae68d4d2b0fc6342589138fc",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This source mapping does not declare UI chrome."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-11-25",
+          "commit": "b862ae8955f0c1f1ae68d4d2b0fc6342589138fc",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This source mapping does not declare UI chrome."
+        },
+        "behavioralState": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-11-25",
+          "commit": "b862ae8955f0c1f1ae68d4d2b0fc6342589138fc",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The provider has no interactive states. FileStatusList owns the menu and clipboard behavior."
+        },
+        "platform": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-25",
+          "commit": "b862ae8955f0c1f1ae68d4d2b0fc6342589138fc",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Native clipboard and filesystem behavior will be verified with the FileStatusList consumer."
+        }
+      }
+    },
+    {
       "source": "src/app/GitUI/UserControls/EnterEventArgs.cs",
       "twin": "src/app/GitUI/UserControls/EnterEventArgs.cs",
       "complete": false,

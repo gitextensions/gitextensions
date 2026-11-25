@@ -732,6 +732,48 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    public void DetailedSettingsPage_should_save_multiline_diff_prompts_and_restore_defaults()
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new(nameof(SettingsDialogTests));
+        using CommonLogic logic = new(repository.Module);
+        DistributedSettings local = logic.DistributedSettingsSet.LocalSettings;
+        DetailedSettings.AiDiffPromptPrefix[local] = "Stored prefix";
+        DetailedSettings.AiDiffPromptSuffix[local] = "Stored suffix";
+        SettingsPageHostMock host = new(new CheckSettingsLogic(logic));
+        GitUI.GitUICommands commands = new(EmptyServiceProvider.Instance, repository.Module);
+        using DetailedSettingsPage page = SettingsPageBase.Create<DetailedSettingsPage>(host, commands);
+        SettingsPageHeader header = (SettingsPageHeader)page.GuiControl;
+        header.FindControl<RadioButton>("LocalRB")!.IsChecked = true;
+
+        TextBox prefix = page.FindControl<TextBox>("txtAiDiffPromptPrefix").Should().BeOfType<TextBox>().Subject;
+        TextBox suffix = page.FindControl<TextBox>("txtAiDiffPromptSuffix").Should().BeOfType<TextBox>().Subject;
+        prefix.AcceptsReturn.Should().BeTrue();
+        suffix.AcceptsReturn.Should().BeTrue();
+        prefix.Text.Should().Be("Stored prefix");
+        suffix.Text.Should().Be("Stored suffix");
+
+        string multilinePrefix = $"Review the diff.{Environment.NewLine}Focus on correctness.";
+        string multilineSuffix = $"Summarize.{Environment.NewLine}List remaining questions.";
+        prefix.Text = multilinePrefix;
+        suffix.Text = multilineSuffix;
+        page.SaveSettings();
+
+        DetailedSettings.AiDiffPromptPrefix[local].Should().Be(multilinePrefix);
+        DetailedSettings.AiDiffPromptSuffix[local].Should().Be(multilineSuffix);
+
+        page.FindControl<Button>("btnAiDiffPromptDefault")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        prefix.Text.Should().Be(DetailedSettings.AiDiffPromptPrefix.DefaultValue);
+        suffix.Text.Should().Be(DetailedSettings.AiDiffPromptSuffix.DefaultValue);
+        DetailedSettings.AiDiffPromptPrefix[local].Should().Be(multilinePrefix);
+        DetailedSettings.AiDiffPromptSuffix[local].Should().Be(multilineSuffix);
+        header.GetTestAccessor().Effective.IsChecked = true;
+        DetailedSettings.AiDiffPromptPrefix[local].Should().Be(DetailedSettings.AiDiffPromptPrefix.DefaultValue.Trim());
+        DetailedSettings.AiDiffPromptSuffix[local].Should().Be(DetailedSettings.AiDiffPromptSuffix.DefaultValue.Trim());
+    }
+
+    [AvaloniaTest]
     public void Available_encodings_dialog_should_partition_encodings_without_duplicates()
     {
         FormAvailableEncodings form = new();

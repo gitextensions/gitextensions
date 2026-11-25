@@ -1,5 +1,6 @@
 <settings:DistributedSettingsPage xmlns="https://github.com/avaloniaui"
                                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                  xmlns:wf="using:GitUI.Compat.WinFormsControls"
                                   xmlns:settings="using:GitUI.CommandsDialogs.SettingsDialog"
                                   x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.DetailedSettingsPage"
                                   Text="Detailed">
@@ -44,6 +45,43 @@
                      Width="100" />
           </StackPanel>
         </StackPanel>
+      </GroupBox>
+
+      <GroupBox x:Name="gbxAiDiffPrompt"
+                Classes="gitextensions-group-box"
+                Header="AI prompt for diff">
+        <wf:TableLayoutPanel x:Name="tlpnlAiDiffPrompt"
+                             RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+          <Button x:Name="btnAiDiffPromptDefault"
+                  Classes="gitextensions-dialog-action"
+                  Margin="3"
+                  HorizontalAlignment="Left"
+                  Content="Overwrite with default prompt" />
+          <Label x:Name="lblAiDiffPromptPrefix"
+                 Classes="gitextensions-dialog-label"
+                 Grid.Row="1"
+                 Margin="3,0"
+                 Content="Prompt prefix:" />
+          <TextBox x:Name="txtAiDiffPromptPrefix"
+                   Grid.Row="2"
+                   Margin="3"
+                   Height="80"
+                   AcceptsReturn="True"
+                   TextWrapping="Wrap"
+                   ScrollViewer.VerticalScrollBarVisibility="Visible" />
+          <Label x:Name="lblAiDiffPromptSuffix"
+                 Classes="gitextensions-dialog-label"
+                 Grid.Row="3"
+                 Margin="3,0"
+                 Content="Prompt suffix:" />
+          <TextBox x:Name="txtAiDiffPromptSuffix"
+                   Grid.Row="4"
+                   Margin="3"
+                   Height="120"
+                   AcceptsReturn="True"
+                   TextWrapping="Wrap"
+                   ScrollViewer.VerticalScrollBarVisibility="Visible" />
+        </wf:TableLayoutPanel>
       </GroupBox>
     </StackPanel>
   </ScrollViewer>
