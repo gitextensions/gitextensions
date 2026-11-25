@@ -559,12 +559,25 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
             BlameControl.Focus();
         }
 
-        GitRevision revision = selectedItem.SecondRevision.IsArtificial
-            ? _revisionGridInfo!.GetActualRevision(_revisionGridInfo.CurrentCheckout)!
-            : selectedItem.SecondRevision;
+        GitRevision? rev;
+        if (!selectedItem.SecondRevision.IsArtificial)
+        {
+            rev = selectedItem.SecondRevision;
+        }
+        else if (_revisionGridInfo?.CurrentCheckout.IsZero is false)
+        {
+            rev = _revisionGridInfo.GetActualRevision(_revisionGridInfo.CurrentCheckout);
+        }
+        else
+        {
+            // There is no commit to blame yet (e.g. a repository without commits), git would fail
+            await ShowSelectedFileDiffAsync(ensureNoSwitchToFilter, line);
+            return;
+        }
+
         Encoding encoding = DiffText.Encoding ?? Module.FilesEncoding;
         await BlameControl.LoadBlameAsync(
-            revision,
+            rev!,
             selectedItem.Item.Name,
             _revisionGridInfo,
             this,
