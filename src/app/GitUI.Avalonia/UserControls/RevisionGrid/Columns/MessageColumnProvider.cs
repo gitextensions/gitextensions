@@ -305,13 +305,10 @@ internal sealed class MessageColumnProvider : ColumnProvider
             if (gitRef.IsBisectGood)
             {
                 DrawRef(panel, DrawImage(_bisectGoodImage));
-                return;
             }
-
-            if (gitRef.IsBisectBad)
+            else if (gitRef.IsBisectBad)
             {
                 DrawRef(panel, DrawImage(_bisectBadImage));
-                return;
             }
 
             bool showFullNameOnHighlight = singleLocalBranchName is not null
