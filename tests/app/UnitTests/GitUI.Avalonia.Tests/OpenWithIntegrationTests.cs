@@ -89,8 +89,8 @@ public sealed class OpenWithIntegrationTests
             await WaitUntilAsync(() => browse.RevisionGrid.SelectedRevision?.ObjectId == module.GetCurrentCheckout()
                 && browse.RevisionGrid.FindControl<TextBlock>("lblLoadingStatus")!.Text!.EndsWith(" revisions", StringComparison.Ordinal));
             browse.CommitInfoTabControl.SelectedItem = browse.TreeTabPage;
-            await WaitUntilAsync(() => browse.fileTree.FileStatusList.GitItemStatuses.Any(item => item.Name == name));
             FileStatusList list = browse.fileTree.FileStatusList;
+            TreeView tree = await FileRevealTests.WaitForFileTreeAsync(list, name);
             list.SelectFileOrFolder(RelativePath.From(name)).Should().BeTrue();
             list.TryGetUICommandsDirect(out IGitUICommands? actualCommands).Should().BeTrue();
             actualCommands.Should().BeSameAs(commands);
@@ -99,7 +99,6 @@ public sealed class OpenWithIntegrationTests
                 frame.Should().NotBeNull();
             }
 
-            TreeView tree = list.FindControl<TreeView>("tvFiles")!;
             ContextMenu menu = tree.ContextMenu!;
             list.FindControl<ContextMenu>("ItemContextMenu").Should().BeSameAs(menu);
             int dialogs = 0;
