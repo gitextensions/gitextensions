@@ -443,7 +443,8 @@ public sealed class RevisionGridColumnProviderTests
             .Count(image => image.Classes.Contains("revision-bisect-marker"))
             .Should().Be(2);
         cell.GetVisualDescendants().OfType<RevisionGridRefRenderer.RefLabelControl>()
-            .Should().BeEmpty();
+            .Select(label => label.Label)
+            .Should().Equal(new[] { "bad", "good" }, "the source draws a ref label after each bisect marker");
     }
 
     [AvaloniaTest]
