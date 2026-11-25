@@ -177,7 +177,7 @@ public sealed class P61SettingsPagesTests
 
             CommitDialogSettingsPage page = new();
             page.LoadSettings();
-            CommitDialogSettingsPage.TestAccessor accessor = page.GetTestAccessor();
+            CommitDialogSettingsPageTestSupport.Accessor accessor = page.GetTestAccessor();
             accessor.ShowErrorsWhenStagingFiles.IsChecked.Should().BeTrue();
             accessor.EnsureSecondLineEmpty.IsChecked.Should().BeFalse();
             accessor.WriteMessageInCommitWindow.IsChecked.Should().BeTrue();
@@ -424,7 +424,7 @@ public sealed class P61SettingsPagesTests
 
             ShellExtensionSettingsPage page = new();
             page.LoadSettings();
-            ShellExtensionSettingsPage.TestAccessor accessor = page.GetTestAccessor();
+            ShellExtensionSettingsPageTestSupport.Accessor accessor = page.GetTestAccessor();
             accessor.MenuEntries.Should().HaveCount(18);
             accessor.MenuEntries[0].IsChecked.Should().BeTrue();
             accessor.MenuEntries[1].IsChecked.Should().BeNull();
