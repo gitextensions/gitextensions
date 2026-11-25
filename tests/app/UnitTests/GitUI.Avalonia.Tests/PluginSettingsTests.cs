@@ -209,7 +209,7 @@ public sealed class PluginSettingsTests
         try
         {
             FormSettings form = new();
-            FormSettings.TestAccessor accessor = form.GetTestAccessor();
+            FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
             accessor.InitializePages();
 
             accessor.SettingsTreeView.SettingsPages.OfType<PluginsSettingsGroup>().Should().ContainSingle();

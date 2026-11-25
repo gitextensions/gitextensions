@@ -60,7 +60,7 @@ public sealed class SettingsDialogTests
     public void FormSettings_should_register_the_complete_checklist_and_its_ssh_repair_page()
     {
         using FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.InitializePages();
         ChecklistSettingsPage checklist = accessor.SettingsTreeView.SettingsPages
             .OfType<ChecklistSettingsPage>()
@@ -129,7 +129,7 @@ public sealed class SettingsDialogTests
         {
             Dispatcher.UIThread.RunJobs();
 
-            FormSettings.TestAccessor accessor = form.GetTestAccessor();
+            FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
             SettingsPageHeader header = accessor.CurrentPage.Should().BeOfType<SettingsPageHeader>().Subject;
             header.GetTestAccessor().Page.Should().BeOfType<ChecklistSettingsPage>();
             accessor.OkButton.IsDefault.Should().BeTrue();
@@ -153,7 +153,7 @@ public sealed class SettingsDialogTests
         {
             Dispatcher.UIThread.RunJobs();
 
-            FormSettings.TestAccessor accessor = form.GetTestAccessor();
+            FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
             form.ClientSize.Should().Be(new Avalonia.Size(958, 746));
             accessor.SettingsTreeView.Bounds.Should().Be(new Avalonia.Rect(3, 3, 194, 686));
 
@@ -210,7 +210,7 @@ public sealed class SettingsDialogTests
     public void FormSettings_should_apply_discard_and_cancel_through_the_original_page_lifecycle()
     {
         FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         TestPage page = new("Lifecycle");
         accessor.SettingsTreeView.AddSettingsPage(page, parentPageReference: null, icon: null);
         form.GotoPage(page.PageReference);
@@ -235,7 +235,7 @@ public sealed class SettingsDialogTests
         try
         {
             FormSettings form = new();
-            FormSettings.TestAccessor accessor = form.GetTestAccessor();
+            FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
             TestPage page = new("Validation")
             {
                 SaveException = new SaveSettingsException(new InvalidOperationException("Invalid page value")),
@@ -284,7 +284,7 @@ public sealed class SettingsDialogTests
     public void FormSettings_should_register_and_navigate_to_the_general_page()
     {
         FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.InitializePages();
 
         GeneralSettingsPage page = accessor.SettingsTreeView.SettingsPages
@@ -321,7 +321,7 @@ public sealed class SettingsDialogTests
             AppSettings.DefaultCloneDestinationPath = @"D:\Repositories";
 
             FormSettings form = new();
-            FormSettings.TestAccessor formAccessor = form.GetTestAccessor();
+            FormSettingsTestSupport.Accessor formAccessor = form.GetTestAccessor();
             formAccessor.InitializePages();
             GeneralSettingsPage page = formAccessor.SettingsTreeView.SettingsPages
                 .OfType<GeneralSettingsPage>()
@@ -369,7 +369,7 @@ public sealed class SettingsDialogTests
     public void FormSettings_should_register_and_navigate_to_the_colors_page()
     {
         FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.InitializePages();
 
         ColorsSettingsPage page = accessor.SettingsTreeView.SettingsPages
@@ -409,7 +409,7 @@ public sealed class SettingsDialogTests
             AvaloniaThemeSettings.ApplyAppSettings();
 
             FormSettings form = new();
-            FormSettings.TestAccessor formAccessor = form.GetTestAccessor();
+            FormSettingsTestSupport.Accessor formAccessor = form.GetTestAccessor();
             formAccessor.InitializePages();
             ColorsSettingsPage page = formAccessor.SettingsTreeView.SettingsPages
                 .OfType<ColorsSettingsPage>()
@@ -513,7 +513,7 @@ public sealed class SettingsDialogTests
     public void FormSettings_should_register_and_navigate_to_the_git_paths_page()
     {
         FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.InitializePages();
 
         accessor.SettingsTreeView.SettingsPages.OfType<GitSettingsGroup>().Should().ContainSingle();
@@ -549,7 +549,7 @@ public sealed class SettingsDialogTests
             }
 
             FormSettings form = new();
-            FormSettings.TestAccessor formAccessor = form.GetTestAccessor();
+            FormSettingsTestSupport.Accessor formAccessor = form.GetTestAccessor();
             formAccessor.InitializePages();
             GitSettingsPage page = formAccessor.SettingsTreeView.SettingsPages.OfType<GitSettingsPage>().Single();
             page.LoadSettings();
@@ -601,7 +601,7 @@ public sealed class SettingsDialogTests
         try
         {
             FormFixHome form = new();
-            FormFixHome.TestAccessor accessor = form.GetTestAccessor();
+            FormFixHomeTestSupport.Accessor accessor = form.GetTestAccessor();
             accessor.OtherHome.IsChecked = true;
             accessor.OtherHomeDirectory.Text = temporaryDirectory;
 
@@ -645,7 +645,7 @@ public sealed class SettingsDialogTests
     public void FormSettings_should_register_and_navigate_to_both_git_config_pages()
     {
         FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.InitializePages();
 
         GitConfigSettingsPage configPage = accessor.SettingsTreeView.SettingsPages
@@ -790,21 +790,22 @@ public sealed class SettingsDialogTests
     public void Available_encodings_dialog_should_partition_encodings_without_duplicates()
     {
         FormAvailableEncodings form = new();
-        FormAvailableEncodings.TestAccessor accessor = form.GetTestAccessor();
+        ListBox included = form.FindControl<ListBox>("ListIncludedEncodings")!;
+        ListBox availableList = form.FindControl<ListBox>("ListAvailableEncodings")!;
 
-        accessor.Included.Select(encoding => encoding.WebName)
+        included.Items.Cast<Encoding>().Select(encoding => encoding.WebName)
             .Should().OnlyHaveUniqueItems();
-        accessor.Available.Select(encoding => encoding.WebName)
+        availableList.Items.Cast<Encoding>().Select(encoding => encoding.WebName)
             .Should().OnlyHaveUniqueItems();
-        accessor.Included.Select(encoding => encoding.WebName)
-            .Intersect(accessor.Available.Select(encoding => encoding.WebName))
+        included.Items.Cast<Encoding>().Select(encoding => encoding.WebName)
+            .Intersect(availableList.Items.Cast<Encoding>().Select(encoding => encoding.WebName))
             .Should().BeEmpty();
 
-        Encoding? available = accessor.Available.FirstOrDefault();
+        Encoding? available = availableList.Items.Cast<Encoding>().FirstOrDefault();
         if (available is not null)
         {
-            form.FindControl<ListBox>("ListAvailableEncodings")!.SelectedItem = available;
-            accessor.Add.IsEnabled.Should().BeTrue();
+            availableList.SelectedItem = available;
+            form.FindControl<Button>("ToLeft")!.IsEnabled.Should().BeTrue();
         }
     }
 
@@ -855,7 +856,7 @@ public sealed class SettingsDialogTests
     public void FormSettings_should_show_the_git_introduction_when_the_git_root_is_selected()
     {
         FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.InitializePages();
         GitRootIntroductionPage introduction = accessor.SettingsTreeView.SettingsPages
             .OfType<GitRootIntroductionPage>()
@@ -883,7 +884,7 @@ public sealed class SettingsDialogTests
     public void FormSettings_should_register_appearance_and_keep_colors_beneath_its_page_reference()
     {
         FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.InitializePages();
         AppearanceSettingsPage appearance = accessor.SettingsTreeView.SettingsPages
             .OfType<AppearanceSettingsPage>()
@@ -1018,7 +1019,7 @@ public sealed class SettingsDialogTests
     public void FormSettings_should_register_sorting_beneath_appearance_and_navigate_to_it()
     {
         FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.InitializePages();
         SortingSettingsPage sorting = accessor.SettingsTreeView.SettingsPages
             .OfType<SortingSettingsPage>()
@@ -1146,7 +1147,7 @@ public sealed class SettingsDialogTests
     public void FormSettings_should_register_fonts_after_colors_beneath_appearance_and_navigate_to_it()
     {
         FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.InitializePages();
         AppearanceFontsSettingsPage fonts = accessor.SettingsTreeView.SettingsPages
             .OfType<AppearanceFontsSettingsPage>()
@@ -1295,7 +1296,7 @@ public sealed class SettingsDialogTests
     public void FormSettings_should_register_console_style_after_fonts_beneath_appearance_and_navigate_to_it()
     {
         FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.InitializePages();
         ConsoleStyleSettingsPage consoleStyle = accessor.SettingsTreeView.SettingsPages
             .OfType<ConsoleStyleSettingsPage>()
@@ -1421,7 +1422,7 @@ public sealed class SettingsDialogTests
     public void FormSettings_should_register_revision_links_before_build_server_integration()
     {
         FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.InitializePages();
         List<ISettingsPage> pages = accessor.SettingsTreeView.SettingsPages.ToList();
         RevisionLinksSettingsPage revisionLinks = pages
@@ -1443,7 +1444,10 @@ public sealed class SettingsDialogTests
     [AvaloniaTest]
     public void Revision_links_settings_should_roundtrip_all_fields_and_editable_formats()
     {
-        DistributedSettings settings = CreateRevisionLinkSettings();
+        using AppSettingsTestScope settingsScope = new();
+        using GitModuleTestHelper repository = new(nameof(SettingsDialogTests));
+        using CommonLogic logic = new(repository.Module);
+        DistributedSettings settings = logic.DistributedSettingsSet.LocalSettings;
         ExternalLinkDefinition original = new()
         {
             Name = "Original",
@@ -1465,13 +1469,12 @@ public sealed class SettingsDialogTests
             },
         };
         new ExternalLinksStorage().Save(settings, [original]);
-        RevisionLinksSettingsPage page = new();
-        RevisionLinksSettingsPage.TestAccessor accessor = page.GetTestAccessor();
-        accessor.LoadFromSettings(settings);
+        using RevisionLinksSettingsPage page = CreateEditableRevisionLinksPage(logic, repository.Module);
+        RevisionLinksSettingsTestSupport.Accessor accessor = page.GetTestAccessor();
 
         Window window = new()
         {
-            Content = page,
+            Content = page.GuiControl,
             Width = 900,
             Height = 620,
         };
@@ -1508,7 +1511,7 @@ public sealed class SettingsDialogTests
             accessor.Url.IsChecked = false;
             accessor.PushUrl.IsChecked = true;
             accessor.OnlyFirstRemote.IsChecked = false;
-            accessor.SaveToSettings();
+            page.SaveSettings();
 
             ExternalLinkDefinition saved = new ExternalLinksStorage()
                 .Load(settings)
@@ -1546,9 +1549,11 @@ public sealed class SettingsDialogTests
     [AvaloniaTest]
     public void Revision_links_settings_should_add_and_remove_categories_and_formats()
     {
-        RevisionLinksSettingsPage page = new();
-        RevisionLinksSettingsPage.TestAccessor accessor = page.GetTestAccessor();
-        accessor.LoadFromSettings(CreateRevisionLinkSettings());
+        using AppSettingsTestScope settingsScope = new();
+        using GitModuleTestHelper repository = new(nameof(SettingsDialogTests));
+        using CommonLogic logic = new(repository.Module);
+        using RevisionLinksSettingsPage page = CreateEditableRevisionLinksPage(logic, repository.Module);
+        RevisionLinksSettingsTestSupport.Accessor accessor = page.GetTestAccessor();
 
         accessor.Categories.ItemCount.Should().Be(0);
 
@@ -1580,22 +1585,20 @@ public sealed class SettingsDialogTests
     [AvaloniaTest]
     public async Task Revision_links_templates_should_prefer_upstream_and_run_as_owned_work()
     {
-        DistributedSettings settings = CreateRevisionLinkSettings();
-        RevisionLinksSettingsPage page = new();
-        RevisionLinksSettingsPage.TestAccessor accessor = page.GetTestAccessor();
-        accessor.LoadFromSettings(settings);
-        IGitModule module = Substitute.For<IGitModule>();
-        IReadOnlyList<Remote> remotes =
-        [
-            new Remote("origin", "https://github.com/origin/project.git", "https://github.com/origin/project.git"),
-            new Remote("fork", "https://github.com/fork/project.git", "https://github.com/fork/project.git"),
-            new Remote("upstream", "https://github.com/upstream/project.git", "https://github.com/upstream/project.git"),
-        ];
-        module.GetRemotesAsync().Returns(Task.FromResult(remotes));
+        using AppSettingsTestScope settingsScope = new();
+        using GitModuleTestHelper repository = new(nameof(SettingsDialogTests));
+        using CommonLogic logic = new(repository.Module);
+        DistributedSettings settings = logic.DistributedSettingsSet.LocalSettings;
+        using RevisionLinksSettingsPage page = CreateEditableRevisionLinksPage(logic, repository.Module);
+        RevisionLinksSettingsTestSupport.Accessor accessor = page.GetTestAccessor();
+        repository.Module.AddRemote("origin", "https://github.com/origin/project.git").Should().BeEmpty();
+        repository.Module.AddRemote("fork", "https://github.com/fork/project.git").Should().BeEmpty();
+        repository.Module.AddRemote("upstream", "https://github.com/upstream/project.git").Should().BeEmpty();
 
-        accessor.ExtractTemplate(new GitHubExternalLinkDefinitionExtractor(), module);
+        MenuItem gitHub = accessor.TemplateItems.Single(item => item.Tag is GitHubExternalLinkDefinitionExtractor);
+        gitHub.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         await accessor.JoinTemplateOperationsAsync().WaitAsync(TimeSpan.FromSeconds(10));
-        accessor.SaveToSettings();
+        page.SaveSettings();
 
         IReadOnlyList<ExternalLinkDefinition> definitions = new ExternalLinksManager(settings)
             .GetEffectiveSettings();
@@ -1633,7 +1636,7 @@ public sealed class SettingsDialogTests
     public void FormSettings_should_register_and_navigate_to_the_scripts_page()
     {
         FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.InitializePages();
         ScriptsSettingsPage scripts = accessor.SettingsTreeView.SettingsPages
             .OfType<ScriptsSettingsPage>()
@@ -1875,7 +1878,7 @@ public sealed class SettingsDialogTests
     public void FormSettings_should_register_hotkeys_after_scripts()
     {
         FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.InitializePages();
         List<ISettingsPage> pages = accessor.SettingsTreeView.SettingsPages.ToList();
         ScriptsSettingsPage scripts = pages.OfType<ScriptsSettingsPage>().Single();
@@ -2010,7 +2013,7 @@ public sealed class SettingsDialogTests
     public void FormSettings_should_register_advanced_after_hotkeys_with_confirmations_beneath_it()
     {
         FormSettings form = new();
-        FormSettings.TestAccessor accessor = form.GetTestAccessor();
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.InitializePages();
         List<ISettingsPage> pages = accessor.SettingsTreeView.SettingsPages.ToList();
         HotkeysSettingsPage hotkeys = pages.OfType<HotkeysSettingsPage>().Single();
@@ -2172,43 +2175,59 @@ public sealed class SettingsDialogTests
 
             ConfirmationsSettingsPage page = new();
             page.LoadSettings();
-            ConfirmationsSettingsPage.TestAccessor accessor = page.GetTestAccessor();
+            CheckBox amend = page.FindControl<CheckBox>("chkAmend")!;
+            CheckBox undoLastCommit = page.FindControl<CheckBox>("chkUndoLastCommitConfirmation")!;
+            CheckBox commitIfNoBranch = page.FindControl<CheckBox>("chkCommitIfNoBranch")!;
+            CheckBox rebaseOnTop = page.FindControl<CheckBox>("chkRebaseOnTopOfSelectedCommit")!;
+            CheckBox fetchAndPruneAll = page.FindControl<CheckBox>("chkFetchAndPruneAllConfirmation")!;
+            CheckBox pushNewBranch = page.FindControl<CheckBox>("chkPushNewBranch")!;
+            CheckBox addTrackingRef = page.FindControl<CheckBox>("chkAddTrackingRef")!;
+            CheckBox deleteUnmergedBranch = page.FindControl<CheckBox>("chkBranchDeleteUnmerged")!;
+            CheckBox branchCheckout = page.FindControl<CheckBox>("chkBranchCheckoutConfirmation")!;
+            CheckBox autoPopStashAfterPull = page.FindControl<CheckBox>("chkAutoPopStashAfterPull")!;
+            CheckBox autoPopStashAfterCheckout = page.FindControl<CheckBox>("chkAutoPopStashAfterCheckout")!;
+            CheckBox confirmStashDrop = page.FindControl<CheckBox>("chkConfirmStashDrop")!;
+            CheckBox resolveConflicts = page.FindControl<CheckBox>("chkResolveConflicts")!;
+            CheckBox commitAfterConflictsResolved = page.FindControl<CheckBox>("chkCommitAfterConflictsResolved")!;
+            CheckBox secondAbort = page.FindControl<CheckBox>("chkSecondAbortConfirmation")!;
+            CheckBox updateModules = page.FindControl<CheckBox>("chkUpdateModules")!;
+            CheckBox switchWorktree = page.FindControl<CheckBox>("chkSwitchWorktree")!;
 
-            accessor.Amend.IsChecked.Should().BeTrue();
-            accessor.UndoLastCommit.IsChecked.Should().BeFalse();
-            accessor.CommitIfNoBranch.IsChecked.Should().BeTrue();
-            accessor.RebaseOnTop.IsChecked.Should().BeFalse();
-            accessor.FetchAndPruneAll.IsChecked.Should().BeTrue();
-            accessor.PushNewBranch.IsChecked.Should().BeFalse();
-            accessor.AddTrackingRef.IsChecked.Should().BeTrue();
-            accessor.DeleteUnmergedBranch.IsChecked.Should().BeFalse();
-            accessor.BranchCheckout.IsChecked.Should().BeTrue();
-            accessor.AutoPopStashAfterPull.IsChecked.Should().BeNull();
-            accessor.AutoPopStashAfterCheckout.IsChecked.Should().BeFalse();
-            accessor.ConfirmStashDrop.IsChecked.Should().BeTrue();
-            accessor.ResolveConflicts.IsChecked.Should().BeFalse();
-            accessor.CommitAfterConflictsResolved.IsChecked.Should().BeTrue();
-            accessor.SecondAbort.IsChecked.Should().BeFalse();
-            accessor.UpdateModules.IsChecked.Should().BeNull();
-            accessor.SwitchWorktree.IsChecked.Should().BeTrue();
+            amend.IsChecked.Should().BeTrue();
+            undoLastCommit.IsChecked.Should().BeFalse();
+            commitIfNoBranch.IsChecked.Should().BeTrue();
+            rebaseOnTop.IsChecked.Should().BeFalse();
+            fetchAndPruneAll.IsChecked.Should().BeTrue();
+            pushNewBranch.IsChecked.Should().BeFalse();
+            addTrackingRef.IsChecked.Should().BeTrue();
+            deleteUnmergedBranch.IsChecked.Should().BeFalse();
+            branchCheckout.IsChecked.Should().BeTrue();
+            autoPopStashAfterPull.IsChecked.Should().BeNull();
+            autoPopStashAfterCheckout.IsChecked.Should().BeFalse();
+            confirmStashDrop.IsChecked.Should().BeTrue();
+            resolveConflicts.IsChecked.Should().BeFalse();
+            commitAfterConflictsResolved.IsChecked.Should().BeTrue();
+            secondAbort.IsChecked.Should().BeFalse();
+            updateModules.IsChecked.Should().BeNull();
+            switchWorktree.IsChecked.Should().BeTrue();
 
-            accessor.Amend.IsChecked = false;
-            accessor.UndoLastCommit.IsChecked = null;
-            accessor.CommitIfNoBranch.IsChecked = false;
-            accessor.RebaseOnTop.IsChecked = true;
-            accessor.FetchAndPruneAll.IsChecked = false;
-            accessor.PushNewBranch.IsChecked = true;
-            accessor.AddTrackingRef.IsChecked = false;
-            accessor.DeleteUnmergedBranch.IsChecked = true;
-            accessor.BranchCheckout.IsChecked = false;
-            accessor.AutoPopStashAfterPull.IsChecked = true;
-            accessor.AutoPopStashAfterCheckout.IsChecked = null;
-            accessor.ConfirmStashDrop.IsChecked = false;
-            accessor.ResolveConflicts.IsChecked = true;
-            accessor.CommitAfterConflictsResolved.IsChecked = false;
-            accessor.SecondAbort.IsChecked = true;
-            accessor.UpdateModules.IsChecked = false;
-            accessor.SwitchWorktree.IsChecked = false;
+            amend.IsChecked = false;
+            undoLastCommit.IsChecked = null;
+            commitIfNoBranch.IsChecked = false;
+            rebaseOnTop.IsChecked = true;
+            fetchAndPruneAll.IsChecked = false;
+            pushNewBranch.IsChecked = true;
+            addTrackingRef.IsChecked = false;
+            deleteUnmergedBranch.IsChecked = true;
+            branchCheckout.IsChecked = false;
+            autoPopStashAfterPull.IsChecked = true;
+            autoPopStashAfterCheckout.IsChecked = null;
+            confirmStashDrop.IsChecked = false;
+            resolveConflicts.IsChecked = true;
+            commitAfterConflictsResolved.IsChecked = false;
+            secondAbort.IsChecked = true;
+            updateModules.IsChecked = false;
+            switchWorktree.IsChecked = false;
             page.SaveSettings();
 
             AppSettings.DontConfirmAmend.Value.Should().BeTrue();
@@ -2317,13 +2336,51 @@ public sealed class SettingsDialogTests
         return emulator;
     }
 
-    private static DistributedSettings CreateRevisionLinkSettings()
-        => new(
-            lowerPriority: null,
-            new GitExtSettingsCache(
-                Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.settings"),
-                autoSave: false),
-            SettingLevel.Global);
+    private static RevisionLinksSettingsPage CreateEditableRevisionLinksPage(CommonLogic logic, IGitModule module)
+    {
+        SettingsPageHostMock host = new(new CheckSettingsLogic(logic));
+        GitUI.GitUICommands commands = new(EmptyServiceProvider.Instance, module);
+        RevisionLinksSettingsPage page = SettingsPageBase.Create<RevisionLinksSettingsPage>(host, commands);
+        SettingsPageHeader header = (SettingsPageHeader)page.GuiControl;
+        header.FindControl<RadioButton>("LocalRB")!.IsChecked = true;
+        return page;
+    }
+
+    [AvaloniaTest]
+    public void Settings_tree_should_cycle_search_matches_on_enter_release()
+    {
+        SettingsTreeViewUserControl tree = new();
+        TestPage first = new("First", "matching option");
+        TestPage second = new("Second", "matching option");
+        tree.AddSettingsPage(first, parentPageReference: null, icon: null);
+        tree.AddSettingsPage(second, parentPageReference: null, icon: null);
+
+        Window window = new() { Content = tree, Width = 320, Height = 300 };
+        window.Show();
+        try
+        {
+            TreeView pages = tree.FindControl<TreeView>("treeView1")!;
+            TextBox search = tree.FindControl<TextBox>("textBoxFind")!;
+            search.Text = "matching";
+            Dispatcher.UIThread.RunJobs();
+            tree.GotoPage(first.PageReference);
+
+            KeyEventArgs enterDown = new() { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter };
+            search.RaiseEvent(enterDown);
+            enterDown.Handled.Should().BeTrue();
+            pages.SelectedItem.Should().BeOfType<TreeViewItem>().Which.Tag.Should().BeSameAs(first);
+
+            search.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.Enter });
+            pages.SelectedItem.Should().BeOfType<TreeViewItem>().Which.Tag.Should().BeSameAs(second);
+
+            search.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.Enter });
+            pages.SelectedItem.Should().BeOfType<TreeViewItem>().Which.Tag.Should().BeSameAs(first);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 
     [AvaloniaTest]
     public void Settings_tree_should_preserve_root_replacement_navigation_and_search()

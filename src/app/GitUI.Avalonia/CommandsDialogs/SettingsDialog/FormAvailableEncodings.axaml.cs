@@ -40,8 +40,8 @@ public sealed partial class FormAvailableEncodings : GitExtensionsFormBase
         ToLeft.Click += ToLeft_Click;
         ButtonOk.Click += ButtonOk_Click;
         ButtonCancel.Click += ButtonCancel_Click;
-        ListIncludedEncodings.SelectionChanged += (_, _) => UpdateActions();
-        ListAvailableEncodings.SelectionChanged += (_, _) => UpdateActions();
+        ListIncludedEncodings.SelectionChanged += ListIncludedEncodings_SelectedValueChanged;
+        ListAvailableEncodings.SelectionChanged += ListAvailableEncodings_SelectedValueChanged;
     }
 
     private void LoadEncoding()
@@ -72,7 +72,8 @@ public sealed partial class FormAvailableEncodings : GitExtensionsFormBase
             _availableEncodings.Add(encoding);
         }
 
-        UpdateActions();
+        ListIncludedEncodings_SelectedValueChanged(this, EventArgs.Empty);
+        ListAvailableEncodings_SelectedValueChanged(this, EventArgs.Empty);
     }
 
     private void ToLeft_Click(object? sender, EventArgs e)
@@ -117,14 +118,15 @@ public sealed partial class FormAvailableEncodings : GitExtensionsFormBase
         ListAvailableEncodings.SelectedItem = encoding;
     }
 
-    private void UpdateActions()
+    private void ListIncludedEncodings_SelectedValueChanged(object? sender, EventArgs e)
     {
-        ToLeft.IsEnabled = ListAvailableEncodings.SelectedItem is Encoding;
-
         // Get selected encoding
         // If selected encoding and encoding not default list
         ToRight.IsEnabled = ListIncludedEncodings.SelectedItem is Encoding encoding && !IsRequiredEncoding(encoding);
     }
+
+    private void ListAvailableEncodings_SelectedValueChanged(object? sender, EventArgs e)
+        => ToLeft.IsEnabled = ListAvailableEncodings.SelectedItem is Encoding;
 
     private void InsertAvailableEncoding(Encoding encoding)
     {
@@ -149,18 +151,5 @@ public sealed partial class FormAvailableEncodings : GitExtensionsFormBase
             || encodingType == typeof(UTF7Encoding)
 #pragma warning restore SYSLIB0001
             || encoding == Encoding.Default;
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormAvailableEncodings form)
-    {
-        public IReadOnlyList<Encoding> Included => form._includedEncodings;
-
-        public IReadOnlyList<Encoding> Available => form._availableEncodings;
-
-        public Button Add => form.ToLeft;
-
-        public Button Remove => form.ToRight;
     }
 }
