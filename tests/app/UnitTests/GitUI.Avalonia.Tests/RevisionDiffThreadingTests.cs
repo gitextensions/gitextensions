@@ -111,6 +111,33 @@ public sealed class RevisionDiffThreadingTests
     }
 
     [AvaloniaTest]
+    public async Task SelectFileOrFolder_should_show_the_file_when_an_unborn_checkout_cannot_be_blamed()
+    {
+        using GitModuleTestHelper empty = new("revision-diff-unborn");
+        string file = empty.CreateRepoFile("folder", "first.txt", FirstContents);
+        empty.Module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", FirstFile }).Should().BeTrue();
+        File.WriteAllText(file, "changed after staging\n");
+        ObjectId currentCheckout = empty.Module.GetCurrentCheckout();
+        currentCheckout.IsZero.Should().BeTrue();
+        GitRevision index = new(ObjectId.IndexId) { ParentIds = [] };
+        RevisionDiffControl control = CreateControl(fileTreeMode: false, selectedRevisions: [index], module: empty.Module, currentCheckout: currentCheckout);
+        RevisionDiffControl.TestAccessor accessor = control.GetTestAccessor();
+        accessor.DiffFiles.SetDiffs(
+            [new FileStatusWithDescription(null, index, "staged files", [new GitItemStatus(FirstFile) { IsNew = true, IsTracked = true }])],
+            isFileTreeMode: false);
+
+        control.SelectFileOrFolder(() => { }, RelativePath.From(FirstFile), requestBlame: true);
+        await JoinAsync(control);
+
+        _exceptions.Should().BeEmpty();
+        accessor.DiffFiles.tsmiBlame.IsChecked.Should().BeTrue();
+        accessor.DiffFiles.SelectedItem!.Item.Name.Should().Be(FirstFile);
+        accessor.BlameControl.IsVisible.Should().BeFalse();
+        accessor.DiffText.IsVisible.Should().BeTrue();
+        accessor.DiffText.GetText().Should().Contain("changed first").And.NotContain("changed after staging");
+    }
+
+    [AvaloniaTest]
     public async Task SelectFileOrFolder_should_render_selected_file_after_background_dispatch([Values] bool fileTreeMode)
     {
         RevisionDiffControl control = CreateControl(fileTreeMode);
@@ -475,7 +502,11 @@ public sealed class RevisionDiffThreadingTests
     private void Application_ThreadException(object? sender, ThreadExceptionEventArgs e)
         => _exceptions.Enqueue(e.Exception);
 
-    private RevisionDiffControl CreateControl(bool fileTreeMode, IReadOnlyList<GitRevision>? selectedRevisions = null, IGitModule? module = null)
+    private RevisionDiffControl CreateControl(
+        bool fileTreeMode,
+        IReadOnlyList<GitRevision>? selectedRevisions = null,
+        IGitModule? module = null,
+        ObjectId? currentCheckout = null)
     {
         GitUICommands commands = new(_serviceContainer, module ?? _repository.Module);
         IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
@@ -490,7 +521,7 @@ public sealed class RevisionDiffThreadingTests
         }
 
         IRevisionGridInfo grid = Substitute.For<IRevisionGridInfo>();
-        grid.CurrentCheckout.Returns(_head.ObjectId);
+        grid.CurrentCheckout.Returns(currentCheckout ?? _head.ObjectId);
         grid.GetActualRevision(_head.ObjectId).Returns(_head);
         grid.GetActualRevision(Arg.Any<GitRevision>()).Returns(call => call.Arg<GitRevision>());
         grid.GetRevision(_head.ObjectId).Returns(_head);
