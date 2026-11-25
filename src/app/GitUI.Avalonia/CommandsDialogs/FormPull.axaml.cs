@@ -15,12 +15,17 @@ using GitUI.Infrastructure;
 using GitUI.ScriptsEngine;
 using ResourceManager;
 using CancelEventArgs = System.ComponentModel.CancelEventArgs;
+using ToolTip = GitUI.Compat.Components.ToolTip;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.CommandsDialogs;
 
 public sealed partial class FormPull : GitExtensionsDialog
 {
+#pragma warning disable SX1309 // Preserve the original Designer component name.
+    private readonly ToolTip Tooltip = new();
+#pragma warning restore SX1309
+
     // Available: IJKQVXYZ
     // A Fetch all tags
     // B Browse...
@@ -43,13 +48,6 @@ public sealed partial class FormPull : GitExtensionsDialog
     private readonly TranslationString _areYouSureYouWantToRebaseMerge = new(
         "The current commit is a merge." + Environment.NewLine
         + "Are you sure you want to rebase this merge?");
-    private const string BranchMergeSetting = "branch.{0}.merge";
-    private const string PullFromRemoteToolTip = "Remote repository to pull from";
-    private const string PullFromUrlToolTip = "Url to pull from";
-    private const string LocalBranchToolTip = "Local branch to create or reset to the remote branch selected.";
-    private const string RemoteBranchToolTip = "Remote branch to pull. Leave empty to pull all branches.";
-    private const string PruneToolTip = "Removes remote tracking branches that no longer exist on the remote (e.g. if someone else deleted them).\r\n\r\nActual command line (if checked): --prune --force\r\n";
-    private const string PruneTagsToolTip = "Before fetching, remove any local tags that no longer exist on the remote if --prune is enabled.";
     private readonly TranslationString _areYouSureYouWantToRebaseMergeCaption = new("Rebase merge commit?");
     private readonly TranslationString _allMergeConflictSolvedQuestion = new("Are all merge conflicts solved? Do you want to commit?");
     private readonly TranslationString _allMergeConflictSolvedQuestionCaption = new("Conflicts solved");
@@ -100,7 +98,6 @@ public sealed partial class FormPull : GitExtensionsDialog
     private readonly string _branch = string.Empty;
     private List<IGitRef>? _heads;
     private bool _bInternalUpdate;
-    private bool _runtimeInitialized;
     private GitPullAction _pullAction;
 
     [GeneratedRegex(@"Your configuration specifies to .* the ref '.*'[\r]?[\n]from the remote, but no such ref was fetched.", RegexOptions.ExplicitCapture)]
@@ -109,14 +106,21 @@ public sealed partial class FormPull : GitExtensionsDialog
     public FormPull()
     {
         InitializeComponent();
-        ApplySourceAutoSize();
+        InitializeLayout();
         InitializeComplete();
     }
 
     public bool ErrorOccurred { get; private set; }
 
-    private void ApplySourceAutoSize()
+    private void InitializeLayout()
     {
+        Tooltip.SetToolTip(PullFromRemote, "Remote repository to pull from");
+        Tooltip.SetToolTip(PullFromUrl, "Url to pull from");
+        Tooltip.SetToolTip(lblLocalBranch, "Local branch to create or reset to the remote branch selected.");
+        Tooltip.SetToolTip(lblRemoteBranch, "Remote branch to pull. Leave empty to pull all branches.");
+        Tooltip.SetToolTip(Prune, "Removes remote tracking branches that no longer exist on the remote (e.g. if someone else deleted them).\r\n\r\nActual command line (if checked): --prune --force\r\n");
+        Tooltip.SetToolTip(PruneTags, "Before fetching, remove any local tags that no longer exist on the remote if --prune is enabled.");
+
         WinFormsAutoSizeContentControl.Attach(PullFromRemote, 25, 19);
         WinFormsAutoSizeContentControl.Attach(PullFromUrl, 25, 19);
         WinFormsAutoSizeContentControl.Attach(Merge, 41, 21);
@@ -137,7 +141,7 @@ public sealed partial class FormPull : GitExtensionsDialog
         : base(commands, enablePositionRestore: false)
     {
         InitializeComponent();
-        ApplySourceAutoSize();
+        InitializeLayout();
         WireControls();
 
         _remotesManager = new ConfigFileRemoteSettingsManager(() => Module);
@@ -148,18 +152,21 @@ public sealed partial class FormPull : GitExtensionsDialog
         folderBrowserButton1.PathShowingControl = comboBoxPullSource;
 
         BindRemotesDropDown(defaultRemote);
-        Branches.Text = defaultRemoteBranch ?? GetConfiguredRemoteBranch() ?? string.Empty;
+
+        // The portable constructor also serves the immediate-pull route, which can omit its branch.
+        string? mergeRef = string.IsNullOrWhiteSpace(_branch) ? null : Module.GetSetting($"branch.{_branch}.merge");
+        Branches.Text = defaultRemoteBranch
+            ?? (mergeRef?.StartsWith("refs/heads/", StringComparison.Ordinal) == true ? mergeRef["refs/heads/".Length..] : mergeRef)
+            ?? string.Empty;
         SetPullAction(pullAction, defaultRemote);
         AutoStash.IsChecked = AppSettings.AutoStash;
 
         // If this repo is shallow, show an option to Unshallow
         // Detect by presence of the shallow file, not 100% sure it's the best way, but it's created upon shallow cloning and removed upon unshallowing
         Unshallow.IsVisible = File.Exists(commands.Module.ResolveGitInternalPath("shallow"));
-        _runtimeInitialized = true;
 
         InitializeComplete();
         UpdateFormTitleAndButton();
-        UpdateActionState();
     }
 
     protected override void OnRuntimeLoad(EventArgs e)
@@ -179,35 +186,13 @@ public sealed partial class FormPull : GitExtensionsDialog
         Merge.IsCheckedChanged += MergeCheckedChanged;
         Rebase.IsCheckedChanged += RebaseCheckedChanged;
         Fetch.IsCheckedChanged += FetchCheckedChanged;
-        Prune.IsCheckedChanged += Prune_CheckedChanged;
-        PruneTags.IsCheckedChanged += PruneTags_CheckedChanged;
+        Prune.CheckedChanged += Prune_CheckedChanged;
+        PruneTags.CheckedChanged += PruneTags_CheckedChanged;
         Branches.DropDownOpened += BranchesDropDown;
         localBranch.LostFocus += localBranch_Leave;
-        _NO_TRANSLATE_Remotes.SelectionChanged += Remotes_TextChanged;
-        _NO_TRANSLATE_Remotes.LostFocus += (_, _) => RemotesValidating(_NO_TRANSLATE_Remotes, new CancelEventArgs());
-
-        _NO_TRANSLATE_Remotes.PropertyChanged += (_, args) =>
-        {
-            if (args.Property == ComboBox.TextProperty && !_bInternalUpdate)
-            {
-                Remotes_TextChanged(_NO_TRANSLATE_Remotes, EventArgs.Empty);
-            }
-        };
-        comboBoxPullSource.PropertyChanged += (_, args) =>
-        {
-            if (args.Property == ComboBox.TextProperty)
-            {
-                PullSourceValidating(comboBoxPullSource, new CancelEventArgs());
-                UpdateActionState();
-            }
-        };
-        Branches.PropertyChanged += (_, args) =>
-        {
-            if (args.Property == ComboBox.TextProperty)
-            {
-                UpdateActionState();
-            }
-        };
+        _NO_TRANSLATE_Remotes.TextChanged += Remotes_TextChanged;
+        _NO_TRANSLATE_Remotes.Validating += RemotesValidating;
+        comboBoxPullSource.Validating += PullSourceValidating;
     }
 
     private void BindRemotesDropDown(string? selectedRemoteName)
@@ -822,7 +807,7 @@ public sealed partial class FormPull : GitExtensionsDialog
             return Branches.Text;
         }
 
-        string remoteBranchName = Module.GetSetting(string.Format(BranchMergeSetting, _branch));
+        string remoteBranchName = Module.GetSetting(string.Format("branch.{0}.merge", _branch));
         if (!string.IsNullOrEmpty(remoteBranchName))
         {
             GitArgumentBuilder arguments = new("name-rev")
@@ -889,7 +874,7 @@ public sealed partial class FormPull : GitExtensionsDialog
         _NO_TRANSLATE_Remotes.Focus();
 
         // Reapply the requested action after Avalonia attaches and normalizes the radio group.
-        if (_runtimeInitialized)
+        if (TryGetUICommands(out _))
         {
             SetPullAction(_pullAction, GetSelectedRemoteName());
         }
@@ -901,9 +886,9 @@ public sealed partial class FormPull : GitExtensionsDialog
     {
         bool fetch = Fetch.IsChecked == true;
         Pull.Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(fetch ? _buttonFetch.Text : _buttonPull.Text);
-        if (_runtimeInitialized)
+        if (TryGetUICommands(out IGitUICommands? commands))
         {
-            Title = string.Format(fetch ? _formTitleFetch.Text : _formTitlePull.Text, PathUtil.GetDisplayPath(Module.WorkingDir));
+            Title = string.Format(fetch ? _formTitleFetch.Text : _formTitlePull.Text, PathUtil.GetDisplayPath(commands.Module.WorkingDir));
         }
     }
 
@@ -924,7 +909,6 @@ public sealed partial class FormPull : GitExtensionsDialog
         AddRemote.IsEnabled = true;
         Merge.IsEnabled = !IsPullAll();
         Rebase.IsEnabled = !IsPullAll();
-        UpdateActionState();
     }
 
     private bool IsPullAll()
@@ -953,7 +937,6 @@ public sealed partial class FormPull : GitExtensionsDialog
         IList<Repository> history = ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Remotes.LoadRecentHistoryAsync);
         comboBoxPullSource.ItemsSource = history.Select(repository => repository.Path).ToList();
         comboBoxPullSource.Text = previous;
-        UpdateActionState();
     }
 
     private void AddRemoteClick(object? sender, EventArgs e)
@@ -988,7 +971,6 @@ public sealed partial class FormPull : GitExtensionsDialog
         }
 
         UpdateFormTitleAndButton();
-        UpdateActionState();
     }
 
     private void RebaseCheckedChanged(object? sender, EventArgs e)
@@ -1011,7 +993,6 @@ public sealed partial class FormPull : GitExtensionsDialog
         }
 
         UpdateFormTitleAndButton();
-        UpdateActionState();
     }
 
     private void FetchCheckedChanged(object? sender, EventArgs e)
@@ -1029,7 +1010,6 @@ public sealed partial class FormPull : GitExtensionsDialog
         Prune.IsEnabled = true;
         PruneTags.IsEnabled = true;
         UpdateFormTitleAndButton();
-        UpdateActionState();
     }
 
     private void SetPullAction(GitPullAction pullAction, string? defaultRemote)
@@ -1156,83 +1136,14 @@ public sealed partial class FormPull : GitExtensionsDialog
         AllTags.IsChecked = AllTags.IsChecked == true || PruneTags.IsChecked == true;
     }
 
-    private string? GetConfiguredRemoteBranch()
-    {
-        if (string.IsNullOrWhiteSpace(_branch))
-        {
-            return null;
-        }
-
-        string? mergeRef = Module.GetSetting(string.Format(BranchMergeSetting, _branch));
-        return mergeRef?.StartsWith("refs/heads/", StringComparison.Ordinal) == true
-            ? mergeRef["refs/heads/".Length..]
-            : mergeRef;
-    }
-
-    private void UpdateActionState()
-    {
-        bool sourceSelected = PullFromUrl.IsChecked == true
-            ? !string.IsNullOrWhiteSpace(comboBoxPullSource.Text)
-            : !string.IsNullOrWhiteSpace(GetSelectedRemoteName());
-        Pull.IsEnabled = sourceSelected && (Fetch.IsChecked == true || !string.IsNullOrWhiteSpace(Branches.Text));
-    }
-
-    public override void AddTranslationItems(ITranslation translation)
-    {
-        (Control Control, object? Tip)[] toolTips =
-        [
-            (PullFromRemote, ToolTip.GetTip(PullFromRemote)),
-            (PullFromUrl, ToolTip.GetTip(PullFromUrl)),
-            (lblLocalBranch, ToolTip.GetTip(lblLocalBranch)),
-            (lblRemoteBranch, ToolTip.GetTip(lblRemoteBranch)),
-            (Prune, ToolTip.GetTip(Prune)),
-            (PruneTags, ToolTip.GetTip(PruneTags)),
-        ];
-        foreach ((Control control, _) in toolTips)
-        {
-            ToolTip.SetTip(control, null);
-        }
-
-        try
-        {
-            base.AddTranslationItems(translation);
-        }
-        finally
-        {
-            foreach ((Control control, object? tip) in toolTips)
-            {
-                ToolTip.SetTip(control, tip);
-            }
-        }
-
-        translation.AddTranslationItem(nameof(FormPull), nameof(PullFromRemote), "Tooltip", PullFromRemoteToolTip);
-        translation.AddTranslationItem(nameof(FormPull), nameof(PullFromUrl), "Tooltip", PullFromUrlToolTip);
-        translation.AddTranslationItem(nameof(FormPull), nameof(lblLocalBranch), "Tooltip", LocalBranchToolTip);
-        translation.AddTranslationItem(nameof(FormPull), nameof(lblRemoteBranch), "Tooltip", RemoteBranchToolTip);
-        translation.AddTranslationItem(nameof(FormPull), nameof(Prune), "Tooltip", PruneToolTip);
-        translation.AddTranslationItem(nameof(FormPull), nameof(PruneTags), "Tooltip", PruneTagsToolTip);
-    }
-
     public override void TranslateItems(ITranslation translation)
     {
-        ToolTip.SetTip(PullFromRemote, null);
-        ToolTip.SetTip(PullFromUrl, null);
-        ToolTip.SetTip(lblLocalBranch, null);
-        ToolTip.SetTip(lblRemoteBranch, null);
-        ToolTip.SetTip(Prune, null);
-        ToolTip.SetTip(PruneTags, null);
         base.TranslateItems(translation);
-        ToolTip.SetTip(PullFromRemote, Translate(PullFromRemote, PullFromRemoteToolTip));
-        ToolTip.SetTip(PullFromUrl, Translate(PullFromUrl, PullFromUrlToolTip));
-        ToolTip.SetTip(lblLocalBranch, Translate(lblLocalBranch, LocalBranchToolTip));
-        ToolTip.SetTip(lblRemoteBranch, Translate(lblRemoteBranch, RemoteBranchToolTip));
-        ToolTip.SetTip(Prune, Translate(Prune, PruneToolTip));
-        ToolTip.SetTip(PruneTags, Translate(PruneTags, PruneTagsToolTip));
         PanelLeftImage.IsOnHoverShowImage2NoticeText = _hoverShowImageLabelText.Text;
-        UpdateFormTitleAndButton();
-
-        string Translate(Control control, string fallback)
-            => translation.TranslateItem(nameof(FormPull), control.Name!, "Tooltip", () => fallback) ?? fallback;
+        if (TryGetUICommands(out _))
+        {
+            UpdateFormTitleAndButton();
+        }
     }
 
     internal TestAccessor GetTestAccessor() => new(this);
@@ -1246,21 +1157,18 @@ public sealed partial class FormPull : GitExtensionsDialog
             _form = form;
         }
 
-        internal string Title => _form.Title ?? string.Empty;
-        internal string FetchTitleText => _form._formTitleFetch.Text;
-        internal string PullTitleText => _form._formTitlePull.Text;
-        internal RadioButton Merge => _form.Merge;
-        internal RadioButton Rebase => _form.Rebase;
-        internal RadioButton Fetch => _form.Fetch;
-        internal CheckBox AutoStash => _form.AutoStash;
-        internal CheckBox Prune => _form.Prune;
-        internal CheckBox PruneTags => _form.PruneTags;
-        internal ComboBox Remotes => _form._NO_TRANSLATE_Remotes;
-        internal TextBox LocalBranch => _form.localBranch;
-        internal FormProcess CreateFormProcess(string source, string? localBranch, string? remoteBranch)
-            => _form.CreateFormProcess(source, localBranch, remoteBranch);
-        internal bool CheckMergeConflictsOnError(WinFormsShims.IWin32Window? owner)
-            => _form.CheckMergeConflictsOnError(owner);
-        internal void UpdateSettingsDuringPull() => _form.UpdateSettingsDuringPull();
+        public string Title => _form.Title ?? string.Empty;
+        public string FetchTitleText => _form._formTitleFetch.Text;
+        public string PullTitleText => _form._formTitlePull.Text;
+        public RadioButton Merge => _form.Merge;
+        public RadioButton Rebase => _form.Rebase;
+        public RadioButton Fetch => _form.Fetch;
+        public CheckBox AutoStash => _form.AutoStash;
+        public CheckBox Prune => _form.Prune;
+        public CheckBox PruneTags => _form.PruneTags;
+        public ComboBox Remotes => _form._NO_TRANSLATE_Remotes;
+        public TextBox LocalBranch => _form.localBranch;
+
+        public void UpdateSettingsDuringPull() => _form.UpdateSettingsDuringPull();
     }
 }
