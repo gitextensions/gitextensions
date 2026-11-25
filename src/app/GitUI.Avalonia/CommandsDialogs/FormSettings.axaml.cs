@@ -104,35 +104,12 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
     {
         base.OnRuntimeLoad(e);
         InitializeSettingsPages();
-
-        if (_checkSettingsLogic is null)
-        {
-            settingsTreeView.GotoPage(settingsPageReference: null);
-            settingsTreeView.Focus();
-            return;
-        }
-
-        using (WaitCursorScope.Enter())
-        {
-            LoadSettings();
-
-            if (_initialPage is null && _lastSelectedSettingsPageType is not null)
-            {
-                _initialPage = new SettingsPageReferenceByType(_lastSelectedSettingsPageType);
-            }
-
-            settingsTreeView.GotoPage(_initialPage);
-            settingsTreeView.Focus();
-        }
+        FormSettings_Shown(this, e);
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        if (_saved)
-        {
-            SetDialogResultOnClose(WinFormsShims.DialogResult.OK);
-        }
-
+        FormSettings_FormClosing(this, e);
         base.OnClosing(e);
     }
 
@@ -306,7 +283,7 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
     {
         ISettingsPage settingsPage = e.SettingsPage;
         panelCurrentSettingsPage.Content = settingsPage.GuiControl;
-        RememberSelectedSettingsPage(settingsPage);
+        _lastSelectedSettingsPageType = settingsPage.GetType();
 
         if (settingsPage.GuiControl is not Control control)
         {
@@ -340,9 +317,6 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
         }
     }
 
-    private static void RememberSelectedSettingsPage(ISettingsPage settingsPage)
-        => _lastSelectedSettingsPageType = settingsPage.GetType();
-
     private bool Save()
     {
         try
@@ -374,6 +348,38 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
         {
             MessageBoxes.ShowError(this, exception.InnerException.Message, _cantSaveSettings.Text);
             return false;
+        }
+    }
+
+    private void FormSettings_Shown(object? sender, EventArgs e)
+    {
+        // The native window loads the selected page before displaying its first frame.
+        if (_checkSettingsLogic is null)
+        {
+            settingsTreeView.GotoPage(settingsPageReference: null);
+            settingsTreeView.Focus();
+            return;
+        }
+
+        using (WaitCursorScope.Enter())
+        {
+            LoadSettings();
+
+            if (_initialPage is null && _lastSelectedSettingsPageType is not null)
+            {
+                _initialPage = new SettingsPageReferenceByType(_lastSelectedSettingsPageType);
+            }
+
+            settingsTreeView.GotoPage(_initialPage);
+            settingsTreeView.Focus();
+        }
+    }
+
+    private void FormSettings_FormClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (_saved)
+        {
+            SetDialogResultOnClose(WinFormsShims.DialogResult.OK);
         }
     }
 
@@ -419,32 +425,6 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
 #if DEBUG
         buttonDiscard.IsVisible = true;
 #endif
-    }
-
-    // parity-scaffolding: Exposes settings-shell lifecycle controls to the cross-platform parity tests.
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormSettings form)
-    {
-        public SettingsTreeViewUserControl SettingsTreeView => form.settingsTreeView;
-
-        public Control? CurrentPage => form.panelCurrentSettingsPage.Content as Control;
-
-        public Button OkButton => form.buttonOk;
-
-        public Button CancelButton => form.buttonCancel;
-
-        public Button DiscardButton => form.buttonDiscard;
-
-        public Button ApplyButton => form.buttonApply;
-
-        public Control InstantSaveNotice => form.labelInstantSaveNotice;
-
-        public void InitializePages() => form.InitializeSettingsPages();
-
-        public void MarkSaved() => form._saved = true;
-
-        public bool SaveSettings() => form.Save();
     }
 }
 

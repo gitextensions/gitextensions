@@ -25,7 +25,10 @@ public sealed partial class SettingsTreeViewUserControl : UserControl
 
         textBoxFind.PlaceholderText = TranslatedStrings.SettingsTypeToFind;
         textBoxFind.TextChanged += textBoxFind_TextChanged;
-        textBoxFind.KeyDown += textBoxFind_KeyUp;
+        textBoxFind.KeyUp += textBoxFind_KeyUp;
+
+        // Suppress the native default-button route while Enter is held in the search box.
+        textBoxFind.KeyDown += (_, e) => e.Handled |= e.Key == Key.Enter;
         treeView1.SelectionChanged += treeView1_AfterSelect;
 
         // Scale ImageSize and images scale automatically
@@ -232,7 +235,6 @@ public sealed partial class SettingsTreeViewUserControl : UserControl
         }
     }
 
-    // Avalonia exposes KeyDown rather than WinForms KeyUp.
     private void textBoxFind_KeyUp(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter)

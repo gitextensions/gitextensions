@@ -335,29 +335,8 @@ public sealed partial class FormFixHome : GitExtensionsFormBase
         }
     }
 
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormFixHome form)
+    internal static class TestAccessor
     {
-        public RadioButton DefaultHome => form.defaultHome;
-
-        public RadioButton UserProfileHome => form.userprofileHome;
-
-        public RadioButton OtherHome => form.otherHome;
-
-        public TextBox OtherHomeDirectory => form.otherHomeDir;
-
-        public void LoadSettings() => form.LoadSettings();
-
-        public bool ApplySettings() => form.ApplySettings();
-
-        // parity-scaffolding: substitute external environment reads without persistent user-variable writes.
-        public static IEnvironmentAbstraction EnvironmentAbstraction
-        {
-            get => _environment;
-            set => _environment = value;
-        }
-
         public static bool HasGlobalGitConfig(string path) => FormFixHome.HasGlobalGitConfig(path);
     }
 }

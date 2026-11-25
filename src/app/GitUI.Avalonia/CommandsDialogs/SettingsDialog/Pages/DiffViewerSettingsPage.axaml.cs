@@ -1,14 +1,17 @@
-using System.Reflection;
 using Avalonia.Controls;
 using GitCommands;
-using GitCommands.Settings;
 using GitExtensions.Extensibility.Settings;
+using GitUI.UserControls.RevisionGrid;
 using ResourceManager;
 
 namespace GitUI.CommandsDialogs.SettingsDialog.Pages;
 
 public partial class DiffViewerSettingsPage : SettingsPageWithHeader
 {
+#pragma warning disable SX1309 // Preserve the source Designer component name.
+    private readonly GitUI.Compat.Components.ToolTip toolTip = new();
+#pragma warning restore SX1309
+
     private const string DiffAppearanceToolTip = "Diff appearance: patch (default), Git word-diff or Difftastic.";
     private const string ShowAllDiffToolsToolTip = "Show all configured difftools in a dropdown.\nThe primary difftool can still be selected by clicking the main menu entry.";
     private const string GitColoringToolTip = "Use Git coloring engine to show moved code etc.\n";
@@ -100,18 +103,8 @@ public partial class DiffViewerSettingsPage : SettingsPageWithHeader
         ConfigureToolTips(translation);
     }
 
-    private static void btnSaveCurrentViewSettingsAsDefault_Click(object? sender, EventArgs e)
-    {
-        foreach (FieldInfo staticAppSettingField in typeof(AppSettings).GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static))
-        {
-            if (staticAppSettingField.GetValue(null) is IRuntimeSetting runtimeSetting)
-            {
-                runtimeSetting.Save();
-            }
-        }
-
-        AppSettings.SaveSettings();
-    }
+    private void btnSaveCurrentViewSettingsAsDefault_Click(object? sender, EventArgs e)
+        => RevisionGridMenuCommands.SaveCurrentViewSettingsAsDefault();
 
     public static SettingsPageReference GetPageReference()
         => new SettingsPageReferenceByType(typeof(DiffViewerSettingsPage));
@@ -124,7 +117,7 @@ public partial class DiffViewerSettingsPage : SettingsPageWithHeader
 
     private void ConfigureToolTips(GitExtensions.Extensibility.Translations.ITranslation? translation = null)
     {
-        ToolTip.SetToolTip(btnSaveCurrentViewSettingsAsDefault, _saveCurrentViewSettingsAsDefaultTooltip.Text);
+        toolTip.SetToolTip(btnSaveCurrentViewSettingsAsDefault, _saveCurrentViewSettingsAsDefaultTooltip.Text);
         SetToolTip(chkRememberDiffAppearancePreference, nameof(chkRememberDiffAppearancePreference), DiffAppearanceToolTip);
         SetToolTip(chkShowDiffForAllParents, nameof(chkShowDiffForAllParents), TranslatedStrings.ShowDiffForAllParentsTooltip);
         SetToolTip(chkShowAllCustomDiffTools, nameof(chkShowAllCustomDiffTools), ShowAllDiffToolsToolTip);
@@ -140,40 +133,5 @@ public partial class DiffViewerSettingsPage : SettingsPageWithHeader
                 () => source) ?? source;
             ToolTip.SetToolTip(control, text);
         }
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(DiffViewerSettingsPage page)
-    {
-        public CheckBox AutomaticContinuousScroll => page.chkContScrollToNextFileOnlyWithAlt;
-
-        public CheckBox RememberIgnoreWhitespace => page.chkRememberIgnoreWhiteSpacePreference;
-
-        public CheckBox RememberNonPrinting => page.chkRememberShowNonPrintingCharsPreference;
-
-        public CheckBox RememberEntireFile => page.chkRememberShowEntireFilePreference;
-
-        public CheckBox RememberDiffAppearance => page.chkRememberDiffAppearancePreference;
-
-        public CheckBox RememberContextLines => page.chkRememberNumberOfContextLines;
-
-        public CheckBox RememberSyntaxHighlighting => page.chkRememberShowSyntaxHighlightingInDiff;
-
-        public CheckBox OmitUninterestingDiff => page.chkOmitUninterestingDiff;
-
-        public CheckBox OpenSubmoduleSeparately => page.chkOpenSubmoduleDiffInSeparateWindow;
-
-        public CheckBox ShowAllParents => page.chkShowDiffForAllParents;
-
-        public CheckBox ShowAllDiffTools => page.chkShowAllCustomDiffTools;
-
-        public NumericUpDown VerticalRulerPosition => page.VerticalRulerPosition;
-
-        public CheckBox UseGitColoring => page.chkUseGitColoring;
-
-        public CheckBox ReverseGitColoring => page.chkUseGEThemeGitColoring;
-
-        public Button SaveCurrentViewSettingsAsDefault => page.btnSaveCurrentViewSettingsAsDefault;
     }
 }

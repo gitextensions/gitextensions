@@ -282,17 +282,10 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
     }
 
     private void ExtractExternalLinkDefinitions(
-        ICloudProviderExternalLinkDefinitionExtractor extractor)
+        ICloudProviderExternalLinkDefinitionExtractor externalLinkDefinitionExtractor)
     {
         IGitModule module = Module
             ?? throw new InvalidOperationException("A repository is required to add revision-link templates.");
-        ExtractExternalLinkDefinitions(extractor, module);
-    }
-
-    private void ExtractExternalLinkDefinitions(
-        ICloudProviderExternalLinkDefinitionExtractor extractor,
-        IGitModule module)
-    {
         Validates.NotNull(_externalLinksManager);
         ExternalLinksManager manager = _externalLinksManager;
         CancellationToken cancellationToken = _lifetimeCancellationTokenSource.Token;
@@ -304,9 +297,9 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
                 IReadOnlyList<Remote> remotes = await module.GetRemotesAsync()
                     .WaitAsync(cancellationToken);
                 Remote selectedRemote = FindRemoteByPreference(
-                    [.. remotes.Where(remote => extractor.IsValidRemoteUrl(remote.FetchUrl))]);
+                    [.. remotes.Where(remote => externalLinkDefinitionExtractor.IsValidRemoteUrl(remote.FetchUrl))]);
                 IList<ExternalLinkDefinition> definitions =
-                    extractor.GetDefinitions(selectedRemote.FetchUrl);
+                    externalLinkDefinitionExtractor.GetDefinitions(selectedRemote.FetchUrl);
                 cancellationToken.ThrowIfCancellationRequested();
 
                 await _templateOperations.JoinableTaskFactory.SwitchToMainThreadAsync(
@@ -574,75 +567,5 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
         {
             textBlock.Text = translated;
         }
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(RevisionLinksSettingsPage page)
-    {
-        public ListBox Categories => page._NO_TRANSLATE_Categories;
-
-        public ListBox Links => page.LinksGrid;
-
-        public TextBox Name => page._NO_TRANSLATE_Name;
-
-        public TextBox SearchPattern => page._NO_TRANSLATE_SearchPatternEdit;
-
-        public TextBox NestedPattern => page._NO_TRANSLATE_NestedPatternEdit;
-
-        public TextBox RemotePattern => page._NO_TRANSLATE_RemotePatern;
-
-        public TextBox UseRemotes => page._NO_TRANSLATE_UseRemotes;
-
-        public CheckBox Enabled => page.EnabledChx;
-
-        public CheckBox Message => page.MessageChx;
-
-        public CheckBox LocalBranch => page.LocalBranchChx;
-
-        public CheckBox RemoteBranch => page.RemoteBranchChx;
-
-        public CheckBox Url => page.chxURL;
-
-        public CheckBox PushUrl => page.chxPushURL;
-
-        public CheckBox OnlyFirstRemote => page.chkOnlyFirstRemote;
-
-        public IReadOnlyList<MenuItem> TemplateItems
-            => [.. page._templateFlyout.Items.OfType<MenuItem>()];
-
-        public ExternalLinkDefinition? SelectedDefinition => page.SelectedLinkDefinition;
-
-        public ExternalLinkFormat? SelectedFormat => page.LinksGrid.SelectedItem as ExternalLinkFormat;
-
-        public void AddCategory() => page.Add_Click(page.Add, EventArgs.Empty);
-
-        public void RemoveCategory() => page.Remove_Click(page.Remove, EventArgs.Empty);
-
-        public void AddLink() => page.AddLink_Click(page._NO_TRANSLATE_AddLink, EventArgs.Empty);
-
-        public void RemoveLink() => page.RemoveLink_Click(page._NO_TRANSLATE_RemoveLink, EventArgs.Empty);
-
-        public void ApplyTextFields() => page.ApplyTextFields();
-
-        public void LoadFromSettings(DistributedSettings settings) => page.LoadDefinitions(settings);
-
-        public void SaveToSettings()
-        {
-            page.ApplyTextFields();
-            Validates.NotNull(page._externalLinksManager);
-            page._externalLinksManager.Save();
-        }
-
-        public void ExtractTemplate(
-            ICloudProviderExternalLinkDefinitionExtractor extractor,
-            IGitModule module)
-            => page.ExtractExternalLinkDefinitions(extractor, module);
-
-        public Task JoinTemplateOperationsAsync(CancellationToken cancellationToken = default)
-            => page._templateOperations.JoinPendingOperationsAsync(cancellationToken);
-
-        public static Remote FindRemoteByPreferenceForTesting(IList<Remote> remotes)
-            => RevisionLinksSettingsPage.FindRemoteByPreference(remotes);
     }
 }
