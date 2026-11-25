@@ -3808,6 +3808,8 @@ internal static class WinFormsInputMetadata
             ],
             ["GitUI.CommandsDialogs.SettingsDialog.Pages.GitConfigAdvancedSettingsPage"] =
             [
+                new("lblCoreFsMonitor", "Label"),
+                new("lblCoreUntrackedCache", "Label"),
                 new("lblFetchPrune", "Label"),
                 new("lblMergeAutoStash", "Label"),
                 new("lblPullFF", "Label"),
@@ -6177,6 +6179,8 @@ internal static class WinFormsInputMetadata
             ],
             ["GitUI.CommandsDialogs.SettingsDialog.Pages.GitConfigAdvancedSettingsPage"] =
             [
+                new("lblCoreFsMonitor", ["Left"], null, true, null, null, null, null, null, false, false),
+                new("lblCoreUntrackedCache", ["Left"], null, true, null, null, null, null, null, false, false),
                 new("lblFetchPrune", ["Left"], null, true, null, null, null, null, null, false, false),
                 new("lblMergeAutoStash", ["Left"], null, true, null, null, null, null, null, false, false),
                 new("lblPullFF", ["Left"], null, true, null, null, null, null, null, false, false),

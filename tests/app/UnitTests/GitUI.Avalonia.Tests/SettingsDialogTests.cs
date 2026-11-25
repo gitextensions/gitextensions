@@ -8,6 +8,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.ExternalLinks;
 using GitCommands.Settings;
@@ -680,11 +681,54 @@ public sealed class SettingsDialogTests
         config.DiffTool.Items.Should().NotBeEmpty();
 
         IReadOnlyList<ComboBox> advancedSettings = advancedPage.GetTestAccessor().Settings;
-        advancedSettings.Should().HaveCount(10);
+        advancedSettings.Should().HaveCount(12);
         advancedSettings.Should().OnlyContain(comboBox => comboBox.IsEditable);
         advancedSettings[0].Items.Cast<string>().Should().Equal("", "false", "true", "only");
         advancedSettings[1].Items.Cast<string>().Should().Equal("", "false", "true", "merges", "interactive");
         advancedSettings[9].Items.Cast<string>().Should().Equal("", "no", "normal", "all");
+    }
+
+    [AvaloniaTest]
+    public void GitConfigAdvancedSettingsPage_should_load_save_and_unset_the_cache_and_monitor_in_local_config()
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new(nameof(SettingsDialogTests));
+        repository.Module.SetSetting("core.untrackedcache", "keep");
+        repository.Module.SetSetting("core.fsmonitor", "false");
+
+        using CommonLogic logic = new(repository.Module);
+        SettingsPageHostMock host = new(new CheckSettingsLogic(logic));
+        GitUI.GitUICommands commands = new(EmptyServiceProvider.Instance, repository.Module);
+        using GitConfigAdvancedSettingsPage page = SettingsPageBase.Create<GitConfigAdvancedSettingsPage>(host, commands);
+        SettingsPageHeader header = (SettingsPageHeader)page.GuiControl;
+        header.FindControl<RadioButton>("LocalRB")!.IsChecked = true;
+
+        IReadOnlyList<ComboBox> options = page.GetTestAccessor().Settings;
+        ComboBox cache = options.SingleOrDefault(box => box.Name == "_NO_TRANSLATE_cbxcoreuntrackedcache")
+            .Should().BeOfType<ComboBox>().Subject;
+        ComboBox monitor = options.SingleOrDefault(box => box.Name == "_NO_TRANSLATE_cbxcorefsmonitor")
+            .Should().BeOfType<ComboBox>().Subject;
+        cache.Text.Should().Be("keep");
+        monitor.Text.Should().Be("false");
+        cache.Items.Cast<string>().Should().Equal("", "false", "true", "keep");
+        monitor.Items.Cast<string>().Should().Equal("", "false", "true");
+
+        cache.Text = "true";
+        monitor.Text = "hooks/fsmonitor";
+        page.SaveSettings();
+
+        GitConfigSettings local = new(repository.Module.GitExecutable, GitSettingLevel.Local);
+        local.GetValue("core.untrackedcache").Should().Be("true");
+        local.GetValue("core.fsmonitor").Should().Be("hooks/fsmonitor");
+
+        cache.Text = "";
+        monitor.Text = "";
+        header.GetTestAccessor().Effective.IsChecked = true;
+
+        local = new GitConfigSettings(repository.Module.GitExecutable, GitSettingLevel.Local);
+        local.GetValue("core.untrackedcache").Should().BeNull();
+        local.GetValue("core.fsmonitor").Should().BeNull();
+        header.ReadOnly.Should().BeTrue();
     }
 
     [AvaloniaTest]
@@ -744,6 +788,10 @@ public sealed class SettingsDialogTests
             nameof(GitConfigSettingsPage), "globalAutoCrlfNotSet", "Text", "Not set");
         translation.Received(1).AddTranslationItem(
             nameof(GitConfigAdvancedSettingsPage), "lblPullRebase", "Text", "Rebase local branch when pulling (instead of merge)");
+        translation.Received(1).AddTranslationItem(
+            nameof(GitConfigAdvancedSettingsPage), "lblCoreUntrackedCache", "Text", "Cache the untracked files in the index");
+        translation.Received(1).AddTranslationItem(
+            nameof(GitConfigAdvancedSettingsPage), "lblCoreFsMonitor", "Text", "Run a file system monitor daemon per working directory");
         translation.Received(1).AddTranslationItem(
             nameof(FormAvailableEncodings), "lAvaolableEncodings", "Text", "Available:");
     }
