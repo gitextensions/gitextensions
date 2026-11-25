@@ -101,6 +101,31 @@ public sealed class UpstreamDialogSyncTests
     }
 
     [AvaloniaTest]
+    public void TaskDialog_should_return_Cancel_after_a_nonclosing_command_and_window_dismissal()
+    {
+        TaskDialogCommandLinkButton inspect = new("Inspect", allowCloseDialog: false);
+        int inspected = 0;
+        inspect.Click += (_, _) => inspected++;
+        TaskDialogPage page = new()
+        {
+            Caption = "Inspect before choosing",
+            Buttons = { inspect, TaskDialogButton.Cancel },
+            AllowCancel = true,
+        };
+        using UpstreamTaskDialogObserver observer = new(window =>
+        {
+            UpstreamTaskDialogObserver.Click(window, "Inspect");
+            window.IsVisible.Should().BeTrue();
+            window.Close();
+        });
+
+        TaskDialog.ShowDialog(owner: null, page).Should().BeSameAs(TaskDialogButton.Cancel);
+        observer.Count.Should().Be(1);
+        observer.Failure.Should().BeNull();
+        inspected.Should().Be(1);
+    }
+
+    [AvaloniaTest]
     public void WorktreeDelete_should_refuse_a_main_worktree_before_scripts_notifications_or_directory_deletion()
     {
         string directory = Path.Combine(Path.GetTempPath(), $"GitExtensions.Avalonia.MainWorktreeProtection-{Guid.NewGuid():N}");
