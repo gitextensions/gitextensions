@@ -92,7 +92,7 @@ public sealed class BuildServerIntegrationTests
 
             page.LoadSettings();
             BuildServerIntegrationSettingsPage.TestAccessor pageAccessor = page.GetTestAccessor();
-            await pageAccessor.PopulateBuildServerTypeTask!.JoinAsync();
+            await WaitUntilAsync(() => pageAccessor.BuildServerType.ItemCount > 1, "provider choices should be published");
             Dispatcher.UIThread.RunJobs();
 
             pageAccessor.checkBoxEnableBuildServerIntegration.IsEnabled.Should().BeTrue();
@@ -255,7 +255,8 @@ public sealed class BuildServerIntegrationTests
         try
         {
             extract.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            await WaitUntilAsync(() => projectUrl.Text == "https://dev.azure.com/copied/project");
+            await WaitUntilAsync(() => projectUrl.Text == "https://dev.azure.com/copied/project",
+                "the clipboard extraction should complete before the timeout");
             definitionFilter.Text.Should().BeEmpty();
             messageBoxes.Messages.Should().ContainSingle()
                 .Which.Should().Be("Unable to retrieve build definition information without API token. Field will be left blank.");
@@ -291,22 +292,22 @@ public sealed class BuildServerIntegrationTests
                 return null;
             }
         }
+    }
 
-        static async Task WaitUntilAsync(Func<bool> condition)
+    private static async Task WaitUntilAsync(Func<bool> condition, string because)
+    {
+        for (int attempt = 0; attempt < 100; attempt++)
         {
-            for (int attempt = 0; attempt < 100; attempt++)
+            Dispatcher.UIThread.RunJobs();
+            if (condition())
             {
-                Dispatcher.UIThread.RunJobs();
-                if (condition())
-                {
-                    return;
-                }
-
-                await Task.Delay(10);
+                return;
             }
 
-            condition().Should().BeTrue("the clipboard extraction should complete before the timeout");
+            await Task.Delay(10);
         }
+
+        condition().Should().BeTrue(because);
     }
 
     [AvaloniaTest]

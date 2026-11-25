@@ -35,6 +35,7 @@ public partial class SortingSettingsPage : SettingsPageWithHeader
         FillComboBoxWithEnumValues<GitRefsSortBy>(_NO_TRANSLATE_cmbBranchesSortBy);
         WireEvents();
         ConfigureToolTips();
+        Loaded += (_, _) => OnRuntimeLoad();
         InitializeComplete();
     }
 
@@ -50,6 +51,17 @@ public partial class SortingSettingsPage : SettingsPageWithHeader
         comboBox.ItemTemplate = new FuncDataTemplate<ComboBoxItem<T>>(
             (item, _) => new TextBlock { Text = item?.Text },
             supportsRecycling: true);
+    }
+
+    protected override void OnRuntimeLoad()
+    {
+        base.OnRuntimeLoad();
+
+        ConfigureToolTips();
+        if (!IsSettingsLoaded)
+        {
+            SettingsToPage();
+        }
     }
 
     protected override void SettingsToPage()
@@ -115,8 +127,6 @@ public partial class SortingSettingsPage : SettingsPageWithHeader
     private void PrioRemoteNamesHelp_Click(object? sender, EventArgs e)
         => OsShellUtil.OpenUrlInDefaultBrowser(UserManual.UserManual.UrlFor("settings", "sorting-sort-prioritized-remotes"));
 
-    internal TestAccessor GetTestAccessor() => new(this);
-
     private sealed class ComboBoxItem<T>
     {
         public string Text { get; }
@@ -127,42 +137,5 @@ public partial class SortingSettingsPage : SettingsPageWithHeader
             Text = text;
             Value = value;
         }
-    }
-
-    internal readonly struct TestAccessor(SortingSettingsPage page)
-    {
-        public ComboBox RevisionsSortBy => page._NO_TRANSLATE_cmbRevisionsSortBy;
-
-        public ComboBox BranchesSortBy => page._NO_TRANSLATE_cmbBranchesSortBy;
-
-        public ComboBox BranchesOrder => page._NO_TRANSLATE_cmbBranchesOrder;
-
-        public TextBox PrioritizedBranchNames => page.txtPrioBranchNames;
-
-        public TextBox PrioritizedRemoteNames => page.txtPrioRemoteNames;
-
-        public Control RevisionSortOrderHelp => page.RevisionSortOrderHelp;
-
-        public Control PrioBranchNamesHelp => page.PrioBranchNamesHelp;
-
-        public Control PrioRemoteNamesHelp => page.PrioRemoteNamesHelp;
-
-        public IReadOnlyList<string> RevisionSortItems
-            => page._NO_TRANSLATE_cmbRevisionsSortBy.ItemsSource?
-                .OfType<ComboBoxItem<RevisionSortOrder>>()
-                .Select(item => item.Text)
-                .ToArray() ?? [];
-
-        public IReadOnlyList<string> BranchSortItems
-            => page._NO_TRANSLATE_cmbBranchesSortBy.ItemsSource?
-                .OfType<ComboBoxItem<GitRefsSortBy>>()
-                .Select(item => item.Text)
-                .ToArray() ?? [];
-
-        public IReadOnlyList<string> BranchOrderItems
-            => page._NO_TRANSLATE_cmbBranchesOrder.ItemsSource?
-                .OfType<ComboBoxItem<GitRefsSortOrder>>()
-                .Select(item => item.Text)
-                .ToArray() ?? [];
     }
 }

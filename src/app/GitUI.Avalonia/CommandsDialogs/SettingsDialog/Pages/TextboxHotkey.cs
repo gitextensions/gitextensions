@@ -59,10 +59,12 @@ public class TextboxHotkey : TextBox
         }
     }
 
+    // Avalonia supplies the key event directly without a WinForms message.
     protected override void OnKeyDown(KeyEventArgs e)
-    {
-        WinFormsShims.Keys keyData = KeysMapper.ToKeys(e);
+        => e.Handled = ProcessCmdKey(KeysMapper.ToKeys(e));
 
+    protected bool ProcessCmdKey(WinFormsShims.Keys keyData)
+    {
         // We don't want only a modifier key pressed
         // TODO Further restrict the allowed keys
         if (keyData != WinFormsShims.Keys.None && !keyData.GetKeyCode().IsModifierKey())
@@ -71,6 +73,6 @@ public class TextboxHotkey : TextBox
         }
 
         // Swallow all keys
-        e.Handled = true;
+        return true;
     }
 }
