@@ -1320,7 +1320,8 @@ public sealed partial class ParityScreenshotTests
         if (root is HotkeysSettingsPage hotkeysSettingsPage)
         {
             hotkeysSettingsPage.LoadSettings();
-            hotkeysSettingsPage.GetTestAccessor().Hotkeys.Settings.SelectedIndex = 0;
+            ControlHotkeys hotkeys = hotkeysSettingsPage.FindControl<ControlHotkeys>("controlHotkeys")!;
+            hotkeys.FindControl<ListBox>("cmbSettings")!.SelectedIndex = 0;
         }
 
         if (root is AdvancedSettingsPage advancedSettingsPage)

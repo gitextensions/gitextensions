@@ -316,7 +316,7 @@ public sealed partial class ThemeCapabilityTests
                 GetBrushColor(window.Background).Should().Be(Color.Parse("#F0F0F0"));
 
                 page.SelectedThemeId = userThemeId;
-                page.GetTestAccessor().RestartNeeded.IsVisible.Should().BeTrue();
+                page.FindControl<Control>("_NO_TRANSLATE_restartNeededPanel")!.IsVisible.Should().BeTrue();
                 page.SaveSettings();
                 AppSettings.ThemeId.Should().Be(userThemeId);
 

@@ -18,6 +18,10 @@ namespace GitUI.CommandsDialogs.SettingsDialog;
 /// </summary>
 public abstract partial class SettingsPageBase : TranslatedControl, ISettingsPage
 {
+#pragma warning disable SX1309 // Preserve the original Designer component name.
+    private readonly ToolTip toolTip1 = new();
+#pragma warning restore SX1309
+
     private readonly List<ISettingControlBinding> _controlBindings = [];
     private IReadOnlyList<string>? _childrenText;
     private ISettingsPageHost? _pageHost;
@@ -69,7 +73,7 @@ public abstract partial class SettingsPageBase : TranslatedControl, ISettingsPag
     /// </summary>
     protected internal IServiceProvider ServiceProvider { get; }
 
-    protected ToolTip ToolTip { get; } = new();
+    protected ToolTip ToolTip => toolTip1;
 
     protected virtual void Init(ISettingsPageHost pageHost)
     {

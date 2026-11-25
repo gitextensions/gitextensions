@@ -17,7 +17,7 @@
           ColumnDefinitions="*,36">
       <Border BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
               BorderThickness="1">
-        <Grid RowDefinitions="24,*">
+        <Grid RowDefinitions="24,*" ClipToBounds="True">
           <Grid Background="{DynamicResource GitExtensionsSectionHeaderBrush}"
                 ColumnDefinitions="28,24,200,130,*">
             <TextBlock x:Name="chdrNames"
@@ -38,6 +38,7 @@
           </Grid>
           <ListBox x:Name="lvScripts"
                    Grid.Row="1"
+                   ScrollViewer.HorizontalScrollBarVisibility="Auto"
                    SelectionMode="Single" />
         </Grid>
       </Border>
@@ -80,22 +81,22 @@
                   HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollBarVisibility="Auto">
       <StackPanel Spacing="8">
-        <GroupBox x:Name="_NO_TRANSLATE_gbxScript" Header="Script">
+        <GroupBox x:Name="_NO_TRANSLATE_gbxScript" compat:TranslationCompat.TranslateText="False" Header="Script">
           <Grid Margin="8,4,8,8"
-                ColumnDefinitions="180,*,Auto"
+                ColumnDefinitions="240,*,Auto"
                 RowDefinitions="Auto,Auto,Auto,72,Auto,Auto,Auto"
                 RowSpacing="5">
-            <TextBlock x:Name="_NO_TRANSLATE_lblName" VerticalAlignment="Center" Text="Name" />
+            <TextBlock x:Name="_NO_TRANSLATE_lblName" compat:TranslationCompat.TranslateText="False" VerticalAlignment="Center" Text="Name" />
             <TextBox x:Name="txtName" Grid.Column="1" Grid.ColumnSpan="2" />
 
-            <TextBlock x:Name="_NO_TRANSLATE_lblEnabled" Grid.Row="1" VerticalAlignment="Center" Text="Enabled" />
+            <TextBlock x:Name="_NO_TRANSLATE_lblEnabled" compat:TranslationCompat.TranslateText="False" Grid.Row="1" VerticalAlignment="Center" Text="Enabled" />
             <CheckBox x:Name="chkEnabled" Grid.Row="1" Grid.Column="1" />
 
-            <TextBlock x:Name="_NO_TRANSLATE_lblCommand" Grid.Row="2" VerticalAlignment="Center" Text="Command" />
+            <TextBlock x:Name="_NO_TRANSLATE_lblCommand" compat:TranslationCompat.TranslateText="False" Grid.Row="2" VerticalAlignment="Center" Text="Command" />
             <TextBox x:Name="txtCommand" Grid.Row="2" Grid.Column="1" />
-            <Button x:Name="btnBrowseCommand" Grid.Row="2" Grid.Column="2" Margin="5,0,0,0" Content="..." />
+            <Button x:Name="btnBrowseCommand" compat:TranslationCompat.TranslateText="False" Grid.Row="2" Grid.Column="2" Margin="5,0,0,0" Content="..." />
 
-            <TextBlock x:Name="_NO_TRANSLATE_lblArguments" Grid.Row="3" VerticalAlignment="Top" Text="Arguments" />
+            <TextBlock x:Name="_NO_TRANSLATE_lblArguments" compat:TranslationCompat.TranslateText="False" Grid.Row="3" VerticalAlignment="Top" Text="Arguments" />
             <TextBox x:Name="txtArguments"
                      Grid.Row="3"
                      Grid.Column="1"
@@ -104,19 +105,19 @@
                      TextWrapping="Wrap"
                      ScrollViewer.VerticalScrollBarVisibility="Auto" />
 
-            <TextBlock x:Name="_NO_TRANSLATE_lblOnEvent" Grid.Row="4" VerticalAlignment="Center" Text="Execute on event" />
+            <TextBlock x:Name="_NO_TRANSLATE_lblOnEvent" compat:TranslationCompat.TranslateText="False" Grid.Row="4" VerticalAlignment="Center" Text="Execute on event" />
             <ComboBox x:Name="cbxOnEvent" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" />
 
-            <TextBlock x:Name="_NO_TRANSLATE_lblIcon" Grid.Row="5" VerticalAlignment="Center" Text="Icon" />
+            <TextBlock x:Name="_NO_TRANSLATE_lblIcon" compat:TranslationCompat.TranslateText="False" Grid.Row="5" VerticalAlignment="Center" Text="Icon" />
             <ComboBox x:Name="cbxIcon" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" />
 
-            <TextBlock x:Name="_NO_TRANSLATE_lblIconFilePath" Grid.Row="6" VerticalAlignment="Center" Text="Icon or associated file path" />
+            <TextBlock x:Name="_NO_TRANSLATE_lblIconFilePath" compat:TranslationCompat.TranslateText="False" Grid.Row="6" VerticalAlignment="Center" Text="Icon or associated file path" />
             <TextBox x:Name="txtIconFilePath" Grid.Row="6" Grid.Column="1" />
-            <Button x:Name="btnBrowseIcon" Grid.Row="6" Grid.Column="2" Margin="5,0,0,0" Content="..." />
+            <Button x:Name="btnBrowseIcon" compat:TranslationCompat.TranslateText="False" Grid.Row="6" Grid.Column="2" Margin="5,0,0,0" Content="..." />
           </Grid>
         </GroupBox>
 
-        <GroupBox x:Name="_NO_TRANSLATE_gbxScriptBehaviour" Header="Script behaviour">
+        <GroupBox x:Name="_NO_TRANSLATE_gbxScriptBehaviour" compat:TranslationCompat.TranslateText="False" Header="Script behaviour">
           <StackPanel Margin="8,4,8,8" Spacing="4">
             <CheckBox x:Name="chkAskConfirmation" compat:TranslationCompat.TranslateText="False" Content="Ask confirmation" />
             <CheckBox x:Name="chkRunInBackground" compat:TranslationCompat.TranslateText="False" Content="Run in background" />
@@ -124,7 +125,7 @@
           </StackPanel>
         </GroupBox>
 
-        <GroupBox x:Name="_NO_TRANSLATE_gbxScriptContext" Header="Script context">
+        <GroupBox x:Name="_NO_TRANSLATE_gbxScriptContext" compat:TranslationCompat.TranslateText="False" Header="Script context">
           <CheckBox x:Name="chkAddToRevisionGridContextMenu"
                     compat:TranslationCompat.TranslateText="False"
                     Margin="8,4,8,8"

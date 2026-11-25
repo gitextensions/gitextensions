@@ -33,10 +33,12 @@ public partial class FormBrowseRepoSettingsPage : SettingsPageWithHeader
     public FormBrowseRepoSettingsPage(IServiceProvider serviceProvider)
         : base(serviceProvider)
     {
-        // align 1st columns across all tables
         InitializeComponent();
         cboTerminal.SelectionChanged += cboTerminal_SelectionChangeCommitted;
         cboTerminal.GotFocus += cboTerminal_Enter;
+
+        // The native page can measure translated content when it enters the layout.
+        Loaded += (_, _) => OnRuntimeLoad();
         InitializeComplete();
         _shellProvider = serviceProvider.GetService(typeof(IShellProvider)) as IShellProvider ?? new ShellProvider();
         string hotkey = serviceProvider.GetService(typeof(IHotkeySettingsManager)) is IHotkeySettingsManager manager
@@ -53,6 +55,10 @@ public partial class FormBrowseRepoSettingsPage : SettingsPageWithHeader
 
     protected override void OnRuntimeLoad()
     {
+        // align 1st columns across all tables
+        tlpnlGeneral.AdjustWidthToSize(0, lblDefaultShell, chkUseBrowseForFileHistory, chkUseDiffViewerForBlame, chkShowFindInCommitFilesGitGrep, chkShowRevisionGridTooltip, chkShowConsoleTab, chkShowGpgInformation);
+        tlpnlTabs.AdjustWidthToSize(0, lblDefaultShell, chkUseBrowseForFileHistory, chkUseDiffViewerForBlame, chkShowFindInCommitFilesGitGrep, chkShowRevisionGridTooltip, chkShowConsoleTab, chkShowGpgInformation);
+
         base.OnRuntimeLoad();
     }
 
@@ -124,20 +130,5 @@ public partial class FormBrowseRepoSettingsPage : SettingsPageWithHeader
     private void cboTerminal_Enter(object? sender, RoutedEventArgs e)
     {
         _cboTerminalPreviousIndex = cboTerminal.SelectedIndex;
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormBrowseRepoSettingsPage page)
-    {
-        internal ComboBox Terminal => page.cboTerminal;
-        internal GitUI.UserControls.Settings.SettingsCheckBox ShowConsoleTab => page.chkShowConsoleTab;
-        internal GitUI.UserControls.Settings.SettingsCheckBox UseBrowseForFileHistory => page.chkUseBrowseForFileHistory;
-        internal GitUI.UserControls.Settings.SettingsCheckBox UseDiffViewerForBlame => page.chkUseDiffViewerForBlame;
-        internal GitUI.UserControls.Settings.SettingsCheckBox ShowGpgInformation => page.chkShowGpgInformation;
-        internal GitUI.UserControls.Settings.SettingsCheckBox ShowGitGrep => page.chkShowFindInCommitFilesGitGrep;
-        internal GitUI.UserControls.Settings.SettingsCheckBox ShowRevisionGridTooltip => page.chkShowRevisionGridTooltip;
-        internal GitUI.UserControls.Settings.SettingsCheckBox ShowOutputHistoryAsTab => page.chkShowOutputHistoryAsTab;
-        internal NumericUpDown OutputHistoryDepth => page._NO_TRANSLATE_OutputHistoryDepth;
     }
 }

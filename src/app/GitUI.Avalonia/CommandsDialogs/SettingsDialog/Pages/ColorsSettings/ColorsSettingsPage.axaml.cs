@@ -19,8 +19,6 @@ public partial class ColorsSettingsPage : SettingsPageWithHeader, IColorsSetting
     private static readonly TranslationString FormatUserDefinedThemeName =
         new("{0}, user-defined");
 
-    private MenuFlyout cmsOpenThemeFolders => (MenuFlyout)sbOpenThemeFolder.Flyout!;
-
     public ColorsSettingsPage(IServiceProvider serviceProvider)
         : base(serviceProvider)
     {
@@ -114,9 +112,14 @@ public partial class ColorsSettingsPage : SettingsPageWithHeader, IColorsSetting
     public override void OnPageShown()
     {
         base.OnPageShown();
+        OnRuntimeLoad();
+    }
 
-        // Avalonia settings pages are shown inside a header control rather than receiving the
-        // WinForms OnRuntimeLoad callback.
+    protected override void OnRuntimeLoad()
+    {
+        base.OnRuntimeLoad();
+
+        // The native settings host calls this through OnPageShown.
         if (!IsSettingsLoaded)
         {
             LoadSettings();
@@ -182,35 +185,6 @@ public partial class ColorsSettingsPage : SettingsPageWithHeader, IColorsSetting
 
     public static SettingsPageReference GetPageReference()
         => new SettingsPageReferenceByType(typeof(ColorsSettingsPage));
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(ColorsSettingsPage page)
-    {
-        public CheckBox MulticolorBranches => page.MulticolorBranches;
-
-        public CheckBox DrawAlternateBackColor => page.chkDrawAlternateBackColor;
-
-        public CheckBox DrawNonRelativesGray => page.DrawNonRelativesGray;
-
-        public CheckBox DrawNonRelativesTextGray => page.DrawNonRelativesTextGray;
-
-        public CheckBox HighlightAuthored => page.chkHighlightAuthored;
-
-        public CheckBox FillRefLabels => page.chkFillRefLabels;
-
-        public ComboBox SelectTheme => page._NO_TRANSLATE_cbSelectTheme;
-
-        public SplitButton OpenThemeFolder => page.sbOpenThemeFolder;
-
-        public MenuFlyout OpenThemeFolders => page.cmsOpenThemeFolders;
-
-        public Control RestartNeeded => page._NO_TRANSLATE_restartNeededPanel;
-
-        public CheckBox Colorblind => page.chkColorblind;
-
-        public CheckBox UseSystemVisualStyle => page.chkUseSystemVisualStyle;
-    }
 
     private readonly struct FormattedThemeId
     {
