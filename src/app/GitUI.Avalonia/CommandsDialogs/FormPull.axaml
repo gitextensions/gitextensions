@@ -5,6 +5,7 @@
         xmlns:properties="using:GitUI.Properties"
         xmlns:usercontrols="using:GitUI.UserControls"
         xmlns:wf="using:GitUI.Compat.WinFormsControls"
+        xmlns:winFormsEvents="using:GitUI.Compat.WinFormsEvents"
         x:Class="GitUI.CommandsDialogs.FormPull"
         Width="674"
         Height="525"
@@ -64,14 +65,13 @@
                   Height="92"
                   Margin="0,-16,0,0">
               <RadioButton x:Name="PullFromRemote"
+                           compat:TranslationCompat.ToolTipPropertyName="Tooltip"
                            Margin="7,19,0,0"
                            HorizontalAlignment="Left"
                            VerticalAlignment="Top"
                            Content="_Remote"
-                           IsChecked="True">
-                <ToolTip.Tip>Remote repository to pull from</ToolTip.Tip>
-              </RadioButton>
-              <ComboBox x:Name="_NO_TRANSLATE_Remotes"
+                           IsChecked="True" />
+              <winFormsEvents:ComboBox x:Name="_NO_TRANSLATE_Remotes"
                         Width="288"
                         Height="23"
                         Margin="148,16,0,0"
@@ -89,13 +89,12 @@
                                  Content="Mana_ge remotes" />
 
               <RadioButton x:Name="PullFromUrl"
+                           compat:TranslationCompat.ToolTipPropertyName="Tooltip"
                            Margin="7,47,0,0"
                            HorizontalAlignment="Left"
                            VerticalAlignment="Top"
-                           Content="_URL">
-                <ToolTip.Tip>Url to pull from</ToolTip.Tip>
-              </RadioButton>
-              <ComboBox x:Name="comboBoxPullSource"
+                           Content="_URL" />
+              <winFormsEvents:ComboBox x:Name="comboBoxPullSource"
                         compat:TranslationCompat.TranslateText="False"
                         Width="288"
                         Height="23"
@@ -125,14 +124,13 @@
                   Height="91"
                   Margin="0,-16,0,0">
               <Label x:Name="lblLocalBranch"
+                     compat:TranslationCompat.ToolTipPropertyName="Tooltip"
                      Classes="gitextensions-dialog-label"
                      Margin="9,22,0,0"
                      HorizontalAlignment="Left"
                      VerticalAlignment="Top"
                      Content="_Local branch"
-                     Target="{Binding #localBranch}">
-                <ToolTip.Tip>Local branch to create or reset to the remote branch selected.</ToolTip.Tip>
-              </Label>
+                     Target="{Binding #localBranch}" />
               <TextBox x:Name="localBranch"
                        Width="288"
                        Height="23"
@@ -141,14 +139,13 @@
                        VerticalAlignment="Top"
                        compat:TranslationCompat.TranslateText="False" />
               <Label x:Name="lblRemoteBranch"
+                     compat:TranslationCompat.ToolTipPropertyName="Tooltip"
                      Classes="gitextensions-dialog-label"
                      Margin="8,49,0,0"
                      HorizontalAlignment="Left"
                      VerticalAlignment="Top"
                      Content="Rem_ote branch"
-                     Target="{Binding #Branches}">
-                <ToolTip.Tip>Remote branch to pull. Leave empty to pull all branches.</ToolTip.Tip>
-              </Label>
+                     Target="{Binding #Branches}" />
               <ComboBox x:Name="Branches"
                         compat:TranslationCompat.TranslateText="False"
                         Width="288"
@@ -227,19 +224,17 @@
                     Margin="7,2,2,2"
                     Content="Do_wnload full history"
                     IsVisible="False" />
-          <CheckBox x:Name="Prune"
+          <winFormsEvents:CheckBox x:Name="Prune"
+                    compat:TranslationCompat.ToolTipPropertyName="Tooltip"
                     Grid.Row="5"
                     Margin="7,2,2,2"
-                    Content="_Prune remote branches">
-            <ToolTip.Tip>Removes remote tracking branches that no longer exist on the remote (e.g. if someone else deleted them).&#x0a;&#x0a;Actual command line (if checked): --prune --force&#x0a;</ToolTip.Tip>
-          </CheckBox>
-          <CheckBox x:Name="PruneTags"
+                    Content="_Prune remote branches" />
+          <winFormsEvents:CheckBox x:Name="PruneTags"
+                    compat:TranslationCompat.ToolTipPropertyName="Tooltip"
                     Grid.Row="6"
                     Margin="7,2,2,2"
                     Content="Prune remote branches an_d tags"
-                    IsEnabled="False">
-            <ToolTip.Tip>Before fetching, remove any local tags that no longer exist on the remote if --prune is enabled.</ToolTip.Tip>
-          </CheckBox>
+                    IsEnabled="False" />
         </wf:TableLayoutPanel>
       </wf:Panel>
       </wf:TableLayoutPanel>
@@ -250,7 +245,6 @@
       <Grid Background="{DynamicResource GitExtensionsDialogControlsBackgroundBrush}"
             ColumnDefinitions="325,141,6,132,6,82,6,100,6,124,13">
       <compat:IconButton x:Name="Pull"
-                         compat:TranslationCompat.TranslateText="False"
                          Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
                          Grid.Column="9"
                          Width="124"
