@@ -35,7 +35,7 @@ public sealed class FormFixHomeDiscoveryTests
         _currentHome = Path.Combine(_directory, "current");
         Directory.CreateDirectory(_currentHome);
         _candidates = [.. new[] { "user", "drive", "profile", "personal" }.Select(name => Path.Combine(_directory, name))];
-        _previousEnvironment = FormFixHome.TestAccessor.EnvironmentAbstraction;
+        _previousEnvironment = FormFixHomeTestSupport.EnvironmentAbstraction;
         _environment = Substitute.For<IEnvironmentAbstraction>();
         _environment.GetEnvironmentVariable("HOME").Returns(_currentHome);
         _environment.GetEnvironmentVariable("HOME", EnvironmentVariableTarget.User).Returns(_candidates[0]);
@@ -43,7 +43,7 @@ public sealed class FormFixHomeDiscoveryTests
         _environment.GetEnvironmentVariable("HOMEPATH").Returns(_candidates[1]);
         _environment.GetEnvironmentVariable("USERPROFILE").Returns(_candidates[2]);
         _environment.GetFolderPath(Environment.SpecialFolder.Personal).Returns(_candidates[3]);
-        FormFixHome.TestAccessor.EnvironmentAbstraction = _environment;
+        FormFixHomeTestSupport.EnvironmentAbstraction = _environment;
         try
         {
             _previousMessageBoxes = WinFormsShims.ShimHost.MessageBoxHost;
@@ -71,7 +71,7 @@ public sealed class FormFixHomeDiscoveryTests
     [TearDown]
     public void TearDown()
     {
-        FormFixHome.TestAccessor.EnvironmentAbstraction = _previousEnvironment;
+        FormFixHomeTestSupport.EnvironmentAbstraction = _previousEnvironment;
         WinFormsShims.ShimHost.MessageBoxHost = _previousMessageBoxes!;
         foreach ((string name, string? value) in _previousProcessEnvironment)
         {
@@ -262,7 +262,7 @@ public sealed class FormFixHomeDiscoveryTests
         Message message = _messages.Should().ContainSingle().Which;
         message.Icon.Should().Be(WinFormsShims.MessageBoxIcon.Information);
         message.Text.Should().Contain(_candidates[candidate]);
-        FormFixHome.TestAccessor controls = form.GetTestAccessor();
+        FormFixHomeTestSupport.Accessor controls = form.GetTestAccessor();
         controls.DefaultHome.IsChecked.Should().Be(candidate is 0 or 1);
         controls.UserProfileHome.IsChecked.Should().Be(candidate == 2);
         controls.OtherHome.IsChecked.Should().Be(candidate == 3);

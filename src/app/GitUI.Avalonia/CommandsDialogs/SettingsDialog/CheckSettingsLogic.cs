@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using GitCommands;
 using GitCommands.Git;
+using GitExtensions.Extensibility.Git;
 using Microsoft.Win32;
 
 namespace GitUI.CommandsDialogs.SettingsDialog;
@@ -9,6 +10,7 @@ namespace GitUI.CommandsDialogs.SettingsDialog;
 public class CheckSettingsLogic
 {
     public readonly CommonLogic CommonLogic;
+    private IGitModule? Module => CommonLogic.Module;
 
     public CheckSettingsLogic(CommonLogic commonLogic)
     {
@@ -170,13 +172,31 @@ public class CheckSettingsLogic
         }
 
         return false;
+
+        // Cross-platform constraint: accept the configured executable or Git on PATH on Unix.
+        static IEnumerable<string> GetPortableCommandLocations(string? possibleNewPath)
+        {
+            if (!string.IsNullOrWhiteSpace(possibleNewPath))
+            {
+                yield return possibleNewPath.Trim();
+            }
+
+            if (!string.IsNullOrWhiteSpace(AppSettings.GitCommandValue))
+            {
+                yield return AppSettings.GitCommandValue;
+            }
+
+            yield return "git";
+        }
     }
 
     public static bool CheckIfFileIsInPath(string fileName)
         => PathUtil.TryFindFullPath(fileName, out _);
 
     public bool CanFindGitCmd()
-        => !string.IsNullOrEmpty(CommonLogic.Module.GitExecutable.GetOutput(arguments: "--version"));
+    {
+        return !string.IsNullOrEmpty(Module?.GitExecutable.GetOutput(arguments: "--version"));
+    }
 
     [SupportedOSPlatform("windows")]
     private static IEnumerable<string> GetWindowsCommandLocations(string? possibleNewPath)
@@ -210,20 +230,5 @@ public class CheckSettingsLogic
 
         yield return "git";
         yield return "git.cmd";
-    }
-
-    private static IEnumerable<string> GetPortableCommandLocations(string? possibleNewPath)
-    {
-        if (!string.IsNullOrWhiteSpace(possibleNewPath))
-        {
-            yield return possibleNewPath.Trim();
-        }
-
-        if (!string.IsNullOrWhiteSpace(AppSettings.GitCommandValue))
-        {
-            yield return AppSettings.GitCommandValue;
-        }
-
-        yield return "git";
     }
 }

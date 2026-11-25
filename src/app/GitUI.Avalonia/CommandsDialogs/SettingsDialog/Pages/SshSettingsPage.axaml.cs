@@ -21,28 +21,13 @@ public sealed partial class SshSettingsPage : SettingsPageWithHeader
         InitializeComponent();
         Text = "SSH";
 
-        OpenSSH.IsCheckedChanged += (_, _) => EnableSshOptions();
-        Putty.IsCheckedChanged += (_, _) =>
-        {
-            if (Putty.IsChecked == true)
-            {
-                AutoFindPuttyPaths();
-            }
-
-            EnableSshOptions();
-        };
-        Other.IsCheckedChanged += (_, _) => EnableSshOptions();
-        OtherSshBrowse.Click += (_, _) => ThreadHelper.FileAndForget(
-            () => BrowseExecutableAsync(OtherSsh, "Select SSH client", ["*.exe", "*"]));
-        PlinkBrowse.Click += (_, _) => ThreadHelper.FileAndForget(
-            () => BrowseExecutableAsync(
-                PlinkPath,
-                "Select plink",
-                ["plink.exe", "tortoisegitplink.exe", "tortoiseplink.exe"]));
-        PuttygenBrowse.Click += (_, _) => ThreadHelper.FileAndForget(
-            () => BrowseExecutableAsync(PuttygenPath, "Select puttygen", ["puttygen.exe"]));
-        PageantBrowse.Click += (_, _) => ThreadHelper.FileAndForget(
-            () => BrowseExecutableAsync(PageantPath, "Select pageant", ["pageant.exe"]));
+        OpenSSH.CheckedChanged += OpenSSH_CheckedChanged;
+        Putty.CheckedChanged += Putty_CheckedChanged;
+        Other.CheckedChanged += Other_CheckedChanged;
+        OtherSshBrowse.Click += OtherSshBrowse_Click;
+        PlinkBrowse.Click += PuttyBrowse_Click;
+        PuttygenBrowse.Click += PuttygenBrowse_Click;
+        PageantBrowse.Click += PageantBrowse_Click;
         InitializeComplete();
     }
 
@@ -96,6 +81,19 @@ public sealed partial class SshSettingsPage : SettingsPageWithHeader
         base.PageToSettings();
     }
 
+    private void OpenSSH_CheckedChanged(object? sender, EventArgs e)
+        => EnableSshOptions();
+
+    private void Putty_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (Putty.IsChecked == true)
+        {
+            AutoFindPuttyPaths();
+        }
+
+        EnableSshOptions();
+    }
+
     [SupportedOSPlatform("windows")]
     private static IEnumerable<string> GetPuttyLocations()
     {
@@ -144,22 +142,22 @@ public sealed partial class SshSettingsPage : SettingsPageWithHeader
         return GetPuttyLocations().Any(AutoFindPuttyPathsInDir);
     }
 
-    private bool AutoFindPuttyPathsInDir(string installDirectory)
+    private bool AutoFindPuttyPathsInDir(string installdir)
     {
-        if (string.IsNullOrWhiteSpace(installDirectory))
+        if (string.IsNullOrWhiteSpace(installdir))
         {
             return false;
         }
 
         if (!File.Exists(PlinkPath.Text))
         {
-            string plink = Path.Join(installDirectory, "plink.exe");
-            string tortoisePlink = Path.Join(installDirectory, "TortoisePlink.exe");
+            string plink = Path.Join(installdir, "plink.exe");
+            string tortoisePlink = Path.Join(installdir, "TortoisePlink.exe");
             PlinkPath.Text = File.Exists(plink) ? plink : File.Exists(tortoisePlink) ? tortoisePlink : PlinkPath.Text;
         }
 
-        SetPathIfFound(PuttygenPath, Path.Join(installDirectory, "puttygen.exe"));
-        SetPathIfFound(PageantPath, Path.Join(installDirectory, "pageant.exe"));
+        SetPathIfFound(PuttygenPath, Path.Join(installdir, "puttygen.exe"));
+        SetPathIfFound(PageantPath, Path.Join(installdir, "pageant.exe"));
         return File.Exists(PlinkPath.Text)
             && File.Exists(PuttygenPath.Text)
             && File.Exists(PageantPath.Text);
@@ -210,6 +208,9 @@ public sealed partial class SshSettingsPage : SettingsPageWithHeader
         }
     }
 
+    private void Other_CheckedChanged(object? sender, EventArgs e)
+        => EnableSshOptions();
+
     private void EnableSshOptions()
     {
         bool useOther = Other.IsChecked == true;
@@ -226,4 +227,19 @@ public sealed partial class SshSettingsPage : SettingsPageWithHeader
         PageantBrowse.IsEnabled = usePutty;
         AutostartPageant.IsEnabled = usePutty;
     }
+
+    private void OtherSshBrowse_Click(object? sender, EventArgs e)
+        => ThreadHelper.FileAndForget(() => BrowseExecutableAsync(OtherSsh, "Select SSH client", ["*.exe", "*"]));
+
+    private void PuttyBrowse_Click(object? sender, EventArgs e)
+        => ThreadHelper.FileAndForget(() => BrowseExecutableAsync(
+            PlinkPath,
+            "Select plink",
+            ["plink.exe", "tortoisegitplink.exe", "tortoiseplink.exe"]));
+
+    private void PuttygenBrowse_Click(object? sender, EventArgs e)
+        => ThreadHelper.FileAndForget(() => BrowseExecutableAsync(PuttygenPath, "Select puttygen", ["puttygen.exe"]));
+
+    private void PageantBrowse_Click(object? sender, EventArgs e)
+        => ThreadHelper.FileAndForget(() => BrowseExecutableAsync(PageantPath, "Select pageant", ["pageant.exe"]));
 }

@@ -61,20 +61,4 @@ public partial class BlameViewerSettingsPage : SettingsPageWithHeader
     {
         return new SettingsPageReferenceByType(typeof(BlameViewerSettingsPage));
     }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(BlameViewerSettingsPage page)
-    {
-        internal CheckBox IgnoreWhitespace => page.cbIgnoreWhitespace;
-        internal GitUI.UserControls.Settings.SettingsCheckBox DetectCopyInFile => page.cbDetectMoveAndCopyInThisFile;
-        internal GitUI.UserControls.Settings.SettingsCheckBox DetectCopyInAll => page.cbDetectMoveAndCopyInAllFiles;
-        internal CheckBox DisplayAuthorFirst => page.cbDisplayAuthorFirst;
-        internal CheckBox ShowAuthor => page.cbShowAuthor;
-        internal CheckBox ShowAuthorDate => page.cbShowAuthorDate;
-        internal CheckBox ShowAuthorTime => page.cbShowAuthorTime;
-        internal CheckBox ShowLineNumbers => page.cbShowLineNumbers;
-        internal CheckBox ShowOriginalFilePath => page.cbShowOriginalFilePath;
-        internal CheckBox ShowAuthorAvatar => page.cbShowAuthorAvatar;
-    }
 }
