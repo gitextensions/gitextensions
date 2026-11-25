@@ -1,13 +1,17 @@
-using System.Globalization;
 using Avalonia.Controls;
 using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Settings;
+using GitUI.Compat;
+using GitUI.SettingControlBindings;
 
 namespace GitUI.CommandsDialogs.SettingsDialog.Pages;
 
 public partial class DetailedSettingsPage : DistributedSettingsPage
 {
+    // Avalonia constraint: use the native setting control bindings for the same settings.
+    private readonly List<PluginSettingBinding> _controlBindings;
+
     public DetailedSettingsPage()
         : this(EmptyServiceProvider.Instance)
     {
@@ -17,11 +21,24 @@ public partial class DetailedSettingsPage : DistributedSettingsPage
         : base(serviceProvider)
     {
         InitializeComponent();
+        btnAiDiffPromptDefault.Click += btnAiDiffPromptDefault_Click;
         InitializeComplete();
+
+        _controlBindings = [SettingControlBindingsProvider.CreateControlBinding(DetailedSettings.GetRemoteBranchesDirectlyFromRemote, chkRemotesFromServer),
+                            SettingControlBindingsProvider.CreateControlBinding(DetailedSettings.AddMergeLogMessages, addLogMessages),
+                            SettingControlBindingsProvider.CreateControlBinding(DetailedSettings.MergeLogMessagesCount, nbMessages),
+                            SettingControlBindingsProvider.CreateControlBinding(DetailedSettings.AiDiffPromptPrefix, txtAiDiffPromptPrefix),
+                            SettingControlBindingsProvider.CreateControlBinding(DetailedSettings.AiDiffPromptSuffix, txtAiDiffPromptSuffix)];
     }
 
     public static SettingsPageReference GetPageReference()
         => new SettingsPageReferenceByType(typeof(DetailedSettingsPage));
+
+    private void btnAiDiffPromptDefault_Click(object sender, EventArgs e)
+    {
+        txtAiDiffPromptPrefix.Text = DetailedSettings.AiDiffPromptPrefix.DefaultValue;
+        txtAiDiffPromptSuffix.Text = DetailedSettings.AiDiffPromptSuffix.DefaultValue;
+    }
 
     protected override void SettingsToPage()
     {
@@ -31,9 +48,11 @@ public partial class DetailedSettingsPage : DistributedSettingsPage
         chkMergeGraphLanesHavingCommonParent.IsChecked = AppSettings.MergeGraphLanesHavingCommonParent;
         chkRenderGraphWithDiagonals.IsChecked = AppSettings.RenderGraphWithDiagonals;
         chkStraightenGraphDiagonals.IsChecked = AppSettings.StraightenGraphDiagonals;
-        chkRemotesFromServer.IsChecked = DetailedSettings.GetRemoteBranchesDirectlyFromRemote.ValueOrDefault(currentSettings);
-        addLogMessages.IsChecked = DetailedSettings.AddMergeLogMessages.ValueOrDefault(currentSettings);
-        nbMessages.Text = DetailedSettings.MergeLogMessagesCount.ValueOrDefault(currentSettings).ToString(CultureInfo.InvariantCulture);
+
+        foreach (PluginSettingBinding controlBinding in _controlBindings)
+        {
+            controlBinding.LoadSetting(currentSettings);
+        }
 
         base.SettingsToPage();
     }
@@ -44,11 +63,10 @@ public partial class DetailedSettingsPage : DistributedSettingsPage
         AppSettings.MergeGraphLanesHavingCommonParent.Value = chkMergeGraphLanesHavingCommonParent.IsChecked == true;
         AppSettings.RenderGraphWithDiagonals.Value = chkRenderGraphWithDiagonals.IsChecked == true;
         AppSettings.StraightenGraphDiagonals.Value = chkStraightenGraphDiagonals.IsChecked == true;
-        DetailedSettings.GetRemoteBranchesDirectlyFromRemote[currentSettings] = chkRemotesFromServer.IsChecked;
-        DetailedSettings.AddMergeLogMessages[currentSettings] = addLogMessages.IsChecked;
-        if (int.TryParse(nbMessages.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int numberOfMessages))
+
+        foreach (PluginSettingBinding controlBinding in _controlBindings)
         {
-            DetailedSettings.MergeLogMessagesCount[currentSettings] = numberOfMessages;
+            controlBinding.SaveSetting(currentSettings);
         }
 
         base.PageToSettings();
