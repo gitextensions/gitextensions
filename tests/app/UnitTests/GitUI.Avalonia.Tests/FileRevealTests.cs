@@ -223,8 +223,8 @@ public sealed class FileRevealTests
             await WaitUntilAsync(() => browse.RevisionGrid.SelectedRevision?.ObjectId == module.GetCurrentCheckout()
                 && browse.RevisionGrid.FindControl<TextBlock>("lblLoadingStatus")!.Text!.EndsWith(" revisions", StringComparison.Ordinal));
             browse.CommitInfoTabControl.SelectedItem = browse.TreeTabPage;
-            await WaitUntilAsync(() => browse.fileTree.FileStatusList.GitItemStatuses.Any(item => item.Name == name));
             FileStatusList list = browse.fileTree.FileStatusList;
+            TreeView tree = await WaitForFileTreeAsync(list, name);
             list.SelectFileOrFolder(RelativePath.From(name)).Should().BeTrue();
             list.TryGetUICommandsDirect(out IGitUICommands? actualCommands).Should().BeTrue();
             actualCommands.Should().BeSameAs(commands);
@@ -233,7 +233,6 @@ public sealed class FileRevealTests
                 frame.Should().NotBeNull();
             }
 
-            TreeView tree = list.FindControl<TreeView>("tvFiles")!;
             ContextMenu menu = tree.ContextMenu!;
             list.FindControl<ContextMenu>("ItemContextMenu").Should().BeSameAs(menu);
             ProcessStartInfo? reveal = null;
@@ -309,6 +308,15 @@ public sealed class FileRevealTests
             Dispatcher.UIThread.RunJobs();
             await Task.Delay(10, deadline.Token);
         }
+    }
+
+    internal static async Task<TreeView> WaitForFileTreeAsync(FileStatusList list, string fileName)
+    {
+        TreeView tree = list.FindControl<TreeView>("tvFiles")!;
+        TextBlock loading = list.FindControl<TextBlock>("LoadingFiles")!;
+        await WaitUntilAsync(() => tree.IsEffectivelyVisible && !loading.IsVisible && tree.ItemCount > 0
+            && list.GitItemFilteredStatuses.Any(item => item.Name == fileName));
+        return tree;
     }
 
     internal static IDisposable InstallStorageFactory(IStorageProviderFactory factory)
