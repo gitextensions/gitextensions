@@ -272,12 +272,12 @@ public partial class CreatePullRequestForm : GitModuleForm
     {
         try
         {
-            BranchSnapshot snapshot = await Task.Run(
+            (string[] Branches, string DefaultBranch) snapshot = await Task.Run(
                 () =>
                 {
                     IHostedRepository repository = remote.GetHostedRepository();
                     IReadOnlyList<IHostedBranch> branches = repository.GetBranches();
-                    return new BranchSnapshot(
+                    return (
                         branches.Select(branch => branch.Name).ToArray(),
                         repository.GetDefaultBranch());
                 },
@@ -370,7 +370,7 @@ public partial class CreatePullRequestForm : GitModuleForm
             if (string.Equals(_titleTB.Text ?? string.Empty, expectedTitle, StringComparison.Ordinal))
             {
                 _titleTB.Text = title;
-                _prevTitle = title;
+                _prevTitle = _titleTB.Text ?? string.Empty;
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -471,40 +471,4 @@ public partial class CreatePullRequestForm : GitModuleForm
 
     private static string GetComboText(ComboBox comboBox)
         => comboBox.SelectedItem as string ?? comboBox.Text ?? string.Empty;
-
-    // parity-scaffolding: Exposes repository-host state and actions to the cross-platform parity suite.
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(CreatePullRequestForm form)
-    {
-        public ComboBox TargetRepositories => form._pullReqTargetsCB;
-
-        public ComboBox SourceBranches => form._yourBranchesCB;
-
-        public ComboBox TargetBranches => form._remoteBranchesCB;
-
-        public string Title
-        {
-            get => form._titleTB.Text ?? string.Empty;
-            set => form._titleTB.Text = value;
-        }
-
-        public string Body
-        {
-            get => form._bodyTB.Text;
-            set => form._bodyTB.Text = value;
-        }
-
-        public bool CreateEnabled => form._createBtn.IsEnabled;
-
-        public Task InitializeAsync(CancellationToken cancellationToken = default)
-            => form.InitializeAsync(cancellationToken);
-
-        public Task JoinOperationsAsync(CancellationToken cancellationToken = default)
-            => form._remoteLoader.JoinPendingOperationsAsync(cancellationToken);
-
-        public void Create() => form._createBtn_Click(form, EventArgs.Empty);
-    }
-
-    private sealed record BranchSnapshot(string[] Branches, string DefaultBranch);
 }
