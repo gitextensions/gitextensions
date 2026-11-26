@@ -204,7 +204,7 @@ partial class FormBrowse
         void SetDefaultPullActionMenuItemClick(object? sender, EventArgs eventArgs)
         {
             ToolStripMenuItem clickedMenuItem = (ToolStripMenuItem)sender!;
-            AppSettings.DefaultPullAction = (GitPullAction)clickedMenuItem.Tag!;
+            AppSettings.DefaultPullAction.Value = (GitPullAction)clickedMenuItem.Tag!;
             RefreshDefaultPullAction();
         }
     }

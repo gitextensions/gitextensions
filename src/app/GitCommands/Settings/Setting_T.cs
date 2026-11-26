@@ -100,6 +100,22 @@ public sealed class IntegerSetting : Setting<int>
 }
 
 /// <summary>
+///  Concrete implementation of an <see cref="ISetting{T}"/> instance for <see langword="int"/> with clamping.
+/// </summary>
+public sealed class ClampedIntegerSetting : Setting<int>
+{
+    public ClampedIntegerSetting(SettingsPath settingsSource, string name, int defaultValue, int minValue, int maxValue)
+        : base(
+            settingsSource,
+            name,
+            defaultValue,
+            read: s => int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) ? (true, Math.Clamp(v, minValue, maxValue)) : (false, default),
+            store: v => Math.Clamp(v, minValue, maxValue).ToString(CultureInfo.InvariantCulture))
+    {
+    }
+}
+
+/// <summary>
 ///  Concrete implementation of an <see cref="ISetting{T}"/> instance for <see langword="float"/>.
 /// </summary>
 public sealed class FloatSetting : Setting<float>

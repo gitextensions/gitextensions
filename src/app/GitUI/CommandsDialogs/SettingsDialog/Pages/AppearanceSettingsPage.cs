@@ -123,31 +123,31 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
 
     protected override void PageToSettings()
     {
-        AppSettings.RelativeDate = chkShowRelativeDate.Checked;
-        AppSettings.ShowRepoCurrentBranch = chkShowRepoCurrentBranch.Checked;
+        AppSettings.RelativeDate.Value = chkShowRelativeDate.Checked;
+        AppSettings.ShowRepoCurrentBranch.Value = chkShowRepoCurrentBranch.Checked;
         AppSettings.ShowCurrentBranchInVisualStudio = chkShowCurrentBranchInVisualStudio.Checked;
-        AppSettings.EnableAutoScale = chkEnableAutoScale.Checked;
-        AppSettings.TruncatePathMethod = GetTruncatePathMethodString(truncatePathMethod.SelectedIndex);
+        AppSettings.EnableAutoScale.Value = chkEnableAutoScale.Checked;
+        AppSettings.TruncatePathMethod.Value = GetTruncatePathMethodString(truncatePathMethod.SelectedIndex);
 
         bool shouldClearCache =
             AppSettings.AvatarProvider != (AvatarProvider)AvatarProvider.SelectedValue!
             || AppSettings.AvatarFallbackType != (AvatarFallbackType)_NO_TRANSLATE_NoImageService.SelectedValue!
             || AppSettings.CustomAvatarTemplate != txtCustomAvatarTemplate.Text;
 
-        AppSettings.ShowAuthorAvatarColumn = ShowAuthorAvatarInCommitGraph.Checked;
-        AppSettings.ShowAuthorAvatarInCommitInfo = ShowAuthorAvatarInCommitInfo.Checked;
-        AppSettings.AvatarImageCacheDays = (int)_NO_TRANSLATE_DaysToCacheImages.Value;
-        AppSettings.CustomAvatarTemplate = txtCustomAvatarTemplate.Text;
+        AppSettings.ShowAuthorAvatarColumn.Value = ShowAuthorAvatarInCommitGraph.Checked;
+        AppSettings.ShowAuthorAvatarInCommitInfo.Value = ShowAuthorAvatarInCommitInfo.Checked;
+        AppSettings.AvatarImageCacheDays.Value = (int)_NO_TRANSLATE_DaysToCacheImages.Value;
+        AppSettings.CustomAvatarTemplate.Value = txtCustomAvatarTemplate.Text;
 
-        AppSettings.Translation = Language.Text;
+        AppSettings.Translation.Value = Language.Text;
         ResourceManager.TranslatedStrings.Reinitialize();
         TranslatedStrings.Reinitialize();
 
-        AppSettings.AvatarProvider = (AvatarProvider)AvatarProvider.SelectedValue;
+        AppSettings.AvatarProvider.Value = (AvatarProvider)AvatarProvider.SelectedValue;
 
         if (_NO_TRANSLATE_NoImageService.SelectedValue is AvatarFallbackType imageType)
         {
-            AppSettings.AvatarFallbackType = imageType;
+            AppSettings.AvatarFallbackType.Value = imageType;
         }
 
         if (shouldClearCache)
