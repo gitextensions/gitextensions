@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -1052,7 +1052,7 @@ internal sealed class AvaloniaControlStateDriver : IDisposable
     {
         string previousText = editNetSpell.Text;
         int previousCaretIndex = editNetSpell.CaretIndex;
-        EditNetSpell.TestAccessor accessor = editNetSpell.GetTestAccessor();
+        EditNetSpellTestSupport.Accessor accessor = editNetSpell.GetSpellTestAccessor();
 
         editNetSpell.Text = "Br";
         editNetSpell.CaretIndex = editNetSpell.Text.Length;
