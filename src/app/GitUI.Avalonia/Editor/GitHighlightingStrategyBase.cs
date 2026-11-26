@@ -46,6 +46,9 @@ internal abstract class GitHighlightingStrategyBase : DocumentColorizingTransfor
         _commentChar = commentCharSetting.Length == 1 ? commentCharSetting[0] : defaultValue[0];
     }
 
+    // The native transformer visits one document line at a time.
+    protected abstract void MarkTokens(TextDocument document, DocumentLine line);
+
     protected bool TryHighlightComment(TextDocument document, DocumentLine line)
     {
         if (IsComment(document, line))
@@ -65,8 +68,6 @@ internal abstract class GitHighlightingStrategyBase : DocumentColorizingTransfor
         TextDocument document = CurrentContext.Document;
         MarkTokens(document, line);
     }
-
-    protected abstract void MarkTokens(TextDocument document, DocumentLine line);
 
     public string Name { get; }
 

@@ -84,8 +84,8 @@ public sealed class BrowseLowerPaneCommandRoutingTests
                 await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
 
                 // Pane refreshes own separate task collections; finish them before supplying routing data.
-                Task diffReady = form.revisionDiff.GetTestAccessor().TaskManager.JoinPendingOperationsAsync(deadline.Token);
-                Task treeReady = form.fileTree.GetTestAccessor().TaskManager.JoinPendingOperationsAsync(deadline.Token);
+                Task diffReady = form.revisionDiff.GetAvaloniaTestAccessor().TaskManager.JoinPendingOperationsAsync(deadline.Token);
+                Task treeReady = form.fileTree.GetAvaloniaTestAccessor().TaskManager.JoinPendingOperationsAsync(deadline.Token);
                 await TestContext.Progress.WriteLineAsync($"{activePane}: pending pane loads: diff={!diffReady.IsCompleted}; tree={!treeReady.IsCompleted}");
                 await Task.WhenAll(diffReady, treeReady);
                 deadline.Token.ThrowIfCancellationRequested();

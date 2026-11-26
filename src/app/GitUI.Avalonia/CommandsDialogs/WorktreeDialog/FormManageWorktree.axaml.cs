@@ -3,10 +3,12 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitUI.Compat;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.CommandsDialogs.WorktreeDialog;
 
@@ -41,7 +43,10 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
     private void WireControls()
     {
-        Worktrees.ItemTemplate = new FuncDataTemplate<GitWorktree>(CreateWorktreeRow, supportsRecycling: false);
+        WinFormsShims.Font font = AppSettings.MonospaceFont;
+        Worktrees.ItemTemplate = new FuncDataTemplate<GitWorktree>(
+            (worktree, _) => CreateWorktreeRow(worktree, font),
+            supportsRecycling: false);
         Worktrees.SelectionChanged += Worktrees_SelectionChanged;
         Worktrees.DoubleTapped += WorktreesOnCellDoubleClick;
         Worktrees.KeyDown += Worktrees_KeyDown;
@@ -62,7 +67,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
         }
     }
 
-    private Control CreateWorktreeRow(GitWorktree? worktree, INameScope? nameScope)
+    private Control CreateWorktreeRow(GitWorktree? worktree, WinFormsShims.Font font)
     {
         Grid row = new() { ColumnDefinitions = new ColumnDefinitions("2*,100,140,*") };
         if (worktree is null)
@@ -74,15 +79,18 @@ public partial class FormManageWorktree : GitExtensionsDialog
         row.Children.Add(CreateCell(worktree.Path, column: 0, decorations));
         row.Children.Add(CreateCell(worktree.HeadType.ToString(), column: 1, decorations));
         row.Children.Add(CreateCell(worktree.Branch ?? string.Empty, column: 2, decorations));
-        row.Children.Add(CreateCell(worktree.Sha1 ?? string.Empty, column: 3, decorations, wrap: true, fontFamily: new FontFamily("monospace")));
+
+        // Native list rows apply the original SHA-1 column style to the text control.
+        TextBlock sha1 = CreateCell(worktree.Sha1 ?? string.Empty, column: 3, decorations);
+        sha1.FontFamily = AvaloniaFontSettings.GetMonospaceFontFamily(font.Name);
+        sha1.FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size);
+        sha1.FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal;
+        sha1.FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal;
+        sha1.TextWrapping = TextWrapping.Wrap;
+        row.Children.Add(sha1);
         return row;
 
-        static TextBlock CreateCell(
-            string text,
-            int column,
-            TextDecorationCollection? textDecorations,
-            bool wrap = false,
-            FontFamily? fontFamily = null)
+        static TextBlock CreateCell(string text, int column, TextDecorationCollection? textDecorations)
         {
             TextBlock cell = new()
             {
@@ -90,12 +98,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
                 Margin = new Avalonia.Thickness(6, 2),
                 TextDecorations = textDecorations,
                 TextTrimming = TextTrimming.CharacterEllipsis,
-                TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
             };
-            if (fontFamily is not null)
-            {
-                cell.FontFamily = fontFamily;
-            }
 
             Grid.SetColumn(cell, column);
             return cell;
@@ -146,7 +149,11 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
     private void WorktreesOnCellDoubleClick(object? sender, TappedEventArgs e)
     {
-        OpenSelectedWorktree();
+        // Avalonia's list-wide double-tap includes the empty area beyond the native row containers.
+        if ((e.Source as Avalonia.Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not null)
+        {
+            OpenSelectedWorktree();
+        }
     }
 
     private void Worktrees_KeyDown(object? sender, KeyEventArgs e)
@@ -254,21 +261,5 @@ public partial class FormManageWorktree : GitExtensionsDialog
         {
             textBlock.Text = text;
         }
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormManageWorktree form)
-    {
-        public Button Create => form.buttonCreateNewWorktree;
-        public Button Delete => form.buttonDeleteSelectedWorktree;
-        public Button Open => form.buttonOpenSelectedWorktree;
-        public Button Prune => form.buttonPruneWorktrees;
-        public ListBox Worktrees => form.Worktrees;
-
-        public void SetWorktrees(IReadOnlyList<GitWorktree> worktrees, string? selectedPath = null)
-            => form.ApplyWorktrees(worktrees, selectedPath);
-
-        public static bool PathsEqualForTesting(string first, string second) => FormManageWorktree.PathsEqual(first, second);
     }
 }
