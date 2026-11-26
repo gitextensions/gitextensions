@@ -1,4 +1,5 @@
-﻿using GitCommands;
+﻿using Avalonia.VisualTree;
+using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -7,13 +8,17 @@ using GitExtUtils;
 using GitUI.Compat;
 using GitUI.ScriptsEngine;
 using ResourceManager;
+using Control = Avalonia.Controls.Control;
+using ErrorProvider = GitUI.Compat.Components.ErrorProvider;
 
 namespace GitUI.CommandsDialogs;
 
-// WinForms ErrorProvider validation becomes an on-checkout message box; the source's
-// ApplyLayout/RecalculateSizeConstraints row math is reproduced with native controls below.
 public partial class FormCheckoutBranch : GitExtensionsDialog
 {
+#pragma warning disable SX1309 // Preserve the original Designer component name.
+    private readonly ErrorProvider Errors = new();
+#pragma warning restore SX1309
+
     #region Translation
     private readonly TranslationString _customBranchNameIsEmpty =
         new("Custom branch name is empty.\nEnter valid branch name or select predefined value.");
@@ -41,6 +46,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     private string _localBranchName = "";
     private readonly IGitBranchNameNormaliser _branchNameNormaliser = null!;
     private readonly GitBranchNameOptions _gitBranchNameOptions = new(AppSettings.AutoNormaliseSymbol);
+    private readonly Dictionary<Control, int> _controls = [];
 
     private IReadOnlyList<IGitRef>? _localBranches;
     private IReadOnlyList<IGitRef>? _remoteBranches;
@@ -48,6 +54,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     public FormCheckoutBranch()
     {
         InitializeComponent();
+        ApplyLayout();
         HelpButton = true;
         ManualSectionAnchorName = "checkout-branch";
         ManualSectionSubfolder = "branches";
@@ -62,12 +69,34 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         _branchNameNormaliser = commands.GetRequiredService<IGitBranchNameNormaliser>();
 
         InitializeComponent();
+        ApplyLayout();
         HelpButton = true;
         ManualSectionAnchorName = "checkout-branch";
         ManualSectionSubfolder = "branches";
 
         Ok.Click += OkClick;
         Branches.SelectionChanged += Branches_SelectedIndexChanged;
+        Branches.PropertyChanged += Branches_TextChanged;
+
+        // Avalonia raises focus changes for the editor inside the combo box as well.
+        Branches.LosingFocus += (_, e) =>
+        {
+            if (e.NewFocusedElement is not Avalonia.Visual next
+                || next == LocalBranch
+                || next == Remotebranch
+                || next == Branches
+                || Branches.IsVisualAncestorOf(next))
+            {
+                return;
+            }
+
+            System.ComponentModel.CancelEventArgs validation = new();
+            Branches_Validating(Branches, validation);
+            if (validation.Cancel)
+            {
+                e.TryCancel();
+            }
+        };
         LocalBranch.IsCheckedChanged += LocalBranchCheckedChanged;
         Remotebranch.IsCheckedChanged += RemoteBranchCheckedChanged;
         rbCreateBranchWithCustomName.IsCheckedChanged += rbCreateBranchWithCustomName_CheckedChanged;
@@ -174,6 +203,15 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         return ShowDialog(owner);
     }
 
+    private void ApplyLayout()
+    {
+        // The Avalonia Canvas positions the source rows explicitly in DIPs.
+        _controls.Add(tlpnlBranches, 54);
+        _controls.Add(horLine, 8);
+        _controls.Add(tlpnlRemoteOptions, 77);
+        _controls.Add(localChangesGB, 63);
+    }
+
     private void PopulateBranches()
     {
         IEnumerable<string> branchNames;
@@ -251,10 +289,10 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         string? newBranchName = null;
         CheckoutNewBranchMode newBranchMode = CheckoutNewBranchMode.DontCreate;
 
-        // The WinForms ErrorProvider validation is a message box here.
-        if (string.IsNullOrWhiteSpace(branchName) || !GetBranchNames().Contains(branchName, StringComparer.Ordinal))
+        System.ComponentModel.CancelEventArgs validation = new();
+        Branches_Validating(Branches, validation);
+        if (validation.Cancel)
         {
-            MessageBoxes.Show(this, _invalidBranchName.Text, Text ?? string.Empty, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return DialogResult.None;
         }
 
@@ -445,7 +483,16 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         }
         else
         {
-            SetRemoteBranchNames(branch);
+            _remoteName = GitRefName.GetRemoteName(branch, Module.GetRemoteNames());
+            _localBranchName = Module.GetLocalTrackingBranchName(_remoteName, branch) ?? "";
+            string remoteBranchName = _remoteName.Length > 0 ? branch[(_remoteName.Length + 1)..] : branch;
+            _newLocalBranchName = string.Concat(_remoteName, "_", remoteBranchName);
+            int suffix = 2;
+            while (LocalBranchExists(_newLocalBranchName))
+            {
+                _newLocalBranchName = string.Concat(_remoteName, "_", _localBranchName, "_", suffix.ToString());
+                suffix++;
+            }
         }
 
         bool existsLocalBranch = LocalBranchExists(_localBranchName);
@@ -481,27 +528,17 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
                 }
             });
         }
-    }
 
-    private void SetRemoteBranchNames(string branch)
-    {
-        _remoteName = GitRefName.GetRemoteName(branch, Module.GetRemoteNames());
-        _localBranchName = Module.GetLocalTrackingBranchName(_remoteName, branch) ?? "";
-        string remoteBranchName = _remoteName.Length > 0 ? branch[(_remoteName.Length + 1)..] : branch;
-        _newLocalBranchName = string.Concat(_remoteName, "_", remoteBranchName);
-        int suffix = 2;
-        while (LocalBranchExists(_newLocalBranchName))
+        return;
+
+        bool LocalBranchExists(string name)
         {
-            _newLocalBranchName = string.Concat(_remoteName, "_", _localBranchName, "_", suffix.ToString());
-            suffix++;
+            return GetLocalBranches().Any(head => head.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         }
     }
 
     private IEnumerable<IGitRef> GetLocalBranches()
         => _localBranches ??= Module.GetRefs(RefsFilter.Heads);
-
-    private bool LocalBranchExists(string name)
-        => GetLocalBranches().Any(head => head.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
     private IEnumerable<IGitRef> GetRemoteBranches()
         => _remoteBranches ??= Module.GetRefs(RefsFilter.Remotes);
@@ -528,12 +565,13 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
         // The source fixes these TableLayoutPanel rows at 96-DPI Designer sizes, then
         // recomputes the window height from the rows that are currently visible.
-        double remoteOptionsHeight = showRemoteOptions ? 77 : 0;
-        double localChangesHeight = localChangesGB.IsVisible ? 63 : 0;
-        tlpnlMain.Height = 62 + remoteOptionsHeight + localChangesHeight;
+        int branchSelectorHeight = _controls[tlpnlBranches] + _controls[horLine];
+        int remoteOptionsHeight = showRemoteOptions ? _controls[tlpnlRemoteOptions] : 0;
+        int localChangesHeight = localChangesGB.IsVisible ? _controls[localChangesGB] : 0;
+        tlpnlMain.Height = branchSelectorHeight + remoteOptionsHeight + localChangesHeight;
         MainPanel.Height = tlpnlMain.Height + 19;
         Height = MainPanel.Height + ControlsPanel.Height;
-        Avalonia.Controls.Canvas.SetTop(localChangesGB, 62 + remoteOptionsHeight);
+        Avalonia.Controls.Canvas.SetTop(localChangesGB, branchSelectorHeight + remoteOptionsHeight);
     }
 
     private void rbReset_CheckedChanged(object? sender, EventArgs e)
@@ -556,5 +594,20 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         int caretPosition = txtCustomBranchName.CaretIndex;
         txtCustomBranchName.Text = _branchNameNormaliser.Normalise(customBranchName, _gitBranchNameOptions);
         txtCustomBranchName.CaretIndex = Math.Min(caretPosition, txtCustomBranchName.Text.Length);
+    }
+
+    private void Branches_Validating(object sender, System.ComponentModel.CancelEventArgs e)
+    {
+        string branch = Branches.Text ?? GetBranchText();
+        e.Cancel = Branches.SelectedIndex == -1 || !GetBranchNames().Contains(branch, StringComparer.Ordinal);
+        Errors.SetError(Branches, e.Cancel ? _invalidBranchName.ToString() : "");
+    }
+
+    private void Branches_TextChanged(object sender, EventArgs e)
+    {
+        if (e is Avalonia.AvaloniaPropertyChangedEventArgs args && args.Property == Avalonia.Controls.ComboBox.TextProperty)
+        {
+            Errors.SetError(Branches, "");
+        }
     }
 }

@@ -4,6 +4,7 @@ using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI.HelperDialogs;
+using GitUI.Infrastructure;
 using GitUI.ScriptsEngine;
 using Microsoft;
 using ResourceManager;
@@ -63,10 +64,12 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
         {
             Branches.SetSelectedText(_defaultRemoteBranch);
         }
+    }
 
-        // WinForms raised the tracking-candidate refresh and initial focus from OnShown; Avalonia
-        // folds them into the load event.
+    protected override void OnShown(EventArgs e)
+    {
         CheckDeleteTrackingAllowed();
+        base.OnShown(e);
         Branches.Focus();
     }
 
@@ -145,8 +148,8 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
 
         foreach ((string remote, IEnumerable<IGitRef> branches) in selectedBranches.GroupBy(b => b.Remote))
         {
-            // Cross-platform constraint: PuTTY/Pageant key loading is Windows-only; OpenSSH owns
-            // portable authentication through FormRemoteProcess (see the platform matrix).
+            EnsurePageant(remote);
+
             bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
             if (!success)
             {
@@ -179,16 +182,12 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
         Delete.IsEnabled = DeleteRemote.IsChecked == true;
     }
 
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormDeleteRemoteBranch form)
+    private void EnsurePageant(string remote)
     {
-        public Avalonia.Controls.Button Delete => form.Delete;
-        public Avalonia.Controls.CheckBox DeleteRemote => form.DeleteRemote;
-        public Avalonia.Controls.CheckBox DeleteLocalTrackingBranch => form.DeleteLocalTrackingBranch;
-        public BranchComboBox Branches => form.Branches;
-        public string TrackingCandidateText => form._NO_TRANSLATE_labelLocalTrackingBranches.Text ?? string.Empty;
-
-        public void Load() => form.OnRuntimeLoad(EventArgs.Empty);
+        // Pageant is Windows-only. OpenSSH uses the native credential route on other platforms.
+        if (OperatingSystem.IsWindows() && GitSshHelpers.IsPlink)
+        {
+            PuttyHelpers.StartPageantIfConfigured(() => Module.GetPuttyKeyFileForRemote(remote));
+        }
     }
 }

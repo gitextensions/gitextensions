@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
@@ -63,6 +64,79 @@ public sealed class FormBrowseTests
     private ServiceContainer _serviceContainer = null!;
     private string _workingDirectory = null!;
     private bool _revisionGraphShowArtificialCommits;
+
+    [AvaloniaTest]
+    public void RefreshButton_should_use_the_current_index_state_when_the_watcher_notification_reaches_the_dispatcher()
+    {
+        AppSettings.ShowGitStatusInBrowseToolbar = true;
+        CreateRepositoryWithInitialCommit();
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        IndexWatcher watcher = form.FindControl<RevisionGridControl>("RevisionGrid")!.IndexWatcher;
+        Image icon = (Image)form.FindControl<Button>("RefreshButton")!.Content!;
+        watcher.Reset();
+        FileSystemWatcher fileWatcher = GetIndexFileWatcher(watcher);
+        fileWatcher.Path.Should().Be(module.WorkingDirGitDir);
+        if (!fileWatcher.EnableRaisingEvents)
+        {
+            // The test delivers notifications itself. Start with a clean index even if the host has no watcher slots.
+            GetIndexWatcherEnabled(watcher) = true;
+            watcher.Reset();
+        }
+
+        fileWatcher.EnableRaisingEvents = false;
+        Dispatcher.UIThread.RunJobs();
+        icon.Source.Should().BeSameAs(Images.ReloadRevisions);
+
+        using ManualResetEventSlim changed = new();
+        watcher.Changed += ObserveIndex;
+        bool showedDirty = false;
+        icon.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Image.SourceProperty && ReferenceEquals(icon.Source, Images.ReloadRevisionsDirty))
+            {
+                showedDirty = true;
+            }
+        };
+
+        try
+        {
+            File.SetLastWriteTimeUtc(Path.Combine(module.WorkingDirGitDir, "index"), DateTime.UtcNow.AddSeconds(1));
+            FileSystemEventArgs notification = new(WatcherChangeTypes.Changed, module.WorkingDirGitDir, "index");
+            _ = Task.Run(() => DeliverIndexChange(fileWatcher, notification));
+            changed.Wait(TimeSpan.FromSeconds(5)).Should().BeTrue();
+
+            watcher.Reset();
+            Dispatcher.UIThread.RunJobs();
+
+            showedDirty.Should().BeFalse();
+            icon.Source.Should().BeSameAs(Images.ReloadRevisions);
+        }
+        finally
+        {
+            watcher.Changed -= ObserveIndex;
+            form.Close();
+        }
+
+        return;
+
+        void ObserveIndex(object? sender, IndexChangedEventArgs args)
+        {
+            if (args.IsIndexChanged)
+            {
+                changed.Set();
+            }
+        }
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_GitIndexWatcher")]
+    private static extern FileSystemWatcher GetIndexFileWatcher(IndexWatcher watcher);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_enabled")]
+    private static extern ref bool GetIndexWatcherEnabled(IndexWatcher watcher);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "OnChanged")]
+    private static extern void DeliverIndexChange(FileSystemWatcher watcher, FileSystemEventArgs notification);
 
     [AvaloniaTest]
     public void Browse_working_directory_should_display_the_original_initial_caption_without_translating_it()

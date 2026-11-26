@@ -29,6 +29,45 @@ public sealed class CheckoutBranchTests
     }
 
     [AvaloniaTest]
+    public void Branches_should_show_a_validation_error_on_focus_loss_and_clear_it_on_edit()
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands("main", "feature");
+        module.IsDirtyDir().Returns(true);
+        using TranslationTestScope translationScope = new("");
+        using FormCheckoutBranch form = new(commands, branch: "feature", remote: false);
+        try
+        {
+            form.Show();
+            form.UpdateLayout();
+            ComboBox branches = form.FindControl<ComboBox>("Branches")!;
+            TextBox editor = branches.GetVisualDescendants().OfType<TextBox>()
+                .Single(textBox => textBox.Name == "PART_EditableTextBox");
+            editor.Focus().Should().BeTrue();
+            editor.Text = "absent-branch";
+            Dispatcher.UIThread.RunJobs();
+
+            RadioButton merge = form.FindControl<RadioButton>("rbMerge")!;
+            merge.Focus();
+            Dispatcher.UIThread.RunJobs();
+
+            editor.IsFocused.Should().BeTrue();
+            branches.GetValue(DataValidationErrors.HasErrorsProperty).Should().BeTrue();
+            branches.GetValue(DataValidationErrors.ErrorsProperty).Should()
+                .Contain(error => error.ToString() == "An existing branch must be selected.");
+
+            editor.Text = "another-branch";
+            Dispatcher.UIThread.RunJobs();
+            branches.GetValue(DataValidationErrors.HasErrorsProperty).Should().BeFalse();
+
+            form.FindControl<RadioButton>("Remotebranch")!.Focus().Should().BeTrue();
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormCheckoutBranch_should_populate_local_branches_and_collapse_remote_options()
     {
         (IGitUICommands commands, _) = CreateCommands("main", "feature");

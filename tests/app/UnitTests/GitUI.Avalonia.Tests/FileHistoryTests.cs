@@ -117,6 +117,23 @@ public sealed class FileHistoryTests
     }
 
     [AvaloniaTest]
+    public void FormFileHistory_should_keep_the_original_splitter_and_toolbar_separator()
+    {
+        using FormFileHistory form = new();
+        Grid split = form.FindControl<Grid>("splitContainer1")!;
+        split.Should().NotBeNull();
+        split.Children.Should().Contain(form.FindControl<RevisionGridControl>("RevisionGrid")!);
+        split.Children.Should().Contain(form.FindControl<TabControl>("tabControl1")!);
+
+        Control separator = form.FindControl<Control>("toolStripSeparator3")!;
+        separator.Should().NotBeNull();
+        StackPanel toolbar = (StackPanel)separator.Parent!;
+        int index = toolbar.Children.IndexOf(separator);
+        toolbar.Children[index - 1].Name.Should().Be("ToolStripFilters");
+        toolbar.Children[index + 1].Name.Should().Be("toolStripSplitLoad");
+    }
+
+    [AvaloniaTest]
     public void FormFileHistory_should_construct()
     {
         FormFileHistory form = new();

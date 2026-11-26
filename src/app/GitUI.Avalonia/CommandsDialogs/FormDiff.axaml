@@ -4,12 +4,18 @@
         xmlns:editor="using:GitUI.Editor"
         xmlns:gitui="using:GitUI"
         xmlns:properties="using:GitUI.Properties"
+        xmlns:wf="using:GitUI.Compat.WinFormsControls"
         x:Class="GitUI.CommandsDialogs.FormDiff"
         Width="1042"
         Height="685"
         Background="{DynamicResource GitExtensionsKnownColorControlBrush}"
         Foreground="{DynamicResource GitExtensionsKnownColorControlTextBrush}"
         Title="Diff">
+  <Window.Resources>
+    <wf:ToolStripMenuItem x:Key="DiffShowInFileTreeMenuItem"
+                          x:Name="diffShowInFileTreeToolStripMenuItem"
+                          Header="Show in File tree" />
+  </Window.Resources>
   <Grid x:Name="mainLayoutPanel"
         RowDefinitions="112,*"
         TabIndex="0">

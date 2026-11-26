@@ -53,7 +53,7 @@ public sealed class CompareRevisionsTests
 
         result.Should().BeTrue();
         FormDiff form = dialogs.Should().ContainSingle().Which.Should().BeOfType<FormDiff>().Subject;
-        FormDiff.TestAccessor accessor = form.GetTestAccessor();
+        WorkflowViewTestSupport.DiffAccessor accessor = form.GetDiffTestAccessor();
         accessor.FirstId.Should().Be(ObjectId.Parse(firstCommit));
         accessor.SecondId.Should().Be(ObjectId.Parse(secondCommit));
         accessor.FirstCommit.Content.Should().Be(ExpectedDisplayString(firstArg, firstCommit));

@@ -79,7 +79,7 @@ public sealed class FormEditorTests
         File.WriteAllBytes(filePath, [.. encoding.GetPreamble(), .. encoding.GetBytes(initialText)]);
 
         using FormEditor form = new(_commands, filePath, showWarning: false, lineNumber: 2);
-        FormEditor.TestAccessor accessor = form.GetTestAccessor();
+        WorkflowViewTestSupport.EditorAccessor accessor = form.GetEditorTestAccessor();
         await WaitUntilAsync(() => accessor.FileViewer.GetText() == initialText);
 
         form.Text.Should().Be(filePath);
@@ -104,7 +104,7 @@ public sealed class FormEditorTests
         string filePath = Path.Combine(_workingDirectory, "keyboard.txt");
         File.WriteAllText(filePath, "initial text", _commands.Module.FilesEncoding);
         using FormEditor form = new(_commands, filePath, showWarning: false);
-        FormEditor.TestAccessor accessor = form.GetTestAccessor();
+        WorkflowViewTestSupport.EditorAccessor accessor = form.GetEditorTestAccessor();
         try
         {
             form.Show();
@@ -138,7 +138,7 @@ public sealed class FormEditorTests
         string filePath = Path.Combine(_workingDirectory, "unsaved.txt");
         File.WriteAllText(filePath, "initial text", _commands.Module.FilesEncoding);
         using FormEditor form = new(_commands, filePath, showWarning: false);
-        FormEditor.TestAccessor accessor = form.GetTestAccessor();
+        WorkflowViewTestSupport.EditorAccessor accessor = form.GetEditorTestAccessor();
         try
         {
             form.Show();
@@ -178,7 +178,7 @@ public sealed class FormEditorTests
         string filePath = Path.Combine(_workingDirectory, "protected.txt");
         File.WriteAllText(filePath, "protected content", _commands.Module.FilesEncoding);
         using FormEditor form = new(_commands, filePath, showWarning: true, readOnly: true);
-        FormEditor.TestAccessor accessor = form.GetTestAccessor();
+        WorkflowViewTestSupport.EditorAccessor accessor = form.GetEditorTestAccessor();
         await WaitUntilAsync(() => accessor.FileViewer.GetText() == "protected content");
 
         accessor.IsWarningVisible.Should().BeTrue();
