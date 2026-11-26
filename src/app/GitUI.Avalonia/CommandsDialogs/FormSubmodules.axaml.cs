@@ -1,6 +1,8 @@
+using System.Collections.ObjectModel;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
+using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Config;
 using GitCommands.Git;
@@ -12,6 +14,7 @@ using GitExtUtils.GitUI;
 using GitUI.CommandsDialogs.SubmodulesDialog;
 using GitUI.Compat;
 using GitUI.HelperDialogs;
+using Microsoft.VisualStudio.Threading;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -24,8 +27,9 @@ public sealed partial class FormSubmodules : GitModuleForm
     private readonly TranslationString _removeSelectedSubmodule = new("Are you sure you want remove the selected submodule?");
     private readonly TranslationString _removeSelectedSubmoduleCaption = new("Remove");
 
+    // Avalonia list changes are published through the owning dispatcher.
+    private readonly ObservableCollection<IGitSubmoduleInfo> _modules = [];
     private readonly CancellationTokenSequence _loadSequence = new();
-    private readonly List<IGitSubmoduleInfo> _modules = [];
     private bool _splitterRegistered;
 
     public FormSubmodules()
@@ -60,6 +64,7 @@ public sealed partial class FormSubmodules : GitModuleForm
             supportsRecycling: false);
 
         AddSubmodule.Click += AddSubmoduleClick;
+        Submodules.ItemsSource = _modules;
         Submodules.SelectionChanged += (_, _) => UpdateDetails();
         SynchronizeSubmodule.Click += SynchronizeSubmoduleClick;
         UpdateSubmodule.Click += UpdateSubmoduleClick;
@@ -84,7 +89,7 @@ public sealed partial class FormSubmodules : GitModuleForm
             _splitterRegistered = true;
         }
 
-        Initialize();
+        FormSubmodulesShown(this, e);
     }
 
     protected override void OnClosed(EventArgs e)
@@ -109,53 +114,53 @@ public sealed partial class FormSubmodules : GitModuleForm
         Initialize();
     }
 
+    private void FormSubmodulesShown(object sender, EventArgs e)
+    {
+        Initialize();
+    }
+
     private void Initialize()
     {
         string? oldLocalPath = (Submodules.SelectedItem as IGitSubmoduleInfo)?.LocalPath;
         CancellationToken cancellationToken = _loadSequence.Next();
         Cursor = new Cursor(StandardCursorType.Wait);
-        ApplyModules([], oldLocalPath);
+        _modules.Clear();
+        IGitModule module = Module;
 
         ThreadHelper.FileAndForget(async () =>
         {
-            List<IGitSubmoduleInfo> modules;
             try
             {
-                modules = await Task.Run(
-                    () => Module.GetSubmodulesInfo()
-                        .WhereNotNull()
-                        .Select(submodule =>
+                await TaskScheduler.Default.SwitchTo(alwaysYield: true);
+                foreach (IGitSubmoduleInfo submodule in module.GetSubmodulesInfo().WhereNotNull())
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    await Dispatcher.UIThread.InvokeAsync(() =>
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        _modules.Add(submodule);
+                        if (Submodules.SelectedItem is null || submodule.LocalPath == oldLocalPath)
                         {
-                            cancellationToken.ThrowIfCancellationRequested();
-                            return submodule;
-                        })
-                        .ToList(),
-                    cancellationToken);
+                            Submodules.SelectedItem = submodule;
+                        }
+                    }, DispatcherPriority.Normal, cancellationToken);
+
+                    // The next enumeration step must stay off the view dispatcher.
+                    await TaskScheduler.Default.SwitchTo(alwaysYield: true);
+                }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                return;
             }
-
-            await this.SwitchToMainThreadAsync();
-            if (cancellationToken.IsCancellationRequested)
+            finally
             {
-                return;
+                await this.SwitchToMainThreadAsync();
+                if (!cancellationToken.IsCancellationRequested)
+                {
+                    Cursor = null;
+                }
             }
-
-            Cursor = null;
-            ApplyModules(modules, oldLocalPath);
         });
-    }
-
-    private void ApplyModules(IReadOnlyList<IGitSubmoduleInfo> modules, string? preferredLocalPath)
-    {
-        _modules.Clear();
-        _modules.AddRange(modules);
-        Submodules.ItemsSource = _modules.ToArray();
-        Submodules.SelectedItem = _modules.FirstOrDefault(module => module.LocalPath == preferredLocalPath)
-            ?? _modules.FirstOrDefault();
-        UpdateDetails();
     }
 
     private void UpdateDetails()
@@ -272,23 +277,5 @@ public sealed partial class FormSubmodules : GitModuleForm
         {
             textBlock.Text = text;
         }
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormSubmodules form)
-    {
-        public ListBox Submodules => form.Submodules;
-        public TextBox Name => form.SubModuleName;
-        public TextBox RemotePath => form.SubModuleRemotePath;
-        public TextBox LocalPath => form.SubModuleLocalPath;
-        public TextBox Commit => form.SubModuleCommit;
-        public TextBox Branch => form.SubModuleBranch;
-        public TextBox Status => form.SubModuleStatus;
-        public Button Remove => form.RemoveSubmodule;
-        public Button Pull => form.Pull;
-
-        public void SetModules(IReadOnlyList<IGitSubmoduleInfo> modules, string? preferredLocalPath = null)
-            => form.ApplyModules(modules, preferredLocalPath);
     }
 }

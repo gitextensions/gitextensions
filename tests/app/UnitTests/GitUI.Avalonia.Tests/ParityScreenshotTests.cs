@@ -1001,7 +1001,7 @@ public sealed partial class ParityScreenshotTests
         if (viewType == typeof(FormVerify))
         {
             FormVerify form = new();
-            FormVerify.TestAccessor accessor = form.GetTestAccessor();
+            FormVerifyTestSupport.Accessor accessor = form.GetTestAccessor();
             accessor.SetPreviewRows();
             accessor.ShowOther.IsChecked = true;
             return form;
@@ -1417,7 +1417,7 @@ public sealed partial class ParityScreenshotTests
 
         if (root is FormReflog formReflog)
         {
-            FormReflog.TestAccessor accessor = formReflog.GetTestAccessor();
+            FormReflogTestSupport.Accessor accessor = formReflog.GetTestAccessor();
             accessor.Branches.ItemsSource = new[] { "HEAD", MainBranchName, $"{RemoteName}/{MainBranchName}" };
             accessor.Branches.SelectedIndex = 0;
             accessor.CurrentBranch.Content = $"current branch ({MainBranchName})";

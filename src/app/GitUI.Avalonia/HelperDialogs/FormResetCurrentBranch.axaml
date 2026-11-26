@@ -1,6 +1,8 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:usercontrols="using:GitUI.UserControls"
+        xmlns:compat="using:GitUI.Compat"
+        xmlns:wf="using:GitUI.Compat.WinFormsControls"
         x:Class="GitUI.HelperDialogs.FormResetCurrentBranch"
         Width="479"
         Height="469"
@@ -22,10 +24,13 @@
                                            MinWidth="440"
                                            MinHeight="147" />
 
-    <HeaderedContentControl Grid.Row="2"
-                            Margin="2"
-                            Classes="gitextensions-group-box"
-                            Header="Reset type">
+    <!-- The source English catalog has no entry for this caption. -->
+    <wf:GroupBox x:Name="gbResetType"
+                 Grid.Row="2"
+                 Margin="2"
+                 Classes="gitextensions-group-box"
+                 compat:TranslationCompat.TranslateText="False"
+                 Header="Reset type">
       <Grid x:Name="tableLayoutPanel2"
             RowDefinitions="42,42,42,42,42">
         <RadioButton x:Name="Soft"
@@ -85,11 +90,12 @@
                       TextWrapping="Wrap" />
         </RadioButton>
       </Grid>
-    </HeaderedContentControl>
+    </wf:GroupBox>
 
     <Grid Grid.Row="3"
           ColumnDefinitions="Auto,*">
       <Button x:Name="_NO_TRANSLATE_Help"
+              compat:TranslationCompat.TranslateText="False"
               Width="25"
               Height="25"
               Margin="2"
