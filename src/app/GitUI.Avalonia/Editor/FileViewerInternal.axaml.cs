@@ -1176,6 +1176,31 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
             // Convert from offset to line number
             return viewPosition.CaretPosition.Line;
         }
+
+        internal TestAccessor GetTestAccessor() => new(this);
+        internal readonly struct TestAccessor
+        {
+            private readonly CurrentViewPositionCache _viewPositionCache;
+
+            public TestAccessor(CurrentViewPositionCache viewPositionCache)
+            {
+                _viewPositionCache = viewPositionCache;
+            }
+
+            public ViewPosition ViewPosition
+            {
+                get => _viewPositionCache._currentViewPosition;
+                set => _viewPositionCache._currentViewPosition = value;
+            }
+
+            public ThemeAwareTextEditor TextEditor => _viewPositionCache._viewer.TextEditor;
+
+            // The native viewer's AXAML-created gutter is fixed for the life of its editor.
+            public DiffViewerLineNumberControl LineNumberControl => _viewPositionCache._viewer._lineNumbersControl;
+
+            public void SetCapturedIdentification(string? contentIdentification) => _viewPositionCache._capturedIdentification = contentIdentification;
+            public void SetCurrentIdentification(string? contentIdentification) => _viewPositionCache._currentIdentification = contentIdentification;
+        }
     }
 
     internal struct ViewPosition
@@ -1200,9 +1225,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         }
 
         public ThemeAwareTextEditor TextEditor => _control.TextEditor;
-        public IReadOnlyList<global::GitUI.TextRange> SelectionOccurrences => _control._selectionOccurrenceRenderer.Markers;
-        public bool IsFindAndReplaceFormCreated => _control._findAndReplaceForm is not null;
-        public FindAndReplaceForm FindAndReplaceForm => _control.GetOrCreateFindAndReplaceForm();
+        public CurrentViewPositionCache CurrentViewPositionCache => _control._currentViewPositionCache;
     }
 
     internal ThemeAwareTextEditor Editor => TextEditor;
@@ -1292,137 +1315,6 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         if (toolTip is not null)
         {
             ToolTip.SetIsOpen(textView, true);
-        }
-    }
-
-    private sealed class CommitMessageValidationRenderer : IBackgroundRenderer
-    {
-        public IReadOnlyList<CommitMessageValidationMarker> Markers { get; set; } = [];
-
-        public KnownLayer Layer => KnownLayer.Selection;
-
-        public void Draw(TextView textView, DrawingContext drawingContext)
-        {
-            if (!textView.VisualLinesValid || textView.Document is null)
-            {
-                return;
-            }
-
-            foreach (CommitMessageValidationMarker marker in Markers)
-            {
-                if (marker.Length <= 0 || marker.Offset >= textView.Document.TextLength)
-                {
-                    continue;
-                }
-
-                Pen pen = new(new SolidColorBrush(marker.Color), 1);
-                SimpleSegment segment = new(marker.Offset, Math.Min(marker.Length, textView.Document.TextLength - marker.Offset));
-                foreach (Avalonia.Rect rectangle in BackgroundGeometryBuilder.GetRectsForSegment(textView, segment))
-                {
-                    double y = rectangle.Bottom - 1;
-                    for (double x = rectangle.Left; x < rectangle.Right; x += 4)
-                    {
-                        drawingContext.DrawLine(pen, new Avalonia.Point(x, y), new Avalonia.Point(Math.Min(x + 2, rectangle.Right), y - 2));
-                        drawingContext.DrawLine(pen, new Avalonia.Point(Math.Min(x + 2, rectangle.Right), y - 2), new Avalonia.Point(Math.Min(x + 4, rectangle.Right), y));
-                    }
-                }
-            }
-        }
-    }
-
-    private sealed class SelectionOccurrenceRenderer : DocumentColorizingTransformer, IBackgroundRenderer
-    {
-        public IReadOnlyList<global::GitUI.TextRange> Markers { get; set; } = [];
-
-        public KnownLayer Layer => KnownLayer.Selection;
-
-        protected override void ColorizeLine(DocumentLine line)
-        {
-            if (Markers.Count == 0)
-            {
-                return;
-            }
-
-            IBrush foreground = new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(GetHighlightColor().GetTextColor())).ToImmutable();
-            foreach (global::GitUI.TextRange marker in Markers)
-            {
-                if (marker.Offset >= line.EndOffset)
-                {
-                    break;
-                }
-
-                int start = Math.Max(line.Offset, marker.Offset);
-                int end = Math.Min(line.EndOffset, marker.EndOffset);
-                if (start < end)
-                {
-                    ChangeLinePart(start, end, element => element.TextRunProperties.SetForegroundBrush(foreground));
-                }
-            }
-        }
-
-        public void Draw(TextView textView, DrawingContext drawingContext)
-        {
-            if (!textView.VisualLinesValid || textView.Document is null || Markers.Count == 0)
-            {
-                return;
-            }
-
-            IBrush brush = new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(GetHighlightColor())).ToImmutable();
-            foreach (global::GitUI.TextRange marker in Markers)
-            {
-                foreach (Avalonia.Rect rectangle in BackgroundGeometryBuilder.GetRectsForSegment(textView, marker))
-                {
-                    drawingContext.FillRectangle(brush, rectangle);
-                }
-            }
-        }
-
-        private static Color GetHighlightColor()
-            => AvaloniaThemeResources.ResolveAppColor(ThemeModule.Settings, AppColor.HighlightAllOccurences);
-    }
-
-    /// <summary>
-    /// An inclusive range of zero-based lines drawn with a background brush.
-    /// </summary>
-    private sealed record HighlightedLines(int StartLine, int EndLine, IBrush Brush);
-
-    /// <summary>
-    /// Draws line highlights behind the text.
-    /// </summary>
-    private sealed class HighlightBackgroundRenderer : IBackgroundRenderer
-    {
-        private readonly List<HighlightedLines> _highlights;
-
-        public HighlightBackgroundRenderer(List<HighlightedLines> highlights)
-        {
-            _highlights = highlights;
-        }
-
-        public KnownLayer Layer => KnownLayer.Background;
-
-        public void Draw(TextView textView, DrawingContext drawingContext)
-        {
-            if (_highlights.Count == 0 || !textView.VisualLinesValid)
-            {
-                return;
-            }
-
-            foreach (VisualLine visualLine in textView.VisualLines)
-            {
-                int index = visualLine.FirstDocumentLine.LineNumber - 1;
-                HighlightedLines? highlight = _highlights.FirstOrDefault(
-                    candidate => index >= candidate.StartLine && index <= candidate.EndLine);
-                if (highlight is not null)
-                {
-                    drawingContext.FillRectangle(
-                        highlight.Brush,
-                        new Avalonia.Rect(
-                            0,
-                            visualLine.VisualTop - textView.ScrollOffset.Y,
-                            textView.Bounds.Width,
-                            visualLine.Height));
-                }
-            }
         }
     }
 }

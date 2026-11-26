@@ -97,7 +97,7 @@ public sealed class ContinuousScrollEventManagerTests
             window.MouseWheel(textPoint, new Vector(0, -1), RawInputModifiers.Alt);
             bottomReached.Should().Be(1);
 
-            FileViewer.TestAccessor accessor = viewer.GetTestAccessor();
+            FileViewerTestSupport.Accessor accessor = viewer.GetAvaloniaTestAccessor();
             accessor.RaiseContinuousScroll(-1, KeyModifiers.None).Should().BeFalse();
             bottomReached.Should().Be(1);
             accessor.RaiseContinuousScroll(-1, KeyModifiers.Alt).Should().BeTrue();

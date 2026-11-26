@@ -136,7 +136,7 @@ public sealed class CommitAndPatchDetailTests
 
         form.GetTestAccessor().Patches.Should().HaveCount(2);
         form.GridChangedFiles.SelectedItem.Should().Be(form.GetTestAccessor().Patches[0]);
-        form.ChangesList.GetTestAccessor().ViewMode.Should().Be(ViewMode.FixedDiff);
+        form.ChangesList.GetAvaloniaTestAccessor().ViewMode.Should().Be(ViewMode.FixedDiff);
         form.ChangesList.TextEditor.Text.Should().Contain("+second");
     }
 

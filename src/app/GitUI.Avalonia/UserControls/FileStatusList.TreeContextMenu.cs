@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using GitUI.Compat;
 using GitUI.Properties;
 using ToolStripItemCollection = System.Collections.IList;
 

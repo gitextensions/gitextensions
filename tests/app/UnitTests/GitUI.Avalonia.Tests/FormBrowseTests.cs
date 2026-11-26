@@ -2332,7 +2332,7 @@ public sealed class FormBrowseTests
                 {
                     TreeViewItem group = (TreeViewItem)tree.ContainerFromIndex(0)!;
                     TreeViewItem file = group.GetVisualDescendants().OfType<TreeViewItem>()
-                        .First(item => item.DataContext is FileStatusList.DiffTreeNode { Item: not null });
+                        .First(item => item.DataContext is DiffTreeNode { Item: not null });
                     target = file.GetVisualDescendants().OfType<Control>().First(control => control.Name == "PART_HeaderPresenter");
                 }
                 else
