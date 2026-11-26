@@ -170,13 +170,4 @@ public partial class FormMailMap : GitModuleForm
     {
         MailMapFile = _NO_TRANSLATE_MailMapText.GetText();
     }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormMailMap form)
-    {
-        public Editor.FileViewer Editor => form._NO_TRANSLATE_MailMapText;
-        public Button Save => form.Save;
-        public TextBlock Help => form.label1;
-    }
 }

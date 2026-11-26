@@ -1,8 +1,11 @@
 using System.ComponentModel.Design;
 using System.Diagnostics;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
@@ -138,6 +141,40 @@ public sealed class CommitAndPatchDetailTests
         form.GridChangedFiles.SelectedItem.Should().Be(form.GetTestAccessor().Patches[0]);
         form.ChangesList.GetAvaloniaTestAccessor().ViewMode.Should().Be(ViewMode.FixedDiff);
         form.ChangesList.TextEditor.Text.Should().Contain("+second");
+    }
+
+    [AvaloniaTest]
+    public void FormViewPatch_should_keep_the_selected_patch_when_the_filename_header_reorders_rows()
+    {
+        GitModule module = CreateRepository(out _);
+        using FormViewPatch form = new(new GitUICommands(_serviceContainer, module));
+        form.GetTestAccessor().LoadPatchText(SamplePatch);
+        Patch[] originalOrder = form.GridChangedFiles.Items.Cast<Patch>().ToArray();
+        originalOrder.Should().HaveCount(2);
+        Patch selectedPatch = originalOrder[1];
+        form.GridChangedFiles.SelectedItem = selectedPatch;
+
+        form.Show();
+        try
+        {
+            form.UpdateLayout();
+            Border header = form.FindControl<Border>("FileNameA")!;
+            Point position = header.TranslatePoint(new Point(8, header.Bounds.Height / 2), form)!.Value;
+
+            form.MouseDown(position, MouseButton.Left, RawInputModifiers.None);
+            form.MouseUp(position, MouseButton.Left, RawInputModifiers.None);
+            form.GridChangedFiles.Items.Cast<Patch>().Should().Equal(originalOrder.OrderBy(patch => patch.FileNameA, StringComparer.Ordinal));
+            form.GridChangedFiles.SelectedItem.Should().BeSameAs(selectedPatch);
+
+            form.MouseDown(position, MouseButton.Left, RawInputModifiers.None);
+            form.MouseUp(position, MouseButton.Left, RawInputModifiers.None);
+            form.GridChangedFiles.Items.Cast<Patch>().Should().Equal(originalOrder.OrderByDescending(patch => patch.FileNameA, StringComparer.Ordinal));
+            form.GridChangedFiles.SelectedItem.Should().BeSameAs(selectedPatch);
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]

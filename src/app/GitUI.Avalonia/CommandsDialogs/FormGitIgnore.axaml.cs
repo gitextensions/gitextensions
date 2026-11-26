@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
@@ -90,6 +92,8 @@ public sealed partial class FormGitIgnore : GitModuleForm
     // WinForms wired these handlers in the Designer.
     private void WireEvents()
     {
+        // Avalonia routes editor input through the window before the editor's Escape handler.
+        AddHandler(KeyDownEvent, (_, e) => e.Handled |= ProcessCmdKey(e), RoutingStrategies.Tunnel);
         Save.Click += SaveClick;
         btnCancel.Click += btnCancel_Click;
         AddDefault.Click += AddDefaultClick;
@@ -116,6 +120,18 @@ public sealed partial class FormGitIgnore : GitModuleForm
         LoadGitIgnore();
         _NO_TRANSLATE_GitIgnoreEdit.TextLoaded += GitIgnoreFileLoaded;
         FormGitIgnoreLoad(this, e);
+    }
+
+    private bool ProcessCmdKey(KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
+        {
+            DialogResult = WinFormsShims.DialogResult.Cancel;
+            Close();
+            return true;
+        }
+
+        return false;
     }
 
     private void LoadGitIgnore()
@@ -265,16 +281,5 @@ public sealed partial class FormGitIgnore : GitModuleForm
     private void btnCancel_Click(object sender, EventArgs e)
     {
         Close();
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormGitIgnore form)
-    {
-        public Editor.FileViewer Editor => form._NO_TRANSLATE_GitIgnoreEdit;
-        public Button Save => form.Save;
-        public Button AddDefault => form.AddDefault;
-        public Button AddPattern => form.AddPattern;
-        public Button Cancel => form.btnCancel;
     }
 }

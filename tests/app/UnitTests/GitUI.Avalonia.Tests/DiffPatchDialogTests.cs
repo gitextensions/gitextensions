@@ -587,7 +587,7 @@ public sealed class DiffPatchDialogTests
         module.FormatPatch(parent.ToString(), head.ToString(), outputPath).Returns("0001-parity.patch");
         GitRevision revision = new(head) { ParentIds = [parent], Subject = "Port format patch" };
         FormFormatPatch form = new(commands);
-        FormFormatPatch.TestAccessor accessor = form.GetTestAccessor();
+        DialogTestSupport.FormatPatchAccessor accessor = form.GetTestAccessor();
         accessor.OutputPath.Text = outputPath;
         accessor.RevisionGrid.GetNativeTestAccessor().SetRevisions([revision]);
         accessor.RevisionGrid._gridView.SelectedItem = revision;
@@ -620,7 +620,7 @@ public sealed class DiffPatchDialogTests
     {
         (IGitUICommands commands, _) = CreateCommands();
         FormFormatPatch form = new(commands);
-        FormFormatPatch.TestAccessor accessor = form.GetTestAccessor();
+        DialogTestSupport.FormatPatchAccessor accessor = form.GetTestAccessor();
         accessor.OutputPath.Text = "existing";
 
         _folderPicker.Result = null;
@@ -657,7 +657,7 @@ public sealed class DiffPatchDialogTests
         module.FormatPatch(string.Empty, head.ToString(), outputPath).Returns(string.Empty);
         GitRevision revision = new(head) { ParentIds = [] };
         FormFormatPatch form = new(commands);
-        FormFormatPatch.TestAccessor accessor = form.GetTestAccessor();
+        DialogTestSupport.FormatPatchAccessor accessor = form.GetTestAccessor();
         accessor.OutputPath.Text = outputPath;
         accessor.RevisionGrid.GetNativeTestAccessor().SetRevisions([revision]);
         accessor.RevisionGrid._gridView.SelectedItem = revision;
@@ -683,7 +683,7 @@ public sealed class DiffPatchDialogTests
         GitRevision oldestRevision = new(oldest) { ParentIds = [oldestParent] };
         GitRevision newestRevision = new(newest) { ParentIds = [newestParent] };
         FormFormatPatch form = new(commands);
-        FormFormatPatch.TestAccessor accessor = form.GetTestAccessor();
+        DialogTestSupport.FormatPatchAccessor accessor = form.GetTestAccessor();
         accessor.OutputPath.Text = outputPath;
         accessor.RevisionGrid.GetNativeTestAccessor().SetRevisions([oldestRevision, newestRevision]);
         accessor.RevisionGrid._gridView.SelectedItems!.Add(oldestRevision);
@@ -708,7 +708,7 @@ public sealed class DiffPatchDialogTests
         ];
         module.FormatPatch(Arg.Any<string>(), Arg.Any<string>(), outputPath, Arg.Any<int>()).Returns("patch");
         FormFormatPatch form = new(commands);
-        FormFormatPatch.TestAccessor accessor = form.GetTestAccessor();
+        DialogTestSupport.FormatPatchAccessor accessor = form.GetTestAccessor();
         accessor.OutputPath.Text = outputPath;
         accessor.RevisionGrid.GetNativeTestAccessor().SetRevisions(revisions);
         foreach (GitRevision revision in revisions)
