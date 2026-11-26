@@ -158,15 +158,5 @@ internal partial class ToolsToolStripMenuItem : ToolStripMenuItemEx
         }
     }
 
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(ToolsToolStripMenuItem menu)
-    {
-        public MenuItem GitBashMenuItem => menu.gitBashToolStripMenuItem;
-        public MenuItem GitGuiMenuItem => menu.gitGUIToolStripMenuItem;
-        public MenuItem GitKMenuItem => menu.kGitToolStripMenuItem;
-        public MenuItem PuTTYMenuItem => menu.PuTTYToolStripMenuItem;
-        public MenuItem GitCommandLogMenuItem => menu.gitcommandLogToolStripMenuItem;
-        public MenuItem SettingsMenuItem => menu.settingsToolStripMenuItem;
-    }
+    internal MenuItem GitCommandLogMenuItem => gitcommandLogToolStripMenuItem;
 }

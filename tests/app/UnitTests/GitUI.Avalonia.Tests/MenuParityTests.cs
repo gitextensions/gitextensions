@@ -35,9 +35,9 @@ public sealed class MenuParityTests
         commands.GetService(typeof(IGitExecutorProvider)).Returns(executorProvider);
         StartToolStripMenuItem menu = new();
         menu.Initialize(() => commands);
-        StartToolStripMenuItem.TestAccessor accessor = menu.GetTestAccessor();
-        GitModuleEventArgs? transition = null;
-        menu.GitModuleChanged += (_, e) => transition = e;
+        StartToolStripMenuItemTestSupport.Accessor accessor = menu.GetTestAccessor();
+        List<(object? Sender, GitModuleEventArgs Arguments)> transitions = [];
+        menu.GitModuleChanged += (sender, e) => transitions.Add((sender, e));
 
         accessor.FavouriteRepositoriesMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
         accessor.RecentRepositoriesMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
@@ -50,8 +50,14 @@ public sealed class MenuParityTests
         GitModule module = new(executorProvider, recent.Path);
         history.GitModuleChanged += Raise.Event<EventHandler<GitModuleEventArgs>>(history, new GitModuleEventArgs(module));
 
-        transition.Should().NotBeNull();
-        transition!.GitModule.WorkingDir.Should().Be(recent.Path);
+        (object? sender, GitModuleEventArgs transition) = transitions.Should().ContainSingle().Which;
+        sender.Should().BeSameAs(menu);
+        transition.GitModule.WorkingDir.Should().Be(recent.Path);
+
+        ((IDisposable)menu).Dispose();
+        history.GitModuleChanged += Raise.Event<EventHandler<GitModuleEventArgs>>(history, new GitModuleEventArgs(module));
+
+        transitions.Should().ContainSingle("disposing the owning menu removes its repository history subscription");
     }
 
     [AvaloniaTest]
@@ -85,7 +91,7 @@ public sealed class MenuParityTests
     public void Copy_paths_menu_should_preserve_inventory_platform_visibility_and_path_formatting()
     {
         CopyPathsToolStripMenuItem menu = new();
-        CopyPathsToolStripMenuItem.TestAccessor accessor = menu.GetTestAccessor();
+        CopyPathsToolStripMenuItemTestSupport.Accessor accessor = menu.GetTestAccessor();
 
         menu.Items.OfType<MenuItem>().Select(item => item.Name).Should().Equal(
             "copyRelativePathsPosixToolStripMenuItem",
@@ -96,7 +102,7 @@ public sealed class MenuParityTests
         accessor.FullNativeMenuItem.FontWeight.Should().Be(Avalonia.Media.FontWeight.Bold);
         accessor.FullWslMenuItem.IsVisible.Should().Be(OperatingSystem.IsWindows());
         accessor.FullCygwinMenuItem.IsVisible.Should().Be(OperatingSystem.IsWindows());
-        CopyPathsToolStripMenuItem.TestAccessor.GetFilePaths(
+        CopyPathsToolStripMenuItemTestSupport.Accessor.GetFilePaths(
                 [@"folder\file.txt", null, @"folder\file.txt", string.Empty],
                 string.Empty,
                 path => path.Replace('\\', '/'))
