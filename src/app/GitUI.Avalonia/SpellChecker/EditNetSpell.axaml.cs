@@ -27,7 +27,7 @@ using WinFormsShims = GitExtensions.Shims.WinForms;
 namespace GitUI.SpellChecker;
 
 [DefaultEvent("TextChanged")]
-public partial class EditNetSpell : GitModuleControl, IDisposable
+public partial class EditNetSpell : GitModuleControl
 {
 #pragma warning disable SX1309 // Preserve the original Designer field names for port parity.
     private readonly DispatcherTimer SpellCheckTimer;
@@ -731,19 +731,20 @@ public partial class EditNetSpell : GitModuleControl, IDisposable
         }
 
         // handle paste from clipboard (Ctrl+V, Shift+Ins)
-        if ((e.KeyModifiers == KeyModifiers.Control && e.Key == Key.V)
-            || (e.KeyModifiers == KeyModifiers.Shift && e.Key == Key.Insert))
+        if ((e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key == Key.V)
+            || (e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.Key == Key.Insert))
         {
             PasteTextFromClipboard();
             e.Handled = true;
             return;
         }
 
-        if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.Z)
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Control) && !e.KeyModifiers.HasFlag(KeyModifiers.Alt) && e.Key == Key.Z)
         {
             UndoHighlighting();
         }
-        else if (e.KeyModifiers == KeyModifiers.Control
+        else if (e.KeyModifiers.HasFlag(KeyModifiers.Control)
+                 && !e.KeyModifiers.HasFlag(KeyModifiers.Alt)
                  && e.Key == Key.Space
                  && AppSettings.ProvideAutocompletion)
         {
@@ -753,7 +754,7 @@ public partial class EditNetSpell : GitModuleControl, IDisposable
         }
 
         // handle vertical tab (Shift + Enter)
-        if (e.KeyModifiers == KeyModifiers.Shift && e.Key == Key.Enter)
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.Key == Key.Enter)
         {
             AddNewLine();
             e.Handled = true;
@@ -1042,6 +1043,12 @@ public partial class EditNetSpell : GitModuleControl, IDisposable
 
     protected bool ProcessCmdKey(Key key, KeyModifiers keyModifiers)
     {
+        // Avalonia supplies the key and modifiers separately instead of combining them as WinForms keyData.
+        if (keyModifiers != KeyModifiers.None)
+        {
+            return false;
+        }
+
         if (AutoComplete.IsVisible && key is Key.Tab or Key.Enter)
         {
             AcceptAutoComplete();
@@ -1229,13 +1236,6 @@ public partial class EditNetSpell : GitModuleControl, IDisposable
         base.Dispose(disposing);
     }
 
-    /// <inheritdoc />
-    public void Dispose()
-    {
-        Dispose(disposing: true);
-        GC.SuppressFinalize(this);
-    }
-
     private void TextBox_ContextRequested(object? sender, ContextRequestedEventArgs e)
     {
         if (e.TryGetPosition(TextBox, out Point position))
@@ -1327,69 +1327,5 @@ public partial class EditNetSpell : GitModuleControl, IDisposable
         };
         item.Click += click;
         return item;
-    }
-
-    // parity-scaffolding: Drives and inspects editor states that the paired capture and headless tests cannot reach through a compositor.
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(EditNetSpell control)
-    {
-        public TextBox TextBox => control.TextBox;
-
-        public IReadOnlyList<TextPos> MisspelledWords => control._customUnderlines.MisspelledWords;
-
-        public IReadOnlyList<TextPos> IllFormedLines => control._customUnderlines.IllFormedLines;
-
-        public IReadOnlyList<SpellCheckAdorner.TextColorRange> ForegroundRanges => control._customUnderlines.ForegroundRanges;
-
-        public ContextMenuStrip ContextMenu => control.SpellCheckContextMenu;
-
-        public ListBox AutoComplete => control.AutoComplete;
-
-        public bool IsAutoCompleteVisible => control.AutoComplete.IsVisible;
-
-        public int AutoCompleteProviderCount => control._autoCompleteProviders.Count;
-
-        public string DictionaryPath => EditNetSpell.DictionaryDirectory;
-
-        public int RenderedMisspellingCount => control._customUnderlines.RenderedMisspellingCount;
-
-        public int RenderedForegroundRangeCount => control._customUnderlines.RenderedForegroundRangeCount;
-
-        public Avalonia.Media.Color IllFormedMarkColor => control._customUnderlines.IllFormedMarkColor;
-
-        public Avalonia.Media.Color SpellingWaveColor => control._customUnderlines.SpellingWaveColor;
-
-        public void OpenContextMenu() => control.SpellCheckContextMenuOpening(control.SpellCheckContextMenu, new CancelEventArgs());
-
-        public void AcceptAutoComplete() => control.AcceptAutoComplete();
-
-        public void MoveAutoCompleteSelection(Key key) => control.MoveAutoCompleteSelection(key);
-
-        public async Task ShowAutoCompleteAsync(bool calledByUser)
-        {
-            control.InitializeAutoCompleteWordsTask();
-            await control._autoCompleteListTask!.GetValueAsync();
-            control.UpdateOrShowAutoComplete(calledByUser);
-        }
-
-        public void ShowAutoCompleteForCapture(IReadOnlyList<AutoCompleteWord> words)
-            => control.ShowAutoCompleteList(words);
-
-        public void CloseAutoComplete() => control.CloseAutoComplete();
-
-        public void ToggleAutoCompletion() => control.ToggleAutoCompletion();
-
-        public bool KeyDown(Key key, KeyModifiers keyModifiers)
-        {
-            KeyEventArgs e = new()
-            {
-                RoutedEvent = InputElement.KeyDownEvent,
-                Key = key,
-                KeyModifiers = keyModifiers,
-            };
-            control.TextBox_KeyDown(control.TextBox, e);
-            return e.Handled;
-        }
     }
 }

@@ -151,7 +151,7 @@ public sealed class FormCommitTests
             finally
             {
                 form.Close();
-                await accessor.ClosePersistenceTask;
+                await form.WaitForClosePersistenceAsync();
             }
 
             string draft = await File.ReadAllTextAsync(draftPath, module.CommitEncoding);
@@ -202,7 +202,7 @@ public sealed class FormCommitTests
             first.UpdateLayout();
             firstMain.ColumnDefinitions[0].ActualWidth.Should().Be(1000);
             first.Close();
-            await first.GetTestAccessor().ClosePersistenceTask;
+            await first.WaitForClosePersistenceAsync();
             settings.GetValue("splitMain_Distance").Should().Be("1000");
 
             File.Exists(_settingsScope.WindowPositionPath).Should().BeTrue();
@@ -229,7 +229,7 @@ public sealed class FormCommitTests
             finally
             {
                 restored.Close();
-                await restored.GetTestAccessor().ClosePersistenceTask;
+                await restored.WaitForClosePersistenceAsync();
             }
         }
         finally
@@ -297,7 +297,7 @@ public sealed class FormCommitTests
             finally
             {
                 form.Close();
-                await form.GetTestAccessor().ClosePersistenceTask;
+                await form.WaitForClosePersistenceAsync();
             }
 
             settings.GetValue("splitMain_Dpi").Should().Be("96");
@@ -317,7 +317,7 @@ public sealed class FormCommitTests
             finally
             {
                 collapsed.Close();
-                await collapsed.GetTestAccessor().ClosePersistenceTask;
+                await collapsed.WaitForClosePersistenceAsync();
             }
         }
         finally
@@ -425,7 +425,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -485,7 +485,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -525,7 +525,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -547,7 +547,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -562,7 +562,7 @@ public sealed class FormCommitTests
             EditNetSpell message = form.GetTestAccessor().Message;
             message.Text = "subject line remains unchanged\nbody words need wrapping";
 
-            EditNetSpell.TestAccessor messageAccessor = message.GetTestAccessor();
+            EditNetSpellTestSupport.Accessor messageAccessor = message.GetSpellTestAccessor();
             messageAccessor.OpenContextMenu();
             MenuItem wordWrap = messageAccessor.ContextMenu.Items
                 .OfType<MenuItem>()
@@ -577,7 +577,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
             AppSettings.CommitValidationMaxCntCharsPerLine = originalLineLimit;
         }
     }
@@ -697,7 +697,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -711,7 +711,7 @@ public sealed class FormCommitTests
             form.Show();
             await WaitUntilAsync(() => accessor.Amend.IsFocused);
 
-            accessor.CurrentFilesList.Should().BeSameAs(accessor.UnstagedList);
+            form.GetCurrentFilesList().Should().BeSameAs(accessor.UnstagedList);
             accessor.Message.IsFocused.Should().BeFalse();
 
             using (AvaloniaControlStateDriver.Apply(
@@ -719,13 +719,13 @@ public sealed class FormCommitTests
                        new CaptureStatePlan { Id = "normal", Kind = CaptureStateKind.Normal }))
             {
                 accessor.Amend.IsFocused.Should().BeTrue();
-                accessor.CurrentFilesList.Should().BeSameAs(accessor.UnstagedList);
+                form.GetCurrentFilesList().Should().BeSameAs(accessor.UnstagedList);
             }
         }
         finally
         {
             form.Close();
-            await accessor.ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -763,7 +763,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await accessor.ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -772,7 +772,7 @@ public sealed class FormCommitTests
     {
         FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()));
 
-        form.GetTestAccessor().Message.GetTestAccessor().AutoCompleteProviderCount.Should().Be(2);
+        form.GetTestAccessor().Message.GetSpellTestAccessor().AutoCompleteProviderCount.Should().Be(2);
 
         form.Close();
     }
@@ -815,7 +815,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
             AppSettings.UseFormCommitMessage = useFormCommitMessage;
         }
     }
@@ -865,7 +865,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -885,7 +885,7 @@ public sealed class FormCommitTests
             form.FindControl<ComboBox>("gpgSignCommitToolStripComboBox")!.SelectedIndex = 3;
             form.FindControl<TextBox>("toolStripGpgKeyTextBox")!.Text = "ABC123";
 
-            string arguments = form.GetTestAccessor().CreateCommitArguments(amend: true, allowEmpty: true).ToString();
+            string arguments = form.CreateCommitArguments(amend: true, allowEmpty: true).ToString();
 
             arguments.Should().Contain("--amend");
             arguments.Should().Contain("--signoff");
@@ -932,7 +932,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -989,7 +989,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -1023,7 +1023,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
 
         static void Click(Control target)
@@ -1034,6 +1034,40 @@ public sealed class FormCommitTests
             root.MouseMove(point, RawInputModifiers.None);
             root.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
             root.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task CommitTemplates_should_separate_registered_and_saved_templates()
+    {
+        const string registeredName = "Registered template for parity";
+        const string savedName = "Saved template for parity";
+        IGitModule module = CreateCleanRepository();
+        CommitTemplateManager templates = new(() => module);
+        templates.Register(registeredName, () => "Registered body", icon: null, isRegex: false);
+        CommitTemplateItem.SaveToSettings([new CommitTemplateItem(savedName, "Saved body", icon: null, isRegex: false)]);
+        FormCommit form = new(new GitUICommands(_serviceContainer, module));
+        try
+        {
+            form.Show();
+            form.UpdateLayout();
+            DropDownButton button = form.FindControl<DropDownButton>("commitTemplatesToolStripMenuItem")!;
+            MenuFlyout flyout = (MenuFlyout)button.Flyout!;
+            flyout.ShowAt(button);
+            Dispatcher.UIThread.RunJobs();
+            flyout.IsOpen.Should().BeTrue();
+            object?[] items = [.. flyout.Items];
+            int savedIndex = Array.FindIndex(items, item => item is MenuItem menu && Equals(menu.Header, savedName));
+            savedIndex.Should().BeGreaterThanOrEqualTo(2);
+            items[savedIndex - 1].Should().BeOfType<Separator>();
+            items[savedIndex - 2].Should().BeOfType<MenuItem>().Which.Header.Should().Be(registeredName);
+            items[savedIndex + 1].Should().BeOfType<Separator>();
+        }
+        finally
+        {
+            templates.Unregister(registeredName);
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -1055,7 +1089,6 @@ public sealed class FormCommitTests
         module.GetRefs(Arg.Any<RefsFilter>()).Returns([]);
         module.GetRemoteNames().Returns([]);
         FormCommit form = new(new GitUICommands(_serviceContainer, module));
-        FormCommit.TestAccessor accessor = form.GetTestAccessor();
         try
         {
             form.Show();
@@ -1065,7 +1098,7 @@ public sealed class FormCommitTests
             MenuFlyout messageHistory = (MenuFlyout)form.FindControl<DropDownButton>("commitMessageToolStripMenuItem")!.Flyout!;
             MenuFlyout templates = (MenuFlyout)form.FindControl<DropDownButton>("commitTemplatesToolStripMenuItem")!.Flyout!;
 
-            accessor.PopulateCommitMessageHistory();
+            form.PopulateCommitMessageHistory();
             MenuItem lastMessage = messageHistory.Items
                 .OfType<MenuItem>()
                 .First(item => Equals(item.Header, "Last message from another repository"));
@@ -1073,7 +1106,7 @@ public sealed class FormCommitTests
             Dispatcher.UIThread.RunJobs();
             form.GetTestAccessor().Message.Text.Should().Be("Last message from another repository");
 
-            accessor.PopulateCommitTemplates();
+            form.PopulateCommitTemplates();
             MenuItem savedTemplate = templates.Items
                 .OfType<MenuItem>()
                 .First(item => Equals(item.Header, "Saved template"));
@@ -1094,7 +1127,7 @@ public sealed class FormCommitTests
             AppSettings.CommitTemplates = commitTemplates;
             AppSettings.CommitDialogShowOnlyMyMessages = showOnlyMyMessages;
             form.Close();
-            await accessor.ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -1115,7 +1148,7 @@ public sealed class FormCommitTests
             AppSettings.CommitValidationSecondLineMustBeEmpty = false;
             AppSettings.CommitValidationRegEx = string.Empty;
 
-            form.GetTestAccessor().IsCommitMessageValid("Too long").Should().BeFalse();
+            form.IsCommitMessageValid("Too long").Should().BeFalse();
             stub.Messages.Should().ContainSingle(message => message.Contains("too many characters", StringComparison.Ordinal));
         }
         finally
@@ -1227,7 +1260,7 @@ public sealed class FormCommitTests
             finally
             {
                 form.Close();
-                await form.GetTestAccessor().ClosePersistenceTask;
+                await form.WaitForClosePersistenceAsync();
             }
         }
         finally
@@ -1265,11 +1298,11 @@ public sealed class FormCommitTests
                 form.FindControl<Button>("CommitAndPush")!.IsVisible.Should().BeFalse();
 
                 selectionFilter.Text = "tracked";
-                accessor.ApplySelectionFilter();
+                form.ApplySelectionFilter();
                 unstaged.SelectedGitItems.Should().ContainSingle(item => item.Name == "tracked.txt");
 
                 selectionFilter.Text = "[";
-                accessor.ApplySelectionFilter();
+                form.ApplySelectionFilter();
                 selectionFilter.Classes.Should().Contain("file-filter-invalid");
 
                 accessor.ExecuteCommand(FormCommit.Command.ToggleSelectionFilter).Should().BeTrue();
@@ -1278,7 +1311,7 @@ public sealed class FormCommitTests
             finally
             {
                 form.Close();
-                await form.GetTestAccessor().ClosePersistenceTask;
+                await form.WaitForClosePersistenceAsync();
             }
         }
         finally
@@ -1496,7 +1529,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -1549,7 +1582,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -1609,7 +1642,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
             DiffListSortService.Instance.DiffListSorting = previousSort;
         }
     }
@@ -1663,7 +1696,7 @@ public sealed class FormCommitTests
             finally
             {
                 form.Close();
-                await form.GetTestAccessor().ClosePersistenceTask;
+                await form.WaitForClosePersistenceAsync();
             }
         }
         finally
@@ -1723,7 +1756,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -1763,11 +1796,11 @@ public sealed class FormCommitTests
             FileStatusList destination = stage ? staged : unstaged;
             await WaitForCountsAsync(unstaged, stage ? 4 : 0, staged, stage ? 0 : 4);
             ClickFileRow(form, source, "b.txt");
-            await WaitUntilAsync(() => ReferenceEquals(form.GetTestAccessor().CurrentFilesList, source));
+            await WaitUntilAsync(() => ReferenceEquals(form.GetCurrentFilesList(), source));
             string[] selectedNames = emptySource ? fileNames : ["b.txt", "c.txt"];
             source.SelectedGitItems = [.. source.GitItemStatuses.Where(item => selectedNames.Contains(item.Name))];
             source.SelectedGitItems.Select(item => item.Name).Should().Equal(selectedNames);
-            form.GetTestAccessor().CurrentFilesList.Should().BeSameAs(source);
+            form.GetCurrentFilesList().Should().BeSameAs(source);
 
             Button action = form.FindControl<Button>(stage ? "toolStageItem" : "toolUnstageItem")!;
             action.IsEnabled.Should().BeTrue();
@@ -1778,7 +1811,7 @@ public sealed class FormCommitTests
             destination.GitItemStatuses.Select(item => item.Name).Should().Equal(selectedNames);
             if (emptySource)
             {
-                form.GetTestAccessor().CurrentFilesList.Should().BeSameAs(destination);
+                form.GetCurrentFilesList().Should().BeSameAs(destination);
                 destination.SelectedGitItems.Select(item => item.Name).Should().Equal(selectedNames);
                 if (!stage)
                 {
@@ -1787,7 +1820,7 @@ public sealed class FormCommitTests
             }
             else
             {
-                form.GetTestAccessor().CurrentFilesList.Should().BeSameAs(source);
+                form.GetCurrentFilesList().Should().BeSameAs(source);
                 source.SelectedGitItems.Select(item => item.Name).Should().Equal("d.txt");
                 FileViewer viewer = form.FindControl<FileViewer>("SelectedDiff")!;
                 await WaitUntilAsync(() => viewer.TextEditor.Text.Contains("changed content for d.txt", StringComparison.Ordinal));
@@ -1796,7 +1829,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -1840,7 +1873,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -1882,7 +1915,7 @@ public sealed class FormCommitTests
             if (form is not null)
             {
                 form.Close();
-                await form.GetTestAccessor().ClosePersistenceTask;
+                await form.WaitForClosePersistenceAsync();
             }
         }
     }
@@ -1918,13 +1951,13 @@ public sealed class FormCommitTests
             await WaitForCountsAsync(unstaged, initiallyStaged ? 1 : 0, staged, initiallyStaged ? 0 : 1);
 
             destination.IsKeyboardFocusWithin.Should().BeTrue();
-            form.GetTestAccessor().CurrentFilesList.Should().BeSameAs(destination);
+            form.GetCurrentFilesList().Should().BeSameAs(destination);
             destination.SelectedGitItem?.Name.Should().Be("tracked.txt");
         }
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -1944,17 +1977,17 @@ public sealed class FormCommitTests
             ClickFileRow(form, unstaged, "z.txt");
             ClickFileRow(form, staged);
             staged.IsKeyboardFocusWithin.Should().BeTrue();
-            await WaitUntilAsync(() => ReferenceEquals(form.GetTestAccessor().CurrentFilesList, staged)
+            await WaitUntilAsync(() => ReferenceEquals(form.GetCurrentFilesList(), staged)
                 && staged.SelectedItem?.Item.Name == "tracked.txt"
                 && viewer.TextEditor.Text.Contains("staged line", StringComparison.Ordinal)
                 && !viewer.TextEditor.Text.Contains("unstaged line", StringComparison.Ordinal),
-                () => $"current staged={ReferenceEquals(form.GetTestAccessor().CurrentFilesList, staged)}; selected={staged.SelectedItem}; diff={viewer.TextEditor.Text}");
+                () => $"current staged={ReferenceEquals(form.GetCurrentFilesList(), staged)}; selected={staged.SelectedItem}; diff={viewer.TextEditor.Text}");
             unstaged.SelectedItem.Should().BeNull();
         }
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -1971,17 +2004,17 @@ public sealed class FormCommitTests
             await WaitForCountsAsync(unstaged, 1, staged, 1);
             ClickFileRow(form, staged);
             staged.IsKeyboardFocusWithin.Should().BeTrue();
-            await WaitUntilAsync(() => ReferenceEquals(form.GetTestAccessor().CurrentFilesList, staged)
+            await WaitUntilAsync(() => ReferenceEquals(form.GetCurrentFilesList(), staged)
                 && staged.SelectedItem?.Item.Name == "tracked.txt"
                 && viewer.TextEditor.Text.Contains("staged line", StringComparison.Ordinal)
                 && !viewer.TextEditor.Text.Contains("unstaged line", StringComparison.Ordinal),
-                () => $"staged current={ReferenceEquals(form.GetTestAccessor().CurrentFilesList, staged)}; focused={staged.IsKeyboardFocusWithin}; selected={staged.SelectedItem}; diff={viewer.TextEditor.Text}");
+                () => $"staged current={ReferenceEquals(form.GetCurrentFilesList(), staged)}; focused={staged.IsKeyboardFocusWithin}; selected={staged.SelectedItem}; diff={viewer.TextEditor.Text}");
             unstaged.SelectedItem.Should().BeNull();
         }
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
@@ -2021,7 +2054,7 @@ public sealed class FormCommitTests
             await WaitUntilAsync(() =>
                 diffEditor.Document?.Text.Contains("staged line", StringComparison.Ordinal) == true
                 && diffEditor.Document.Text.Contains("unstaged line", StringComparison.Ordinal) == false,
-                () => $"staged current={ReferenceEquals(form.GetTestAccessor().CurrentFilesList, staged)}; selected={staged.SelectedItem}; diff={diffEditor.Document?.Text}");
+                () => $"staged current={ReferenceEquals(form.GetCurrentFilesList(), staged)}; selected={staged.SelectedItem}; diff={diffEditor.Document?.Text}");
             staged.SelectedItem.Should().NotBeNull();
             unstaged.SelectedItem.Should().BeNull();
             FileViewerInternal selectedEditor = selectedDiff.FindControl<FileViewerInternal>("internalFileViewer")!;
@@ -2092,7 +2125,7 @@ public sealed class FormCommitTests
         finally
         {
             form.Close();
-            await form.GetTestAccessor().ClosePersistenceTask;
+            await form.WaitForClosePersistenceAsync();
         }
     }
 

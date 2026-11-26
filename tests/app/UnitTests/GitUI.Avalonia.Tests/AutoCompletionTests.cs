@@ -1,5 +1,6 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -85,7 +86,7 @@ public sealed class AutoCompletionTests
             window.Show();
             control.Text = "Br";
             control.CaretIndex = control.Text.Length;
-            EditNetSpell.TestAccessor accessor = control.GetTestAccessor();
+            EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
 
             await accessor.ShowAutoCompleteAsync(calledByUser: true);
 
@@ -101,6 +102,33 @@ public sealed class AutoCompletionTests
 
             control.Text.Should().Be("BranchPolicy");
             accessor.IsAutoCompleteVisible.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task EditNetSpell_should_open_completion_on_control_shift_space()
+    {
+        using EditNetSpell control = new();
+        control.AddAutoCompleteProvider(new StaticAutoCompleteProvider("BranchParser", "BranchPolicy"));
+        Window window = new() { Width = 386, Height = 336, Content = control };
+        try
+        {
+            window.Show();
+            control.Focus().Should().BeTrue();
+            ListBox suggestions = control.FindControl<ListBox>("AutoComplete")!;
+            using CancellationTokenSource wait = new(TimeSpan.FromSeconds(2));
+            while (!suggestions.IsVisible && !wait.IsCancellationRequested)
+            {
+                window.KeyPress(Key.Space, RawInputModifiers.Control | RawInputModifiers.Shift, PhysicalKey.Space, keySymbol: null);
+                await Task.Delay(20);
+            }
+
+            suggestions.IsVisible.Should().BeTrue();
+            suggestions.Items.OfType<AutoCompleteWord>().Select(word => word.Word).Should().Equal("BranchParser", "BranchPolicy");
         }
         finally
         {
@@ -136,7 +164,7 @@ public sealed class AutoCompletionTests
             window.Show();
             control.Text = "Br";
             control.CaretIndex = control.Text.Length;
-            EditNetSpell.TestAccessor accessor = control.GetTestAccessor();
+            EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
             await accessor.ShowAutoCompleteAsync(calledByUser: true);
 
             otherControl.Focus();
@@ -192,7 +220,7 @@ public sealed class AutoCompletionTests
         try
         {
             window.Show();
-            EditNetSpell.TestAccessor accessor = control.GetTestAccessor();
+            EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
             accessor.ShowAutoCompleteForCapture([new AutoCompleteWord("BranchParser")]);
             accessor.IsAutoCompleteVisible.Should().BeTrue();
 
@@ -225,7 +253,7 @@ public sealed class AutoCompletionTests
         try
         {
             window.Show();
-            EditNetSpell.TestAccessor accessor = control.GetTestAccessor();
+            EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
             accessor.TextBox.Focus().Should().BeTrue();
             Dispatcher.UIThread.RunJobs();
             control.CaretIndex = control.Text.Length;
@@ -267,7 +295,7 @@ public sealed class AutoCompletionTests
             window.Show();
             control.Text = "top\nline\nline\nBo";
             control.CaretIndex = control.Text.Length;
-            EditNetSpell.TestAccessor accessor = control.GetTestAccessor();
+            EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
             accessor.ShowAutoCompleteForCapture(
                 Enumerable.Range(0, 20).Select(index => new AutoCompleteWord($"BottomEdgeWord{index:00}")).ToList());
             Dispatcher.UIThread.RunJobs();

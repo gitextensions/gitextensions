@@ -8026,6 +8026,7 @@
           "verifiedOn": "2026-10-04",
           "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormCommitTests.cs",
             "eng/avalonia/parity-evidence/P8.6i/formcommit-86/FormCommit.functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/formcommit-86/tests/windows/FormCommit-final.trx",
             "eng/avalonia/parity-evidence/P8.6i/formcommit-86/tests/windows/ExecutableTests-final.trx",
@@ -8038,7 +8039,7 @@
             "linux"
           ],
           "findingCount": 139,
-          "note": "The 17 focused tests on Windows and Linux cover the restored source layout contract, empty-message click-time validation, conventional prefixes, autosquash modes, templates/history, validation and font settings, selection filtering, commit arguments, stage/unstage/diff, and two real commits. Close-time task cancellation and persistence are joined before test repository disposal; 5 focused executable tests include a Windows descendant-process regression proving cancellation releases the repository working directory. The 139 inventory differences are structural/framework classifications, not untested product behavior; exact visual/theme/exhaustive-state closure remains open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "The 17 focused tests on Windows and Linux cover the restored source layout contract, empty-message click-time validation, conventional prefixes, autosquash modes, templates/history, validation and font settings, selection filtering, commit arguments, stage/unstage/diff, and two real commits. Close-time task cancellation and persistence are joined before test repository disposal; 5 focused executable tests include a Windows descendant-process regression proving cancellation releases the repository working directory. The 139 inventory differences are structural/framework classifications, not untested product behavior; exact visual/theme/exhaustive-state closure remains open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The actual template flyout separates registered and saved templates. The restored original accessor exposes live native controls. The Win32 double-buffering and parent disposal shapes remain open."
         },
         "visual": {
           "status": "gap",
@@ -33983,6 +33984,7 @@
           "verifiedOn": "2026-10-02",
           "commit": "03cea46cf1b98dda17993dbf7d6ddb23a4241773",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/AutoCompletionTests.cs",
             "eng/avalonia/parity-evidence/P8.6f/f1/functional-findings.after.json",
             "eng/avalonia/parity-evidence/P8.6f/f1/inventory-classification.json",
             "eng/avalonia/parity-evidence/P8.6f/f1/windows-focused.trx",
@@ -33995,7 +33997,7 @@
             "linux"
           ],
           "findingCount": 252,
-          "note": "Focused editor/provider tests close the editor-owned product-functional contract on Windows and Linux, including fonts, colored validation ranges, empty-line insertion, settings-backed dictionaries, paste/newline routes, autocomplete refresh/cancellation/navigation/acceptance/placement, and real-repository provider data. FormCommit owner integration remains P8.6f.2; exact structural/visual/state closure remains P8.6f.3. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open."
+          "note": "Focused editor/provider tests close the editor-owned product-functional contract on Windows and Linux, including fonts, colored validation ranges, empty-line insertion, settings-backed dictionaries, paste/newline routes, autocomplete refresh/cancellation/navigation/acceptance/placement, and real-repository provider data. FormCommit owner integration remains P8.6f.2; exact structural/visual/state closure remains P8.6f.3. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. The native editor activates word completion on Ctrl+Shift+Space, matching the source modifier rule. The inherited cleanup chain now owns disposal. Native IME and the empty source TextBox key remain open."
         },
         "visual": {
           "status": "unverified",
