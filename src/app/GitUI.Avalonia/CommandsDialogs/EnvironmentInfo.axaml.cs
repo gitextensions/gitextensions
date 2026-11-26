@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using GitUI.Compat;
+using ToolTip = GitUI.Compat.Components.ToolTip;
 
 namespace GitUI.CommandsDialogs;
 
@@ -22,22 +23,13 @@ public partial class EnvironmentInfo : UserControl
         environmentIssueInfo.Text = UserEnvironmentInformation.GetInformation().Replace("- ", "");
     }
 
+    public ToolTip? ToolTip { get; set; }
+
     public void SetCopyButtonTooltip(string tooltip)
-    {
-        // WinForms used a shared ToolTip component; Avalonia sets the tip directly on the control.
-        ToolTip.SetTip(copyButton, tooltip);
-    }
+        => ToolTip?.SetToolTip(copyButton, tooltip);
 
     private void copyButton_Click(object? sender, EventArgs e)
     {
         UserEnvironmentInformation.CopyInformation();
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(EnvironmentInfo control)
-    {
-        public TextBlock EnvironmentIssueInfo => control.environmentIssueInfo;
-        public IconButton CopyButton => control.copyButton;
     }
 }

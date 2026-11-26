@@ -1,4 +1,5 @@
-﻿using Avalonia;
+﻿using System.Runtime.CompilerServices;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Media.Imaging;
@@ -19,6 +20,28 @@ namespace GitExtensionsTests;
 [TestFixture]
 public sealed class AvatarTests
 {
+    private static AvatarControl CreateAvatarControl(IAvatarProvider provider, IAvatarCacheCleaner cleaner, Action<Func<Task>>? scheduleUpdate = null)
+    {
+        AvatarControl control = new();
+        GetAvatarProvider(control) = provider;
+        GetCacheCleaner(control) = cleaner;
+        if (scheduleUpdate is not null)
+        {
+            GetScheduleUpdate(control) = scheduleUpdate;
+        }
+
+        return control;
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_avatarProvider")]
+    private static extern ref IAvatarProvider GetAvatarProvider(AvatarControl control);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_avatarCacheCleaner")]
+    private static extern ref IAvatarCacheCleaner GetCacheCleaner(AvatarControl control);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_scheduleUpdate")]
+    private static extern ref Action<Func<Task>> GetScheduleUpdate(AvatarControl control);
+
     [SetUp]
     public void SetUp()
     {
@@ -197,22 +220,22 @@ public sealed class AvatarTests
             provider.GetAvatarAsync("author@example.com", "Author", AppSettings.AuthorImageSizeInCommitInfo)
                 .Returns(Task.FromResult<byte[]?>(firstImage), refreshed.Task);
             IAvatarCacheCleaner cleaner = Substitute.For<IAvatarCacheCleaner>();
-            AvatarControl control = new(provider, cleaner);
+            AvatarControl control = CreateAvatarControl(provider, cleaner);
             window.Content = control;
             window.Show();
             control.LoadImage("author@example.com", "Author");
-            await WaitUntilAsync(() => control.GetTestAccessor().Image.Source is Bitmap bitmap
+            await WaitUntilAsync(() => control.FindControl<Image>("_avatarImage")!.Source is Bitmap bitmap
                 && !ReferenceEquals(bitmap, GitUI.Properties.Images.User80));
-            Bitmap previous = (Bitmap)control.GetTestAccessor().Image.Source!;
+            Bitmap previous = (Bitmap)control.FindControl<Image>("_avatarImage")!.Source!;
 
             cleaner.CacheCleared += Raise.Event();
             await WaitUntilAsync(() => provider.ReceivedCalls().Count() == 2);
 
-            control.GetTestAccessor().Image.Source.Should().BeSameAs(previous);
+            control.FindControl<Image>("_avatarImage")!.Source.Should().BeSameAs(previous);
             using MemoryStream retained = new();
             ((Action)(() => previous.Save(retained, PngBitmapEncoderOptions.Default))).Should().NotThrow();
             refreshed.SetResult(secondImage);
-            await WaitUntilAsync(() => control.GetTestAccessor().Image.Source is Bitmap bitmap
+            await WaitUntilAsync(() => control.FindControl<Image>("_avatarImage")!.Source is Bitmap bitmap
                 && !ReferenceEquals(bitmap, previous));
         }
         finally
@@ -234,22 +257,22 @@ public sealed class AvatarTests
             IAvatarProvider provider = Substitute.For<IAvatarProvider>();
             provider.GetAvatarAsync("author@example.com", "Author", AppSettings.AuthorImageSizeInCommitInfo).Returns(Task.FromResult<byte[]?>(imageData));
             IAvatarCacheCleaner cleaner = Substitute.For<IAvatarCacheCleaner>();
-            AvatarControl control = new(provider, cleaner);
+            AvatarControl control = CreateAvatarControl(provider, cleaner);
             window.Content = control;
             window.Show();
             control.LoadImage("author@example.com", "Author");
-            await WaitUntilAsync(() => control.GetTestAccessor().Image.Source is Bitmap bitmap
+            await WaitUntilAsync(() => control.FindControl<Image>("_avatarImage")!.Source is Bitmap bitmap
                 && !ReferenceEquals(bitmap, GitUI.Properties.Images.User80));
-            Bitmap previous = (Bitmap)control.GetTestAccessor().Image.Source!;
+            Bitmap previous = (Bitmap)control.FindControl<Image>("_avatarImage")!.Source!;
 
             window.Content = null;
             cleaner.CacheCleared += Raise.Event();
             Dispatcher.UIThread.RunJobs();
 
             _ = provider.Received(1).GetAvatarAsync("author@example.com", "Author", AppSettings.AuthorImageSizeInCommitInfo);
-            control.GetTestAccessor().Image.Source.Should().BeSameAs(previous);
+            control.FindControl<Image>("_avatarImage")!.Source.Should().BeSameAs(previous);
             window.Content = control;
-            await WaitUntilAsync(() => control.GetTestAccessor().Image.Source is Bitmap bitmap
+            await WaitUntilAsync(() => control.FindControl<Image>("_avatarImage")!.Source is Bitmap bitmap
                 && !ReferenceEquals(bitmap, previous));
             _ = provider.Received(2).GetAvatarAsync("author@example.com", "Author", AppSettings.AuthorImageSizeInCommitInfo);
 
@@ -284,11 +307,11 @@ public sealed class AvatarTests
                 cleaner.CacheCleared += Raise.Event();
                 return Task.CompletedTask;
             });
-            AvatarControl control = new(provider, cleaner);
+            AvatarControl control = CreateAvatarControl(provider, cleaner);
             window.Content = control;
             window.Show();
             control.LoadImage("author@example.com", "Author");
-            await WaitUntilAsync(() => control.GetTestAccessor().Image.Source is Bitmap bitmap
+            await WaitUntilAsync(() => control.FindControl<Image>("_avatarImage")!.Source is Bitmap bitmap
                 && !ReferenceEquals(bitmap, GitUI.Properties.Images.User80));
 
             control.ClearCache();
@@ -306,6 +329,36 @@ public sealed class AvatarTests
     }
 
     [AvaloniaTest]
+    public async Task AvatarControl_should_cancel_pending_refresh_and_unsubscribe_when_disposed()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.ShowAuthorAvatarInCommitInfo = true;
+        IAvatarProvider provider = Substitute.For<IAvatarProvider>();
+        IAvatarCacheCleaner cleaner = Substitute.For<IAvatarCacheCleaner>();
+        Queue<Func<Task>> workers = new();
+        AvatarControl control = CreateAvatarControl(provider, cleaner, workers.Enqueue);
+        Window window = new() { Content = control };
+        try
+        {
+            window.Show();
+            control.LoadImage("author@example.com", "Author");
+            workers.Should().ContainSingle();
+            Func<Task> pending = workers.Dequeue();
+
+            ((IDisposable)control).Dispose();
+
+            await pending.Should().ThrowAsync<OperationCanceledException>();
+            cleaner.CacheCleared += Raise.Event();
+            workers.Should().BeEmpty();
+            provider.ReceivedCalls().Should().BeEmpty();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task AvatarControl_should_cancel_a_refresh_detached_before_its_worker_starts()
     {
         bool originalShowAvatar = AppSettings.ShowAuthorAvatarInCommitInfo;
@@ -318,12 +371,12 @@ public sealed class AvatarTests
             provider.GetAvatarAsync("author@example.com", "Author", AppSettings.AuthorImageSizeInCommitInfo).Returns(Task.FromResult<byte[]?>(imageData));
             IAvatarCacheCleaner cleaner = Substitute.For<IAvatarCacheCleaner>();
             Queue<Func<Task>> workers = new();
-            AvatarControl control = new(provider, cleaner, workers.Enqueue);
+            AvatarControl control = CreateAvatarControl(provider, cleaner, workers.Enqueue);
             window.Content = control;
             window.Show();
             control.LoadImage("author@example.com", "Author");
             await workers.Dequeue()();
-            Bitmap previous = (Bitmap)control.GetTestAccessor().Image.Source!;
+            Bitmap previous = (Bitmap)control.FindControl<Image>("_avatarImage")!.Source!;
 
             cleaner.CacheCleared += Raise.Event();
             workers.Should().HaveCount(1);
@@ -333,7 +386,7 @@ public sealed class AvatarTests
             await detachedWorker.Should().ThrowAsync<OperationCanceledException>();
 
             _ = provider.Received(1).GetAvatarAsync("author@example.com", "Author", AppSettings.AuthorImageSizeInCommitInfo);
-            control.GetTestAccessor().Image.Source.Should().BeSameAs(previous);
+            control.FindControl<Image>("_avatarImage")!.Source.Should().BeSameAs(previous);
             cleaner.CacheCleared += Raise.Event();
             workers.Should().BeEmpty();
 
@@ -341,7 +394,7 @@ public sealed class AvatarTests
             workers.Should().HaveCount(1);
             await workers.Dequeue()();
             _ = provider.Received(2).GetAvatarAsync("author@example.com", "Author", AppSettings.AuthorImageSizeInCommitInfo);
-            control.GetTestAccessor().Image.Source.Should().NotBeSameAs(previous);
+            control.FindControl<Image>("_avatarImage")!.Source.Should().NotBeSameAs(previous);
         }
         finally
         {
@@ -505,10 +558,10 @@ public sealed class AvatarTests
             CommitInfo control = new() { Revision = CreateRevision() };
             AvatarControl avatar = control.GetNativeTestSupport().Avatar;
 
-            await WaitUntilAsync(() => avatar.GetTestAccessor().Image.Source is Bitmap);
+            await WaitUntilAsync(() => avatar.FindControl<Image>("_avatarImage")!.Source is Bitmap);
 
             avatar.IsVisible.Should().BeTrue();
-            avatar.GetTestAccessor().Image.Source.Should().BeOfType<Bitmap>();
+            avatar.FindControl<Image>("_avatarImage")!.Source.Should().BeOfType<Bitmap>();
         }
         finally
         {

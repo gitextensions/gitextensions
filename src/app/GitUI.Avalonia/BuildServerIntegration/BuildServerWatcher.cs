@@ -30,8 +30,8 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
 
     private readonly CancellationTokenSequence _launchCancellation = new();
     private readonly Lock _buildServerCredentialsLock = new();
-    private readonly BuildServerCredentialStore _credentialStore;
     private readonly RevisionGridControl _revisionGrid;
+    private readonly RevisionGridControl _revisionGridView;
     private readonly IRevisionGridInfo _revisionGridInfo;
     private readonly Func<IGitModule> _module;
     private readonly IRepoNameExtractor _repoNameExtractor;
@@ -44,13 +44,15 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     public BuildServerWatcher(RevisionGridControl revisionGrid, IRevisionGridInfo revisionGridInfo, Func<IGitModule> module)
     {
         _revisionGrid = revisionGrid;
+
+        // The native revision grid owns both the view rows and the surrounding command surface.
+        _revisionGridView = revisionGrid;
         _revisionGridInfo = revisionGridInfo;
         _module = module;
 
-        _credentialStore = new BuildServerCredentialStore(() => _module().WorkingDir);
         _repoNameExtractor = new RepoNameExtractor(_module);
         ColumnProvider = new BuildStatusColumnProvider(
-            OpenBuildReport,
+            revision => OsShellUtil.OpenUrlInDefaultBrowser(revision.BuildStatus?.Url),
             () => revisionGrid.TryGetUICommandsDirect(out IGitUICommands? commands) ? commands.Module : null);
     }
 
@@ -153,7 +155,8 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     {
         lock (_buildServerCredentialsLock)
         {
-            BuildServerCredentials? storedCredentials = _credentialStore.Get(buildServerAdapter.UniqueKey);
+            BuildServerCredentialStore credentialStore = new(() => _module().WorkingDir);
+            BuildServerCredentials? storedCredentials = credentialStore.Get(buildServerAdapter.UniqueKey);
             BuildServerCredentials credentials;
             if (storedCredentials is not null)
             {
@@ -176,9 +179,18 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
             }
 
             credentials = Clone(enteredCredentials);
-            _credentialStore.Save(buildServerAdapter.UniqueKey, credentials);
+            credentialStore.Save(buildServerAdapter.UniqueKey, credentials);
             return Clone(credentials);
         }
+
+        static BuildServerCredentials Clone(IBuildServerCredentials credentials)
+            => new()
+            {
+                BuildServerCredentialsType = credentials.BuildServerCredentialsType,
+                Username = credentials.Username,
+                Password = credentials.Password,
+                BearerToken = credentials.BearerToken,
+            };
     }
 
     public string ReplaceVariables(string projectNames)
@@ -212,7 +224,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         return form.ShowDialog(owner) == DialogResult.OK ? form.BuildServerCredentials : null;
     }
 
-    internal void OnBuildInfoUpdate(BuildInfo buildInfo)
+    private void OnBuildInfoUpdate(BuildInfo buildInfo)
     {
         lock (_observerLock)
         {
@@ -225,7 +237,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         bool changed = false;
         foreach (ObjectId commitHash in buildInfo.CommitHashList)
         {
-            GitRevision? revision = _revisionGrid.GetRevision(commitHash);
+            GitRevision? revision = _revisionGridView.GetRevision(commitHash);
             if (revision is null || (revision.BuildStatus is not null && buildInfo.StartDate < revision.BuildStatus.StartDate))
             {
                 continue;
@@ -237,7 +249,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
 
         if (changed)
         {
-            _revisionGrid.RefreshRealizedRows();
+            _revisionGridView.RefreshRealizedRows();
         }
     }
 
@@ -300,7 +312,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
                 {
                     await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
                     _revisionGrid.UICommands.StartPluginSettingsDialog(
-                        Avalonia.Controls.TopLevel.GetTopLevel(_revisionGrid) as WinFormsShims.IWin32Window);
+                        Avalonia.Controls.TopLevel.GetTopLevel(_revisionGridView) as WinFormsShims.IWin32Window);
                 }),
                 objectId => _revisionGridInfo.GetRevision(objectId) is not null);
             return adapter;
@@ -321,7 +333,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     ///  Respects <see cref="AppSettings.PrioritizedBuildServerRemoteNames"/> for remote ordering,
     ///  so that forks resolve to the upstream project's CI rather than the fork's.
     /// </summary>
-    private string? TryAutoDetectBuildServerType(SettingsSource? settingsSource = null)
+    private string? TryAutoDetectBuildServerType(GitExtensions.Extensibility.Settings.SettingsSource? settingsSource = null)
     {
         try
         {
@@ -346,7 +358,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     ///  For an explicitly configured build server, runs the matching auto-detector
     ///  to populate adapter-specific settings from remote URLs.
     /// </summary>
-    private void TryPopulateSettingsForBuildServer(string buildServerName, SettingsSource settingsSource)
+    private void TryPopulateSettingsForBuildServer(string buildServerName, GitExtensions.Extensibility.Settings.SettingsSource settingsSource)
     {
         try
         {
@@ -405,16 +417,4 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
 
     public void OnRepositoryChanged()
         => _buildServerAdapter?.OnRepositoryChanged();
-
-    private void OpenBuildReport(GitRevision revision)
-        => OsShellUtil.OpenUrlInDefaultBrowser(revision.BuildStatus?.Url);
-
-    private static BuildServerCredentials Clone(IBuildServerCredentials credentials)
-        => new()
-        {
-            BuildServerCredentialsType = credentials.BuildServerCredentialsType,
-            Username = credentials.Username,
-            Password = credentials.Password,
-            BearerToken = credentials.BearerToken,
-        };
 }

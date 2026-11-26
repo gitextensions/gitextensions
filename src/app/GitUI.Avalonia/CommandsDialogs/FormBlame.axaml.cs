@@ -42,13 +42,11 @@ public partial class FormBlame : GitModuleForm
     protected override void OnRuntimeLoad(EventArgs e)
     {
         base.OnRuntimeLoad(e);
-        Text = $"Blame ({FileName})";
+        FormBlameLoad(this, e);
     }
 
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormBlame form)
+    private void FormBlameLoad(object sender, EventArgs e)
     {
-        public Blame.BlameControl BlameControl => form.blameControl1;
+        Text = $"Blame ({FileName})";
     }
 }
