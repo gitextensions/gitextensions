@@ -1,7 +1,13 @@
-﻿using Avalonia.Headless.NUnit;
+﻿using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
@@ -12,6 +18,7 @@ using GitUI;
 using GitUI.CommandsDialogs.WorktreeDialog;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -34,7 +41,7 @@ public sealed class WorktreeDialogTests
         commands.Module.Returns(module);
         commands.GetService(typeof(IGitBranchNameNormaliser)).Returns(Substitute.For<IGitBranchNameNormaliser>());
         FormCreateWorktree form = new(commands, mainPath);
-        FormCreateWorktree.TestAccessor accessor = form.GetTestAccessor();
+        WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
         IGitRef feature = CreateBranch("feature");
         IGitRef topic = CreateBranch("topic/test");
 
@@ -48,6 +55,48 @@ public sealed class WorktreeDialogTests
 
         accessor.WorktreeDirectory.Text.Should().Be($"{mainPath}_topic_test");
         accessor.Create.IsEnabled.Should().BeFalse("an existing branch cannot be recreated");
+    }
+
+    [AvaloniaTest]
+    public async Task FormCreateWorktree_should_reject_the_checked_out_branch_as_a_new_branch()
+    {
+        string mainPath = Path.Combine(Path.GetTempPath(), $"gitextensions-worktree-{Guid.NewGuid():N}");
+        IGitModule module = Substitute.For<IGitModule>();
+        IGitRef current = CreateBranch("main");
+        IGitRef feature = CreateBranch("feature");
+        module.GetSelectedBranch().Returns("main");
+        module.GetRefs(RefsFilter.Heads).Returns([current, feature]);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IGitBranchNameNormaliser)).Returns(Substitute.For<IGitBranchNameNormaliser>());
+        FormCreateWorktree form = new(commands, mainPath);
+        form.Show();
+        try
+        {
+            ComboBox branches = form.FindControl<ComboBox>("cbxBranches")!;
+            Stopwatch timeout = Stopwatch.StartNew();
+            while (branches.ItemCount == 0 && timeout.Elapsed < TimeSpan.FromSeconds(5))
+            {
+                await Task.Delay(10);
+            }
+
+            branches.Items.Should().ContainSingle().Which.Should().BeSameAs(feature);
+            form.FindControl<RadioButton>("rbCreateNewBranch")!.IsChecked = true;
+            TextBox name = form.FindControl<TextBox>("txtNewBranchName")!;
+            Button create = form.FindControl<Button>("btnCreateWorktree")!;
+            name.Text = current.Name;
+            Dispatcher.UIThread.RunJobs();
+
+            create.IsEnabled.Should().BeFalse("the checked-out branch is still an existing branch");
+
+            name.Text = "new-branch";
+            Dispatcher.UIThread.RunJobs();
+            create.IsEnabled.Should().BeTrue();
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
@@ -65,7 +114,7 @@ public sealed class WorktreeDialogTests
             commands.Module.Returns(module);
             commands.GetService(typeof(IGitBranchNameNormaliser)).Returns(normaliser);
             FormCreateWorktree form = new(commands, mainPath);
-            FormCreateWorktree.TestAccessor accessor = form.GetTestAccessor();
+            WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
 
             accessor.SelectNewBranch("feature branch");
             accessor.NewBranchName.RaiseEvent(new FocusChangedEventArgs(InputElement.LostFocusEvent));
@@ -83,7 +132,7 @@ public sealed class WorktreeDialogTests
     public void FormCreateWorktree_should_fall_back_to_new_branch_mode_when_no_existing_branch_is_available()
     {
         FormCreateWorktree form = new();
-        FormCreateWorktree.TestAccessor accessor = form.GetTestAccessor();
+        WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
 
         accessor.SetBranches([]);
 
@@ -141,7 +190,7 @@ public sealed class WorktreeDialogTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         FormManageWorktree form = new(commands);
-        FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
+        WorktreeDialogTestSupport.ManageAccessor accessor = form.GetTestAccessor();
 
         accessor.SetWorktrees(worktrees);
 
@@ -159,6 +208,44 @@ public sealed class WorktreeDialogTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    public void FormManageWorktree_should_use_the_configured_monospace_font_for_commit_ids()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.MonospaceFont = new WinFormsShims.Font(
+            "Courier New",
+            20,
+            WinFormsShims.FontStyle.Bold | WinFormsShims.FontStyle.Italic);
+        string mainPath = Path.Combine(Path.GetTempPath(), $"gitextensions-worktrees-{Guid.NewGuid():N}");
+        GitWorktree main = new(mainPath, GitWorktreeHeadType.Branch, "1111111", "main", IsDeleted: false);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(mainPath);
+        module.GetWorktrees().Returns([main]);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        FormManageWorktree form = new(commands);
+        form.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            ListBox worktrees = form.FindControl<ListBox>("Worktrees")!;
+            TextBlock id = worktrees.GetVisualDescendants().OfType<TextBlock>()
+                .Single(block => block.Text == main.Sha1);
+
+            id.FontFamily.Name.Should().Be("Courier New");
+            id.FontSize.Should().BeApproximately(20 * 96d / 72d, 0.001d);
+            id.FontStyle.Should().Be(FontStyle.Italic);
+            id.FontWeight.Should().Be(FontWeight.Bold);
+            id.TextWrapping.Should().Be(TextWrapping.Wrap);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormManageWorktree_should_forward_selected_and_create_actions()
     {
         string root = Path.Combine(Path.GetTempPath(), $"gitextensions-worktrees-{Guid.NewGuid():N}");
@@ -171,7 +258,7 @@ public sealed class WorktreeDialogTests
         commands.Module.Returns(module);
         commands.WorktreeCreate(Arg.Any<GitExtensions.Shims.WinForms.IWin32Window>(), main.Path).Returns(true);
         FormManageWorktree form = new(commands);
-        FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
+        WorktreeDialogTestSupport.ManageAccessor accessor = form.GetTestAccessor();
         accessor.SetWorktrees([main, linked], linked.Path);
 
         accessor.Open.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
@@ -185,13 +272,66 @@ public sealed class WorktreeDialogTests
     }
 
     [AvaloniaTest]
+    public void FormManageWorktree_should_open_a_worktree_only_on_a_row_double_click()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"gitextensions-worktrees-{Guid.NewGuid():N}");
+        GitWorktree main = new(Path.Combine(root, "main"), GitWorktreeHeadType.Branch, "1111111", "main", IsDeleted: false);
+        GitWorktree linked = new(Path.Combine(root, "feature"), GitWorktreeHeadType.Branch, "2222222", "feature", IsDeleted: false);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(main.Path);
+        module.GetWorktrees().Returns([main, linked]);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        FormManageWorktree form = new(commands);
+        form.Show();
+        try
+        {
+            ListBox worktrees = form.FindControl<ListBox>("Worktrees")!;
+            worktrees.SelectedItem = linked;
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            Point blank = worktrees.TranslatePoint(new Point(16, worktrees.Bounds.Height - 12), form)!.Value;
+            int doubleTaps = 0;
+            worktrees.AddHandler(InputElement.DoubleTappedEvent, (_, _) => doubleTaps++,
+                RoutingStrategies.Bubble, handledEventsToo: true);
+
+            DoubleClick(blank);
+
+            doubleTaps.Should().Be(1, "the blank area is part of the native worktree list");
+            commands.DidNotReceive().WorktreeSwitch(form, linked.Path);
+            ListBoxItem row = worktrees.GetVisualDescendants().OfType<ListBoxItem>()
+                .Single(item => ReferenceEquals(item.Content, linked));
+            Point cell = row.TranslatePoint(new Point(16, row.Bounds.Height / 2), form)!.Value;
+
+            DoubleClick(cell);
+
+            doubleTaps.Should().Be(2);
+            commands.Received(1).WorktreeSwitch(form, linked.Path);
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        void DoubleClick(Point point)
+        {
+            form.MouseMove(point, Avalonia.Input.RawInputModifiers.None);
+            for (int click = 0; click < 2; click++)
+            {
+                form.MouseDown(point, MouseButton.Left, Avalonia.Input.RawInputModifiers.None);
+                form.MouseUp(point, MouseButton.Left, Avalonia.Input.RawInputModifiers.None);
+            }
+        }
+    }
+
+    [AvaloniaTest]
     public void FormManageWorktree_should_compare_paths_with_host_semantics()
     {
         string path = Path.Combine(Path.GetTempPath(), "GitExtensions", "Worktree");
         string pathWithTrailingSeparator = path + Path.DirectorySeparatorChar;
 
-        FormManageWorktree.TestAccessor.PathsEqualForTesting(path, pathWithTrailingSeparator).Should().BeTrue();
-        FormManageWorktree.TestAccessor.PathsEqualForTesting(path, path.ToUpperInvariant()).Should().Be(OperatingSystem.IsWindows());
+        WorktreeDialogTestSupport.ManageAccessor.PathsEqualForTesting(path, pathWithTrailingSeparator).Should().BeTrue();
+        WorktreeDialogTestSupport.ManageAccessor.PathsEqualForTesting(path, path.ToUpperInvariant()).Should().Be(OperatingSystem.IsWindows());
     }
 
     [AvaloniaTest]

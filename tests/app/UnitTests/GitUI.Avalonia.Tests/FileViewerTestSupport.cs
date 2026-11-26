@@ -4,6 +4,7 @@ using Avalonia.Input;
 using GitUI;
 using GitUI.Compat;
 using GitUI.Editor;
+using GitUI.Editor.Diff;
 using GitUI.UserControls;
 
 namespace GitExtensionsTests;
@@ -12,6 +13,8 @@ namespace GitExtensionsTests;
 internal static class FileViewerTestSupport
 {
     public static Accessor GetAvaloniaTestAccessor(this FileViewer viewer) => new(viewer);
+
+    public static bool IsUsingGitColoring(this DiffHighlightService service) => GetGitColoring(service);
 
     internal readonly struct Accessor(FileViewer viewer)
     {
@@ -35,6 +38,9 @@ internal static class FileViewerTestSupport
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_viewMode")]
     private static extern ref readonly ViewMode GetViewMode(FileViewer viewer);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_useGitColoring")]
+    private static extern ref readonly bool GetGitColoring(DiffHighlightService service);
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_viewItem")]
     private static extern ref readonly FileStatusItem? GetViewItem(FileViewer viewer);

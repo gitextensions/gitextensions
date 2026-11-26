@@ -34,24 +34,23 @@ public sealed class ContinuousScrollEventManager
     private bool IsScrollDisabled(KeyModifiers keyModifiers)
         => keyModifiers != KeyModifiers.Alt && !_getAutomaticContinuousScroll();
 
-    private bool IsScrollTooFast(DateTime currentTime)
-        => currentTime - LastScrollEventFiredDate < TimeSpan.FromMilliseconds(_getAutomaticContinuousScrollDelay());
+    private bool IsScrollTooFast
+        => _getCurrentTime() - LastScrollEventFiredDate < TimeSpan.FromMilliseconds(_getAutomaticContinuousScrollDelay());
 
     private DateTime LastScrollEventFiredDate { get; set; } = DateTime.MinValue;
 
     public void RaiseBottomScrollReached(object sender, EventArgs e)
         => RaiseBottomScrollReached(GetKeyModifiers(e));
 
-    // parity-scaffolding: exposes Avalonia's captured pointer modifiers to deterministic tests.
+    // Native input callers use the routed event's modifiers and consume the event when a scroll is dispatched.
     internal bool RaiseBottomScrollReached(KeyModifiers keyModifiers)
     {
-        DateTime currentTime = _getCurrentTime();
-        if (IsScrollDisabled(keyModifiers) || IsScrollTooFast(currentTime))
+        if (IsScrollDisabled(keyModifiers) || IsScrollTooFast)
         {
             return false;
         }
 
-        LastScrollEventFiredDate = currentTime;
+        LastScrollEventFiredDate = _getCurrentTime();
         BottomScrollReached?.Invoke(this, EventArgs.Empty);
         return true;
     }
@@ -59,16 +58,15 @@ public sealed class ContinuousScrollEventManager
     public void RaiseTopScrollReached(object sender, EventArgs e)
         => RaiseTopScrollReached(GetKeyModifiers(e));
 
-    // parity-scaffolding: exposes Avalonia's captured pointer modifiers to deterministic tests.
+    // Native input callers use the routed event's modifiers and consume the event when a scroll is dispatched.
     internal bool RaiseTopScrollReached(KeyModifiers keyModifiers)
     {
-        DateTime currentTime = _getCurrentTime();
-        if (IsScrollDisabled(keyModifiers) || IsScrollTooFast(currentTime))
+        if (IsScrollDisabled(keyModifiers) || IsScrollTooFast)
         {
             return false;
         }
 
-        LastScrollEventFiredDate = currentTime;
+        LastScrollEventFiredDate = _getCurrentTime();
         TopScrollReached?.Invoke(this, EventArgs.Empty);
         return true;
     }

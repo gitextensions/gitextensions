@@ -160,7 +160,7 @@ public sealed class CustomDiffMergeToolRefreshTests
         using CancellationTokenSource cancellation = new();
         await cancellation.CancelAsync();
         CustomDiffMergeToolProvider provider = new();
-        Func<Task> load = () => provider.GetTestAccessor().LoadCustomDiffMergeToolsAsync(
+        Func<Task> load = () => provider.AwaitMenuUpdateAsync(
             module, menus, isDiff: true, cancellationToken: cancellation.Token);
 
         await load.Should().ThrowAsync<OperationCanceledException>();
@@ -180,7 +180,7 @@ public sealed class CustomDiffMergeToolRefreshTests
         using ManualResetEventSlim queued = new();
         Task retired = Task.Run(async () =>
         {
-            Task load = provider.GetTestAccessor().LoadCustomDiffMergeToolsAsync(
+            Task load = provider.AwaitMenuUpdateAsync(
                 oldModule, menus, isDiff: true, cancellationToken: retiredCancellation.Token);
             // A warm-cache call queues its UI mutation before returning the incomplete task.
             queued.Set();
@@ -195,7 +195,7 @@ public sealed class CustomDiffMergeToolRefreshTests
             await retiredCancellation.CancelAsync();
             await CustomDiffMergeToolCache.DiffToolCache.ClearAsync();
             IGitModule currentModule = CreateModule(NewDefaultTool, NewOtherTool);
-            current = provider.GetTestAccessor().LoadCustomDiffMergeToolsAsync(currentModule, menus, isDiff: true);
+            current = provider.AwaitMenuUpdateAsync(currentModule, menus, isDiff: true);
             try
             {
                 await retired;

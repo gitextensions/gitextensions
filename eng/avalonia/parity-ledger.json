@@ -13907,6 +13907,7 @@
           "verifiedOn": "2026-10-02",
           "commit": "03cea46cf1b98dda17993dbf7d6ddb23a4241773",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/RevisionDiffThreadingTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/extraction-proof.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
@@ -13914,7 +13915,7 @@
           ],
           "platforms": [],
           "findingCount": 192,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Worktree update 2026-09-22 (uncommitted, based on 99b182cbd): Initializes and reloads the embedded file-list/viewer hotkeys and routes downstream browse keys. This is a dependency repair for the application shell, not completion of the editor tranche; range-diff path-filter consumption and other original differences remain open. Focused Windows and WSL regression evidence is under eng/avalonia/parity-evidence/P8.6i/application-shell-126/. Existing axis status is not promoted: full paired captures and platform/state verification have not been completed. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. 2026-10-04 bounded Browse-threading correction, working-tree basis 98c70f00101020b60e923810afa1767f4d21db90: explicitly returns worker actions and their post-await continuations to the owning JoinableTaskFactory before reading revision-diff menu/filter controls or invoking submodule UI. A separate cancellation sequence supersedes obsolete queued selection work and Clear cancels it before resetting the view. The added cancellation owner remains a visible member difference, not a closed source finding. Actual verification outcomes and coverage limitations are recorded in eng/avalonia/parity-evidence/browse-threading-2026-10-04/verification.json; this note does not assert a test, capture or runtime pass. Historical source/visual/theming/state/platform findings and uncaptured states remain open in their original owners; no complete axis/component claim."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Worktree update 2026-09-22 (uncommitted, based on 99b182cbd): Initializes and reloads the embedded file-list/viewer hotkeys and routes downstream browse keys. This is a dependency repair for the application shell, not completion of the editor tranche; range-diff path-filter consumption and other original differences remain open. Focused Windows and WSL regression evidence is under eng/avalonia/parity-evidence/P8.6i/application-shell-126/. Existing axis status is not promoted: full paired captures and platform/state verification have not been completed. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. 2026-10-04 bounded Browse-threading correction, working-tree basis 98c70f00101020b60e923810afa1767f4d21db90: explicitly returns worker actions and their post-await continuations to the owning JoinableTaskFactory before reading revision-diff menu/filter controls or invoking submodule UI. A separate cancellation sequence supersedes obsolete queued selection work and Clear cancels it before resetting the view. The added cancellation owner remains a visible member difference, not a closed source finding. Actual verification outcomes and coverage limitations are recorded in eng/avalonia/parity-evidence/browse-threading-2026-10-04/verification.json; this note does not assert a test, capture or runtime pass. Historical source/visual/theming/state/platform findings and uncaptured states remain open in their original owners; no complete axis/component claim. The native attachment initializes the existing nested editors once at the owner-command boundary. Test-only selection and task probes use the real view and operations from the test assembly."
         },
         "visual": {
           "status": "unverified",
@@ -14127,12 +14128,13 @@
           "verifiedOn": "2026-10-04",
           "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/RevisionGpgInfoControlTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
           ],
           "platforms": [],
           "findingCount": 50,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The original verification accessor reads the live commit signature label and image visibility."
         },
         "visual": {
           "status": "unverified",
@@ -14408,6 +14410,7 @@
           "verifiedOn": "2026-10-03",
           "commit": "a7cc57b0c52c939d8034c164cf78a4a63032d928",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SearchControlEventTimingTests.cs",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-64/types/GitUI.CommandsDialogs.SearchControl.functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-64/tests/windows-accepted.trx",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-64/tests/linux-accepted.trx",
@@ -14421,7 +14424,7 @@
           ],
           "platforms": [],
           "findingCount": 6,
-          "note": "Whole-type reviewed source report: 6 total source diagnostics. The source default Fixed3D, FixedSingle and None border modes are preserved, including the four-pixel Fixed3D client inset, one custom tree border and HotTrack focus-color identity. Current standalone normal/focus comparisons retain image findings; complete hover/disabled/popup auditing remains open. Affected-surface regression: 175/175 each on Windows and Linux; final capture-state correction 8/8 each. This is not exhaustive six-axis coverage. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. 2026-10-03 batch75: The portable TextChanging event preserves the original synchronous TextChanged notification and candidate-load ordering; queued post-render notifications could leave native-tree criteria/search paint stale. Six standalone normal/focused cells are freshly captured on both sides; owner128 coverage remains corroborating, not added to owner126. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed."
+          "note": "Whole-type reviewed source report: 6 total source diagnostics. The source default Fixed3D, FixedSingle and None border modes are preserved, including the four-pixel Fixed3D client inset, one custom tree border and HotTrack focus-color identity. Current standalone normal/focus comparisons retain image findings; complete hover/disabled/popup auditing remains open. Affected-surface regression: 175/175 each on Windows and Linux; final capture-state correction 8/8 each. This is not exhaustive six-axis coverage. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. 2026-10-03 batch75: The portable TextChanging event preserves the original synchronous TextChanged notification and candidate-load ordering; queued post-render notifications could leave native-tree criteria/search paint stale. Six standalone normal/focused cells are freshly captured on both sides; owner128 coverage remains corroborating, not added to owner126. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. The generic search uses the original AXAML control names. Explicit disposal cancels and releases the loader idempotently. Native TextChanging retains the original synchronous notification order."
         },
         "visual": {
           "status": "partial",
@@ -20683,11 +20686,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SubmodulesTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 79,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Editable ComboBox text changes call the existing DirectoryTextUpdate path. The original static Git branch-loader accessor stays with the source class."
         },
         "visual": {
           "status": "unverified",
@@ -20919,12 +20923,13 @@
           "verifiedOn": "2026-10-04",
           "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/WorktreeDialogTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
           ],
           "platforms": [],
           "findingCount": 109,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream-sync gate prerequisite: The upstream-sync translation regression gate requires the source CRLF in the branch-name validation label; the AXAML preserves those characters explicitly. No new original-source edit or full state-parity claim. Receipts: eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json Historical counts remain historical until complete per-component remeasurement; this axis is not closed."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream-sync gate prerequisite: The upstream-sync translation regression gate requires the source CRLF in the branch-name validation label; the AXAML preserves those characters explicitly. No new original-source edit or full state-parity claim. Receipts: eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json Historical counts remain historical until complete per-component remeasurement; this axis is not closed. Runtime loading uses the source AsyncLoader and keeps all local branches for duplicate validation. The checkout selector still excludes the current branch. The native close boundary retires queued loader publication."
         },
         "visual": {
           "status": "unverified",
@@ -20994,11 +20999,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/WorktreeDialogTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 111,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The native SHA-1 column uses the configured monospace family, size and style with the original wrapping. Double taps dispatch the original action only from a worktree row."
         },
         "visual": {
           "status": "unverified",
@@ -21942,11 +21948,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ConsoleAndOutputTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 39,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The application monospace preference is the fallback for the native output editor. The source link handler uses the platform shell and presents the original launch error. Linux portal runtime verification remains open."
         },
         "visual": {
           "status": "notApplicable",
@@ -22073,11 +22080,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/CustomDiffMergeToolProviderTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 27,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native menu items relay through the original Click identity. The provider owns the default delay and File History retains joined cancellation."
         },
         "visual": {
           "status": "notApplicable",
@@ -22139,11 +22147,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/BlameControlTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 68,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Age brushes rebuild inside the original Initialize boundary, with the native text-view subscription and avatar lifetime kept."
         },
         "visual": {
           "status": "notApplicable",
@@ -22277,11 +22286,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ContinuousScrollEventManagerTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 13,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The original shared scroll-delay property applies to both directions. Native wheel callers use captured modifiers and the dispatch result."
         },
         "visual": {
           "status": "notApplicable",
@@ -22478,11 +22488,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 90,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The native render adapters consume the original diff mapping and selection flags. The test assembly reads the actual source coloring field directly."
         },
         "visual": {
           "status": "notApplicable",
@@ -22806,6 +22817,7 @@
           "verifiedOn": "2026-10-04",
           "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/DiffRenderingTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/types/GitUI.Editor.Diff.DiffViewerLineNumberControl.functional-findings.json",
@@ -22813,7 +22825,7 @@
           ],
           "platforms": [],
           "findingCount": 39,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-03 batch75: Main lower-pane diff gutter retains source caret invalidation, raw inactive-border disabled background and zero-digit header-only sizing. Semantic diff overlays remain source-driven. Eleven FileViewer tooltips retain source Designer defaults before visibility and the same translation keys. This is cross-owner127 consumer evidence, not Progress126 ownership expansion or complete editor parity. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-03 batch75: Main lower-pane diff gutter retains source caret invalidation, raw inactive-border disabled background and zero-digit header-only sizing. Semantic diff overlays remain source-driven. Eleven FileViewer tooltips retain source Designer defaults before visibility and the same translation keys. This is cross-owner127 consumer evidence, not Progress126 ownership expansion or complete editor parity. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The original result accessor exposes the live line mapping. Native measurement uses the source integer inset while Avalonia controls margin placement."
         },
         "visual": {
           "status": "notApplicable",
@@ -24473,11 +24485,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerContentTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 28,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Avalonia invokes the original token classifiers for each native document line. The Git comment character and theme semantics are unchanged."
         },
         "visual": {
           "status": "notApplicable",

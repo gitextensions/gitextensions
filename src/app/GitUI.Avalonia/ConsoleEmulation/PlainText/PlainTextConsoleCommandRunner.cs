@@ -1,9 +1,11 @@
 ﻿using System.Diagnostics;
 using System.Text;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using AvaloniaEdit;
+using AvaloniaEdit.Rendering;
 using GitCommands;
 using GitCommands.Git.Extensions;
 using GitCommands.Logging;
@@ -11,6 +13,7 @@ using GitExtensions.Extensibility;
 using GitExtUtils;
 using GitUI.Compat;
 using Microsoft;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.ConsoleEmulation.PlainText;
 
@@ -41,24 +44,24 @@ public sealed class PlainTextConsoleCommandRunner : UserControl, IPlainTextConso
 
     internal PlainTextConsoleCommandRunner(ConsoleEmulatorSettings settings)
     {
+        WinFormsShims.Font font = settings.Font ?? AppSettings.MonospaceFont;
         _editbox = new ThemeAwareTextEditor
         {
             Name = "ConsoleOutput",
-            FontFamily = new FontFamily(settings.Font?.Name ?? "monospace"),
+            FontFamily = settings.Font is null ? AvaloniaFontSettings.GetMonospaceFontFamily(font.Name) : new FontFamily(font.Name),
+            FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size),
+            FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal,
+            FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal,
             IsReadOnly = true,
             ShowLineNumbers = false,
             WordWrap = false,
         };
-        if (settings.Font is not null)
-        {
-            _editbox.FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(settings.Font.Size);
-            _editbox.FontStyle = settings.Font.Italic ? FontStyle.Italic : FontStyle.Normal;
-            _editbox.FontWeight = settings.Font.Bold ? FontWeight.Bold : FontWeight.Normal;
-        }
-
         _editbox.Options.EnableHyperlinks = true;
         _editbox.Options.EnableEmailHyperlinks = true;
         _editbox.Options.RequireControlModifierForHyperlinkClick = false;
+
+        // AvaloniaEdit raises link activation from the text view and otherwise launches the shell on the window.
+        _editbox.TextArea.TextView.AddHandler(VisualLineLinkText.OpenUriEvent, editbox_LinkClicked, RoutingStrategies.Bubble);
         Content = _editbox;
 
         _outputThrottle = new ProcessOutputThrottle(AppendMessage);
@@ -293,6 +296,19 @@ public sealed class PlainTextConsoleCommandRunner : UserControl, IPlainTextConso
         _process = null;
         _input?.Dispose();
         _input = null;
+    }
+
+    private void editbox_LinkClicked(object? sender, OpenUriRoutedEventArgs e)
+    {
+        e.Handled = true;
+        try
+        {
+            OsShellUtil.OpenUrlInDefaultBrowser(e.Uri.ToString());
+        }
+        catch (Exception ex)
+        {
+            MessageBoxes.ShowError(TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window, ex.Message);
+        }
     }
 
     #region ProcessOutputThrottle

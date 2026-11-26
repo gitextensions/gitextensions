@@ -122,8 +122,6 @@ public abstract class DiffHighlightService : TextHighlightService
 
     internal IReadOnlyList<DiffTextMarker> TextMarkers => _renderTextMarkers;
 
-    internal bool UseGitColoring => _useGitColoring;
-
     internal bool UseBackgroundColoring
         => !_useGitColoring || AppSettings.ReverseGitColoring;
 
