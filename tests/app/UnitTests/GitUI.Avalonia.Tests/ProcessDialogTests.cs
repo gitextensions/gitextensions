@@ -511,6 +511,41 @@ public sealed class ProcessDialogTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormProcess_should_not_start_after_the_dialog_closes_during_startup(bool closeDuringConsoleReset)
+    {
+        IConsoleCommandRunner runner = Substitute.For<IConsoleCommandRunner, IDisposable>();
+        runner.Control.Returns(new Border());
+        IConsoleEmulatorsRegistry registry = Substitute.For<IConsoleEmulatorsRegistry>();
+        registry.CreateCommandController().Returns(runner);
+        _serviceContainer.RemoveService(typeof(IConsoleEmulatorsRegistry));
+        _serviceContainer.AddService(registry);
+        using FormProcess form = new(
+            CreateCommands(Path.GetTempPath()),
+            arguments: "version",
+            Path.GetTempPath(),
+            input: null,
+            useDialogSettings: false);
+        if (closeDuringConsoleReset)
+        {
+            runner.When(value => value.ResetConsole()).Do(_ => form.Close());
+        }
+        else
+        {
+            form.Opened += (_, _) => form.Close();
+        }
+
+        form.Show();
+
+        form.IsVisible.Should().BeFalse();
+        form.Retry();
+        ((IDisposable)runner).Received(1).Dispose();
+        runner.Received(closeDuringConsoleReset ? 1 : 0).ResetConsole();
+        runner.DidNotReceiveWithAnyArgs().StartCommand(default!, default!, default!, default!);
+    }
+
+    [AvaloniaTest]
     public void FormProcess_Escape_should_close_through_the_process_command_handler()
     {
         using FormProcess form = new(

@@ -274,6 +274,14 @@ public partial class PatchGrid : GitModuleControl
         IReadOnlyList<PatchFile> currentPatches = PatchFiles!;
 
         IReadOnlyList<PatchFile> updatedPatches = GetPatches();
+        if (updatedPatches.Count != currentPatches.Count && !_isManagingRebase)
+        {
+            // Fail for popup in Debug
+            string s = $"PatchGrid: RefreshGrid: PatchFiles count {currentPatches.Count} is different from updatedPatches count {updatedPatches.Count}. This should not happen.";
+            Trace.Write(s);
+            DebugHelpers.Fail(s);
+        }
+
         for (int i = 0; i < Math.Min(updatedPatches.Count, currentPatches.Count); i++)
         {
             updatedPatches[i].IsSkipped = currentPatches[i].IsSkipped;

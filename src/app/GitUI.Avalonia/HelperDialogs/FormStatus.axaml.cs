@@ -27,6 +27,7 @@ public partial class FormStatus : GitExtensionsDialog
 
     private readonly bool _useDialogSettings;
     private bool _errorOccurred;
+    private bool _consoleClosed;
 
     private protected Action<FormStatus>? ProcessCallback;
     private protected Action<FormStatus>? AbortCallback;
@@ -107,8 +108,16 @@ public partial class FormStatus : GitExtensionsDialog
 
     public void Retry()
     {
+        if (_consoleClosed)
+        {
+            return;
+        }
+
         Reset();
-        ProcessCallback?.Invoke(this);
+        if (!_consoleClosed)
+        {
+            ProcessCallback?.Invoke(this);
+        }
     }
 
     public static void ShowErrorDialog(IWin32Window? owner, IGitUICommands commands, string text, params string[] output)
@@ -141,6 +150,7 @@ public partial class FormStatus : GitExtensionsDialog
     /// </summary>
     protected override void OnClosed(EventArgs e)
     {
+        _consoleClosed = true;
         TaskbarProgress.Clear();
         (ConsoleCommandRunner as IDisposable)?.Dispose();
         base.OnClosed(e);
@@ -254,7 +264,12 @@ public partial class FormStatus : GitExtensionsDialog
         TaskbarProgress.SetState(TaskbarProgressBarState.Indeterminate);
 
         Reset();
-        ProcessCallback(this);
+
+        // Avalonia can close the window while the console is resetting on the dispatcher.
+        if (!_consoleClosed)
+        {
+            ProcessCallback(this);
+        }
     }
 
     private void Abort_Click(object sender, EventArgs e)
