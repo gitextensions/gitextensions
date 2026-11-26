@@ -1831,6 +1831,7 @@ internal static class WinFormsInputMetadata
                 new("btnBrowse", 2, null, null),
                 new("btnOk", 3, null, null),
                 new("lblSelectFiles", 0, null, null),
+                new("tableLayoutPanel1", 0, null, null),
                 new("txtFilePath", 1, null, null),
             ],
             ["GitUI.ScriptsEngine.SimplePrompt"] =
@@ -1910,6 +1911,7 @@ internal static class WinFormsInputMetadata
                 new("Password", 1, null, null),
                 new("SendInput", 3, null, null),
                 new("ShowPassword", 2, null, null),
+                new("TableLayoutPanel", 1, null, null),
             ],
             ["GitUI.UserControls.RemotesComboboxControl"] =
             [
@@ -4599,6 +4601,7 @@ internal static class WinFormsInputMetadata
                 new("btnBrowse", "Button"),
                 new("btnOk", "Button"),
                 new("lblSelectFiles", "Label"),
+                new("tableLayoutPanel1", "TableLayoutPanel"),
                 new("txtFilePath", "TextBox"),
             ],
             ["GitUI.ScriptsEngine.SimplePrompt"] =
@@ -4711,6 +4714,7 @@ internal static class WinFormsInputMetadata
                 new("Password", "TextBox"),
                 new("SendInput", "Button"),
                 new("ShowPassword", "Button"),
+                new("TableLayoutPanel", "TableLayoutPanel"),
             ],
             ["GitUI.UserControls.RemotesComboboxControl"] =
             [
@@ -6674,6 +6678,7 @@ internal static class WinFormsInputMetadata
                 new("btnBrowse", null, "Fill", null, null, null, null, null, null, false, false),
                 new("btnOk", null, "Fill", true, null, null, null, null, null, false, false),
                 new("lblSelectFiles", null, "Fill", true, null, null, "MiddleLeft", null, null, false, false),
+                new("tableLayoutPanel1", null, "Fill", true, null, null, null, null, null, false, false),
                 new("txtFilePath", ["Left", "Right"], null, null, null, null, null, null, null, false, false),
             ],
             ["GitUI.ScriptsEngine.SimplePrompt"] =
@@ -6757,6 +6762,7 @@ internal static class WinFormsInputMetadata
             [
                 new("Password", null, "Fill", null, new Avalonia.Thickness(4, 4, 4, 4), null, null, null, null, false, false),
                 new("SendInput", null, null, true, null, null, null, null, null, false, false),
+                new("TableLayoutPanel", null, "Top", true, null, null, null, null, null, false, false),
             ],
             ["GitUI.UserControls.RemotesComboboxControl"] =
             [

@@ -470,6 +470,53 @@ public sealed class RebaseTests
         }
     }
 
+#if DEBUG
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void PatchGrid_should_diagnose_a_changed_patch_count_outside_rebase_management(bool isManagingRebase)
+    {
+        GitModule module = CreateLinearRepository(out _, out ObjectId applyingId, out ObjectId todoId);
+        string rebaseDirectory = Path.Combine(_workingDirectory, ".git", "rebase-merge");
+        Directory.CreateDirectory(rebaseDirectory);
+        string todoFile = Path.Combine(rebaseDirectory, "git-rebase-todo");
+        File.WriteAllText(todoFile, $"pick {applyingId} applying{Environment.NewLine}");
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        PatchGrid grid = new() { UICommandsSource = source, IsManagingRebase = isManagingRebase };
+        Window window = new() { Content = grid };
+        window.Show();
+        const string failFast = "GITEXTENSIONS_DEBUG_FAIL_FAST";
+        string? previous = Environment.GetEnvironmentVariable(failFast);
+        try
+        {
+            grid.PatchFiles.Should().ContainSingle();
+            File.AppendAllText(todoFile, $"pick {todoId} todo{Environment.NewLine}");
+            Environment.SetEnvironmentVariable(failFast, "1");
+
+            if (isManagingRebase)
+            {
+                grid.RefreshGrid();
+                grid.PatchFiles.Should().HaveCount(2);
+            }
+            else
+            {
+                Action refresh = grid.RefreshGrid;
+                refresh.Should().Throw<InvalidOperationException>().WithMessage(
+                    "PatchGrid: RefreshGrid: PatchFiles count 1 is different from updatedPatches count 2. This should not happen.");
+                grid.PatchFiles.Should().ContainSingle();
+            }
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(failFast, previous);
+            window.Close();
+        }
+    }
+#endif
+
     [AvaloniaTest]
     public async Task FormRebase_should_display_a_real_interactive_conflict()
     {

@@ -1,5 +1,8 @@
 using System.ComponentModel.Design;
 using System.IO.Compression;
+using System.Runtime.CompilerServices;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using Avalonia.Platform.Storage;
 using GitCommands;
@@ -46,10 +49,25 @@ public sealed class ArchiveTests
     }
 
     [AvaloniaTest]
+    public void FormArchive_should_keep_the_dynamic_revision_header_out_of_translation()
+    {
+        using FormArchive form = new();
+        GitRevision revision = new(ObjectId.Parse("abcdef0123456789abcdef0123456789abcdef01"));
+        form.SetDiffSelectedRevision(revision);
+        ITranslation translation = Substitute.For<ITranslation>();
+
+        form.AddTranslationItems(translation);
+        form.TranslateItems(translation);
+
+        form.FindControl<HeaderedContentControl>("gbDiffRevision")!.Header.Should().Be(revision.ObjectId.ToShortString());
+        translation.DidNotReceive().AddTranslationItem(nameof(FormArchive), "gbDiffRevision", "Text", Arg.Any<string>());
+    }
+
+    [AvaloniaTest]
     public void FormArchive_should_construct_with_zip_and_no_file_filter_selected()
     {
         FormArchive form = new();
-        FormArchive.TestAccessor accessor = form.GetTestAccessor();
+        ArchiveControls accessor = new(form);
 
         accessor.Archive.Should().NotBeNull();
         accessor.PathFilter.IsChecked.Should().BeFalse();
@@ -63,7 +81,7 @@ public sealed class ArchiveTests
     public void FormArchive_should_keep_path_and_revision_filters_mutually_exclusive()
     {
         FormArchive form = new();
-        FormArchive.TestAccessor accessor = form.GetTestAccessor();
+        ArchiveControls accessor = new(form);
 
         accessor.PathFilter.IsChecked = true;
 
@@ -86,7 +104,7 @@ public sealed class ArchiveTests
             Subject = "Archive base",
         };
         FormArchive form = new();
-        FormArchive.TestAccessor accessor = form.GetTestAccessor();
+        ArchiveControls accessor = new(form);
 
         form.SetDiffSelectedRevision(revision);
 
@@ -105,7 +123,7 @@ public sealed class ArchiveTests
         commands.Module.Returns(module);
         GitRevision revision = new(ObjectId.Parse("2222222222222222222222222222222222222222"));
         FormArchive form = new(commands) { SelectedRevision = revision };
-        FormArchive.TestAccessor accessor = form.GetTestAccessor();
+        ArchiveControls accessor = new(form);
         form.SetPathArgument("first path.txt\r\nsecond.txt\nthird path.txt");
 
         string pathArgument = accessor.GetPathArgument();
@@ -133,7 +151,7 @@ public sealed class ArchiveTests
         FormArchive form = new(commands) { SelectedRevision = current };
         form.SetDiffSelectedRevision(parent);
 
-        string pathArgument = form.GetTestAccessor().GetPathArgument();
+        string pathArgument = GetPathArgumentFromGui(form);
 
         pathArgument.Should().Contain("\"tracked.txt\"");
         pathArgument.Should().Contain("\"added.txt\"");
@@ -150,7 +168,7 @@ public sealed class ArchiveTests
         FormArchive form = new(commands) { SelectedRevision = current };
         form.SetPathArgument("tracked.txt");
         string archivePath = Path.Combine(_workingDirectory, "filtered archive.zip");
-        string arguments = form.GetTestAccessor().BuildArchiveArguments(archivePath);
+        string arguments = BuildArchiveArguments(form, archivePath);
 
         module.GitExecutable.RunCommand(arguments).Should().BeTrue(arguments);
 
@@ -189,6 +207,32 @@ public sealed class ArchiveTests
             .Select(call => string.Join('.', call.GetArguments().Take(3)))
             .ToArray();
         emittedKeys.Distinct(StringComparer.Ordinal).Count().Should().Be(emittedKeys.Length);
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "BuildArchiveArguments")]
+    private static extern string BuildArchiveArguments(FormArchive form, string fileName);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "CreateSaveFileOptions")]
+    private static extern FilePickerSaveOptions CreateSaveFileOptions(FormArchive form);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "GetPathArgumentFromGui")]
+    private static extern string GetPathArgumentFromGui(FormArchive form);
+
+    private readonly struct ArchiveControls(FormArchive form)
+    {
+        public Button Archive => form.FindControl<Button>("buttonArchiveRevision")!;
+        public Button ChooseDiffRevision => form.FindControl<Button>("btnDiffChooseRevision")!;
+        public CheckBox PathFilter => form.FindControl<CheckBox>("checkBoxPathFilter")!;
+        public CheckBox RevisionFilter => form.FindControl<CheckBox>("checkboxRevisionFilter")!;
+        public TextBox Paths => form.FindControl<TextBox>("textBoxPaths")!;
+        public RadioButton Tar => form.FindControl<RadioButton>("_NO_TRANSLATE_radioButtonFormatTar")!;
+        public string? DiffAuthor => form.FindControl<TextBlock>("labelAuthor")!.Text;
+        public object? DiffHeader => form.FindControl<HeaderedContentControl>("gbDiffRevision")!.Header;
+        public string? DiffMessage => form.FindControl<TextBlock>("labelMessage")!.Text;
+
+        public string BuildArchiveArguments(string fileName) => ArchiveTests.BuildArchiveArguments(form, fileName);
+        public FilePickerSaveOptions CreateSaveFileOptions() => ArchiveTests.CreateSaveFileOptions(form);
+        public string GetPathArgument() => GetPathArgumentFromGui(form);
     }
 
     private GitModule CreateRepositoryWithTwoCommits()

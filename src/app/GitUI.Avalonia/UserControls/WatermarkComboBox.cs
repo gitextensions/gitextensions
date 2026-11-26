@@ -1,5 +1,8 @@
 ﻿using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using GitExtensions.Extensibility.Translations.Xliff;
 
 namespace GitUI.UserControls;
@@ -12,6 +15,9 @@ namespace GitUI.UserControls;
 [LocalizableProperties(nameof(Watermark))]
 public sealed class WatermarkComboBox : ComboBox
 {
+    private bool _isInitialized;
+    private TextBox? _editableTextBox;
+
     public WatermarkComboBox()
     {
         IsEditable = true;
@@ -39,6 +45,7 @@ public sealed class WatermarkComboBox : ComboBox
 
             field = val;
             PlaceholderText = val;
+            UpdateWatermark();
         }
     }
 
@@ -46,10 +53,89 @@ public sealed class WatermarkComboBox : ComboBox
     ///  Gets a value indicating whether the watermark is currently visible.
     /// </summary>
     [Browsable(false)]
-    public bool IsWatermarkVisible => !IsKeyboardFocusWithin && string.IsNullOrEmpty(Text) && !string.IsNullOrEmpty(Watermark);
+    public bool IsWatermarkVisible { get; private set; }
+
+    /// <summary>
+    ///  Gets or sets the text associated with this control, handling watermark display automatically.
+    /// </summary>
+    [AllowNull]
+    public new string Text
+    {
+        get => base.Text ?? string.Empty;
+        set
+        {
+            string val = value ?? string.Empty;
+            if (IsWatermarkVisible && val == Watermark)
+            {
+                return;
+            }
+
+            base.Text = val;
+        }
+    }
+
+    // The native editable text box owns the placeholder styling and follows the combo's font.
+    protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+    {
+        base.OnApplyTemplate(e);
+        InitializeWatermark(e.NameScope.Find<TextBox>("PART_EditableTextBox"));
+        UpdateWatermark();
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == IsKeyboardFocusWithinProperty || change.Property == TextProperty)
+        {
+            UpdateWatermark();
+        }
+    }
+
+    private void InitializeWatermark(TextBox? editor)
+    {
+        _isInitialized = true;
+        _editableTextBox = editor;
+        _editableTextBox?.Classes.Add("gitextensions-combo-watermark");
+    }
+
+    private void UpdateWatermark()
+    {
+        if (!_isInitialized)
+        {
+            return;
+        }
+
+        if (!IsKeyboardFocusWithin && ShouldWatermarkBeVisible(Text) && !string.IsNullOrEmpty(Watermark))
+        {
+            ShowWatermark();
+        }
+        else
+        {
+            HideWatermark();
+        }
+    }
+
+    private void ShowWatermark()
+    {
+        IsWatermarkVisible = true;
+        _editableTextBox?.SetCurrentValue(TextBox.PlaceholderTextProperty, Watermark);
+    }
+
+    private void HideWatermark()
+    {
+        IsWatermarkVisible = false;
+
+        // Changing the inner placeholder retains the combo's public caption and the template binding.
+        _editableTextBox?.SetCurrentValue(TextBox.PlaceholderTextProperty, string.Empty);
+    }
+
+    private static bool ShouldWatermarkBeVisible(string text)
+    {
+        return string.IsNullOrEmpty(text);
+    }
 
     // Avalonia renders PlaceholderText without replacing Text, so BaseText and Text remain identical.
-    internal string BaseText => Text ?? string.Empty;
+    internal string BaseText => base.Text ?? string.Empty;
 
     // parity-scaffolding: Exposes the original observable watermark boundary to focused tests.
     internal TestAccessor GetTestAccessor() => new(this);

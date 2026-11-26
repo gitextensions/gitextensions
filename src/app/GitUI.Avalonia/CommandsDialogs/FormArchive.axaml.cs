@@ -116,19 +116,16 @@ public sealed partial class FormArchive : GitModuleForm
         AcceptButton = buttonArchiveRevision;
         UpdateFilterState();
 
-        EventHandler? focusInitialControl = null;
-        focusInitialControl = (_, _) =>
-        {
-            Activated -= focusInitialControl;
-            buttonArchiveRevision.Focus();
-        };
-        Activated += focusInitialControl;
+        // Avalonia needs an activated window before it can focus the initial button.
+        Activated += FormArchive_Load;
     }
 
-    protected override void OnRuntimeLoad(EventArgs e)
+    private void FormArchive_Load(object? sender, EventArgs e)
     {
-        base.OnRuntimeLoad(e);
-        UpdateFilterState();
+        Activated -= FormArchive_Load;
+        buttonArchiveRevision.Focus();
+        checkBoxPathFilter_CheckedChanged(this, EventArgs.Empty);
+        checkboxRevisionFilter_CheckedChanged(this, EventArgs.Empty);
     }
 
     private void Save_Click(object? sender, EventArgs e)
@@ -297,24 +294,5 @@ public sealed partial class FormArchive : GitModuleForm
         bool revisionFilterEnabled = checkboxRevisionFilter.IsChecked == true;
         gbDiffRevision.IsEnabled = revisionFilterEnabled;
         btnDiffChooseRevision.IsEnabled = revisionFilterEnabled;
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormArchive form)
-    {
-        public Button Archive => form.buttonArchiveRevision;
-        public Button ChooseDiffRevision => form.btnDiffChooseRevision;
-        public CheckBox PathFilter => form.checkBoxPathFilter;
-        public CheckBox RevisionFilter => form.checkboxRevisionFilter;
-        public TextBox Paths => form.textBoxPaths;
-        public RadioButton Tar => form._NO_TRANSLATE_radioButtonFormatTar;
-        public string? DiffAuthor => form.labelAuthor.Text;
-        public object? DiffHeader => form.gbDiffRevision.Header;
-        public string? DiffMessage => form.labelMessage.Text;
-
-        public string BuildArchiveArguments(string fileName) => form.BuildArchiveArguments(fileName);
-        public FilePickerSaveOptions CreateSaveFileOptions() => form.CreateSaveFileOptions();
-        public string GetPathArgument() => form.GetPathArgumentFromGui();
     }
 }

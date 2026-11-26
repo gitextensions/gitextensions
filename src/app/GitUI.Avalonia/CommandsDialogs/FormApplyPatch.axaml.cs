@@ -139,7 +139,8 @@ public partial class FormApplyPatch : GitModuleForm
         PatchDir.IsReadOnly = PatchDirMode.IsChecked != true;
         BrowseDir.IsEnabled = !inPatch && PatchDirMode.IsChecked == true;
 
-        if (PatchGrid.PatchFiles is null || PatchGrid.PatchFiles.Count == 0)
+        // Completing or aborting git am clears its patch state, so rebuild the inactive list.
+        if (!inPatch || PatchGrid.PatchFiles is null || PatchGrid.PatchFiles.Count == 0)
         {
             PatchGrid.Initialize();
         }

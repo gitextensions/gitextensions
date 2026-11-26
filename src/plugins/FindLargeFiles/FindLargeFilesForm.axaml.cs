@@ -1,4 +1,7 @@
-﻿using System.Diagnostics;
+﻿using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
@@ -11,10 +14,10 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
+using Microsoft.VisualStudio.Threading;
 using ResourceManager;
 using AvaloniaCheckBox = Avalonia.Controls.CheckBox;
 using AvaloniaControl = Avalonia.Controls.Control;
-using AvaloniaListBox = Avalonia.Controls.ListBox;
 using MessageBoxes = GitUI.MessageBoxes;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -28,8 +31,11 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
     private readonly float _threshold;
     private readonly IGitUICommands? _commands;
     private readonly IGitModule? _gitModule;
+    private string[] _revList = [];
     private readonly Dictionary<string, GitObject> _list = [];
-    private readonly List<GitObject> _gitObjects = [];
+
+    // Avalonia ListBox updates rows through collection notifications.
+    private readonly ObservableCollection<GitObject> _gitObjects = [];
 
     // Avalonia's designer constructs views before the application initializes ThreadHelper.
     private readonly TaskManager _operations = GitUI.Compat.DesignTimeTaskManager.Create();
@@ -68,17 +74,6 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
         lastCommitDateDataGridViewTextBoxColumn.PointerReleased += Header_PointerReleased;
         Delete.Click += Delete_Click;
         Cancel.Click += Cancel_Click;
-    }
-
-    protected override void OnRuntimeLoad(EventArgs e)
-    {
-        base.OnRuntimeLoad(e);
-
-        if (_gitModule is not null)
-        {
-            Delete.IsEnabled = false;
-            _operations.FileAndForget(() => FindLargeFilesFunctionAsync(_scanCancellation.Token));
-        }
     }
 
     protected override void OnClosed(EventArgs e)
@@ -132,15 +127,81 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
         }
     }
 
-    private async Task FindLargeFilesFunctionAsync(CancellationToken cancellationToken)
+    [SuppressMessage("Usage", "VSTHRD200:Use Async suffix", Justification = "Preserve the original name while the portable owner joins asynchronous work.")]
+    private async Task FindLargeFilesFunction(CancellationToken cancellationToken)
     {
         try
         {
-            IReadOnlyList<GitObject> gitObjects = await FindLargeFilesAsync(cancellationToken);
-            await _operations.JoinableTaskFactory.SwitchToMainThreadAsync();
-            _gitObjects.Clear();
-            _gitObjects.AddRange(gitObjects);
-            RefreshRows();
+            ArgumentNullException.ThrowIfNull(_gitModule);
+            await TaskScheduler.Default.SwitchTo(alwaysYield: true);
+            GitArgumentBuilder args = new("rev-list") { "HEAD" };
+            _revList = (await GetOutputAsync(_gitModule, args, cancellationToken))
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            await SetProgressAsync(value: 0, maximum: Math.Max(1, (int)(_revList.Length * 1.1f)), cancellationToken);
+
+            Dictionary<string, DateTime> revData = [];
+            await foreach (GitObject gitObject in GetLargeFiles(_threshold, cancellationToken))
+            {
+                string commit = gitObject.Commit.First();
+                DateTime date = await GetRevisionDateAsync(_gitModule, commit, revData, cancellationToken);
+                if (!_list.TryGetValue(gitObject.SHA, out GitObject? currentGitObject))
+                {
+                    gitObject.LastCommitDate = date;
+                    _list.Add(gitObject.SHA, gitObject);
+                    await RunOnGridAsync(() =>
+                    {
+                        _gitObjects.Add(gitObject);
+                        if (_sortColumn is not null)
+                        {
+                            RefreshRows();
+                        }
+                    });
+                }
+                else if (!currentGitObject.Commit.Contains(commit))
+                {
+                    await RunOnGridAsync(() =>
+                    {
+                        if (currentGitObject.LastCommitDate < date)
+                        {
+                            currentGitObject.LastCommitDate = date;
+                        }
+
+                        currentGitObject.Commit.Add(commit);
+                        ResetItem(currentGitObject);
+                    });
+                }
+            }
+
+            string objectsPackDirectory = _gitModule.ResolveGitInternalPath("objects/pack/");
+            if (Directory.Exists(objectsPackDirectory))
+            {
+                string[] packFiles = Directory.GetFiles(objectsPackDirectory, "pack-*.idx");
+                foreach (string pack in packFiles)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    GitArgumentBuilder verifyPackArguments = new("verify-pack")
+                    {
+                        "-v",
+                        pack.Quote(),
+                    };
+                    string[] objects = (await GetOutputAsync(_gitModule, verifyPackArguments, cancellationToken)).Split('\n');
+                    await AdvancePackProgressAsync(_revList.Length, packFiles.Length, cancellationToken);
+                    foreach (string objectData in objects.Where(item => item.Contains(" blob ", StringComparison.Ordinal)))
+                    {
+                        string[] dataFields = objectData.Split([' '], StringSplitOptions.RemoveEmptyEntries);
+                        if (dataFields.Length > 3
+                            && _list.TryGetValue(dataFields[0], out GitObject? currentGitObject)
+                            && int.TryParse(dataFields[3], out int compressedSize))
+                        {
+                            await RunOnGridAsync(() =>
+                            {
+                                currentGitObject.CompressedSizeInBytes = compressedSize;
+                                ResetItem(currentGitObject);
+                            });
+                        }
+                    }
+                }
+            }
         }
         catch (OperationCanceledException)
         {
@@ -155,35 +216,62 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
         {
             await _operations.JoinableTaskFactory.SwitchToMainThreadAsync();
             pbRevisions.IsVisible = false;
-            BranchesGrid.IsEnabled = true;
+
+            // The original grid makes its Delete cells editable when the scan finishes.
+            BranchesGrid.Classes.Remove("gitextensions-read-only-rows");
             Delete.IsEnabled = true;
+        }
+
+        // Avalonia's ListBox collection and realized row state belong to the dispatcher.
+        async Task RunOnGridAsync(Action update)
+        {
+            await _operations.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+            update();
+        }
+
+        void ResetItem(GitObject gitObject)
+        {
+            if (_sortColumn is null)
+            {
+                int index = _gitObjects.IndexOf(gitObject);
+                _gitObjects[index] = gitObject;
+            }
+            else
+            {
+                RefreshRows();
+            }
         }
     }
 
-    private async Task<IReadOnlyList<GitObject>> FindLargeFilesAsync(CancellationToken cancellationToken)
+    protected override void OnLoad(EventArgs e)
     {
-        IGitModule gitModule = GetGitModule();
-        _list.Clear();
+        base.OnLoad(e);
 
-        GitArgumentBuilder revListArguments = new("rev-list") { "HEAD" };
-        string[] revList = (await GetOutputAsync(gitModule, revListArguments, cancellationToken))
-            .Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        await SetProgressAsync(value: 0, maximum: Math.Max(1, (int)(revList.Length * 1.1f)), cancellationToken);
+        if (_gitModule is not null)
+        {
+            BranchesGrid.ItemsSource = _gitObjects;
+            Delete.IsEnabled = false;
+            _operations.FileAndForget(() => FindLargeFilesFunction(_scanCancellation.Token));
+        }
+    }
 
-        Dictionary<string, DateTime> revData = [];
-        int thresholdSize = (int)(_threshold * 1024 * 1024);
-        for (int i = 0; i < revList.Length; i++)
+    [SuppressMessage("Usage", "VSTHRD200:Use Async suffix", Justification = "Preserve the original name while Git output is awaited per revision.")]
+    private async IAsyncEnumerable<GitObject> GetLargeFiles(float threshold, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(_gitModule);
+        int thresholdSize = (int)(threshold * 1024 * 1024);
+        for (int i = 0; i < _revList.Length; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             await SetProgressAsync(i, maximum: null, cancellationToken);
 
-            string rev = revList[i];
+            string rev = _revList[i];
             GitArgumentBuilder lsTreeArguments = new("ls-tree")
             {
                 "-zrl",
                 rev.Quote(),
             };
-            string[] objects = (await GetOutputAsync(gitModule, lsTreeArguments, cancellationToken))
+            string[] objects = (await GetOutputAsync(_gitModule, lsTreeArguments, cancellationToken))
                 .Split(['\0'], StringSplitOptions.RemoveEmptyEntries);
             foreach (string objectData in objects)
             {
@@ -206,48 +294,9 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
                 }
 
                 string path = objectData[(pathSeparator + 1)..];
-                GitObject gitObject = new(data[2], path, size, rev);
-                DateTime date = await GetRevisionDateAsync(gitModule, rev, revData, cancellationToken);
-                if (!_list.TryGetValue(gitObject.SHA, out GitObject? currentGitObject))
-                {
-                    gitObject.LastCommitDate = date;
-                    _list.Add(gitObject.SHA, gitObject);
-                }
-                else if (currentGitObject.Commit.Add(rev) && currentGitObject.LastCommitDate < date)
-                {
-                    currentGitObject.LastCommitDate = date;
-                }
+                yield return new GitObject(data[2], path, size, rev);
             }
         }
-
-        string objectsPackDirectory = gitModule.ResolveGitInternalPath("objects/pack/");
-        if (Directory.Exists(objectsPackDirectory))
-        {
-            string[] packFiles = Directory.GetFiles(objectsPackDirectory, "pack-*.idx");
-            foreach (string pack in packFiles)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                GitArgumentBuilder verifyPackArguments = new("verify-pack")
-                {
-                    "-v",
-                    pack.Quote(),
-                };
-                string[] objects = (await GetOutputAsync(gitModule, verifyPackArguments, cancellationToken)).Split('\n');
-                await AdvancePackProgressAsync(revList.Length, packFiles.Length, cancellationToken);
-                foreach (string objectData in objects.Where(item => item.Contains(" blob ", StringComparison.Ordinal)))
-                {
-                    string[] dataFields = objectData.Split([' '], StringSplitOptions.RemoveEmptyEntries);
-                    if (dataFields.Length > 3
-                        && _list.TryGetValue(dataFields[0], out GitObject? currentGitObject)
-                        && int.TryParse(dataFields[3], out int compressedSize))
-                    {
-                        currentGitObject.CompressedSizeInBytes = compressedSize;
-                    }
-                }
-            }
-        }
-
-        return [.. _list.Values];
     }
 
     private static async Task<string> GetOutputAsync(
@@ -410,7 +459,8 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
                 WinFormsShims.MessageBoxButtons.YesNo,
                 WinFormsShims.MessageBoxIcon.Warning) == WinFormsShims.DialogResult.Yes)
         {
-            GetCommands().StartBatchFileProcessDialog(
+            IGitUICommands commands = _commands ?? throw new InvalidOperationException($"{nameof(FindLargeFilesForm)} was constructed incorrectly.");
+            commands.StartBatchFileProcessDialog(
                 GenerateCommand(_gitObjects, OperatingSystem.IsWindows()));
         }
 
@@ -421,12 +471,6 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
     {
         DialogResult = WinFormsShims.DialogResult.Cancel;
     }
-
-    private IGitUICommands GetCommands()
-        => _commands ?? throw new InvalidOperationException($"{nameof(FindLargeFilesForm)} was constructed incorrectly.");
-
-    private IGitModule GetGitModule()
-        => _gitModule ?? throw new InvalidOperationException($"{nameof(FindLargeFilesForm)} was constructed incorrectly.");
 
     public override void AddTranslationItems(ITranslation translation)
     {
@@ -468,22 +512,11 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
         }
     }
 
-    internal TestAccessor GetTestAccessor() => new(this);
+    internal static TestAccessor GetTestAccessor() => new();
 
-    internal readonly struct TestAccessor(FindLargeFilesForm form)
+    internal readonly struct TestAccessor
     {
-        public IReadOnlyList<GitObject> GitObjects => form._gitObjects;
-        public AvaloniaListBox BranchesGrid => form.BranchesGrid;
-
-        public Task<IReadOnlyList<GitObject>> FindLargeFilesAsync(CancellationToken cancellationToken = default)
-            => form.FindLargeFilesAsync(cancellationToken);
-
-        public string GenerateCommand(IEnumerable<GitObject> gitObjects, bool useWindowsBatch)
-            => FindLargeFilesForm.GenerateCommand(gitObjects, useWindowsBatch);
-
-        public string QuoteForPosixShellForTesting(string value)
-            => FindLargeFilesForm.QuoteForPosixShell(value);
-
-        public void SortByPath() => form.SortBy(nameof(GitObject.Path));
+        public string GenerateCommand(IEnumerable<GitObject> gitObjects)
+            => FindLargeFilesForm.GenerateCommand(gitObjects, useWindowsBatch: true);
     }
 }
