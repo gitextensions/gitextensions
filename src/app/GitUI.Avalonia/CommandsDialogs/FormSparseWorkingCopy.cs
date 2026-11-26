@@ -164,7 +164,7 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
             ColumnSpacing = 3,
             Margin = new Thickness(10, 15, 10, 15),
         };
-        SetDynamicBackground(tableFooterButtons, "GitExtensionsKnownColorControlLightLightBrush");
+        tableFooterButtons[!Panel.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsKnownColorControlLightLightBrush");
 
         CheckBox check = new() { Content = Globalized.Strings.RefreshWorkingCopyUsingTheCurrentSettingsAndRules.Text, IsChecked = sparse.IsRefreshWorkingCopyOnSave, Width = 598, Height = 23, MinHeight = 0, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
         KeyboardNavigation.SetTabIndex(check, 0);
@@ -196,7 +196,7 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
     private static Control CreateViewHeader()
     {
         Grid panelHeaderMain = new() { Height = 71, RowDefinitions = new RowDefinitions("25,46") };
-        SetDynamicBackground(panelHeaderMain, "GitExtensionsKnownColorControlLightLightBrush");
+        panelHeaderMain[!Panel.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsKnownColorControlLightLightBrush");
 
         TextBlock labelTitle = new() { Text = Globalized.Strings.SparseWorkingCopy.Text, Margin = new Thickness(10, 10, 10, 0), Height = 15, FontWeight = FontWeight.Bold };
         KeyboardNavigation.SetTabIndex(labelTitle, 0);
@@ -214,7 +214,7 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
     {
         // When disabled: hint-like panel to enable
         Grid panelWhenDisabled = new() { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(10, 5, 10, 5) };
-        SetDynamicBackground(panelWhenDisabled, "GitExtensionsKnownColorInfoBrush");
+        panelWhenDisabled[!Panel.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsKnownColorInfoBrush");
         TextBlock disabledText = new() { Text = Globalized.Strings.SparseWorkingCopySupportHasNotBeenEnabledForThisRepository.Text, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
         KeyboardNavigation.SetTabIndex(disabledText, 0);
         SetDynamicForeground(disabledText, "GitExtensionsKnownColorInfoTextBrush");
@@ -301,7 +301,7 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
     private static Control CreateViewSeparator()
     {
         Border separator = new() { Height = 2, Focusable = true };
-        SetDynamicBackground(separator, "GitExtensionsKnownColorControlDarkBrush");
+        separator[!Border.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsKnownColorControlDarkBrush");
         return separator;
     }
 
@@ -311,12 +311,6 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
         KeyboardNavigation.SetTabIndex(control, row);
         grid.Children.Add(control);
     }
-
-    private static void SetDynamicBackground(Border control, string resourceKey)
-        => control[!Border.BackgroundProperty] = new DynamicResourceExtension(resourceKey);
-
-    private static void SetDynamicBackground(Panel control, string resourceKey)
-        => control[!Panel.BackgroundProperty] = new DynamicResourceExtension(resourceKey);
 
     private static void SetDynamicForeground(TextBlock control, string resourceKey)
         => control[!TextBlock.ForegroundProperty] = new DynamicResourceExtension(resourceKey);
@@ -377,16 +371,5 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
         public readonly TranslationString WithTheSparsePassFilterEmptyOrMissing = new("with the sparse pass-filter empty or missing");
 
         public readonly TranslationString YouHaveMadeChangesToSettingsOrRulesWouldYouLikeToSaveThem = new("You have made changes to settings or rules.\nWould you like to save them?");
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormSparseWorkingCopy form)
-    {
-        public Grid Root => (Grid)form.Content!;
-
-        public Control SeparatorAfterHeader => Root.Children[1];
-
-        public FileViewer Editor => Root.GetLogicalDescendants().OfType<FileViewer>().Single();
     }
 }

@@ -49,7 +49,7 @@ public sealed class RevertCommitTests
     public void FormRevertCommit_should_construct_with_the_original_controls()
     {
         FormRevertCommit form = new();
-        FormRevertCommit.TestAccessor accessor = form.GetTestAccessor();
+        DialogTestSupport.RevertAccessor accessor = form.GetTestAccessor();
 
         accessor.Revert.Should().NotBeNull();
         accessor.Abort.Should().NotBeNull();
@@ -62,7 +62,7 @@ public sealed class RevertCommitTests
     {
         GitRevision revision = new(ObjectId.Parse("0123456789abcdef0123456789abcdef01234567"));
         FormRevertCommit form = CreateForm(revision, isMerge: false);
-        FormRevertCommit.TestAccessor accessor = form.GetTestAccessor();
+        DialogTestSupport.RevertAccessor accessor = form.GetTestAccessor();
         accessor.Load();
         accessor.AutoCommit.IsChecked = false;
 
@@ -88,7 +88,7 @@ public sealed class RevertCommitTests
             Subject = "Second parent",
         };
         FormRevertCommit form = CreateForm(revision, isMerge: true, [firstParent, secondParent]);
-        FormRevertCommit.TestAccessor accessor = form.GetTestAccessor();
+        DialogTestSupport.RevertAccessor accessor = form.GetTestAccessor();
         accessor.Load();
 
         accessor.ParentsVisible.Should().BeTrue();
@@ -118,7 +118,7 @@ public sealed class RevertCommitTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         FormRevertCommit form = new(commands, revision);
-        FormRevertCommit.TestAccessor accessor = form.GetTestAccessor();
+        DialogTestSupport.RevertAccessor accessor = form.GetTestAccessor();
         accessor.Load();
         accessor.AutoCommit.IsChecked = true;
         ArgumentString command = accessor.BuildRevertCommand()!.Value;

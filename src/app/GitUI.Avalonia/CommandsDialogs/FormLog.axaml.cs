@@ -62,10 +62,10 @@ public partial class FormLog : GitModuleForm
     protected override void OnRuntimeLoad(EventArgs e)
     {
         base.OnRuntimeLoad(e);
-        FormDiffLoad();
+        FormDiffLoad(this, e);
     }
 
-    private void FormDiffLoad()
+    private void FormDiffLoad(object sender, EventArgs e)
     {
         // WinForms RevisionGrid.Load() refreshes the grid with its current filter.
         RevisionGrid.ReloadRevisions(Module, selectedObjectId: RevisionGrid.SelectedId);
@@ -110,14 +110,5 @@ public partial class FormLog : GitModuleForm
     {
         DiffFiles.SelectNextVisibleItem();
         diffViewer.ScrollToTop();
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormLog form)
-    {
-        public RevisionGridControl RevisionGrid => form.RevisionGrid;
-        public FileStatusList DiffFiles => form.DiffFiles;
-        public Editor.FileViewer DiffViewer => form.diffViewer;
     }
 }

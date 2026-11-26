@@ -10,18 +10,16 @@ using GitUI.Compat;
 using GitUI.HelperDialogs;
 using GitUIPluginInterfaces;
 using ResourceManager;
+using ToolTip = GitUI.Compat.Components.ToolTip;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.CommandsDialogs;
 
 public partial class FormRebase : GitExtensionsDialog
 {
-    private const string IgnoreDateToolTip =
-        "Sets the author date to the current date (same as\r\n" +
-        "commit date), ignoring the original author date.";
-    private const string CommitterDateToolTip =
-        "Sets the commit date to the original author date\r\n" +
-        "(instead of the current date).";
+#pragma warning disable SX1309 // Preserve the source Designer component name.
+    private readonly ToolTip toolTip1 = new();
+#pragma warning restore SX1309
 
     // Available: GHJLVWXYZ
     // A Add files
@@ -61,7 +59,6 @@ public partial class FormRebase : GitExtensionsDialog
     {
         InitializeComponent();
         InitializeStaticContent();
-        WireInitialFocus();
         InitializeComplete();
     }
 
@@ -117,9 +114,12 @@ public partial class FormRebase : GitExtensionsDialog
         PatchGrid.UICommandsSource = this;
         PatchGrid.IsManagingRebase = true;
         PatchGrid.SetSkipped(Skipped);
+        if (AppSettings.AlwaysShowAdvOpt)
+        {
+            ShowOptions_LinkClicked(this, EventArgs.Empty);
+        }
 
         AcceptButton = btnRebase;
-        WireInitialFocus();
         InitializeComplete();
     }
 
@@ -186,30 +186,27 @@ public partial class FormRebase : GitExtensionsDialog
         PatchGrid.SelectCurrentlyApplyingPatch();
     }
 
-    private void WireInitialFocus()
-    {
-        EventHandler? focusInitialControl = null;
-        focusInitialControl = (_, _) =>
-        {
-            Activated -= focusInitialControl;
-            if (!_startRebaseImmediately)
-            {
-                cboBranches.Focus();
-            }
-        };
-        Activated += focusInitialControl;
-    }
-
     private void InitializeStaticContent()
     {
         // The Designer supplies both neutral tooltips before translation, including their CRLF key values.
-        ToolTip.SetTip(chkIgnoreDate, IgnoreDateToolTip);
-        ToolTip.SetTip(chkCommitterDateIsAuthorDate, CommitterDateToolTip);
+        toolTip1.SetToolTip(chkIgnoreDate, "Sets the author date to the current date (same as\r\ncommit date), ignoring the original author date.");
+        toolTip1.SetToolTip(chkCommitterDateIsAuthorDate, "Sets the commit date to the original author date\r\n(instead of the current date).");
         cboBranches.ItemTemplate = CreateRefTemplate();
         cboTo.ItemTemplate = CreateRefTemplate();
         PanelLeftImage.Image1 = Properties.Images.HelpCommandRebase.AdaptLightness();
         PanelLeftImage.IsOnHoverShowImage2 = false;
         btnSolveMergeconflicts.Content = $"There are unresolved merge conflicts{Environment.NewLine}";
+        Activated += FocusInitialControl;
+        return;
+
+        void FocusInitialControl(object? sender, EventArgs e)
+        {
+            Activated -= FocusInitialControl;
+            if (!_startRebaseImmediately)
+            {
+                cboBranches.Focus();
+            }
+        }
     }
 
     private static FuncDataTemplate<IGitRef> CreateRefTemplate()
@@ -612,5 +609,24 @@ public partial class FormRebase : GitExtensionsDialog
     {
         UICommands.StartCommitDialog(this);
         EnableButtons();
+    }
+
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor
+    {
+        private readonly FormRebase _form;
+
+        public TestAccessor(FormRebase form)
+        {
+            _form = form;
+        }
+
+        public CheckBox chkInteractive => _form.chkInteractive;
+        public CheckBox chkPreserveMerges => _form.chkPreserveMerges;
+        public CheckBox chkAutosquash => _form.chkAutosquash;
+        public CheckBox chkStash => _form.chkStash;
+        public CheckBox chkIgnoreDate => _form.chkIgnoreDate;
+        public CheckBox chkCommitterDateIsAuthorDate => _form.chkCommitterDateIsAuthorDate;
     }
 }

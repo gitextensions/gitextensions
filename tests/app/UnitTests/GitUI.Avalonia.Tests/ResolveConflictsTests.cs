@@ -1,16 +1,20 @@
 ﻿using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommonTestUtils;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Extensibility.Translations;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;
@@ -342,6 +346,55 @@ public sealed class ResolveConflictsTests
         form.remoteFileName.Text.Should().Be("a.txt");
         form.labelLocalCurrent.Text.Should().Be("Local/current\u00A0(ours)", "a merge, not a rebase, is in progress");
         form.labelRemoteIncoming.Text.Should().Be("Remote/incoming\u00A0(theirs)");
+    }
+
+    [AvaloniaTest]
+    public void Filename_header_should_sort_conflicts_in_both_directions()
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands();
+        module.GetConflictsAsync(Arg.Any<string?>()).Returns(
+        [
+            CreateConflict("z.txt", hasBase: true, hasLocal: true, hasRemote: true),
+            CreateConflict("a.txt", hasBase: true, hasLocal: true, hasRemote: true),
+        ]);
+        using FormResolveConflicts form = new(commands);
+        form.Show();
+        try
+        {
+            form.ConflictedFiles.Items.Cast<ConflictData>().Select(file => file.Filename)
+                .Should().Equal("z.txt", "a.txt");
+            Control? header = form.FindControl<Control>("FileName");
+            header.Should().NotBeNull();
+            ITranslation translation = Substitute.For<ITranslation>();
+            form.AddTranslationItems(translation);
+            translation.Received(1).AddTranslationItem(nameof(FormResolveConflicts), "FileName", "HeaderText", "Filename");
+            Control author = form.FindControl<Control>("authorDataGridViewTextBoxColumn1")!;
+            author.IsVisible.Should().BeFalse();
+            translation.DidNotReceive().AddTranslationItem(nameof(FormResolveConflicts), "authorDataGridViewTextBoxColumn1", "HeaderText", Arg.Any<string>());
+            form.TranslateItems(translation);
+            translation.DidNotReceive().TranslateItem(nameof(FormResolveConflicts), "authorDataGridViewTextBoxColumn1", "HeaderText", Arg.Any<Func<string>>());
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            Point position = header!.TranslatePoint(new Point(2, header.Bounds.Height / 2), form)!.Value;
+            Visual hit = form.InputHitTest(position).Should().BeAssignableTo<Visual>(
+                "the header bounds {0} at {1} are in the window bounds {2}", header.Bounds, position, form.Bounds).Which;
+            hit.GetSelfAndVisualAncestors().Should().Contain(header, "the whole filename header is clickable");
+
+            form.MouseMove(position, RawInputModifiers.None);
+            form.MouseDown(position, MouseButton.Left, RawInputModifiers.None);
+            form.MouseUp(position, MouseButton.Left, RawInputModifiers.None);
+            form.ConflictedFiles.Items.Cast<ConflictData>().Select(file => file.Filename)
+                .Should().Equal("a.txt", "z.txt");
+
+            form.MouseDown(position, MouseButton.Left, RawInputModifiers.None);
+            form.MouseUp(position, MouseButton.Left, RawInputModifiers.None);
+            form.ConflictedFiles.Items.Cast<ConflictData>().Select(file => file.Filename)
+                .Should().Equal("z.txt", "a.txt");
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]

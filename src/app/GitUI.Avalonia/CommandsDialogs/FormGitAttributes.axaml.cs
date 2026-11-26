@@ -166,13 +166,4 @@ public partial class FormGitAttributes : GitModuleForm
     {
         GitAttributesFile = _NO_TRANSLATE_GitAttributesText.GetText();
     }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormGitAttributes form)
-    {
-        public Editor.FileViewer Editor => form._NO_TRANSLATE_GitAttributesText;
-        public Button Save => form.Save;
-        public TextBlock Help => form.label1;
-    }
 }

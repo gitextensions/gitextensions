@@ -2071,7 +2071,7 @@ public sealed partial class ParityScreenshotTests
         if (root is FormLog formLog)
         {
             // parity-scaffolding: Wait for the selected revision's file list and viewer to settle together.
-            FormLog.TestAccessor accessor = formLog.GetTestAccessor();
+            DialogTestSupport.LogAccessor accessor = formLog.GetTestAccessor();
             TextBlock loadingStatus = GetRequiredControl<TextBlock>(accessor.RevisionGrid, "lblLoadingStatus");
             Stopwatch revisionStopwatch = Stopwatch.StartNew();
             while (!IsLoadingComplete(loadingStatus.Text)
