@@ -83,6 +83,7 @@
                   Content="Archive specific paths only" />
 
           <HeaderedContentControl x:Name="gbDiffRevision"
+                                  compat:TranslationCompat.TranslateText="False"
                                   Classes="gitextensions-group-box"
                                   Canvas.Left="5"
                                   Canvas.Top="168"

@@ -15,6 +15,10 @@ namespace GitExtensionsTests;
 [NonParallelizable]
 public sealed class ApplicationStartupTests
 {
+    internal static Func<string[], string?> GetWorkingDir { get; } =
+        typeof(Program).GetMethod("GetWorkingDir", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+            .CreateDelegate<Func<string[], string?>>();
+
     [Test]
     public void Entry_point_should_supply_the_original_STA_apartment_for_the_Windows_clipboard()
     {
@@ -46,7 +50,7 @@ public sealed class ApplicationStartupTests
         {
             Environment.CurrentDirectory = current.Module.WorkingDir;
 
-            string? workingDir = App.GetWorkingDir(["ge", "compare", other.Module.WorkingDir, "HEAD"]);
+            string? workingDir = GetWorkingDir(["ge", "compare", other.Module.WorkingDir, "HEAD"]);
 
             workingDir.Should().NotBeNull();
             Path.TrimEndingDirectorySeparator(Path.GetFullPath(workingDir!))

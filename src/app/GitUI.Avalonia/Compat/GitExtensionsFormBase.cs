@@ -28,6 +28,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     private WinFormsShims.DialogResult _dialogResult = WinFormsShims.DialogResult.None;
     private bool _isShownModally;
     private bool _runtimeLoadRaised;
+    private bool _closed;
     private Button? _acceptButton;
     private Button? _cancelButton;
     private IReadOnlyList<HotkeyCommand> _hotkeys = [];
@@ -174,11 +175,21 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
         base.OnOpened(e);
 
         // Avalonia's preview host opens the window; design mode must never start runtime work.
-        if (raiseRuntimeLifecycle)
+        // A native Opened subscriber can also close the window and release its runtime resources.
+        if (raiseRuntimeLifecycle && !_closed)
         {
             OnRuntimeLoad(e);
-            OnShown(e);
+            if (!_closed)
+            {
+                OnShown(e);
+            }
         }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _closed = true;
+        base.OnClosed(e);
     }
 
     /// <summary>
