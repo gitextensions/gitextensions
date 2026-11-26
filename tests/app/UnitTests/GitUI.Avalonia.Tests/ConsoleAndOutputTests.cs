@@ -261,6 +261,32 @@ public sealed class ConsoleAndOutputTests
     }
 
     [AvaloniaTest]
+    public void Output_history_should_use_the_configured_fixed_width_font()
+    {
+        WinFormsShims.Font fixedWidth = AppSettings.FixedWidthFont;
+        WinFormsShims.Font monospace = AppSettings.MonospaceFont;
+        try
+        {
+            AppSettings.FixedWidthFont = new WinFormsShims.Font(
+                "Courier New",
+                16,
+                WinFormsShims.FontStyle.Bold | WinFormsShims.FontStyle.Italic);
+            AppSettings.MonospaceFont = new WinFormsShims.Font("Cascadia Mono", 10);
+            OutputHistoryControl control = new();
+
+            control.TextBox.FontFamily.Name.Should().Be("Courier New");
+            control.TextBox.FontSize.Should().BeApproximately(16 * 96d / 72d, 0.001d);
+            control.TextBox.FontWeight.Should().Be(FontWeight.Bold);
+            control.TextBox.FontStyle.Should().Be(FontStyle.Italic);
+        }
+        finally
+        {
+            AppSettings.FixedWidthFont = fixedWidth;
+            AppSettings.MonospaceFont = monospace;
+        }
+    }
+
+    [AvaloniaTest]
     [Category("P8.6i.126")]
     public void Output_history_panel_should_restore_its_visible_height_without_revealing_a_hidden_panel()
     {
