@@ -19,24 +19,13 @@ public partial class FormChooseCommit : GitModuleForm
         InitializeComplete();
     }
 
-    public FormChooseCommit(
-        IGitUICommands commands,
-        string? preselectCommit,
-        bool showArtificial = false,
-        bool showCurrentBranchOnly = false,
-        string? lastRevisionToDisplayHash = null)
-        : base(commands, enablePositionRestore: false)
+    private FormChooseCommit(IGitUICommands commands)
+        : base(commands)
     {
-        _preselectCommit = preselectCommit;
-        _showCurrentBranchOnly = showCurrentBranchOnly;
-        _lastRevisionToDisplayHash = lastRevisionToDisplayHash;
-
         InitializeComponent();
         InitializeStaticContent();
 
         revisionGrid.UICommandsSource = this;
-        revisionGrid.MultiSelect = false;
-        revisionGrid.ShowUncommittedChangesIfPossible = showArtificial;
         revisionGrid.SelectionChanged += revisionGrid_SelectionChanged;
         revisionGrid.DoubleClickRevision += revisionGrid_DoubleClickRevision;
         btnOK.Click += btnOK_Click;
@@ -48,22 +37,40 @@ public partial class FormChooseCommit : GitModuleForm
         InitializeComplete();
     }
 
+    public FormChooseCommit(
+        IGitUICommands commands,
+        string? preselectCommit,
+        bool showArtificial = false,
+        bool showCurrentBranchOnly = false,
+        string? lastRevisionToDisplayHash = null)
+        : this(commands)
+    {
+        revisionGrid.MultiSelect = false;
+        revisionGrid.ShowUncommittedChangesIfPossible = showArtificial;
+        _preselectCommit = preselectCommit;
+        _showCurrentBranchOnly = showCurrentBranchOnly;
+        _lastRevisionToDisplayHash = lastRevisionToDisplayHash;
+    }
+
     public GitRevision? SelectedRevision { get; private set; }
 
-    protected override void OnRuntimeLoad(EventArgs e)
+    protected override void OnLoad(EventArgs e)
     {
-        base.OnRuntimeLoad(e);
-
-        ObjectId selectedObjectId = string.IsNullOrWhiteSpace(_preselectCommit)
-            ? default
-            : Module.RevParse(_preselectCommit);
-        string revisionFilter = _showCurrentBranchOnly ? "HEAD" : "--all";
-        if (!string.IsNullOrWhiteSpace(_lastRevisionToDisplayHash))
+        if (TryGetUICommands(out _))
         {
-            revisionFilter += $" ...{_lastRevisionToDisplayHash}";
+            ObjectId selectedObjectId = string.IsNullOrWhiteSpace(_preselectCommit)
+                ? default
+                : Module.RevParse(_preselectCommit);
+            string revisionFilter = _showCurrentBranchOnly ? "HEAD" : "--all";
+            if (!string.IsNullOrWhiteSpace(_lastRevisionToDisplayHash))
+            {
+                revisionFilter += $" ...{_lastRevisionToDisplayHash}";
+            }
+
+            revisionGrid.ReloadRevisions(Module, revisionFilter, selectedObjectId);
         }
 
-        revisionGrid.ReloadRevisions(Module, revisionFilter, selectedObjectId);
+        base.OnLoad(e);
     }
 
     private void InitializeStaticContent()
@@ -100,15 +107,7 @@ public partial class FormChooseCommit : GitModuleForm
 
     private void buttonGotoCommit_Click(object? sender, EventArgs e)
     {
-        ObjectId objectId = Module.RevParse(txtGotoCommit.Text ?? string.Empty);
-        if (objectId.IsZero)
-        {
-            MessageBoxes.CannotFindGitRevision(this);
-        }
-        else if (!revisionGrid.SetSelectedRevision(objectId))
-        {
-            MessageBoxes.RevisionFilteredInGrid(this, objectId);
-        }
+        revisionGrid.MenuCommands.GotoCommitExecute();
     }
 
     private void linkLabelParent_LinkClicked(object? sender, EventArgs e)

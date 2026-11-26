@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:usercontrols="using:GitUI.UserControls"
         xmlns:properties="using:GitUI.Properties"
+        xmlns:wf="using:GitUI.Compat.WinFormsEvents"
         x:Class="GitUI.HelperDialogs.FormResetAnotherBranch"
         Width="545" Height="347"
         MinWidth="545" MinHeight="347"
@@ -43,7 +44,7 @@
              VerticalAlignment="Center"
              Content="Reset local _branch:"
              Target="{Binding #Branches}" />
-      <ComboBox x:Name="Branches"
+      <wf:ComboBox x:Name="Branches"
                 Grid.Row="4"
                 Grid.Column="1"
                 Height="23"

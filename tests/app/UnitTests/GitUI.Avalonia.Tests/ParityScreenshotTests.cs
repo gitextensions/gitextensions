@@ -979,10 +979,10 @@ public sealed partial class ParityScreenshotTests
 
         if (viewType == typeof(FormEdit))
         {
-            FormEdit form = new();
-            form.GetTestAccessor().LoadText(
-                "recovered.cs",
-                "namespace Recovered;\n\npublic static class LostObject\n{\n    public static string Restore() => \"Recovered content\";\n}\n");
+            FormEdit form = new(
+                context.Commands,
+                "namespace Recovered;\n\npublic static class LostObject\n{\n    public static string Restore() => \"Recovered content\";\n}\n",
+                "recovered.cs");
             form.IsReadOnly = true;
             return form;
         }

@@ -1,6 +1,12 @@
 ﻿using System.Drawing;
 using System.Text;
+using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using GitCommands;
@@ -203,6 +209,40 @@ public sealed class EditorCoreTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    public void Git_grep_dialog_should_close_only_for_unmodified_escape()
+    {
+        using AppSettingsTestScope settings = new();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(Substitute.For<IGitModule>());
+        FormFindInCommitFilesGitGrep form = new(commands);
+        form.Show();
+        try
+        {
+            ComboBox search = form.FindControl<ComboBox>("cboFindInCommitFilesGitGrep")!;
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            TextBox editor = search.GetVisualDescendants().OfType<TextBox>()
+                .Single(control => control.Name == "PART_EditableTextBox");
+            editor.Focus();
+            editor.IsKeyboardFocusWithin.Should().BeTrue();
+            form.KeyPress(Key.Escape, RawInputModifiers.Control, PhysicalKey.Escape, keySymbol: null);
+
+            form.IsVisible.Should().BeTrue("the source shortcut is bare Escape");
+
+            form.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+            form.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            if (form.IsVisible)
+            {
+                form.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
     public void Git_grep_dialog_should_preserve_text_when_search_history_changes()
     {
         IGitUICommands commands = Substitute.For<IGitUICommands>();
@@ -213,10 +253,11 @@ public sealed class EditorCoreTests
         form.GitGrepExpressionText = "needle";
 
         form.SetSearchItems(["first", "second"]);
-        form.GetTestAccessor().Search();
+        Button search = form.FindControl<Button>("btnSearch")!;
+        search.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, search));
 
         form.GitGrepExpressionText.Should().Be("needle");
-        form.GetTestAccessor().SearchBox.Items.Count.Should().Be(2);
+        form.FindControl<ComboBox>("cboFindInCommitFilesGitGrep")!.Items.Count.Should().Be(2);
         located.Should().Be("needle");
     }
 }

@@ -121,7 +121,7 @@ public sealed partial class FormStash : GitModuleForm
             {
                 Stashes.IsDropDownOpen = false;
             }
-            else if (FocusManager?.GetFocusedElement() is TextBox { SelectionStart: var start, SelectionEnd: var end } textBox
+            else if (this.FindFocusedControl() is TextBox { SelectionStart: var start, SelectionEnd: var end } textBox
                      && start != end)
             {
                 textBox.SelectionEnd = textBox.SelectionStart;

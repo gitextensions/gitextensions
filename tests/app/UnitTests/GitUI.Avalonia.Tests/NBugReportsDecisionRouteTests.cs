@@ -86,16 +86,16 @@ public sealed class NBugReportsDecisionRouteTests
 
     private static ProbeObservation ExecuteScenario(string scenario, string outputPath)
     {
-        UIReporter.TestAccessor.BugReportLauncher = new RecordingBugReportLauncher();
-        UIReporter.TestAccessor.EnvironmentInformationProvider = () => "isolated environment";
-        UIReporter.TestAccessor.RestartScheduler = action => action();
-        UIReporter.TestAccessor.RestartApplication = () => CurrentObservation.RestartCount++;
-        UIReporter.TestAccessor.ExitApplication = exitCode =>
+        GitExtensionsTests.BugReportTestSupport.BugReportLauncher = new RecordingBugReportLauncher();
+        GitExtensionsTests.BugReportTestSupport.EnvironmentInformationProvider = () => "isolated environment";
+        GitExtensionsTests.BugReportTestSupport.RestartScheduler = action => action();
+        GitExtensionsTests.BugReportTestSupport.RestartApplication = () => CurrentObservation.RestartCount++;
+        GitExtensionsTests.BugReportTestSupport.ExitApplication = exitCode =>
         {
             WriteObservation(outputPath, CurrentObservation);
             Environment.Exit(exitCode);
         };
-        UIReporter.TestAccessor.RepositoryPresenter = (_, workingDirectory) =>
+        GitExtensionsTests.BugReportTestSupport.RepositoryPresenter = (_, workingDirectory) =>
         {
             CurrentObservation.RepositoryCount++;
             CurrentObservation.RepositoryWorkingDirectory = workingDirectory;
@@ -105,7 +105,7 @@ public sealed class NBugReportsDecisionRouteTests
         CurrentObservation = new ProbeObservation { Scenario = scenario };
 
         UIReporter reporter = new();
-        UIReporter.TestAccessor.TaskDialogPresenter = (_, page) =>
+        GitExtensionsTests.BugReportTestSupport.TaskDialogPresenter = (_, page) =>
         {
             TaskDialogButton button = SelectButton(scenario, page);
             if (scenario == "error-terminating-report")

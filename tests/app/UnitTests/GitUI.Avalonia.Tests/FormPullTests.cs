@@ -526,7 +526,7 @@ public sealed class FormPullTests
         AppSettings.AutoStash = false;
         TestScriptEventRecorder scripts = TestScriptEventRecorder.Install(_serviceContainer);
         bool confirmationPresented = false;
-        GitUI.MessageBoxes.TestAccessor.TaskDialogPresenter = (_, _) =>
+        MessageBoxTestSupport.TaskDialogPresenter = (_, _) =>
         {
             confirmationPresented = true;
             return TaskDialogButton.No;
@@ -555,14 +555,14 @@ public sealed class FormPullTests
                     return true;
                 }
 
-                if (process.Ok.IsEnabled)
+                if (process.GetOkButton().IsEnabled)
                 {
                     completed = true;
-                    process.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    process.GetOkButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 }
                 else if (DateTime.UtcNow >= timeout)
                 {
-                    process.Abort.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    process.GetAbortButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 }
 
                 return true;
@@ -580,7 +580,7 @@ public sealed class FormPullTests
         }
         finally
         {
-            GitUI.MessageBoxes.TestAccessor.TaskDialogPresenter = TaskDialog.ShowDialog;
+            MessageBoxTestSupport.TaskDialogPresenter = TaskDialog.ShowDialog;
             form.Close();
         }
     }

@@ -1,3 +1,4 @@
+using System.ComponentModel.Design;
 using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -7,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CommonTestUtils;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -158,6 +160,46 @@ public sealed class UpstreamDialogSyncTests
         finally
         {
             TestDirectory.Delete(directory);
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(0)]
+    [TestCase(1)]
+    public void WorktreeDelete_should_let_git_remove_the_translated_path_before_using_the_fallback(int removeExitCode)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        using ServiceContainer services = new();
+        TestConsoleCommandRecorder console = TestConsoleCommandRecorder.Install(services);
+        string worktreePath = Path.Combine(Path.GetTempPath(), $"GitExtensions.Avalonia.RemoveWorktree-{Guid.NewGuid():N}");
+        const string gitPath = "converted path/worktree";
+        const string removeArguments = "worktree remove --force \"converted path/worktree\"";
+        const string pruneArguments = "worktree prune";
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(Path.GetTempPath());
+        module.IsValidGitWorkingDir().Returns(true);
+        module.GetPathForGitExecution(worktreePath).Returns(gitPath);
+        MockExecutable executable = new();
+        module.GitExecutable.Returns(executable);
+        using IDisposable remove = executable.StageOutput(removeArguments, "", exitCode: removeExitCode);
+        using IDisposable? prune = removeExitCode == 0 ? null : executable.StageOutput(pruneArguments, "");
+        GitUICommands commands = new(services, module);
+        GitExtensionsForm owner = new();
+        using UpstreamTaskDialogObserver observer = new(window => UpstreamTaskDialogObserver.Click(window, "Yes"));
+        owner.Show();
+        try
+        {
+            commands.WorktreeDelete(owner, worktreePath).Should().BeTrue();
+
+            observer.Count.Should().Be(1);
+            observer.Failure.Should().BeNull();
+            console.Arguments.Should().BeEmpty("the shared Git removal path handles its own fallback prune");
+            executable.Verify();
+        }
+        finally
+        {
+            owner.Close();
         }
     }
 

@@ -165,7 +165,7 @@ public sealed class BranchOperationsTests
     public void FormResetAnotherBranch_should_construct_with_the_original_controls()
     {
         FormResetAnotherBranch form = new();
-        FormResetAnotherBranch.TestAccessor accessor = form.GetTestAccessor();
+        ResetAnotherBranchTestSupport.Accessor accessor = form.GetTestAccessor();
 
         accessor.Branches.Should().NotBeNull();
         accessor.Ok.Should().NotBeNull();
@@ -202,7 +202,7 @@ public sealed class BranchOperationsTests
         commands.Module.Returns(module);
 
         FormResetAnotherBranch form = FormResetAnotherBranch.Create(commands, revision);
-        FormResetAnotherBranch.TestAccessor accessor = form.GetTestAccessor();
+        ResetAnotherBranchTestSupport.Accessor accessor = form.GetTestAccessor();
 
         accessor.Load();
 
@@ -227,7 +227,7 @@ public sealed class BranchOperationsTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         FormResetAnotherBranch form = FormResetAnotherBranch.Create(commands, revision);
-        FormResetAnotherBranch.TestAccessor accessor = form.GetTestAccessor();
+        ResetAnotherBranchTestSupport.Accessor accessor = form.GetTestAccessor();
 
         accessor.Load();
         accessor.Branches.Text = branch.Name;

@@ -305,9 +305,9 @@ public sealed class RevisionGridSelectionTests
     {
         const string missingRevision = "refs/heads/parity-revision-that-does-not-exist";
         GitModule module = CreateRepository();
-        var previousPresenter = UIReporter.TestAccessor.TaskDialogPresenter;
+        var previousPresenter = GitExtensionsTests.BugReportTestSupport.TaskDialogPresenter;
         List<TaskDialogPage> reports = [];
-        UIReporter.TestAccessor.TaskDialogPresenter = (_, page) =>
+        GitExtensionsTests.BugReportTestSupport.TaskDialogPresenter = (_, page) =>
         {
             Dispatcher.UIThread.CheckAccess().Should().BeTrue();
             reports.Add(page);
@@ -336,7 +336,7 @@ public sealed class RevisionGridSelectionTests
         finally
         {
             form.Close();
-            UIReporter.TestAccessor.TaskDialogPresenter = previousPresenter;
+            GitExtensionsTests.BugReportTestSupport.TaskDialogPresenter = previousPresenter;
         }
     }
 

@@ -229,7 +229,7 @@ internal static class InputAccessibility
             return;
         }
 
-        Control? focused = TopLevel.GetTopLevel(host)?.FocusManager?.GetFocusedElement() as Control;
+        Control? focused = TopLevel.GetTopLevel(host)?.FindFocusedControl();
         for (Control? control = focused; control is not null; control = control.GetLogicalParent() as Control)
         {
             if (control.ContextMenu is null)

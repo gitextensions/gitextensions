@@ -10,7 +10,7 @@ public sealed class MessageBoxesTests
     [TearDown]
     public void TearDown()
     {
-        MessageBoxes.TestAccessor.TaskDialogPresenter = TaskDialog.ShowDialog;
+        GitExtensionsTests.MessageBoxTestSupport.TaskDialogPresenter = TaskDialog.ShowDialog;
     }
 
     [Test]
@@ -28,7 +28,7 @@ public sealed class MessageBoxesTests
     public void ConfirmSuppressible_should_persist_checked_suppression_after_confirmation()
     {
         TestSetting dontConfirm = new();
-        MessageBoxes.TestAccessor.TaskDialogPresenter = (_, page) =>
+        GitExtensionsTests.MessageBoxTestSupport.TaskDialogPresenter = (_, page) =>
         {
             page.Verification!.Checked = true;
             return TaskDialogButton.Yes;
