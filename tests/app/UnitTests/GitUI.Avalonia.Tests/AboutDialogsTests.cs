@@ -1,3 +1,4 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
@@ -99,6 +100,34 @@ public sealed class AboutDialogsTests
         {
             form.Close();
         }
+    }
+
+    [AvaloniaTest]
+    public void FormAbout_should_keep_thanking_contributors_until_close_succeeds()
+    {
+        using FormAbout form = new();
+        FieldInfo timerField = typeof(FormAbout).GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
+            .Single(field => field.FieldType == typeof(DispatcherTimer));
+        DispatcherTimer timer = (DispatcherTimer)timerField.GetValue(form)!;
+        bool cancelClose = true;
+        form.Closing += (_, e) => e.Cancel = cancelClose;
+        try
+        {
+            form.Show();
+            timer.IsEnabled.Should().BeTrue();
+
+            form.Close();
+
+            form.IsVisible.Should().BeTrue();
+            timer.IsEnabled.Should().BeTrue();
+        }
+        finally
+        {
+            cancelClose = false;
+            form.Close();
+        }
+
+        timer.IsEnabled.Should().BeFalse();
     }
 
     [AvaloniaTest]

@@ -127,11 +127,10 @@ public sealed partial class FormAddToGitIgnore : GitModuleForm
 
     private IEnumerable<string> GetCurrentPatterns()
     {
-        return GetLines().Where(line => !string.IsNullOrEmpty(line));
+        // Avalonia exposes the text as one string instead of a Lines property.
+        return (FilePattern.Text?.Split(["\r\n", "\r", "\n"], StringSplitOptions.None) ?? [])
+            .Where(line => !string.IsNullOrEmpty(line));
     }
-
-    private string[] GetLines()
-        => FilePattern.Text?.Split(["\r\n", "\r", "\n"], StringSplitOptions.None) ?? [];
 
     private void FilePattern_TextChanged(object sender, EventArgs e)
     {
@@ -157,18 +156,5 @@ public sealed partial class FormAddToGitIgnore : GitModuleForm
     {
         base.OnRuntimeLoad(e);
         AddToIgnore.Focus();
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormAddToGitIgnore form)
-    {
-        public TextBox FilePattern => form.FilePattern;
-        public ListBox Preview => form._NO_TRANSLATE_Preview;
-        public Button AddToIgnore => form.AddToIgnore;
-        public Button Cancel => form.btnCancel;
-        public Border NoMatchPanel => form.noMatchPanel;
-
-        public void UpdatePreview(IReadOnlyList<string> ignoredFiles) => form.UpdatePreviewPanel(ignoredFiles);
     }
 }

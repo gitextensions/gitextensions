@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using GitCommands;
@@ -55,6 +55,16 @@ public partial class FormApplyPatch : GitModuleForm
         InitializeComplete();
     }
 
+    private void FormApplyPatchLoad(object sender, EventArgs e)
+    {
+        if (Module.InTheMiddleOfPatch())
+        {
+            // Preserve the Designer defaults for a new patch while activating the original
+            // continuation-state controller when the dialog opens during an existing patch.
+            EnableButtons();
+        }
+    }
+
     // Avalonia applies named radio groups when the controls attach; clear the peer in both
     // setters so a pre-show selection has the same immediate exclusivity as WinForms.
     public void SetPatchFile(string name)
@@ -77,7 +87,6 @@ public partial class FormApplyPatch : GitModuleForm
     {
         base.OnRuntimeLoad(e);
 
-        Text = $"{_applyPatchMsgBox.Text} ({Module.WorkingDir})";
         if (_usePatchDirectory is bool usePatchDirectory)
         {
             // Named groups are finalized when Avalonia attaches the controls. Reapply an
@@ -86,29 +95,8 @@ public partial class FormApplyPatch : GitModuleForm
             PatchDirMode.IsChecked = usePatchDirectory;
         }
 
-        IgnoreWhitespace.IsChecked = AppSettings.ApplyPatchIgnoreWhitespace;
-        SignOff.IsChecked = AppSettings.ApplyPatchSignOff;
-
-        if (Module.InTheMiddleOfPatch())
-        {
-            // Preserve the Designer defaults for a new patch while activating the original
-            // continuation-state controller when the dialog opens during an existing patch.
-            EnableButtons();
-        }
-    }
-
-    protected override void OnShown(EventArgs e)
-    {
-        base.OnShown(e);
-
-        // Avalonia applies its initial focus after Loaded; restore the source Load focus here.
-        Avalonia.Threading.Dispatcher.UIThread.Post(
-            () =>
-            {
-                PatchFile.Focus();
-                PatchFile.SelectAll();
-            },
-            Avalonia.Threading.DispatcherPriority.Input);
+        FormApplyPatchLoad(this, e);
+        MergePatch_Load(this, e);
     }
 
     private void InitializeStaticContent()
@@ -187,15 +175,15 @@ public partial class FormApplyPatch : GitModuleForm
         }
     }
 
-    private void BrowsePatch_Click(object? sender, EventArgs e)
-        => this.InvokeAndForget(BrowsePatchAsync);
-
-    private async Task BrowsePatchAsync()
+    // The native storage provider returns its picker result asynchronously.
+#pragma warning disable VSTHRD200 // Preserve the original picker member name.
+    private async Task<string?> SelectPatchFile(string initialDirectory)
+#pragma warning restore VSTHRD200
     {
         TopLevel? topLevel = TopLevel.GetTopLevel(this);
         if (topLevel is null)
         {
-            return;
+            return PatchFile.Text;
         }
 
         FilePickerOpenOptions options = new()
@@ -210,24 +198,26 @@ public partial class FormApplyPatch : GitModuleForm
                 },
             ],
         };
-        string? currentDirectory = Path.GetDirectoryName(PatchFile.Text);
-        if (!string.IsNullOrEmpty(currentDirectory))
+        if (!string.IsNullOrEmpty(initialDirectory))
         {
-            options.SuggestedStartLocation = await topLevel.StorageProvider.TryGetFolderFromPathAsync(currentDirectory);
+            options.SuggestedStartLocation = await topLevel.StorageProvider.TryGetFolderFromPathAsync(initialDirectory);
         }
 
         if (!await PortalPickerGuard.IsAvailableAsync())
         {
-            return;
+            return PatchFile.Text;
         }
 
         IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(topLevel.StorageProvider, options);
         string? path = files.FirstOrDefault()?.TryGetLocalPath();
-        if (!string.IsNullOrEmpty(path))
-        {
-            PatchFile.Text = path;
-        }
+        return string.IsNullOrEmpty(path) ? PatchFile.Text : path;
     }
+
+    private void BrowsePatch_Click(object? sender, EventArgs e)
+        => this.InvokeAndForget(async () =>
+        {
+            PatchFile.Text = await SelectPatchFile(Path.GetDirectoryName(PatchFile.Text) ?? string.Empty);
+        });
 
     private void Apply_Click(object? sender, EventArgs e)
     {
@@ -336,6 +326,22 @@ public partial class FormApplyPatch : GitModuleForm
 
     private void AddFiles_Click(object? sender, EventArgs e)
         => UICommands.StartAddFilesDialog(this);
+
+    private void MergePatch_Load(object sender, EventArgs e)
+    {
+        Text = $"{_applyPatchMsgBox.Text} ({Module.WorkingDir})";
+        IgnoreWhitespace.IsChecked = AppSettings.ApplyPatchIgnoreWhitespace;
+        SignOff.IsChecked = AppSettings.ApplyPatchSignOff;
+
+        // Avalonia applies its initial focus after Loaded; restore the source Load focus here.
+        Avalonia.Threading.Dispatcher.UIThread.Post(
+            () =>
+            {
+                PatchFile.Focus();
+                PatchFile.SelectAll();
+            },
+            Avalonia.Threading.DispatcherPriority.Input);
+    }
 
     private void BrowseDir_Click(object? sender, EventArgs e)
     {

@@ -35,7 +35,7 @@ public sealed class BlameAndLogTests
     {
         FormBlame form = new();
 
-        form.GetTestAccessor().BlameControl.Should().NotBeNull();
+        form.FindControl<BlameControl>("blameControl1")!.Should().NotBeNull();
     }
 
     [AvaloniaTest]
@@ -56,7 +56,7 @@ public sealed class BlameAndLogTests
         form.Show();
         Dispatcher.UIThread.RunJobs();
 
-        BlameControl blame = form.GetTestAccessor().BlameControl;
+        BlameControl blame = form.FindControl<BlameControl>("blameControl1")!;
         blame.Bounds.Should().Be(new Rect(0, 0, 784, 762));
         blame.TabIndex.Should().Be(0);
 

@@ -25,11 +25,16 @@ using ResourceManager;
 using MessageBoxes = GitUI.MessageBoxes;
 using MessageBoxDefaultButton = GitExtensions.Shims.WinForms.MessageBoxDefaultButton;
 using Report = BugReporter.Info.Report;
+using ToolTip = GitUI.Compat.Components.ToolTip;
 
 namespace BugReporter;
 
 public partial class BugReportForm : GitExtensionsFormBase, ITranslate
 {
+#pragma warning disable SX1309 // Preserve the original Designer component name.
+    private readonly ToolTip toolTip = new();
+#pragma warning restore SX1309
+
     private readonly TranslationString _title = new("Error Report");
     private readonly TranslationString _submitGitHubMessage = new(@"Give as much as information as possible please to help the developers solve this issue. Otherwise, your issue ticket may be closed without any follow-up from the developers.
 
@@ -79,12 +84,12 @@ Send report?");
         warningLabel.TextWrapping = TextWrapping.Wrap;
 
         const int automaticDelay = 100;
-        ToolTip.SetShowDelay(btnCopy, automaticDelay);
-        ToolTip.SetShowDelay(sendAndQuitButton, automaticDelay);
-        ToolTip.SetShowDelay(quitButton, automaticDelay);
-        ToolTip.SetTip(btnCopy, _toolTipCopy.Text);
-        ToolTip.SetTip(sendAndQuitButton, _toolTipSendQuit.Text);
-        ToolTip.SetTip(quitButton, _toolTipQuit.Text);
+        Avalonia.Controls.ToolTip.SetShowDelay(btnCopy, automaticDelay);
+        Avalonia.Controls.ToolTip.SetShowDelay(sendAndQuitButton, automaticDelay);
+        Avalonia.Controls.ToolTip.SetShowDelay(quitButton, automaticDelay);
+        toolTip.SetToolTip(btnCopy, _toolTipCopy.Text);
+        toolTip.SetToolTip(sendAndQuitButton, _toolTipSendQuit.Text);
+        toolTip.SetToolTip(quitButton, _toolTipQuit.Text);
 
         // ToDo: Displaying report contents properly requires some more work.
         mainTabs.Items.Remove(reportContentsTabPage);

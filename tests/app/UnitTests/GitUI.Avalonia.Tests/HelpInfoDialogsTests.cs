@@ -37,10 +37,8 @@ public sealed class HelpInfoDialogsTests
         UserEnvironmentInformation.Initialise("9999999999999999999999999999999999abcdef", isDirty: true);
 
         EnvironmentInfo control = new();
-        EnvironmentInfo.TestAccessor accessor = control.GetTestAccessor();
-
-        accessor.CopyButton.Should().NotBeNull();
-        accessor.EnvironmentIssueInfo.Text.Should().Contain("Git Extensions");
+        control.FindControl<Button>("copyButton").Should().NotBeNull();
+        control.FindControl<TextBlock>("environmentIssueInfo")!.Text.Should().Contain("Git Extensions");
     }
 
     [AvaloniaTest]

@@ -44,7 +44,7 @@ public class BuildReportTabPageExtension
         {
             if (_buildReportTabPage is null)
             {
-                CreateBuildReportTabPage();
+                CreateBuildReportTabPage(_tabControl);
             }
 
             SetTabPageContent(revision!);
@@ -90,12 +90,13 @@ public class BuildReportTabPageExtension
     }
 
     // The native tab gets its order from the TabControl items collection.
-    private void CreateBuildReportTabPage()
+    private void CreateBuildReportTabPage(TabControl tabControl)
     {
         _buildReportTabPage = new TabItem
         {
             Header = _caption,
             Icon = Properties.Images.Integration,
+            TabIndex = tabControl.Items.Count,
             Classes = { "gitextensions-workspace-tab" },
         };
     }
