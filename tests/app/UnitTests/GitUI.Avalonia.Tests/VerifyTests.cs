@@ -1,10 +1,14 @@
 using System.ComponentModel.Design;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
+using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
@@ -25,6 +29,7 @@ public sealed class VerifyTests
 {
     private ServiceContainer _serviceContainer = null!;
     private string _workingDirectory = null!;
+    private bool _closeProcessDialog;
 
     [SetUp]
     public void SetUp()
@@ -33,9 +38,14 @@ public sealed class VerifyTests
         _serviceContainer = new ServiceContainer();
         GitExtUtils.ServiceContainerRegistry.RegisterServices(_serviceContainer);
         System.IO.Abstractions.FileSystem fileSystem = new();
+        GitDirectoryResolver resolver = new(fileSystem);
         _serviceContainer.AddService<System.IO.Abstractions.IFileSystem>(fileSystem);
-        _serviceContainer.AddService<IGitDirectoryResolver>(new GitDirectoryResolver(fileSystem));
+        _serviceContainer.AddService<IGitDirectoryResolver>(resolver);
+        _serviceContainer.AddService<IRepositoryDescriptionProvider>(new RepositoryDescriptionProvider(resolver));
         GitCommands.ServiceContainerRegistry.RegisterServices(_serviceContainer);
+        GitUI.ServiceContainerRegistry.RegisterServices(_serviceContainer);
+        _closeProcessDialog = AppSettings.CloseProcessDialog;
+        AppSettings.CloseProcessDialog = true;
 
         _workingDirectory = Path.Combine(Path.GetTempPath(), $"GitExtensions.VerifyTests-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_workingDirectory);
@@ -44,6 +54,7 @@ public sealed class VerifyTests
     [TearDown]
     public void TearDown()
     {
+        AppSettings.CloseProcessDialog = _closeProcessDialog;
         _serviceContainer.Dispose();
         TestDirectory.Delete(_workingDirectory);
     }
@@ -52,7 +63,7 @@ public sealed class VerifyTests
     public void FormVerify_should_construct_with_the_original_filters_and_context_actions()
     {
         FormVerify form = new();
-        FormVerify.TestAccessor accessor = form.GetTestAccessor();
+        FormVerifyTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.SetPreviewRows();
 
         accessor.ShowCommits.IsChecked.Should().BeTrue();
@@ -69,7 +80,7 @@ public sealed class VerifyTests
     public void FormVerify_should_filter_rows_and_keep_at_least_one_object_kind_visible()
     {
         FormVerify form = new();
-        FormVerify.TestAccessor accessor = form.GetTestAccessor();
+        FormVerifyTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.SetPreviewRows();
 
         accessor.ShowOther.IsChecked = true;
@@ -89,7 +100,7 @@ public sealed class VerifyTests
     public void FormVerify_should_build_fsck_options_sort_rows_and_select_the_filtered_set()
     {
         FormVerify form = new();
-        FormVerify.TestAccessor accessor = form.GetTestAccessor();
+        FormVerifyTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.SetPreviewRows();
         accessor.FullCheck.IsChecked = true;
         accessor.Unreachable.IsChecked = true;
@@ -111,7 +122,7 @@ public sealed class VerifyTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         FormVerify form = new(commands);
-        FormVerify.TestAccessor accessor = form.GetTestAccessor();
+        FormVerifyTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.SetPreviewRows();
 
         FormEdit? view = accessor.CreateCurrentItemView();
@@ -133,7 +144,7 @@ public sealed class VerifyTests
         FormVerify form = new(commands);
         try
         {
-            FormVerify.TestAccessor accessor = form.GetTestAccessor();
+            FormVerifyTestSupport.Accessor accessor = form.GetTestAccessor();
             accessor.SetPreviewRows();
             FormEdit? view = accessor.CreateCurrentItemView();
             view.Should().NotBeNull();
@@ -150,13 +161,100 @@ public sealed class VerifyTests
     }
 
     [AvaloniaTest]
+    public async Task FormVerify_should_view_objects_only_when_double_clicking_a_data_column()
+    {
+        GitModule module = CreateRepositoryWithUnreachableCommit();
+        using FormVerify form = new(new GitUICommands(_serviceContainer, module));
+        ListBox warnings = form.GetTestAccessor().Warnings;
+        List<FormEdit> opened = [];
+        using IDisposable subscription = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormEdit editor)
+            {
+                opened.Add(editor);
+                Dispatcher.UIThread.Post(editor.Close);
+            }
+        });
+
+        form.Show();
+        try
+        {
+            await WaitForWarningsAsync(warnings);
+            ListBoxItem item = warnings.ContainerFromIndex(0).Should().BeOfType<ListBoxItem>().Subject;
+            Grid row = item.GetVisualDescendants().OfType<Grid>().Single(grid => grid.ColumnDefinitions.Count == 7);
+            TextBlock subject = row.Children.OfType<TextBlock>().Single(cell => Grid.GetColumn(cell) == 3);
+
+            DoubleClick(subject.TranslatePoint(new Rect(subject.Bounds.Size).Center, form)!.Value);
+            opened.Should().ContainSingle().Which.IsReadOnly.Should().BeTrue();
+
+            Point checkboxColumn = row.TranslatePoint(new Point(1, row.Bounds.Height / 2), form)!.Value;
+            DoubleClick(checkboxColumn);
+            opened.Should().ContainSingle("the unchecked area of the selection column must not open a viewer");
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        void DoubleClick(Point point)
+        {
+            form.MouseDown(point, MouseButton.Left);
+            form.MouseUp(point, MouseButton.Left);
+            form.MouseDown(point, MouseButton.Left);
+            form.MouseUp(point, MouseButton.Left);
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormVerify_should_route_the_original_shortcuts_with_the_context_menu_closed()
+    {
+        GitModule module = CreateRepositoryWithUnreachableCommit();
+        using FormVerify form = new(new GitUICommands(_serviceContainer, module));
+        ListBox warnings = form.GetTestAccessor().Warnings;
+        int branchDialogs = 0;
+        int tagDialogs = 0;
+        using IDisposable subscription = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormCreateBranch branch)
+            {
+                branchDialogs++;
+                Dispatcher.UIThread.Post(branch.Close);
+            }
+            else if (window is FormCreateTag tag)
+            {
+                tagDialogs++;
+                Dispatcher.UIThread.Post(tag.Close);
+            }
+        });
+
+        form.Show();
+        try
+        {
+            await WaitForWarningsAsync(warnings);
+            form.FindControl<Button>("btnCloseDialog")!.Focus().Should().BeTrue();
+            warnings.ContextMenu!.IsOpen.Should().BeFalse();
+
+            form.KeyPressQwerty(PhysicalKey.B, RawInputModifiers.Control);
+
+            branchDialogs.Should().Be(1);
+            form.FindControl<Button>("btnCloseDialog")!.Focus();
+            form.KeyPressQwerty(PhysicalKey.T, RawInputModifiers.Control);
+            tagDialogs.Should().Be(1);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormVerify_should_parse_unreachable_objects_from_a_real_repository()
     {
         GitModule module = CreateRepositoryWithUnreachableCommit();
         ObjectId unreachableCommit = module.RevParse("HEAD@{1}");
         string output = module.GitExecutable.GetOutput("fsck-objects --unreachable --no-reflogs");
 
-        IReadOnlyList<(string RawType, string ObjectId, string? Subject)> objects = FormVerify.TestAccessor.Parse(module, output);
+        IReadOnlyList<(string RawType, string ObjectId, string? Subject)> objects = FormVerifyTestSupport.Accessor.Parse(module, output);
 
         objects.Should().Contain(item => item.RawType == "unreachable commit"
             && item.ObjectId == unreachableCommit.ToString()
@@ -265,6 +363,18 @@ public sealed class VerifyTests
             .Select(call => string.Join('.', call.GetArguments().Take(3)))
             .ToArray();
         emittedKeys.Distinct(StringComparer.Ordinal).Count().Should().Be(emittedKeys.Length);
+    }
+
+    private static async Task WaitForWarningsAsync(ListBox warnings)
+    {
+        DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+        while ((warnings.SelectedItem is null || warnings.ContainerFromIndex(0) is null) && DateTime.UtcNow < deadline)
+        {
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(10);
+        }
+
+        warnings.SelectedItem.Should().NotBeNull();
     }
 
     private GitModule CreateRepositoryWithUnreachableCommit()

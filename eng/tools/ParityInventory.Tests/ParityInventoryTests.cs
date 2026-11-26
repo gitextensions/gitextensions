@@ -1379,6 +1379,28 @@ public sealed class ParityInventoryTests
     }
 
     [Test]
+    public void Run_should_report_an_uncatalogued_access_key_caption_on_its_radio_button()
+    {
+        using InventoryFixture fixture = new();
+        fixture.WriteOriginal("Widget.cs", "namespace Sample; public partial class Widget { }");
+        fixture.WriteTwin("Widget.axaml.cs", "namespace Sample; public partial class Widget { }");
+        fixture.WriteTwin("Widget.axaml", """
+            <UserControl xmlns="https://github.com/avaloniaui"
+                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                         x:Class="Sample.Widget">
+              <RadioButton x:Name="option">
+                <AccessText Text="_Option" />
+              </RadioButton>
+            </UserControl>
+            """);
+
+        InventoryReport report = fixture.Run();
+
+        report.Twin.TranslationKeys.Should().ContainSingle(item => item.Key == "option.Text" && !item.InEnglishCatalog);
+        report.Findings.Should().Contain(item => item.Code == "translation.not-in-english" && item.Path == "translation/option.Text");
+    }
+
+    [Test]
     public void Run_should_preserve_the_watermark_translation_key_from_designer_to_axaml()
     {
         using InventoryFixture fixture = new();

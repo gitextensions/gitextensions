@@ -44,7 +44,7 @@ public sealed class SubmodulesTests
             isInitialized: true,
             isUpToDate: false);
 
-        FormSubmodules.TestAccessor accessor = form.GetTestAccessor();
+        FormSubmodulesTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.SetModules([first, second], second.LocalPath);
 
         accessor.Submodules.ItemCount.Should().Be(2);
@@ -90,7 +90,7 @@ public sealed class SubmodulesTests
         form.Show();
         try
         {
-            FormSubmodules.TestAccessor accessor = form.GetTestAccessor();
+            FormSubmodulesTestSupport.Accessor accessor = form.GetTestAccessor();
             await WaitUntilAsync(() => accessor.Submodules.ItemCount == 1);
 
             accessor.Submodules.SelectedItem.Should().BeSameAs(submodule);
@@ -99,6 +99,54 @@ public sealed class SubmodulesTests
         finally
         {
             form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormSubmodules_should_publish_completed_rows_while_remaining_modules_load()
+    {
+        GitSubmoduleInfo first = new("first", "externals/first", "https://example.invalid/first.git",
+            CommitId, "main", isInitialized: true, isUpToDate: true);
+        GitSubmoduleInfo second = new("second", "externals/second", "https://example.invalid/second.git",
+            CommitId, "main", isInitialized: true, isUpToDate: false);
+        using ManualResetEventSlim releaseSecond = new();
+        TaskCompletionSource finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.GetSubmodulesInfo().Returns(_ => Enumerate());
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormSubmodules form = new(commands);
+        form.Show();
+        try
+        {
+            FormSubmodulesTestSupport.Accessor accessor = form.GetTestAccessor();
+            await WaitUntilAsync(() => accessor.Submodules.ItemCount == 1);
+            accessor.Submodules.SelectedItem.Should().BeSameAs(first);
+            accessor.Name.Text.Should().Be(first.Name);
+
+            releaseSecond.Set();
+            await WaitUntilAsync(() => accessor.Submodules.ItemCount == 2);
+            accessor.Submodules.SelectedItem.Should().BeSameAs(first);
+        }
+        finally
+        {
+            releaseSecond.Set();
+            await finished.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            form.Close();
+        }
+
+        IEnumerable<IGitSubmoduleInfo?> Enumerate()
+        {
+            try
+            {
+                yield return first;
+                releaseSecond.Wait();
+                yield return second;
+            }
+            finally
+            {
+                finished.TrySetResult();
+            }
         }
     }
 

@@ -1,4 +1,5 @@
 using System.ComponentModel.Design;
+using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
@@ -54,7 +55,7 @@ public sealed class ResetCurrentBranchTests
     public void FormResetCurrentBranch_should_construct_with_the_original_controls_and_palette()
     {
         FormResetCurrentBranch form = new();
-        FormResetCurrentBranch.TestAccessor accessor = form.GetTestAccessor();
+        FormResetCurrentBranchTestSupport.Accessor accessor = form.GetTestAccessor();
 
         accessor.SelectedResetType.Should().Be(FormResetCurrentBranch.ResetType.Soft);
         accessor.BuildResetCommand().Should().BeNull();
@@ -73,7 +74,7 @@ public sealed class ResetCurrentBranchTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         FormResetCurrentBranch form = FormResetCurrentBranch.Create(commands, revision);
-        FormResetCurrentBranch.TestAccessor accessor = form.GetTestAccessor();
+        FormResetCurrentBranchTestSupport.Accessor accessor = form.GetTestAccessor();
         (FormResetCurrentBranch.ResetType Type, ResetMode Mode, string HelpSection)[] cases =
         [
             (FormResetCurrentBranch.ResetType.Soft, ResetMode.Soft, "--soft"),
@@ -83,13 +84,28 @@ public sealed class ResetCurrentBranchTests
             (FormResetCurrentBranch.ResetType.Hard, ResetMode.Hard, "--hard"),
         ];
 
-        foreach ((FormResetCurrentBranch.ResetType type, ResetMode mode, string helpSection) in cases)
+        FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField("_osShell", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousShell = shellField.GetValue(null);
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(Arg.Any<string>(), WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        WinFormsShims.ShimHost.OsShell = shell;
+        try
         {
-            accessor.SelectResetType(type);
+            foreach ((FormResetCurrentBranch.ResetType type, ResetMode mode, string helpSection) in cases)
+            {
+                accessor.SelectResetType(type);
 
-            accessor.SelectedResetType.Should().Be(type);
-            accessor.BuildResetCommand().Should().Be(Commands.Reset(mode, revision.Guid, quiet: false));
-            accessor.GetHelpUrl().Should().EndWith(helpSection);
+                accessor.SelectedResetType.Should().Be(type);
+                accessor.BuildResetCommand().Should().Be(Commands.Reset(mode, revision.Guid, quiet: false));
+                accessor.Help.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                shell.Received(1).TryLaunch(
+                    $"https://git-scm.com/docs/git-reset#Documentation/git-reset.txt-{helpSection}",
+                    WinFormsShims.OsShellLaunchKind.OpenUri);
+            }
+        }
+        finally
+        {
+            shellField.SetValue(null, previousShell);
         }
     }
 
@@ -102,12 +118,18 @@ public sealed class ResetCurrentBranchTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         FormResetCurrentBranch form = FormResetCurrentBranch.Create(commands, revision);
-        FormResetCurrentBranch.TestAccessor accessor = form.GetTestAccessor();
+        FormResetCurrentBranchTestSupport.Accessor accessor = form.GetTestAccessor();
 
-        accessor.Load();
-
-        accessor.BranchInfo.Should().Be("Reset branch 'feature/reset-dialog' to revision:");
-        accessor.SummaryRevision.Should().BeSameAs(revision);
+        form.Show();
+        try
+        {
+            accessor.BranchInfo.Should().Be("Reset branch 'feature/reset-dialog' to revision:");
+            accessor.SummaryRevision.Should().BeSameAs(revision);
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]

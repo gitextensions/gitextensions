@@ -10372,11 +10372,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ReflogTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 167,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Headless pointer tests cover primary-button sort direction, secondary-button no-op and retained selection. Desktop presentation remains separate."
         },
         "visual": {
           "status": "unverified",
@@ -10438,13 +10439,14 @@
           "verifiedOn": "2026-08-30",
           "commit": "0100a288ab5df6632fc7ee1bed573ae3f8cedb6b",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/RemotesTests.cs",
             "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/tests/windows/owned.trx",
             "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/wsl-gate.log",
             "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/inventory/windows/types/GitUI.CommandsDialogs.FormRemotes.functional-findings.json"
           ],
           "platforms": ["windows", "linux"],
           "findingCount": 32,
-          "note": "The 30-test affected remote-dialog cohort passes on Windows and Linux, including content-width preservation and debounced viewport resize. The inventory retains 30 actionable plus two dependent functional-contract differences, so the axis remains a gap."
+          "note": "The 30-test affected remote-dialog cohort passes on Windows and Linux, including content-width preservation and debounced viewport resize. The inventory retains 30 actionable plus two dependent functional-contract differences, so the axis remains a gap. Headless tests exercise management rebind, translated label width, and pull-behavior column ordering and selection. Native frame coalescing and themed appearance remain separate."
         },
         "visual": {
           "status": "gap",
@@ -11344,11 +11346,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SubmodulesTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 208,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Headless tests observe early rows in the real list while the worker is still waiting for a later module. Native window and confinement behavior remain separate."
         },
         "visual": {
           "status": "unverified",
@@ -11465,6 +11468,72 @@
       }
     },
     {
+      "source": "src/app/GitUI/CommandsDialogs/FormVerify.SortableLostObjectsList.cs",
+      "twin": "src/app/GitUI.Avalonia/CommandsDialogs/FormVerify.SortableLostObjectsList.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "gap",
+          "verifiedOn": "2026-11-26",
+          "commit": "57460568a250a248cb4522039f69cdc4001fa41a",
+          "evidence": [
+            "src/app/GitUI/CommandsDialogs/FormVerify.SortableLostObjectsList.cs",
+            "src/app/GitUI.Avalonia/CommandsDialogs/FormVerify.SortableLostObjectsList.cs"
+          ],
+          "platforms": [],
+          "findingCount": 1,
+          "note": "The original private type and partial are restored. Native rows derive from List because Avalonia does not bind the WinForms SortableBindingList."
+        },
+        "functional": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-26",
+          "commit": "57460568a250a248cb4522039f69cdc4001fa41a",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/VerifyTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Verify uses the original five comparers in its native row sort and retains the existing Parent column comparison. The focused tests exercise its live filter and sort."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-11-26",
+          "commit": "57460568a250a248cb4522039f69cdc4001fa41a",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This list partial declares no visual controls."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-11-26",
+          "commit": "57460568a250a248cb4522039f69cdc4001fa41a",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This list partial declares no theme resources."
+        },
+        "behavioralState": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-26",
+          "commit": "57460568a250a248cb4522039f69cdc4001fa41a",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The owning Verify dialog carries the header input and sort behavior evidence."
+        },
+        "platform": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-26",
+          "commit": "57460568a250a248cb4522039f69cdc4001fa41a",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Desktop runtime evidence belongs to the owning Verify dialog."
+        }
+      }
+    },
+    {
       "source": "src/app/GitUI/CommandsDialogs/FormVerify.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/FormVerify.axaml.cs",
       "complete": false,
@@ -11487,12 +11556,13 @@
           "verifiedOn": "2026-10-04",
           "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/VerifyTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
           ],
           "platforms": [],
           "findingCount": 348,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The closed-menu Ctrl+B and Ctrl+T paths and the distinction between the recovery checkbox column and object data cells have headless input coverage against a repository with a lost commit. Native popup interaction and the Ctrl+S picker remain open."
         },
         "visual": {
           "status": "unverified",
@@ -25783,11 +25853,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ResetCurrentBranchTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 105,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Headless tests use the runtime load event and the original mode-specific help URL through a substituted desktop shell. Multiline mnemonic translation keys remain verified by the dialog test."
         },
         "visual": {
           "status": "unverified",

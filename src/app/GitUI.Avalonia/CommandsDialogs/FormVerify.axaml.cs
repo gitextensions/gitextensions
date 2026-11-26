@@ -2,6 +2,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
@@ -22,30 +23,8 @@ using WinFormsShims = GitExtensions.Shims.WinForms;
 namespace GitUI.CommandsDialogs;
 
 // Avalonia's header-plus-ListBox grid provides sortable columns and selection checkboxes.
-public sealed partial class FormVerify : GitModuleForm
+public partial class FormVerify : GitModuleForm
 {
-    private sealed partial class LostObject
-    {
-        public static LostObject CreatePreview(
-            LostObjectType objectType,
-            string rawType,
-            ObjectId objectId,
-            DateTime? date,
-            string? subject,
-            string? author,
-            ObjectId parent = default)
-        {
-            LostObject item = new(objectType, rawType, objectId)
-            {
-                Date = date,
-                Subject = subject,
-                Author = author,
-                Parent = parent,
-            };
-            return item;
-        }
-    }
-
     private const string _commitColumns = "21,112,164,*,150,60,60";
     private const string _objectColumns = "21,112,*,0,0,150,0";
     private const string _restoredObjectsTagPrefix = "LOST_FOUND_";
@@ -64,7 +43,7 @@ public sealed partial class FormVerify : GitModuleForm
 
     // Avalonia's designer constructs views before the application initializes ThreadHelper.
     private readonly TaskManager _loadOperations = GitUI.Compat.DesignTimeTaskManager.Create();
-    private readonly List<LostObject> _filteredLostObjects = [];
+    private readonly SortableLostObjectsList _filteredLostObjects = [];
     private readonly IGitTagController? _gitTagController;
 
     private LostObject? _previewedItem;
@@ -158,11 +137,12 @@ public sealed partial class FormVerify : GitModuleForm
     {
         Warnings.ItemTemplate = new FuncDataTemplate<LostObject>(CreateLostObjectRow, supportsRecycling: false);
         Warnings.SelectionChanged += Warnings_SelectionChanged;
+        fileViewer.ExtraDiffArgumentsChanged += Warnings_SelectionChanged;
 
-        // ignore double click by header, user just wants to change sorting order
         Warnings.DoubleTapped += Warnings_CellMouseDoubleClick;
         Warnings.KeyDown += Warnings_KeyDown;
-        Warnings.AddHandler(PointerPressedEvent, Warnings_PointerPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        Warnings.AddHandler(PointerPressedEvent, Warnings_CellMouseDown, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, (_, e) => e.Handled = ProcessKeyPreview(e), RoutingStrategies.Tunnel);
         mnuLostObjects.Opening += mnuLostObjects_Opening;
         mnuLostObjectView.Click += mnuLostObjectView_Click;
         mnuLostObjectsCreateTag.Click += mnuLostObjectsCreateTag_Click;
@@ -195,19 +175,8 @@ public sealed partial class FormVerify : GitModuleForm
         base.OnRuntimeLoad(e);
         if (TryGetUICommands(out _))
         {
-            UpdateLostObjects();
+            FormVerifyShown(this, e);
         }
-    }
-
-    /// <summary>
-    /// Clean up any resources being used.
-    /// </summary>
-    protected override void OnClosed(EventArgs e)
-    {
-        _typeDetectionSequence.CancelCurrent();
-        _loadOperations.JoinPendingOperations();
-        _typeDetectionSequence.Dispose();
-        base.OnClosed(e);
     }
 
     private Control CreateLostObjectRow(LostObject? lostObject, INameScope? nameScope)
@@ -298,6 +267,11 @@ public sealed partial class FormVerify : GitModuleForm
 
     private LostObject? CurrentItem => Warnings.SelectedItem as LostObject;
 
+    private void FormVerifyShown(object sender, EventArgs e)
+    {
+        UpdateLostObjects();
+    }
+
     private void SaveObjectsClick(object? sender, EventArgs e)
     {
         FormProcess.ShowDialog(this, UICommands, $"fsck-objects --lost-found{GetOptions()}", Module.WorkingDir, input: null, useDialogSettings: true);
@@ -327,12 +301,12 @@ public sealed partial class FormVerify : GitModuleForm
 
     private void mnuLostObjectsCreateTag_Click(object? sender, EventArgs e)
     {
-        if (CurrentItem is not { ObjectType: LostObjectType.Commit } currentItem)
+        if (CurrentItem is not { ObjectType: LostObjectType.Commit })
         {
             return;
         }
 
-        using FormCreateTag form = new(UICommands, currentItem.ObjectId);
+        using FormCreateTag form = new(UICommands, GetCurrentGitRevision());
         if (form.ShowDialog(this) == WinFormsShims.DialogResult.OK)
         {
             UpdateLostObjects();
@@ -341,12 +315,12 @@ public sealed partial class FormVerify : GitModuleForm
 
     private void mnuLostObjectsCreateBranch_Click(object? sender, EventArgs e)
     {
-        if (CurrentItem is not { ObjectType: LostObjectType.Commit } currentItem)
+        if (CurrentItem is not { ObjectType: LostObjectType.Commit })
         {
             return;
         }
 
-        using FormCreateBranch form = new(UICommands, currentItem.ObjectId);
+        using FormCreateBranch form = new(UICommands, GetCurrentGitRevision());
         if (form.ShowDialog(this) == WinFormsShims.DialogResult.OK)
         {
             UpdateLostObjects();
@@ -421,8 +395,20 @@ public sealed partial class FormVerify : GitModuleForm
         }
     }
 
+    private void ShowOtherObjects_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (ShowCommitsAndTags.IsChecked != true && ShowOtherObjects.IsChecked != true)
+        {
+            ShowCommitsAndTags.IsChecked = true;
+        }
+        else
+        {
+            UpdateFilteredLostObjects();
+        }
+    }
+
     // NOTE: hack to select row under cursor on right click and context menu open
-    private void Warnings_PointerPressed(object? sender, PointerPressedEventArgs e)
+    private void Warnings_CellMouseDown(object? sender, PointerPressedEventArgs e)
     {
         PointerPoint point = e.GetCurrentPoint(Warnings);
         if (!point.Properties.IsRightButtonPressed)
@@ -437,20 +423,23 @@ public sealed partial class FormVerify : GitModuleForm
         }
     }
 
-    private void ShowOtherObjects_CheckedChanged(object? sender, EventArgs e)
-    {
-        if (ShowCommitsAndTags.IsChecked != true && ShowOtherObjects.IsChecked != true)
-        {
-            ShowCommitsAndTags.IsChecked = true;
-        }
-        else
-        {
-            UpdateFilteredLostObjects();
-        }
-    }
-
     private void Warnings_CellMouseDoubleClick(object? sender, TappedEventArgs e)
     {
+        // ignore double click by header, user just wants to change sorting order
+        ListBoxItem? item = (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true);
+        if (item?.Content is not LostObject)
+        {
+            return;
+        }
+
+        // ignore double click by checkbox, user probably wanted to change checked state
+        // Avalonia's list row uses a Grid, so locate the selection column by its arranged width.
+        if (item.GetVisualDescendants().OfType<Grid>().FirstOrDefault(row => row.ColumnDefinitions.Count == 7) is Grid row
+            && e.GetPosition(row).X < row.ColumnDefinitions[0].ActualWidth)
+        {
+            return;
+        }
+
         ViewCurrentItem();
     }
 
@@ -698,6 +687,22 @@ public sealed partial class FormVerify : GitModuleForm
         }
     }
 
+    private ObjectId GetCurrentGitRevision()
+    {
+        return CurrentItem?.ObjectId ?? throw new InvalidOperationException("There are no current selected item.");
+    }
+
+    /// <summary>
+    /// Clean up any resources being used.
+    /// </summary>
+    protected override void OnClosed(EventArgs e)
+    {
+        _typeDetectionSequence.CancelCurrent();
+        _loadOperations.JoinPendingOperations();
+        _typeDetectionSequence.Dispose();
+        base.OnClosed(e);
+    }
+
     private void UpdateContextMenuItems()
     {
         LostObject? lostObject = CurrentItem;
@@ -791,16 +796,7 @@ public sealed partial class FormVerify : GitModuleForm
             return;
         }
 
-        Comparison<LostObject> comparison = _sortColumn switch
-        {
-            nameof(LostObject.Date) => (left, right) => Nullable.Compare(left.Date, right.Date),
-            nameof(LostObject.RawType) => (left, right) => string.Compare(left.RawType, right.RawType, StringComparison.Ordinal),
-            nameof(LostObject.Subject) => (left, right) => string.Compare(left.Subject, right.Subject, StringComparison.CurrentCulture),
-            nameof(LostObject.Author) => (left, right) => string.Compare(left.Author, right.Author, StringComparison.CurrentCulture),
-            nameof(LostObject.ObjectId) => (left, right) => left.ObjectId.CompareTo(right.ObjectId),
-            _ => (left, right) => left.Parent.CompareTo(right.Parent),
-        };
-        _filteredLostObjects.Sort((left, right) => _sortAscending ? comparison(left, right) : comparison(right, left));
+        _filteredLostObjects.SortBy(_sortColumn, _sortAscending);
     }
 
     private void RefreshRows(LostObject? selectedItem)
@@ -872,75 +868,23 @@ public sealed partial class FormVerify : GitModuleForm
         SaveCurrentBlob();
     }
 
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormVerify form)
+    protected bool ProcessKeyPreview(KeyEventArgs e)
     {
-        public Button Close => form.btnCloseDialog;
-        public CheckBox FullCheck => form.FullCheck;
-        public CheckBox NoReflogs => form.NoReflogs;
-        public CheckBox ShowCommits => form.ShowCommitsAndTags;
-        public CheckBox ShowOther => form.ShowOtherObjects;
-        public CheckBox Unreachable => form.Unreachable;
-        public ListBox Warnings => form.Warnings;
-        public MenuItem CreateBranch => form.mnuLostObjectsCreateBranch;
-        public MenuItem CreateTag => form.mnuLostObjectsCreateTag;
-        public MenuItem SaveAs => form.saveAsToolStripMenuItem;
-        public IReadOnlyList<string> ObjectIds => form._filteredLostObjects.Select(item => item.ObjectId.ToString()).ToArray();
-        public IReadOnlyList<string> RawTypes => form._filteredLostObjects.Select(item => item.RawType).ToArray();
-        public string Options => form.GetOptions();
-
-        public static IReadOnlyList<(string RawType, string ObjectId, string? Subject)> Parse(IGitModule module, string output)
-            => ParseLostObjects(module, output)
-                .Select(item => (item.RawType, item.ObjectId.ToString(), item.Subject))
-                .ToArray();
-
-        public void SelectAll(bool selected) => form.columnIsLostObjectSelected.IsChecked = selected;
-
-        public int SelectedCount => form._selectedObjectIds.Count;
-
-        public FormEdit? CreateCurrentItemView() => form.CreateCurrentItemView();
-
-        public void SetPreviewRows()
+        // Check if keyboard shortcut is one provided by the contextual menu
+        // Avalonia registers menu hotkeys when the context menu joins the visual tree.
+        if (mnuLostObjects.IsOpen)
         {
-            LostObject first = LostObject.CreatePreview(
-                LostObjectType.Commit,
-                "dangling commit",
-                ObjectId.Parse("1111111111111111111111111111111111111111"),
-                new DateTime(2026, 7, 21, 10, 30, 0),
-                "Recover the lost feature work",
-                "Ada Developer",
-                ObjectId.Parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
-            LostObject second = LostObject.CreatePreview(
-                LostObjectType.Commit,
-                "unreachable commit",
-                ObjectId.Parse("2222222222222222222222222222222222222222"),
-                new DateTime(2026, 7, 19, 9, 15, 0),
-                "Temporary experiment",
-                "Grace Contributor");
-            LostObject blob = LostObject.CreatePreview(
-                LostObjectType.Blob,
-                "dangling blob (seemingly: cs)",
-                ObjectId.Parse("3333333333333333333333333333333333333333"),
-                new DateTime(2026, 7, 18, 8, 0, 0),
-                null,
-                null);
-            form._lostObjects.Clear();
-            form._lostObjects.AddRange([first, second, blob]);
-            form._sortColumn = nameof(LostObject.Date);
-            form._sortAscending = false;
-            form.UpdateFilteredLostObjects();
-            form.fileViewer.ViewFixedPatch(
-                "commit.patch",
-                "commit 1111111111111111111111111111111111111111\nAuthor: Ada Developer\n\n    Recover the lost feature work\n\ndiff --git a/recovered.cs b/recovered.cs\n--- a/recovered.cs\n+++ b/recovered.cs\n@@ -1 +1 @@\n-old content\n+recovered content\n");
+            return false;
         }
 
-        public void SortByType()
+        MenuItem? command = mnuLostObjects.Items.OfType<MenuItem>()
+            .FirstOrDefault(item => item.IsEffectivelyEnabled && item.HotKey?.Matches(e) == true);
+        if (command is null)
         {
-            form._sortColumn = nameof(LostObject.RawType);
-            form._sortAscending = true;
-            form.ApplySort();
-            form.RefreshRows(form.CurrentItem);
+            return false;
         }
+
+        command.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, command));
+        return true;
     }
 }

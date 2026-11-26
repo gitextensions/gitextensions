@@ -149,8 +149,8 @@
                   >
                 <Grid RowDefinitions="Auto,Auto">
               <Grid ColumnDefinitions="Auto,*">
-                <TextBlock x:Name="lblMgtPuttyPanelHeader"
-                           Text="PuTTY SSH" />
+                <wf:Label x:Name="lblMgtPuttyPanelHeader"
+                          Text="PuTTY SSH" />
                 <Border x:Name="lblHeaderLine2"
                         Grid.Column="1"
                         Margin="8,0,0,0"
@@ -264,6 +264,7 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <wf:DataGridViewTextBoxColumn x:Name="BranchName"
+                  Background="{StaticResource GitExtensionsTransparentBrush}"
                   Padding="6,4"
                   BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
                   BorderThickness="0,0,1,1">
@@ -271,6 +272,7 @@
           </wf:DataGridViewTextBoxColumn>
           <wf:DataGridViewTextBoxColumn x:Name="RemoteCombo"
                   Grid.Column="1"
+                  Background="{StaticResource GitExtensionsTransparentBrush}"
                   Padding="6,4"
                   BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
                   BorderThickness="0,0,1,1">
@@ -278,6 +280,7 @@
           </wf:DataGridViewTextBoxColumn>
           <wf:DataGridViewTextBoxColumn x:Name="MergeWith"
                   Grid.Column="2"
+                  Background="{StaticResource GitExtensionsTransparentBrush}"
                   Padding="6,4"
                   BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
                   BorderThickness="0,0,1,1">
@@ -288,12 +291,12 @@
                            IsReadOnly="True" />
         </Grid>
 
-        <Grid x:Name="panelDetails"
-              Grid.Row="1"
-              Margin="33,5,50,8"
-              ColumnDefinitions="Auto,*"
-              RowDefinitions="Auto,Auto,Auto,Auto"
-              ColumnSpacing="8" RowSpacing="6">
+        <wf:TableLayoutPanel x:Name="panelDetails"
+                             Grid.Row="1"
+                             Margin="33,5,50,8"
+                             ColumnDefinitions="Auto,*"
+                             RowDefinitions="Auto,Auto,Auto,Auto"
+                             ColumnSpacing="8" RowSpacing="6">
           <Label x:Name="label4"
                  Padding="0"
                  Content="_Local branch name"
@@ -336,7 +339,7 @@
                              VerticalAlignment="Center"
                              Icon="{x:Static properties:Images.Save}"
                              Content="_Save changes" />
-        </Grid>
+        </wf:TableLayoutPanel>
       </wf:TableLayoutPanel>
     </wf:TabPage>
   </TabControl>

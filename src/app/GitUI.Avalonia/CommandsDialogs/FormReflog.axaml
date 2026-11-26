@@ -57,6 +57,7 @@
       <Grid RowDefinitions="Auto,*">
         <Grid ColumnDefinitions="300,180,*">
           <Border x:Name="Sha"
+                  Background="{StaticResource GitExtensionsTransparentBrush}"
                   Padding="6,4"
                   BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
                   BorderThickness="0,0,1,1">
@@ -64,6 +65,7 @@
           </Border>
           <Border x:Name="Ref"
                   Grid.Column="1"
+                  Background="{StaticResource GitExtensionsTransparentBrush}"
                   Padding="6,4"
                   BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
                   BorderThickness="0,0,1,1">
@@ -71,6 +73,7 @@
           </Border>
           <Border x:Name="Action"
                   Grid.Column="2"
+                  Background="{StaticResource GitExtensionsTransparentBrush}"
                   Padding="6,4"
                   BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
                   BorderThickness="0,0,0,1">

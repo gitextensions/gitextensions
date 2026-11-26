@@ -13,8 +13,6 @@ namespace GitUI.HelperDialogs;
 // kept in the dialog footer.
 public partial class FormResetCurrentBranch : GitModuleForm
 {
-    private const string GitResetDocumentationUrl = "https://git-scm.com/docs/git-reset#Documentation/git-reset.txt-";
-
     private readonly TranslationString _branchInfo = new("Reset branch '{0}' to revision:");
     private readonly TranslationString _resetHardWarning = new("You are about to discard ALL local changes, are you sure?");
     private readonly TranslationString _resetCaption = new("Reset branch");
@@ -68,10 +66,10 @@ public partial class FormResetCurrentBranch : GitModuleForm
             return;
         }
 
-        LoadRevisionInfo();
+        FormResetCurrentBranch_Load(this, e);
     }
 
-    private void LoadRevisionInfo()
+    private void FormResetCurrentBranch_Load(object sender, EventArgs e)
     {
         _NO_TRANSLATE_BranchInfo.Text = string.Format(_branchInfo.Text, Module.GetSelectedBranch());
         commitSummaryUserControl1.Revision = Revision;
@@ -138,8 +136,33 @@ public partial class FormResetCurrentBranch : GitModuleForm
     }
 
     private void FormResetCurrentBranch_HelpButtonClicked(object? sender, EventArgs e)
-        => OsShellUtil.OpenUrlInDefaultBrowser(GetHelpUrl());
+    {
+        string? helpSection = default;
+        if (Soft.IsChecked == true)
+        {
+            helpSection = "--soft";
+        }
+        else if (Mixed.IsChecked == true)
+        {
+            helpSection = "--mixed";
+        }
+        else if (Keep.IsChecked == true)
+        {
+            helpSection = "--keep";
+        }
+        else if (Merge.IsChecked == true)
+        {
+            helpSection = "--merge";
+        }
+        else if (Hard.IsChecked == true)
+        {
+            helpSection = "--hard";
+        }
 
+        OsShellUtil.OpenUrlInDefaultBrowser(@$"https://git-scm.com/docs/git-reset#Documentation/git-reset.txt-{helpSection}");
+    }
+
+    // parity-scaffolding: Verifies the mode and arguments through the original reset choices.
     private ArgumentString? BuildResetCommand()
     {
         if (Revision is null)
@@ -156,21 +179,6 @@ public partial class FormResetCurrentBranch : GitModuleForm
             ResetType.Hard => Commands.Reset(ResetMode.Hard, Revision.Guid, quiet: false),
             _ => default(ArgumentString?),
         };
-    }
-
-    private string GetHelpUrl()
-    {
-        string? helpSection = GetResetType() switch
-        {
-            ResetType.Soft => "--soft",
-            ResetType.Mixed => "--mixed",
-            ResetType.Keep => "--keep",
-            ResetType.Merge => "--merge",
-            ResetType.Hard => "--hard",
-            _ => null,
-        };
-
-        return GitResetDocumentationUrl + helpSection;
     }
 
     private ResetType? GetResetType()
@@ -223,27 +231,5 @@ public partial class FormResetCurrentBranch : GitModuleForm
                 Hard.IsChecked = true;
                 break;
         }
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormResetCurrentBranch form)
-    {
-        public Button Cancel => form.Cancel;
-        public RadioButton Hard => form.Hard;
-        public Button Help => form._NO_TRANSLATE_Help;
-        public RadioButton Keep => form.Keep;
-        public RadioButton Merge => form.Merge;
-        public RadioButton Mixed => form.Mixed;
-        public Button Ok => form.Ok;
-        public RadioButton Soft => form.Soft;
-        public string BranchInfo => form._NO_TRANSLATE_BranchInfo.Text ?? string.Empty;
-        public ResetType? SelectedResetType => form.GetResetType();
-        public GitRevision? SummaryRevision => form.commitSummaryUserControl1.Revision;
-
-        public ArgumentString? BuildResetCommand() => form.BuildResetCommand();
-        public string GetHelpUrl() => form.GetHelpUrl();
-        public void Load() => form.LoadRevisionInfo();
-        public void SelectResetType(ResetType resetType) => form.SelectResetType(resetType);
     }
 }

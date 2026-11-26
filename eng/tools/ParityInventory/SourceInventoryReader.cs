@@ -1120,7 +1120,9 @@ internal static class SourceInventoryReader
             XElement[] contentChildren = element.Elements().Take(2).ToArray();
             bool hasNestedTextContent = kind != "Panel"
                 && contentChildren.Length == 1
-                && contentChildren[0].Name.LocalName == "TextBlock"
+                && (contentChildren[0].Name.LocalName == "TextBlock"
+                    || (contentChildren[0].Name.LocalName == "AccessText"
+                        && kind is "RadioButton" or "CheckBox" or "Button" or "ToggleButton" or "Label" or "ContentControl"))
                 && contentChildren[0].Attribute("Text") is not null;
             bool translateText = !element.Attributes().Any(attribute =>
                 (attribute.Name.LocalName == "TranslateText"
