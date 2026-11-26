@@ -223,6 +223,7 @@ BooleanSetting StashKeepIndex = stashkeepindex
 BooleanSetting StraightenGraphDiagonals = Appearance.RevisionGraph.StraightenGraphDiagonals
 IntegerSetting StraightenGraphSegmentsLimit = Appearance.RevisionGraph.StraightenGraphSegmentsLimit
 NullableBooleanSetting TelemetryEnabled = TelemetryEnabled
+BooleanSetting TemporaryLabelsEnabled = Appearance.FileStatus.TemporaryLabelsEnabled
 TextSetting Translation = translation
 EnumSetting`1<TruncatePathMethod> TruncatePathMethod = truncatepathmethod
 TextSetting UninformativeRepoNameRegex = Detailed.UninformativeRepoNameRegex
