@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input.Platform;
@@ -55,7 +55,7 @@ public sealed class EditNetSpellTests
     public void EditNetSpell_should_use_the_deployed_dictionary_and_offer_corrections()
     {
         EditNetSpell control = new();
-        EditNetSpell.TestAccessor accessor = control.GetTestAccessor();
+        EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
         Window window = new() { Content = control };
         window.Show();
         control.Text = "This sentnce contains a misspeling.";
@@ -94,7 +94,7 @@ public sealed class EditNetSpellTests
     public void EditNetSpell_should_execute_the_original_dictionary_and_marking_menu_actions()
     {
         EditNetSpell control = new() { Text = "subject\n\nbody" };
-        EditNetSpell.TestAccessor accessor = control.GetTestAccessor();
+        EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
         accessor.OpenContextMenu();
 
         MenuItem dictionary = accessor.ContextMenu.Items.OfType<MenuItem>()
@@ -127,7 +127,7 @@ public sealed class EditNetSpellTests
         RecordingClipboard clipboard = new();
         WinFormsShims.ShimHost.Clipboard = clipboard;
         EditNetSpell control = new();
-        EditNetSpell.TestAccessor accessor = control.GetTestAccessor();
+        EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
         Window window = new() { Content = control };
         window.Show();
 
@@ -207,7 +207,7 @@ public sealed class EditNetSpellTests
 
         AppSettings.GetTestAccessor().ApplicationExecutablePath = Path.Combine(temporaryRoot, "GitExtensions.Avalonia.exe");
         EditNetSpell control = new() { Text = "paritification" };
-        EditNetSpell.TestAccessor accessor = control.GetTestAccessor();
+        EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
         Window window = new() { Content = control };
         window.Show();
         WordDictionary? dictionary = null;
@@ -255,7 +255,7 @@ public sealed class EditNetSpellTests
             RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light,
         };
         window.Show();
-        TextBox textBox = control.GetTestAccessor().TextBox;
+        TextBox textBox = control.GetSpellTestAccessor().TextBox;
         textBox.IsReadOnly = true;
         Dispatcher.UIThread.RunJobs();
 
@@ -276,7 +276,7 @@ public sealed class EditNetSpellTests
 
         control.WatermarkText = "Commit message";
 
-        control.GetTestAccessor().TextBox.PlaceholderText.Should().Be("Commit message");
+        control.GetSpellTestAccessor().TextBox.PlaceholderText.Should().Be("Commit message");
         control.Text.Should().BeEmpty();
     }
 
@@ -297,7 +297,7 @@ public sealed class EditNetSpellTests
         control.LineLength(0).Should().Be(51);
         control.CurrentLine.Should().Be(3);
         control.CurrentColumn.Should().Be(1);
-        control.GetTestAccessor().IllFormedLines.Should().ContainSingle()
+        control.GetSpellTestAccessor().IllFormedLines.Should().ContainSingle()
             .Which.Should().BeEquivalentTo(new TextPos(50, 51));
 
         control.Text = "abcdef";
@@ -318,7 +318,7 @@ public sealed class EditNetSpellTests
 
         control.Text = "subject\n\nbody";
         control.ChangeTextColor(2, 0, 4, System.Drawing.Color.Red);
-        control.GetTestAccessor().ForegroundRanges.Should().ContainSingle()
+        control.GetSpellTestAccessor().ForegroundRanges.Should().ContainSingle()
             .Which.Should().Be(new SpellCheckAdorner.TextColorRange(new TextPos(9, 13), Colors.Red));
 
         control.EnsureEmptyLine(addBullet: true, afterLine: 2);
@@ -332,7 +332,7 @@ public sealed class EditNetSpellTests
         MenuItem ownerItem = new() { Header = "Owner action" };
         control.ContextMenuPopulating += (_, menu) => ((IList<object>)menu.ItemsSource!).Insert(0, ownerItem);
 
-        EditNetSpell.TestAccessor accessor = control.GetTestAccessor();
+        EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
         accessor.OpenContextMenu();
 
         accessor.ContextMenu.Items.OfType<object>().First().Should().BeSameAs(ownerItem);
@@ -342,7 +342,7 @@ public sealed class EditNetSpellTests
     public void EditNetSpell_should_notify_the_open_popup_when_rebuilding_its_context_menu()
     {
         EditNetSpell control = new() { Text = "sentnce" };
-        EditNetSpell.TestAccessor accessor = control.GetTestAccessor();
+        EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
         System.Collections.Specialized.INotifyCollectionChanged items = accessor.ContextMenu.ItemsSource.Should()
             .BeAssignableTo<System.Collections.Specialized.INotifyCollectionChanged>().Subject;
         int notificationCount = 0;
@@ -358,7 +358,7 @@ public sealed class EditNetSpellTests
     public void EditNetSpell_should_materialize_the_rebuilt_context_menu_in_its_popup()
     {
         EditNetSpell control = new() { Text = "sentnce" };
-        EditNetSpell.TestAccessor accessor = control.GetTestAccessor();
+        EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
         Window window = new() { Content = control };
         window.Show();
         accessor.TextBox.Focus();
@@ -380,7 +380,7 @@ public sealed class EditNetSpellTests
     public void Capture_driver_should_open_the_spelling_menu_at_the_same_misspelled_word_as_WinForms()
     {
         EditNetSpell control = new() { Text = "sentnce Br" };
-        EditNetSpell.TestAccessor accessor = control.GetTestAccessor();
+        EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
         control.CaretIndex = control.Text.Length;
         int originalCaretIndex = control.CaretIndex;
         Window window = new() { Width = 386, Height = 336, Content = control };
@@ -433,7 +433,7 @@ public sealed class EditNetSpellTests
     public void Capture_tree_should_project_the_source_editor_and_integral_autocomplete_list()
     {
         EditNetSpell control = new() { Text = "Br" };
-        EditNetSpell.TestAccessor accessor = control.GetTestAccessor();
+        EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
         control.CaretIndex = control.Text.Length;
         Window window = new() { Width = 386, Height = 336, Content = control };
         window.Show();
@@ -547,11 +547,11 @@ public sealed class EditNetSpellTests
             Dispatcher.UIThread.RunJobs();
             control.CheckSpelling();
             control.ChangeTextColor(0, 0, 4, System.Drawing.Color.Red);
-            control.GetTestAccessor().ForegroundRanges.Should().ContainSingle();
+            control.GetSpellTestAccessor().ForegroundRanges.Should().ContainSingle();
             Dispatcher.UIThread.RunJobs();
             window.CaptureRenderedFrame().Should().NotBeNull();
 
-            EditNetSpell.TestAccessor accessor = control.GetTestAccessor();
+            EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
             accessor.ForegroundRanges.Should().ContainSingle();
             accessor.MisspelledWords.Should().NotBeEmpty();
             accessor.RenderedMisspellingCount.Should().Be(accessor.MisspelledWords.Count);
@@ -577,7 +577,7 @@ public sealed class EditNetSpellTests
         try
         {
             Dispatcher.UIThread.RunJobs();
-            EditNetSpell.TestAccessor accessor = control.GetTestAccessor();
+            EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
             Color background = accessor.TextBox.Background
                 .Should().BeAssignableTo<ISolidColorBrush>().Which.Color;
             System.Drawing.Color drawingBackground = System.Drawing.Color.FromArgb(
@@ -602,7 +602,7 @@ public sealed class EditNetSpellTests
     private static Color ToMediaColor(System.Drawing.Color color)
         => Color.FromArgb(color.A, color.R, color.G, color.B);
 
-    private static void ClickMenuItem(EditNetSpell.TestAccessor accessor, string header)
+    private static void ClickMenuItem(EditNetSpellTestSupport.Accessor accessor, string header)
     {
         MenuItem item = accessor.ContextMenu.Items.OfType<MenuItem>()
             .Single(candidate => candidate.Header?.ToString() == header);
