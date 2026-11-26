@@ -58,6 +58,23 @@ public sealed class FormUpdatesTests
     }
 
     [AvaloniaTest]
+    public void Update_dialog_should_link_only_the_exact_required_runtime_version()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("The required .NET Desktop Runtime link is Windows-only.");
+        }
+
+        FormUpdates form = CreateForm(new Version(98, 0), _ => Task.FromResult(string.Empty));
+        FormUpdates.TestAccessor accessor = form.GetTestAccessor();
+        accessor.DisplayNetRuntimeLink(accessor.linkRequiredNetRuntime.Text!, new Version(99, 2, 3));
+
+        accessor.linkRequiredNetRuntime.Text.Should().Be("Required: .NET 99.2 Desktop Runtime 99.2.3 or later 99.x");
+        HyperlinkButton link = accessor.linkRequiredNetRuntime.FindControl<HyperlinkButton>("linkLabel")!;
+        link.Content.Should().Be("99.2.3");
+    }
+
+    [AvaloniaTest]
     public void Update_dialog_should_preserve_existing_translation_keys()
     {
         ITranslation translation = Substitute.For<ITranslation>();

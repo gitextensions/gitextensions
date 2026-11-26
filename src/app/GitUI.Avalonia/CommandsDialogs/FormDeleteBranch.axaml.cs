@@ -19,7 +19,7 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
     private readonly TranslationString _branchUsedByWorktreeQuestion = new("The following branches are checked out in worktrees and cannot be deleted directly:\n\n{0}\n\nDo you want to delete the worktrees and branches together?");
     private readonly TranslationString _cannotDeleteBranchInMainWorktree = new("The branch \u201c{0}\u201d cannot be deleted because it is checked out in the main worktree at:\n{1}");
 
-    private readonly IReadOnlyList<string> _defaultBranches = [];
+    private readonly IEnumerable<string> _defaultBranches = [];
     private string? _currentBranch;
     private HashSet<string>? _mergedBranches;
 
@@ -73,7 +73,7 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
             }
         }
 
-        if (_defaultBranches.Count > 0)
+        if (_defaultBranches.Any())
         {
             Branches.SetSelectedText(string.Join(' ', _defaultBranches));
         }

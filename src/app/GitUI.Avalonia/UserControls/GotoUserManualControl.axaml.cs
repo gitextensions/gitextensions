@@ -1,19 +1,32 @@
-using Avalonia.Controls;
 using GitCommands;
 using ResourceManager;
+using ToolTip = GitUI.Compat.Components.ToolTip;
 
 namespace GitUI.UserControls;
 
 public sealed partial class GotoUserManualControl : GitExtensionsControl
 {
+#pragma warning disable SX1309 // Keep the original Designer component name.
+    private readonly ToolTip toolTip1 = new();
+#pragma warning restore SX1309
+
     private readonly TranslationString _gotoUserManualControlTooltip =
         new("Read more about this feature at {0}");
 
     public GotoUserManualControl()
     {
         InitializeComponent();
+        Loaded += GotoUserManualControl_Load;
         linkLabelHelp.Click += linkLabelHelp_LinkClicked;
         InitializeComplete();
+    }
+
+    private bool _isLoaded;
+
+    private void GotoUserManualControl_Load(object? sender, EventArgs e)
+    {
+        _isLoaded = true;
+        UpdateTooltip();
     }
 
     private string _manualSectionAnchorName = string.Empty;
@@ -24,7 +37,10 @@ public sealed partial class GotoUserManualControl : GitExtensionsControl
         set
         {
             _manualSectionAnchorName = value;
-            UpdateTooltip();
+            if (_isLoaded)
+            {
+                UpdateTooltip();
+            }
         }
     }
 
@@ -36,7 +52,10 @@ public sealed partial class GotoUserManualControl : GitExtensionsControl
         set
         {
             _manualSectionSubfolder = value;
-            UpdateTooltip();
+            if (_isLoaded)
+            {
+                UpdateTooltip();
+            }
         }
     }
 
@@ -60,8 +79,8 @@ public sealed partial class GotoUserManualControl : GitExtensionsControl
         }
 
         string caption = string.Format(_gotoUserManualControlTooltip.Text, url);
-        ToolTip.SetTip(pictureBoxHelpIcon, caption);
-        ToolTip.SetTip(linkLabelHelp, caption);
+        toolTip1.SetToolTip(pictureBoxHelpIcon, caption);
+        toolTip1.SetToolTip(linkLabelHelp, caption);
     }
 
     private void OpenManual()

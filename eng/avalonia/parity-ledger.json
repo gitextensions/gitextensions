@@ -4532,7 +4532,7 @@
           ],
           "platforms": [],
           "findingCount": 121,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The Windows runtime hint uses the full translated sentence and exposes only the matching exact runtime version as the native clickable segment. Windows Edit 20261126-191541-edit verifies the Windows runtime action. Linux Edit 20261126-192208-edit verifies the supported platform branch."
         },
         "visual": {
           "status": "unverified",
@@ -8534,7 +8534,7 @@
           ],
           "platforms": [],
           "findingCount": 71,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The original load handler refreshes the named remote control during native runtime load. The remote selection reaches the original process and script hooks without a test constructor. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes."
         },
         "visual": {
           "status": "unverified",
@@ -9544,7 +9544,7 @@
           ],
           "platforms": [],
           "findingCount": 67,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The original BrowseClick handler opens the portable folder picker with the same owner and without a preselected directory. Cancel preserves the editable value. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes."
         },
         "visual": {
           "status": "unverified",
@@ -25564,7 +25564,7 @@
           ],
           "platforms": [],
           "findingCount": 14,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Closing the native dialog explicitly disposes its CommitDiff control because the Avalonia window does not automatically dispose IDisposable children. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes."
         },
         "visual": {
           "status": "unverified",
@@ -35610,7 +35610,7 @@
             "linux"
           ],
           "findingCount": 20,
-          "note": "Focused Windows/Linux tests verify ordinal exact-case completion through the realized editable template, and the paired capture confirms FormRemotes no longer renders a blank derived control. All current findings are classified framework type/template/member representation; exact structure and visual/theme/exhaustive-state closure remain P8.6g.3."
+          "note": "Focused Windows/Linux tests verify ordinal exact-case completion through the realized editable template, and the paired capture confirms FormRemotes no longer renders a blank derived control. All current findings are classified framework type/template/member representation; exact structure and visual/theme/exhaustive-state closure remain P8.6g.3. Native lost focus enters the original validation method and selects the completed text in the editable template part when the exact-case index changes. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes."
         },
         "visual": { "status": "gap", "verifiedOn": "2026-08-20", "commit": "8e4f01c0ceb570655bcdfcdae97898729ff1bb9a", "evidence": ["eng/avalonia/parity-evidence/P8.6i/dimensional-provenance-11/winforms-native100-accepted/manifest.json", "eng/avalonia/parity-evidence/P8.6i/dimensional-provenance-11/avalonia-native100/manifest.json", "eng/avalonia/parity-evidence/P8.6i/dimensional-provenance-11/diff-native100/findings.json"], "platforms": ["windows"], "findingCount": 69, "note": "Three native-100% light/dark/custom pairs now let the native control derive its implicit height instead of fixing a capture-normalized value. The 69 current diagnostics and exhaustive state/other-scale closure remain P8.6g.3b." },
         "themingAndColor": { "status": "gap", "verifiedOn": "2026-08-12", "commit": "f793183b0ecdb51aaefa928d38fb54cd01b95b7d", "evidence": ["eng/avalonia/parity-evidence/P8.6g/g3a/final/diff/findings.json"], "platforms": ["windows"], "findingCount": 9, "note": "Three native-125% theme pairs retain nine resolved-color diagnostics for P8.6g.3b." },
@@ -35644,7 +35644,7 @@
           ],
           "platforms": [],
           "findingCount": 61,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The source disposal boundary cancels and disposes the file-diff request sequence. The containing native dialog explicitly enters that boundary when it closes. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes."
         },
         "visual": {
           "status": "unverified",
@@ -39552,7 +39552,7 @@
           ],
           "platforms": [],
           "findingCount": 40,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The original named load handler initializes the two native tips and enables later caption refresh. The source nonvisual tooltip is retained in code. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes."
         },
         "visual": {
           "status": "unverified",
@@ -40036,7 +40036,7 @@
           ],
           "platforms": [],
           "findingCount": 10,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. AvaloniaEdit's URI event reaches the application shell from the native text view. Disposing the controller detaches this routed handler. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes."
         },
         "visual": {
           "status": "notApplicable",
@@ -40235,7 +40235,7 @@
           ],
           "platforms": [],
           "findingCount": 44,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native text drag input enters the original three events. The text presenter supplies the caret after the final character directly and the native selection receives only dropped text. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes."
         },
         "visual": {
           "status": "unverified",
@@ -40498,7 +40498,7 @@
           ],
           "platforms": [],
           "findingCount": 33,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native visual attachment reaches the original load handler using the real shared remote settings manager. It preserves sorted configured names and filters blank names. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes."
         },
         "visual": {
           "status": "unverified",
@@ -44379,7 +44379,7 @@
           ],
           "platforms": [],
           "findingCount": 50,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The source link range uses a native button for the clickable characters and plain native labels on either side. The tooltip component applies the same tip to all parts. Windows Edit 20261126-191541-edit verifies the Windows runtime action. Linux Edit 20261126-192208-edit verifies the supported platform branch."
         },
         "visual": {
           "status": "unverified",
@@ -45134,7 +45134,7 @@
           ],
           "platforms": ["windows", "linux"],
           "findingCount": 26,
-          "note": "Modifier-only and unsupported key events are rejected as Keys.None before the common control command table is searched, while assigned control shortcuts still execute. Broader source and interaction parity remains open."
+          "note": "Modifier-only and unsupported key events are rejected as Keys.None before the common control command table is searched, while assigned control shortcuts still execute. Broader source and interaction parity remains open. The original hotkey load guard and named command methods are retained. Explicitly wired native module controls can load their command table before the asynchronous Loaded event. Focused FileStatusList keys use the original boundary. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes."
         },
         "visual": {
           "status": "notApplicable",

@@ -185,66 +185,66 @@ public partial class DiffLineNumAnalyzer
             context.RightLineNumber = currentRightLineNumber++;
             return context;
         }
-    }
 
-    private static bool TryCreateHunkInfo(
-        DocumentLine line,
-        string lineText,
-        out DiffLineInfo info,
-        out int leftLineNumber,
-        out int rightLineNumber)
-    {
-        Match match = DiffRegex.Match(lineText);
-        if (!match.Success)
+        static bool TryCreateHunkInfo(
+            DocumentLine line,
+            string lineText,
+            out DiffLineInfo info,
+            out int leftLineNumber,
+            out int rightLineNumber)
         {
-            info = null!;
-            leftLineNumber = DiffLineInfo.NotApplicableLineNum;
-            rightLineNumber = DiffLineInfo.NotApplicableLineNum;
-            return false;
+            Match match = DiffRegex.Match(lineText);
+            if (!match.Success)
+            {
+                info = null!;
+                leftLineNumber = DiffLineInfo.NotApplicableLineNum;
+                rightLineNumber = DiffLineInfo.NotApplicableLineNum;
+                return false;
+            }
+
+            leftLineNumber = int.Parse(match.Groups["leftStart"].ValueSpan);
+            rightLineNumber = int.Parse(match.Groups["rightStart"].ValueSpan);
+            info = CreateInfo(line, DiffLineType.Header);
+            return true;
         }
 
-        leftLineNumber = int.Parse(match.Groups["leftStart"].ValueSpan);
-        rightLineNumber = int.Parse(match.Groups["rightStart"].ValueSpan);
-        info = CreateInfo(line, DiffLineType.Header);
-        return true;
-    }
-
-    private static DiffLineInfo CreateCombinedInfo(DocumentLine line, string lineText, ref int rightLineNumber)
-    {
-        DiffLineInfo info = CreateInfo(line, DiffLineType.Context);
-        if (IsMinusLineInCombinedDiff(lineText))
+        static DiffLineInfo CreateCombinedInfo(DocumentLine line, string lineText, ref int rightLineNumber)
         {
-            info.LineType = DiffLineType.Minus;
-            info.LineSegment = new SimpleSegment(line.Offset, line.Length);
+            DiffLineInfo info = CreateInfo(line, DiffLineType.Context);
+            if (IsMinusLineInCombinedDiff(lineText))
+            {
+                info.LineType = DiffLineType.Minus;
+                info.LineSegment = new SimpleSegment(line.Offset, line.Length);
+                return info;
+            }
+
+            info.RightLineNumber = rightLineNumber++;
+            if (IsPlusLineInCombinedDiff(lineText))
+            {
+                info.LineType = DiffLineType.Plus;
+                info.LineSegment = new SimpleSegment(line.Offset, line.Length);
+            }
+
             return info;
         }
 
-        info.RightLineNumber = rightLineNumber++;
-        if (IsPlusLineInCombinedDiff(lineText))
-        {
-            info.LineType = DiffLineType.Plus;
-            info.LineSegment = new SimpleSegment(line.Offset, line.Length);
-        }
+        static DiffLineInfo CreateInfo(DocumentLine line, DiffLineType type)
+            => new()
+            {
+                LineNumInDiff = line.LineNumber,
+                LeftLineNumber = DiffLineInfo.NotApplicableLineNum,
+                RightLineNumber = DiffLineInfo.NotApplicableLineNum,
+                LineType = type,
+            };
 
-        return info;
+        static bool IsPlusLineInCombinedDiff(string line)
+            => line.StartsWith("++", StringComparison.Ordinal)
+                || line.StartsWith("+ ", StringComparison.Ordinal)
+                || line.StartsWith(" +", StringComparison.Ordinal);
+
+        static bool IsMinusLineInCombinedDiff(string line)
+            => line.StartsWith("--", StringComparison.Ordinal)
+                || line.StartsWith("- ", StringComparison.Ordinal)
+                || line.StartsWith(" -", StringComparison.Ordinal);
     }
-
-    private static DiffLineInfo CreateInfo(DocumentLine line, DiffLineType type)
-        => new()
-        {
-            LineNumInDiff = line.LineNumber,
-            LeftLineNumber = DiffLineInfo.NotApplicableLineNum,
-            RightLineNumber = DiffLineInfo.NotApplicableLineNum,
-            LineType = type,
-        };
-
-    private static bool IsPlusLineInCombinedDiff(string line)
-        => line.StartsWith("++", StringComparison.Ordinal)
-            || line.StartsWith("+ ", StringComparison.Ordinal)
-            || line.StartsWith(" +", StringComparison.Ordinal);
-
-    private static bool IsMinusLineInCombinedDiff(string line)
-        => line.StartsWith("--", StringComparison.Ordinal)
-            || line.StartsWith("- ", StringComparison.Ordinal)
-            || line.StartsWith(" -", StringComparison.Ordinal);
 }

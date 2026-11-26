@@ -47,7 +47,7 @@ public sealed class FileSystemAvatarCache : IAvatarProvider, IAvatarCacheCleaner
         }
 
         string path = Path.Join(_cacheDir, $"{email}.{imageSize}px.png");
-        byte[]? image = ReadImage(path);
+        byte[]? image = ReadImage();
 
         if (image is not null)
         {
@@ -58,75 +58,76 @@ public sealed class FileSystemAvatarCache : IAvatarProvider, IAvatarCacheCleaner
 
         if (image is not null)
         {
-            WriteImage(path, image);
+            WriteImage(image);
         }
 
         return image;
-    }
 
-    private bool HasExpired(string path)
-    {
-        IFileInfo info = _fileSystem.FileInfo.New(path);
-
-        if (!info.Exists)
+        void WriteImage(byte[] imageData)
         {
-            return true;
+            try
+            {
+                // WinForms copies the image to avoid "A generic error occurred in GDI+." when saving.
+                // The portable cache writes the already encoded image bytes.
+                _fileSystem.File.WriteAllBytes(path, imageData);
+            }
+            catch
+            {
+            }
         }
 
-        if (AppSettings.AvatarProvider == AvatarProvider.None)
+        byte[]? ReadImage()
         {
-            // No need to refresh because the image returned is always the same.
-            return false;
-        }
+            if (!HasExpired())
+            {
+                try
+                {
+                    byte[] imageData = _fileSystem.File.ReadAllBytes(path);
+                    return AvatarImage.GetPixelSize(imageData) is null ? null : imageData;
+                }
+                catch
+                {
+                    // ignore
+                }
+            }
 
-        if (info.LastWriteTime < DateTime.Now.AddDays(-_cacheDays))
-        {
-            TryDelete(path);
-            return true;
-        }
-
-        return false;
-    }
-
-    private byte[]? ReadImage(string path)
-    {
-        if (HasExpired(path))
-        {
             return null;
-        }
 
-        try
-        {
-            byte[] imageData = _fileSystem.File.ReadAllBytes(path);
-            return AvatarImage.GetPixelSize(imageData) is null ? null : imageData;
-        }
-        catch
-        {
-            // ignore
-            return null;
-        }
-    }
+            bool HasExpired()
+            {
+                IFileInfo info = _fileSystem.FileInfo.New(path);
 
-    private void TryDelete(string path)
-    {
-        try
-        {
-            _fileSystem.File.Delete(path);
-        }
-        catch
-        {
-            // ignore
-        }
-    }
+                if (!info.Exists)
+                {
+                    return true;
+                }
 
-    private void WriteImage(string path, byte[] imageData)
-    {
-        try
-        {
-            _fileSystem.File.WriteAllBytes(path, imageData);
-        }
-        catch
-        {
+                if (AppSettings.AvatarProvider == AvatarProvider.None)
+                {
+                    // No need to refresh because the image returned is always the same.
+                    return false;
+                }
+
+                if (info.LastWriteTime < DateTime.Now.AddDays(-_cacheDays))
+                {
+                    TryDelete();
+                    return true;
+                }
+
+                return false;
+            }
+
+            void TryDelete()
+            {
+                try
+                {
+                    _fileSystem.File.Delete(path);
+                }
+                catch
+                {
+                    // ignore
+                }
+            }
         }
     }
 

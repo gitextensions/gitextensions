@@ -11,10 +11,14 @@ public sealed class GravatarProvider : IAvatarProvider, IDisposable
     private const string _rating = "g";
 
     private readonly IAvatarDownloader _downloader;
-    private readonly string _queryString;
+    private readonly AvatarFallbackType? _fallback;
+    private readonly bool _forceFallback;
 
     // Hash specified at http://en.gravatar.com/site/implement/hash/
+    // The current Gravatar image endpoint documents SHA-256.
     private readonly SHA256 _sha256 = SHA256.Create();
+
+    private readonly string _queryString;
 
     public GravatarProvider(
         IAvatarDownloader downloader,
@@ -22,11 +26,13 @@ public sealed class GravatarProvider : IAvatarProvider, IDisposable
         bool forceFallback = false)
     {
         _downloader = downloader ?? throw new ArgumentNullException(nameof(downloader));
+        _fallback = fallback;
+        _forceFallback = forceFallback;
 
-        string fallbackString = SerializeFallbackType(fallback) ?? "404";
+        string fallbackString = SerializeFallbackType(_fallback) ?? "404";
         _queryString = $"r={_rating}&d={fallbackString}";
 
-        if (forceFallback)
+        if (_forceFallback)
         {
             _queryString += "&f=y";
         }

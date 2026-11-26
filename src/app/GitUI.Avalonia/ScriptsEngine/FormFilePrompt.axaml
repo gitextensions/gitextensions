@@ -1,13 +1,15 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:compat="clr-namespace:GitUI.Compat"
+        xmlns:wf="using:GitUI.Compat.WinFormsControls"
         xmlns:properties="using:GitUI.Properties"
         x:Class="GitUI.ScriptsEngine.FormFilePrompt"
         Width="549" Height="78" MinWidth="450" MaxWidth="800"
         CanResize="True"
         WindowStartupLocation="CenterOwner"
         Title="Select script files">
-  <Grid Classes="gitextensions-dialog-main"
+  <wf:TableLayoutPanel x:Name="tableLayoutPanel1"
+        Classes="gitextensions-dialog-main"
         Margin="8"
         RowDefinitions="Auto,Auto"
         ColumnDefinitions="Auto,*,Auto">
@@ -39,5 +41,5 @@
             HorizontalAlignment="Stretch"
             Content="_OK"
             IsDefault="True" />
-  </Grid>
+  </wf:TableLayoutPanel>
 </Window>

@@ -1,3 +1,4 @@
+using Avalonia.Input;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -92,6 +93,18 @@ public class FormProcess : FormStatus
 
     protected virtual void BeforeProcessStart()
     {
+    }
+
+    // The portable form translates Avalonia key input into the original command boundary.
+    protected override bool ProcessCmdKey(Key key, KeyModifiers keyModifiers)
+    {
+        if (key == Key.Escape && keyModifiers == KeyModifiers.None)
+        {
+            Close();
+            return true;
+        }
+
+        return base.ProcessCmdKey(key, keyModifiers);
     }
 
     private void ProcessStart(FormStatus form)

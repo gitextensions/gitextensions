@@ -205,6 +205,21 @@ public sealed class CommitAndPatchDetailTests
     }
 
     [AvaloniaTest]
+    public void FormCommitDiff_should_dispose_its_file_diff_sequence_when_closed()
+    {
+        using FormCommitDiff form = new();
+        form.Show();
+        CancellationTokenSequence sequence = (CancellationTokenSequence)typeof(CommitDiff).GetField(
+            "_viewChangesSequence", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(form.CommitDiff)!;
+        CancellationToken token = sequence.Next();
+
+        form.Close();
+
+        token.IsCancellationRequested.Should().BeTrue();
+        Assert.Throws<OperationCanceledException>(() => sequence.Next());
+    }
+
+    [AvaloniaTest]
     public void PatchGrid_double_click_should_route_commits_and_patch_files_to_the_shared_commands()
     {
         IGitUICommands commands = Substitute.For<IGitUICommands>();
