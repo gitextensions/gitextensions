@@ -1,7 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Threading;
+using CommonTestUtils;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitUI;
@@ -60,13 +64,60 @@ public sealed class IgnoreAttributesMailmapTests
     public void FormGitIgnore_should_construct_with_the_original_controls()
     {
         FormGitIgnore form = new();
-        FormGitIgnore.TestAccessor accessor = form.GetTestAccessor();
+        DialogTestSupport.GitIgnoreAccessor accessor = form.GetTestAccessor();
 
         accessor.Editor.Should().NotBeNull();
         accessor.Save.Should().NotBeNull();
         accessor.AddDefault.Should().NotBeNull();
         accessor.AddPattern.Should().NotBeNull();
         accessor.Cancel.Should().NotBeNull();
+    }
+
+    [AvaloniaTest]
+    public async Task FormGitIgnore_escape_should_cancel_while_the_editor_has_a_selection()
+    {
+        const string content = "# sample";
+        using GitModuleTestHelper repository = new(nameof(IgnoreAttributesMailmapTests));
+        string path = Path.Combine(repository.Module.WorkingDir, ".gitignore");
+        File.WriteAllText(path, content);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(repository.Module);
+        using FormGitIgnore form = new(commands, localExclude: false);
+        GitUI.Editor.FileViewer viewer = form.GetTestAccessor().Editor;
+        TaskCompletionSource textLoaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        viewer.TextLoaded += OnTextLoaded;
+        try
+        {
+            form.Show();
+            if (viewer.GetText() != content)
+            {
+                await textLoaded.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+
+            viewer.GetText().Should().Be(content);
+            viewer.TextEditor.TextArea.Focus().Should().BeTrue();
+            viewer.TextEditor.Select(0, 2);
+            form.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+
+            form.IsVisible.Should().BeFalse();
+            form.DialogResult.Should().Be(GitExtensions.Shims.WinForms.DialogResult.Cancel);
+            File.ReadAllText(path).Should().Be(content);
+        }
+        finally
+        {
+            viewer.TextLoaded -= OnTextLoaded;
+            form.Close();
+        }
+
+        return;
+
+        void OnTextLoaded(object? sender, EventArgs e)
+        {
+            if (viewer.GetText() == content)
+            {
+                textLoaded.TrySetResult();
+            }
+        }
     }
 
     [AvaloniaTest]

@@ -12,35 +12,52 @@
   <Grid x:Name="tableLayoutPanel4" Margin="9" ColumnDefinitions="*,Auto" RowDefinitions="*,Auto,24" RowSpacing="8">
     <Grid x:Name="tableLayoutPanel5" ColumnDefinitions="*" RowDefinitions="Auto,*,Auto" RowSpacing="3">
       <TextBlock x:Name="label1" Text="Unresolved merge conflicts" />
-      <ListBox x:Name="ConflictedFiles" Grid.Row="1" SelectionMode="Multiple">
-        <ListBox.ContextMenu>
-          <wf:ContextMenuStrip x:Name="ConflictedFilesContextMenu">
-            <MenuItem x:Name="OpenMergetool" Header="Open in mergetool" />
-            <MenuItem x:Name="customMergetool" Header="Open in _mergetool" />
-            <MenuItem x:Name="ContextMarkAsSolved" Header="Mark conflict as solved" />
-            <Separator x:Name="toolStripSeparator3" />
-            <MenuItem x:Name="ContextChooseLocal" Header="Choose local" InputGesture="Ctrl+1" />
-            <MenuItem x:Name="ContextChooseRemote" Header="Choose remote" InputGesture="Ctrl+2" />
-            <MenuItem x:Name="ContextChooseBase" Header="Choose base" InputGesture="Ctrl+3" />
-            <Separator x:Name="toolStripSeparator1" />
-            <MenuItem x:Name="ContextOpenLocalWith" Header="Open local with" />
-            <MenuItem x:Name="ContextOpenRemoteWith" Header="Open remote with" />
-            <MenuItem x:Name="ContextOpenBaseWith" Header="Open base with" />
-            <Separator x:Name="toolStripSeparator2" />
-            <MenuItem x:Name="ContextSaveLocalAs" Header="Save local as" />
-            <MenuItem x:Name="ContextSaveRemoteAs" Header="Save remote as" />
-            <MenuItem x:Name="ContextSaveBaseAs" Header="Save base as" />
-            <Separator x:Name="toolStripMenuItem1" />
-            <MenuItem x:Name="openToolStripMenuItem" Header="Open" />
-            <MenuItem x:Name="openWithToolStripMenuItem" Header="Open With" />
-            <MenuItem x:Name="openFolderToolStripMenuItem" Header="Show in folder">
-              <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.BrowseFileExplorer}" /></MenuItem.Icon>
-            </MenuItem>
-            <Separator x:Name="toolStripSeparator4" />
-            <MenuItem x:Name="fileHistoryToolStripMenuItem" Header="File history" />
-          </wf:ContextMenuStrip>
-        </ListBox.ContextMenu>
-      </ListBox>
+      <Grid Grid.Row="1" RowDefinitions="Auto,*">
+        <Grid>
+          <wf:DataGridViewTextBoxColumn x:Name="FileName"
+                                        Background="{StaticResource GitExtensionsTransparentBrush}"
+                                        Padding="4,3"
+                                        BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
+                                        BorderThickness="1"
+                                        compat:TranslationCompat.TranslateText="False">
+            <TextBlock Text="Filename" />
+          </wf:DataGridViewTextBoxColumn>
+          <wf:DataGridViewTextBoxColumn x:Name="authorDataGridViewTextBoxColumn1"
+                                        IsVisible="False"
+                                        compat:TranslationCompat.TranslateText="False">
+            <TextBlock Text="Author" />
+          </wf:DataGridViewTextBoxColumn>
+        </Grid>
+        <wf:DataGridView x:Name="ConflictedFiles" Grid.Row="1" SelectionMode="Multiple" IsReadOnly="True">
+          <ListBox.ContextMenu>
+            <wf:ContextMenuStrip x:Name="ConflictedFilesContextMenu">
+              <MenuItem x:Name="OpenMergetool" Header="Open in mergetool" />
+              <MenuItem x:Name="customMergetool" Header="Open in _mergetool" />
+              <MenuItem x:Name="ContextMarkAsSolved" Header="Mark conflict as solved" />
+              <Separator x:Name="toolStripSeparator3" />
+              <MenuItem x:Name="ContextChooseLocal" Header="Choose local" InputGesture="Ctrl+1" />
+              <MenuItem x:Name="ContextChooseRemote" Header="Choose remote" InputGesture="Ctrl+2" />
+              <MenuItem x:Name="ContextChooseBase" Header="Choose base" InputGesture="Ctrl+3" />
+              <Separator x:Name="toolStripSeparator1" />
+              <MenuItem x:Name="ContextOpenLocalWith" Header="Open local with" />
+              <MenuItem x:Name="ContextOpenRemoteWith" Header="Open remote with" />
+              <MenuItem x:Name="ContextOpenBaseWith" Header="Open base with" />
+              <Separator x:Name="toolStripSeparator2" />
+              <MenuItem x:Name="ContextSaveLocalAs" Header="Save local as" />
+              <MenuItem x:Name="ContextSaveRemoteAs" Header="Save remote as" />
+              <MenuItem x:Name="ContextSaveBaseAs" Header="Save base as" />
+              <Separator x:Name="toolStripMenuItem1" />
+              <MenuItem x:Name="openToolStripMenuItem" Header="Open" />
+              <MenuItem x:Name="openWithToolStripMenuItem" Header="Open With" />
+              <MenuItem x:Name="openFolderToolStripMenuItem" Header="Show in folder">
+                <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.BrowseFileExplorer}" /></MenuItem.Icon>
+              </MenuItem>
+              <Separator x:Name="toolStripSeparator4" />
+              <MenuItem x:Name="fileHistoryToolStripMenuItem" Header="File history" />
+            </wf:ContextMenuStrip>
+          </ListBox.ContextMenu>
+        </wf:DataGridView>
+      </Grid>
       <Grid x:Name="tableLayoutPanel3" Grid.Row="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="3">
         <Image Classes="gitextensions-icon-16" x:Name="pictureBox1"
                Source="{x:Static properties:Images.Information}"

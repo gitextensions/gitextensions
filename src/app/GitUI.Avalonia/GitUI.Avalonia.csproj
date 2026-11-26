@@ -41,6 +41,7 @@
     <Using Include="GitExtensions.Shims.WinForms.DialogResult" Alias="DialogResult" />
     <Using Include="GitExtensions.Shims.WinForms.MessageBoxButtons" Alias="MessageBoxButtons" />
     <Using Include="GitExtensions.Shims.WinForms.MessageBoxIcon" Alias="MessageBoxIcon" />
+    <Using Include="GitUI.Compat.WinFormsControls.DataGridView" Alias="DataGridView" />
   </ItemGroup>
 
   <ItemGroup>
@@ -103,6 +104,7 @@
     <Compile Include="..\GitUI\Plugin\GitPluginSettingsContainer.cs" Link="Plugin\GitPluginSettingsContainer.cs" />
     <Compile Include="..\GitUI\Plugin\PluginRegistry.cs" Link="Plugin\PluginRegistry.cs" />
     <Compile Include="..\GitUI\RevisionDiffInfoProvider.cs" Link="RevisionDiffInfoProvider.cs" />
+    <Compile Include="..\GitUI\SortableBindingList.cs" Link="SortableBindingList.cs" />
     <Compile Include="..\GitUI\ScriptsEngine\FilePromptCreator.cs" Link="ScriptsEngine\FilePromptCreator.cs" />
     <Compile Include="..\GitUI\ScriptsEngine\IScriptOptionsForm.cs" Link="ScriptsEngine\IScriptOptionsForm.cs" />
     <Compile Include="..\GitUI\ScriptsEngine\IScriptOptionsProvider.cs" Link="ScriptsEngine\IScriptOptionsProvider.cs" />

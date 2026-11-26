@@ -80,6 +80,20 @@ public sealed class RebaseTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormRebase_should_use_the_advanced_options_setting_during_initialization(bool showAdvanced)
+    {
+        AppSettings.AlwaysShowAdvOpt = showAdvanced;
+        (IGitUICommands commands, _) = CreateCommands("main", "feature");
+        using FormRebase form = new(commands, defaultBranch: "main");
+
+        form.FindControl<Control>("flpnlOptionsPanelTop")!.IsVisible.Should().Be(showAdvanced);
+        form.FindControl<Control>("flpnlOptionsPanelBottom")!.IsVisible.Should().Be(showAdvanced);
+        form.FindControl<Control>("llblShowOptions")!.IsVisible.Should().Be(!showAdvanced);
+    }
+
+    [AvaloniaTest]
     public void FormRebase_should_construct_and_use_existing_translation_keys()
     {
         FormRebase form = new();
