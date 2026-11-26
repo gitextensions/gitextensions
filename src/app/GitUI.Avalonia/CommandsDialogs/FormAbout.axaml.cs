@@ -5,15 +5,19 @@ using GitExtensions.Extensibility;
 using GitUI.CommandsDialogs.AboutBoxDialog;
 using GitUI.CommandsDialogs.BrowseDialog;
 using ResourceManager;
+using ToolTip = GitUI.Compat.Components.ToolTip;
 
 namespace GitUI.CommandsDialogs;
 
 public sealed partial class FormAbout : GitExtensionsForm
 {
+#pragma warning disable SX1309 // Preserve the original Designer component names.
+    private readonly DispatcherTimer thanksTimer = new();
+    private readonly ToolTip toolTip = new();
+#pragma warning restore SX1309
+
     private readonly TranslationString _thanksToContributors = new("Thanks to over {0:#,##0} contributors: ");
     private readonly TranslationString _copyTooltip = new("Copy environment info");
-
-    private readonly DispatcherTimer _thanksTimer = new();
 
     public FormAbout()
     {
@@ -21,6 +25,7 @@ public sealed partial class FormAbout : GitExtensionsForm
         _NO_TRANSLATE_labelProductName.Content = AppSettings.ApplicationName;
         InitializeComplete();
 
+        environmentInfo.ToolTip = toolTip;
         environmentInfo.SetCopyButtonTooltip(_copyTooltip.Text);
 
         // Click handlers
@@ -34,9 +39,9 @@ public sealed partial class FormAbout : GitExtensionsForm
 
         Random random = new();
 
-        _thanksTimer.Tick += delegate { ThankNextContributor(); };
-        _thanksTimer.Interval = TimeSpan.FromMilliseconds(1000);
-        _thanksTimer.Start();
+        thanksTimer.Tick += delegate { ThankNextContributor(); };
+        thanksTimer.Interval = TimeSpan.FromMilliseconds(1000);
+        thanksTimer.Start();
 
         ThankNextContributor();
 
@@ -66,9 +71,13 @@ public sealed partial class FormAbout : GitExtensionsForm
         }
     }
 
-    protected override void OnClosing(Avalonia.Controls.WindowClosingEventArgs e)
+    /// <summary>
+    ///  Clean up any resources being used.
+    /// </summary>
+    protected override void OnClosed(EventArgs e)
     {
-        _thanksTimer.Stop();
-        base.OnClosing(e);
+        // The Avalonia closing event is cancellable, so release the timer after the window closes.
+        thanksTimer.Stop();
+        base.OnClosed(e);
     }
 }
