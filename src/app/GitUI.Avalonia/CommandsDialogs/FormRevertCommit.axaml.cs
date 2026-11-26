@@ -228,20 +228,6 @@ public partial class FormRevertCommit : GitExtensionsDialog
     {
         DialogResult = WinFormsShims.DialogResult.Cancel;
     }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormRevertCommit form)
-    {
-        public Button Abort => form.btnAbort;
-        public CheckBox AutoCommit => form.AutoCommit;
-        public ListBox Parents => form.lvParentsList;
-        public bool ParentsVisible => form.parentsPanel.IsVisible;
-        public Button Revert => form.Revert;
-
-        public ArgumentString? BuildRevertCommand() => form.BuildRevertCommand();
-        public void Load() => form.LoadRevisionInfo();
-    }
 }
 
 internal sealed record RevertParentRow(int Number, GitRevision Revision);

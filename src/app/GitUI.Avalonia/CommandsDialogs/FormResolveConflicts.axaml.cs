@@ -10,6 +10,7 @@ using GitCommands.Git;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI.Compat;
 using GitUI.HelperDialogs;
@@ -23,6 +24,14 @@ namespace GitUI.CommandsDialogs;
 // column has no data source.
 public partial class FormResolveConflicts : GitModuleForm
 {
+    private sealed class SortableConflictDataList : SortableBindingList<ConflictData>
+    {
+        static SortableConflictDataList()
+        {
+            AddSortableProperty(conflictData => conflictData.Filename, (x, y) => string.Compare(x.Filename, y.Filename, StringComparison.Ordinal));
+        }
+    }
+
     #region Translation
     private readonly TranslationString _uskUseCustomMergeScript = new("There is a custom merge script ({0}) for this file type." + Environment.NewLine + Environment.NewLine + "Do you want to use this custom merge script?");
     private readonly TranslationString _uskUseCustomMergeScriptCaption = new("Custom merge script");
@@ -67,6 +76,7 @@ public partial class FormResolveConflicts : GitModuleForm
     private readonly TranslationString _solveMergeConflictApplyToAllCheckBoxText = new("Apply to '{0}' and {1} other file(s)");
     private readonly TranslationString _solveMergeConflictDialogCaption = new("Solve merge conflict");
 
+    private readonly TranslationString _conflictedFilesContextMenuText = new("Solve");
     private readonly TranslationString _openMergeToolItemText = new("Open in");
     private readonly TranslationString _button1Text = new("Open in");
 
@@ -136,6 +146,7 @@ public partial class FormResolveConflicts : GitModuleForm
     private int _conflictItemsCount;
     private readonly CancellationTokenSequence _customDiffToolsSequence = new();
     private bool _inTheMiddleOfRebase;
+    private bool _sortAscending = true;
     private Action<TaskDialogPage>? _solveMergeConflictDialogPageCreatedForTests;
 
     public FormResolveConflicts()
@@ -154,6 +165,10 @@ public partial class FormResolveConflicts : GitModuleForm
         ConflictedFiles.ItemTemplate = new FuncDataTemplate<object>(
             (item, _) => new TextBlock { Text = item is ConflictData conflict ? conflict.Filename : string.Empty },
             supportsRecycling: false);
+
+        // TODO the Author property does not exist on the target type
+        ConflictedFiles.AddColumns(FileName, authorDataGridViewTextBoxColumn1);
+        FileName.PointerReleased += FileName_ColumnHeaderMouseClick;
 
         ConflictedFiles.AddHandler(PointerPressedEvent, ConflictedFiles_CellMouseDown, RoutingStrategies.Tunnel);
         ConflictedFiles.SelectionChanged += ConflictedFiles_SelectionChanged;
@@ -189,6 +204,50 @@ public partial class FormResolveConflicts : GitModuleForm
         _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
 
         HotkeysEnabled = true;
+
+        return;
+
+        // Avalonia needs an explicit header action to sort and republish the items.
+        void FileName_ColumnHeaderMouseClick(object? sender, PointerReleasedEventArgs e)
+        {
+            if (e.InitialPressMouseButton != MouseButton.Left)
+            {
+                return;
+            }
+
+            ConflictData[] selection = ConflictedFiles.SelectedItems?.Cast<ConflictData>().ToArray() ?? [];
+            SortableConflictDataList sorted = new();
+            sorted.AddRange(ConflictedFiles.Items.Cast<ConflictData>());
+            System.ComponentModel.PropertyDescriptor column =
+                System.ComponentModel.TypeDescriptor.GetProperties(typeof(ConflictData))[nameof(ConflictData.Filename)]!;
+            ((System.ComponentModel.IBindingList)sorted).ApplySort(
+                column,
+                _sortAscending ? System.ComponentModel.ListSortDirection.Ascending : System.ComponentModel.ListSortDirection.Descending);
+            _sortAscending = !_sortAscending;
+            ConflictedFiles.ItemsSource = sorted;
+            foreach (ConflictData selected in selection)
+            {
+                ConflictedFiles.SelectedItems!.Add(selected);
+            }
+
+            e.Handled = true;
+        }
+    }
+
+    public override void AddTranslationItems(ITranslation translation)
+    {
+        base.AddTranslationItems(translation);
+        translation.AddTranslationItem(nameof(FormResolveConflicts), nameof(FileName), "HeaderText", "Filename");
+    }
+
+    public override void TranslateItems(ITranslation translation)
+    {
+        base.TranslateItems(translation);
+        string? text = translation.TranslateItem(nameof(FormResolveConflicts), nameof(FileName), "HeaderText", () => "Filename");
+        if (!string.IsNullOrEmpty(text) && FileName.Content is TextBlock label)
+        {
+            label.Text = text;
+        }
     }
 
     protected override void OnRuntimeLoad(EventArgs e)
@@ -246,7 +305,9 @@ public partial class FormResolveConflicts : GitModuleForm
                 isLastRow = ConflictedFiles.ItemCount - 1 == oldSelectedRow;
             }
 
-            List<ConflictData> conflictDataList = [.. ThreadHelper.JoinableTaskFactory.Run(() => Module.GetConflictsAsync())];
+            SortableConflictDataList conflictDataList = new();
+            conflictDataList.AddRange(ThreadHelper.JoinableTaskFactory.Run(() => Module.GetConflictsAsync()));
+            _sortAscending = true;
             ConflictedFiles.ItemsSource = conflictDataList;
 
             // if the last row was previously selected, select the last row again
@@ -268,6 +329,7 @@ public partial class FormResolveConflicts : GitModuleForm
             // Update UI after tool configuration is known
             UpdateConflictedFilesMenu();
 
+            Avalonia.Automation.AutomationProperties.SetName(ConflictedFilesContextMenu, _conflictedFilesContextMenuText.Text);
             OpenMergetool.Header = _openMergeToolItemText.Text + " " + _mergetool;
             openMergeToolBtn.Content = _button1Text.Text + " " + _mergetool;
 
@@ -1695,9 +1757,9 @@ public partial class FormResolveConflicts : GitModuleForm
         ChooseBase = 4
     }
 
-    protected override bool ExecuteCommand(int command)
+    protected override bool ExecuteCommand(int cmd)
     {
-        Commands selectedCommand = (Commands)command;
+        Commands selectedCommand = (Commands)cmd;
 
         switch (selectedCommand)
         {
@@ -1706,7 +1768,7 @@ public partial class FormResolveConflicts : GitModuleForm
             case Commands.ChooseBase: ContextChooseBase_Click(this, EventArgs.Empty); break;
             case Commands.ChooseLocal: ContextChooseLocal_Click(this, EventArgs.Empty); break;
             case Commands.ChooseRemote: ContextChooseRemote_Click(this, EventArgs.Empty); break;
-            default: return base.ExecuteCommand(command);
+            default: return base.ExecuteCommand(cmd);
         }
 
         return true;
