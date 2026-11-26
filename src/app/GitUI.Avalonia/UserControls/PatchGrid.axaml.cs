@@ -1,14 +1,15 @@
 ﻿using System.Diagnostics;
 using System.Net.Mail;
 using System.Text.RegularExpressions;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
-using Avalonia.Media;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtUtils.GitUI;
+using GitUI.Compat;
 using GitUIPluginInterfaces;
 using Microsoft;
 using ResourceManager;
@@ -17,6 +18,9 @@ namespace GitUI;
 
 public partial class PatchGrid : GitModuleControl
 {
+#pragma warning disable SX1309 // Preserve the original Designer component name.
+    private SortablePatchFilesList? patchFileBindingSource;
+#pragma warning restore SX1309
     private readonly TranslationString _unableToShowPatchDetails = new("Unable to show details of patch file.");
     private readonly ICommitDataManager _commitDataManager;
     private IList<PatchFile> _skipped = [];
@@ -33,7 +37,7 @@ public partial class PatchGrid : GitModuleControl
         _commitDataManager = new CommitDataManager(() => Module);
         InitializeComponent();
         Patches.ItemTemplate = new FuncDataTemplate<PatchFile>(
-            (_, _) => new PatchRow(this),
+            (_, _) => new PatchGridRow(this),
             supportsRecycling: true);
         Patches.DoubleTapped += Patches_DoubleClick;
         InitializeComplete();
@@ -78,7 +82,9 @@ public partial class PatchGrid : GitModuleControl
     private void DisplayPatches(IReadOnlyList<PatchFile> patchFiles)
     {
         PatchFiles = patchFiles;
-        Patches.ItemsSource = patchFiles.ToArray();
+        patchFileBindingSource = new SortablePatchFilesList();
+        patchFileBindingSource.AddRange(patchFiles);
+        Patches.ItemsSource = patchFileBindingSource;
         SelectCurrentlyApplyingPatch();
     }
 
@@ -197,17 +203,23 @@ public partial class PatchGrid : GitModuleControl
         return patches;
     }
 
+    private string GetNextRebasePatch()
+    {
+        string file = $"{Module.GetRebaseDir()}next";
+        return File.Exists(file) ? File.ReadAllText(file).Trim() : "";
+    }
+
     private IReadOnlyList<PatchFile> GetRebasePatchFiles()
     {
         List<PatchFile> patchFiles = [];
-        string rebaseDir = Module.GetRebaseDir();
-        string nextFilePath = $"{rebaseDir}next";
-        string nextFile = File.Exists(nextFilePath) ? File.ReadAllText(nextFilePath).Trim() : string.Empty;
+        string nextFile = GetNextRebasePatch();
         if (!int.TryParse(nextFile, out int next))
         {
+            Trace.Write($"PatchGrid: GetRebasePatchFiles: Unable to parse rebase next patch file name '{nextFile}'. Skipping this file.");
             next = 0;
         }
 
+        string rebaseDir = Module.GetRebaseDir();
         string[] files = Directory.Exists(rebaseDir) ? Directory.GetFiles(rebaseDir) : [];
         foreach (string fullFileName in files)
         {
@@ -235,6 +247,25 @@ public partial class PatchGrid : GitModuleControl
     {
         UpdateState(IsManagingRebase);
         DisplayPatches(GetPatches());
+    }
+
+    // WinForms loads this child before opening its owner. Avalonia's Loaded can run later.
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (!IsDesignMode)
+        {
+            OnRuntimeLoad();
+        }
+    }
+
+    protected override void OnRuntimeLoad()
+    {
+        // The native host may already have populated the list before attachment.
+        if (PatchFiles is null && TryGetUICommandsDirect(out _))
+        {
+            Initialize();
+        }
     }
 
     public void RefreshGrid()
@@ -363,7 +394,7 @@ public partial class PatchGrid : GitModuleControl
         columnsGrid.ColumnDefinitions[2].Width = new GridLength(isManagingRebase ? 0 : 50);
         columnsGrid.ColumnDefinitions[6].Width = new GridLength(isManagingRebase ? 85 : 0);
         Patches.ItemTemplate = new FuncDataTemplate<PatchFile>(
-            (_, _) => new PatchRow(this),
+            (_, _) => new PatchGridRow(this),
             supportsRecycling: true);
     }
 
@@ -430,68 +461,17 @@ public partial class PatchGrid : GitModuleControl
 
         public IReadOnlyList<PatchFile> GetInteractiveRebasePatchFiles()
             => _control.GetInteractiveRebasePatchFiles();
-
-        public void OpenSelectedPatch() => _control.Patches_DoubleClick(_control.Patches, EventArgs.Empty);
     }
 
-    private sealed class PatchRow : Grid
+    private sealed class SortablePatchFilesList : SortableBindingList<PatchFile>
     {
-        private readonly PatchGrid _owner;
-
-        public PatchRow(PatchGrid owner)
+        static SortablePatchFilesList()
         {
-            _owner = owner;
-            MinWidth = 700;
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
-        }
-
-        protected override void OnDataContextChanged(EventArgs e)
-        {
-            base.OnDataContextChanged(e);
-            Children.Clear();
-            if (DataContext is not PatchFile patchFile)
-            {
-                return;
-            }
-
-            ColumnDefinitions = new ColumnDefinitions(
-                _owner.IsManagingRebase
-                    ? "82,82,0,*,150,140,110"
-                    : "82,0,70,*,150,140,0");
-            AddCell(patchFile.Status, 0, patchFile.IsNext ? Brushes.OrangeRed : null);
-            AddCell(patchFile.Action, 1, null, _owner.IsManagingRebase);
-            AddCell(patchFile.Name, 2, null, !_owner.IsManagingRebase);
-            AddCell(patchFile.Subject, 3);
-            AddCell(patchFile.Author, 4);
-            AddCell(patchFile.Date, 5);
-            AddCell(patchFile.ObjectId.IsZero ? string.Empty : patchFile.ObjectId.ToString(), 6, null, _owner.IsManagingRebase);
-        }
-
-        private void AddCell(string? text, int column, IBrush? foreground = null, bool visible = true)
-        {
-            // Avalonia needs explicit single-line display text; the tooltip retains the original cell value.
-            TextBlock textBlock = new()
-            {
-                Text = (text ?? string.Empty).ReplaceLineEndings(string.Empty),
-                Margin = new Avalonia.Thickness(6, 4),
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                MaxLines = 1,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                IsVisible = visible,
-            };
-            if (foreground is not null)
-            {
-                textBlock.Foreground = foreground;
-            }
-
-            ToolTip.SetTip(textBlock, string.IsNullOrEmpty(text) ? null : text);
-            ToolTip.AddToolTipOpeningHandler(textBlock, (_, e) =>
-            {
-                // Avalonia needs an explicit clipping check for the original grid's automatic cell tooltips.
-                e.Handled = !textBlock.TextLayout.TextLines.Any(line => line.HasCollapsed);
-            });
-            SetColumn(textBlock, column);
-            Children.Add(textBlock);
+            AddSortableProperty(patchFile => patchFile.Status, (x, y) => string.Compare(x.Status, y.Status, StringComparison.CurrentCulture));
+            AddSortableProperty(patchFile => patchFile.Name, (x, y) => string.Compare(x.Name, y.Name, StringComparison.CurrentCulture));
+            AddSortableProperty(patchFile => patchFile.Subject, (x, y) => string.Compare(x.Subject, y.Subject, StringComparison.CurrentCulture));
+            AddSortableProperty(patchFile => patchFile.Author, (x, y) => string.Compare(x.Author, y.Author, StringComparison.CurrentCulture));
+            AddSortableProperty(patchFile => patchFile.Date, (x, y) => string.Compare(x.Date, y.Date, StringComparison.CurrentCulture));
         }
     }
 }

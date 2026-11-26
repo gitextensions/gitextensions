@@ -1,8 +1,11 @@
 using System.Diagnostics;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitExtensions.Extensibility.Git;
+using GitUI.Compat;
 using GitUI.UserControls.RevisionGrid.Columns;
 using GitUIPluginInterfaces;
 
@@ -10,17 +13,22 @@ namespace GitUI;
 
 internal sealed class RevisionGridToolTipProvider
 {
+    private const int _autoPopDelayMilliseconds = short.MaxValue;
+
     private Control? _toolTip;
+    private Control? _autoPopCell;
+    private readonly DispatcherTimer _autoPopTimer = new() { Interval = TimeSpan.FromMilliseconds(_autoPopDelayMilliseconds) };
     private readonly Dictionary<(int ColumnIndex, int RowIndex), bool> _isTruncatedByCellPos = [];
     private readonly RevisionGridControl _gridView;
     private int _previousRowIndex = -1;
     private int _previousColumnIndex = -1;
     private object? _previousHighlight = null;
-    private readonly Dictionary<Control, CellState> _cellStates = [];
+    private readonly Dictionary<Control, RevisionGridCellState> _cellStates = [];
 
     public RevisionGridToolTipProvider(RevisionGridControl gridView)
     {
         _gridView = gridView;
+        _autoPopTimer.Tick += (_, _) => Hide();
     }
 
     public bool ShowRevisionGridTooltips { get; set; }
@@ -31,6 +39,8 @@ internal sealed class RevisionGridToolTipProvider
     /// <returns>Returns <cref>true</cref> if the tooltip was active.</returns>
     public bool Hide()
     {
+        _autoPopTimer.Stop();
+        _autoPopCell = null;
         bool wasActive = _toolTip is not null && ToolTip.GetIsOpen(_toolTip);
         if (_toolTip is not null)
         {
@@ -54,7 +64,7 @@ internal sealed class RevisionGridToolTipProvider
     // Avalonia's virtualized grid reports the realized cell and revision instead of DataGridView coordinates.
     public void OnCellMouseMove(Control cell, PointerEventArgs e)
     {
-        if (!_cellStates.TryGetValue(cell, out CellState? state) || state is null)
+        if (!_cellStates.TryGetValue(cell, out RevisionGridCellState? state) || state is null)
         {
             return;
         }
@@ -100,7 +110,7 @@ internal sealed class RevisionGridToolTipProvider
         }
 
         _previousHighlight = null;
-        SetTruncation(state.ColumnIndex, state.RowIndex, IsTruncated(cell));
+        SetTruncation(state.ColumnIndex, state.RowIndex, RevisionGridCellState.IsTruncated(cell));
 
         if (!ShowRevisionGridTooltips)
         {
@@ -177,6 +187,7 @@ internal sealed class RevisionGridToolTipProvider
         foreach (Control cell in _cellStates.Keys)
         {
             ToolTip.SetTip(cell, null);
+            cell.PropertyChanged -= ToolTipIsOpenChanged;
         }
 
         _cellStates.Clear();
@@ -196,8 +207,11 @@ internal sealed class RevisionGridToolTipProvider
 
     public void UpdateCell(Control cell, int columnIndex, int rowIndex, GitRevision revision)
     {
-        if (_cellStates.TryGetValue(cell, out CellState? previous)
-            && (previous.ColumnIndex != columnIndex || previous.RowIndex != rowIndex || !ReferenceEquals(previous.Revision, revision)))
+        if (!_cellStates.TryGetValue(cell, out RevisionGridCellState? previous))
+        {
+            cell.PropertyChanged += ToolTipIsOpenChanged;
+        }
+        else if (previous.ColumnIndex != columnIndex || previous.RowIndex != rowIndex || !ReferenceEquals(previous.Revision, revision))
         {
             // Virtualization can replace a commit while retaining both control and position.
             // Its next hover must not reuse the previous commit's cached tooltip/highlight.
@@ -210,9 +224,30 @@ internal sealed class RevisionGridToolTipProvider
         _previousRowIndex = -1;
         _previousColumnIndex = -1;
         _previousHighlight = null;
-        _cellStates[cell] = new CellState(columnIndex, rowIndex, revision);
-        TextBlock? textBlock = cell as TextBlock ?? cell.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault();
-        SetTruncation(columnIndex, rowIndex, IsTruncated(textBlock));
+        _cellStates[cell] = new RevisionGridCellState(columnIndex, rowIndex, revision);
+        SetTruncation(columnIndex, rowIndex, RevisionGridCellState.IsTruncated(cell));
+    }
+
+    // Avalonia can raise a closing event while creating an open tooltip. Track its actual open property.
+    private void ToolTipIsOpenChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != ToolTip.IsOpenProperty || sender is not Control cell)
+        {
+            return;
+        }
+
+        if (ToolTip.GetIsOpen(cell))
+        {
+            _toolTip = cell;
+            _autoPopCell = cell;
+            _autoPopTimer.Stop();
+            _autoPopTimer.Start();
+        }
+        else if (ReferenceEquals(_autoPopCell, cell))
+        {
+            _autoPopTimer.Stop();
+            _autoPopCell = null;
+        }
     }
 
     private static string GetCellText(Control cell)
@@ -221,14 +256,13 @@ internal sealed class RevisionGridToolTipProvider
         return textBlock?.Text ?? "";
     }
 
-    private static bool IsTruncated(Control cell)
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor(RevisionGridToolTipProvider provider)
     {
-        TextBlock? textBlock = cell as TextBlock ?? cell.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault();
-        return IsTruncated(textBlock);
+        public Control? ToolTip => provider._toolTip;
+        public int PreviousRowIndex => provider._previousRowIndex;
+        public string? GetToolTipText()
+            => ToolTip is { } cell ? Avalonia.Controls.ToolTip.GetTip(cell)?.ToString() : null;
     }
-
-    private static bool IsTruncated(TextBlock? textBlock)
-        => textBlock?.TextLayout.TextLines.Any(line => line.HasCollapsed || line.HasOverflowed) == true;
-
-    private sealed record CellState(int ColumnIndex, int RowIndex, GitRevision Revision);
 }

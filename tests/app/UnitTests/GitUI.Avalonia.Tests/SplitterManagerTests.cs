@@ -7,6 +7,7 @@ using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Settings;
 using GitUI;
 using NSubstitute;
+using SplitContainer = GitUI.Compat.WinFormsControls.SplitContainer;
 
 namespace GitExtensionsTests;
 
@@ -19,7 +20,7 @@ public sealed class SplitterManagerTests
     {
         IConfigValueStore store = Substitute.For<IConfigValueStore>();
         store.GetValue("Main_Distance").Returns("700");
-        Grid grid = new() { ColumnDefinitions = new ColumnDefinitions("*,6,*") };
+        SplitContainer grid = new() { ColumnDefinitions = new ColumnDefinitions("*,6,*") };
         GridSplitter splitter = new() { ResizeDirection = GridResizeDirection.Columns };
         Grid.SetColumn(splitter, 1);
         grid.Children.Add(splitter);

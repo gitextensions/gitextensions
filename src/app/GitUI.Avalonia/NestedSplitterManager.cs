@@ -17,7 +17,7 @@ public sealed class NestedSplitterManager
     }
 
     public void AddSplitter(Avalonia.Controls.Grid splitter, int? defaultDistance = null)
-        => _parent.AddSplitter(splitter, $"{_prefix}{splitter.Name}", defaultDistance);
+        => _parent.AddSplitter(splitter, $"{_prefix}{splitter.Name}", FixedPanel.None, defaultDistance);
 
     internal void AddSplitter(Avalonia.Controls.Grid splitter, FixedPanel fixedPanel, int? defaultDistance = null)
         => _parent.AddSplitter(splitter, $"{_prefix}{splitter.Name}", fixedPanel, defaultDistance);

@@ -33831,6 +33831,7 @@
           "verifiedOn": "2026-08-24",
           "commit": "9bbdf0bdb855be7005dba2771c66139d04dff30e",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SettingControlBindingsTests.cs",
             "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/inventory-final/SettingControlBindingsProvider.functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/windows-avalonia.trx",
             "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/windows-winforms.trx",
@@ -33838,7 +33839,7 @@
           ],
           "platforms": ["windows", "linux"],
           "findingCount": 2,
-          "note": "Two intentional XML-documentation adaptations describe the native PluginSettingBinding boundary. Focused tests cover every dispatch boundary, exact custom-binding preservation, and unsupported-setting errors."
+          "note": "Two intentional XML-documentation adaptations describe the native PluginSettingBinding boundary. Focused tests cover every dispatch boundary, exact custom-binding preservation, and unsupported-setting errors. The source factory overloads return native plugin control bindings while retaining their setting dispatch, save and validation routes."
         },
         "visual": {
           "status": "gap",
@@ -34457,11 +34458,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SplitterManagerTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 18,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The source SplitContainer overload sends the native grid to the existing distance registration. Grid and callback adapter implementation lives under Compat."
         },
         "visual": {
           "status": "notApplicable",
@@ -35525,6 +35527,7 @@
           "verifiedOn": "2026-08-12",
           "commit": "ab01219e064eec58120bff13fe02067cf576c1e4",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SmallControlParityTests.cs",
             "eng/avalonia/parity-evidence/P8.6g/g1/final/inventory/BranchSelector.json",
             "eng/avalonia/parity-evidence/P8.6g/g1/inventory-classification.json",
             "eng/avalonia/parity-evidence/P8.6g/g1/tests/windows/p8.6g1-focused-windows.trx",
@@ -35535,7 +35538,7 @@
             "linux"
           ],
           "findingCount": 52,
-          "note": "Focused Windows/Linux tests verify both local-to-remote and remote-to-local reloads, containment, selection, and count behavior. All current findings are classified generated Designer/AXAML fields, framework events, comments, and dynamic translation identities; exact structure and visual/theme/exhaustive-state closure remain P8.6g.3."
+          "note": "Focused Windows/Linux tests verify both local-to-remote and remote-to-local reloads, containment, selection, and count behavior. All current findings are classified generated Designer/AXAML fields, framework events, comments, and dynamic translation identities; exact structure and visual/theme/exhaustive-state closure remain P8.6g.3. Existing tests read the real named branch controls and retain the original local and remote branch sources."
         },
         "visual": {
           "status": "unverified",
@@ -35812,6 +35815,7 @@
           "verifiedOn": "2026-10-02",
           "commit": "03cea46cf1b98dda17993dbf7d6ddb23a4241773",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/CommitAndPatchDetailTests.cs",
             "eng/avalonia/parity-evidence/P8.6i/branch-operations-22/inventory-final/CommitSummaryUserControl.json",
             "eng/avalonia/parity-evidence/P8.6i/branch-operations-22/tests/windows/focused.trx",
             "eng/avalonia/parity-evidence/P8.6i/branch-operations-22/tests/linux/focused.trx",
@@ -35824,7 +35828,7 @@
             "linux"
           ],
           "findingCount": 75,
-          "note": "Focused tests cover revision content, ref emphasis, translated keys, theme resources, and null clearing; refreshed comment/event/member differences remain open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open."
+          "note": "Focused tests cover revision content, ref emphasis, translated keys, theme resources, and null clearing; refreshed comment/event/member differences remain open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. The original two ref background fields resolve live native theme resources. The punctuation-only original header stays outside the translation catalog."
         },
         "visual": {
           "status": "gap",
@@ -39757,6 +39761,7 @@
           "verifiedOn": "2026-08-12",
           "commit": "ab01219e064eec58120bff13fe02067cf576c1e4",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SmallControlParityTests.cs",
             "eng/avalonia/parity-evidence/P8.6g/g1/final/inventory/InteractiveGitActionControl.json",
             "eng/avalonia/parity-evidence/P8.6g/g1/inventory-classification.json",
             "eng/avalonia/parity-evidence/P8.6g/g1/tests/windows/p8.6g1-focused-windows.trx",
@@ -39767,7 +39772,7 @@
             "linux"
           ],
           "findingCount": 55,
-          "note": "Focused Windows/Linux tests verify the complete original action/conflict message and image matrix, including the shared icon class/source and FormBrowse refresh boundary. All current findings are classified generated layout, framework events/members, comments, and dynamic text identities; exact structure and visual/theme/exhaustive-state closure remain P8.6g.3."
+          "note": "Focused Windows/Linux tests verify the complete original action/conflict message and image matrix, including the shared icon class/source and FormBrowse refresh boundary. All current findings are classified generated layout, framework events/members, comments, and dynamic text identities; exact structure and visual/theme/exhaustive-state closure remain P8.6g.3. The source action accessor retains its original state fields. Test-only icon and caption reads use the actual named controls."
         },
         "visual": {
           "status": "unverified",
@@ -39960,11 +39965,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ConsoleAndOutputTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 32,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The named native editor uses the original fixed-width font preference with family, size, weight and style. Its copy and clear items retain their original internal accessibility."
         },
         "visual": {
           "status": "unverified",
@@ -40092,11 +40098,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ConsoleAndOutputTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 32,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. One native row grid keeps both panes synchronized. Its measured size and logical distance preserve the source output visibility and persisted-height behavior."
         },
         "visual": {
           "status": "notApplicable",
@@ -40355,11 +40362,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ApplyPatchTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 97,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native visual attachment applies the source runtime hook before the owner can start an immediate operation. The native list reads the source binding list and preserves its item order, selected patch and command target."
         },
         "visual": {
           "status": "unverified",
@@ -43968,6 +43976,7 @@
           "verifiedOn": "2026-10-04",
           "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/RevisionGridSupportTests.cs",
             "eng/avalonia/parity-evidence/P8.6h/h3b/final/inventory/GitUI.RevisionGridToolTipProvider.json",
             "eng/avalonia/parity-evidence/P8.6h/h3b/final/inventory-classification.json",
             "eng/avalonia/parity-evidence/P8.6h/h3b/tests/windows/p8.6h3b1-focused-windows.trx",
@@ -43982,7 +43991,7 @@
             "flatpak"
           ],
           "findingCount": 16,
-          "note": "All findings are classified native pointer, attached ToolTip and realized-cell representation differences. Focused Windows/Linux tests verify the setting gate, truncation cache, previous-cell suppression, hide, clear and text contract; exact timing/visual state, native DPI, and macOS remain P8.6h.3b.2/P8.6a/P8.4. 2026-10-04 batch80: Source96 ref-label consumer probes cover six original fonts, prefix measurement versus literal painting,35 label states and four nestled pairs per font, circular path points, clipping and integer hit maps. Candidate adopts source integer capsule sizing, unshrunk circular paths, deferred pair highlights, and one ordered source hit contract for hover/tooltip/double-click/context routes. Exact completed counts, hashes, platform limits and remaining raster/state debt are in batch80/verification.json. Parent ced3016e2bba2b7537b82f73542f17edf0466ac1 identifies the verified working-tree basis, not a self-containing commit. No complete axis is claimed. Batch80 production finite ref allocation clips each label to the remaining message-cell width and advances by painted width plus the source margin; transparent full-cell input supplies source rounded-corner routing. Cached literal metrics prevent false ellipsis without expanding the original clip or claiming native glyph-raster identity. WorkingDir popup capture-only fixed coordinates are removed, exposing rather than repairing actual placement and margins. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. 2026-10-30 bounded message/settings refresh (parent e88f718df6e74a20d57d2f96bdf11ce1e397031b): Actual cell refresh invalidates cached hover coordinates/highlight even when its revision identity is unchanged, so the next pointer route regenerates truncated/body/ref text cleared by the portable column painter without forcibly closing an unchanged active tip. Evidence owner: eng/avalonia/parity-evidence/main-window-tooltip-refresh-2026-10-30/. Actual current gates/counts are recorded there after execution; implementation alone does not promote any axis/status or close the 387 inherited capture findings, curved-topology raster debt, desktop/runtime/platform/full-state obligations."
+          "note": "All findings are classified native pointer, attached ToolTip and realized-cell representation differences. Focused Windows/Linux tests verify the setting gate, truncation cache, previous-cell suppression, hide, clear and text contract; exact timing/visual state, native DPI, and macOS remain P8.6h.3b.2/P8.6a/P8.4. 2026-10-04 batch80: Source96 ref-label consumer probes cover six original fonts, prefix measurement versus literal painting,35 label states and four nestled pairs per font, circular path points, clipping and integer hit maps. Candidate adopts source integer capsule sizing, unshrunk circular paths, deferred pair highlights, and one ordered source hit contract for hover/tooltip/double-click/context routes. Exact completed counts, hashes, platform limits and remaining raster/state debt are in batch80/verification.json. Parent ced3016e2bba2b7537b82f73542f17edf0466ac1 identifies the verified working-tree basis, not a self-containing commit. No complete axis is claimed. Batch80 production finite ref allocation clips each label to the remaining message-cell width and advances by painted width plus the source margin; transparent full-cell input supplies source rounded-corner routing. Cached literal metrics prevent false ellipsis without expanding the original clip or claiming native glyph-raster identity. WorkingDir popup capture-only fixed coordinates are removed, exposing rather than repairing actual placement and margins. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. 2026-10-30 bounded message/settings refresh (parent e88f718df6e74a20d57d2f96bdf11ce1e397031b): Actual cell refresh invalidates cached hover coordinates/highlight even when its revision identity is unchanged, so the next pointer route regenerates truncated/body/ref text cleared by the portable column painter without forcibly closing an unchanged active tip. Evidence owner: eng/avalonia/parity-evidence/main-window-tooltip-refresh-2026-10-30/. Actual current gates/counts are recorded there after execution; implementation alone does not promote any axis/status or close the 387 inherited capture findings, curved-topology raster debt, desktop/runtime/platform/full-state obligations. Native IsOpen transitions apply the original auto-pop interval to the realized cell. The close and clear routes stop the timer and detach the realized cell listeners."
         },
         "visual": {
           "status": "notApplicable",
@@ -44299,11 +44308,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SmallControlParityTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 50,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The test assembly reads the original checkbox and picture controls directly. Native attached tooltips remain on the respective controls."
         },
         "visual": {
           "status": "unverified",
@@ -45168,6 +45178,74 @@
       }
     },
     {
+      "source": "src/app/ResourceManager/GitExtensionsControlInitialiser.cs",
+      "twin": "src/app/GitUI.Avalonia/Compat/GitExtensionsControlInitialiser.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "partial",
+          "verifiedOn": "2026-11-26",
+          "commit": "23ea7e6f96139388f63bd67b6d62aa3ee819da5d",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261128/wave-15-reviewed/types/ResourceManager.GitExtensionsControlInitialiser.functional-findings.json"
+          ],
+          "platforms": [],
+          "findingCount": 3,
+          "note": "Native restoration of the same helper, constructors and translation method. The WinForms Load check and cached design flag remain measured, together with four dependent findings."
+        },
+        "functional": {
+          "status": "partial",
+          "verifiedOn": "2026-11-26",
+          "commit": "23ea7e6f96139388f63bd67b6d62aa3ee819da5d",
+          "evidence": [
+            "eng/avalonia/parity-evidence/gates/20261126-182957-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261126-183455-edit/receipt.json"
+          ],
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 1,
+          "note": "Windows and WSL headless tests exercise the native initialization through its form and translated-control hosts. Native application styles own the configured font. Desktop and compositor evidence remains open."
+        },
+        "visual": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-26",
+          "commit": "23ea7e6f96139388f63bd67b6d62aa3ee819da5d",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The helper initializes controls supplied by its host. It declares no visual chrome of its own."
+        },
+        "themingAndColor": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-26",
+          "commit": "23ea7e6f96139388f63bd67b6d62aa3ee819da5d",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The existing application styles supply the initialized controls with user-selected fonts. Host theme and native evidence are tracked on the host surfaces."
+        },
+        "behavioralState": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-26",
+          "commit": "23ea7e6f96139388f63bd67b6d62aa3ee819da5d",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Opening order and accessibility use the existing framework lifecycle of each native host."
+        },
+        "platform": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-26",
+          "commit": "23ea7e6f96139388f63bd67b6d62aa3ee819da5d",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Desktop runtime evidence stays open on the actual form and control hosts."
+        }
+      }
+    },
+    {
       "source": "src/app/ResourceManager/GitExtensionsFormBase.cs",
       "twin": "src/app/GitUI.Avalonia/Compat/GitExtensionsFormBase.cs",
       "complete": false,
@@ -45189,13 +45267,14 @@
           "verifiedOn": "2026-08-17",
           "commit": "9dbe923f2a0f6410e9cde62b6abd9f108a1e9ab3",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/WindowAndDialogBaseTests.cs",
             "eng/avalonia/parity-evidence/PR-feedback/unmapped-shortcuts/inventory/GitExtensionsFormBase.json",
             "eng/avalonia/parity-evidence/PR-feedback/unmapped-shortcuts/tests/windows/focused.trx",
             "eng/avalonia/parity-evidence/PR-feedback/unmapped-shortcuts/tests/linux/focused.trx"
           ],
           "platforms": ["windows", "linux"],
           "findingCount": 43,
-          "note": "Modifier-only and unsupported key events are rejected as Keys.None before the common form command table is searched, while assigned form shortcuts still execute. Broader source and interaction parity remains open."
+          "note": "Modifier-only and unsupported key events are rejected as Keys.None before the common form command table is searched, while assigned form shortcuts still execute. Broader source and interaction parity remains open. Native key input delegates to the original ProcessCmdKey identity. The form shares the source-named initializer with translated controls. WinForms message and DPI APIs remain measured."
         },
         "visual": {
           "status": "notApplicable",
@@ -45260,11 +45339,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/TranslationParityTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 18,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The original source-named initializer owns existing translation and accessibility work. Avalonia styles apply the configured application font."
         },
         "visual": {
           "status": "notApplicable",
@@ -46052,11 +46132,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/BuildServerIntegrationTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 60,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native project items use Expanded to call the original lazy-build handler. The source selected build follows the same TreeViewItem tags."
         },
         "visual": {
           "status": "unverified",
