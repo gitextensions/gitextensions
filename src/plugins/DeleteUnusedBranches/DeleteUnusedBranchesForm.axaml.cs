@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using GitCommands;
@@ -86,7 +87,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
     private void WireControls()
     {
         BranchesGrid.ItemTemplate = new FuncDataTemplate<Branch>(CreateBranchRow, supportsRecycling: false);
-        _NO_TRANSLATE_deleteDataGridViewCheckBoxColumn.IsCheckedChanged += CheckBoxHeader_OnCheckBoxClicked;
+        checkBoxHeaderCell.IsCheckedChanged += CheckBoxHeader_OnCheckBoxClicked;
         nameDataGridViewTextBoxColumn.PointerReleased += Header_PointerReleased;
         dateDataGridViewTextBoxColumn.PointerReleased += Header_PointerReleased;
         Author.PointerReleased += Header_PointerReleased;
@@ -105,9 +106,9 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         regexDoesNotMatch.IsCheckedChanged += ClearResults;
     }
 
-    protected override void OnRuntimeLoad(EventArgs e)
+    protected override void OnLoad(EventArgs e)
     {
-        base.OnRuntimeLoad(e);
+        base.OnLoad(e);
         LoadSettings();
         if (_gitUiCommands is not null)
         {
@@ -156,13 +157,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             IsChecked = branch.Delete,
         };
 
-        // track only “Deleted” column, ignoring the checkbox header
-        delete.IsCheckedChanged += (_, _) =>
-        {
-            branch.Delete = delete.IsChecked == true;
-            SetHeaderChecked(_branches.All(item => item.Delete));
-            lblStatus.Text = GetDefaultStatusText();
-        };
+        delete.IsCheckedChanged += BranchesGrid_CellContentClick;
         row.Children.Add(delete);
         row.Children.Add(CreateCell(branch.Name, column: 1));
         row.Children.Add(CreateCell(branch.Date.ToString(), column: 2));
@@ -283,7 +278,8 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             return;
         }
 
-        IGitModule gitCommands = GetGitCommands();
+        Validates.NotNull(_gitCommands);
+        IGitModule gitCommands = _gitCommands;
         bool includeUnmerged = includeUnmergedBranches.IsChecked == true;
         HasDeletedBranch = true;
         List<Branch> localBranches = [.. selectedBranches.Except(remoteBranches)];
@@ -368,9 +364,9 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
     private void ClearResults(object? sender, EventArgs e)
     {
         instructionLabel.Text = string.Format(_chooseBranchesToDelete.Text, mergedIntoBranch.Text);
-        lblStatus.Text = string.Format(_pressToSearch.Text, RefreshBtn.Content);
         _branches.Clear();
         RefreshRows();
+        lblStatus.Text = string.Format(_pressToSearch.Text, RefreshBtn.Content);
     }
 
     private void Refresh_Click(object? sender, EventArgs e)
@@ -385,13 +381,26 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             return;
         }
 
-        bool isChecked = _NO_TRANSLATE_deleteDataGridViewCheckBoxColumn.IsChecked == true;
+        bool isChecked = checkBoxHeaderCell.IsChecked == true;
         foreach (Branch branch in _branches)
         {
             branch.Delete = isChecked;
         }
 
         RefreshRows();
+    }
+
+    private void BranchesGrid_CellContentClick(object? sender, RoutedEventArgs e)
+    {
+        // track only “Deleted” column, ignoring the checkbox header
+        if (sender is not Avalonia.Controls.CheckBox { DataContext: Branch branch } delete)
+        {
+            return;
+        }
+
+        branch.Delete = delete.IsChecked == true;
+        SetHeaderChecked(_branches.All(item => item.Delete));
+        lblStatus.Text = GetDefaultStatusText();
     }
 
     private void Header_PointerReleased(object? sender, PointerReleasedEventArgs e)
@@ -423,7 +432,8 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         }
 
         Validates.NotNull(_gitUiCommands);
-        IGitModule gitCommands = GetGitCommands();
+        Validates.NotNull(_gitCommands);
+        IGitModule gitCommands = _gitCommands;
 
         // IsRefreshing will set _refreshCancellation
         IsRefreshing = true;
@@ -507,7 +517,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
     private void SetHeaderChecked(bool value)
     {
         _updatingHeader = true;
-        _NO_TRANSLATE_deleteDataGridViewCheckBoxColumn.IsChecked = value;
+        checkBoxHeaderCell.IsChecked = value;
         _updatingHeader = false;
     }
 
@@ -515,9 +525,6 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
     {
         return string.Format(_branchesSelected.Text, _branches.Count(branch => branch.Delete), _branches.Count);
     }
-
-    private IGitModule GetGitCommands()
-        => _gitCommands ?? throw new InvalidOperationException($"{nameof(DeleteUnusedBranchesForm)} was constructed incorrectly.");
 
     public override void AddTranslationItems(ITranslation translation)
     {
@@ -551,21 +558,6 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         {
             textBlock.Text = text;
         }
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(DeleteUnusedBranchesForm form)
-    {
-        public IReadOnlyList<Branch> Branches => form._branches;
-        public Avalonia.Controls.ListBox BranchesGrid => form.BranchesGrid;
-        public Avalonia.Controls.CheckBox HeaderCheckBox => form._NO_TRANSLATE_deleteDataGridViewCheckBoxColumn;
-        public TextBlock Status => form.lblStatus;
-
-        public Task DeleteSelectedBranchesAsync() => form.DeleteSelectedBranchesAsync();
-        public void LoadSettings() => form.LoadSettings();
-        public Task RefreshObsoleteBranchesAsync() => form.RefreshObsoleteBranchesAsync();
-        public void SortByName() => form.SortBy(nameof(Branch.Name));
     }
 
     private readonly struct RefreshContext

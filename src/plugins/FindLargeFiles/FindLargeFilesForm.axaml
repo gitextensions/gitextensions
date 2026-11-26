@@ -78,9 +78,13 @@
         </Grid>
 
         <ListBox x:Name="BranchesGrid"
+                 Classes="gitextensions-read-only-rows"
                  Grid.Row="1"
                  SelectionMode="Single">
           <ListBox.Styles>
+            <Style Selector="ListBox.gitextensions-read-only-rows CheckBox">
+              <Setter Property="IsEnabled" Value="False" />
+            </Style>
             <Style Selector="ListBoxItem">
               <Setter Property="Padding" Value="0" />
               <Setter Property="MinHeight" Value="24" />

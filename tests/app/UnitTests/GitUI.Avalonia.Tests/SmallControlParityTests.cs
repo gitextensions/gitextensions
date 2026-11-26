@@ -251,6 +251,82 @@ public sealed class SmallControlParityTests
     }
 
     [AvaloniaTest]
+    [TestCase(false, "#6D6D6D")]
+    [TestCase(true, "#969696")]
+    public void WatermarkComboBox_should_hide_its_rendered_caption_during_keyboard_editing(bool dark, string color)
+    {
+        const string caption = "Find paths";
+        WatermarkComboBox control = new() { Watermark = caption };
+        Button other = new() { Content = "Other" };
+        StackPanel panel = new() { Children = { control, other } };
+        Window window = new()
+        {
+            Content = panel,
+            RequestedThemeVariant = dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light,
+        };
+        window.Show();
+        try
+        {
+            other.Focus();
+            Dispatcher.UIThread.RunJobs();
+            TextBox editor = control.GetVisualDescendants().OfType<TextBox>()
+                .Single(textBox => textBox.Name == "PART_EditableTextBox");
+            GetVisibleCaptions().Should().ContainSingle();
+
+            editor.Focus();
+            Dispatcher.UIThread.RunJobs();
+            GetVisibleCaptions().Should().BeEmpty();
+
+            other.Focus();
+            Dispatcher.UIThread.RunJobs();
+            TextBlock watermark = GetVisibleCaptions().Should().ContainSingle().Which;
+            watermark.FontStyle.Should().Be(Avalonia.Media.FontStyle.Italic);
+            ((Avalonia.Media.ISolidColorBrush)watermark.Foreground!).Color.Should().Be(Avalonia.Media.Color.Parse(color));
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        IEnumerable<TextBlock> GetVisibleCaptions()
+            => control.GetVisualDescendants().OfType<TextBlock>()
+                .Where(block => block.IsEffectivelyVisible && block.Text == caption);
+    }
+
+    [AvaloniaTest]
+    public void WatermarkComboBox_should_keep_its_visible_caption_out_of_the_public_text()
+    {
+        const string caption = "Find paths";
+        WatermarkComboBox control = new() { Watermark = caption };
+        Button other = new() { Content = "Other" };
+        StackPanel panel = new() { Children = { control, other } };
+        Window window = new() { Content = panel };
+        window.Show();
+        try
+        {
+            other.Focus();
+            Dispatcher.UIThread.RunJobs();
+            control.IsWatermarkVisible.Should().BeTrue();
+
+            control.Text = caption;
+
+            control.Text.Should().BeNullOrEmpty();
+            control.IsWatermarkVisible.Should().BeTrue();
+
+            TextBox editor = control.GetVisualDescendants().OfType<TextBox>()
+                .Single(textBox => textBox.Name == "PART_EditableTextBox");
+            editor.Focus();
+            editor.Text = caption;
+            control.Text.Should().Be(caption);
+            control.IsWatermarkVisible.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void CaseSensitiveComboBox_should_select_only_an_exact_case_match()
     {
         CaseSensitiveComboBox control = new() { ItemsSource = new[] { "Main", "main" } };

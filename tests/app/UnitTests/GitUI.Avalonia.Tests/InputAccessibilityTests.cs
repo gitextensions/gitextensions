@@ -51,7 +51,13 @@ public sealed class InputAccessibilityTests
                 Path.Combine(repositoryRoot, "src", "plugins", "Gource")),
         ]));
         WinFormsInputMetadata.ByType.Should().HaveCount(143);
-        WinFormsInputMetadata.ByType.Values.Sum(controls => controls.Count).Should().Be(1544);
+        WinFormsInputMetadata.ByType.Values.Sum(controls => controls.Count).Should().Be(1546);
+        WinFormsInputMetadata.ByType["GitUI.ScriptsEngine.FormFilePrompt"]
+            .Single(control => control.FieldName == "tableLayoutPanel1")
+            .TabIndex.Should().Be(0);
+        WinFormsInputMetadata.ByType["GitUI.UserControls.PasswordInput"]
+            .Single(control => control.FieldName == "TableLayoutPanel")
+            .TabIndex.Should().Be(1);
         WinFormsInputMetadata.ByType["GitUI.HelperDialogs.FormResetCurrentBranch"]
             .Single(control => control.FieldName == "gbResetType")
             .IsTabStop.Should().BeFalse();

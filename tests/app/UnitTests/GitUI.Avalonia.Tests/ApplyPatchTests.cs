@@ -181,6 +181,7 @@ public sealed class ApplyPatchTests
         module.InTheMiddleOfPatch().Should().BeFalse();
         module.InTheMiddleOfConflictedMerge().Should().BeFalse();
         File.ReadAllText(Path.Combine(_workingDirectory, "tracked.txt")).Should().Be("target line\n");
+        form.PatchGrid.PatchFiles.Should().BeEmpty();
         form.Apply.IsEnabled.Should().BeTrue();
         form.Close();
     }

@@ -62,10 +62,12 @@ public sealed class NativeSystemPaletteTests
     [TestCase(false, "GitExtensionsNativeTreeSearchForegroundBrush", KnownColor.InfoText, "#000000")]
     [TestCase(false, "GitExtensionsNativeTreeDefaultBackgroundBrush", KnownColor.Window, "#FFFFFF")]
     [TestCase(false, "GitExtensionsNativeDisabledGutterBackgroundBrush", KnownColor.InactiveBorder, "#F4F7FC")]
+    [TestCase(false, "GitExtensionsNativeGrayTextBrush", KnownColor.GrayText, "#6D6D6D")]
     [TestCase(true, "GitExtensionsNativeTreeSearchBackgroundBrush", KnownColor.Info, "#50503C")]
     [TestCase(true, "GitExtensionsNativeTreeSearchForegroundBrush", KnownColor.InfoText, "#BEBEBE")]
     [TestCase(true, "GitExtensionsNativeTreeDefaultBackgroundBrush", KnownColor.Window, "#323232")]
     [TestCase(true, "GitExtensionsNativeDisabledGutterBackgroundBrush", KnownColor.InactiveBorder, "#3C3F41")]
+    [TestCase(true, "GitExtensionsNativeGrayTextBrush", KnownColor.GrayText, "#969696")]
     public void Raw_system_consumers_should_not_take_the_custom_css_override(bool dark, string key, KnownColor sourceColor, string expected)
     {
         Application application = Application.Current!;
@@ -82,12 +84,14 @@ public sealed class NativeSystemPaletteTests
                 [KnownColor.InfoText] = DrawingColor.Cyan,
                 [KnownColor.Window] = DrawingColor.Lime,
                 [KnownColor.InactiveBorder] = DrawingColor.Red,
+                [KnownColor.GrayText] = DrawingColor.Yellow,
             },
             new ThemeId("native-system-consumers-custom"));
         try
         {
             AvaloniaThemeResources.Apply(application, new ThemeSettings(theme, Theme.Default, ThemeVariations.None, useSystemVisualStyle: false));
             ((ISolidColorBrush)resources[key]!).Color.Should().Be(Color.Parse(expected));
+            ((ISolidColorBrush)resources["GitExtensionsKnownColorGrayTextBrush"]!).Color.Should().Be(Colors.Yellow);
             DrawingColor native = AvaloniaThemeResources.ResolveNativeSystemColor(dark, sourceColor);
             Color.FromArgb(native.A, native.R, native.G, native.B).Should().Be(Color.Parse(expected));
             ((ISolidColorBrush)resources["GitExtensionsWindowBackgroundBrush"]!).Color.Should().Be(Colors.Lime,

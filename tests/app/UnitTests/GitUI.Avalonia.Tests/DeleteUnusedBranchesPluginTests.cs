@@ -1,8 +1,10 @@
 using System.ComponentModel.Design;
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.Git.Extensions;
@@ -73,7 +75,9 @@ public sealed class DeleteUnusedBranchesPluginTests
         form.MinWidth.Should().Be(600);
         form.MinHeight.Should().Be(400);
         form.FindControl<ListBox>("BranchesGrid").Should().NotBeNull();
-        form.FindControl<CheckBox>("_NO_TRANSLATE_deleteDataGridViewCheckBoxColumn").Should().NotBeNull();
+        Border deleteColumn = form.FindControl<Border>("_NO_TRANSLATE_deleteDataGridViewCheckBoxColumn")!;
+        deleteColumn.Child.Should().BeSameAs(form.FindControl<CheckBox>("checkBoxHeaderCell"));
+        form.FindControl<Grid>("tableLayoutPanel1").Should().NotBeNull();
         form.FindControl<Button>("RefreshBtn")!.Height.Should().Be(25);
         form.FindControl<Button>("Delete")!.Width.Should().Be(75);
         form.FindControl<Button>("Cancel")!.Width.Should().Be(75);
@@ -131,23 +135,24 @@ public sealed class DeleteUnusedBranchesPluginTests
         try
         {
             using DeleteUnusedBranchesForm form = new(settings, module, commands, plugin);
-            DeleteUnusedBranchesForm.TestAccessor accessor = form.GetTestAccessor();
-            accessor.LoadSettings();
+            ListBox branchesGrid = form.FindControl<ListBox>("BranchesGrid")!;
+            TextBlock status = form.FindControl<TextBlock>("lblStatus")!;
+            LoadSettings(form);
 
-            await accessor.RefreshObsoleteBranchesAsync();
+            await RefreshObsoleteBranchesAsync(form);
 
-            accessor.Branches.Select(branch => branch.Name).Should().BeEquivalentTo("alpha", "zeta");
-            accessor.Branches.Should().OnlyContain(branch => branch.Delete);
-            accessor.Status.Text.Should().Be("2/2 branches selected.");
+            branchesGrid.Items.Cast<Branch>().Select(branch => branch.Name).Should().BeEquivalentTo("alpha", "zeta");
+            branchesGrid.Items.Cast<Branch>().Should().OnlyContain(branch => branch.Delete);
+            status.Text.Should().Be("2/2 branches selected.");
 
-            accessor.SortByName();
-            accessor.BranchesGrid.ItemsSource!.Cast<Branch>().Select(branch => branch.Name)
+            SortBy(form, nameof(Branch.Name));
+            branchesGrid.Items.Cast<Branch>().Select(branch => branch.Name)
                 .Should().ContainInOrder("alpha", "zeta");
-            accessor.SortByName();
-            accessor.BranchesGrid.ItemsSource!.Cast<Branch>().Select(branch => branch.Name)
+            SortBy(form, nameof(Branch.Name));
+            branchesGrid.Items.Cast<Branch>().Select(branch => branch.Name)
                 .Should().ContainInOrder("zeta", "alpha");
 
-            await accessor.DeleteSelectedBranchesAsync();
+            await DeleteSelectedBranchesAsync(form);
 
             module.GitExecutable.GetOutput(new GitArgumentBuilder("branch") { "--list", "alpha", "zeta" })
                 .Should().BeNullOrWhiteSpace();
@@ -160,6 +165,72 @@ public sealed class DeleteUnusedBranchesPluginTests
             WinFormsShims.ShimHost.MessageBoxHost = originalMessageBoxHost ?? new StubMessageBoxHost();
         }
     }
+
+    [AvaloniaTest]
+    public async Task Changing_the_branch_filter_should_clear_results_and_show_the_original_search_prompt()
+    {
+        GitModule module = CreateRepository();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        DeleteUnusedBranchesFormSettings settings = new(
+            daysOlderThan: 0,
+            mergedInBranch: "HEAD",
+            removeDeleteRemoteBranchesFromFlag: false,
+            remoteName: "origin",
+            userRegexToFilterBranchesFlag: true,
+            regexFilter: "^(zeta|alpha)$",
+            regexCaseInsensitiveFlag: false,
+            regexInvertedFlag: false,
+            includeUnmergedBranchesFlag: false);
+        using DeleteUnusedBranchesForm form = new(settings, module, commands, Substitute.For<IGitPlugin>());
+        form.Show();
+        try
+        {
+            ListBox grid = form.FindControl<ListBox>("BranchesGrid")!;
+            await WaitForResultsAsync(grid);
+
+            form.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            Control row = grid.ContainerFromIndex(0) ?? throw new AssertionException("The first branch row was not realized.");
+            CheckBox delete = row.GetVisualDescendants().OfType<CheckBox>().Single();
+            CheckBox header = form.FindControl<CheckBox>("checkBoxHeaderCell")!;
+            delete.IsChecked = false;
+            header.IsChecked.Should().BeFalse();
+            form.FindControl<TextBlock>("lblStatus")!.Text.Should().Be("1/2 branches selected.");
+            header.IsChecked = true;
+            grid.Items.Cast<Branch>().Should().OnlyContain(branch => branch.Delete);
+
+            form.FindControl<CheckBox>("useRegexCaseInsensitive")!.IsChecked = true;
+
+            grid.Items.Should().BeEmpty();
+            form.FindControl<TextBlock>("lblStatus")!.Text.Should().Be("Press 'Search branches' to search for branches to delete.");
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        static async Task WaitForResultsAsync(ListBox grid)
+        {
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+            while (grid.Items.Count != 2)
+            {
+                await Task.Delay(20, timeout.Token);
+            }
+        }
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "LoadSettings")]
+    private static extern void LoadSettings(DeleteUnusedBranchesForm form);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "RefreshObsoleteBranchesAsync")]
+    private static extern Task RefreshObsoleteBranchesAsync(DeleteUnusedBranchesForm form);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "SortBy")]
+    private static extern void SortBy(DeleteUnusedBranchesForm form, string column);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "DeleteSelectedBranchesAsync")]
+    private static extern Task DeleteSelectedBranchesAsync(DeleteUnusedBranchesForm form);
 
     private GitModule CreateRepository()
     {

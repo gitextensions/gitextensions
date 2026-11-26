@@ -511,7 +511,8 @@
             "eng/avalonia/parity-evidence/PR-feedback/macos-assembly-resolver/tests/linux/gate.log",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-wayland-final2/fonts.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-x11-final2/fonts.json"
+            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-x11-final2/fonts.json",
+            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes"
           ],
           "platforms": [
             "windows",
@@ -519,7 +520,7 @@
             "flatpak"
           ],
           "findingCount": 62,
-          "note": "P7.3 verifies isolated UserPlugins.Avalonia path selection, Flatpak XDG_DATA_HOME resolution, and bundled-only fallback when the directory is unavailable. The reviewer-feedback regression verifies that shared MEF dependency probing uses managed assembly metadata, ignores invalid DLLs and culture-specific satellite requests, and therefore cannot recurse through FileVersionInfo localization. The earlier entry-point member/event/menu/hotkey/settings/translation inventory findings remain open. 2026-10-03 batch74 working-tree evidence based on c5c259a7f52de330127a1a4a20960333d0cb4f3d: An opt-in unconfined Linux font diagnostic waits for an explicit post-screenshot request, then snapshots existing measured glyph layouts before requested face resolution. Ordinary, Windows/macOS and Flatpak startup are unchanged; no user-font override, new window or settings write. Actual requested/resolved family evidence and unsupported roles are retained at eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-wayland-final2/fonts.json and eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-x11-final2/fonts.json. Gate counts and unresolved parity debt: eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/verification.json. Existing axis status and findings remain unchanged; diagnostic coverage is not full startup parity."
+          "note": "P7.3 verifies isolated UserPlugins.Avalonia path selection, Flatpak XDG_DATA_HOME resolution, and bundled-only fallback when the directory is unavailable. The reviewer-feedback regression verifies that shared MEF dependency probing uses managed assembly metadata, ignores invalid DLLs and culture-specific satellite requests, and therefore cannot recurse through FileVersionInfo localization. The earlier entry-point member/event/menu/hotkey/settings/translation inventory findings remain open. 2026-10-03 batch74 working-tree evidence based on c5c259a7f52de330127a1a4a20960333d0cb4f3d: An opt-in unconfined Linux font diagnostic waits for an explicit post-screenshot request, then snapshots existing measured glyph layouts before requested face resolution. Ordinary, Windows/macOS and Flatpak startup are unchanged; no user-font override, new window or settings write. Actual requested/resolved family evidence and unsupported roles are retained at eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-wayland-final2/fonts.json and eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-x11-final2/fonts.json. Gate counts and unresolved parity debt: eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/verification.json. Existing axis status and findings remain unchanged; diagnostic coverage is not full startup parity. The original working-directory resolver, command routing, exception wiring and missing-Git prompt live in Program. The Avalonia lifetime supplies the dispatcher context and posts RunApplication after bootstrap. Missing Git offers the source Cancel, executable picker and installation instructions actions. A selection updates GitCommandValue before retrying. The portal picker uses the live prompt as its owner. Telemetry/configuration recovery and the isolated portable plugin path retain their existing decisions."
         },
         "visual": {
           "status": "notApplicable",
@@ -5594,11 +5595,12 @@
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/ApplyPatchTests.cs",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes"
           ],
           "platforms": [],
           "findingCount": 184,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native runtime load invokes the original two named load handlers. The storage provider completes the same-named picker asynchronously, preserving existing text on cancellation."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native runtime load invokes the original two named load handlers. The storage provider completes the same-named picker asynchronously, preserving existing text on cancellation. When git am completes or aborts, the native owner initializes a new inactive patch list. Active mailbox refreshes still use the original count diagnostic. This preserves the resulting Git state and control behavior without the upstream Debug assertion on an expected count change."
         },
         "visual": {
           "status": "unverified",
@@ -5660,11 +5662,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes"
           ],
           "platforms": [],
           "findingCount": 170,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The named FormArchive_Load runs the original focus and filter actions when the native window activates. The selected revision replaces the comparison header at runtime and is excluded from translation extraction. The native picker validates the selected target before showing a save dialog."
         },
         "visual": {
           "status": "unverified",
@@ -26034,11 +26037,12 @@
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/ProcessDialogTests.cs",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes"
           ],
           "platforms": [],
           "findingCount": 74,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The native AXAML exposes the original six protected fields. Tests read the named controls and exercise the existing process, retry and recovery routes."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The native AXAML exposes the original six protected fields. Tests read the named controls and exercise the existing process, retry and recovery routes. The native close path marks console shutdown before disposing the runner. Closing during Opened or a reentrant console reset prevents the original process callback, and an already closed status cannot retry."
         },
         "visual": {
           "status": "unverified",
@@ -40363,11 +40367,12 @@
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/ApplyPatchTests.cs",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes"
           ],
           "platforms": [],
           "findingCount": 97,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native visual attachment applies the source runtime hook before the owner can start an immediate operation. The native list reads the source binding list and preserves its item order, selected patch and command target."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native visual attachment applies the source runtime hook before the owner can start an immediate operation. The native list reads the source binding list and preserves its item order, selected patch and command target. RefreshGrid restores the original count diagnostic and debug assertion when a passive patch list changes size. The managing view still accepts count changes and updates the list."
         },
         "visual": {
           "status": "unverified",
@@ -44614,14 +44619,15 @@
             "eng/avalonia/parity-evidence/P8.6g/g1/final/inventory/WatermarkComboBox.json",
             "eng/avalonia/parity-evidence/P8.6g/g1/inventory-classification.json",
             "eng/avalonia/parity-evidence/P8.6g/g1/tests/windows/p8.6g1-focused-windows.trx",
-            "eng/avalonia/parity-evidence/P8.6g/g1/tests/linux/p8.6g1-focused-linux.trx"
+            "eng/avalonia/parity-evidence/P8.6g/g1/tests/linux/p8.6g1-focused-linux.trx",
+            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 34,
-          "note": "Focused Windows/Linux tests verify watermark/placeholder behavior without replacing observable text, and the paired capture renders every requested FileStatusList consumer state. All current findings are classified framework property, inheritance, member, and test-access representation; exact structure and visual/theme/exhaustive-state closure remain P8.6g.3."
+          "note": "Focused Windows/Linux tests verify watermark/placeholder behavior without replacing observable text, and the paired capture renders every requested FileStatusList consumer state. All current findings are classified framework property, inheritance, member, and test-access representation; exact structure and visual/theme/exhaustive-state closure remain P8.6g.3. The real editable template hides the watermark during focus and restores it only for empty text. It displays the native placeholder in inherited italic typography with the original raw GrayText color. An assignment equal to the visible caption is ignored, while edited text still accepts the same characters."
         },
         "visual": { "status": "gap", "verifiedOn": "2026-08-20", "commit": "8e4f01c0ceb570655bcdfcdae97898729ff1bb9a", "evidence": ["eng/avalonia/parity-evidence/P8.6i/dimensional-provenance-11/winforms-native100-accepted/manifest.json", "eng/avalonia/parity-evidence/P8.6i/dimensional-provenance-11/avalonia-native100/manifest.json", "eng/avalonia/parity-evidence/P8.6i/dimensional-provenance-11/diff-native100/findings.json"], "platforms": ["windows"], "findingCount": 69, "note": "Three native-100% light/dark/custom pairs now let the native control derive its implicit height instead of fixing a capture-normalized value. The 69 current diagnostics and exhaustive state/other-scale closure remain P8.6g.3b." },
         "themingAndColor": { "status": "gap", "verifiedOn": "2026-08-12", "commit": "f793183b0ecdb51aaefa928d38fb54cd01b95b7d", "evidence": ["eng/avalonia/parity-evidence/P8.6g/g3a/final/diff/findings.json"], "platforms": ["windows"], "findingCount": 9, "note": "Three native-125% theme pairs retain nine resolved-color diagnostics." },
@@ -45270,11 +45276,12 @@
             "tests/app/UnitTests/GitUI.Avalonia.Tests/WindowAndDialogBaseTests.cs",
             "eng/avalonia/parity-evidence/PR-feedback/unmapped-shortcuts/inventory/GitExtensionsFormBase.json",
             "eng/avalonia/parity-evidence/PR-feedback/unmapped-shortcuts/tests/windows/focused.trx",
-            "eng/avalonia/parity-evidence/PR-feedback/unmapped-shortcuts/tests/linux/focused.trx"
+            "eng/avalonia/parity-evidence/PR-feedback/unmapped-shortcuts/tests/linux/focused.trx",
+            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes"
           ],
           "platforms": ["windows", "linux"],
           "findingCount": 43,
-          "note": "Modifier-only and unsupported key events are rejected as Keys.None before the common form command table is searched, while assigned form shortcuts still execute. Broader source and interaction parity remains open. Native key input delegates to the original ProcessCmdKey identity. The form shares the source-named initializer with translated controls. WinForms message and DPI APIs remain measured."
+          "note": "Modifier-only and unsupported key events are rejected as Keys.None before the common form command table is searched, while assigned form shortcuts still execute. Broader source and interaction parity remains open. Native key input delegates to the original ProcessCmdKey identity. The form shares the source-named initializer with translated controls. WinForms message and DPI APIs remain measured. Avalonia Opened subscribers may close the form before runtime Load or Shown. The native close boundary suppresses subsequent callbacks after terminal closure and preserves the visible form lifecycle."
         },
         "visual": {
           "status": "notApplicable",
@@ -46660,11 +46667,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes"
           ],
           "platforms": [],
           "findingCount": 264,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native OnLoad initializes the original filter settings and search. The source-named checkbox header updates all branch rows, the named row handler updates its branch and the count, and filter changes clear rows while retaining the original search prompt. The native status region keeps Designer ownership of the displayed label."
         },
         "visual": {
           "status": "unverified",
@@ -46857,11 +46865,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes"
           ],
           "platforms": [],
           "findingCount": 156,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The original OnLoad starts the owned cancellable scan. Native collection notifications add visible results before later revisions finish. Repeated blobs and packed sizes update the realized row, and the source progress and delete controls finish with the scan. The original test accessor retains the Windows generator, while the POSIX script stays on its portable execution route."
         },
         "visual": {
           "status": "unverified",
