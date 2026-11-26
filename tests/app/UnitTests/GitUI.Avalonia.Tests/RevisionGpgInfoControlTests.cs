@@ -14,8 +14,8 @@ public sealed class RevisionGpgInfoControlTests
     {
         RevisionGpgInfoControl control = new();
 
-        control.FindControl<TextBox>("txtCommitGpgInfo")!.Text.Should().Be(TranslatedStrings.LoadingData);
-        control.FindControl<Image>("commitSignPicture")!.IsVisible.Should().BeFalse();
+        control.GetTestAccessor().CommitGpgInfoText.Should().Be(TranslatedStrings.LoadingData);
+        control.GetTestAccessor().CommitSignPictureVisible.Should().BeFalse();
     }
 
     [AvaloniaTest]
@@ -42,7 +42,7 @@ public sealed class RevisionGpgInfoControlTests
 
         control.DisplayGpgInfo(null);
 
-        control.FindControl<TextBox>("txtCommitGpgInfo")!.Text.Should().Be("Commit is not signed");
-        control.FindControl<Image>("commitSignPicture")!.IsVisible.Should().BeFalse();
+        control.GetTestAccessor().CommitGpgInfoText.Should().Be("Commit is not signed");
+        control.GetTestAccessor().CommitSignPictureVisible.Should().BeFalse();
     }
 }

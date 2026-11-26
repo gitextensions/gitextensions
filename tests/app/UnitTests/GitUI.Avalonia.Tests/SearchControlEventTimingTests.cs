@@ -12,6 +12,16 @@ namespace GitExtensionsTests;
 public sealed class SearchControlEventTimingTests
 {
     [AvaloniaTest]
+    public void Disposing_the_search_control_twice_should_release_the_loader_once()
+    {
+        IDisposable search = new SearchControl<string>(_ => [], _ => { });
+
+        search.Dispose();
+
+        Assert.DoesNotThrow(search.Dispose);
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public void Text_changes_should_notify_the_owner_synchronously_once_after_the_value_changes(bool nativeTextBox)

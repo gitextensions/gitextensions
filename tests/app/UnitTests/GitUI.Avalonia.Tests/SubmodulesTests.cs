@@ -1,5 +1,8 @@
+using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
@@ -63,11 +66,41 @@ public sealed class SubmodulesTests
     public void FormAddSubmodule_should_derive_the_local_path_from_the_remote()
     {
         FormAddSubmodule form = new();
-        FormAddSubmodule.TestAccessor accessor = form.GetTestAccessor();
+        ComboBox directory = form.FindControl<ComboBox>("Directory")!;
 
-        accessor.Directory.Text = "https://github.com/AvaloniaUI/Avalonia.git";
+        directory.Text = "https://github.com/AvaloniaUI/Avalonia.git";
 
-        accessor.LocalPath.Text.Should().Be("Avalonia");
+        form.FindControl<TextBox>("LocalPath")!.Text.Should().Be("Avalonia");
+    }
+
+    [AvaloniaTest]
+    public void FormAddSubmodule_should_update_the_local_path_when_editing_a_selected_remote()
+    {
+        FormAddSubmodule form = new();
+        ComboBox directory = form.FindControl<ComboBox>("Directory")!;
+        directory.ItemsSource = new[] { "https://example.invalid/previous.git" };
+        form.Show();
+        try
+        {
+            directory.SelectedIndex = 0;
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            TextBox localPath = form.FindControl<TextBox>("LocalPath")!;
+            localPath.Text.Should().Be("previous");
+            TextBox editor = directory.GetVisualDescendants().OfType<TextBox>()
+                .Single(control => control.Name == "PART_EditableTextBox");
+            editor.Focus().Should().BeTrue();
+            editor.SelectAll();
+            form.KeyTextInput("https://example.invalid/replacement.git");
+            Dispatcher.UIThread.RunJobs();
+
+            editor.Text.Should().Be("https://example.invalid/replacement.git");
+            localPath.Text.Should().Be("replacement");
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]

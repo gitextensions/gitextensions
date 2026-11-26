@@ -12,7 +12,7 @@ namespace GitUI.Editor.Diff;
 
 public class DiffViewerLineNumberControl : AbstractMargin
 {
-    private const double _textHorizontalMargin = 4;
+    private const int _textHorizontalMargin = 4;
     private static readonly IReadOnlyDictionary<int, DiffLineInfo> _empty = new Dictionary<int, DiffLineInfo>();
 
     private readonly TextEditor _editor;
@@ -75,7 +75,7 @@ public class DiffViewerLineNumberControl : AbstractMargin
         int columnCount = _showLeftColumn ? 2 : 1;
 
         // add a space behind each number
-        int width = (int)_textHorizontalMargin + (columnCount * wideSpaceWidth * (digits + 1));
+        int width = _textHorizontalMargin + (columnCount * wideSpaceWidth * (digits + 1));
         return new Avalonia.Size(width, 0);
     }
 
@@ -222,4 +222,30 @@ public class DiffViewerLineNumberControl : AbstractMargin
     }
 
     private void TextView_VisualLinesChanged(object? sender, EventArgs e) => InvalidateVisual();
+
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor
+    {
+        private readonly DiffViewerLineNumberControl _diffViewerLineNumberControl;
+
+        public TestAccessor(DiffViewerLineNumberControl diffViewerLineNumberControl)
+        {
+            _diffViewerLineNumberControl = diffViewerLineNumberControl;
+        }
+
+        public DiffLinesInfo Result
+        {
+            get
+            {
+                DiffLinesInfo diffLinesInfo = new();
+                foreach (KeyValuePair<int, DiffLineInfo> kvp in _diffViewerLineNumberControl._diffLines)
+                {
+                    diffLinesInfo.Add(kvp.Value);
+                }
+
+                return diffLinesInfo;
+            }
+        }
+    }
 }

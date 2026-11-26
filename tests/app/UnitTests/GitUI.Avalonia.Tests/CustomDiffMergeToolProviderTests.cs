@@ -1,12 +1,15 @@
+using System.Collections.Specialized;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitUI;
 using GitUIPluginInterfaces;
+using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 
 namespace GitExtensionsTests;
@@ -36,7 +39,7 @@ public sealed class CustomDiffMergeToolProviderTests
                 new(parent, (sender, _) => clickedSender = sender),
             ];
 
-            await provider.GetTestAccessor().LoadCustomDiffMergeToolsAsync(module, menus, isDiff: true);
+            await provider.AwaitMenuUpdateAsync(module, menus, isDiff: true);
 
             MenuItem[] items = parent.Items.OfType<MenuItem>().ToArray();
             items.Should().HaveCount(3, "two tools and the disable command are menu items");
@@ -57,6 +60,36 @@ public sealed class CustomDiffMergeToolProviderTests
             AppSettings.ShowAvailableDiffTools = showAvailableDiffTools;
             await provider.ClearAsync(isDiff: true);
         }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Owner_managed_load_should_clear_existing_menu_items_on_the_dispatcher()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.ShowAvailableDiffTools = false;
+        using JoinableTaskContext context = new();
+        CustomDiffMergeToolProvider provider = new();
+        MenuItem parent = new();
+        parent.Items.Add(new MenuItem());
+        bool? clearedOnDispatcher = null;
+        ((INotifyCollectionChanged)parent.Items).CollectionChanged += (_, _) => clearedOnDispatcher = Dispatcher.UIThread.CheckAccess();
+        IGitModule module = Substitute.For<IGitModule>();
+        List<GitUI.CustomDiffMergeTool> menus = [new(parent, (_, _) => { })];
+
+        await Task.Factory.StartNew(
+            () =>
+            {
+                Dispatcher.UIThread.CheckAccess().Should().BeFalse("the File History owner can start this task on a worker");
+                return provider.LoadCustomDiffMergeToolsAsync(
+                    module, menus, isDiff: true, delay: 0, joinableTaskFactory: context.Factory, cancellationToken: CancellationToken.None);
+            },
+            CancellationToken.None,
+            TaskCreationOptions.LongRunning,
+            TaskScheduler.Default).Unwrap();
+
+        parent.Items.Should().BeEmpty();
+        clearedOnDispatcher.Should().BeTrue();
     }
 
     [Test]

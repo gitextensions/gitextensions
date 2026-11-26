@@ -20,6 +20,7 @@
     <Border Height="23"
             BorderThickness="0">
       <TextBox x:Name="txtSearchBox"
+               x:FieldModifier="protected"
                AutomationProperties.Name="Enter File Name"
                Margin="0"
                Height="23"
@@ -27,6 +28,7 @@
                VerticalContentAlignment="Center" />
     </Border>
     <ListBox x:Name="listBoxSearchResult"
+             x:FieldModifier="protected"
              AutomationProperties.Name="File search results"
              Grid.Row="1"
              Classes="search-results"
