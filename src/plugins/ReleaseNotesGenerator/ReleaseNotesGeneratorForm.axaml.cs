@@ -64,8 +64,13 @@ public partial class ReleaseNotesGeneratorForm : GitExtensionsFormBase
     protected override void OnRuntimeLoad(EventArgs e)
     {
         base.OnRuntimeLoad(e);
+        ReleaseNotesGeneratorForm_Load(this, e);
+    }
+
+    private void ReleaseNotesGeneratorForm_Load(object sender, EventArgs e)
+    {
         Icon = (Owner as Avalonia.Controls.Window)?.Icon;
-        textBoxResult_TextChanged(this, EventArgs.Empty);
+        textBoxResult_TextChanged(sender, e);
     }
 
     protected override void OnClosed(EventArgs e)
@@ -97,7 +102,8 @@ public partial class ReleaseNotesGeneratorForm : GitExtensionsFormBase
             string.Format(_NO_TRANSLATE_textBoxGitLogArguments.Text ?? string.Empty, textBoxRevFrom.Text, _NO_TRANSLATE_textBoxRevTo.Text)
         };
 
-        string result = GetGitUiCommands().GitModule.GitExecutable.GetOutput(args);
+        GitUIEventArgs gitUiCommands = _gitUiCommands ?? throw new InvalidOperationException($"{nameof(ReleaseNotesGeneratorForm)} was constructed incorrectly.");
+        string result = gitUiCommands.GitModule.GitExecutable.GetOutput(args);
 
         if (OperatingSystem.IsWindows())
         {
@@ -107,7 +113,8 @@ public partial class ReleaseNotesGeneratorForm : GitExtensionsFormBase
         textBoxResult.Text = result;
         try
         {
-            _lastGeneratedLogLines = _gitLogLineParser.Parse(SplitLines(result));
+            // Avalonia exposes the text as a string instead of a Lines property.
+            _lastGeneratedLogLines = _gitLogLineParser.Parse(result.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'));
             labelRevCount.Text = _lastGeneratedLogLines.Count().ToString();
         }
         catch
@@ -201,29 +208,5 @@ public partial class ReleaseNotesGeneratorForm : GitExtensionsFormBase
 
         stringBuilder.Append("</table>");
         return stringBuilder.ToString();
-    }
-
-    private static IEnumerable<string> SplitLines(string text)
-        => text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-
-    private GitUIEventArgs GetGitUiCommands()
-        => _gitUiCommands ?? throw new InvalidOperationException($"{nameof(ReleaseNotesGeneratorForm)} was constructed incorrectly.");
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(ReleaseNotesGeneratorForm form)
-    {
-        public bool CopyActionsEnabled => form.groupBoxCopy.IsEnabled;
-        public string Result => form.textBoxResult.Text ?? string.Empty;
-        public string RevisionCount => form.labelRevCount.Text ?? string.Empty;
-
-        public string CreateHtmlTableForTesting(IEnumerable<LogLine> lines) => ReleaseNotesGeneratorForm.CreateHtmlTable(lines);
-        public string CreateTextTable(IEnumerable<LogLine> lines, bool tabs) => form.CreateTextTable(lines, separateColumnWithTabInsteadOfSpaces: tabs);
-        public void Generate(string from, string to)
-        {
-            form.textBoxRevFrom.Text = from;
-            form._NO_TRANSLATE_textBoxRevTo.Text = to;
-            form.buttonGenerate_Click(form.buttonGenerate, EventArgs.Empty);
-        }
     }
 }

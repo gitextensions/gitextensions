@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.Design;
+using System.Runtime.CompilerServices;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -122,17 +123,25 @@ public sealed class ReleaseNotesGeneratorPluginTests
         GitUIEventArgs eventArgs = new(ownerForm: null, commands);
 
         using ReleaseNotesGeneratorForm form = new(eventArgs);
-        ReleaseNotesGeneratorForm.TestAccessor accessor = form.GetTestAccessor();
-        accessor.Generate(fromRevision, "HEAD");
+        form.FindControl<TextBox>("textBoxRevFrom")!.Text = fromRevision;
+        form.FindControl<TextBox>("_NO_TRANSLATE_textBoxRevTo")!.Text = "HEAD";
+        form.FindControl<Button>("buttonGenerate")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
 
-        accessor.RevisionCount.Should().Be("1");
-        accessor.Result.Should().Contain("Fix <tag> & output");
-        accessor.CopyActionsEnabled.Should().BeTrue();
-        accessor.CreateTextTable(new GitLogLineParser().Parse(accessor.Result.Split('\n')), tabs: true)
+        form.FindControl<TextBlock>("labelRevCount")!.Text.Should().Be("1");
+        string result = form.FindControl<TextBox>("textBoxResult")!.Text ?? string.Empty;
+        result.Should().Contain("Fix <tag> & output");
+        form.FindControl<Control>("groupBoxCopy")!.IsEnabled.Should().BeTrue();
+        CreateTextTable(form, new GitLogLineParser().Parse(result.Split('\n')), suppressEmptyLines: true, separateColumnWithTabInsteadOfSpaces: true)
             .Should().Contain("\tFix <tag> & output");
-        accessor.CreateHtmlTableForTesting(new GitLogLineParser().Parse(accessor.Result.Split('\n')))
+        CreateHtmlTable(form, new GitLogLineParser().Parse(result.Split('\n')))
             .Should().Contain("Fix &lt;tag&gt; &amp; output");
     }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "CreateTextTable")]
+    private static extern string CreateTextTable(ReleaseNotesGeneratorForm form, IEnumerable<LogLine> logLines, bool suppressEmptyLines, bool separateColumnWithTabInsteadOfSpaces);
+
+    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "CreateHtmlTable")]
+    private static extern string CreateHtmlTable(ReleaseNotesGeneratorForm form, IEnumerable<LogLine> logLines);
 
     [Test]
     public void Html_fragment_should_preserve_plain_text_and_platform_rich_html_format()

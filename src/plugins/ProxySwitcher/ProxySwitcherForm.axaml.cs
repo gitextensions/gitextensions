@@ -12,9 +12,9 @@ namespace GitExtensions.Plugins.ProxySwitcher;
 
 public partial class ProxySwitcherForm : GitExtensionsFormBase
 {
-    private readonly ProxySwitcherPlugin? _plugin;
-    private readonly SettingsSource? _settings;
-    private readonly IGitModule? _gitCommands;
+    private readonly ProxySwitcherPlugin _plugin;
+    private readonly SettingsSource _settings;
+    private readonly IGitModule _gitCommands;
 
     #region Translation
     private readonly TranslationString _pluginDescription = new("Proxy Switcher");
@@ -34,6 +34,10 @@ public partial class ProxySwitcherForm : GitExtensionsFormBase
         InitializeComponent();
         WireControls();
         InitializeComplete();
+
+        _plugin = null!;
+        _settings = null!;
+        _gitCommands = null!;
     }
 
     public ProxySwitcherForm(ProxySwitcherPlugin plugin, SettingsSource settings, GitUIEventArgs gitUiCommands)
@@ -58,10 +62,12 @@ public partial class ProxySwitcherForm : GitExtensionsFormBase
     protected override void OnRuntimeLoad(EventArgs e)
     {
         base.OnRuntimeLoad(e);
+        ProxySwitcherForm_Load(this, e);
+    }
 
-        ProxySwitcherPlugin plugin = GetPlugin();
-        SettingsSource settings = GetSettings();
-        if (string.IsNullOrEmpty(plugin.HttpProxy.ValueOrDefault(settings)))
+    private void ProxySwitcherForm_Load(object sender, EventArgs e)
+    {
+        if (string.IsNullOrEmpty(_plugin.HttpProxy.ValueOrDefault(_settings)))
         {
             MessageBoxes.ShowError(this, _pleaseSetProxy.Text, Text);
             Close();
@@ -74,10 +80,9 @@ public partial class ProxySwitcherForm : GitExtensionsFormBase
 
     private void RefreshProxy()
     {
-        IGitModule gitCommands = GetGitCommands();
-        LocalHttpProxy_TextBox.Text = HidePassword(gitCommands.GetEffectiveSetting("http.proxy"));
+        LocalHttpProxy_TextBox.Text = HidePassword(_gitCommands.GetEffectiveSetting("http.proxy"));
         GlobalHttpProxy_TextBox.Text = HidePassword(
-            new GitConfigSettings(gitCommands.GitExecutable, GitSettingLevel.Global).GetValue("http.proxy") ?? string.Empty);
+            new GitConfigSettings(_gitCommands.GitExecutable, GitSettingLevel.Global).GetValue("http.proxy") ?? string.Empty);
         ApplyGlobally_CheckBox.IsChecked = string.Equals(LocalHttpProxy_TextBox.Text, GlobalHttpProxy_TextBox.Text);
     }
 
@@ -88,13 +93,11 @@ public partial class ProxySwitcherForm : GitExtensionsFormBase
 
     private string BuildHttpProxy()
     {
-        ProxySwitcherPlugin plugin = GetPlugin();
-        SettingsSource settings = GetSettings();
         StringBuilder sb = new();
-        string username = plugin.Username.ValueOrDefault(settings);
+        string username = _plugin.Username.ValueOrDefault(_settings);
         if (!string.IsNullOrEmpty(username))
         {
-            string password = plugin.Password.ValueOrDefault(settings);
+            string password = _plugin.Password.ValueOrDefault(_settings);
             sb.Append(username);
             if (!string.IsNullOrEmpty(password))
             {
@@ -105,8 +108,8 @@ public partial class ProxySwitcherForm : GitExtensionsFormBase
             sb.Append('@');
         }
 
-        sb.Append(plugin.HttpProxy.ValueOrDefault(settings));
-        string port = plugin.HttpProxyPort.ValueOrDefault(settings);
+        sb.Append(_plugin.HttpProxy.ValueOrDefault(_settings));
+        string port = _plugin.HttpProxyPort.ValueOrDefault(_settings);
         if (!string.IsNullOrEmpty(port))
         {
             sb.Append(':');
@@ -119,8 +122,8 @@ public partial class ProxySwitcherForm : GitExtensionsFormBase
 
     private void SetProxy_Button_Click(object? sender, EventArgs e)
     {
-        GetGitCommands().SetGitSetting(SelectedSettingLevel, "http.proxy", BuildHttpProxy());
-        GetGitCommands().InvalidateGitSettings();
+        _gitCommands.SetGitSetting(SelectedSettingLevel, "http.proxy", BuildHttpProxy());
+        _gitCommands.InvalidateGitSettings();
         RefreshProxy();
     }
 
@@ -128,33 +131,10 @@ public partial class ProxySwitcherForm : GitExtensionsFormBase
     {
         // Git exits with code 5 when the setting does not exist at the level it is unset at, which
         // SetGitSetting tolerates - unlike a bare "git config --unset".
-        GetGitCommands().SetGitSetting(SelectedSettingLevel, "http.proxy", value: null);
-        GetGitCommands().InvalidateGitSettings();
+        _gitCommands.SetGitSetting(SelectedSettingLevel, "http.proxy", value: null);
+        _gitCommands.InvalidateGitSettings();
         RefreshProxy();
     }
 
     private GitSettingLevel SelectedSettingLevel => ApplyGlobally_CheckBox.IsChecked == true ? GitSettingLevel.Global : GitSettingLevel.Local;
-
-    private ProxySwitcherPlugin GetPlugin()
-        => _plugin ?? throw new InvalidOperationException($"{nameof(ProxySwitcherForm)} was constructed incorrectly.");
-
-    private SettingsSource GetSettings()
-        => _settings ?? throw new InvalidOperationException($"{nameof(ProxySwitcherForm)} was constructed incorrectly.");
-
-    private IGitModule GetGitCommands()
-        => _gitCommands ?? throw new InvalidOperationException($"{nameof(ProxySwitcherForm)} was constructed incorrectly.");
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(ProxySwitcherForm form)
-    {
-        public Avalonia.Controls.CheckBox ApplyGlobally => form.ApplyGlobally_CheckBox;
-        public string GlobalProxy => form.GlobalHttpProxy_TextBox.Text ?? string.Empty;
-        public string LocalProxy => form.LocalHttpProxy_TextBox.Text ?? string.Empty;
-
-        public string BuildHttpProxy() => form.BuildHttpProxy();
-        public void RefreshProxy() => form.RefreshProxy();
-        public void SetProxy() => form.SetProxy_Button_Click(form.SetProxy_Button, EventArgs.Empty);
-        public void UnsetProxy() => form.UnsetProxy_Button_Click(form.UnsetProxy_Button, EventArgs.Empty);
-    }
 }

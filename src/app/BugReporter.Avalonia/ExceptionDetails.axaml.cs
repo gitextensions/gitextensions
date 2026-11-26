@@ -8,11 +8,16 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using BugReporter.Serialization;
+using ToolTip = GitUI.Compat.Components.ToolTip;
 
 namespace BugReporter;
 
 internal partial class ExceptionDetails : UserControl
 {
+#pragma warning disable SX1309 // Preserve the original Designer component name.
+    private readonly ToolTip toolTip = new();
+#pragma warning restore SX1309
+
     private readonly Dictionary<TreeViewItem, SerializableException> _exceptionDetailsList = [];
 
     public ExceptionDetails()
@@ -33,7 +38,7 @@ internal partial class ExceptionDetails : UserControl
 
             TextBlock information = new() { Text = item.Value };
             Grid.SetColumn(information, 1);
-            ToolTip.SetTip(row, item.Value);
+            toolTip.SetToolTip(row, item.Value);
             row.Children.Add(property);
             row.Children.Add(information);
             return row;
@@ -160,7 +165,7 @@ internal partial class ExceptionDetails : UserControl
         // Avalonia item templates provide the hovered row's full value through ToolTip.Tip.
         if (e.Source is Control { DataContext: KeyValuePair<string, string> item })
         {
-            ToolTip.SetTip(exceptionDetailsListView, item.Value);
+            toolTip.SetToolTip(exceptionDetailsListView, item.Value);
         }
     }
 

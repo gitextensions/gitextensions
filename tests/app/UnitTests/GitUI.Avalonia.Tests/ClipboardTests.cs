@@ -72,7 +72,7 @@ public sealed class ClipboardTests
             Dispatcher.UIThread.RunJobs();
             about.UpdateLayout();
             EnvironmentInfo environment = about.FindControl<EnvironmentInfo>("environmentInfo")!;
-            IconButton copy = environment.GetTestAccessor().CopyButton;
+            IconButton copy = environment.FindControl<IconButton>("copyButton")!;
             Point point = copy.TranslatePoint(new Point(copy.Bounds.Width / 2, copy.Bounds.Height / 2), about)!.Value;
 
             about.MouseDown(point, MouseButton.Left);

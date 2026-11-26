@@ -27,17 +27,17 @@ public sealed class IgnoreAttributesMailmapTests
     public void FormAddToGitIgnore_should_construct_and_preview_matches()
     {
         FormAddToGitIgnore form = new();
-        FormAddToGitIgnore.TestAccessor accessor = form.GetTestAccessor();
+        form.FindControl<TextBox>("FilePattern").Should().NotBeNull();
+        ListBox preview = form.FindControl<ListBox>("_NO_TRANSLATE_Preview")!;
+        preview.Should().NotBeNull();
+        Border noMatchPanel = form.FindControl<Border>("noMatchPanel")!;
 
-        accessor.FilePattern.Should().NotBeNull();
-        accessor.Preview.Should().NotBeNull();
+        form.UpdateIgnorePreview(["a.txt", "b.txt"]);
+        preview.ItemCount.Should().Be(2);
+        noMatchPanel.IsVisible.Should().BeFalse();
 
-        accessor.UpdatePreview(["a.txt", "b.txt"]);
-        accessor.Preview.ItemCount.Should().Be(2);
-        accessor.NoMatchPanel.IsVisible.Should().BeFalse();
-
-        accessor.UpdatePreview([]);
-        accessor.NoMatchPanel.IsVisible.Should().BeTrue();
+        form.UpdateIgnorePreview([]);
+        noMatchPanel.IsVisible.Should().BeTrue();
     }
 
     [AvaloniaTest]
@@ -154,15 +154,19 @@ public sealed class IgnoreAttributesMailmapTests
                 new GridLength(93),
                 GridLength.Star,
                 new GridLength(44));
-            add.GetTestAccessor().FilePattern.Height.Should().Be(71);
-            add.GetTestAccessor().FilePattern.TabIndex.Should().Be(6);
-            add.GetTestAccessor().Preview.TabIndex.Should().Be(2);
-            add.GetTestAccessor().AddToIgnore.Bounds.Size.Should().Be(new Size(110, 25));
-            add.GetTestAccessor().AddToIgnore.TabIndex.Should().Be(7);
-            add.GetTestAccessor().Cancel.Bounds.Size.Should().Be(new Size(110, 25));
-            add.GetTestAccessor().Cancel.TabIndex.Should().Be(8);
-            add.GetTestAccessor().NoMatchPanel.Width.Should().Be(233);
-            add.GetTestAccessor().NoMatchPanel.Height.Should().Be(26);
+            TextBox filePattern = add.FindControl<TextBox>("FilePattern")!;
+            filePattern.Height.Should().Be(71);
+            filePattern.TabIndex.Should().Be(6);
+            add.FindControl<ListBox>("_NO_TRANSLATE_Preview")!.TabIndex.Should().Be(2);
+            Button addToIgnore = add.FindControl<Button>("AddToIgnore")!;
+            addToIgnore.Bounds.Size.Should().Be(new Size(110, 25));
+            addToIgnore.TabIndex.Should().Be(7);
+            Button cancel = add.FindControl<Button>("btnCancel")!;
+            cancel.Bounds.Size.Should().Be(new Size(110, 25));
+            cancel.TabIndex.Should().Be(8);
+            Border noMatchPanel = add.FindControl<Border>("noMatchPanel")!;
+            noMatchPanel.Width.Should().Be(233);
+            noMatchPanel.Height.Should().Be(26);
 
             Grid ignoreSplit = ignore.FindControl<Grid>("splitContainer1")!;
             ignoreSplit.ColumnDefinitions.Select(column => column.Width).Should().Equal(

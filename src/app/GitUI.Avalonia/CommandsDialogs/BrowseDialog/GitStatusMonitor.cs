@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
@@ -11,7 +12,7 @@ namespace GitUI.CommandsDialogs.BrowseDialog;
 /// <summary>
 ///  Watches the active repository and publishes its parsed working-directory status.
 /// </summary>
-public sealed class GitStatusMonitor : IDisposable
+public sealed partial class GitStatusMonitor : IDisposable
 {
     /// <summary>
     /// We often change several files at once.
@@ -151,7 +152,14 @@ public sealed class GitStatusMonitor : IDisposable
             }
 
             // git directory changed
-            if (string.Equals(Path.GetFileName(e.FullPath), "index.lock", PathComparison))
+            if (string.Equals(e.FullPath, _gitPath, PathComparison))
+            {
+                return;
+            }
+
+            // files created by git commands that queries the daemon (e.g. by git-status)
+            if (string.Equals(Path.GetFileName(e.FullPath), "index.lock", PathComparison)
+                || IsFsMonitorDaemonPath(e.FullPath, _gitPath))
             {
                 return;
             }
@@ -183,16 +191,65 @@ public sealed class GitStatusMonitor : IDisposable
                 return;
             }
 
-            if (string.Equals(Path.GetFileName(e.FullPath), "index.lock", PathComparison)
-                && string.Equals(Path.GetFileName(Path.GetDirectoryName(e.FullPath)), ".git", PathComparison))
+            // old submodule files
+            if ((string.Equals(Path.GetFileName(e.FullPath), "index.lock", PathComparison)
+                 && string.Equals(Path.GetFileName(Path.GetDirectoryName(e.FullPath)), ".git", PathComparison))
+                || IsNestedFsMonitorDaemonPath(e.FullPath, _workTreeWatcher.Path))
             {
-                // old submodule .git\index.lock file
                 return;
             }
 
             _workTreeWatcher.EnableRaisingEvents = false;
             ScheduleNextUpdateTime(FileChangedUpdateDelay);
         }
+    }
+
+    // The cookies directory, relative to the git directory, of the daemon of the repository, of a linked worktree or of a submodule
+    [GeneratedRegex(@"^(worktrees/[^/]+/)?(modules/.+/)?fsmonitor--daemon/cookies(/[^/]+)?$", RegexOptions.ExplicitCapture)]
+    private static partial Regex FsMonitorDaemonPathRegex { get; }
+
+    /// <summary>
+    ///  Determines whether <paramref name="path"/> is the cookies directory of a <c>git fsmonitor--daemon</c>
+    ///  in <paramref name="gitDir"/> or a file in it.
+    /// </summary>
+    /// <remarks>
+    ///  Every git command which queries the daemon creates and deletes a cookie file.
+    ///  These must not trigger a status update, otherwise every status update would schedule the next one.
+    /// </remarks>
+    private static bool IsFsMonitorDaemonPath(ReadOnlySpan<char> path, ReadOnlySpan<char> gitDir)
+    {
+        gitDir = gitDir.TrimEnd(Path.DirectorySeparatorChar);
+        if (path.Length <= gitDir.Length + 1
+            || path[gitDir.Length] != Path.DirectorySeparatorChar
+            || !path.StartsWith(gitDir, PathComparison))
+        {
+            return false;
+        }
+
+        // FileSystemWatcher uses the platform separator. Normalize Windows paths for the portable regex.
+        ReadOnlySpan<char> relativePath = path[(gitDir.Length + 1)..];
+        return OperatingSystem.IsWindows()
+            ? FsMonitorDaemonPathRegex.IsMatch(relativePath.ToString().Replace('\\', '/'))
+            : FsMonitorDaemonPathRegex.IsMatch(relativePath);
+    }
+
+    /// <summary>
+    ///  Like <see cref="IsFsMonitorDaemonPath"/> for an old submodule, which has its own <c>.git</c> directory in <paramref name="workTreeDir"/>.
+    /// </summary>
+    private static bool IsNestedFsMonitorDaemonPath(ReadOnlySpan<char> path, ReadOnlySpan<char> workTreeDir)
+    {
+        string gitDirName = $"{Path.DirectorySeparatorChar}.git";
+
+        // Search behind the working directory
+        int start = workTreeDir.TrimEnd(Path.DirectorySeparatorChar).Length;
+        if (path.Length <= start)
+        {
+            return false;
+        }
+
+        int index = path[start..].IndexOf(gitDirName + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+
+        return index >= 0 && IsFsMonitorDaemonPath(path, path[..(start + index + gitDirName.Length)]);
     }
 
     public void InvalidateGitWorkingDirectoryStatus()
@@ -666,5 +723,14 @@ public sealed class GitStatusMonitor : IDisposable
                 _nextUpdateTime = ticks + delay;
             }
         }
+    }
+
+    internal static class TestAccessor
+    {
+        internal static bool IsFsMonitorDaemonPath(string path, string gitDir)
+            => GitStatusMonitor.IsFsMonitorDaemonPath(path, gitDir);
+
+        internal static bool IsNestedFsMonitorDaemonPath(string path, string workTreeDir)
+            => GitStatusMonitor.IsNestedFsMonitorDaemonPath(path, workTreeDir);
     }
 }
