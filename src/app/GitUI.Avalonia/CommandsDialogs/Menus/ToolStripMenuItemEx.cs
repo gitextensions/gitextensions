@@ -87,5 +87,12 @@ internal abstract class ToolStripMenuItemEx : GitUI.Compat.WinFormsControls.Tool
 
     void IDisposable.Dispose()
     {
+        Dispose(disposing: true);
+        GC.SuppressFinalize(this);
+    }
+
+    // Avalonia MenuItem has no WinForms Dispose(bool) lifecycle.
+    protected virtual void Dispose(bool disposing)
+    {
     }
 }
