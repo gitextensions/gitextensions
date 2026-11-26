@@ -277,40 +277,4 @@ public class GourcePlugin : GitPluginBase, IGitPluginForRepository
             return string.Empty;
         }
     }
-
-    // parity-scaffolding: Exposes archive/network helpers to deterministic focused tests.
-    internal readonly struct TestAccessor
-    {
-        private readonly GourcePlugin _plugin;
-
-        internal TestAccessor(GourcePlugin plugin)
-        {
-            _plugin = plugin;
-        }
-
-        internal StringSetting GourcePath => _plugin._gourcePath;
-        internal StringSetting GourceArguments => _plugin._gourceArguments;
-        internal string ResetMissingConfiguredPath(IWin32Window? owner, string pathToGource)
-            => _plugin.ResetMissingConfiguredPath(owner, pathToGource);
-
-        internal static Task<int> DownloadFileAsync(
-            IWin32Window? owner,
-            string remoteFilename,
-            string localFilename,
-            HttpClient httpClient)
-            => GourcePlugin.DownloadFileAsync(owner, remoteFilename, localFilename, httpClient);
-
-        internal static Task<string> SearchForGourceUrlAsync(IWin32Window? owner, HttpClient httpClient)
-            => GourcePlugin.SearchForGourceUrlAsync(owner, httpClient);
-
-        internal static void UnZipFiles(
-            IWin32Window? owner,
-            string zipPathAndFile,
-            string outputFolder,
-            bool deleteZipFile)
-            => GourcePlugin.UnZipFiles(owner, zipPathAndFile, outputFolder, deleteZipFile);
-    }
-
-    // parity-scaffolding: Exposes the original settings and path-reset boundary to focused tests.
-    internal TestAccessor GetTestAccessor() => new(this);
 }
