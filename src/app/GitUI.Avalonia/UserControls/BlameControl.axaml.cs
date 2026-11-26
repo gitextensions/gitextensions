@@ -32,7 +32,7 @@ public sealed partial class BlameControl : GitModuleControl
     /// </summary>
     public event Action? EscapePressed;
 
-    private readonly CancellationTokenSequence _blameLoadSequence = new();
+    private readonly CancellationTokenSequence _blameLoader = new();
     private static readonly IAvatarProvider _noAuthorAvatarProvider = new StaticImageAvatarProvider(AvatarImage.Encode(Images.User80));
     private readonly IAvatarProvider _avatarProvider;
     private int _lineIndex = -1;
@@ -213,7 +213,7 @@ public sealed partial class BlameControl : GitModuleControl
 
     internal void CancelBackgroundTasks()
     {
-        _blameLoadSequence.CancelCurrent();
+        _blameLoader.CancelCurrent();
         BlameAuthor.ClearBlameGutter();
     }
 
@@ -254,7 +254,7 @@ public sealed partial class BlameControl : GitModuleControl
         }
 
         CancellationToken ownerCancellationToken = cancellationTokenSequence?.Next() ?? default;
-        CancellationToken loadCancellationToken = _blameLoadSequence.Next();
+        CancellationToken loadCancellationToken = _blameLoader.Next();
         using CancellationTokenSource linkedCancellation = CancellationTokenSource.CreateLinkedTokenSource(
             ownerCancellationToken,
             loadCancellationToken);
@@ -275,10 +275,13 @@ public sealed partial class BlameControl : GitModuleControl
 
         try
         {
-            await TaskScheduler.Default;
+            // Avalonia can run with the default scheduler on the dispatcher.
+            await TaskScheduler.Default.SwitchTo(alwaysYield: true);
             cancellationToken.ThrowIfCancellationRequested();
-            _blame = Module.Blame(fileName, objectId.ToString(), encoding, lines: null, cancellationToken: cancellationToken);
+            GitBlame blame = Module.Blame(fileName, objectId.ToString(), encoding, lines: null, cancellationToken: cancellationToken);
             await mainThreadFactory.SwitchToMainThreadAsync(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            _blame = blame;
             await ProcessBlameAsync(fileName, revision, line, mainThreadFactory, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -292,12 +295,20 @@ public sealed partial class BlameControl : GitModuleControl
             }
 
             await mainThreadFactory.SwitchToMainThreadAsync();
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+
             _blame = null;
             await BlameFile.ViewTextAsync(fileName, ex.Message);
         }
         finally
         {
-            _loading = false;
+            if (!loadCancellationToken.IsCancellationRequested)
+            {
+                _loading = false;
+            }
         }
     }
 
@@ -492,6 +503,7 @@ public sealed partial class BlameControl : GitModuleControl
         await Task.WhenAll(
             BlameAuthor.ViewTextAsync("committer.txt", gutter, cancellationToken),
             BlameFile.ViewTextAsync(_fileName, body, cancellationToken));
+        cancellationToken.ThrowIfCancellationRequested();
         BlameFile.GoToLine(Math.Min(lineNumber, _blame!.Lines.Count));
         _clickedBlameLine = null;
 
@@ -503,6 +515,7 @@ public sealed partial class BlameControl : GitModuleControl
             await LoadAvatarsAsync(gitBlameEntries, mainThreadFactory, cancellationToken);
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         BlameAuthor.SetGitBlameGutter(gitBlameEntries);
     }
 
@@ -921,6 +934,20 @@ public sealed partial class BlameControl : GitModuleControl
         HighlightLinesForCommit(highlightedCommit);
     }
 
+    /// <summary>
+    /// Clean up any resources being used.
+    /// </summary>
+    /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _blameLoader.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
     internal TestAccessor GetTestAccessor()
         => new(this);
 
@@ -941,52 +968,14 @@ public sealed partial class BlameControl : GitModuleControl
 
         public FileViewer BlameFile => _control.BlameFile;
 
-        public Grid SplitContainer => _control.splitContainer1;
-
-        public IReadOnlyList<MenuItem> RepositoryHostMenuItems => _control._repositoryHostMenuItems;
-
-        public double AuthorMarginWidth
-        {
-            get
-            {
-                ColumnDefinition authorColumn = _control.splitContainer2.ColumnDefinitions[0];
-                return authorColumn.ActualWidth > 0
-                    ? authorColumn.ActualWidth
-                    : authorColumn.Width.Value;
-            }
-            set => _control.splitContainer2.ColumnDefinitions[0].Width = new GridLength(value);
-        }
-
         public DateTime ArtificialOldBoundary => _control.ArtificialOldBoundary;
 
         public void BuildAuthorLine(GitBlameLine line, StringBuilder lineBuilder, int lineLength, string dateTimeFormat, string filename, bool showAuthor, bool showAuthorDate, bool showOriginalFilePath, bool displayAuthorFirst)
             => BlameControl.BuildAuthorLine(line, lineBuilder, lineLength, dateTimeFormat, filename, showAuthor, showAuthorDate, showOriginalFilePath, displayAuthorFirst);
 
-        public (string gutter, string body, List<GitBlameEntry> gitBlameDisplays) BuildBlameContents(string filename) => _control.BuildBlameContents(filename);
-
-        public Task LoadAvatarsAsync(IReadOnlyList<GitBlameEntry> entries, CancellationToken cancellationToken = default)
-            => _control.LoadAvatarsAsync(entries, ThreadHelper.JoinableTaskFactory, cancellationToken);
+        public (string gutter, string body, List<GitBlameEntry> avatars) BuildBlameContents(string filename) => _control.BuildBlameContents(filename);
 
         public List<GitBlameEntry> CalculateBlameGutterData(IReadOnlyList<GitBlameLine> blameLines)
             => _control.CalculateBlameGutterData(blameLines);
-
-        public IReadOnlyList<Color> GetAgeBucketGradientColors()
-            => _control.GetAgeBucketGradientColors();
-
-        public Color GetCommitHighlightColor()
-            => _control.GetThemeColor("GitExtensionsBlameHighlightBrush", SystemColors.ControlLight);
-
-        public void OpenContextMenu(
-            string fileName,
-            int lineIndex,
-            ObjectId blameId,
-            GitBlame blame)
-        {
-            _control._fileName = fileName;
-            _control._lineIndex = lineIndex;
-            _control._blameId = blameId;
-            _control._blame = blame;
-            _control.contextMenu_Opened(_control.contextMenu, EventArgs.Empty);
-        }
     }
 }

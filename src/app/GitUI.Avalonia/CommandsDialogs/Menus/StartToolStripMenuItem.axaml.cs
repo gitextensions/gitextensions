@@ -36,12 +36,32 @@ internal partial class StartToolStripMenuItem : ToolStripMenuItemEx
     internal MenuItem OpenRepositoryMenuItem => openToolStripMenuItem;
     internal MenuItem FavouriteRepositoriesMenuItem => tsmiFavouriteRepositories;
 
+    /// <summary>
+    /// Clean up any resources being used.
+    /// </summary>
+    /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && _repositoryHistoryUIService is not null)
+        {
+            _repositoryHistoryUIService.GitModuleChanged -= repositoryHistoryUIService_GitModuleChanged;
+            _repositoryHistoryUIService = null;
+        }
+
+        base.Dispose(disposing);
+    }
+
     protected override void OnInitialized()
     {
         base.OnInitialized();
 
+        if (_repositoryHistoryUIService is not null)
+        {
+            _repositoryHistoryUIService.GitModuleChanged -= repositoryHistoryUIService_GitModuleChanged;
+        }
+
         _repositoryHistoryUIService = UICommands.GetRequiredService<IRepositoryHistoryUIService>();
-        _repositoryHistoryUIService.GitModuleChanged += (_, e) => GitModuleChanged?.Invoke(OwnerForm, e);
+        _repositoryHistoryUIService.GitModuleChanged += repositoryHistoryUIService_GitModuleChanged;
     }
 
     public override void RefreshShortcutKeys(IEnumerable<HotkeyCommand>? hotkeys)
@@ -78,6 +98,11 @@ internal partial class StartToolStripMenuItem : ToolStripMenuItemEx
         }
     }
 
+    private void repositoryHistoryUIService_GitModuleChanged(object? sender, GitModuleEventArgs e)
+    {
+        GitModuleChanged?.Invoke(this, e);
+    }
+
     private void tsmiFavouriteRepositories_DropDownOpening(object? sender, EventArgs e)
     {
         GetRepositoryHistoryUIService().PopulateFavouriteRepositoriesMenu(tsmiFavouriteRepositories);
@@ -109,15 +134,4 @@ internal partial class StartToolStripMenuItem : ToolStripMenuItemEx
     private IRepositoryHistoryUIService GetRepositoryHistoryUIService()
         => _repositoryHistoryUIService
             ?? throw new InvalidOperationException("The menu is not initialized.");
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(StartToolStripMenuItem menu)
-    {
-        public MenuItem RecentRepositoriesMenuItem => menu.tsmiRecentRepositories;
-        public MenuItem FavouriteRepositoriesMenuItem => menu.tsmiFavouriteRepositories;
-        public MenuItem InitNewRepositoryMenuItem => menu.initNewRepositoryToolStripMenuItem;
-        public MenuItem CloneMenuItem => menu.cloneToolStripMenuItem;
-        public MenuItem ExitMenuItem => menu.exitToolStripMenuItem;
-    }
 }

@@ -3651,9 +3651,9 @@ public sealed class FormBrowseTests
         commands.GetService(Arg.Any<Type>())
             .Returns(call => _serviceContainer.GetService(call.Arg<Type>()));
         using FormBrowse form = new(commands, new BrowseArguments());
-        StartToolStripMenuItem.TestAccessor start = form.fileToolStripMenuItem.GetTestAccessor();
-        ToolsToolStripMenuItem.TestAccessor tools = form.toolsToolStripMenuItem.GetTestAccessor();
-        HelpToolStripMenuItem.TestAccessor help = form.helpToolStripMenuItem.GetTestAccessor();
+        StartToolStripMenuItemTestSupport.Accessor start = form.fileToolStripMenuItem.GetTestAccessor();
+        ToolsToolStripMenuItemTestSupport.Accessor tools = form.toolsToolStripMenuItem.GetTestAccessor();
+        HelpToolStripMenuItemTestSupport.Accessor help = form.helpToolStripMenuItem.GetTestAccessor();
 
         start.InitNewRepositoryMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         start.CloneMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));

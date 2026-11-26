@@ -682,6 +682,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void OnFormClosed(EventArgs e)
     {
+        ((IDisposable)fileToolStripMenuItem).Dispose();
         ToolStripMain.Dispose();
         ToolStripFilters.Strip.Dispose();
         ToolStripScripts.Dispose();
@@ -3758,7 +3759,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         // Avalonia does not execute a closed submenu item's InputGesture, so route the
         // original static F12 accelerator through the owning form.
-        MenuItem gitCommandLog = toolsToolStripMenuItem.GetTestAccessor().GitCommandLogMenuItem;
+        MenuItem gitCommandLog = toolsToolStripMenuItem.GitCommandLogMenuItem;
         if (gitCommandLog.InputGesture?.Matches(e) == true)
         {
             gitCommandLog.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, gitCommandLog));

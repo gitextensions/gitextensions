@@ -1,6 +1,7 @@
 <menus:ToolStripMenuItemEx xmlns="https://github.com/avaloniaui"
                               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                               xmlns:compatControls="using:GitUI.Compat.WinFormsControls"
+                              xmlns:compat="using:GitUI.Compat"
                               xmlns:menus="using:GitUI.CommandsDialogs.Menus"
                               xmlns:properties="using:GitUI.Properties"
                               x:Class="GitUI.CommandsDialogs.Menus.StartToolStripMenuItem"
@@ -13,11 +14,11 @@
   </MenuItem>
   <compatControls:ToolStripMenuItem x:Name="tsmiFavouriteRepositories" Classes="gitextensions-menu-no-gesture" Header="_Favorite repositories">
     <compatControls:ToolStripMenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.Star}" /></compatControls:ToolStripMenuItem.Icon>
-    <MenuItem Header="..." />
+    <MenuItem x:Name="toolStripMenuItem4" Header="..." compat:TranslationCompat.TranslateText="False" />
   </compatControls:ToolStripMenuItem>
   <compatControls:ToolStripMenuItem x:Name="tsmiRecentRepositories" Classes="gitextensions-menu-no-gesture" Header="_Recent repositories">
     <compatControls:ToolStripMenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.RecentRepositories}" /></compatControls:ToolStripMenuItem.Icon>
-    <MenuItem Header="..." />
+    <MenuItem x:Name="toolStripMenuItem2" Header="..." compat:TranslationCompat.TranslateText="False" />
     <Separator x:Name="clearRecentRepositoriesListToolStripMenuItem" />
     <MenuItem x:Name="tsmiRecentRepositoriesClear" Header="Clear list" />
   </compatControls:ToolStripMenuItem>

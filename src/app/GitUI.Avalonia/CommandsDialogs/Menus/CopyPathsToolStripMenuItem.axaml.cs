@@ -85,18 +85,4 @@ internal partial class CopyPathsToolStripMenuItem : ToolStripMenuItemEx
     {
         CopyPathsToClipboard(prefixDir: "", PathUtil.ToPosixPath);
     }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(CopyPathsToolStripMenuItem menu)
-    {
-        public Avalonia.Controls.MenuItem RelativePosixMenuItem => menu.copyRelativePathsPosixToolStripMenuItem;
-        public Avalonia.Controls.MenuItem RelativeNativeMenuItem => menu.copyRelativePathsNativeToolStripMenuItem;
-        public Avalonia.Controls.MenuItem FullNativeMenuItem => menu.copyFullPathsNativeToolStripMenuItem;
-        public Avalonia.Controls.MenuItem FullWslMenuItem => menu.copyFullPathsWslToolStripMenuItem;
-        public Avalonia.Controls.MenuItem FullCygwinMenuItem => menu.copyFullPathsCygwinToolStripMenuItem;
-
-        public static string GetFilePaths(IEnumerable<string?> paths, string prefixDir, Func<string, string> convertPath)
-            => CopyPathsToolStripMenuItem.GetFilePaths(paths, prefixDir, convertPath);
-    }
 }
