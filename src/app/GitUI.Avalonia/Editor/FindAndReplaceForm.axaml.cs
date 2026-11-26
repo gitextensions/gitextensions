@@ -5,6 +5,7 @@ using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
+using GitExtensions.Extensibility;
 using GitExtUtils;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Compat;
@@ -523,26 +524,20 @@ public partial class FindAndReplaceForm : GitExtensionsForm
     }
 }
 
-/// <summary>A matching document range.</summary>
-public sealed class TextRange : ISegment
+// AvaloniaEdit's TextSegment supplies the original editor's abstract range.
+public class TextRange : TextSegment
 {
-    /// <summary>Initializes a matching range.</summary>
-    /// <param name="offset">The zero-based document offset.</param>
-    /// <param name="length">The number of matching characters.</param>
     public TextRange(int offset, int length)
     {
         Offset = offset;
         Length = length;
     }
 
-    /// <summary>Gets the zero-based document offset.</summary>
-    public int Offset { get; }
-
-    /// <summary>Gets the number of matching characters.</summary>
-    public int Length { get; }
-
-    /// <summary>Gets the first offset after this range.</summary>
-    public int EndOffset => Offset + Length;
+    public int Offset
+    {
+        get => StartOffset;
+        set => StartOffset = value;
+    }
 }
 
 /// <summary>This class finds occurrences of a search string in a text editor's IDocument... it's like Find box without a GUI.</summary>
@@ -953,11 +948,14 @@ public sealed class HighlightGroup : IDisposable
 /// <summary>Small range helpers retained from the WinForms search implementation.</summary>
 public static class Globals
 {
-    /// <summary>Clamps a value to an inclusive range.</summary>
-    public static int InRange(int value, int lowerBound, int upperBound)
-        => value < lowerBound ? lowerBound : value > upperBound ? upperBound : value;
+    public static int InRange(int x, int lo, int hi)
+    {
+        DebugHelpers.Assert(lo <= hi, "lo <= hi");
+        return x < lo ? lo : (x > hi ? hi : x);
+    }
 
-    /// <summary>Tests whether a value is in an inclusive range.</summary>
-    public static bool IsInRange(int value, int lowerBound, int upperBound)
-        => value >= lowerBound && value <= upperBound;
+    public static bool IsInRange(int x, int lo, int hi)
+    {
+        return x >= lo && x <= hi;
+    }
 }

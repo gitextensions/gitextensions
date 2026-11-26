@@ -40,7 +40,9 @@ public interface IRepositoryCurrentBranchNameCache : IRepositoryCurrentBranchNam
 internal sealed class RepositoryCurrentBranchNameCache(IRepositoryCurrentBranchNameProvider inner)
     : IRepositoryCurrentBranchNameCache
 {
-    private readonly ConcurrentDictionary<string, string> _cache = new(GetPathComparer());
+    // Cross-platform: repository paths honor the host filesystem's supported case rules.
+    private readonly ConcurrentDictionary<string, string> _cache =
+        new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
     public string? GetCachedBranchName(string repositoryPath)
         => _cache.TryGetValue(repositoryPath, out string? branchName) ? branchName : null;
@@ -73,7 +75,4 @@ internal sealed class RepositoryCurrentBranchNameCache(IRepositoryCurrentBranchN
     public void InvalidateAll() => _cache.Clear();
 
     public bool IsEmpty => _cache.IsEmpty;
-
-    private static StringComparer GetPathComparer()
-        => OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 }

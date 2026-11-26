@@ -67,7 +67,12 @@ public sealed partial class FormCreateTag : GitModuleForm
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
+        FormCreateTag_Load(this, e);
+    }
 
+    // Avalonia gives the tag textbox a focus scope by the time the window opens.
+    private void FormCreateTag_Load(object sender, EventArgs e)
+    {
         textBoxTagName.Focus();
         _currentRemote = Module.GetCurrentRemote();
         if (string.IsNullOrEmpty(_currentRemote))

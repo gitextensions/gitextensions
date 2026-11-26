@@ -15,8 +15,6 @@ namespace GitUI.CommandsDialogs;
 
 public sealed partial class FormDeleteTag : GitModuleForm
 {
-    private readonly Func<ArgumentString, bool>? _remoteProcessRunner;
-
     public FormDeleteTag()
     {
         InitializeComponent();
@@ -25,15 +23,8 @@ public sealed partial class FormDeleteTag : GitModuleForm
     }
 
     public FormDeleteTag(IGitUICommands commands, string? tag)
-        : this(commands, tag, remoteProcessRunner: null)
-    {
-    }
-
-    internal FormDeleteTag(IGitUICommands commands, string? tag, Func<ArgumentString, bool>? remoteProcessRunner)
         : base(commands, enablePositionRestore: false)
     {
-        _remoteProcessRunner = remoteProcessRunner;
-
         // scale up for hi DPI
         InitializeComponent();
         remotesComboboxControl1.UICommandsSource = this;
@@ -46,7 +37,12 @@ public sealed partial class FormDeleteTag : GitModuleForm
     protected override void OnRuntimeLoad(EventArgs e)
     {
         base.OnRuntimeLoad(e);
+        FormDeleteTagLoad(this, e);
+    }
 
+    // The portable form exposes its runtime load through an override.
+    private void FormDeleteTagLoad(object sender, EventArgs e)
+    {
         Tags.ItemsSource = Module.GetRefs(RefsFilter.Tags);
         Tags.Text = Tag as string;
         remotesComboboxControl1.SelectedRemote = Module.GetCurrentRemote();
@@ -95,17 +91,6 @@ public sealed partial class FormDeleteTag : GitModuleForm
         bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
         if (!success)
         {
-            return;
-        }
-
-        if (_remoteProcessRunner is not null)
-        {
-            success = _remoteProcessRunner(pushCommand);
-            if (success && !Module.InTheMiddleOfAction())
-            {
-                ScriptsRunner.RunEventScripts(ScriptEvent.AfterPush, this);
-            }
-
             return;
         }
 

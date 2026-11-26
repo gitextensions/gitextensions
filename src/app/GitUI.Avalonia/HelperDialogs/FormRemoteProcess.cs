@@ -35,12 +35,7 @@ Do you want to register the host's fingerprint and restart the process?");
     private string _urlTryingToConnect = string.Empty;
 
     public FormRemoteProcess(IGitUICommands commands, ArgumentString arguments)
-        : this(commands, arguments, useDialogSettings: true)
-    {
-    }
-
-    internal FormRemoteProcess(IGitUICommands commands, ArgumentString arguments, bool useDialogSettings)
-        : base(commands, arguments, commands.Module.WorkingDir, input: null, useDialogSettings)
+        : base(commands, arguments, commands.Module.WorkingDir, input: null, useDialogSettings: true)
     {
         Commands = commands ?? throw new ArgumentNullException(nameof(commands));
     }

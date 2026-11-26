@@ -20,8 +20,15 @@ public interface IRepositoryCurrentBranchNameProvider
 internal sealed class RepositoryCurrentBranchNameProvider(IGitExecutorProvider executorProvider)
     : IRepositoryCurrentBranchNameProvider
 {
+    private readonly IGitExecutorProvider _executorProvider = executorProvider;
+
     public string GetCurrentBranchName(string repositoryPath)
-        => AppSettings.ShowRepoCurrentBranch
-            ? Commands.GetSelectedBranch(executorProvider.GetExecutor(repositoryPath))
-            : string.Empty;
+    {
+        if (!AppSettings.ShowRepoCurrentBranch)
+        {
+            return string.Empty;
+        }
+
+        return Commands.GetSelectedBranch(_executorProvider.GetExecutor(repositoryPath));
+    }
 }

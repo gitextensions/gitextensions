@@ -2,6 +2,7 @@
 using GitCommands;
 using GitExtensions.Extensibility.Translations;
 using ResourceManager;
+using ToolTip = GitUI.Compat.Components.ToolTip;
 
 namespace GitUI.UserControls.Settings;
 
@@ -11,13 +12,42 @@ public sealed partial class SettingsLinkLabel : TranslatedControl
 {
     private string? _toolTipText;
     private ToolTipIcon _toolTipIcon;
+    private ToolTip? _tooltip;
+
+    // Avalonia renders the source link range with a native focusable button between two labels.
+    private (int Start, int Length) _linkArea = (0, -1);
+    private string? _text;
 
     public SettingsLinkLabel()
     {
         InitializeComponent();
         linkLabel.Click += linkLabel_LinkClicked;
-        pictureBox.Click += pictureBox_Click;
+        pictureBox.Click += (_, e) =>
+        {
+            if (!string.IsNullOrWhiteSpace(ManualSectionAnchorName))
+            {
+                if (string.IsNullOrWhiteSpace(ManualSectionSubfolder))
+                {
+                    ManualSectionSubfolder = "settings";
+                }
+
+                string url = UserManual.UserManual.UrlFor(ManualSectionSubfolder, ManualSectionAnchorName);
+                OsShellUtil.OpenUrlInDefaultBrowser(url);
+            }
+
+            InfoClicked?.Invoke(this, e);
+        };
         InitializeComplete();
+    }
+
+    public (int Start, int Length) LinkArea
+    {
+        get => _linkArea;
+        set
+        {
+            _linkArea = value;
+            UpdateLinkArea();
+        }
     }
 
     /// <summary>
@@ -41,8 +71,12 @@ public sealed partial class SettingsLinkLabel : TranslatedControl
 
     public string? Text
     {
-        get => linkLabel.Content as string;
-        set => linkLabel.Content = value;
+        get => _text;
+        set
+        {
+            _text = value;
+            UpdateLinkArea();
+        }
     }
 
     public string? ToolTipText
@@ -51,9 +85,12 @@ public sealed partial class SettingsLinkLabel : TranslatedControl
         set
         {
             _toolTipText = value;
-            ToolTip.SetTip(this, value);
-            ToolTip.SetTip(linkLabel, value);
-            ToolTip.SetTip(pictureBox, value);
+            _tooltip ??= new ToolTip();
+            _tooltip.SetToolTip(this, _toolTipText);
+            _tooltip.SetToolTip(linkLabel, _toolTipText);
+            _tooltip.SetToolTip(linkLabelPrefix, _toolTipText);
+            _tooltip.SetToolTip(linkLabelSuffix, _toolTipText);
+            _tooltip.SetToolTip(pictureBox, _toolTipText);
             pictureBox.IsVisible = !string.IsNullOrEmpty(value);
         }
     }
@@ -89,19 +126,19 @@ public sealed partial class SettingsLinkLabel : TranslatedControl
         // The owning settings page applies this control's translated text and tooltip.
     }
 
-    private void pictureBox_Click(object? sender, EventArgs e)
+    private void UpdateLinkArea()
     {
-        InfoClicked?.Invoke(this, e);
-        if (string.IsNullOrWhiteSpace(ManualSectionAnchorName))
-        {
-            return;
-        }
-
-        string subfolder = string.IsNullOrWhiteSpace(ManualSectionSubfolder)
-            ? "settings"
-            : ManualSectionSubfolder;
-        OsShellUtil.OpenUrlInDefaultBrowser(
-            UserManual.UserManual.UrlFor(subfolder, ManualSectionAnchorName));
+        string text = _text ?? string.Empty;
+        int start = Math.Clamp(_linkArea.Start, 0, text.Length);
+        int length = _linkArea.Length < 0
+            ? text.Length - start
+            : Math.Min(_linkArea.Length, text.Length - start);
+        linkLabelPrefix.Text = text[..start];
+        linkLabel.Content = text.Substring(start, length);
+        linkLabelSuffix.Text = text[(start + length)..];
+        linkLabelPrefix.IsVisible = start != 0;
+        linkLabel.IsVisible = length != 0;
+        linkLabelSuffix.IsVisible = start + length != text.Length;
     }
 
     private void linkLabel_LinkClicked(object? sender, EventArgs e)

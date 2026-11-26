@@ -214,6 +214,36 @@ public sealed class ConsoleAndOutputTests
     }
 
     [AvaloniaTest]
+    public void Output_history_should_send_link_activations_to_the_application_shell()
+    {
+        System.Reflection.FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField(
+            "_osShell", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        object? previousShell = shellField.GetValue(null);
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        const string link = "https://example.invalid/history";
+        shell.TryLaunch(link, WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        WinFormsShims.ShimHost.OsShell = shell;
+        try
+        {
+            IOutputHistoryProvider provider = Substitute.For<IOutputHistoryProvider>();
+            provider.History.Returns(link);
+            provider.Enabled.Returns(true);
+            OutputHistoryControl control = new();
+            using OutputHistoryTabController controller = new(provider, control, new TabControl(), "Output");
+
+            OpenUriRoutedEventArgs args = new(new Uri(link)) { RoutedEvent = VisualLineLinkText.OpenUriEvent };
+            control.TextBox.TextArea.TextView.RaiseEvent(args);
+
+            shell.Received(1).TryLaunch(link, WinFormsShims.OsShellLaunchKind.OpenUri);
+            args.Handled.Should().BeTrue();
+        }
+        finally
+        {
+            shellField.SetValue(null, previousShell);
+        }
+    }
+
+    [AvaloniaTest]
     public void Output_history_service_should_format_notify_and_clear_history()
     {
         using ServiceContainer serviceContainer = CreateServiceContainer();

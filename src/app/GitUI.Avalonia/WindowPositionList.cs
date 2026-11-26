@@ -38,13 +38,12 @@ public class WindowPosition
 
 public class WindowPositionList
 {
+    private static readonly string ConfigFilePath = Path.Join(AppSettings.LocalApplicationDataPath.Value!, "WindowPositions.xml");
     private static readonly XmlSerializer _serializer = new(typeof(WindowPositionList));
 
     // parity-scaffolding: Lets the headless parity/test process isolate geometry from the user's settings.
     internal static Func<string> ConfigFilePathProvider { get; set; }
-        = () => Path.Join(AppSettings.LocalApplicationDataPath.Value!, "WindowPositions.xml");
-
-    private static string ConfigFilePath => ConfigFilePathProvider();
+        = () => ConfigFilePath;
 
     public List<WindowPosition> WindowPositions { get; set; } = [];
 
@@ -65,14 +64,15 @@ public class WindowPositionList
 
     public static WindowPositionList? Load()
     {
-        if (!File.Exists(ConfigFilePath))
+        string configFilePath = ConfigFilePathProvider();
+        if (!File.Exists(configFilePath))
         {
             return new WindowPositionList();
         }
 
         try
         {
-            using FileStream stream = File.Open(ConfigFilePath, FileMode.OpenOrCreate, FileAccess.Read, FileShare.ReadWrite);
+            using FileStream stream = File.Open(configFilePath, FileMode.OpenOrCreate, FileAccess.Read, FileShare.ReadWrite);
             return (WindowPositionList?)_serializer.Deserialize(stream);
         }
         catch
@@ -84,8 +84,9 @@ public class WindowPositionList
     public void Save()
     {
         // Cross-platform: the XDG application-data directory may not exist before the first window closes.
-        Directory.CreateDirectory(Path.GetDirectoryName(ConfigFilePath)!);
-        using FileStream stream = File.Open(ConfigFilePath, FileMode.Create, FileAccess.Write);
+        string configFilePath = ConfigFilePathProvider();
+        Directory.CreateDirectory(Path.GetDirectoryName(configFilePath)!);
+        using FileStream stream = File.Open(configFilePath, FileMode.Create, FileAccess.Write);
         _serializer.Serialize(stream, this);
     }
 }

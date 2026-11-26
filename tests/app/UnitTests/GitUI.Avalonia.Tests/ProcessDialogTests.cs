@@ -71,6 +71,53 @@ public sealed class ProcessDialogTests
     }
 
     [AvaloniaTest]
+    [TestCase("added", DragDropEffects.Copy, "seedadded")]
+    [TestCase(null, DragDropEffects.None, "seed")]
+    public void PasswordInput_should_only_insert_dropped_text_at_the_pointer(string? text, DragDropEffects effect, string expected)
+    {
+        PasswordInput input = new();
+        TextBox password = input.Password;
+        password.Text = "seed";
+        Window window = new() { Content = input, Width = 350, Height = 95 };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            password.CaretIndex = 0;
+            using DataTransfer data = new();
+            if (text is not null)
+            {
+                data.Add(DataTransferItem.CreateText(text));
+            }
+            else
+            {
+                Avalonia.Platform.Storage.IStorageFile file = Substitute.For<Avalonia.Platform.Storage.IStorageFile>();
+                data.Add(DataTransferItem.CreateFile(file));
+            }
+
+            Avalonia.Point point = new(password.Bounds.Width - 2, password.Bounds.Height / 2);
+            DragEventArgs enter = new(DragDrop.DragEnterEvent, data, password, point, KeyModifiers.None)
+            {
+                DragEffects = DragDropEffects.Move,
+            };
+            password.RaiseEvent(enter);
+            enter.DragEffects.Should().Be(effect);
+
+            DragEventArgs over = new(DragDrop.DragOverEvent, data, password, point, KeyModifiers.None);
+            password.RaiseEvent(over);
+            over.DragEffects.Should().Be(effect);
+
+            password.RaiseEvent(new DragEventArgs(DragDrop.DropEvent, data, password, point, KeyModifiers.None));
+            password.Text.Should().Be(expected);
+            DragDrop.GetAllowDrop(password).Should().BeTrue();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormStatus_should_construct()
     {
         using FormStatus form = new(CreateCommands(Path.GetTempPath()), GitUI.ConsoleEmulation.PlainText.PlainTextConsoleEmulatorsRegistry.Instance, useDialogSettings: false);
@@ -342,7 +389,7 @@ public sealed class ProcessDialogTests
     [AvaloniaTest]
     public void FormRemoteProcess_should_construct_with_the_existing_translation_boundary()
     {
-        using FormRemoteProcess form = new(CreateCommands(Path.GetTempPath()), arguments: "version", useDialogSettings: false);
+        using FormRemoteProcess form = new(CreateCommands(Path.GetTempPath()), arguments: "version");
         ITranslation translation = Substitute.For<ITranslation>();
 
         form.AddTranslationItems(translation);
@@ -362,8 +409,7 @@ public sealed class ProcessDialogTests
     {
         using FormRemoteProcess form = new(
             CreateCommands(Path.GetTempPath()),
-            arguments: "definitely-not-a-git-command",
-            useDialogSettings: false);
+            arguments: "definitely-not-a-git-command");
         int exitCallbacks = 0;
         form.HandleOnExitCallback = (ref bool isError, FormProcess process) =>
         {
@@ -378,9 +424,11 @@ public sealed class ProcessDialogTests
             return false;
         };
 
-        form.Show();
+        bool originalCloseProcessDialog = AppSettings.CloseProcessDialog;
         try
         {
+            AppSettings.CloseProcessDialog = false;
+            form.Show();
             Stopwatch stopwatch = Stopwatch.StartNew();
             while (!form.GetOkButton().IsEnabled && stopwatch.ElapsedMilliseconds < 30_000)
             {
@@ -396,6 +444,7 @@ public sealed class ProcessDialogTests
         finally
         {
             form.Close();
+            AppSettings.CloseProcessDialog = originalCloseProcessDialog;
         }
     }
 
@@ -433,9 +482,11 @@ public sealed class ProcessDialogTests
                     .RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
             }
         });
-        using FormRemoteProcess form = new(CreateCommands(Path.GetTempPath()), "version", useDialogSettings: false);
+        using FormRemoteProcess form = new(CreateCommands(Path.GetTempPath()), "version");
+        bool originalCloseProcessDialog = AppSettings.CloseProcessDialog;
         try
         {
+            AppSettings.CloseProcessDialog = false;
             form.Show();
             runner.CommandOutputReceived += Raise.EventWith(runner, new ConsoleOutputEventArgs("FATAL ERROR: authentication failed\n"));
             runner.CommandProcessExited += Raise.EventWith(runner, new ConsoleProcessExitEventArgs(1));
@@ -454,12 +505,13 @@ public sealed class ProcessDialogTests
         finally
         {
             form.Close();
+            AppSettings.CloseProcessDialog = originalCloseProcessDialog;
             AppSettings.SshPath = originalSshPath;
         }
     }
 
     [AvaloniaTest]
-    public void FormProcess_Escape_should_close_through_the_shared_dialog_handler()
+    public void FormProcess_Escape_should_close_through_the_process_command_handler()
     {
         using FormProcess form = new(
             CreateCommands(Path.GetTempPath()),

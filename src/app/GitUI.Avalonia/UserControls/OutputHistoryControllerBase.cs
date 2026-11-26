@@ -1,4 +1,6 @@
 using AvaloniaEdit;
+using AvaloniaEdit.Rendering;
+using GitCommands;
 using GitExtUtils;
 using GitUI.Models;
 
@@ -14,6 +16,8 @@ internal abstract class OutputHistoryControllerBase : IDisposable
         _outputHistoryProvider = outputHistoryProvider;
         _textBox = outputHistoryControl.TextBox;
 
+        // AvaloniaEdit raises a routed URI event from the text view.
+        _textBox.TextArea.TextView.AddHandler(VisualLineLinkText.OpenUriEvent, LinkClicked);
         outputHistoryControl.tsmiClear.Click += (_, _) => _outputHistoryProvider.ClearHistory();
         outputHistoryControl.tsmiCopy.Click += CopyToClipboard;
 
@@ -23,10 +27,17 @@ internal abstract class OutputHistoryControllerBase : IDisposable
 
     public void Dispose()
     {
+        _textBox.TextArea.TextView.RemoveHandler(VisualLineLinkText.OpenUriEvent, LinkClicked);
         _outputHistoryProvider.HistoryChanged -= Update;
     }
 
     internal abstract bool FocusAndToggleIfPanel();
+
+    private static void LinkClicked(object? sender, OpenUriRoutedEventArgs e)
+    {
+        e.Handled = true;
+        OsShellUtil.OpenUrlInDefaultBrowser(e.Uri.OriginalString);
+    }
 
     private void Update(object? sender, EventArgs args)
     {

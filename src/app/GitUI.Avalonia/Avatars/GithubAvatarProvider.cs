@@ -1,5 +1,4 @@
 ﻿using System.Text;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Web;
 using JetBrains.Annotations;
@@ -8,8 +7,6 @@ namespace GitUI.Avatars;
 
 public sealed partial class GithubAvatarProvider : IAvatarProvider
 {
-    private static readonly HttpClient _client = CreateClient();
-
     /* A brief skim through the Git Extensions repo history shows GitHub emails with the following user names:
          *
          * 25421792+mserfli
@@ -85,22 +82,14 @@ public sealed partial class GithubAvatarProvider : IAvatarProvider
         // GitHub user names can't contain square brackets but bots use them.
         if (username.Contains('['))
         {
-            using HttpResponseMessage response = await _client.GetAsync($"https://api.github.com/users/{HttpUtility.UrlEncode(username)}");
-            if (!response.IsSuccessStatusCode)
+            Git.hub.Client client = new();
+            Git.hub.User userProfile = await client.GetUserAsync(HttpUtility.UrlEncode(username));
+            if (string.IsNullOrWhiteSpace(userProfile?.AvatarUrl))
             {
                 return null;
             }
 
-            using Stream profileStream = await response.Content.ReadAsStreamAsync();
-            using JsonDocument profile = await JsonDocument.ParseAsync(profileStream);
-            string? avatarUrl = null;
-            if (!profile.RootElement.TryGetProperty("avatar_url", out JsonElement avatarUrlElement)
-                || string.IsNullOrWhiteSpace(avatarUrl = avatarUrlElement.GetString()))
-            {
-                return null;
-            }
-
-            UriBuilder builder = new(avatarUrl);
+            UriBuilder builder = new(userProfile.AvatarUrl);
             StringBuilder query = new(builder.Query.TrimStart('?'));
             query.Append(query.Length == 0 ? '?' : '&');
             query.Append("s=").Append(imageSize);
@@ -110,12 +99,5 @@ public sealed partial class GithubAvatarProvider : IAvatarProvider
 
         string encodedUsername = HttpUtility.UrlEncode(username);
         return new Uri($"https://avatars.githubusercontent.com/{encodedUsername}?s={imageSize}");
-    }
-
-    private static HttpClient CreateClient()
-    {
-        HttpClient client = new();
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("GitExtensions");
-        return client;
     }
 }

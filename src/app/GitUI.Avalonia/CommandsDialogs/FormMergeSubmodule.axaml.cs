@@ -37,7 +37,7 @@ public sealed partial class FormMergeSubmodule : GitModuleForm
     protected override void OnRuntimeLoad(EventArgs e)
     {
         base.OnRuntimeLoad(e);
-        RefreshConflict();
+        FormMergeSubmodule_Load(this, e);
     }
 
     private void InitializeStaticContent()
@@ -49,7 +49,8 @@ public sealed partial class FormMergeSubmodule : GitModuleForm
         AcceptButton = btOpenSubmodule;
     }
 
-    private void RefreshConflict()
+    // The portable form exposes its runtime load through an override.
+    private void FormMergeSubmodule_Load(object sender, EventArgs e)
     {
         ConflictData item = ThreadHelper.JoinableTaskFactory.Run(() => Module.GetConflictAsync(_filename));
 

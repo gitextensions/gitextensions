@@ -1,6 +1,7 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 
 namespace GitUI.UserControls;
 
@@ -14,7 +15,9 @@ public class CaseSensitiveComboBox : ComboBox
     public CaseSensitiveComboBox()
     {
         IsEditable = true;
-        LostFocus += OnValidating;
+
+        // Avalonia validates the editable combobox when routed keyboard focus leaves it.
+        LostFocus += (_, e) => OnValidating(e);
     }
 
     // Framework constraint: Avalonia derived controls must opt into the base ComboBox theme template.
@@ -24,7 +27,23 @@ public class CaseSensitiveComboBox : ComboBox
     {
         base.OnPropertyChanged(change);
 
-        if (change.Property == TextProperty && SystemAutoCompleteEnabled && !_notifyingAutoComplete)
+        if (change.Property == TextProperty && !_notifyingAutoComplete)
+        {
+            OnTextChanged(EventArgs.Empty);
+        }
+    }
+
+    protected virtual void OnValidating(RoutedEventArgs e)
+    {
+        if (SystemAutoCompleteEnabled)
+        {
+            NotifyAutoComplete();
+        }
+    }
+
+    protected virtual void OnTextChanged(EventArgs e)
+    {
+        if (SystemAutoCompleteEnabled)
         {
             string text = Text ?? string.Empty;
             if (text == _lastTextChangedValue)
@@ -33,14 +52,6 @@ public class CaseSensitiveComboBox : ComboBox
             }
 
             _lastTextChangedValue = text;
-        }
-    }
-
-    private void OnValidating(object? sender, RoutedEventArgs e)
-    {
-        if (SystemAutoCompleteEnabled)
-        {
-            NotifyAutoComplete();
         }
     }
 
@@ -78,6 +89,10 @@ public class CaseSensitiveComboBox : ComboBox
             {
                 SelectedIndex = index;
                 Text = text;
+
+                // Avalonia keeps the caret and selection in the editable template part.
+                this.GetVisualDescendants().OfType<TextBox>()
+                    .FirstOrDefault(textBox => textBox.Name == "PART_EditableTextBox")?.SelectAll();
             }
         }
         finally
@@ -86,7 +101,4 @@ public class CaseSensitiveComboBox : ComboBox
             _lastTextChangedValue = text;
         }
     }
-
-    // parity-scaffolding: Invokes the validating boundary without moving real desktop focus.
-    internal void NotifyAutoCompleteForTest() => NotifyAutoComplete();
 }

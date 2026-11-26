@@ -43,6 +43,23 @@ public sealed class HotkeyTests
     [TearDown]
     public void TearDown() => _settingsScope.Dispose();
 
+    [AvaloniaTest]
+    public void GitExtensionsControl_should_defer_hotkey_loading_before_a_service_provider_is_available()
+    {
+        HotkeyControl control = new();
+
+        control.LoadConfiguredHotkeys().Should().Be(0);
+    }
+
+    private sealed class HotkeyControl : GitExtensionsControl
+    {
+        public int LoadConfiguredHotkeys()
+        {
+            HotkeysEnabled = true;
+            return GetHotkeys(FormBrowse.HotkeySettingsName).Count;
+        }
+    }
+
     [TestCase(Key.F5, KeyModifiers.None, WinFormsShims.Keys.F5)]
     [TestCase(Key.B, KeyModifiers.Control | KeyModifiers.Shift, WinFormsShims.Keys.B | WinFormsShims.Keys.Control | WinFormsShims.Keys.Shift)]
     [TestCase(Key.OemComma, KeyModifiers.Meta, WinFormsShims.Keys.Oemcomma | WinFormsShims.Keys.Control)]
@@ -1228,6 +1245,7 @@ public sealed class HotkeyTests
         {
             _serviceProvider = serviceProvider;
             HotkeysEnabled = true;
+            OnRuntimeLoad();
             LoadHotkeys("Test");
         }
 

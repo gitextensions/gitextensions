@@ -6,8 +6,11 @@
               Orientation="Horizontal"
               Spacing="2"
               VerticalAlignment="Center">
-    <HyperlinkButton x:Name="linkLabel"
-                     Padding="0" />
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+      <TextBlock x:Name="linkLabelPrefix" VerticalAlignment="Center" IsVisible="False" />
+      <HyperlinkButton x:Name="linkLabel" Padding="0" />
+      <TextBlock x:Name="linkLabelSuffix" VerticalAlignment="Center" IsVisible="False" />
+    </StackPanel>
     <Button x:Name="pictureBox"
             Classes="gitextensions-icon-only"
             Width="16"

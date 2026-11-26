@@ -113,6 +113,35 @@ public sealed class CloneAndInitTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormInit_should_browse_without_preselecting_the_current_text(bool cancel)
+    {
+        using FormInit form = new(CreateCommands().Commands, _workingDirectory, gitModuleChanged: null);
+        string? selectedPath = cancel ? null : Path.Combine(_workingDirectory, "selected");
+        WinFormsShims.IFolderPicker picker = Substitute.For<WinFormsShims.IFolderPicker>();
+        picker.PickFolder(form, null).Returns(selectedPath);
+        System.Reflection.FieldInfo pickerField = typeof(WinFormsShims.ShimHost).GetField(
+            "_folderPicker", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        object? previousPicker = pickerField.GetValue(null);
+        WinFormsShims.ShimHost.FolderPicker = picker;
+        try
+        {
+            form.Show();
+            FolderBrowserButton browse = form.FindControl<FolderBrowserButton>("Browse")!;
+            browse.FindControl<Button>("buttonBrowse")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            picker.Received(1).PickFolder(form, null);
+            form.GetTestAccessor().DirectoryCombo.Text.Should().Be(selectedPath ?? _workingDirectory);
+        }
+        finally
+        {
+            form.Close();
+            pickerField.SetValue(null, previousPicker);
+        }
+    }
+
+    [AvaloniaTest]
     public void FormInit_should_reject_a_relative_directory()
     {
         FormInit form = new(CreateCommands().Commands, dir: "", gitModuleChanged: null);

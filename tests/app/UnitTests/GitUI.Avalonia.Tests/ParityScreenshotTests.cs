@@ -1505,7 +1505,7 @@ public sealed partial class ParityScreenshotTests
         {
             caseSensitiveComboBox.ItemsSource = new[] { "Main", "main", "release/1.0" };
             caseSensitiveComboBox.Text = "main";
-            caseSensitiveComboBox.NotifyAutoCompleteForTest();
+            caseSensitiveComboBox.RaiseEvent(new Avalonia.Input.FocusChangedEventArgs(Avalonia.Input.InputElement.LostFocusEvent));
             return;
         }
 

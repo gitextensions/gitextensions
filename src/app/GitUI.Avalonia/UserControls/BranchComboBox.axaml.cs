@@ -46,8 +46,14 @@ public partial class BranchComboBox : GitExtensionsControl
         set
         {
             _branchesToSelect = value;
-            branches.ItemsSource = value;
+            LoadBranches();
         }
+    }
+
+    private void LoadBranches()
+    {
+        // Avalonia replaces the item source so repeated assignments cannot retain stale references.
+        branches.ItemsSource = _branchesToSelect;
     }
 
     public IEnumerable<IGitRef> GetSelectedBranches()
