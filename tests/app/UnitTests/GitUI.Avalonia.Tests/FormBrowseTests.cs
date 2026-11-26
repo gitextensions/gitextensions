@@ -4802,7 +4802,7 @@ public sealed class FormBrowseTests
                 GitUI.Editor.Diff.DiffHighlightService service = native.DiffHighlightService
                     ?? throw new InvalidOperationException("The production diff did not create its highlight service.");
                 service.Should().BeOfType<GitUI.Editor.Diff.PatchHighlightService>();
-                service.UseGitColoring.Should().BeTrue();
+                service.IsUsingGitColoring().Should().BeTrue();
                 service.UseBackgroundColoring.Should().BeTrue();
                 System.Drawing.Color removed = GitExtUtils.GitUI.Theming.AppColor.AnsiTerminalRedBackNormal.GetThemeColor();
                 System.Drawing.Color added = GitExtUtils.GitUI.Theming.AppColor.AnsiTerminalGreenBackNormal.GetThemeColor();

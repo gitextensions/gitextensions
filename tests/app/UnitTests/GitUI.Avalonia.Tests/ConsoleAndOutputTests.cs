@@ -9,6 +9,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
+using AvaloniaEdit.Rendering;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -23,6 +24,7 @@ using GitUI.Models;
 using GitUI.UserControls;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -127,6 +129,87 @@ public sealed class ConsoleAndOutputTests
         {
             host.Close();
             (shell as IDisposable)?.Dispose();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Plain_text_command_output_should_use_the_monospace_font_without_a_console_override()
+    {
+        AppSettings.ConEmuConsoleFont = null;
+        AppSettings.MonospaceFont = new WinFormsShims.Font(
+            "Courier New",
+            17,
+            WinFormsShims.FontStyle.Bold | WinFormsShims.FontStyle.Italic);
+        using ServiceContainer serviceContainer = CreateServiceContainer();
+        IConsoleEmulatorsRegistry registry = serviceContainer.GetRequiredService<IConsoleEmulatorsRegistry>();
+        IConsoleCommandRunner runner = registry.CreateCommandController();
+        using IDisposable lifetime = (IDisposable)runner;
+        TextEditor output = (TextEditor)((ContentControl)runner.Control).Content!;
+
+        output.FontFamily.Name.Should().Be("Courier New");
+        output.FontSize.Should().BeApproximately(17 * 96d / 72d, 0.001d);
+        output.FontWeight.Should().Be(FontWeight.Bold);
+        output.FontStyle.Should().Be(FontStyle.Italic);
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Plain_text_command_output_should_send_link_activations_to_the_application_shell(bool launchThrows)
+    {
+        System.Reflection.FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField(
+            "_osShell", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        System.Reflection.FieldInfo messageBoxField = typeof(WinFormsShims.ShimHost).GetField(
+            "_messageBoxHost", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        object? previousShell = shellField.GetValue(null);
+        object? previousMessageBox = messageBoxField.GetValue(null);
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        const string link = "https://example.invalid/path?q=value";
+        const string error = "The desktop shell failed.";
+        if (launchThrows)
+        {
+            shell.TryLaunch(link, WinFormsShims.OsShellLaunchKind.OpenUri).Throws(new InvalidOperationException(error));
+        }
+        else
+        {
+            shell.TryLaunch(link, WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        }
+
+        WinFormsShims.ShimHost.OsShell = shell;
+        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        try
+        {
+            using ServiceContainer serviceContainer = CreateServiceContainer();
+            IConsoleEmulatorsRegistry registry = serviceContainer.GetRequiredService<IConsoleEmulatorsRegistry>();
+            IConsoleCommandRunner runner = registry.CreateCommandController();
+            using IDisposable lifetime = (IDisposable)runner;
+            TextEditor output = (TextEditor)((ContentControl)runner.Control).Content!;
+            OpenUriRoutedEventArgs args = new(new Uri(link)) { RoutedEvent = VisualLineLinkText.OpenUriEvent };
+
+            output.TextArea.TextView.RaiseEvent(args);
+
+            shell.Received(1).TryLaunch(link, WinFormsShims.OsShellLaunchKind.OpenUri);
+            args.Handled.Should().BeTrue("the native link has already been forwarded to the application launcher");
+            if (launchThrows)
+            {
+                messages.Received(1).Show(
+                    Arg.Any<WinFormsShims.IWin32Window?>(),
+                    error,
+                    Arg.Any<string>(),
+                    WinFormsShims.MessageBoxButtons.OK,
+                    WinFormsShims.MessageBoxIcon.Error,
+                    Arg.Any<WinFormsShims.MessageBoxDefaultButton>());
+            }
+            else
+            {
+                messages.ReceivedCalls().Should().BeEmpty();
+            }
+        }
+        finally
+        {
+            shellField.SetValue(null, previousShell);
+            messageBoxField.SetValue(null, previousMessageBox);
         }
     }
 

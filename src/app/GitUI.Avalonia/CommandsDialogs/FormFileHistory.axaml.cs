@@ -198,7 +198,6 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
             Module,
             menus,
             isDiff: true,
-            delay: CustomDiffMergeToolProvider.FormBrowseToolDelay,
             _taskManager.JoinableTaskFactory,
             cancellationToken));
     }

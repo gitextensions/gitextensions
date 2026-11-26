@@ -56,13 +56,9 @@ public static class AvaloniaFontSettings
 
     private static void ApplyFont(Application application, string resourcePrefix, WinFormsShims.Font font)
     {
-        string fontFamilyName = !OperatingSystem.IsWindows()
-            && IsMonospaceResource(resourcePrefix)
-            && string.Equals(font.Name, WinFormsDefaultMonospaceFontName, StringComparison.OrdinalIgnoreCase)
-                ? GetPlatformMonospaceFontName()
-                : font.Name;
-
-        application.Resources[$"{resourcePrefix}FontFamily"] = new FontFamily(fontFamilyName);
+        application.Resources[$"{resourcePrefix}FontFamily"] = IsMonospaceResource(resourcePrefix)
+            ? GetMonospaceFontFamily(font.Name)
+            : new FontFamily(font.Name);
         application.Resources[$"{resourcePrefix}FontSize"] = font.Size * DeviceIndependentPixelsPerPoint;
         application.Resources[$"{resourcePrefix}FontStyle"] = font.Italic ? FontStyle.Italic : FontStyle.Normal;
         application.Resources[$"{resourcePrefix}FontWeight"] = font.Bold ? FontWeight.Bold : FontWeight.Normal;
@@ -70,6 +66,11 @@ public static class AvaloniaFontSettings
 
     private static bool IsMonospaceResource(string resourcePrefix)
         => resourcePrefix is "GitExtensionsFixedWidth" or "GitExtensionsMonospace";
+
+    internal static FontFamily GetMonospaceFontFamily(string fontName)
+        => new(!OperatingSystem.IsWindows() && string.Equals(fontName, WinFormsDefaultMonospaceFontName, StringComparison.OrdinalIgnoreCase)
+            ? GetPlatformMonospaceFontName()
+            : fontName);
 
     internal static double ToDeviceIndependentPixels(float points)
         => points * DeviceIndependentPixelsPerPoint;
