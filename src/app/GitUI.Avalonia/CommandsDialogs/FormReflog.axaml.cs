@@ -24,10 +24,22 @@ public sealed partial class FormReflog : GitModuleForm
 {
     private sealed class SortableRefLineList : List<RefLine>
     {
-        public SortableRefLineList(IEnumerable<RefLine> refLines)
-            : base(refLines)
+        private static readonly Dictionary<string, Comparer<RefLine>> _comparers;
+
+        static SortableRefLineList()
         {
+            _comparers = new(StringComparer.Ordinal)
+            {
+                [nameof(RefLine.Sha)] = Comparer<RefLine>.Create((x, y) => x.Sha.CompareTo(y.Sha)),
+                [nameof(RefLine.Ref)] = Comparer<RefLine>.Create((x, y) => string.Compare(x.Ref, y.Ref, StringComparison.Ordinal)),
+                [nameof(RefLine.Action)] = Comparer<RefLine>.Create((x, y) => string.Compare(x.Action, y.Action, StringComparison.CurrentCulture)),
+            };
         }
+
+        public static IReadOnlyList<RefLine> Sort(IEnumerable<RefLine> refLines, string column, bool ascending)
+            => ascending
+                ? refLines.OrderBy(refLine => refLine, _comparers[column]).ToArray()
+                : refLines.OrderByDescending(refLine => refLine, _comparers[column]).ToArray();
     }
 
     private readonly TranslationString _continueResetCurrentBranchEvenWithChangesText = new("You have changes in your working directory that could be lost.\n\nDo you want to continue?");
@@ -201,7 +213,9 @@ public sealed partial class FormReflog : GitModuleForm
                 Branches.IsEnabled = true;
                 _sortColumn = null;
                 _sortAscending = true;
-                SetRefLines(new SortableRefLineList(refLines), selectedRefLine: null);
+                SortableRefLineList refLinesList = new();
+                refLinesList.AddRange(refLines);
+                SetRefLines(refLinesList, selectedRefLine: null);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -226,6 +240,11 @@ public sealed partial class FormReflog : GitModuleForm
 
     private void Header_PointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (e.InitialPressMouseButton != MouseButton.Left)
+        {
+            return;
+        }
+
         string column = ReferenceEquals(sender, Sha)
             ? nameof(RefLine.Sha)
             : ReferenceEquals(sender, Ref)
@@ -241,22 +260,8 @@ public sealed partial class FormReflog : GitModuleForm
         _sortColumn = column;
 
         RefLine? selectedRefLine = gridReflog.SelectedItem as RefLine;
-        IEnumerable<RefLine> ordered = column switch
-        {
-            nameof(RefLine.Sha) => OrderBy(_refLines, refLine => refLine.Sha.ToString(), StringComparer.Ordinal),
-            nameof(RefLine.Ref) => OrderBy(_refLines, refLine => refLine.Ref, StringComparer.Ordinal),
-            _ => OrderBy(_refLines, refLine => refLine.Action, StringComparer.CurrentCulture),
-        };
-        SetRefLines(ordered.ToArray(), selectedRefLine);
+        SetRefLines(SortableRefLineList.Sort(_refLines, column, _sortAscending), selectedRefLine);
     }
-
-    private IEnumerable<RefLine> OrderBy(
-        IEnumerable<RefLine> refLines,
-        Func<RefLine, string> selector,
-        StringComparer comparer)
-        => _sortAscending
-            ? refLines.OrderBy(selector, comparer)
-            : refLines.OrderByDescending(selector, comparer);
 
     private void SetRefLines(IReadOnlyList<RefLine> refLines, RefLine? selectedRefLine)
     {
@@ -408,31 +413,6 @@ public sealed partial class FormReflog : GitModuleForm
         {
             textBlock.Text = text;
         }
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormReflog form)
-    {
-        public ComboBox Branches => form.Branches;
-        public MenuItem Copy => form.copySha1ToolStripMenuItem;
-        public MenuItem CreateBranch => form.createABranchOnThisCommitToolStripMenuItem;
-        public ListBox Reflog => form.gridReflog;
-        public MenuItem Reset => form.resetCurrentBranchOnThisCommitToolStripMenuItem;
-        public IReadOnlyList<RefLine> RefLines => form._refLines;
-        public HyperlinkButton CurrentBranch => form.linkCurrentBranch;
-        public TextBlock DirtyWorkingDirectory => form.lblDirtyWorkingDirectory;
-        public FormResetCurrentBranch.ResetType ResetType => form.GetResetType();
-
-        public static IReadOnlyList<RefLine> Parse(string output) => ParseReflogOutput(output);
-
-        public void SetRefLines(IReadOnlyList<RefLine> refLines, RefLine? selectedRefLine = null)
-            => form.SetRefLines(refLines, selectedRefLine);
-
-        public void SetRepositoryState(bool isDirtyDir, string currentBranch)
-            => form.SetRepositoryState(isDirtyDir, currentBranch);
-
-        public void SortByRef() => form.SortBy(nameof(RefLine.Ref));
     }
 }
 
