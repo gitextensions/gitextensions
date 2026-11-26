@@ -47200,13 +47200,13 @@
           "note": "visual layout has not been captured for this mapped view"
         },
         "themingAndColor": {
-          "status": "unverified",
+          "status": "partial",
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
-          "platforms": [],
+          "evidence": ["eng/avalonia/parity-evidence/run-20261127/report.md"],
+          "platforms": ["windows", "linux"],
           "findingCount": 0,
-          "note": "theme/color behavior has not been captured for this mapped view"
+          "note": "B131-001 covers SystemColors.Window mapping through the native Window brush during real headless graph drawing. Native theme comparisons remain open."
         },
         "behavioralState": {
           "status": "unverified",
@@ -47650,7 +47650,7 @@
           ],
           "platforms": [],
           "findingCount": 173,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Wave 6 headless tests exercise constructor height, mutable bounds and displaced fitting through the actual drawing and hit-test routes, plus debug displacement assertions. Native visual confirmation and structural findings remain open. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md."
         },
         "visual": {
           "status": "notApplicable",
@@ -47716,7 +47716,7 @@
           ],
           "platforms": [],
           "findingCount": 77,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. B131-009 exercises a non-square plot through the actual pointer route. The original named Paint, Resize and mouse actions enter through Avalonia render, size and pointer callbacks. Native tooltip and full state review remain open. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md."
         },
         "visual": {
           "status": "unverified",
@@ -49667,7 +49667,7 @@
           "findingCount": 8,
           "note": "P8.6i progress 67 classifies exact generated lifecycle omissions, framework-only member seams, and approved framework signature substitutions while restoring original handler identities. The byte-identical Windows/Linux schema-v4 inventory records 8 ordinary findings for this mapping; every remaining structural difference stays open."
         },
-        "functional": { "status": "verified", "verifiedOn": "2026-08-12", "commit": "03e95a43b956dc20ab1a5d5b80998c3c32fa4930", "evidence": ["eng/avalonia/parity-evidence/P8.6g/g2/inventory/GourceStart.json", "eng/avalonia/parity-evidence/P8.6g/g2/inventory-classification.json", "eng/avalonia/parity-evidence/P8.6g/g2/tests/windows/p8.6g2-focused-windows.trx", "eng/avalonia/parity-evidence/P8.6g/g2/tests/linux/p8.6g2-focused-linux.trx"], "platforms": ["windows", "linux"], "findingCount": 0, "note": "Focused tests cover picker options/selections/cancellation, avatar substitution and invalid filenames, separate executable/arguments launch, launch failure, documentation links, field persistence, and the confined unavailable substitute; no unclassified product-functional debt remains." },
+        "functional": { "status": "verified", "verifiedOn": "2026-08-12", "commit": "03e95a43b956dc20ab1a5d5b80998c3c32fa4930", "evidence": ["eng/avalonia/parity-evidence/P8.6g/g2/inventory/GourceStart.json", "eng/avalonia/parity-evidence/P8.6g/g2/inventory-classification.json", "eng/avalonia/parity-evidence/P8.6g/g2/tests/windows/p8.6g2-focused-windows.trx", "eng/avalonia/parity-evidence/P8.6g/g2/tests/linux/p8.6g2-focused-linux.trx"], "platforms": ["windows", "linux"], "findingCount": 0, "note": "Focused tests cover picker options/selections/cancellation, avatar substitution and invalid filenames, separate executable/arguments launch, launch failure, documentation links, field persistence, and the confined unavailable substitute; no unclassified product-functional debt remains. Documentation-link tests now exercise Click through the runtime dialog. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md." },
         "visual": { "status": "gap", "verifiedOn": "2026-08-08", "commit": "8d8229146ed2c5d467d1a40f53e73b5fdd9bd794", "evidence": ["eng/avalonia/parity-evidence/P7.1/final/diff/findings.json"], "platforms": ["windows"], "findingCount": 12519, "note": "Thirty-six real WinForms/Avalonia pairs expose unresolved geometry, layout, font, control, text, image, state, and color differences; P8.6g owns exact closure." },
         "themingAndColor": { "status": "gap", "verifiedOn": "2026-08-08", "commit": "8d8229146ed2c5d467d1a40f53e73b5fdd9bd794", "evidence": ["eng/avalonia/parity-evidence/P7.1/final/diff/findings.json"], "platforms": ["windows"], "findingCount": 2241, "note": "Light, dark, and custom-theme captures at the available 125/150/200 scales expose resolved-color differences; P8.6g owns exact closure." },
         "behavioralState": { "status": "partial", "verifiedOn": "2026-08-12", "commit": "03e95a43b956dc20ab1a5d5b80998c3c32fa4930", "evidence": ["eng/avalonia/parity-evidence/P8.6g/g2/tests/windows/p8.6g2-focused-windows.trx", "eng/avalonia/parity-evidence/P8.6g/g2/tests/linux/p8.6g2-focused-linux.trx", "eng/avalonia/parity-evidence/P7.1/final/diff/findings.json"], "platforms": ["windows", "linux"], "findingCount": 522, "note": "All bounded Gource actions assigned to P8.6g.2 are covered; the P7.1 visual/state diagnostics and exhaustive live focus, pointer, keyboard, disabled, picker, resize, and persistence walk remain P8.6g.3." },
