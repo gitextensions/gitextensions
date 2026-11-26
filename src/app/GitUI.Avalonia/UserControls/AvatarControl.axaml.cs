@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using GitCommands;
@@ -12,27 +12,17 @@ namespace GitUI;
 public sealed partial class AvatarControl : GitExtensionsControl
 {
     private readonly CancellationTokenSequence _cancellationTokenSequence = new();
-    private readonly IAvatarProvider _avatarProvider;
-    private readonly IAvatarCacheCleaner _avatarCacheCleaner;
-    private readonly Action<Func<Task>> _scheduleUpdate;
+    private readonly IAvatarProvider _avatarProvider = AvatarService.DefaultProvider;
+    private readonly IAvatarCacheCleaner _avatarCacheCleaner = AvatarService.CacheCleaner;
+
+    // parity-scaffolding: A test can hold an avatar update before the worker enters.
+    private readonly Action<Func<Task>> _scheduleUpdate = ThreadHelper.FileAndForget;
     private Bitmap? _ownedImage;
     private bool _isCacheClearSubscriptionActive;
+    private bool _disposed;
 
     public AvatarControl()
-        : this(AvatarService.DefaultProvider, AvatarService.CacheCleaner)
     {
-    }
-
-    // parity-scaffolding: offline dependencies and a per-control scheduler make cache/detach races deterministic.
-
-    /// <summary>
-    ///  Supplies offline providers and an optional queued-worker scheduler for lifecycle tests.
-    /// </summary>
-    internal AvatarControl(IAvatarProvider provider, IAvatarCacheCleaner cacheCleaner, Action<Func<Task>>? scheduleUpdate = null)
-    {
-        _avatarProvider = provider;
-        _avatarCacheCleaner = cacheCleaner;
-        _scheduleUpdate = scheduleUpdate ?? ThreadHelper.FileAndForget;
         InitializeComponent();
 
         foreach (AvatarProvider avatarProvider in EnumHelper.GetValues<AvatarProvider>())
@@ -83,7 +73,12 @@ public sealed partial class AvatarControl : GitExtensionsControl
     {
         base.OnAttachedToVisualTree(e);
 
-        // Avalonia controls have no Dispose boundary; do not retain detached controls in the shared cache.
+        if (_disposed)
+        {
+            return;
+        }
+
+        // A detached Avalonia control can reattach, so subscribe to the cache for each attachment.
         lock (_cancellationTokenSequence)
         {
             // The cache may also be cleared by another control, e.g. from the settings dialog
@@ -97,16 +92,16 @@ public sealed partial class AvatarControl : GitExtensionsControl
         }
     }
 
-    /// <summary>
-    /// Clean up any resources being used.
-    /// </summary>
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         lock (_cancellationTokenSequence)
         {
-            _avatarCacheCleaner.CacheCleared -= OnCacheCleared;
-            _isCacheClearSubscriptionActive = false;
-            _cancellationTokenSequence.CancelCurrent();
+            if (!_disposed)
+            {
+                _avatarCacheCleaner.CacheCleared -= OnCacheCleared;
+                _isCacheClearSubscriptionActive = false;
+                _cancellationTokenSequence.CancelCurrent();
+            }
         }
 
         base.OnDetachedFromVisualTree(e);
@@ -124,6 +119,28 @@ public sealed partial class AvatarControl : GitExtensionsControl
                 await UpdateAvatarAsync(token);
             }
         });
+    }
+
+    /// <summary>
+    /// Clean up any resources being used.
+    /// </summary>
+    /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && !_disposed)
+        {
+            lock (_cancellationTokenSequence)
+            {
+                _disposed = true;
+                _avatarCacheCleaner.CacheCleared -= OnCacheCleared;
+                _isCacheClearSubscriptionActive = false;
+                _cancellationTokenSequence.Dispose();
+            }
+
+            RefreshImage(null);
+        }
+
+        base.Dispose(disposing);
     }
 
     public string? Email { get; private set; }
@@ -207,7 +224,7 @@ public sealed partial class AvatarControl : GitExtensionsControl
         OsShellUtil.OpenUrlInDefaultBrowser("https://www.gravatar.com");
     }
 
-    private void OnDefaultImageDropDownOpening(object? sender, EventArgs e)
+    private void OnDefaultImageDropDownOpening(object sender, EventArgs e)
     {
         UpdateMenuItemSelection(fallbackAvatarStyleToolStripMenuItem.Items, AppSettings.AvatarFallbackType);
     }
@@ -223,14 +240,5 @@ public sealed partial class AvatarControl : GitExtensionsControl
         {
             item.IsChecked = Equals((T?)item.Tag, currentValue);
         }
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(AvatarControl control)
-    {
-        public Image Image => control._avatarImage;
-
-        public ContextMenu ContextMenu => control.contextMenuStrip;
     }
 }

@@ -2056,7 +2056,7 @@ public sealed partial class ParityScreenshotTests
         if (root is FormBlame formBlame)
         {
             // parity-scaffolding: Wait for repository-backed blame text before capturing the editor surface.
-            BlameControl.TestAccessor accessor = formBlame.GetTestAccessor().BlameControl.GetTestAccessor();
+            BlameControl.TestAccessor accessor = formBlame.FindControl<BlameControl>("blameControl1")!.GetTestAccessor();
             Stopwatch blameStopwatch = Stopwatch.StartNew();
             while (string.IsNullOrEmpty(accessor.BlameFile.TextEditor.Text)
                    && blameStopwatch.Elapsed < TimeSpan.FromSeconds(15))
@@ -2103,13 +2103,13 @@ public sealed partial class ParityScreenshotTests
         {
             // parity-scaffolding: The headless dispatcher does not complete AsyncLoader's delayed
             // main-thread continuation; publish the same repository query through the product boundary.
-            FormAddToGitIgnore.TestAccessor accessor = formAddToGitIgnore.GetTestAccessor();
+            ListBox preview = formAddToGitIgnore.FindControl<ListBox>("_NO_TRANSLATE_Preview")!;
             await Task.Delay(350);
             Dispatcher.UIThread.RunJobs();
-            accessor.UpdatePreview(context.Module.GetIgnoredFiles(["src/*.cs"]));
+            formAddToGitIgnore.UpdateIgnorePreview(context.Module.GetIgnoredFiles(["src/*.cs"]));
 
-            accessor.Preview.IsEnabled.Should().BeTrue();
-            accessor.Preview.ItemCount.Should().BeGreaterThan(0);
+            preview.IsEnabled.Should().BeTrue();
+            preview.ItemCount.Should().BeGreaterThan(0);
         }
 
         if (root is FormGitIgnore formGitIgnore)

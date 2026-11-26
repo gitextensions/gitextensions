@@ -1,4 +1,5 @@
 using System.ComponentModel.Design;
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
@@ -129,39 +130,46 @@ public sealed class ProxySwitcherPluginTests
         GitUIEventArgs eventArgs = new(ownerForm: null, commands);
 
         using ProxySwitcherForm form = new(plugin, settings, eventArgs);
-        ProxySwitcherForm.TestAccessor accessor = form.GetTestAccessor();
-        accessor.BuildHttpProxy().Should().Be("alice:secret@proxy.example:8081");
+        CheckBox applyGlobally = form.FindControl<CheckBox>("ApplyGlobally_CheckBox")!;
+        TextBox localProxy = form.FindControl<TextBox>("LocalHttpProxy_TextBox")!;
+        TextBox globalProxy = form.FindControl<TextBox>("GlobalHttpProxy_TextBox")!;
+        Button setProxy = form.FindControl<Button>("SetProxy_Button")!;
+        Button unsetProxy = form.FindControl<Button>("UnsetProxy_Button")!;
+        BuildHttpProxy(form).Should().Be("alice:secret@proxy.example:8081");
 
-        accessor.ApplyGlobally.IsChecked = false;
-        accessor.SetProxy();
+        applyGlobally.IsChecked = false;
+        setProxy.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
 
         module.GetEffectiveSetting("http.proxy").Should().Be("alice:secret@proxy.example:8081");
-        accessor.LocalProxy.Should().Be("alice:****@proxy.example:8081");
-        accessor.GlobalProxy.Should().BeEmpty();
-        accessor.ApplyGlobally.IsChecked.Should().BeFalse();
+        (localProxy.Text ?? string.Empty).Should().Be("alice:****@proxy.example:8081");
+        (globalProxy.Text ?? string.Empty).Should().BeEmpty();
+        applyGlobally.IsChecked.Should().BeFalse();
 
-        accessor.ApplyGlobally.IsChecked = true;
-        accessor.SetProxy();
+        applyGlobally.IsChecked = true;
+        setProxy.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
 
         File.ReadAllText(_globalConfigPath).Should().Contain("proxy = alice:secret@proxy.example:8081");
-        accessor.LocalProxy.Should().Be("alice:****@proxy.example:8081");
-        accessor.GlobalProxy.Should().Be("alice:****@proxy.example:8081");
-        accessor.ApplyGlobally.IsChecked.Should().BeTrue();
+        (localProxy.Text ?? string.Empty).Should().Be("alice:****@proxy.example:8081");
+        (globalProxy.Text ?? string.Empty).Should().Be("alice:****@proxy.example:8081");
+        applyGlobally.IsChecked.Should().BeTrue();
 
-        accessor.UnsetProxy();
+        unsetProxy.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
 
         File.ReadAllText(_globalConfigPath).Should().NotContain("proxy =");
-        accessor.LocalProxy.Should().Be("alice:****@proxy.example:8081");
-        accessor.GlobalProxy.Should().BeEmpty();
-        accessor.ApplyGlobally.IsChecked.Should().BeFalse();
+        (localProxy.Text ?? string.Empty).Should().Be("alice:****@proxy.example:8081");
+        (globalProxy.Text ?? string.Empty).Should().BeEmpty();
+        applyGlobally.IsChecked.Should().BeFalse();
 
-        accessor.UnsetProxy();
+        unsetProxy.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
 
         module.GetEffectiveSetting("http.proxy").Should().BeEmpty();
-        accessor.LocalProxy.Should().BeEmpty();
-        accessor.GlobalProxy.Should().BeEmpty();
-        accessor.ApplyGlobally.IsChecked.Should().BeTrue();
+        (localProxy.Text ?? string.Empty).Should().BeEmpty();
+        (globalProxy.Text ?? string.Empty).Should().BeEmpty();
+        applyGlobally.IsChecked.Should().BeTrue();
     }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "BuildHttpProxy")]
+    private static extern string BuildHttpProxy(ProxySwitcherForm form);
 
     private GitModule CreateRepository()
     {
