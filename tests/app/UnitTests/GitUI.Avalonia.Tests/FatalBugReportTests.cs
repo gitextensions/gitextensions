@@ -39,12 +39,10 @@ public sealed class FatalBugReportTests
                 return TaskDialogButton.Cancel;
             };
             GitExtensionsTests.BugReportTestSupport.ExitApplication = _ => exits++;
-            MethodInfo report = typeof(App).GetMethod("ReportUnhandledException", BindingFlags.NonPublic | BindingFlags.Static)
-                ?? throw new InvalidOperationException("The production unhandled-exception callback is missing.");
             await Task.Run(() =>
             {
                 workerThread = Environment.CurrentManagedThreadId;
-                report.Invoke(null, [exception, true]);
+                Program.ReportUnhandledException(exception, isTerminating: true);
             });
 
             presentations.Should().Be(0, "a fatal callback must not depend on the failed UI dispatcher");
