@@ -66,7 +66,6 @@ internal sealed partial class FilterToolBar : TranslatedControl
     private bool _filterBeingChanged;
     private bool _updatingSuggestions;
     private Func<RefsFilter, IReadOnlyList<IGitRef>>? _getRefs;
-    private Action<string>? _showInvalidReference;
     private string? _tslblRevisionFilterToolTip;
     private readonly (FontFamily Family, double Size, FontStyle Style, FontWeight Weight) _defaultOwnerFont;
 
@@ -345,7 +344,17 @@ internal sealed partial class FilterToolBar : TranslatedControl
                         string gitRef = branch.StartsWith('^') ? branch[1..] : branch;
                         if (GetModule().RevParse(gitRef).IsZero)
                         {
-                            ShowInvalidReference(branch);
+                            TaskDialogPage page = new()
+                            {
+                                Heading = string.Format(TranslatedStrings.IgnoringReference, branch),
+                                Caption = TranslatedStrings.NonexistingGitRevision,
+                                Buttons = { TaskDialogButton.OK },
+                                Icon = TaskDialogIcon.Warning,
+                                SizeToContent = true,
+                            };
+                            TaskDialog.ShowDialog(
+                                TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window,
+                                page);
                             continue;
                         }
                     }
@@ -785,27 +794,6 @@ internal sealed partial class FilterToolBar : TranslatedControl
     private void tssbtnShowBranches_Click(object sender, EventArgs e)
         => tssbtnShowBranches.Flyout?.ShowAt(tssbtnShowBranches);
 
-    private void ShowInvalidReference(string branch)
-    {
-        if (_showInvalidReference is not null)
-        {
-            _showInvalidReference(branch);
-            return;
-        }
-
-        TaskDialogPage page = new()
-        {
-            Heading = string.Format(TranslatedStrings.IgnoringReference, branch),
-            Caption = TranslatedStrings.NonexistingGitRevision,
-            Buttons = { TaskDialogButton.OK },
-            Icon = TaskDialogIcon.Warning,
-            SizeToContent = true,
-        };
-        TaskDialog.ShowDialog(
-            TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window,
-            page);
-    }
-
     // parity-scaffolding: exposes the original filter commands and retained native owner to the parity tests.
     internal TestAccessor GetTestAccessor()
         => new(this);
@@ -891,30 +879,28 @@ internal sealed partial class FilterToolBar : TranslatedControl
         public MenuItem tsmiCommitterFilter => _control.tsmiCommitterFilter;
         public MenuItem tsmiAuthorFilter => _control.tsmiAuthorFilter;
         public MenuItem tsmiDiffContainsFilter => _control.tsmiDiffContainsFilter;
-        public NativeToolStrip Strip => _control.innerStackPanel;
         public ToggleButton tsmiShowOnlyFirstParent => _control.tsmiShowOnlyFirstParent;
         public ToggleButton tsbShowReflog => _control.tsbShowReflog;
         public ToolbarComboBox tstxtRevisionFilter => _control.tstxtRevisionFilter;
         public Label tslblRevisionFilter => _control.tslblRevisionFilter;
         public IconSplitButton tsbtnAdvancedFilter => _control.tsbtnAdvancedFilter;
-        public MenuItem AdvancedFilterMenuItem => _control.tsmiAdvancedFilter;
-        public MenuItem ResetPathFilters => _control.tsmiResetPathFilters;
-        public MenuItem ResetAllFilters => _control.tsmiResetAllFilters;
+        public IconSplitButton tssbtnShowBranches => _control.tssbtnShowBranches;
+        public MenuItem tsmiShowBranchesAll => _control.tsmiShowBranchesAll;
+        public MenuItem tsmiShowBranchesCurrent => _control.tsmiShowBranchesCurrent;
+        public MenuItem tsmiShowBranchesFiltered => _control.tsmiShowBranchesFiltered;
         public ToolbarComboBox tscboBranchFilter => _control.tscboBranchFilter;
+        public void RefreshRevisionFunction(Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs) => _control.RefreshRevisionFunction(getRefs);
+        public IconDropDownButton tsddbtnBranchFilter => _control.tsddbtnBranchFilter;
+        public IconDropDownButton tsddbtnRevisionFilter => _control.tsddbtnRevisionFilter;
         public bool _isApplyingFilter => _control._isApplyingFilter;
         public bool _filterBeingChanged => _control._filterBeingChanged;
-        public IReadOnlyList<string> RevisionFilters => _control._revisionFilters;
 
-        public void ApplyCustomBranchFilter(bool checkBranch)
-            => _control.ApplyCustomBranchFilter(checkBranch);
+        public IRevisionGridFilter RevisionGridFilter => _control.RevisionGridFilter;
 
-        public void ApplyRevisionFilter()
-            => _control.ApplyRevisionFilter();
+        public void ApplyCustomBranchFilter(bool checkBranch) => _control.ApplyCustomBranchFilter(checkBranch);
 
-        public void UpdateBranchFilterItems()
-            => _control.UpdateBranchFilterItems();
+        public void ApplyRevisionFilter() => _control.ApplyRevisionFilter();
 
-        public void SetInvalidReferenceHandler(Action<string> handler)
-            => _control._showInvalidReference = handler;
+        public IGitModule GetModule() => _control.GetModule();
     }
 }
