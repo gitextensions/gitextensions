@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -337,6 +338,13 @@ public sealed class SettingsDialogTests
             accessor.ShowSubmoduleStatusInBrowse.IsChecked.Should().BeFalse();
             accessor.DefaultPullAction.SelectedItem.Should().BeOfType<ComboBoxItem>()
                 .Which.Content!.ToString().Should().Be("Fetch all");
+            ComboBoxItem[] pullActions = accessor.DefaultPullAction.Items.OfType<ComboBoxItem>().ToArray();
+            pullActions.Should().HaveCount(6);
+            foreach (ComboBoxItem item in pullActions)
+            {
+                AutomationProperties.GetName(item).Should().Be(item.Content!.ToString());
+            }
+
             accessor.DefaultCloneDestination.Text.Should().Be(@"D:\Repositories");
 
             accessor.ShowGitStatusInToolbar.IsChecked = true;
