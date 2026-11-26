@@ -85,7 +85,7 @@ public sealed class HotkeyTests
         AppSettings.SerializedHotkeys = string.Empty;
         try
         {
-            IHotkeySettingsLoader loader = new HotkeySettingsManager();
+            IHotkeySettingsLoader loader = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
 
             IReadOnlyList<HotkeyCommand> hotkeys = loader.LoadHotkeys(FormBrowse.HotkeySettingsName);
 
@@ -159,7 +159,7 @@ public sealed class HotkeyTests
         AppSettings.SerializedHotkeys = string.Empty;
         try
         {
-            IHotkeySettingsLoader loader = new HotkeySettingsManager();
+            IHotkeySettingsLoader loader = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
             IReadOnlyList<HotkeyCommand> hotkeys = loader.LoadHotkeys(FormCommit.HotkeySettingsName);
 
             hotkeys.Should().HaveCount(18);
@@ -220,13 +220,30 @@ public sealed class HotkeyTests
     }
 
     [Test]
+    public void HotkeySettingsManager_should_append_saved_script_bindings_to_other_categories()
+    {
+        using AppSettingsTestScope settings = new();
+        ScriptInfo script = new() { Name = "&Review", HotkeyCommandIdentifier = 9012 };
+        IScriptsManager scripts = Substitute.For<IScriptsManager>();
+        scripts.GetScripts().Returns(new System.ComponentModel.BindingList<ScriptInfo>([script]));
+        IHotkeySettingsManager settingsManager = new HotkeySettingsManager(scripts);
+        WinFormsShims.Keys key = WinFormsShims.Keys.Control | WinFormsShims.Keys.D7;
+        settingsManager.SaveSettings([new HotkeySettings(FormSettings.HotkeySettingsName, new HotkeyCommand(script.HotkeyCommandIdentifier, "Review") { KeyData = key })]);
+
+        IReadOnlyList<HotkeyCommand> hotkeys = settingsManager.LoadHotkeys(FileViewer.HotkeySettingsName);
+
+        hotkeys.Should().ContainSingle(command => command.CommandCode == script.HotkeyCommandIdentifier && command.KeyData == key);
+        hotkeys.Should().Contain(command => command.CommandCode == (int)FileViewer.Command.Find);
+    }
+
+    [Test]
     public void HotkeySettingsManager_should_load_default_FileViewer_hotkeys()
     {
         string? serializedHotkeys = AppSettings.SerializedHotkeys;
         AppSettings.SerializedHotkeys = string.Empty;
         try
         {
-            IHotkeySettingsLoader loader = new HotkeySettingsManager();
+            IHotkeySettingsLoader loader = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
 
             IReadOnlyList<HotkeyCommand> hotkeys = loader.LoadHotkeys(FileViewer.HotkeySettingsName);
 
@@ -263,7 +280,7 @@ public sealed class HotkeyTests
         AppSettings.SerializedHotkeys = string.Empty;
         try
         {
-            IHotkeySettingsLoader loader = new HotkeySettingsManager();
+            IHotkeySettingsLoader loader = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
 
             IReadOnlyList<HotkeyCommand> hotkeys = loader.LoadHotkeys(FormResolveConflicts.HotkeySettingsName);
 
@@ -287,7 +304,7 @@ public sealed class HotkeyTests
         AppSettings.SerializedHotkeys = string.Empty;
         try
         {
-            IHotkeySettingsLoader loader = new HotkeySettingsManager();
+            IHotkeySettingsLoader loader = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
 
             IReadOnlyList<HotkeyCommand> hotkeys = loader.LoadHotkeys(FormStash.HotkeySettingsName);
 
@@ -314,7 +331,7 @@ public sealed class HotkeyTests
         AppSettings.SerializedHotkeys = string.Empty;
         try
         {
-            IHotkeySettingsLoader loader = new HotkeySettingsManager();
+            IHotkeySettingsLoader loader = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
 
             IReadOnlyList<HotkeyCommand> hotkeys = loader.LoadHotkeys(RevisionGridControl.HotkeySettingsName);
 
@@ -358,7 +375,7 @@ public sealed class HotkeyTests
             }
 
             AppSettings.SerializedHotkeys = writer.ToString();
-            IHotkeySettingsLoader loader = new HotkeySettingsManager();
+            IHotkeySettingsLoader loader = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
 
             IReadOnlyList<HotkeyCommand> hotkeys = loader.LoadHotkeys(FormBrowse.HotkeySettingsName);
 
@@ -379,7 +396,7 @@ public sealed class HotkeyTests
         AppSettings.SerializedHotkeys = string.Empty;
         try
         {
-            IHotkeySettingsManager manager = new HotkeySettingsManager();
+            IHotkeySettingsManager manager = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
             IReadOnlyList<HotkeySettings> settings = manager.LoadSettings();
             HotkeyCommand quickPullOrFetch = settings
                 .Single(setting => setting.Name == FormBrowse.HotkeySettingsName)
@@ -548,7 +565,7 @@ public sealed class HotkeyTests
         AppSettings.SerializedHotkeys = string.Empty;
         try
         {
-            IHotkeySettingsLoader loader = new HotkeySettingsManager();
+            IHotkeySettingsLoader loader = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
 
             IReadOnlyList<HotkeyCommand> hotkeys = loader.LoadHotkeys(RepoObjectsTree.HotkeySettingsName);
 

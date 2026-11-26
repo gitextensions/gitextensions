@@ -327,4 +327,8 @@ public static partial class GitUIExtensions
     // Avalonia exposes a window's child tree through Content instead of Control.Controls.
     private static Panel? FindMaskHost(Control control)
         => control as Panel ?? (control as ContentControl)?.Content as Panel;
+
+    // The native focus manager returns the focused leaf directly.
+    public static Control? FindFocusedControl(this TopLevel container)
+        => container.FocusManager?.GetFocusedElement() as Control;
 }

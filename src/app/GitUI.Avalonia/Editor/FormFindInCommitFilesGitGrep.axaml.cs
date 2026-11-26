@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
@@ -37,6 +38,7 @@ internal partial class FormFindInCommitFilesGitGrep : GitExtensionsDialog
         chkShowSearchBox.IsCheckedChanged += chkShowSearchBox_CheckedChanged;
         txtOptions.TextChanged += txtOptions_TextChanged;
         Closing += FormFindInCommitFilesGitGrep_FormClosing;
+        AddHandler(KeyDownEvent, (_, e) => e.Handled = ProcessCmdKey(e), RoutingStrategies.Tunnel);
         AcceptButton = btnSearch;
         ManualSectionAnchorName = "diff";
         ManualSectionSubfolder = "browse_repository";
@@ -85,16 +87,15 @@ internal partial class FormFindInCommitFilesGitGrep : GitExtensionsDialog
         chkShowSearchBox.IsChecked = visible;
     }
 
-    protected override void OnKeyDown(KeyEventArgs e)
+    protected bool ProcessCmdKey(KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
         {
             Close();
-            e.Handled = true;
-            return;
+            return true;
         }
 
-        base.OnKeyDown(e);
+        return false;
     }
 
     private void FormFindInCommitFilesGitGrep_FormClosing(object? sender, WindowClosingEventArgs e)
@@ -149,25 +150,5 @@ internal partial class FormFindInCommitFilesGitGrep : GitExtensionsDialog
     private void txtOptions_TextChanged(object sender, EventArgs e)
     {
         AppSettings.GitGrepUserArguments.Value = txtOptions.Text ?? string.Empty;
-    }
-
-    // parity-scaffolding: exposes the original dialog state to focused parity tests.
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor
-    {
-        private readonly FormFindInCommitFilesGitGrep _form;
-
-        public TestAccessor(FormFindInCommitFilesGitGrep form)
-        {
-            _form = form;
-        }
-
-        public ComboBox SearchBox => _form.cboFindInCommitFilesGitGrep;
-        public CheckBox MatchCase => _form.chkMatchCase;
-        public CheckBox MatchWholeWord => _form.chkMatchWholeWord;
-        public CheckBox ShowSearchBox => _form.chkShowSearchBox;
-        public Button SearchButton => _form.btnSearch;
-        public void Search() => _form.Search();
     }
 }

@@ -128,9 +128,7 @@ public sealed partial class FormClone : GitExtensionsDialog
         // The dialog is resizable in width only; its height is the height the content needs.
         // Both constraints have to be derived from the laid out content rather than from the
         // designer values, which assume the default font size.
-        MainPanel.Measure(new Avalonia.Size(Width, double.PositiveInfinity));
-        ControlsPanel.Measure(new Avalonia.Size(Width, double.PositiveInfinity));
-        double preferredHeight = MainPanel.DesiredSize.Height + ControlsPanel.DesiredSize.Height;
+        double preferredHeight = PreferredMinimumHeight;
         MinHeight = preferredHeight;
         MaxHeight = preferredHeight;
 

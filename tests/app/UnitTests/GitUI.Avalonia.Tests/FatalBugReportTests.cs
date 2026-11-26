@@ -18,8 +18,8 @@ public sealed class FatalBugReportTests
     {
         using AppSettingsTestScope settings = new();
         Action<ProcessStartInfo>? previousStart = AvaloniaBugReportProcess.TestAccessor.StartProcess;
-        var previousPresenter = UIReporter.TestAccessor.TaskDialogPresenter;
-        Action<int> previousExit = UIReporter.TestAccessor.ExitApplication;
+        var previousPresenter = GitExtensionsTests.BugReportTestSupport.TaskDialogPresenter;
+        Action<int> previousExit = GitExtensionsTests.BugReportTestSupport.ExitApplication;
         ProcessStartInfo? observed = null;
         int workerThread = 0;
         int handoffThread = 0;
@@ -33,12 +33,12 @@ public sealed class FatalBugReportTests
                 observed = start;
                 handoffThread = Environment.CurrentManagedThreadId;
             };
-            UIReporter.TestAccessor.TaskDialogPresenter = (_, _) =>
+            GitExtensionsTests.BugReportTestSupport.TaskDialogPresenter = (_, _) =>
             {
                 presentations++;
                 return TaskDialogButton.Cancel;
             };
-            UIReporter.TestAccessor.ExitApplication = _ => exits++;
+            GitExtensionsTests.BugReportTestSupport.ExitApplication = _ => exits++;
             MethodInfo report = typeof(App).GetMethod("ReportUnhandledException", BindingFlags.NonPublic | BindingFlags.Static)
                 ?? throw new InvalidOperationException("The production unhandled-exception callback is missing.");
             await Task.Run(() =>
@@ -75,8 +75,8 @@ public sealed class FatalBugReportTests
         finally
         {
             AvaloniaBugReportProcess.TestAccessor.StartProcess = previousStart;
-            UIReporter.TestAccessor.TaskDialogPresenter = previousPresenter;
-            UIReporter.TestAccessor.ExitApplication = previousExit;
+            GitExtensionsTests.BugReportTestSupport.TaskDialogPresenter = previousPresenter;
+            GitExtensionsTests.BugReportTestSupport.ExitApplication = previousExit;
         }
     }
 }

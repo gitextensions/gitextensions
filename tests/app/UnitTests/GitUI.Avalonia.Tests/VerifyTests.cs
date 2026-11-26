@@ -130,7 +130,7 @@ public sealed class VerifyTests
         using FormEdit actualView = view!;
 
         actualView.IsReadOnly.Should().BeTrue();
-        actualView.GetTestAccessor().Viewer.GetText().Should().Be("recovered object content");
+        actualView.FindControl<GitUI.Editor.FileViewer>("Viewer")!.GetText().Should().Be("recovered object content");
     }
 
     [AvaloniaTest]
@@ -150,7 +150,7 @@ public sealed class VerifyTests
             view.Should().NotBeNull();
             using FormEdit actualView = view!;
             actualView.IsReadOnly.Should().BeTrue();
-            actualView.GetTestAccessor().Viewer.GetText().Should()
+            actualView.FindControl<GitUI.Editor.FileViewer>("Viewer")!.GetText().Should()
                 .StartWith("Object could not be read. It may be corrupted or no longer available.")
                 .And.Contain(error.Message);
         }

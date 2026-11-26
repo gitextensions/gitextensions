@@ -71,13 +71,28 @@ public class GitModuleForm : GitExtensionsForm, IGitUICommandsSource, ResourceMa
         }
     }
 
+    protected GitModuleForm([NotNull] IGitUICommands commands)
+        : this(commands, enablePositionRestore: true)
+    {
+    }
+
     protected override bool ExecuteCommand(int command)
     {
-        IScriptsManager scriptsManager = UICommands.GetRequiredService<IScriptsManager>();
-        ScriptInfo? script = scriptsManager.GetScript(command);
-        return script is not null
-            ? ScriptsRunner.RunScript(script, this, UICommands, GetScriptOptionsProvider())
-            : base.ExecuteCommand(command);
+        return ExecuteScriptCommand()
+            || base.ExecuteCommand(command);
+
+        bool ExecuteScriptCommand()
+        {
+            IScriptsManager scriptsManager = UICommands.GetRequiredService<IScriptsManager>();
+            ScriptInfo? scriptInfo = scriptsManager.GetScript(command);
+            if (scriptInfo is null)
+            {
+                return false;
+            }
+
+            _ = ScriptsRunner.RunScript(scriptInfo, owner: this, UICommands, GetScriptOptionsProvider());
+            return true;
+        }
     }
 
     public override bool ProcessHotkey(WinFormsShims.Keys keyData)
@@ -137,7 +152,7 @@ public class GitModuleForm : GitExtensionsForm, IGitUICommandsSource, ResourceMa
         UICommandsChanged?.Invoke(this, e);
     }
 
-    public override bool TryGetUICommands([NotNullWhen(true)] out IGitUICommands? commands)
+    public override bool TryGetUICommands([NotNullWhen(returnValue: true)] out IGitUICommands? commands)
     {
         commands = _uiCommands;
         return commands is not null;
