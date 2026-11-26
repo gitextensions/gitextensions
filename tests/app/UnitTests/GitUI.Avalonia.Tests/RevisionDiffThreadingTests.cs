@@ -121,7 +121,7 @@ public sealed class RevisionDiffThreadingTests
         currentCheckout.IsZero.Should().BeTrue();
         GitRevision index = new(ObjectId.IndexId) { ParentIds = [] };
         RevisionDiffControl control = CreateControl(fileTreeMode: false, selectedRevisions: [index], module: empty.Module, currentCheckout: currentCheckout);
-        RevisionDiffControl.TestAccessor accessor = control.GetTestAccessor();
+        RevisionDiffControlTestSupport.Accessor accessor = control.GetAvaloniaTestAccessor();
         accessor.DiffFiles.SetDiffs(
             [new FileStatusWithDescription(null, index, "staged files", [new GitItemStatus(FirstFile) { IsNew = true, IsTracked = true }])],
             isFileTreeMode: false);
@@ -142,7 +142,7 @@ public sealed class RevisionDiffThreadingTests
     {
         RevisionDiffControl control = CreateControl(fileTreeMode);
         SeedFiles(control, fileTreeMode);
-        RevisionDiffControl.TestAccessor accessor = control.GetTestAccessor();
+        RevisionDiffControlTestSupport.Accessor accessor = control.GetAvaloniaTestAccessor();
         accessor.DiffFiles.tsmiBlame.IsChecked.Should().BeFalse();
 
         control.SelectFileOrFolder(() => { }, RelativePath.From(FirstFile));
@@ -169,7 +169,7 @@ public sealed class RevisionDiffThreadingTests
     {
         RevisionDiffControl control = CreateControl(fileTreeMode: true);
         SeedFiles(control, fileTreeMode: true);
-        RevisionDiffControl.TestAccessor accessor = control.GetTestAccessor();
+        RevisionDiffControlTestSupport.Accessor accessor = control.GetAvaloniaTestAccessor();
 
         control.SelectFileOrFolder(() => { }, RelativePath.From("folder"));
         await JoinAsync(control);
@@ -186,7 +186,7 @@ public sealed class RevisionDiffThreadingTests
     {
         RevisionDiffControl control = CreateControl(fileTreeMode);
         SeedFiles(control, fileTreeMode);
-        RevisionDiffControl.TestAccessor accessor = control.GetTestAccessor();
+        RevisionDiffControlTestSupport.Accessor accessor = control.GetAvaloniaTestAccessor();
 
         control.SelectFileOrFolder(() => { }, RelativePath.From(FirstFile), requestBlame: true);
         await JoinAsync(control);
@@ -209,7 +209,7 @@ public sealed class RevisionDiffThreadingTests
     {
         RevisionDiffControl control = CreateControl(fileTreeMode);
         SeedFiles(control, fileTreeMode);
-        RevisionDiffControl.TestAccessor accessor = control.GetTestAccessor();
+        RevisionDiffControlTestSupport.Accessor accessor = control.GetAvaloniaTestAccessor();
         accessor.DiffFiles.SelectFileOrFolder(RelativePath.From(FirstFile), notify: false).Should().BeTrue();
         accessor.DiffFiles.tsmiBlame.IsChecked = blame;
         bool enteredOnWorker = false;
@@ -235,7 +235,7 @@ public sealed class RevisionDiffThreadingTests
     {
         RevisionDiffControl control = CreateControl(fileTreeMode: false);
         SeedFiles(control, fileTreeMode: false);
-        RevisionDiffControl.TestAccessor accessor = control.GetTestAccessor();
+        RevisionDiffControlTestSupport.Accessor accessor = control.GetAvaloniaTestAccessor();
         control.SelectFileOrFolder(() => { }, RelativePath.From(FirstFile));
         await JoinAsync(control);
         accessor.DiffText.GetText().Should().Contain("changed first");
@@ -333,7 +333,7 @@ public sealed class RevisionDiffThreadingTests
     public async Task DisplayDiffTab_should_select_and_render_real_calculated_changes_on_the_owner_thread()
     {
         RevisionDiffControl control = CreateControl(fileTreeMode: false);
-        RevisionDiffControl.TestAccessor accessor = control.GetTestAccessor();
+        RevisionDiffControlTestSupport.Accessor accessor = control.GetAvaloniaTestAccessor();
 
         TaskCompletionSource selectionChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
         EventHandler selectionChangedHandler = (_, _) =>
@@ -370,7 +370,7 @@ public sealed class RevisionDiffThreadingTests
     {
         GitRevision workingTree = new(ObjectId.WorkTreeId) { ParentIds = [_head.ObjectId] };
         RevisionDiffControl control = CreateControl(fileTreeMode: false, selectedRevisions: [workingTree]);
-        RevisionDiffControl.TestAccessor accessor = control.GetTestAccessor();
+        RevisionDiffControlTestSupport.Accessor accessor = control.GetAvaloniaTestAccessor();
         _repository.CreateRepoFile("folder", "first.txt", "worktree first\n");
         control.DisplayDiffTab([workingTree]);
         await JoinAsync(control);
@@ -458,7 +458,7 @@ public sealed class RevisionDiffThreadingTests
     {
         RevisionDiffControl control = CreateControl(fileTreeMode: false);
         SeedFiles(control, fileTreeMode: false);
-        RevisionDiffControl.TestAccessor accessor = control.GetTestAccessor();
+        RevisionDiffControlTestSupport.Accessor accessor = control.GetAvaloniaTestAccessor();
         accessor.DiffFiles.SelectFileOrFolder(RelativePath.From(FirstFile), notify: false).Should().BeTrue();
         accessor.ShowSelectedFile();
 
@@ -475,7 +475,7 @@ public sealed class RevisionDiffThreadingTests
     public void ViewPatchAsync_should_finish_during_a_synchronous_owner_join()
     {
         RevisionDiffControl control = CreateControl(fileTreeMode: false);
-        RevisionDiffControl.TestAccessor accessor = control.GetTestAccessor();
+        RevisionDiffControlTestSupport.Accessor accessor = control.GetAvaloniaTestAccessor();
         FileStatusItem item = CreateFileItem(FirstFile);
         bool startedOnWorker = false;
         bool completed = false;
@@ -532,7 +532,7 @@ public sealed class RevisionDiffThreadingTests
         control.GetTestAccessor().DiffFiles.SelectFirstItemOnSetItems = false;
         control.GetTestAccessor().DiffFiles.UICommandsSource = source;
         control.GetTestAccessor().DiffText.UICommandsSource = source;
-        control.GetTestAccessor().BlameControl.UICommandsSource = source;
+        control.GetAvaloniaTestAccessor().BlameControl.UICommandsSource = source;
         Window owner = new() { Width = 800, Height = 600, Content = control };
         _windows.Add(owner);
         owner.Show();
@@ -550,7 +550,7 @@ public sealed class RevisionDiffThreadingTests
     private async Task JoinAsync(RevisionDiffControl control)
     {
         using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(10));
-        await control.GetTestAccessor().TaskManager.JoinPendingOperationsAsync(cancellation.Token);
+        await control.GetAvaloniaTestAccessor().TaskManager.JoinPendingOperationsAsync(cancellation.Token);
         cancellation.IsCancellationRequested.Should().BeFalse("the real control's background operation must complete");
         Dispatcher.UIThread.VerifyAccess();
     }

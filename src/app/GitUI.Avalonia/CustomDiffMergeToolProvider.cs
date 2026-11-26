@@ -15,7 +15,7 @@ public sealed class CustomDiffMergeToolProvider
     /// Time to wait before loading custom diff tools in FormBrowse
     /// Avoid loading while git-log and git-diff run.
     /// </summary>
-    internal const int FormBrowseToolDelay = 8000;
+    private const int FormBrowseToolDelay = 8000;
 
     /// <summary>
     /// Clear the existing caches.
@@ -63,9 +63,9 @@ public sealed class CustomDiffMergeToolProvider
         IGitModule module,
         IList<CustomDiffMergeTool> menus,
         bool isDiff,
-        int delay,
         JoinableTaskFactory joinableTaskFactory,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int delay = FormBrowseToolDelay)
     {
         InitMenus(menus);
         return isDiff && !AppSettings.ShowAvailableDiffTools
@@ -125,11 +125,7 @@ public sealed class CustomDiffMergeToolProvider
                     item.InputGesture = menu.MenuItem.InputGesture;
                 }
 
-                item.Click += (_, e) =>
-                {
-                    e.Handled = true;
-                    menu.Click(item, EventArgs.Empty);
-                };
+                item.Click += Click;
                 menu.MenuItem.Items.Add(item);
             }
 
@@ -154,6 +150,13 @@ public sealed class CustomDiffMergeToolProvider
                 };
                 menu.MenuItem.Items.Add(disableItem);
             }
+
+            // Handle the native routed event before it can trigger the parent menu command.
+            void Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+            {
+                e.Handled = true;
+                menu.Click(sender, EventArgs.Empty);
+            }
         }
     }
 
@@ -163,19 +166,6 @@ public sealed class CustomDiffMergeToolProvider
         {
             menu.MenuItem.Items.Clear();
         }
-    }
-
-    internal TestAccessor GetTestAccessor() => new();
-
-    internal readonly struct TestAccessor
-    {
-        internal Task LoadCustomDiffMergeToolsAsync(
-            IGitModule module,
-            IList<CustomDiffMergeTool> menus,
-            bool isDiff,
-            int delay = 0,
-            CancellationToken cancellationToken = default)
-            => CustomDiffMergeToolProvider.LoadCustomDiffMergeToolsCoreAsync(module, menus, isDiff, delay, joinableTaskFactory: null, cancellationToken);
     }
 }
 

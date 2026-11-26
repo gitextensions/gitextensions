@@ -101,4 +101,13 @@ public partial class RevisionGpgInfoControl : GitModuleControl
             ? new GridLength(1, GridUnitType.Star)
             : new GridLength(0);
     }
+
+    internal TestAccessor GetTestAccessor()
+        => new(this);
+
+    internal readonly struct TestAccessor(RevisionGpgInfoControl control)
+    {
+        public string CommitGpgInfoText => control.txtCommitGpgInfo.Text ?? string.Empty;
+        public bool CommitSignPictureVisible => control.commitSignPicture.IsVisible;
+    }
 }

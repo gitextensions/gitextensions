@@ -51,7 +51,14 @@ public class BlameAuthorMargin : AbstractMargin
         ReplaceAvatars([.. _blameLines.Select(entry => AvatarImage.Decode(entry.Avatar))]);
 
         // Build brushes
-        RebuildAgeBrushes();
+        _brushs.Clear();
+        foreach (GitBlameEntry blameLine in _blameLines)
+        {
+            if (!_brushs.ContainsKey(blameLine.AgeBucketIndex))
+            {
+                _brushs.Add(blameLine.AgeBucketIndex, ToBrush(blameLine.AgeBucketColor));
+            }
+        }
 
         double maxTextWidth = 0;
         foreach (string line in _authorLines)
@@ -199,18 +206,6 @@ public class BlameAuthorMargin : AbstractMargin
         }
 
         _avatars = avatars;
-    }
-
-    private void RebuildAgeBrushes()
-    {
-        _brushs.Clear();
-        foreach (GitBlameEntry blameLine in _blameLines)
-        {
-            if (!_brushs.ContainsKey(blameLine.AgeBucketIndex))
-            {
-                _brushs.Add(blameLine.AgeBucketIndex, ToBrush(blameLine.AgeBucketColor));
-            }
-        }
     }
 
     internal PixelSize? GetAvatarPixelSize(int lineIndex)

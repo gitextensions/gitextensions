@@ -1401,9 +1401,8 @@ public sealed partial class ParityScreenshotTests
 
         if (root is FormAddSubmodule formAddSubmodule)
         {
-            FormAddSubmodule.TestAccessor accessor = formAddSubmodule.GetTestAccessor();
-            accessor.Directory.Text = "https://github.com/AvaloniaUI/Avalonia.git";
-            accessor.Branch.Text = "master";
+            formAddSubmodule.FindControl<ComboBox>("Directory")!.Text = "https://github.com/AvaloniaUI/Avalonia.git";
+            formAddSubmodule.FindControl<ComboBox>("Branch")!.Text = "master";
         }
 
         if (root is FormManageWorktree formManageWorktree)
