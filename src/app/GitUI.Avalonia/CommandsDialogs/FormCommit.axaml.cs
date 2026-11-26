@@ -24,18 +24,24 @@ using GitUI.Compat;
 using GitUI.Editor;
 using GitUI.HelperDialogs;
 using GitUI.ScriptsEngine;
+using GitUI.SpellChecker;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using Microsoft;
 using Microsoft.VisualStudio.Threading;
 using ResourceManager;
 using ContextMenuStrip = GitUI.Compat.WinFormsControls.ContextMenuStrip;
+using ToolTip = GitUI.Compat.Components.ToolTip;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.CommandsDialogs;
 
 public sealed partial class FormCommit : GitModuleForm
 {
+#pragma warning disable SX1309 // Preserve the original Designer component name.
+    private readonly ToolTip fileTooltip = new();
+#pragma warning restore SX1309
+
     private const string _resetSoftRevision = "HEAD~1";
 
     private readonly TranslationString _amendCommit = new(
@@ -185,6 +191,7 @@ public sealed partial class FormCommit : GitModuleForm
         }
     }
 
+    // Avalonia previewing constructs this compiled view without a repository.
     public FormCommit()
     {
         InitializeComponent();
@@ -1355,13 +1362,13 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void Unstaged_FilterChanged(object? sender, EventArgs e)
     {
-        ToolTip.SetTip(toolStageAllItem, Unstaged.IsFilterActive ? _stageFiltered.Text : _stageAll.Text);
+        Avalonia.Controls.ToolTip.SetTip(toolStageAllItem, Unstaged.IsFilterActive ? _stageFiltered.Text : _stageAll.Text);
         UpdateStageButtons();
     }
 
     private void Staged_FilterChanged(object? sender, EventArgs e)
     {
-        ToolTip.SetTip(toolUnstageAllItem, Staged.IsFilterActive ? _unstageFiltered.Text : _unstageAll.Text);
+        Avalonia.Controls.ToolTip.SetTip(toolUnstageAllItem, Staged.IsFilterActive ? _unstageFiltered.Text : _unstageAll.Text);
         UpdateStageButtons();
     }
 
@@ -1421,12 +1428,12 @@ public sealed partial class FormCommit : GitModuleForm
         {
             matchCount = Unstaged.SetSelectionFilter(filterText);
             selectionFilter.Classes.Set("file-filter-invalid", false);
-            ToolTip.SetTip(selectionFilter, _selectionFilterToolTip.Text);
+            Avalonia.Controls.ToolTip.SetTip(selectionFilter, _selectionFilterToolTip.Text);
         }
         catch (ArgumentException exception)
         {
             selectionFilter.Classes.Set("file-filter-invalid", true);
-            ToolTip.SetTip(selectionFilter, string.Format(_selectionFilterErrorToolTip.Text, exception.Message));
+            Avalonia.Controls.ToolTip.SetTip(selectionFilter, string.Format(_selectionFilterErrorToolTip.Text, exception.Message));
         }
 
         if (matchCount > 0)
@@ -2448,20 +2455,21 @@ public sealed partial class FormCommit : GitModuleForm
 
         // Add registered templates
         bool addedTemplate = false;
-        foreach (CommitTemplateItem template in _commitTemplateManager.RegisteredTemplates
-
-            // Add templates from settings
-            .Concat(CommitTemplateItem.LoadFromSettings() ?? []))
+        foreach (CommitTemplateItem template in _commitTemplateManager.RegisteredTemplates)
         {
-            if (string.IsNullOrEmpty(template.Name))
-            {
-                continue;
-            }
+            addedTemplate |= CreateToolStripItem(template);
+        }
 
-            MenuItem item = new() { Header = template.Name };
-            item.Click += (_, _) => ReplaceMessage(template.Text, template.IsRegex);
-            flyout.Items.Add(item);
-            addedTemplate = true;
+        if (addedTemplate)
+        {
+            flyout.Items.Add(new Separator());
+            addedTemplate = false;
+        }
+
+        // Add templates from settings
+        foreach (CommitTemplateItem template in CommitTemplateItem.LoadFromSettings() ?? [])
+        {
+            addedTemplate |= CreateToolStripItem(template);
         }
 
         if (addedTemplate)
@@ -2469,7 +2477,11 @@ public sealed partial class FormCommit : GitModuleForm
             flyout.Items.Add(new Separator());
         }
 
-        _conventionalCommitItem = new() { Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(_conventionalCommit.Text) };
+        _conventionalCommitItem = new()
+        {
+            Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(_conventionalCommit.Text),
+            Icon = new Image { Width = 16, Height = 16, Source = Properties.Images.GitCommandLog },
+        };
         foreach (string keyword in _headerCommitTypes)
         {
             MenuItem item = new() { Header = keyword };
@@ -2521,6 +2533,38 @@ public sealed partial class FormCommit : GitModuleForm
             _shouldReloadCommitTemplates = true;
         };
         flyout.Items.Add(settingsItem);
+
+        return;
+
+        bool CreateToolStripItem(CommitTemplateItem item)
+        {
+            if (string.IsNullOrEmpty(item.Name))
+            {
+                return false;
+            }
+
+            MenuItem toolStripItem = new() { Header = item.Name };
+
+            // The portable image shim carries an Avalonia image for native menu rendering.
+            if (item.Icon?.PlatformImage is Avalonia.Media.IImage image)
+            {
+                toolStripItem.Icon = new Image { Width = 16, Height = 16, Source = image };
+            }
+
+            toolStripItem.Click += (_, _) =>
+            {
+                try
+                {
+                    ReplaceMessage(item.Text, item.IsRegex);
+                    Message.Focus();
+                }
+                catch
+                {
+                }
+            };
+            flyout.Items.Add(toolStripItem);
+            return true;
+        }
 
         void AddFooter(string messageText, bool keepCursorPosition)
         {
@@ -2773,9 +2817,9 @@ public sealed partial class FormCommit : GitModuleForm
         base.TranslateItems(translation);
         commitTemplatesOverflowMenuItem.Header = commitTemplatesToolStripMenuItem.Content;
         createBranchOverflowMenuItem.Header = createBranchToolStripButton.Content;
-        ToolTip.SetTip(toolStageAllItem, _stageAll.Text);
-        ToolTip.SetTip(toolUnstageAllItem, _unstageAll.Text);
-        ToolTip.SetTip(modifyCommitMessageButton, _modifyCommitMessageButtonToolTip.Text);
+        Avalonia.Controls.ToolTip.SetTip(toolStageAllItem, _stageAll.Text);
+        Avalonia.Controls.ToolTip.SetTip(toolUnstageAllItem, _unstageAll.Text);
+        fileTooltip.SetToolTip(modifyCommitMessageButton, _modifyCommitMessageButtonToolTip.Text);
         UpdateStageButtons();
     }
 
@@ -2816,26 +2860,62 @@ public sealed partial class FormCommit : GitModuleForm
             _formCommit = formCommit;
         }
 
+        internal MenuItem EditFileToolStripMenuItem => _formCommit._currentFilesList.tsmiEditWorkingDirectoryFile;
+
+        internal IconButton StageAllToolItem => _formCommit.toolStageAllItem;
+
+        internal IconButton UnstageAllToolItem => _formCommit.toolUnstageAllItem;
+
         internal FileStatusList UnstagedList => _formCommit.Unstaged;
 
-        internal void RaiseUnstagedEnter(bool byMouse) => _formCommit.Unstaged_Enter(_formCommit.Unstaged, new EnterEventArgs(byMouse));
-        internal FileStatusList CurrentFilesList => _formCommit._currentFilesList;
-        internal void RaiseStagedEnter(bool byMouse) => _formCommit.Staged_Enter(_formCommit.Staged, new EnterEventArgs(byMouse));
-        internal Task ClosePersistenceTask => _formCommit._closePersistenceTask;
+        internal FileStatusList StagedList => _formCommit.Staged;
 
-        internal SpellChecker.EditNetSpell Message => _formCommit.Message;
+        internal void RaiseUnstagedEnter(bool byMouse) => _formCommit.Unstaged_Enter(_formCommit.Unstaged, new EnterEventArgs(byMouse));
+
+        internal void RaiseStagedEnter(bool byMouse) => _formCommit.Staged_Enter(_formCommit.Staged, new EnterEventArgs(byMouse));
+
+        internal EditNetSpell Message => _formCommit.Message;
+
+        internal FileViewer SelectedDiff => _formCommit.SelectedDiff;
+
+        internal Grid MainSplitter => _formCommit.splitMain;
+
+        internal DropDownButton CommitMessageToolStripMenuItem => _formCommit.commitMessageToolStripMenuItem;
+
+        internal HyperlinkButton CommitAuthorStatusToolStripStatusLabel => _formCommit.commitAuthorStatus;
+
+        internal TextBlock CurrentBranchNameLabelStatus => _formCommit.branchNameLabel;
+
+        internal HyperlinkButton RemoteNameLabelStatus => _formCommit.remoteNameLabel;
+
         internal bool ExecuteCommand(Command command) => _formCommit.ExecuteCommand((int)command);
 
-        internal ArgumentString CreateCommitArguments(bool amend, bool allowEmpty)
-            => _formCommit.CreateCommitArguments(amend, allowEmpty);
+        internal bool ExecuteCommand(RevisionDiffControl.Command command) => _formCommit._currentFilesList.ExecuteCommand(command);
 
-        internal void ApplySelectionFilter() => _formCommit.ApplySelectionFilter(_formCommit.selectionFilter.Text ?? string.Empty);
+        internal Rect Bounds => _formCommit.Bounds;
+
+        internal CheckBox ResetAuthor => _formCommit.ResetAuthor;
+
         internal CheckBox Amend => _formCommit.Amend;
-        internal bool IsCommitMessageValid(string message) => _formCommit.IsCommitMessageValid(message);
-        internal void PopulateCommitMessageHistory() => _formCommit.CommitMessageToolStripMenuItemDropDownOpening(_formCommit.commitMessageToolStripMenuItem, EventArgs.Empty);
-        internal void PopulateCommitTemplates() => _formCommit.commitTemplatesToolStripMenuItem_DropDownOpening(_formCommit.commitTemplatesToolStripMenuItem, EventArgs.Empty);
-        internal (string message, int selectionStart) PrefixOrReplaceKeyword(string keyword) => _formCommit.PrefixOrReplaceKeyword(keyword);
+
+        internal Button Commit => _formCommit.Commit;
+
+        internal Button CommitAndPush => _formCommit.CommitAndPush;
+
+        internal string CommitAndForcePushText => _formCommit._commitAndForcePush.Text;
+
+        internal Button ResetSoft => _formCommit.ResetSoft;
+
+        internal void RescanChanges() => _formCommit.RescanChanges();
+
+        internal void Unstage() => _formCommit.Unstage();
+
+        internal (string message, int selectionStart) PrefixOrReplaceKeyword(string keyword)
+            => _formCommit.PrefixOrReplaceKeyword(keyword);
+
         internal bool IncludeFeatureParentheses { set => _formCommit._insertScopeParentheses = value; }
+
+        internal void ReplaceMessage(string message, bool regexEnabled) => _formCommit.ReplaceMessage(message, regexEnabled);
 
         internal void SetMessageState(string text, int position)
         {

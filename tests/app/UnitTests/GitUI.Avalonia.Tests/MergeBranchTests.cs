@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.Text;
 using Avalonia.Controls;
@@ -384,7 +384,7 @@ public sealed class MergeBranchTests
                 if (commit is not null)
                 {
                     commit.Close();
-                    await commit.GetTestAccessor().ClosePersistenceTask;
+                    await commit.WaitForClosePersistenceAsync();
                 }
 
                 form.Close();
