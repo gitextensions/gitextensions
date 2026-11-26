@@ -2034,7 +2034,7 @@ public sealed class SettingsDialogTests
         AppSettings.SerializedHotkeys = string.Empty;
         try
         {
-            IHotkeySettingsManager manager = new HotkeySettingsManager();
+            IHotkeySettingsManager manager = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
             IServiceProvider services = Substitute.For<IServiceProvider>();
             services.GetService(typeof(IHotkeySettingsManager)).Returns(manager);
             HotkeysSettingsPage page = new(services);

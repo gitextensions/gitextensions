@@ -1,9 +1,11 @@
 using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.Text;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using GitCommands;
@@ -166,6 +168,49 @@ public sealed class MergeBranchTests
             "linkLabelShowHelp",
             "Text",
             "Show\r\nhelp");
+    }
+
+    [AvaloniaTest]
+    public void Help_image_should_require_a_new_hover_after_enabling_the_alternate_image()
+    {
+        using AppSettingsTestScope settings = new();
+        HelpImageDisplayUserControl help = new()
+        {
+            Image1 = GitUI.Properties.Images.HelpCommandMerge,
+            Image2 = GitUI.Properties.Images.HelpCommandMergeFastForward,
+            IsExpanded = true,
+        };
+        Window host = new()
+        {
+            Width = 800,
+            Height = 600,
+            Content = new Border { Padding = new Avalonia.Thickness(40), Child = help },
+        };
+        host.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            host.UpdateLayout();
+            GitUI.Compat.WinFormsControls.PictureBox picture = help.FindControl<GitUI.Compat.WinFormsControls.PictureBox>("pictureBox1")!;
+            Avalonia.Point point = picture.TranslatePoint(
+                new Avalonia.Point(picture.Bounds.Width / 2, picture.Bounds.Height / 2), host)!.Value;
+            host.MouseMove(point, RawInputModifiers.None);
+            picture.IsPointerOver.Should().BeTrue();
+            picture.Source.Should().BeSameAs(help.Image1);
+
+            help.IsOnHoverShowImage2 = true;
+
+            picture.Source.Should().BeSameAs(help.Image1, "the original ignores entry while alternate hover is disabled");
+            host.MouseMove(new Avalonia.Point(3, 3), RawInputModifiers.None);
+            host.MouseMove(point, RawInputModifiers.None);
+            picture.Source.Should().BeSameAs(help.Image2);
+            host.MouseMove(new Avalonia.Point(3, 3), RawInputModifiers.None);
+            picture.Source.Should().BeSameAs(help.Image1);
+        }
+        finally
+        {
+            host.Close();
+        }
     }
 
     [AvaloniaTest]

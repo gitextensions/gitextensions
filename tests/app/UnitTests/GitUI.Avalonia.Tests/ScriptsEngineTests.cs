@@ -304,7 +304,9 @@ public sealed class ScriptsEngineTests
     }
 
     [AvaloniaTest]
-    public void Git_module_form_should_dispatch_configured_user_script_hotkeys()
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Git_module_form_should_dispatch_configured_user_script_hotkeys(bool scriptRan)
     {
         const int scriptId = 9124;
         ScriptInfo script = new() { HotkeyCommandIdentifier = scriptId, Name = "Hotkey script", Command = "git" };
@@ -318,7 +320,7 @@ public sealed class ScriptsEngineTests
         scriptsManager.GetScript(scriptId).Returns(script);
         hotkeyLoader.LoadHotkeys(FormSettings.HotkeySettingsName).Returns(
             [new HotkeyCommand(scriptId, script.GetDisplayName()) { KeyData = WinFormsShims.Keys.Control | WinFormsShims.Keys.D7 }]);
-        scriptsRunner.RunScript(script, Arg.Any<IWin32Window>(), commands, Arg.Any<IScriptOptionsProvider>()).Returns(true);
+        scriptsRunner.RunScript(script, Arg.Any<IWin32Window>(), commands, Arg.Any<IScriptOptionsProvider>()).Returns(scriptRan);
         TestGitModuleForm form = new(commands);
 
         form.ProcessHotkey(WinFormsShims.Keys.Control | WinFormsShims.Keys.D7).Should().BeTrue();

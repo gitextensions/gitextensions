@@ -44,9 +44,9 @@ internal sealed class HotkeySettingsManager : IHotkeySettingsManager
 {
     private static readonly XmlSerializer _serializer = new(typeof(HotkeySettings[]), [typeof(HotkeyCommand)]);
     private readonly HashSet<WinFormsShims.Keys> _usedKeys = [];
-    private readonly IScriptsManager? _scriptsManager;
+    private readonly IScriptsManager _scriptsManager;
 
-    public HotkeySettingsManager(IScriptsManager? scriptsManager = null)
+    public HotkeySettingsManager(IScriptsManager scriptsManager)
     {
         _scriptsManager = scriptsManager;
     }
@@ -112,24 +112,62 @@ internal sealed class HotkeySettingsManager : IHotkeySettingsManager
             return;
         }
 
-        Dictionary<string, HotkeyCommand> defaultCommands = CreateCommandLookup(defaultSettings);
+        Dictionary<string, HotkeyCommand> defaultCommands = [];
 
-        foreach (HotkeySettings setting in loadedSettings)
+        FillDictionaryWithCommands();
+        AssignHotkeysFromLoaded();
+
+        void AssignHotkeysFromLoaded()
         {
-            MergeSetting(defaultCommands, setting);
+            foreach (HotkeySettings setting in loadedSettings)
+            {
+                if (setting.Commands is not null && setting.Name is not null)
+                {
+                    foreach (HotkeyCommand command in setting.Commands)
+                    {
+                        string dictKey = CalcDictionaryKey(setting.Name, command.CommandCode);
+                        if (defaultCommands.TryGetValue(dictKey, out HotkeyCommand? defaultCommand))
+                        {
+                            defaultCommand.KeyData = command.KeyData;
+                        }
+                    }
+                }
+            }
         }
+
+        void FillDictionaryWithCommands()
+        {
+            foreach (HotkeySettings setting in defaultSettings)
+            {
+                if (setting.Commands is not null && setting.Name is not null)
+                {
+                    foreach (HotkeyCommand command in setting.Commands)
+                    {
+                        string dictKey = CalcDictionaryKey(setting.Name, command.CommandCode);
+                        defaultCommands.Add(dictKey, command);
+                    }
+                }
+            }
+        }
+
+        static string CalcDictionaryKey(string settingName, int commandCode) => settingName + ":" + commandCode;
     }
 
     private static HotkeySettings[]? LoadSerializedSettings()
     {
-        if (string.IsNullOrWhiteSpace(AppSettings.SerializedHotkeys))
+        if (!string.IsNullOrWhiteSpace(AppSettings.SerializedHotkeys))
         {
-            return null;
+            return LoadSerializedSettings(AppSettings.SerializedHotkeys);
         }
 
+        return null;
+    }
+
+    private static HotkeySettings[]? LoadSerializedSettings(string serializedHotkeys)
+    {
         try
         {
-            using StringReader reader = new(AppSettings.SerializedHotkeys);
+            using StringReader reader = new(serializedHotkeys);
             return (HotkeySettings[]?)_serializer.Deserialize(reader);
         }
         catch
@@ -137,46 +175,6 @@ internal sealed class HotkeySettingsManager : IHotkeySettingsManager
             return null;
         }
     }
-
-    private static Dictionary<string, HotkeyCommand> CreateCommandLookup(IEnumerable<HotkeySettings> settings)
-    {
-        Dictionary<string, HotkeyCommand> commands = [];
-        foreach (HotkeySettings setting in settings)
-        {
-            if (setting.Commands is null || setting.Name is null)
-            {
-                continue;
-            }
-
-            foreach (HotkeyCommand command in setting.Commands)
-            {
-                commands.Add(CalcDictionaryKey(setting.Name, command.CommandCode), command);
-            }
-        }
-
-        return commands;
-    }
-
-    private static void MergeSetting(Dictionary<string, HotkeyCommand> defaultCommands, HotkeySettings setting)
-    {
-        if (setting.Commands is null || setting.Name is null)
-        {
-            return;
-        }
-
-        foreach (HotkeyCommand command in setting.Commands)
-        {
-            if (defaultCommands.TryGetValue(
-                    CalcDictionaryKey(setting.Name, command.CommandCode),
-                    out HotkeyCommand? defaultCommand))
-            {
-                defaultCommand.KeyData = command.KeyData;
-            }
-        }
-    }
-
-    private static string CalcDictionaryKey(string settingName, int commandCode)
-        => settingName + ":" + commandCode;
 
     public IReadOnlyList<HotkeySettings> CreateDefaultSettings()
         => CreateDefaultSettingsCore(_scriptsManager);
@@ -406,10 +404,37 @@ internal sealed class HotkeySettingsManager : IHotkeySettingsManager
         }
     }
 
-    public IReadOnlyList<HotkeyCommand> LoadHotkeys(string hotkeySettingsName)
+    IReadOnlyList<HotkeyCommand> IHotkeySettingsLoader.LoadHotkeys(string hotkeySettingsName)
     {
-        HotkeySettings? settings = LoadSettings()
-            .FirstOrDefault(candidate => candidate.Name == hotkeySettingsName);
-        return settings?.Commands ?? [];
+        HotkeySettings settings = new();
+        HotkeySettings scriptKeys = new();
+        IReadOnlyList<HotkeySettings> allSettings = LoadSettings();
+
+        UpdateUsedKeys(allSettings);
+
+        foreach (HotkeySettings setting in allSettings)
+        {
+            if (setting.Name == hotkeySettingsName)
+            {
+                settings = setting;
+            }
+
+            if (setting.Name == FormSettings.HotkeySettingsName)
+            {
+                scriptKeys = setting;
+            }
+        }
+
+        // append general hotkeys to every form
+        if (settings.Commands is null || scriptKeys.Commands is null || ReferenceEquals(settings, scriptKeys))
+        {
+            return settings.Commands ?? [];
+        }
+
+        HotkeyCommand[] allKeys = new HotkeyCommand[settings.Commands.Length + scriptKeys.Commands.Length];
+        settings.Commands.CopyTo(allKeys, 0);
+        scriptKeys.Commands.CopyTo(allKeys, settings.Commands.Length);
+
+        return allKeys;
     }
 }

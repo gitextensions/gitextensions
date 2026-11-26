@@ -51,6 +51,26 @@ public class GitExtensionsDialog : GitModuleForm
     /// </remarks>
     public string? ManualSectionSubfolder { get; set; }
 
+    /// <summary>
+    ///  <para>Gets the minimum height preferred by the form.</para>
+    ///  <para>
+    ///   <b>NOTE:</b> The derived AXAML supplies the autosized MainPanel and ControlsPanel.
+    ///   Avalonia measures both within the available width, in client-area units.
+    ///  </para>
+    /// </summary>
+    public double PreferredMinimumHeight
+    {
+        get
+        {
+            Avalonia.Size available = new(double.IsNaN(Width) ? double.PositiveInfinity : Width, double.PositiveInfinity);
+            Control? mainPanel = this.FindControl<Control>("MainPanel");
+            Control? controlsPanel = this.FindControl<Control>("ControlsPanel");
+            mainPanel?.Measure(available);
+            controlsPanel?.Measure(available);
+            return (mainPanel?.DesiredSize.Height ?? 0) + (controlsPanel?.DesiredSize.Height ?? 0);
+        }
+    }
+
     protected override void OnHelpButtonClicked(CancelEventArgs e)
     {
         // If we show the Help button but we have failed to specify where the docs are -> hide the button, and exit

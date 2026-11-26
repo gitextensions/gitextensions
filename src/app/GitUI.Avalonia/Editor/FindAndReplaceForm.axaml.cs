@@ -145,28 +145,30 @@ public partial class FindAndReplaceForm : GitExtensionsForm
 
         txtLookFor.SelectAll();
         txtLookFor.Focus();
-    }
 
-    private static string GetWordAtCaret(TextEditor editor)
-    {
-        string text = editor.Text;
-        int start = Math.Clamp(editor.CaretOffset, 0, text.Length);
-        int end = start;
-        while (start > 0 && IsWordCharacter(text[start - 1]))
+        return;
+
+        static string GetWordAtCaret(TextEditor editor)
         {
-            start--;
+            string text = editor.Text;
+            int start = Math.Clamp(editor.CaretOffset, 0, text.Length);
+            int end = start;
+            while (start > 0 && IsWordCharacter(text[start - 1]))
+            {
+                start--;
+            }
+
+            while (end < text.Length && IsWordCharacter(text[end]))
+            {
+                end++;
+            }
+
+            return text[start..end];
         }
 
-        while (end < text.Length && IsWordCharacter(text[end]))
-        {
-            end++;
-        }
-
-        return text[start..end];
+        static bool IsWordCharacter(char character)
+            => char.IsLetterOrDigit(character) || character == '_';
     }
-
-    private static bool IsWordCharacter(char character)
-        => char.IsLetterOrDigit(character) || character == '_';
 
     private void btnFindPrevious_Click(object sender, EventArgs e)
     {
@@ -511,14 +513,8 @@ public partial class FindAndReplaceForm : GitExtensionsForm
 
         public TextEditorSearcher Search => _control._search;
         public TextBox TxtLookFor => _control.txtLookFor;
-        public TextBox TxtReplaceWith => _control.txtReplaceWith;
         public CheckBox ChkMatchCase => _control.chkMatchCase;
         public CheckBox ChkMatchWholeWord => _control.chkMatchWholeWord;
-        public GetNextFileFnc? FileLoader => _control._fileLoader;
-        public string? Title => _control.Text;
-        public bool HasScanRegionRenderer => _control._search.HasScanRegionRenderer;
-
-        public Task ReplaceAsync() => _control.ReplaceAsync();
 
         public void SetEditor(TextEditor editor)
         {
@@ -912,7 +908,9 @@ public sealed class TextEditorSearcher : IDisposable
 /// together.</summary>
 public sealed class HighlightGroup : IDisposable
 {
+    private readonly TextDocument? _document;
     private readonly TextEditor _editor;
+    private readonly List<TextRange> _markers = [];
     private readonly SearchHighlightRenderer _renderer;
 
     /// <summary>Initializes a marker group for one editor.</summary>
@@ -920,16 +918,19 @@ public sealed class HighlightGroup : IDisposable
     public HighlightGroup(TextEditor editor)
     {
         _editor = editor;
-        _renderer = new SearchHighlightRenderer(editor);
+        _document = editor.Document;
+
+        // AvaloniaEdit paints markers through the native text view rather than a document marker strategy.
+        _renderer = new SearchHighlightRenderer(editor, _document, _markers);
         editor.TextArea.TextView.BackgroundRenderers.Add(_renderer);
     }
 
-    internal IReadOnlyList<TextRange> Markers => _renderer.Markers;
+    internal IReadOnlyList<TextRange> Markers => _markers;
 
     public void Dispose()
     {
         _editor.TextArea.TextView.BackgroundRenderers.Remove(_renderer);
-        _editor.TextArea.TextView.Redraw();
+        ClearMarkers();
         GC.SuppressFinalize(this);
     }
 
@@ -937,44 +938,15 @@ public sealed class HighlightGroup : IDisposable
     /// <param name="marker">The range to highlight.</param>
     public void AddMarker(TextRange marker)
     {
-        _renderer.Markers.Add(marker);
+        _markers.Add(marker);
         _editor.TextArea.TextView.Redraw();
     }
 
     /// <summary>Removes all highlighted ranges.</summary>
     public void ClearMarkers()
     {
-        _renderer.Markers.Clear();
+        _markers.Clear();
         _editor.TextArea.TextView.Redraw();
-    }
-
-    private sealed class SearchHighlightRenderer : IBackgroundRenderer
-    {
-        private readonly TextEditor _editor;
-
-        public SearchHighlightRenderer(TextEditor editor)
-        {
-            _editor = editor;
-        }
-
-        public List<TextRange> Markers { get; } = [];
-        public KnownLayer Layer => KnownLayer.Selection;
-
-        public void Draw(AvaloniaEdit.Rendering.TextView textView, DrawingContext drawingContext)
-        {
-            if (!textView.VisualLinesValid)
-            {
-                return;
-            }
-
-            foreach (TextRange marker in Markers)
-            {
-                foreach (Rect rectangle in BackgroundGeometryBuilder.GetRectsForSegment(textView, marker))
-                {
-                    drawingContext.FillRectangle(_editor.SearchResultsBrush, rectangle);
-                }
-            }
-        }
     }
 }
 

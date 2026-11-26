@@ -16,11 +16,13 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.HelperDialogs;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -528,6 +530,56 @@ public sealed class RebaseTests
         finally
         {
             form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormChooseCommit_should_open_the_existing_go_to_commit_dialog()
+    {
+        GitModule module = CreateLinearRepository(out _, out ObjectId selectedId, out _);
+        GitUICommands commands = new(_serviceContainer, module);
+        FormChooseCommit form = new(commands, selectedId.ToString(), showCurrentBranchOnly: true);
+        FormGoToCommit? opened = null;
+        using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<FormGoToCommit>((dialog, _) =>
+        {
+            opened = dialog;
+            Dispatcher.UIThread.Post(() => dialog.Close());
+        });
+        WinFormsShims.IClipboard? previousClipboard = GetInstalledClipboard();
+        WinFormsShims.IClipboard clipboard = Substitute.For<WinFormsShims.IClipboard>();
+        clipboard.GetText().Returns(string.Empty);
+        WinFormsShims.ShimHost.Clipboard = clipboard;
+        form.Show();
+        try
+        {
+            await WaitUntilAsync(() => form.SelectedRevision?.ObjectId == selectedId);
+            if (form.FindControl<TextBox>("txtGotoCommit") is { } inlineCommit)
+            {
+                inlineCommit.Text = selectedId.ToString();
+            }
+
+            Button go = form.FindControl<Button>("buttonGotoCommit")!;
+            go.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, go));
+
+            opened.Should().NotBeNull();
+            form.SelectedRevision!.ObjectId.Should().Be(selectedId, "canceling the source chooser preserves selection");
+        }
+        finally
+        {
+            form.Close();
+            WinFormsShims.ShimHost.Clipboard = previousClipboard!;
+        }
+
+        static WinFormsShims.IClipboard? GetInstalledClipboard()
+        {
+            try
+            {
+                return WinFormsShims.ShimHost.Clipboard;
+            }
+            catch (InvalidOperationException)
+            {
+                return null;
+            }
         }
     }
 

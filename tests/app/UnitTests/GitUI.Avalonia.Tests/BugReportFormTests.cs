@@ -75,9 +75,9 @@ public sealed class BugReportFormTests
             .ToDictionary(field => field, field => field.GetValue(null));
         var oldDefaultFont = WinFormsShims.SystemFonts.DefaultFont;
         var oldMessageFont = WinFormsShims.SystemFonts.MessageBoxFont;
-        var oldPresenter = UIReporter.TestAccessor.TaskDialogPresenter;
-        var oldEnvironment = UIReporter.TestAccessor.EnvironmentInformationProvider;
-        var oldExit = UIReporter.TestAccessor.ExitApplication;
+        var oldPresenter = GitExtensionsTests.BugReportTestSupport.TaskDialogPresenter;
+        var oldEnvironment = GitExtensionsTests.BugReportTestSupport.EnvironmentInformationProvider;
+        var oldExit = GitExtensionsTests.BugReportTestSupport.ExitApplication;
         WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
         IClipboard? reportClipboard = null;
         string? oldClipboardText = null;
@@ -233,9 +233,9 @@ public sealed class BugReportFormTests
         {
             WinFormsShims.ShimHost.OsShell = shell;
             WinFormsShims.ShimHost.MessageBoxHost = messages;
-            UIReporter.TestAccessor.TaskDialogPresenter = TaskDialog.ShowDialog;
-            UIReporter.TestAccessor.EnvironmentInformationProvider = () => "OS: test";
-            UIReporter.TestAccessor.ExitApplication = exits.Add;
+            GitExtensionsTests.BugReportTestSupport.TaskDialogPresenter = TaskDialog.ShowDialog;
+            GitExtensionsTests.BugReportTestSupport.EnvironmentInformationProvider = () => "OS: test";
+            GitExtensionsTests.BugReportTestSupport.ExitApplication = exits.Add;
 
             AvaloniaBugReportProcess.TestAccessor.StartProcess = start =>
             {
@@ -279,9 +279,9 @@ public sealed class BugReportFormTests
             settings.Dispose();
             AvaloniaThemeSettings.ApplyAppSettings();
             AvaloniaFontSettings.ApplyAppSettings();
-            UIReporter.TestAccessor.TaskDialogPresenter = oldPresenter;
-            UIReporter.TestAccessor.EnvironmentInformationProvider = oldEnvironment;
-            UIReporter.TestAccessor.ExitApplication = oldExit;
+            GitExtensionsTests.BugReportTestSupport.TaskDialogPresenter = oldPresenter;
+            GitExtensionsTests.BugReportTestSupport.EnvironmentInformationProvider = oldEnvironment;
+            GitExtensionsTests.BugReportTestSupport.ExitApplication = oldExit;
             shellField.SetValue(null, oldShell);
             messageField.SetValue(null, oldMessages);
             if (reportClipboard is not null)
