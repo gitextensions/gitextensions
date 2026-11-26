@@ -3347,6 +3347,8 @@ internal static class WinFormsInputMetadata
                 new("initNewRepositoryToolStripMenuItem", "ToolStripMenuItem"),
                 new("openToolStripMenuItem", "ToolStripMenuItem"),
                 new("toolStripMenuItem1", "ToolStripSeparator"),
+                new("toolStripMenuItem2", "ToolStripMenuItem"),
+                new("toolStripMenuItem4", "ToolStripMenuItem"),
                 new("toolStripSeparator12", "ToolStripSeparator"),
                 new("tsmiFavouriteRepositories", "ToolStripMenuItem"),
                 new("tsmiRecentRepositories", "ToolStripMenuItem"),
