@@ -145,8 +145,11 @@ public sealed class ResolveConflictsTests
         GitModule module = repository.Module;
         string targetBase = Path.Combine(module.WorkingDir, ".git", "diffed-base.txt");
         string targetModified = Path.Combine(module.WorkingDir, ".git", "diffed-modified.txt");
+        string completed = Path.Combine(module.WorkingDir, ".git", "diff-complete");
         module.SetSetting("diff.guitool", "copy");
-        module.SetSetting("difftool.copy.cmd", $"cp \"$LOCAL\" \"{targetBase.ToPosixPath()}\" && cp \"$REMOTE\" \"{targetModified.ToPosixPath()}\"");
+        module.SetSetting(
+            "difftool.copy.cmd",
+            $"cp \"$LOCAL\" \"{targetBase.ToPosixPath()}\" && cp \"$REMOTE\" \"{targetModified.ToPosixPath()}\" && touch \"{completed.ToPosixPath()}\"");
         repository.CreateCommit("base", baseContent, fileName);
         Git("checkout -qb other");
         ModifyOrDelete(!deletedLocally);
@@ -184,7 +187,7 @@ public sealed class ResolveConflictsTests
 
         observer.Count.Should().Be(1);
         observer.Failure.Should().BeNull();
-        await WaitUntilAsync(() => File.Exists(targetBase) && File.Exists(targetModified));
+        await WaitUntilAsync(() => File.Exists(completed));
         File.ReadAllText(targetBase).ReplaceLineEndings("\n").Should().Be(baseContent);
         File.ReadAllText(targetModified).ReplaceLineEndings("\n").Should().Be(modifiedContent);
         (await module.GetConflictAsync(fileName)).Filename.Should().Be(fileName);
