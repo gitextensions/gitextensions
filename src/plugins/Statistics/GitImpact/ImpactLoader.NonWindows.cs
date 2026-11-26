@@ -121,10 +121,10 @@ public sealed class ImpactLoader : IDisposable
 
     private async Task ExecuteAsync(CancellationToken token)
     {
-        IReadOnlyList<IGitModule> modules = GetModules(token);
+        IReadOnlyList<Task> tasks = GetTasks(token);
         try
         {
-            await Task.WhenAll(modules.Select(LoadAndPublishAsync));
+            await Task.WhenAll(tasks);
         }
         finally
         {
@@ -134,40 +134,38 @@ public sealed class ImpactLoader : IDisposable
                 Exited?.Invoke(this, EventArgs.Empty);
             }
         }
+    }
 
-        return;
+    // The portable Git API loads asynchronously; start tasks after enumerating valid repositories.
+    private IReadOnlyList<Task> GetTasks(CancellationToken token)
+    {
+        List<IGitModule> modules = [_module];
+        if (ShowSubmodules)
+        {
+            foreach (string submoduleName in _module.GetSubmodulesLocalPaths())
+            {
+                token.ThrowIfCancellationRequested();
+                IGitModule submodule = _module.GetSubmodule(submoduleName);
+                if (submodule.IsValidGitWorkingDir())
+                {
+                    modules.Add(submodule);
+                }
+            }
+        }
+
+        return modules.Select(LoadAndPublishAsync).ToArray();
 
         async Task LoadAndPublishAsync(IGitModule module)
         {
-            List<Commit> commitsBatch = await LoadModuleInfoAsync(module, token);
+            List<Commit> commitsBatch = await LoadModuleInfo(module, token);
             await _operations.JoinableTaskFactory.SwitchToMainThreadAsync(token);
             token.ThrowIfCancellationRequested();
             CommitLoaded?.Invoke(commitsBatch);
         }
     }
 
-    private IReadOnlyList<IGitModule> GetModules(CancellationToken token)
-    {
-        List<IGitModule> modules = [_module];
-        if (!ShowSubmodules)
-        {
-            return modules;
-        }
-
-        foreach (string submoduleName in _module.GetSubmodulesLocalPaths())
-        {
-            token.ThrowIfCancellationRequested();
-            IGitModule submodule = _module.GetSubmodule(submoduleName);
-            if (submodule.IsValidGitWorkingDir())
-            {
-                modules.Add(submodule);
-            }
-        }
-
-        return modules;
-    }
-
-    private async Task<List<Commit>> LoadModuleInfoAsync(IGitModule module, CancellationToken token)
+#pragma warning disable VSTHRD200 // Preserve the original method names with the portable asynchronous Git API.
+    private async Task<List<Commit>> LoadModuleInfo(IGitModule module, CancellationToken token)
     {
         lock (_cacheLock)
         {
@@ -177,7 +175,7 @@ public sealed class ImpactLoader : IDisposable
             }
         }
 
-        List<Commit> loaded = await LoadModuleInfoDataAsync(module, token);
+        List<Commit> loaded = await LoadModuleInfoData(module, token);
         token.ThrowIfCancellationRequested();
 
         lock (_cacheLock)
@@ -192,7 +190,7 @@ public sealed class ImpactLoader : IDisposable
         }
     }
 
-    private async Task<List<Commit>> LoadModuleInfoDataAsync(IGitModule module, CancellationToken token)
+    private async Task<List<Commit>> LoadModuleInfoData(IGitModule module, CancellationToken token)
     {
         string authorName = RespectMailmap ? "%aN" : "%an";
         string format = $"--- %ad --- {authorName}";
@@ -249,6 +247,8 @@ public sealed class ImpactLoader : IDisposable
 
         return commitsBatch;
     }
+
+#pragma warning restore VSTHRD200
 
     private static bool TryParseCommitHeader(string line, out string author, out DateOnly date)
     {

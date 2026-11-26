@@ -3,6 +3,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
@@ -17,6 +19,7 @@ using GitUI;
 using GitUI.Compat;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using SkiaSharp;
 
 namespace GitExtensionsTests;
 
@@ -129,7 +132,7 @@ public sealed class GitImpactPluginTests
         try
         {
             window.Show();
-            ImpactControl.TestAccessor accessor = control.GetTestAccessor();
+            ImpactControlTestSupport.Accessor accessor = control.GetTestAccessor();
             DateOnly firstWeek = new(2026, 7, 6);
             int invalidated = 0;
             control.Invalidated += (_, _) => invalidated++;
@@ -155,6 +158,49 @@ public sealed class GitImpactPluginTests
         finally
         {
             window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void ImpactControl_should_fill_the_plot_with_the_window_background()
+    {
+        const string WindowBrush = "GitExtensionsWindowBackgroundBrush";
+        const string PanelBrush = "GitExtensionsPanelBackgroundBrush";
+        IResourceDictionary resources = Application.Current!.Resources;
+        bool hadWindowBrush = resources.TryGetValue(WindowBrush, out object? originalWindowBrush);
+        bool hadPanelBrush = resources.TryGetValue(PanelBrush, out object? originalPanelBrush);
+        resources[WindowBrush] = Brushes.LightSalmon;
+        resources[PanelBrush] = Brushes.MediumPurple;
+        using ImpactControl control = new();
+        Window window = new() { Width = 400, Height = 240, Content = control };
+        try
+        {
+            window.Show();
+            using WriteableBitmap frame = window.CaptureRenderedFrame()
+                ?? throw new AssertionException("The impact plot did not render.");
+            using MemoryStream stream = new();
+            frame.Save(stream, PngBitmapEncoderOptions.Default);
+            stream.Position = 0;
+            using SKBitmap bitmap = SKBitmap.Decode(stream);
+            bitmap.GetPixel(15, 40).Should().Be(SKColors.LightSalmon);
+        }
+        finally
+        {
+            window.Close();
+            Restore(WindowBrush, hadWindowBrush, originalWindowBrush);
+            Restore(PanelBrush, hadPanelBrush, originalPanelBrush);
+        }
+
+        void Restore(string name, bool present, object? brush)
+        {
+            if (present)
+            {
+                resources[name] = brush;
+            }
+            else
+            {
+                resources.Remove(name);
+            }
         }
     }
 

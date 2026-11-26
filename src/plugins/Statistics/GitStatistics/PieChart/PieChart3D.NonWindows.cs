@@ -7,7 +7,9 @@ using Microsoft;
 using Color = Avalonia.Media.Color;
 using DrawingColor = System.Drawing.Color;
 using Point = Avalonia.Point;
+using RectangleF = System.Drawing.RectangleF;
 using Size = Avalonia.Size;
+using SizeF = System.Drawing.SizeF;
 
 namespace GitExtensions.Plugins.GitStatistics.PieChart;
 
@@ -20,37 +22,145 @@ public class PieChart3D
     private const double HalfCircle = 180;
     private const double DegreesToRadians = Math.PI / HalfCircle;
 
-    private readonly Rect _bounds;
+    internal static readonly Color[] DefaultColors =
+    [
+        Colors.Red,
+        Colors.Green,
+        Colors.Blue,
+        Colors.Yellow,
+        Colors.Purple,
+        Colors.Olive,
+        Colors.Navy,
+        Colors.Aqua,
+        Colors.Lime,
+        Colors.Maroon,
+        Colors.Teal,
+        Colors.Fuchsia,
+    ];
 
-    /// <summary>
-    ///   Array of colors used for rendering.
-    /// </summary>
-    private readonly Color[] _sliceColors;
-
-    /// <summary>
-    ///   Slice relative height.
-    /// </summary>
-    private readonly double _sliceRelativeHeight;
-
-    /// <summary>
-    ///   Array of values to be presented by the chart.
-    /// </summary>
-    private readonly decimal[] _values;
+    private Rect _bounds;
 
     /// <summary>
     ///   Initial angle from which chart is drawn.
     /// </summary>
-    private double _initialAngle;
+    protected double InitialAngle;
+
+    /// <summary>
+    ///   Array of ordered pie slices constituting the chart, starting from
+    ///   270 degrees axis.
+    /// </summary>
+    protected PieSlice[] PieSlices = [];
+
+    /// <summary>
+    ///   Array of colors used for rendering.
+    /// </summary>
+    protected Color[] SliceColors = [];
 
     /// <summary>
     ///   Array of relative displacements from the common center.
     /// </summary>
-    private double[] _relativeSliceDisplacements = [0];
+    protected double[] SliceRelativeDisplacements = [0];
 
     /// <summary>
-    ///   List of ordered pie slices constituting the chart, starting from 270 degrees axis.
+    ///   Slice relative height.
     /// </summary>
-    private IReadOnlyList<PieSlice> _slices = [];
+    protected double SliceRelativeHeight;
+
+    /// <summary>
+    ///   Array of values to be presented by the chart.
+    /// </summary>
+    protected decimal[] Values = [];
+
+    /// <summary>
+    ///   Initializes an empty instance of <c>PieChart3D</c>.
+    /// </summary>
+    protected PieChart3D()
+    {
+        SliceColors = [.. DefaultColors];
+        HighlightedIndex = -1;
+        FitToBoundingRectangle = true;
+        ShadowStyle = ShadowStyle.NoShadow;
+        EdgeLineWidth = 1F;
+        EdgeColorType = EdgeColorType.SystemColor;
+    }
+
+    /// <summary>
+    ///   Initializes an instance of a flat <c>PieChart3D</c> with
+    ///   specified bounds, values to chart and relative thickness.
+    /// </summary>
+    /// <param name = "xBoundingRect">
+    ///   x-coordinate of the upper-left corner of the rectangle that
+    ///   bounds the chart.
+    /// </param>
+    /// <param name = "yBoundingRect">
+    ///   y-coordinate of the upper-left corner of the rectangle that
+    ///   bounds the chart.
+    /// </param>
+    /// <param name = "widthBoundingRect">
+    ///   Width of the rectangle that bounds the chart.
+    /// </param>
+    /// <param name = "heightBoundingRect">
+    ///   Height of the rectangle that bounds the chart.
+    /// </param>
+    /// <param name = "values">
+    ///   An array of <c>decimal</c> values to chart.
+    /// </param>
+    public PieChart3D(float xBoundingRect, float yBoundingRect, float widthBoundingRect, float heightBoundingRect,
+                      decimal[] values) : this()
+    {
+        _bounds = new Rect(xBoundingRect, yBoundingRect, widthBoundingRect, heightBoundingRect);
+        SetValues(values);
+    }
+
+    /// <summary>
+    ///   Initializes an instance of <c>PieChart3D</c> with specified
+    ///   bounds, values to chart and relative thickness.
+    /// </summary>
+    /// <param name = "xBoundingRect">
+    ///   x-coordinate of the upper-left corner of the rectangle bounding
+    ///   the chart.
+    /// </param>
+    /// <param name = "yBoundingRect">
+    ///   y-coordinate of the upper-left corner of the rectangle bounding
+    ///   the chart.
+    /// </param>
+    /// <param name = "widthBoundingRect">
+    ///   Width of the rectangle bounding the chart.
+    /// </param>
+    /// <param name = "heightBoundingRect">
+    ///   Height of the rectangle bounding the chart.
+    /// </param>
+    /// <param name = "values">
+    ///   An array of <c>decimal</c> values to chart.
+    /// </param>
+    /// <param name = "sliceRelativeHeight">
+    ///   Thickness of the pie slice to chart relative to the height of the
+    ///   bounding rectangle.
+    /// </param>
+    public PieChart3D(float xBoundingRect, float yBoundingRect, float widthBoundingRect, float heightBoundingRect,
+                      decimal[] values, float sliceRelativeHeight)
+        : this(xBoundingRect, yBoundingRect, widthBoundingRect, heightBoundingRect, values)
+    {
+        SliceRelativeHeight = sliceRelativeHeight;
+    }
+
+    /// <summary>
+    ///   Initializes a new instance of <c>PieChart3D</c> with given bounds,
+    ///   array of values and pie slice thickness.
+    /// </summary>
+    /// <param name = "boundingRectangle">
+    ///   Bounding rectangle.
+    /// </param>
+    /// <param name = "values">
+    ///   Array of values to initialize with.
+    /// </param>
+    // The rectangle supplies its height separately from its vertical origin.
+    public PieChart3D(RectangleF boundingRectangle, decimal[] values, float sliceRelativeHeight)
+        : this(
+            boundingRectangle.X, boundingRectangle.Y, boundingRectangle.Width, boundingRectangle.Height, values,
+            sliceRelativeHeight)
+    {
+    }
 
     /// <summary>
     ///   Initializes a new instance of <c>PieChart3D</c> with given bounds,
@@ -92,47 +202,189 @@ public class PieChart3D
         _bounds = new Rect(xBoundingRect, yBoundingRect, widthBoundingRect, heightBoundingRect);
 
         // Sets values to be displayed on the chart.
-        _values = values;
+        Values = values;
 
         // Sets colors used for individual pie slices.
-        _sliceColors = sliceColors;
+        SliceColors = sliceColors;
 
         // Sets slice height, relative to the top ellipse semi-axis. Must be less than or equal to 0.5.
-        _sliceRelativeHeight = Math.Max(0, sliceRelativeHeight);
+        SliceRelativeHeight = Math.Max(0, sliceRelativeHeight);
+    }
+
+    /// <summary>
+    ///   Initializes a new instance of <c>PieChart3D</c> with given bounds,
+    ///   array of values and corresponding colors.
+    /// </summary>
+    /// <param name = "boundingRectangle">
+    ///   Bounding rectangle.
+    /// </param>
+    /// <param name = "values">
+    ///   Array of values to chart.
+    /// </param>
+    /// <param name = "sliceColors">
+    ///   Colors used for rendering individual slices.
+    /// </param>
+    /// <param name = "sliceRelativeHeight">
+    ///   Pie slice relative height.
+    /// </param>
+    public PieChart3D(RectangleF boundingRectangle, decimal[] values, Color[] sliceColors, float sliceRelativeHeight)
+        : this(boundingRectangle, values, sliceRelativeHeight)
+    {
+        SliceColors = sliceColors;
     }
 
     /// <summary>
     ///   Sets slice edge color mode. If set to <c>PenColor</c> (default),
     ///   then value set by <c>EdgeColor</c> property is used.
     /// </summary>
-    public EdgeColorType EdgeColorType { private get; set; } = EdgeColorType.SystemColor;
+    public EdgeColorType EdgeColorType { protected get; set; } = EdgeColorType.SystemColor;
 
     /// <summary>
     ///   Sets slice edge line width. If not set, default value is 1.
     /// </summary>
-    public double EdgeLineWidth { private get; set; } = 1;
+    public double EdgeLineWidth { protected get; set; } = 1;
+
+    /// <summary>
+    ///   Gets or sets the width of the bounding rectangle.
+    /// </summary>
+    public float Width
+    {
+        get => (float)_bounds.Width;
+        set => _bounds = new Rect(_bounds.X, _bounds.Y, value, _bounds.Height);
+    }
+
+    /// <summary>
+    ///   Gets or sets the height of the bounding rectangle.
+    /// </summary>
+    public float Height
+    {
+        get => (float)_bounds.Height;
+        set => _bounds = new Rect(_bounds.X, _bounds.Y, _bounds.Width, value);
+    }
+
+    /// <summary>
+    ///   Gets the y-coordinate of the bounding rectangle top edge.
+    /// </summary>
+    public float Top => Y;
+
+    /// <summary>
+    ///   Gets the y-coordinate of the bounding rectangle bottom edge.
+    /// </summary>
+    public float Bottom => Y + Height;
+
+    /// <summary>
+    ///   Gets the x-coordinate of the bounding rectangle left edge.
+    /// </summary>
+    public float Left => X;
+
+    /// <summary>
+    ///   Gets the x-coordinate of the bounding rectangle right edge.
+    /// </summary>
+    public float Right => X + Width;
+
+    /// <summary>
+    ///   Gets or sets the x-coordinate of the upper-left corner of the
+    ///   bounding rectangle.
+    /// </summary>
+    public float X => (float)_bounds.X;
+
+    /// <summary>
+    ///   Gets or sets the y-coordinate of the upper-left corner of the
+    ///   bounding rectangle.
+    /// </summary>
+    public float Y => (float)_bounds.Y;
 
     /// <summary>
     ///   Sets the shadowing style used.
     /// </summary>
-    public ShadowStyle ShadowStyle { private get; set; } = ShadowStyle.GradualShadow;
+    public ShadowStyle ShadowStyle { protected get; set; } = ShadowStyle.GradualShadow;
 
     /// <summary>
     ///   Sets the flag that controls if chart is fit to bounding rectangle
     ///   exactly.
     /// </summary>
-    public bool FitToBoundingRectangle { private get; set; }
+    public bool FitToBoundingRectangle { protected get; set; }
 
-    public int HighlightedIndex { private get; set; } = -1;
+    public int HighlightedIndex { protected get; set; } = -1;
 
-    internal int SliceCount => _slices.Count;
+    /// <summary>
+    ///   Finds the largest displacement.
+    /// </summary>
+    protected double LargestDisplacement
+        => Math.Max(0, SliceRelativeDisplacements.Take(Values.Length).DefaultIfEmpty(0).Max());
 
-    internal Color GetSliceColor(int index) => _slices.Single(slice => slice.Index == index).Color;
+    /// <summary>
+    ///   Gets the top ellipse size.
+    /// </summary>
+    protected Size TopEllipseSize
+    {
+        get
+        {
+            double factor = 1 + LargestDisplacement;
+            double widthTopEllipse = _bounds.Width / factor;
+            double heightTopEllipse = _bounds.Height / factor * (1 - SliceRelativeHeight);
+            return new Size(widthTopEllipse, heightTopEllipse);
+        }
+    }
+
+    /// <summary>
+    ///   Gets the ellipse defined by largest displacement.
+    /// </summary>
+    protected Size LargestDisplacementEllipseSize
+    {
+        get
+        {
+            double factor = LargestDisplacement;
+            Size ellipseSize = TopEllipseSize;
+            return new Size(ellipseSize.Width * factor, ellipseSize.Height * factor);
+        }
+    }
+
+    /// <summary>
+    ///   Calculates the pie height.
+    /// </summary>
+    protected double PieHeight => _bounds.Height / (1 + LargestDisplacement) * SliceRelativeHeight;
+
+    internal int SliceCount => PieSlices.Length;
+
+    internal Color GetSliceColor(int index) => PieSlices.Single(slice => slice.Index == index).Color;
 
     internal Color GetEdgeColor(int index)
-        => CreatePen(_slices.Single(slice => slice.Index == index).Color)?.Brush is ISolidColorBrush brush
+        => CreatePen(PieSlices.Single(slice => slice.Index == index).Color)?.Brush is ISolidColorBrush brush
             ? brush.Color
             : Colors.Transparent;
+
+    public void SetValues(decimal[] values)
+    {
+        Requires.NotNullOrEmpty(values, nameof(values));
+
+        Values = values;
+    }
+
+    public void SetColors(Color[] value)
+    {
+        SliceColors = value;
+    }
+
+    /// <summary>
+    ///   Sets slice height, relative to the top ellipse semi-axis. Must be
+    ///   less than or equal to 0.5.
+    /// </summary>
+    public void SetSliceRelativeHeight(float value)
+    {
+        DebugHelpers.Assert(value <= 0.5F, "value <= 0.5F");
+        SliceRelativeHeight = value;
+    }
+
+    /// <summary>
+    ///   Sets the slice displacement relative to the ellipse semi-axis.
+    ///   Must be less than 1.
+    /// </summary>
+    public void SetSliceRelativeDisplacement(float value)
+    {
+        DebugHelpers.Assert(IsDisplacementValid(value), "IsDisplacementValid(value)");
+        SliceRelativeDisplacements = [value];
+    }
 
     /// <summary>
     ///   Sets the slice displacement relative to the ellipse semi-axis.
@@ -140,7 +392,17 @@ public class PieChart3D
     /// </summary>
     public void SetSliceRelativeDisplacements(double[] value)
     {
-        _relativeSliceDisplacements = value.Length == 0 ? [0] : value;
+        SliceRelativeDisplacements = value.Length == 0 ? [0] : value;
+        DebugHelpers.Assert(AreDisplacementsValid(value), "AreDisplacementsValid(value)");
+    }
+
+    /// <summary>
+    ///   Gets or sets the size of the entire pie chart.
+    /// </summary>
+    public void SetChartSize(SizeF value)
+    {
+        Width = value.Width;
+        Height = value.Height;
     }
 
     /// <summary>
@@ -148,7 +410,7 @@ public class PieChart3D
     /// </summary>
     public void SetInitialAngle(double value)
     {
-        _initialAngle = value;
+        InitialAngle = value;
     }
 
     /// <summary>
@@ -160,8 +422,13 @@ public class PieChart3D
     public void Draw(DrawingContext graphics)
     {
         InitializePieSlices();
-        if (_slices.Count > 0)
+        if (PieSlices.Length > 0)
         {
+            if (FitToBoundingRectangle && LargestDisplacement > 0)
+            {
+                ReadjustSlices(GetFittingRectangle());
+            }
+
             DrawSliceSides(graphics);
         }
 
@@ -181,15 +448,15 @@ public class PieChart3D
     /// </returns>
     public int FindPieSliceUnderPoint(Point point)
     {
-        if (_slices.Count == 0)
+        if (PieSlices.Length == 0)
         {
             return -1;
         }
 
         // first check tops
-        for (int i = 0; i < _slices.Count; ++i)
+        for (int i = 0; i < PieSlices.Length; ++i)
         {
-            PieSlice slice = _slices[i];
+            PieSlice slice = PieSlices[i];
             if (slice.PieSliceContainsPoint(point))
             {
                 return slice.Index;
@@ -197,8 +464,8 @@ public class PieChart3D
         }
 
         // split the backmost (at 270 degrees) pie slice
-        List<PieSlice> pieSlices = [.. _slices];
-        PieSlice[] splitSlices = _slices[0].Split(270F);
+        List<PieSlice> pieSlices = [.. PieSlices];
+        PieSlice[] splitSlices = PieSlices[0].Split(270F);
         pieSlices[0] = splitSlices[0];
         if (splitSlices[1].SweepAngle > 0F)
         {
@@ -279,9 +546,9 @@ public class PieChart3D
         // finally search for bottom sides
         if (indexFound < 0)
         {
-            for (int i = 0; i < _slices.Count; ++i)
+            for (int i = 0; i < PieSlices.Length; ++i)
             {
-                PieSlice slice = _slices[i];
+                PieSlice slice = PieSlices[i];
                 if (slice.BottomSurfaceSectionContainsPoint(point))
                 {
                     return slice.Index;
@@ -328,11 +595,96 @@ public class PieChart3D
 
     internal Point GetSliceHitPoint(int index)
     {
-        PieSlice slice = _slices.Single(slice => slice.Index == index);
+        PieSlice slice = PieSlices.Single(slice => slice.Index == index);
         double angle = (slice.StartAngle + (slice.SweepAngle / 2)) * DegreesToRadians;
         return new Point(
             slice.Center.X + (Math.Cos(angle) * slice.RadiusX * 0.55),
             slice.Center.Y + (Math.Sin(angle) * slice.RadiusY * 0.55));
+    }
+
+    /// <summary>
+    ///   Finds the smallest rectangle int which chart fits entirely.
+    /// </summary>
+    /// <returns>
+    ///   <c>RectangleF</c> into which all member slices fit.
+    /// </returns>
+    protected RectangleF GetFittingRectangle()
+    {
+        if (PieSlices.Length == 0)
+        {
+            return RectangleF.Empty;
+        }
+
+        RectangleF boundingRectangle = GetSliceFittingRectangle(PieSlices[0]);
+        for (int i = 1; i < PieSlices.Length; ++i)
+        {
+            boundingRectangle = RectangleF.Union(boundingRectangle, GetSliceFittingRectangle(PieSlices[i]));
+        }
+
+        return boundingRectangle;
+
+        // The native slices store their ellipse center and radii rather than a Drawing rectangle.
+        static RectangleF GetSliceFittingRectangle(PieSlice slice)
+        {
+            double left = slice.Center.X;
+            double right = left;
+            double top = slice.Center.Y;
+            double bottom = top + slice.Depth;
+            IncludeAngle(slice.StartAngle);
+            IncludeAngle(slice.EndAngle);
+            for (int angle = 0; angle < FullCircle; angle += 90)
+            {
+                if (ContainsAngle(slice.StartAngle, slice.SweepAngle, angle))
+                {
+                    IncludeAngle(angle);
+                }
+            }
+
+            return RectangleF.FromLTRB((float)left, (float)top, (float)right, (float)bottom);
+
+            void IncludeAngle(double angle)
+            {
+                Point point = PointOnEllipse(slice, angle, bottom: false);
+                left = Math.Min(left, point.X);
+                right = Math.Max(right, point.X);
+                top = Math.Min(top, point.Y);
+                bottom = Math.Max(bottom, point.Y + slice.Depth);
+            }
+        }
+    }
+
+    /// <summary>
+    ///   Readjusts each slice for new bounding rectangle.
+    /// </summary>
+    /// <param name = "newBoundingRectangle">
+    ///   <c>RectangleF</c> representing new boundary.
+    /// </param>
+    protected void ReadjustSlices(RectangleF newBoundingRectangle)
+    {
+        if (newBoundingRectangle.Width <= 0 || newBoundingRectangle.Height <= 0)
+        {
+            return;
+        }
+
+        double xResizeFactor = _bounds.Width / newBoundingRectangle.Width;
+        double yResizeFactor = _bounds.Height / newBoundingRectangle.Height;
+        double xOffset = newBoundingRectangle.X - _bounds.X;
+        double yOffset = newBoundingRectangle.Y - _bounds.Y;
+        for (int i = 0; i < PieSlices.Length; i++)
+        {
+            PieSlice slice = PieSlices[i];
+            double radiusX = slice.RadiusX * xResizeFactor;
+            double radiusY = slice.RadiusY * yResizeFactor;
+            PieSlices[i] = slice with
+            {
+                Center = new Point(
+                    slice.Center.X - slice.RadiusX - xOffset + radiusX,
+                    slice.Center.Y - slice.RadiusY - yOffset + radiusY),
+                RadiusX = radiusX,
+                RadiusY = radiusY,
+                Depth = slice.Depth * yResizeFactor,
+            };
+        }
     }
 
     /// <summary>
@@ -345,62 +697,54 @@ public class PieChart3D
     {
         // calculates the sum of values required to evaluate sweep angles
         // for individual pies
-        decimal positiveTotal = _values.Where(value => value > 0).Sum();
+        decimal positiveTotal = Values.Where(value => value > 0).Sum();
         if (positiveTotal <= 0 || _bounds.Width <= 0 || _bounds.Height <= 0)
         {
-            _slices = [];
+            PieSlices = [];
             return;
         }
 
         // some values and indices that will be used in the loop
-        double largestDisplacement = _relativeSliceDisplacements.Take(_values.Length).DefaultIfEmpty(0).Max();
-        double factor = 1 + largestDisplacement;
-        double depth = _bounds.Height / factor * _sliceRelativeHeight;
-        double ellipseHeight = _bounds.Height / factor * (1 - _sliceRelativeHeight);
-        double radiusX = _bounds.Width / factor / 2;
-        double radiusY = ellipseHeight / 2;
-        if (FitToBoundingRectangle)
+        Size ellipseSize = TopEllipseSize;
+        double depth = PieHeight;
+        double radiusX = ellipseSize.Width / 2;
+        double radiusY = ellipseSize.Height / 2;
+        if (FitToBoundingRectangle && LargestDisplacement == 0)
         {
+            // Keep the Avalonia outline inside the requested bounds for an undisplaced chart.
             radiusX = Math.Max(0, radiusX - 1);
             radiusY = Math.Max(0, radiusY - 1);
         }
 
-        Point baseCenter = new(_bounds.X + (_bounds.Width / 2), _bounds.Y + ((ellipseHeight * largestDisplacement) / 2) + radiusY);
+        Point baseCenter = new(_bounds.X + (_bounds.Width / 2), _bounds.Y + (LargestDisplacementEllipseSize.Height / 2) + radiusY);
         List<PieSlice> slices = [];
         int colorIndex = 0;
         int backPieIndex = -1;
         int displacementIndex = 0;
-        int maxDisplacementIndex = _relativeSliceDisplacements.Length - 1;
-        double startAngle = NormalizeAngle(_initialAngle);
-        for (int index = 0; index < _values.Length; index++)
+        int maxDisplacementIndex = SliceRelativeDisplacements.Length - 1;
+        double startAngle = NormalizeAngle(InitialAngle);
+        for (int index = 0; index < Values.Length; index++)
         {
-            decimal value = _values[index];
+            decimal value = Values[index];
             if (value <= 0)
             {
                 continue;
             }
 
             double sweepAngle = (double)(value / positiveTotal) * FullCircle;
-            double middleAngle = (startAngle + (sweepAngle / 2)) * DegreesToRadians;
+            double middleAngle = startAngle + (sweepAngle / 2);
 
             // displacement from the center of the ellipse
-            double displacement = _relativeSliceDisplacements[displacementIndex];
-            Point center = new(
-                baseCenter.X + (Math.Cos(middleAngle) * radiusX * displacement),
-                baseCenter.Y + (Math.Sin(middleAngle) * radiusY * displacement));
+            double displacement = SliceRelativeDisplacements[displacementIndex];
+            Vector offset = GetSliceDisplacement(middleAngle, displacement);
+            Point center = baseCenter + offset;
 
-            Color sliceColor = AdaptBackColor(_sliceColors[colorIndex]);
+            Color sliceColor = AdaptBackColor(SliceColors[colorIndex]);
 
             // Collection of reordered pie slices mapped to original order.
-            PieSlice slice = new(
-                index,
-                startAngle,
-                sweepAngle,
-                center,
-                radiusX,
-                radiusY,
-                depth,
-                sliceColor);
+            PieSlice slice = index == HighlightedIndex
+                ? CreatePieSliceHighlighted(index, startAngle, sweepAngle, center, radiusX, radiusY, depth, sliceColor)
+                : CreatePieSlice(index, startAngle, sweepAngle, center, radiusX, radiusY, depth, sliceColor);
 
             // the backmost pie is inserted to the front of the list for correct drawing
             if (backPieIndex > -1 || ((startAngle <= 270) && (startAngle + sweepAngle > 270)) ||
@@ -423,7 +767,7 @@ public class PieChart3D
             ++colorIndex;
 
             // if all colors have been exhausted, reset color index
-            if (colorIndex >= _sliceColors.Length)
+            if (colorIndex >= SliceColors.Length)
             {
                 colorIndex = 0;
             }
@@ -436,7 +780,88 @@ public class PieChart3D
             }
         }
 
-        _slices = slices;
+        PieSlices = [.. slices];
+    }
+
+    /// <summary>
+    ///   Creates <c>PieSlice</c> object.
+    /// </summary>
+    /// <param name = "index">Index of the corresponding chart value.</param>
+    /// <param name = "startAngle">
+    ///   Starting angle.
+    /// </param>
+    /// <param name = "sweepAngle">
+    ///   Sweep angle.
+    /// </param>
+    /// <param name = "center">Center of the ellipse used to draw the top surface of the slice.</param>
+    /// <param name = "radiusX">Horizontal radius of that ellipse.</param>
+    /// <param name = "radiusY">Vertical radius of that ellipse.</param>
+    /// <param name = "depth">
+    ///   Slice height.
+    /// </param>
+    /// <param name = "color">
+    ///   Color used for slice rendering.
+    /// </param>
+    /// <returns>
+    ///   <c>PieSlice</c> object with given values.
+    /// </returns>
+    // Avalonia slices carry a center and radii for their drawing and hit-testing geometry.
+    protected virtual PieSlice CreatePieSlice(
+        int index, double startAngle, double sweepAngle, Point center, double radiusX, double radiusY, double depth, Color color)
+        => new(index, startAngle, sweepAngle, center, radiusX, radiusY, depth, color);
+
+    /// <summary>
+    ///   Creates highlighted <c>PieSlice</c> object.
+    /// </summary>
+    /// <param name = "index">Index of the corresponding chart value.</param>
+    /// <param name = "startAngle">
+    ///   Starting angle.
+    /// </param>
+    /// <param name = "sweepAngle">
+    ///   Sweep angle.
+    /// </param>
+    /// <param name = "center">Center of the ellipse used to draw the top surface of the slice.</param>
+    /// <param name = "radiusX">Horizontal radius of that ellipse.</param>
+    /// <param name = "radiusY">Vertical radius of that ellipse.</param>
+    /// <param name = "depth">
+    ///   Slice height.
+    /// </param>
+    /// <param name = "color">
+    ///   Color used for slice rendering.
+    /// </param>
+    /// <returns>
+    ///   <c>PieSlice</c> object with given values.
+    /// </returns>
+    // Avalonia applies the highlight brush when drawing the slice.
+    protected virtual PieSlice CreatePieSliceHighlighted(
+        int index, double startAngle, double sweepAngle, Point center, double radiusX, double radiusY, double depth, Color color)
+        => CreatePieSlice(index, startAngle, sweepAngle, center, radiusX, radiusY, depth, color);
+
+    /// <summary>
+    ///   Calculates the displacement for given angle.
+    /// </summary>
+    /// <param name = "angle">
+    ///   Angle (in degrees).
+    /// </param>
+    /// <param name = "displacementFactor">
+    ///   Displacement factor.
+    /// </param>
+    /// <returns>
+    ///   <c>Vector</c> representing displacement.
+    /// </returns>
+    protected Vector GetSliceDisplacement(double angle, double displacementFactor)
+    {
+        DebugHelpers.Assert(IsDisplacementValid(displacementFactor), "displacementFactor is (>= 0F and <= 1F)");
+        if (displacementFactor == 0)
+        {
+            return default;
+        }
+
+        Size size = TopEllipseSize;
+        double radians = angle * DegreesToRadians;
+        return new Vector(
+            Math.Cos(radians) * size.Width / 2 * displacementFactor,
+            Math.Sin(radians) * size.Height / 2 * displacementFactor);
     }
 
     /// <summary>
@@ -447,12 +872,12 @@ public class PieChart3D
     /// </param>
     protected void DrawSliceSides(DrawingContext graphics)
     {
-        List<PieSlice> pieSlices = [.. _slices];
+        List<PieSlice> pieSlices = [.. PieSlices];
 
         // if the first slice spreads across 180 and 360 degrees boundaries it
         // will appear on both left and right edge so its periphery has to be
         // drawn twice
-        PieSlice[] splitSlices = _slices[0].Split(270F);
+        PieSlice[] splitSlices = PieSlices[0].Split(270F);
         pieSlices[0] = splitSlices[0];
         if (splitSlices[1].SweepAngle > 0F)
         {
@@ -537,7 +962,7 @@ public class PieChart3D
     /// </param>
     protected void DrawTops(DrawingContext graphics)
     {
-        foreach (PieSlice slice in _slices)
+        foreach (PieSlice slice in PieSlices)
         {
             Color color = slice.Index == HighlightedIndex
                 ? AdjustLightness(slice.Color, 0.3)
@@ -771,7 +1196,39 @@ public class PieChart3D
         return Color.FromArgb(color.A, color.R, color.G, color.B);
     }
 
-    private sealed record PieSlice(
+    /// <summary>
+    ///   Helper function used in assertions. Checks the validity of
+    ///   slice displacements.
+    /// </summary>
+    /// <param name = "displacements">
+    ///   Array of displacements to check.
+    /// </param>
+    /// <returns>
+    ///   <c>true</c> if all displacements have a valid value; otherwise
+    ///   <c>false</c>.
+    /// </returns>
+    private static bool AreDisplacementsValid(IEnumerable<double> displacements)
+    {
+        return displacements.All(IsDisplacementValid);
+    }
+
+    /// <summary>
+    ///   Helper function used in assertions. Checks the validity of
+    ///   a slice displacement.
+    /// </summary>
+    /// <param name = "value">
+    ///   Displacement value to check.
+    /// </param>
+    /// <returns>
+    ///   <c>true</c> if displacement has a valid value; otherwise
+    ///   <c>false</c>.
+    /// </returns>
+    private static bool IsDisplacementValid(double value)
+    {
+        return value is (>= 0 and <= 1);
+    }
+
+    protected sealed record PieSlice(
         int Index,
         double StartAngle,
         double SweepAngle,

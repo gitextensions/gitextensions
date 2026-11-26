@@ -120,7 +120,7 @@ public sealed class GitStatisticsPluginTests
 
         await form.GetTestAccessor().LoadStatisticsAsync().WaitAsync(TimeSpan.FromSeconds(20));
 
-        FormGitStatistics.TestAccessor accessor = form.GetTestAccessor();
+        FormGitStatisticsTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.CommitStatisticsText.Should().Contain("Avalonia Test");
         accessor.LinesOfCodeText.Should().Contain("1");
         accessor.LinesPerLanguageText.Should().Contain(".cs");
@@ -265,7 +265,7 @@ public sealed class GitStatisticsPluginTests
             window.Show();
             window.CaptureRenderedFrame().Should().NotBeNull();
 
-            PieChartControl.TestAccessor accessor = control.GetTestAccessor();
+            PieChartControlTestSupport.Accessor accessor = control.GetTestAccessor();
             accessor.SliceCount.Should().Be(2);
             DrawingColor originalSliceColor = DrawingColor.FromArgb(
                 Colors.DodgerBlue.A,
@@ -296,6 +296,80 @@ public sealed class GitStatisticsPluginTests
         {
             window.Close();
         }
+    }
+
+    [AvaloniaTest]
+    public void Pie_chart_should_select_a_slice_across_the_actual_width_of_a_wide_plot()
+    {
+        PieChartControl control = new() { ToolTips = ["Wide slice"] };
+        control.SetValues([1]);
+        Window window = new() { Width = 320, Height = 140, Content = control };
+        try
+        {
+            window.Show();
+            window.CaptureRenderedFrame().Should().NotBeNull();
+            Point point = control.TranslatePoint(new Point(control.Bounds.Width * 0.75, control.Bounds.Height * 0.5), window)
+                ?? throw new AssertionException("The rendered chart is not attached to its window.");
+            SliceSelectedArgs? selected = null;
+            control.SliceSelected += (_, args) => selected = args;
+
+            window.MouseMove(point);
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+
+            ToolTip.GetTip(control).Should().Be("Wide slice");
+            selected.Should().NotBeNull();
+            selected!.Value.Should().Be(1);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+#if DEBUG
+    [TestCase(-0.01)]
+    [TestCase(1.01)]
+    public void Pie_chart_should_assert_when_a_slice_displacement_is_outside_the_original_range(double displacement)
+    {
+        const string FailFast = "GITEXTENSIONS_DEBUG_FAIL_FAST";
+        string? previous = Environment.GetEnvironmentVariable(FailFast);
+        try
+        {
+            Environment.SetEnvironmentVariable(FailFast, "1");
+            PieChart3D chart = new(0, 0, 200, 100, [1], [Colors.Coral], 0.2);
+            Action setDisplacement = () => chart.SetSliceRelativeDisplacements([displacement]);
+
+            setDisplacement.Should().Throw<InvalidOperationException>()
+                .WithMessage("AreDisplacementsValid(value)");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(FailFast, previous);
+        }
+    }
+#endif
+
+    [AvaloniaTest]
+    public void Pie_chart_should_use_the_rectangle_height_and_resize_displaced_slices()
+    {
+        System.Drawing.RectangleF bounds = new(7, 31, 240, 120);
+        PieChart3D chart = new(bounds, [4, 1], 0.25F);
+        chart.Width.Should().Be(240);
+        chart.Height.Should().Be(120);
+        chart.Bottom.Should().Be(151);
+
+        chart.SetChartSize(new System.Drawing.SizeF(300, 160));
+        chart.SetSliceRelativeDisplacements([0.1, 0.2]);
+        using (DrawingContext context = new DrawingGroup().Open())
+        {
+            chart.Draw(context);
+        }
+
+        chart.Width.Should().Be(300);
+        chart.Height.Should().Be(160);
+        chart.FindPieSliceUnderPoint(chart.GetSliceHitPoint(0)).Should().Be(0);
+        chart.FindPieSliceUnderPoint(chart.GetSliceHitPoint(1)).Should().Be(1);
     }
 
     [AvaloniaTest]

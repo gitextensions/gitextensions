@@ -222,7 +222,9 @@ public partial class FormGitStatistics : GitExtensionsFormBase
                 .GetTree(commitId: default, full: true, cancellationToken: cancellationToken)
                 .Select(file => Path.Combine(module.WorkingDir, file.Name))
                 .ToArray();
-            string directoryFilters = NormalizeDirectoryFilters(DirectoriesToIgnore);
+            string directoryFilters = DirectoriesToIgnore
+                .Replace('\\', Path.DirectorySeparatorChar)
+                .Replace('/', Path.DirectorySeparatorChar);
             _lineCounter.FindAndAnalyzeCodeFiles(_codeFilePattern, directoryFilters, filesToCheck.Select(file =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -361,38 +363,13 @@ public partial class FormGitStatistics : GitExtensionsFormBase
 
     private static double GetRatio(int value, int total)
         => total == 0 ? 0 : (double)value / total;
-
-    private static string NormalizeDirectoryFilters(string filters)
-        => filters
-            .Replace('\\', Path.DirectorySeparatorChar)
-            .Replace('/', Path.DirectorySeparatorChar);
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormGitStatistics form)
-    {
-        public bool TabsVisible => form.Tabs.IsVisible;
-
-        public string CommitStatisticsText => form.CommitStatistics.Text ?? string.Empty;
-
-        public string LinesOfCodeText => form.TotalLinesOfCode.Text ?? string.Empty;
-
-        public string LinesPerLanguageText => form.LinesOfCodePerLanguageText.Text ?? string.Empty;
-
-        public PieChartControl CommitCountPie => form.CommitCountPie;
-
-        public PieChartControl LinesOfCodeExtensionPie => form.LinesOfCodeExtensionPie;
-
-        public Task LoadStatisticsAsync(CancellationToken cancellationToken = default)
-            => form.LoadStatisticsAsync(cancellationToken);
-    }
-
-    private sealed record LineStatistics(
-        int CommentLineCount,
-        int TotalLineCount,
-        int DesignerLineCount,
-        int TestCodeLineCount,
-        int BlankLineCount,
-        int CodeLineCount,
-        IReadOnlyDictionary<string, int> LinesOfCodePerExtension);
 }
+
+internal sealed record LineStatistics(
+    int CommentLineCount,
+    int TotalLineCount,
+    int DesignerLineCount,
+    int TestCodeLineCount,
+    int BlankLineCount,
+    int CodeLineCount,
+    IReadOnlyDictionary<string, int> LinesOfCodePerExtension);

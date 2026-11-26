@@ -207,7 +207,7 @@ public sealed class GourcePluginTests
         IGitPluginSettingsContainer settingsContainer = Substitute.For<IGitPluginSettingsContainer>();
         settingsContainer.GetSettingsSource().Returns(settings);
         plugin.SettingsContainer = settingsContainer;
-        GourcePlugin.TestAccessor accessor = plugin.GetTestAccessor();
+        GourcePluginTestSupport.Accessor accessor = plugin.GetTestAccessor();
         string missingPath = Path.Combine(_workingDirectory, "missing-gource");
         accessor.GourcePath[settings] = missingPath;
         accessor.GourceArguments[settings] = "--seconds-per-day 0.5";
@@ -240,7 +240,7 @@ public sealed class GourcePluginTests
     public async Task Gource_picker_contract_should_preserve_filters_start_locations_selection_and_cancel()
     {
         using GourceStart form = new();
-        GourceStart.TestAccessor accessor = form.GetTestAccessor();
+        GourceStartTestSupport.Accessor accessor = form.GetTestAccessor();
         IStorageProvider storageProvider = Substitute.For<IStorageProvider>();
         IStorageFolder executableFolder = Substitute.For<IStorageFolder>();
         IStorageFolder repositoryFolder = Substitute.For<IStorageFolder>();
@@ -278,7 +278,7 @@ public sealed class GourcePluginTests
     public void Gource_start_should_validate_a_missing_executable()
     {
         using GourceStart form = new();
-        GourceStart.TestAccessor accessor = form.GetTestAccessor();
+        GourceStartTestSupport.Accessor accessor = form.GetTestAccessor();
         IAvatarProvider avatars = Substitute.For<IAvatarProvider>();
 
         accessor.GourcePath.Text = Path.Combine(_workingDirectory, "missing-gource");
@@ -298,7 +298,7 @@ public sealed class GourcePluginTests
         IAvatarProvider avatars = Substitute.For<IAvatarProvider>();
         avatars.GetAvatarAsync(Arg.Any<string>(), Arg.Any<string>(), 90).Returns(Encoding.UTF8.GetBytes("avatar"));
         using GourceStart form = new(executablePath, eventArgs, "--user-image-dir \"$(AVATARS)\"");
-        GourceStart.TestAccessor accessor = form.GetTestAccessor();
+        GourceStartTestSupport.Accessor accessor = form.GetTestAccessor();
         ProcessStartInfo? launched = null;
 
         accessor.StartGource(
@@ -333,8 +333,10 @@ public sealed class GourcePluginTests
     {
         StubOsShell shell = new();
         WinFormsShims.ShimHost.OsShell = shell;
-        using GourceStart form = new();
-        GourceStart.TestAccessor accessor = form.GetTestAccessor();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(CreateRepository());
+        using GourceStart form = new(string.Empty, new GitUIEventArgs(ownerForm: null, commands), string.Empty);
+        GourceStartTestSupport.Accessor accessor = form.GetTestAccessor();
 
         accessor.OpenProjectLink();
         accessor.OpenCommandLineLink();
@@ -356,7 +358,7 @@ public sealed class GourcePluginTests
         });
         using HttpClient httpClient = new(handler);
 
-        string url = await GourcePlugin.TestAccessor.SearchForGourceUrlAsync(null, httpClient);
+        string url = await GourcePluginTestSupport.Accessor.SearchForGourceUrlAsync(null, httpClient);
 
         url.Should().Be("https://example.invalid/gource.zip");
         handler.Requests.Should().HaveCount(2);
@@ -368,7 +370,7 @@ public sealed class GourcePluginTests
             Content = new ByteArrayContent(content),
         }));
         string downloadPath = Path.Combine(_workingDirectory, "gource.zip");
-        int downloaded = await GourcePlugin.TestAccessor.DownloadFileAsync(
+        int downloaded = await GourcePluginTestSupport.Accessor.DownloadFileAsync(
             null,
             "https://example.invalid/gource.zip",
             downloadPath,
@@ -378,13 +380,13 @@ public sealed class GourcePluginTests
 
         _messageBoxes.Messages.Clear();
         using HttpClient failingClient = new(new RecordingHttpHandler(_ => throw new HttpRequestException("network failed")));
-        string missingUrl = await GourcePlugin.TestAccessor.SearchForGourceUrlAsync(null, failingClient);
+        string missingUrl = await GourcePluginTestSupport.Accessor.SearchForGourceUrlAsync(null, failingClient);
         missingUrl.Should().BeEmpty();
         _messageBoxes.Messages.Should().ContainSingle("network failed");
 
         _messageBoxes.Messages.Clear();
         string failedDownloadPath = Path.Combine(_workingDirectory, "failed.zip");
-        int failedDownload = await GourcePlugin.TestAccessor.DownloadFileAsync(
+        int failedDownload = await GourcePluginTestSupport.Accessor.DownloadFileAsync(
             null,
             "https://example.invalid/gource.zip",
             failedDownloadPath,
@@ -412,7 +414,7 @@ public sealed class GourcePluginTests
             }
         }
 
-        GourcePlugin.TestAccessor.UnZipFiles(null, archivePath, outputDirectory, deleteZipFile: true);
+        GourcePluginTestSupport.Accessor.UnZipFiles(null, archivePath, outputDirectory, deleteZipFile: true);
 
         File.ReadAllText(Path.Combine(outputDirectory, "gource.exe")).Should().Be("binary");
         File.Exists(Path.Combine(outputDirectory, "settings.ini")).Should().BeFalse();

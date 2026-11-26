@@ -14,31 +14,13 @@ namespace GitExtensions.Plugins.GitStatistics.PieChart;
 /// </summary>
 public partial class PieChartControl : UserControl
 {
-    public static readonly StyledProperty<double> InitialAngleProperty =
-        AvaloniaProperty.Register<PieChartControl, double>(nameof(InitialAngle));
-
-    private static readonly Color[] DefaultColors =
-    [
-        Colors.Red,
-        Colors.Green,
-        Colors.Blue,
-        Colors.Yellow,
-        Colors.Purple,
-        Colors.Olive,
-        Colors.Navy,
-        Colors.Aqua,
-        Colors.Lime,
-        Colors.Maroon,
-        Colors.Teal,
-        Colors.Fuchsia,
-    ];
-
     private double _bottomMargin;
-    private Color[] _colors = DefaultColors;
+    private Color[] _colors = PieChart3D.DefaultColors;
     private EdgeColorType _edgeColorType = EdgeColorType.SystemColor;
     private double _edgeLineWidth = 1;
     private bool _fitChart;
     private int _highlightedIndex = -1;
+    private float _initialAngle;
     private double _leftMargin;
     private PieChart3D? _pieChart;
     private double[] _relativeSliceDisplacements = [0];
@@ -50,16 +32,12 @@ public partial class PieChartControl : UserControl
     private decimal[] _values = [];
 
     /// <summary>
-        ///   Initializes the <c>PieChartControl</c>.
-        /// </summary>
-    static PieChartControl()
-    {
-        AffectsRender<PieChartControl>(InitialAngleProperty);
-    }
-
+    ///   Initializes the <c>PieChartControl</c>.
+    /// </summary>
     public PieChartControl()
     {
         InitializeComponent();
+        SizeChanged += (_, args) => OnResize(args);
     }
 
     /// <summary>
@@ -71,10 +49,14 @@ public partial class PieChartControl : UserControl
     /// <summary>
         ///   Sets the initial angle from which pies are drawn.
         /// </summary>
-    public double InitialAngle
+    public float InitialAngle
     {
-        get => GetValue(InitialAngleProperty);
-        set => SetValue(InitialAngleProperty, value);
+        get => _initialAngle;
+        set
+        {
+            _initialAngle = value;
+            InvalidateVisual();
+        }
     }
 
     /// <summary>
@@ -147,7 +129,7 @@ public partial class PieChartControl : UserControl
         /// </summary>
     public void SetColors(Color[] value)
     {
-        _colors = value.Length == 0 ? DefaultColors : value;
+        _colors = value.Length == 0 ? PieChart3D.DefaultColors : value;
         InvalidateVisual();
     }
 
@@ -196,8 +178,6 @@ public partial class PieChartControl : UserControl
         InvalidateVisual();
     }
 
-    public event EventHandler<SliceSelectedArgs>? SliceSelected;
-
     /// <summary>
     ///   Handles <c>Render</c> event.
     /// </summary>
@@ -207,15 +187,50 @@ public partial class PieChartControl : UserControl
     public override void Render(DrawingContext context)
     {
         base.Render(context);
+        OnPaint(context);
+    }
 
-        /* Sets values for the chart and draws them.
-         * context: DrawingContext object used for drawing.
-         */
+    /// <summary>
+    ///   Handles <c>OnPaint</c> event.
+    /// </summary>
+    /// <param name = "args">
+    ///   <c>DrawingContext</c> object.
+    /// </param>
+    protected void OnPaint(DrawingContext args)
+    {
+        DoDraw(args);
+    }
+
+    /// <summary>
+    ///   Handles <c>OnResize</c> event.
+    /// </summary>
+    protected void OnResize(SizeChangedEventArgs args)
+    {
+        _pieChart = null;
+        InvalidateVisual();
+    }
+
+    /// <summary>
+    ///   Sets values for the chart and draws them.
+    /// </summary>
+    /// <param name = "graphics">
+    ///   DrawingContext object used for drawing.
+    /// </param>
+    protected void DoDraw(DrawingContext graphics)
+    {
         _pieChart = CreateChart();
-        _pieChart?.Draw(context);
+        _pieChart?.Draw(graphics);
+    }
+
+    private bool HasNonZeroValue()
+    {
+        return _values.Any(value => value != 0);
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
+        => OnMouseLeave(e);
+
+    protected void OnMouseLeave(PointerEventArgs e)
     {
         base.OnPointerExited(e);
         AvaloniaToolTip.SetTip(this, null);
@@ -227,6 +242,9 @@ public partial class PieChartControl : UserControl
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
+        => OnMouseMove(e);
+
+    protected void OnMouseMove(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
         int index = FindSlice(e.GetPosition(this));
@@ -234,6 +252,9 @@ public partial class PieChartControl : UserControl
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
+        => OnMouseDown(e);
+
+    protected void OnMouseDown(PointerPressedEventArgs e)
     {
         int index = FindSlice(e.GetPosition(this));
         UpdateHover(index);
@@ -246,9 +267,11 @@ public partial class PieChartControl : UserControl
         base.OnPointerPressed(e);
     }
 
+    public event EventHandler<SliceSelectedArgs>? SliceSelected;
+
     private PieChart3D? CreateChart()
     {
-        if (_values.Length == 0 || _values.All(value => value == 0))
+        if (_values.Length == 0 || !HasNonZeroValue())
         {
             return null;
         }
@@ -263,12 +286,11 @@ public partial class PieChartControl : UserControl
             return null;
         }
 
-        double size = Math.Min(availableWidth, availableHeight);
         PieChart3D chart = new(
             _leftMargin,
             _topMargin,
-            size,
-            size,
+            availableWidth,
+            availableHeight,
             _values,
             _colors,
             _sliceRelativeHeight)
@@ -313,50 +335,4 @@ public partial class PieChartControl : UserControl
                 _values[index],
                 GetToolTip(index),
                 _tags is not null && index < _tags.Length ? _tags[index] : null));
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(PieChartControl control)
-    {
-        public int HighlightedIndex => control._highlightedIndex;
-
-        public int SliceCount
-        {
-            get
-            {
-                return control._pieChart?.SliceCount ?? 0;
-            }
-        }
-
-        public Point GetSliceHitPoint(int index)
-        {
-            return control._pieChart?.GetSliceHitPoint(index)
-                ?? throw new InvalidOperationException("The chart has no drawable slices.");
-        }
-
-        public Color GetSliceColor(int index)
-        {
-            return control._pieChart?.GetSliceColor(index)
-                ?? throw new InvalidOperationException("The chart has no drawable slices.");
-        }
-
-        public Color GetEdgeColor(int index)
-        {
-            return control._pieChart?.GetEdgeColor(index)
-                ?? throw new InvalidOperationException("The chart has no drawable slices.");
-        }
-
-        public int FindSlice(Point point) => control.FindSlice(point);
-
-        public void Hover(Point point) => control.UpdateHover(control.FindSlice(point));
-
-        public void Select(Point point)
-        {
-            int index = control.FindSlice(point);
-            if (index != -1)
-            {
-                control.SelectSlice(index);
-            }
-        }
-    }
 }
