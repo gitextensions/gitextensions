@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using GitCommands;
@@ -31,12 +32,12 @@ public sealed partial class GeneralSettingsPage : SettingsPageWithHeader
         InitializeComplete();
 
         // The native selector stores each action alongside its source caption.
-        cboDefaultPullAction.Items.Add(new ComboBoxItem { Content = _openPullDialog, Tag = GitPullAction.None });
-        cboDefaultPullAction.Items.Add(new ComboBoxItem { Content = _pullMerge, Tag = GitPullAction.Merge });
-        cboDefaultPullAction.Items.Add(new ComboBoxItem { Content = _pullRebase, Tag = GitPullAction.Rebase });
-        cboDefaultPullAction.Items.Add(new ComboBoxItem { Content = _fetch, Tag = GitPullAction.Fetch });
-        cboDefaultPullAction.Items.Add(new ComboBoxItem { Content = _fetchAll, Tag = GitPullAction.FetchAll });
-        cboDefaultPullAction.Items.Add(new ComboBoxItem { Content = _fetchAndPruneAll, Tag = GitPullAction.FetchPruneAll });
+        AddPullAction(_openPullDialog, GitPullAction.None);
+        AddPullAction(_pullMerge, GitPullAction.Merge);
+        AddPullAction(_pullRebase, GitPullAction.Rebase);
+        AddPullAction(_fetch, GitPullAction.Fetch);
+        AddPullAction(_fetchAll, GitPullAction.FetchAll);
+        AddPullAction(_fetchAndPruneAll, GitPullAction.FetchPruneAll);
         cboDefaultPullAction.SelectedIndex = 0;
 
         if (serviceProvider is IGitUICommands)
@@ -48,6 +49,13 @@ public sealed partial class GeneralSettingsPage : SettingsPageWithHeader
                 .Where(path => !string.IsNullOrEmpty(path))
                 .Distinct(StringComparer.CurrentCultureIgnoreCase)
                 .ToArray();
+        }
+
+        void AddPullAction(TranslationString caption, GitPullAction action)
+        {
+            ComboBoxItem item = new() { Content = caption, Tag = action };
+            AutomationProperties.SetName(item, caption.Text);
+            cboDefaultPullAction.Items.Add(item);
         }
     }
 
