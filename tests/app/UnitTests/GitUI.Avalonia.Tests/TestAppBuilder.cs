@@ -25,7 +25,7 @@ public static class TestAppBuilder
             .AfterSetup(_ =>
             {
                 // No user can dismiss an unexpected report in a headless test; retain it as a test failure.
-                UIReporter.TestAccessor.TaskDialogPresenter = (owner, page) =>
+                GitExtensionsTests.BugReportTestSupport.TaskDialogPresenter = (owner, page) =>
                     throw new AssertionException($"Unhandled UI error: {page.Heading}{Environment.NewLine}{page.Text}");
             });
 

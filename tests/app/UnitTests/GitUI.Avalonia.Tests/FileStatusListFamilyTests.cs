@@ -151,7 +151,7 @@ public sealed class FileStatusListFamilyTests
         AppSettings.SerializedHotkeys = string.Empty;
         try
         {
-            IHotkeySettingsLoader loader = new HotkeySettingsManager();
+            IHotkeySettingsLoader loader = GitExtensionsTests.HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
 
             IReadOnlyList<HotkeyCommand> hotkeys = loader.LoadHotkeys(RevisionDiffControl.HotkeySettingsName);
 

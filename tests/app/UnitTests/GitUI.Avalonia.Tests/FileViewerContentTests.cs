@@ -889,7 +889,7 @@ public sealed class FileViewerContentTests
             {
                 KeyData = GitExtensions.Shims.WinForms.Keys.Control | GitExtensions.Shims.WinForms.Keys.B,
             };
-            new HotkeySettingsManager().SaveSettings([new HotkeySettings(FileViewer.HotkeySettingsName, command)]);
+            HotkeySettingsTestSupport.CreateManagerWithoutUserScripts().SaveSettings([new HotkeySettings(FileViewer.HotkeySettingsName, command)]);
         }
 
         using FileViewer viewer = CreateViewer();

@@ -312,15 +312,15 @@ public sealed class RemoteProcessRecoveryTests
         {
             if (_process is { IsVisible: true } process)
             {
-                if (!process.Ok.IsEnabled && stopwatch.Elapsed > TimeSpan.FromSeconds(30))
+                if (!process.GetOkButton().IsEnabled && stopwatch.Elapsed > TimeSpan.FromSeconds(30))
                 {
                     _timedOut = true;
-                    process.Abort.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    process.GetAbortButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 }
 
-                if (process.Ok.IsEnabled && process.ErrorOccurred())
+                if (process.GetOkButton().IsEnabled && process.ErrorOccurred())
                 {
-                    process.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    process.GetOkButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 }
             }
 

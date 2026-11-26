@@ -1,8 +1,10 @@
+using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitUI;
+using GitUI.Editor;
 using GitUI.HelperDialogs;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -28,7 +30,7 @@ public sealed class FormEditTests
 
         using FormEdit form = new(commands, "first line\nsecond line", "recovered.txt");
 
-        form.GetTestAccessor().Viewer.GetText().Should().Be("first line\nsecond line");
+        form.FindControl<FileViewer>("Viewer")!.GetText().Should().Be("first line\nsecond line");
         form.IsReadOnly.Should().BeFalse();
 
         form.IsReadOnly = true;

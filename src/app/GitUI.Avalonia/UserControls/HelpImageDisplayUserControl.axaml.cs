@@ -25,11 +25,29 @@ public partial class HelpImageDisplayUserControl : GitExtensionsControl
         buttonShowHelp.Click += buttonShowHelp_Click;
         linkLabelShowHelp.Click += linkLabelShowHelp_LinkClicked;
         linkLabelHide.Click += linkLabelHide_LinkClicked;
-        PointerEntered += HelpImageDisplayUserControl_PointerEntered;
-        PointerExited += HelpImageDisplayUserControl_PointerExited;
-        AttachedToVisualTree += (_, _) => LoadSettings();
+        PointerEntered += HelpImageDisplayUserControl_MouseEnter;
+        PointerExited += HelpImageDisplayUserControl_MouseLeave;
+        pictureBox1.PointerEntered += HelpImageDisplayUserControl_MouseEnter;
+        pictureBox1.PointerExited += HelpImageDisplayUserControl_MouseLeave;
+        AttachedToVisualTree += HelpImageDisplayUserControl_Load;
 
         InitializeComplete();
+    }
+
+    /// <summary>
+    /// NOTE: in WinForms, will also be called if designer code calls "this.helpImageDisplayUserControl1.IsOnHoverShowImage2 = true;".
+    /// </summary>
+    private void HelpImageDisplayUserControl_Load(object? sender, EventArgs e)
+    {
+        if (_isLoaded)
+        {
+            return;
+        }
+
+        _isExpanded = LoadIsExpandedValueFromSettings(IsExpanded);
+        _isLoaded = true;
+        UpdateIsExpandedState();
+        UpdateImageDisplay();
     }
 
     public bool IsExpanded
@@ -51,7 +69,7 @@ public partial class HelpImageDisplayUserControl : GitExtensionsControl
                                  * ...
 
                                  */
-                AppSettings.SetBool("HelpIsExpanded" + GetId(), value);
+                SaveIsExpandedValueInSettings(value);
             }
         }
     }
@@ -107,6 +125,10 @@ public partial class HelpImageDisplayUserControl : GitExtensionsControl
         set
         {
             _showImage2OnHover = value;
+            if (!value)
+            {
+                _isHover = false;
+            }
 
             ////labelHoverText.Visible = value; // NOTE: would trigger OnLoad in WinForms
             UpdateIsExpandedState();
@@ -124,26 +146,21 @@ public partial class HelpImageDisplayUserControl : GitExtensionsControl
     }
 
     private bool _isHover;
-
-    /// <summary>
-    /// NOTE: in WinForms, will also be called if designer code calls "this.helpImageDisplayUserControl1.IsOnHoverShowImage2 = true;".
-    /// </summary>
-    private void LoadSettings()
-    {
-        if (_isLoaded)
-        {
-            return;
-        }
-
-        _isExpanded = AppSettings.GetBool("HelpIsExpanded" + GetId(), _isExpanded);
-        _isLoaded = true;
-        UpdateIsExpandedState();
-        UpdateImageDisplay();
-    }
-
     private bool _showImage2OnHover;
 
+    private bool IsHovering() => _isHover;
+
     private string GetId() => UniqueIsExpandedSettingsId ?? "MUST_BE_SET";
+
+    private void SaveIsExpandedValueInSettings(bool value)
+    {
+        AppSettings.SetBool("HelpIsExpanded" + GetId(), value);
+    }
+
+    private bool LoadIsExpandedValueFromSettings(bool defaultValue)
+    {
+        return AppSettings.GetBool("HelpIsExpanded" + GetId(), defaultValue);
+    }
 
     // The Designer may have assigned Width after IsExpanded: use that actual source baseline.
     // WinForms TopLevelControl finds its Form before showing; Avalonia's visual root may not yet exist.
@@ -184,21 +201,27 @@ public partial class HelpImageDisplayUserControl : GitExtensionsControl
 
     private void UpdateImageDisplay()
     {
-        pictureBox1.Source = IsOnHoverShowImage2 && _isHover
+        pictureBox1.Source = IsOnHoverShowImage2 && IsHovering()
             ? Image2 ?? Image1
             : Image1;
     }
 
-    private void HelpImageDisplayUserControl_PointerEntered(object? sender, PointerEventArgs e)
+    private void HelpImageDisplayUserControl_MouseEnter(object? sender, EventArgs e)
     {
-        _isHover = true;
-        UpdateImageDisplay();
+        if (IsOnHoverShowImage2)
+        {
+            _isHover = true;
+            UpdateImageDisplay();
+        }
     }
 
-    private void HelpImageDisplayUserControl_PointerExited(object? sender, PointerEventArgs e)
+    private void HelpImageDisplayUserControl_MouseLeave(object? sender, EventArgs e)
     {
-        _isHover = false;
-        UpdateImageDisplay();
+        if (IsOnHoverShowImage2)
+        {
+            _isHover = false;
+            UpdateImageDisplay();
+        }
     }
 
     private void linkLabelHide_LinkClicked(object? sender, EventArgs e)

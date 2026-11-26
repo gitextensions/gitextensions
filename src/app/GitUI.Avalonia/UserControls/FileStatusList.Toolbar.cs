@@ -44,7 +44,7 @@ partial class FileStatusList
             return;
         }
 
-        Control? focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
+        Control? focused = TopLevel.GetTopLevel(this)?.FindFocusedControl();
         DiffTreeNode? focusedNode = tvDiffFiles.IsKeyboardFocusWithin
             ? focused?.FindAncestorOfType<TreeViewItem>(includeSelf: true)?.DataContext as DiffTreeNode
             : null;

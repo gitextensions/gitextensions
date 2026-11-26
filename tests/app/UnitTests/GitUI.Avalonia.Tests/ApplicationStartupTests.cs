@@ -81,9 +81,9 @@ public sealed class ApplicationStartupTests
     public void Dispatcher_should_keep_the_window_usable_after_the_user_ignores_a_UI_exception()
     {
         const string failure = "Recoverable dispatcher failure";
-        Func<WinFormsShims.IWin32Window?, TaskDialogPage, TaskDialogButton> previousPresenter = UIReporter.TestAccessor.TaskDialogPresenter;
+        Func<WinFormsShims.IWin32Window?, TaskDialogPage, TaskDialogButton> previousPresenter = GitExtensionsTests.BugReportTestSupport.TaskDialogPresenter;
         int reports = 0;
-        UIReporter.TestAccessor.TaskDialogPresenter = (_, page) =>
+        GitExtensionsTests.BugReportTestSupport.TaskDialogPresenter = (_, page) =>
         {
             reports++;
             page.Heading.Should().Be(failure);
@@ -113,7 +113,7 @@ public sealed class ApplicationStartupTests
         finally
         {
             window.Close();
-            UIReporter.TestAccessor.TaskDialogPresenter = previousPresenter;
+            GitExtensionsTests.BugReportTestSupport.TaskDialogPresenter = previousPresenter;
         }
     }
 

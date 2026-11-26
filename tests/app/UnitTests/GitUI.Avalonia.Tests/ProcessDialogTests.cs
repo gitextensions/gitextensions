@@ -75,7 +75,7 @@ public sealed class ProcessDialogTests
     {
         using FormStatus form = new(CreateCommands(Path.GetTempPath()), GitUI.ConsoleEmulation.PlainText.PlainTextConsoleEmulatorsRegistry.Instance, useDialogSettings: false);
         form.ErrorOccurred().Should().BeFalse();
-        form.KeepDialogOpen.IsVisible.Should().BeFalse();
+        form.GetKeepDialogOpen().IsVisible.Should().BeFalse();
     }
 
     [AvaloniaTest]
@@ -103,8 +103,8 @@ public sealed class ProcessDialogTests
         // run-time one does — console included — so the designer shows the real thing.
         using FormStatus form = new();
 
-        form.pnlOutput.Children.Should().NotBeEmpty("the console control belongs to the dialog");
-        form.KeepDialogOpen.IsVisible.Should().BeFalse();
+        form.GetOutputPanel().Children.Should().NotBeEmpty("the console control belongs to the dialog");
+        form.GetKeepDialogOpen().IsVisible.Should().BeFalse();
 
         // Only the commands are absent, and asking for them says so.
         form.Invoking(f => _ = f.UICommands).Should().Throw<InvalidOperationException>()
@@ -121,7 +121,7 @@ public sealed class ProcessDialogTests
             AppSettings.CurrentTranslation = "German";
             using FormStatus form = new();
 
-            form.Abort.Content.Should().Be("_Abbrechen", "InitializeComplete must translate the dialog the loader built");
+            form.GetAbortButton().Content.Should().Be("_Abbrechen", "InitializeComplete must translate the dialog the loader built");
         }
         finally
         {
@@ -187,13 +187,13 @@ public sealed class ProcessDialogTests
         {
             form.Show();
             Dispatcher.UIThread.RunJobs();
-            form.Abort.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.GetAbortButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             aborts.Should().Be(1);
             form.ErrorOccurred().Should().BeTrue();
             form.GetOutputString().Should().Contain("Aborted");
             form.DialogResult.Should().Be(GitExtensions.Shims.WinForms.DialogResult.Abort);
-            form.Ok.IsEnabled.Should().BeTrue();
+            form.GetOkButton().IsEnabled.Should().BeTrue();
         }
         finally
         {
@@ -307,7 +307,7 @@ public sealed class ProcessDialogTests
         });
         timer.Tick += (_, _) =>
         {
-            if (openedProcess is { } process && (process.Ok.IsEnabled || elapsed.Elapsed > TimeSpan.FromSeconds(30)))
+            if (openedProcess is { } process && (process.GetOkButton().IsEnabled || elapsed.Elapsed > TimeSpan.FromSeconds(30)))
             {
                 timer.Stop();
                 process.Close();
@@ -320,7 +320,7 @@ public sealed class ProcessDialogTests
 
             success.Should().Be(expectedSuccess);
             openedProcess.Should().NotBeNull();
-            openedProcess!.Ok.IsEnabled.Should().BeTrue("the process must complete rather than time out");
+            openedProcess!.GetOkButton().IsEnabled.Should().BeTrue("the process must complete rather than time out");
             output.Should().Be(openedProcess.GetOutputString()).And.NotBeNullOrWhiteSpace();
             if (expectedSuccess)
             {
@@ -382,13 +382,13 @@ public sealed class ProcessDialogTests
         try
         {
             Stopwatch stopwatch = Stopwatch.StartNew();
-            while (!form.Ok.IsEnabled && stopwatch.ElapsedMilliseconds < 30_000)
+            while (!form.GetOkButton().IsEnabled && stopwatch.ElapsedMilliseconds < 30_000)
             {
                 Dispatcher.UIThread.RunJobs();
                 Thread.Sleep(25);
             }
 
-            form.Ok.IsEnabled.Should().BeTrue("the retried git command should finish");
+            form.GetOkButton().IsEnabled.Should().BeTrue("the retried git command should finish");
             exitCallbacks.Should().Be(2);
             form.ErrorOccurred().Should().BeFalse();
             form.GetOutputString().Should().Contain("git version");
@@ -440,13 +440,13 @@ public sealed class ProcessDialogTests
             runner.CommandOutputReceived += Raise.EventWith(runner, new ConsoleOutputEventArgs("FATAL ERROR: authentication failed\n"));
             runner.CommandProcessExited += Raise.EventWith(runner, new ConsoleProcessExitEventArgs(1));
             Stopwatch stopwatch = Stopwatch.StartNew();
-            while (!form.Ok.IsEnabled && stopwatch.ElapsedMilliseconds < 5_000)
+            while (!form.GetOkButton().IsEnabled && stopwatch.ElapsedMilliseconds < 5_000)
             {
                 Dispatcher.UIThread.RunJobs();
                 Thread.Sleep(10);
             }
 
-            form.Ok.IsEnabled.Should().BeTrue();
+            form.GetOkButton().IsEnabled.Should().BeTrue();
             prompts.Should().Be(OperatingSystem.IsWindows() ? 1 : 0);
             starts.Should().Be(OperatingSystem.IsWindows() && retry ? 2 : 1);
             form.ErrorOccurred().Should().Be(!OperatingSystem.IsWindows() || !retry);
@@ -527,13 +527,13 @@ public sealed class ProcessDialogTests
             form = new FormProcess(CreateCommands(Path.GetTempPath()), arguments: "version", Path.GetTempPath(), input: null, useDialogSettings: false);
             form.Show();
             Stopwatch stopwatch = Stopwatch.StartNew();
-            while (!form.Ok.IsEnabled && stopwatch.ElapsedMilliseconds < 30_000)
+            while (!form.GetOkButton().IsEnabled && stopwatch.ElapsedMilliseconds < 30_000)
             {
                 Dispatcher.UIThread.RunJobs();
                 Thread.Sleep(25);
             }
 
-            form.Ok.IsEnabled.Should().BeTrue();
+            form.GetOkButton().IsEnabled.Should().BeTrue();
 
             // Git reports transfer progress as text; the dialog parses the percentage.
             MethodInfo setProgress = typeof(FormStatus).GetMethod("SetProgressAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -608,13 +608,13 @@ public sealed class ProcessDialogTests
 
             // The command runs in the background; pump the dispatcher until Done enables OK.
             Stopwatch stopwatch = Stopwatch.StartNew();
-            while (!form.Ok.IsEnabled && stopwatch.ElapsedMilliseconds < 30_000)
+            while (!form.GetOkButton().IsEnabled && stopwatch.ElapsedMilliseconds < 30_000)
             {
                 Dispatcher.UIThread.RunJobs();
                 Thread.Sleep(25);
             }
 
-            form.Ok.IsEnabled.Should().BeTrue("the git process should finish and enable OK");
+            form.GetOkButton().IsEnabled.Should().BeTrue("the git process should finish and enable OK");
             form.ErrorOccurred().Should().BeFalse();
             form.GetOutputString().Should().Contain("git version");
         }
@@ -633,13 +633,13 @@ public sealed class ProcessDialogTests
             form.Show();
 
             Stopwatch stopwatch = Stopwatch.StartNew();
-            while (!form.Ok.IsEnabled && stopwatch.ElapsedMilliseconds < 30_000)
+            while (!form.GetOkButton().IsEnabled && stopwatch.ElapsedMilliseconds < 30_000)
             {
                 Dispatcher.UIThread.RunJobs();
                 Thread.Sleep(25);
             }
 
-            form.Ok.IsEnabled.Should().BeTrue("the git process should finish and enable OK");
+            form.GetOkButton().IsEnabled.Should().BeTrue("the git process should finish and enable OK");
             form.ErrorOccurred().Should().BeTrue();
         }
         finally
