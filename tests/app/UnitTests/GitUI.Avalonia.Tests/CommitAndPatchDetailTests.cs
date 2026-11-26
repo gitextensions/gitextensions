@@ -1,5 +1,6 @@
 using System.ComponentModel.Design;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -216,17 +217,20 @@ public sealed class CommitAndPatchDetailTests
         PatchFile commit = new() { ObjectId = ObjectId.Random() };
         patchGrid.Patches.ItemsSource = new[] { commit };
         patchGrid.Patches.SelectedItem = commit;
-        patchGrid.GetTestAccessor().OpenSelectedPatch();
+        OpenSelectedPatch(patchGrid, patchGrid.Patches, EventArgs.Empty);
 
         commands.Received(1).StartFormCommitDiff(commit.ObjectId);
 
         PatchFile patch = new() { FullName = "0001-change.patch" };
         patchGrid.Patches.ItemsSource = new[] { patch };
         patchGrid.Patches.SelectedItem = patch;
-        patchGrid.GetTestAccessor().OpenSelectedPatch();
+        OpenSelectedPatch(patchGrid, patchGrid.Patches, EventArgs.Empty);
 
         commands.Received(1).StartViewPatchDialog(patch.FullName);
     }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "Patches_DoubleClick")]
+    private static extern void OpenSelectedPatch(PatchGrid patchGrid, object sender, EventArgs e);
 
     private GitModule CreateRepository(out ObjectId headId)
     {

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
@@ -19,10 +20,11 @@ namespace ResourceManager;
 /// </summary>
 /// <remarks>
 /// Deriving from this class requires a call to <see cref="InitializeComplete"/> at
-/// the end of the constructor. Omitting this call with result in a runtime exception.
+/// the end of the constructor to initialize translation and accessibility before opening.
 /// </remarks>
 public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Window
 {
+    private readonly GitExtensionsControlInitialiser _initialiser;
     private WinFormsShims.DialogResult _dialogResult = WinFormsShims.DialogResult.None;
     private bool _isShownModally;
     private bool _runtimeLoadRaised;
@@ -33,6 +35,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     /// <summary>Creates a new <see cref="GitExtensionsFormBase"/> indicating position restore.</summary>
     public GitExtensionsFormBase()
     {
+        _initialiser = new GitExtensionsControlInitialiser(this);
         Icon = Images.ApplicationIcon;
         Activated += GitExtensionsFormBase_Activated;
     }
@@ -161,7 +164,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     {
         // Avalonia exposes Opened rather than WinForms' separate Load and Shown hooks.
         // Preserve their one-shot ordering and overridable method boundaries for ported forms.
-        bool raiseRuntimeLifecycle = !Design.IsDesignMode && !_runtimeLoadRaised;
+        bool raiseRuntimeLifecycle = !IsDesignMode && !_runtimeLoadRaised;
         if (raiseRuntimeLifecycle)
         {
             _runtimeLoadRaised = true;
@@ -200,7 +203,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
 
     private void GitExtensionsFormBase_Activated(object? sender, EventArgs e)
     {
-        if (!Design.IsDesignMode)
+        if (!IsDesignMode)
         {
             OnApplicationActivated();
             if (WindowState == WindowState.Minimized
@@ -227,7 +230,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     {
     }
 
-    protected bool IsDesignMode => Design.IsDesignMode;
+    protected bool IsDesignMode => _initialiser.IsDesignMode;
 
     /// <summary>
     ///  Gets or sets a value that specifies if the hotkeys are used.
@@ -264,6 +267,48 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
             : [];
     }
 
+    /// <summary>Overridden: Checks if a hotkey wants to handle the key before letting the message propagate</summary>
+    protected virtual bool ProcessCmdKey(Key key, KeyModifiers keyModifiers)
+    {
+        WinFormsShims.Keys keyData = KeysMapper.ToKeys(key, keyModifiers);
+        if (ProcessHotkey(keyData))
+        {
+            return true;
+        }
+
+        if (HelpButton && keyData == WinFormsShims.Keys.F1)
+        {
+            CancelEventArgs help = new();
+            OnHelpButtonClicked(help);
+            if (help.Cancel)
+            {
+                return true;
+            }
+        }
+
+        if (keyData == WinFormsShims.Keys.Enter && AcceptButton is { IsEnabled: true } acceptButton)
+        {
+            acceptButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, acceptButton));
+            return true;
+        }
+
+        if (CloseOnEscape && keyData == WinFormsShims.Keys.Escape)
+        {
+            if (CancelButton is { IsEnabled: true } cancelButton)
+            {
+                cancelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, cancelButton));
+            }
+            else
+            {
+                Close();
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
     protected WinFormsShims.Keys GetShortcutKeys<T>(T commandCode)
         where T : struct, Enum
         => _hotkeys.GetShortcutKey(commandCode);
@@ -292,7 +337,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     /// <returns>
     ///  <see langword="true"/>, if an instance of <see cref="IGitUICommands"/> is found; <see langword="false"/>, otherwise.
     /// </returns>
-    public virtual bool TryGetUICommands([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out IGitUICommands? commands)
+    public virtual bool TryGetUICommands([NotNullWhen(returnValue: true)] out IGitUICommands? commands)
     {
         commands = null;
         return false;
@@ -307,9 +352,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     /// </remarks>
     protected void InitializeComplete()
     {
-        Translator.Translate(this, AppSettings.CurrentTranslation);
-        AvaloniaTranslationUtils.RemoveTextBlockMnemonicMarkers(this);
-        InputAccessibility.Apply(this);
+        _initialiser.InitializeComplete();
     }
 
     /// <summary>Controls the shared Escape-to-close behavior; the repository browser opts out.</summary>
@@ -319,45 +362,11 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     protected virtual void OnHelpButtonClicked(CancelEventArgs e)
         => HelpButtonClicked?.Invoke(this, e);
 
-    /// <summary>Overridden: Checks if a hotkey wants to handle the key before letting the message propagate</summary>
+    // Avalonia dispatches key commands through the routed key event.
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        WinFormsShims.Keys keyData = KeysMapper.ToKeys(e);
-        if (ProcessHotkey(keyData))
+        if (ProcessCmdKey(e.Key, e.KeyModifiers))
         {
-            e.Handled = true;
-            return;
-        }
-
-        if (HelpButton && keyData == WinFormsShims.Keys.F1)
-        {
-            CancelEventArgs help = new();
-            OnHelpButtonClicked(help);
-            if (help.Cancel)
-            {
-                e.Handled = true;
-                return;
-            }
-        }
-
-        if (keyData == WinFormsShims.Keys.Enter && AcceptButton is { IsEnabled: true } acceptButton)
-        {
-            acceptButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, acceptButton));
-            e.Handled = true;
-            return;
-        }
-
-        if (CloseOnEscape && keyData == WinFormsShims.Keys.Escape)
-        {
-            if (CancelButton is { IsEnabled: true } cancelButton)
-            {
-                cancelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, cancelButton));
-            }
-            else
-            {
-                Close();
-            }
-
             e.Handled = true;
             return;
         }
