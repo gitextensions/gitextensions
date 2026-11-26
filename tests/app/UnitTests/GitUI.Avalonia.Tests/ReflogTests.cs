@@ -1,6 +1,9 @@
 using System.ComponentModel.Design;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using GitCommands;
@@ -56,7 +59,7 @@ public sealed class ReflogTests
     public void FormReflog_should_construct_with_the_original_grid_and_available_actions()
     {
         FormReflog form = new();
-        FormReflog.TestAccessor accessor = form.GetTestAccessor();
+        FormReflogTestSupport.Accessor accessor = form.GetTestAccessor();
 
         accessor.Branches.Should().NotBeNull();
         accessor.Reflog.Should().NotBeNull();
@@ -73,7 +76,7 @@ public sealed class ReflogTests
         ObjectId second = ObjectId.Parse("2222222222222222222222222222222222222222");
         string output = $"{first} HEAD@{{0}}: commit: second\ninvalid row\n{second} HEAD@{{1}}: checkout: moving from feature to main\n";
 
-        IReadOnlyList<RefLine> rows = FormReflog.TestAccessor.Parse(output);
+        IReadOnlyList<RefLine> rows = FormReflogTestSupport.Accessor.Parse(output);
 
         rows.Should().HaveCount(2);
         rows[0].Sha.Should().Be(first);
@@ -92,7 +95,7 @@ public sealed class ReflogTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         FormReflog form = new(commands);
-        FormReflog.TestAccessor accessor = form.GetTestAccessor();
+        FormReflogTestSupport.Accessor accessor = form.GetTestAccessor();
         RefLine[] rows =
         [
             new(first, "HEAD@{0}", "commit: second"),
@@ -117,7 +120,7 @@ public sealed class ReflogTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         FormReflog form = new(commands);
-        FormReflog.TestAccessor accessor = form.GetTestAccessor();
+        FormReflogTestSupport.Accessor accessor = form.GetTestAccessor();
         RefLine refLine = new(objectId, "HEAD@{0}", "commit: second");
         accessor.SetRefLines([refLine], refLine);
         accessor.SetRepositoryState(isDirtyDir: true, "main");
@@ -136,7 +139,7 @@ public sealed class ReflogTests
     public void FormReflog_should_default_a_clean_reset_to_hard_and_disable_detached_head()
     {
         FormReflog form = new();
-        FormReflog.TestAccessor accessor = form.GetTestAccessor();
+        FormReflogTestSupport.Accessor accessor = form.GetTestAccessor();
         RefLine refLine = new(ObjectId.Random(), "HEAD@{0}", "commit: second");
         accessor.SetRefLines([refLine], refLine);
 
@@ -156,19 +159,38 @@ public sealed class ReflogTests
         RefLine first = new(ObjectId.Parse("1111111111111111111111111111111111111111"), "HEAD@{2}", "third");
         RefLine second = new(ObjectId.Parse("2222222222222222222222222222222222222222"), "HEAD@{0}", "first");
         RefLine third = new(ObjectId.Parse("3333333333333333333333333333333333333333"), "HEAD@{1}", "second");
-        FormReflog form = new();
-        FormReflog.TestAccessor accessor = form.GetTestAccessor();
+        using FormReflog form = new();
+        FormReflogTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.SetRefLines([first, second, third], third);
 
-        accessor.SortByRef();
+        form.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            Control header = form.FindControl<Control>("Ref")!;
+            Point position = header.TranslatePoint(new Rect(header.Bounds.Size).Center, form)!.Value;
 
-        accessor.RefLines.Select(refLine => refLine.Ref).Should().Equal("HEAD@{0}", "HEAD@{1}", "HEAD@{2}");
-        accessor.Reflog.SelectedItem.Should().BeSameAs(third);
+            ClickHeader(MouseButton.Right);
+            accessor.RefLines.Select(refLine => refLine.Ref).Should().Equal("HEAD@{2}", "HEAD@{0}", "HEAD@{1}");
 
-        accessor.SortByRef();
+            ClickHeader(MouseButton.Left);
+            accessor.RefLines.Select(refLine => refLine.Ref).Should().Equal("HEAD@{0}", "HEAD@{1}", "HEAD@{2}");
+            accessor.Reflog.SelectedItem.Should().BeSameAs(third);
 
-        accessor.RefLines.Select(refLine => refLine.Ref).Should().Equal("HEAD@{2}", "HEAD@{1}", "HEAD@{0}");
-        accessor.Reflog.SelectedItem.Should().BeSameAs(third);
+            ClickHeader(MouseButton.Left);
+            accessor.RefLines.Select(refLine => refLine.Ref).Should().Equal("HEAD@{2}", "HEAD@{1}", "HEAD@{0}");
+            accessor.Reflog.SelectedItem.Should().BeSameAs(third);
+
+            void ClickHeader(MouseButton button)
+            {
+                form.MouseDown(position, button);
+                form.MouseUp(position, button);
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
@@ -220,7 +242,7 @@ public sealed class ReflogTests
         try
         {
             form.Show();
-            FormReflog.TestAccessor accessor = form.GetTestAccessor();
+            FormReflogTestSupport.Accessor accessor = form.GetTestAccessor();
 
             await WaitUntilAsync(() => accessor.RefLines.Count >= 2);
 
