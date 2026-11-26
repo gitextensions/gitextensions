@@ -270,28 +270,4 @@ public partial class GourceStart : ResourceManager.GitExtensionsFormBase
     {
         OsShellUtil.OpenUrlInDefaultBrowser(@"https://github.com/acaudwell/Gource#readme");
     }
-
-    // parity-scaffolding: Exposes the original dialog actions to focused functional tests.
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(GourceStart form)
-    {
-        internal Avalonia.Controls.TextBox Arguments => form.Arguments;
-        internal Avalonia.Controls.Button Button1 => form.button1;
-        internal Avalonia.Controls.TextBox GourcePath => form.GourcePath;
-        internal Avalonia.Controls.TextBox WorkingDir => form.WorkingDir;
-        internal Task<FilePickerOpenOptions> CreateGourcePickerOptionsAsync(IStorageProvider storageProvider)
-            => form.CreateGourcePickerOptionsAsync(storageProvider);
-        internal Task<FolderPickerOpenOptions> CreateWorkingDirectoryPickerOptionsAsync(IStorageProvider storageProvider)
-            => form.CreateWorkingDirectoryPickerOptionsAsync(storageProvider);
-        internal void ApplyGourceSelection(string? selectedPath) => form.ApplyGourceSelection(selectedPath);
-        internal void ApplyWorkingDirectorySelection(string? selectedPath) => form.ApplyWorkingDirectorySelection(selectedPath);
-        internal Task<string> LoadAvatarsAsync(IAvatarProvider avatarProvider) => form.LoadAvatarsAsync(avatarProvider);
-        internal void OpenProjectLink() => form.linkLabel1_LinkClicked(null, EventArgs.Empty);
-        internal void OpenCommandLineLink() => form.linkLabel2_LinkClicked(null, EventArgs.Empty);
-        internal void StartGource(
-            Func<ProcessStartInfo, Process?> startProcess,
-            IAvatarProvider avatarProvider)
-            => form.StartGource(startProcess, avatarProvider);
-    }
 }

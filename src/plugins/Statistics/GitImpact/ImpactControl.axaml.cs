@@ -23,26 +23,14 @@ public partial class ImpactControl : UserControl, IDisposable
         }
 
         _disposed = true;
-        ImpactLoader? impactLoader;
-        lock (_dataLock)
-        {
-            impactLoader = _impactLoader;
-            _impactLoader = null;
-        }
-
-        impactLoader?.Dispose();
-        lock (_dataLock)
-        {
-            _brushes.Clear();
-            ClearPaths();
-        }
+        ImpactControl_Disposed(this, EventArgs.Empty);
     }
 
-    private const double BlockWidth = 60;
+    private static readonly int BlockWidth = 60;
 
-    private const double BlockHalfWidth = BlockWidth / 2;
-    private const double TransitionWidth = 50;
-    private const double TransitionHalfWidth = TransitionWidth / 2;
+    private static readonly int BlockHalfWidth = BlockWidth / 2;
+    private static readonly int TransitionWidth = 50;
+    private static readonly int TransitionHalfWidth = TransitionWidth / 2;
     private const double LinesFontSize = 10 * 96d / 72d;
     private const double ScrollBarHeight = 16;
     private const double WheelScrollDistance = 120;
@@ -115,7 +103,7 @@ public partial class ImpactControl : UserControl, IDisposable
 
             _authorStack.Clear();
             ClearPaths();
-            _brushes.Clear();
+            ClearBrushes();
             _lineLabels.Clear();
             _weekLabels.Clear();
         }
@@ -220,16 +208,35 @@ public partial class ImpactControl : UserControl, IDisposable
         }
     }
 
-    private double GetGraphWidth() => Math.Max(0, (_impact.Count * (BlockWidth + TransitionWidth)) - TransitionWidth);
+    private int GetGraphWidth() => Math.Max(0, (_impact.Count * (BlockWidth + TransitionWidth)) - TransitionWidth);
+
+    private void UpdateScrollbar()
+    {
+        double rightValue = Math.Max(0, _scrollBar.Maximum - _scrollBar.LargeChange - _scrollBar.Value);
+
+        _scrollBar.Minimum = 0;
+        _scrollBar.Maximum = Math.Max(0, GetGraphWidth() - Bounds.Width) * 1.1;
+        _scrollBar.SmallChange = _scrollBar.Maximum / 22;
+        _scrollBar.LargeChange = _scrollBar.Maximum / 11;
+
+        _scrollBar.Value = Math.Clamp(
+            _scrollBar.Maximum - _scrollBar.LargeChange - rightValue,
+            _scrollBar.Minimum,
+            _scrollBar.Maximum);
+    }
 
     public override void Render(DrawingContext context)
     {
         base.Render(context);
+        OnPaint(context);
+    }
 
+    private void OnPaint(DrawingContext context)
+    {
         double graphHeight = GetGraphHeight();
 
-        // Panel background
-        IBrush background = GetResourceBrush("GitExtensionsPanelBackgroundBrush", Brushes.White);
+        // Window background
+        IBrush background = GetResourceBrush("GitExtensionsWindowBackgroundBrush", Brushes.White);
         context.FillRectangle(background, new Rect(0, 0, Bounds.Width, graphHeight));
         UpdateScrollbar();
 
@@ -312,21 +319,6 @@ public partial class ImpactControl : UserControl, IDisposable
                 context.DrawText(CreateFormattedText(date, WeekFontSize, Brushes.Gray), point);
             }
         }
-    }
-
-    private void UpdateScrollbar()
-    {
-        double rightValue = Math.Max(0, _scrollBar.Maximum - _scrollBar.LargeChange - _scrollBar.Value);
-
-        _scrollBar.Minimum = 0;
-        _scrollBar.Maximum = Math.Max(0, GetGraphWidth() - Bounds.Width) * 1.1;
-        _scrollBar.SmallChange = _scrollBar.Maximum / 22;
-        _scrollBar.LargeChange = _scrollBar.Maximum / 11;
-
-        _scrollBar.Value = Math.Clamp(
-            _scrollBar.Maximum - _scrollBar.LargeChange - rightValue,
-            _scrollBar.Minimum,
-            _scrollBar.Maximum);
     }
 
     private void OnResize(object? sender, SizeChangedEventArgs e)
@@ -589,6 +581,25 @@ public partial class ImpactControl : UserControl, IDisposable
         }
     }
 
+    private void ImpactControl_Disposed(object? sender, EventArgs e)
+    {
+        ImpactLoader? impactLoader;
+        lock (_dataLock)
+        {
+            impactLoader = _impactLoader;
+            _impactLoader = null;
+        }
+
+        impactLoader?.Dispose();
+        lock (_dataLock)
+        {
+            ClearBrushes();
+            ClearPaths();
+        }
+    }
+
+    private void ClearBrushes() => _brushes.Clear();
+
     private void ClearPaths()
     {
         _paths.Clear();
@@ -613,7 +624,7 @@ public partial class ImpactControl : UserControl, IDisposable
 
     private MediaColor AdaptAuthorColor(MediaColor color)
     {
-        IBrush backgroundBrush = GetResourceBrush("GitExtensionsPanelBackgroundBrush", Brushes.White);
+        IBrush backgroundBrush = GetResourceBrush("GitExtensionsWindowBackgroundBrush", Brushes.White);
         if (backgroundBrush is not ISolidColorBrush solidBackground
             || GetLuminance(solidBackground.Color) >= DarkBackgroundLuminanceThreshold
             || GetLuminance(color) >= DarkAuthorLuminanceThreshold)
@@ -629,19 +640,5 @@ public partial class ImpactControl : UserControl, IDisposable
 
         static double GetLuminance(MediaColor value)
             => ((0.2126 * value.R) + (0.7152 * value.G) + (0.0722 * value.B)) / 255;
-    }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(ImpactControl control)
-    {
-        public int PathCount => control._paths.Count;
-        public double GraphWidth => control.GetGraphWidth();
-
-        public void AddCommits(IList<ImpactLoader.Commit> commits)
-            => control.OnImpactUpdate(commits);
-
-        public AvaloniaPoint GetAuthorHitPoint(string author)
-            => control._paths[author].Bounds.Center;
     }
 }
