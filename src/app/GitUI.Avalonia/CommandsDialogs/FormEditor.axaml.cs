@@ -94,12 +94,16 @@ public sealed partial class FormEditor : GitModuleForm
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
+        FormEditor_FormClosing(this, e);
+        base.OnClosing(e);
+    }
+
+    private void FormEditor_FormClosing(object sender, WindowClosingEventArgs e)
+    {
         if (!ConfirmClose())
         {
             e.Cancel = true;
         }
-
-        base.OnClosing(e);
     }
 
     private bool ConfirmClose()
@@ -222,20 +226,6 @@ public sealed partial class FormEditor : GitModuleForm
 
         public bool HasChanges => _formEditor.HasChanges;
 
-        public bool IsSaveEnabled => _formEditor.toolStripSaveButton.IsEnabled;
-
-        public bool IsWarningVisible => _formEditor.panelMessage.IsVisible;
-
-        public bool ConfirmClose() => _formEditor.ConfirmClose();
-
         public void SaveChanges() => _formEditor.SaveChanges();
-
-        public void LoadText(string fileName, string text, bool hasChanges)
-        {
-            _formEditor.Text = fileName;
-            _formEditor.fileViewer.ViewText(fileName, text);
-            _formEditor.fileViewer.IsReadOnly = false;
-            _formEditor.HasChanges = hasChanges;
-        }
     }
 }

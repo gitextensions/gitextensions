@@ -16,11 +16,11 @@
         WindowStartupLocation="CenterOwner"
         Title="File History">
   <Grid x:Name="MainPanel"
-        RowDefinitions="25,107,6,*">
+        RowDefinitions="25,*">
     <Grid.ContextMenu>
       <wf:ContextMenuStrip x:Name="FileHistoryContextMenu">
         <revisionGrid:CopyContextMenuItem x:Name="copyToClipboardToolStripMenuItem" Header="Copy to clipboard" />
-        <Separator x:Name="separatorAfterCopySubmenu" />
+        <wf:ToolStripSeparator x:Name="separatorAfterCopySubmenu" />
         <MenuItem x:Name="openWithDifftoolToolStripMenuItem"
                   Header="Open with difftool"
                   InputGesture="F3">
@@ -30,7 +30,7 @@
         <MenuItem x:Name="saveAsToolStripMenuItem" Header="Save as">
           <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.SaveAs}" /></MenuItem.Icon>
         </MenuItem>
-        <Separator x:Name="toolStripSeparator2" />
+        <wf:ToolStripSeparator x:Name="toolStripSeparator2" />
         <MenuItem x:Name="manipulateCommitToolStripMenuItem" Header="Manipulate commit">
           <MenuItem x:Name="revertCommitToolStripMenuItem" Header="Revert commit">
             <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.RevertCommit}" /></MenuItem.Icon>
@@ -39,7 +39,7 @@
             <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.CherryPick}" /></MenuItem.Icon>
           </MenuItem>
         </MenuItem>
-        <Separator x:Name="toolStripSeparator1" />
+        <wf:ToolStripSeparator x:Name="toolStripSeparator1" />
         <MenuItem x:Name="followFileHistoryToolStripMenuItem"
                   Header="Detect and follow renames"
                   ToggleType="CheckBox" />
@@ -56,7 +56,7 @@
                 Background="{StaticResource GitExtensionsTransparentBrush}">
       <usercontrols:FilterToolBar x:Name="ToolStripFilters"
                                   Foreground="{DynamicResource GitExtensionsWindowTextBrush}" />
-      <Border Classes="gitextensions-toolbar-separator" />
+      <Border x:Name="toolStripSeparator3" Classes="gitextensions-toolbar-separator" />
       <compat:IconSplitButton x:Name="toolStripSplitLoad"
                               Classes="gitextensions-toolbar-button gitextensions-icon-only"
                               Icon="{x:Static properties:Images.ReloadRevisions}"
@@ -111,7 +111,7 @@
             <MenuItem x:Name="detectMoveAndCopyInAllFilesToolStripMenuItem"
                       Header="Detect move and copy in all files"
                       ToggleType="CheckBox" />
-            <Separator x:Name="toolStripSeparator5" />
+            <wf:ToolStripSeparator x:Name="toolStripSeparator5" />
             <MenuItem x:Name="displaySettingsToolStripMenuItem"
                       Header="Display result settings:"
                       IsEnabled="False" />
@@ -146,40 +146,42 @@
                          compat:TranslationCompat.UseToolTipText="True" />
     </StackPanel>
 
-    <gitui:RevisionGridControl x:Name="RevisionGrid" Grid.Row="1" />
+    <wf:SplitContainer x:Name="splitContainer1" Grid.Row="1" RowDefinitions="107,6,*">
+      <gitui:RevisionGridControl x:Name="RevisionGrid" Grid.Row="0" />
 
-    <GridSplitter Grid.Row="2"
-                  Height="4"
-                  ResizeDirection="Rows" />
+      <GridSplitter Grid.Row="1"
+                    Height="4"
+                    ResizeDirection="Rows" />
 
-    <TabControl x:Name="tabControl1"
-                Grid.Row="3"
-                Padding="0"
-                Classes="gitextensions-workspace-tabs">
-      <wf:TabPage x:Name="CommitInfoTabPage"
-               Classes="gitextensions-workspace-tab"
-               Header="Commit"
-               Icon="{x:Static properties:Images.CommitSummary}">
-        <usercontrols:CommitDiff x:Name="CommitDiff" />
-      </wf:TabPage>
-      <wf:TabPage x:Name="DiffTab"
-               Classes="gitextensions-workspace-tab"
-               Header="Diff"
-               Icon="{x:Static properties:Images.Diff}">
-        <editor:FileViewer x:Name="Diff" />
-      </wf:TabPage>
-      <wf:TabPage x:Name="ViewTab"
-               Classes="gitextensions-workspace-tab"
-               Header="View"
-               Icon="{x:Static properties:Images.ViewFile}">
-        <editor:FileViewer x:Name="View" />
-      </wf:TabPage>
-      <wf:TabPage x:Name="BlameTab"
-               Classes="gitextensions-workspace-tab"
-               Header="Blame"
-               Icon="{x:Static properties:Images.Blame}">
-        <blame:BlameControl x:Name="Blame" />
-      </wf:TabPage>
-    </TabControl>
+      <TabControl x:Name="tabControl1"
+                  Grid.Row="2"
+                  Padding="0"
+                  Classes="gitextensions-workspace-tabs">
+        <wf:TabPage x:Name="CommitInfoTabPage"
+                 Classes="gitextensions-workspace-tab"
+                 Header="Commit"
+                 Icon="{x:Static properties:Images.CommitSummary}">
+          <usercontrols:CommitDiff x:Name="CommitDiff" />
+        </wf:TabPage>
+        <wf:TabPage x:Name="DiffTab"
+                 Classes="gitextensions-workspace-tab"
+                 Header="Diff"
+                 Icon="{x:Static properties:Images.Diff}">
+          <editor:FileViewer x:Name="Diff" />
+        </wf:TabPage>
+        <wf:TabPage x:Name="ViewTab"
+                 Classes="gitextensions-workspace-tab"
+                 Header="View"
+                 Icon="{x:Static properties:Images.ViewFile}">
+          <editor:FileViewer x:Name="View" />
+        </wf:TabPage>
+        <wf:TabPage x:Name="BlameTab"
+                 Classes="gitextensions-workspace-tab"
+                 Header="Blame"
+                 Icon="{x:Static properties:Images.Blame}">
+          <blame:BlameControl x:Name="Blame" />
+        </wf:TabPage>
+      </TabControl>
+    </wf:SplitContainer>
   </Grid>
 </Window>

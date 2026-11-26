@@ -34,7 +34,7 @@ public sealed class RepositoryMaintenanceTests
     public void FormCleanupRepository_should_construct_with_the_original_controls()
     {
         FormCleanupRepository form = new();
-        FormCleanupRepository.TestAccessor accessor = form.GetTestAccessor();
+        BranchWorkflowTestSupport.CleanupAccessor accessor = form.GetTestAccessor();
 
         accessor.RemoveAll.Should().NotBeNull();
         accessor.RemoveNonIgnored.Should().NotBeNull();
@@ -145,7 +145,7 @@ public sealed class RepositoryMaintenanceTests
     public void FormCleanupRepository_should_map_radio_selection_to_clean_mode()
     {
         FormCleanupRepository form = new();
-        FormCleanupRepository.TestAccessor accessor = form.GetTestAccessor();
+        BranchWorkflowTestSupport.CleanupAccessor accessor = form.GetTestAccessor();
 
         accessor.RemoveAll.IsChecked = true;
         accessor.RemoveNonIgnored.IsChecked = false;
@@ -165,7 +165,7 @@ public sealed class RepositoryMaintenanceTests
     public void FormCleanupRepository_should_build_path_arguments_from_the_text_boxes()
     {
         FormCleanupRepository form = new();
-        FormCleanupRepository.TestAccessor accessor = form.GetTestAccessor();
+        BranchWorkflowTestSupport.CleanupAccessor accessor = form.GetTestAccessor();
 
         accessor.GetInclusivePathArgumentFromGui().Should().BeNull();
         accessor.GetExclusivePathArgumentFromGui().Should().BeNull();

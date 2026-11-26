@@ -51,7 +51,7 @@ public sealed class InputAccessibilityTests
                 Path.Combine(repositoryRoot, "src", "plugins", "Gource")),
         ]));
         WinFormsInputMetadata.ByType.Should().HaveCount(143);
-        WinFormsInputMetadata.ByType.Values.Sum(controls => controls.Count).Should().Be(1543);
+        WinFormsInputMetadata.ByType.Values.Sum(controls => controls.Count).Should().Be(1544);
         WinFormsInputMetadata.ByType["GitUI.HelperDialogs.FormResetCurrentBranch"]
             .Single(control => control.FieldName == "gbResetType")
             .IsTabStop.Should().BeFalse();

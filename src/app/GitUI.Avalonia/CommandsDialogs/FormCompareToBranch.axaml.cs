@@ -52,13 +52,4 @@ public partial class FormCompareToBranch : GitModuleForm
     {
         btnCompare.Click += btnCompare_Click;
     }
-
-    // parity-scaffolding: Exposes the original named fields to focused tests and paired capture seeding.
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormCompareToBranch form)
-    {
-        internal UserControls.BranchSelector BranchSelector => form.branchSelector;
-        internal Button Compare => form.btnCompare;
-    }
 }

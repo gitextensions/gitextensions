@@ -13,6 +13,7 @@ using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Extensibility.Translations;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.Editor;
@@ -39,6 +40,19 @@ public sealed class DiffPatchDialogTests
         _messageBoxes = new StubMessageBoxHost();
         WinFormsShims.ShimHost.FolderPicker = _folderPicker;
         WinFormsShims.ShimHost.MessageBoxHost = _messageBoxes;
+    }
+
+    [AvaloniaTest]
+    public void FormDiff_should_emit_the_original_file_tree_menu_translation()
+    {
+        using TranslationTestScope translationScope = new("");
+        using FormDiff form = new();
+        ITranslation translation = Substitute.For<ITranslation>();
+
+        form.AddTranslationItems(translation);
+
+        translation.Received(1).AddTranslationItem(
+            nameof(FormDiff), "diffShowInFileTreeToolStripMenuItem", "Text", "Show in File tree");
     }
 
     [AvaloniaTest]
@@ -300,7 +314,7 @@ public sealed class DiffPatchDialogTests
     public void Diff_designer_instance_should_ignore_runtime_only_merge_base_changes()
     {
         FormDiff form = new();
-        FormDiff.TestAccessor accessor = form.GetTestAccessor();
+        WorkflowViewTestSupport.DiffAccessor accessor = form.GetDiffTestAccessor();
 
         Action toggle = () => accessor.CompareToMergeBase.IsChecked = true;
 
@@ -312,7 +326,7 @@ public sealed class DiffPatchDialogTests
     {
         (IGitUICommands commands, _) = CreateCommands();
         FormCompareToBranch form = new(commands, ObjectId.Parse("2222222222222222222222222222222222222222"));
-        FormCompareToBranch.TestAccessor accessor = form.GetTestAccessor();
+        WorkflowViewTestSupport.CompareAccessor accessor = form.GetTestAccessor();
         accessor.BranchSelector.GetTestAccessor().Branches.Text = "feature/parity";
 
         accessor.Compare.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -326,7 +340,7 @@ public sealed class DiffPatchDialogTests
     {
         (IGitUICommands commands, _) = CreateCommands();
         FormCompareToBranch form = new(commands, ObjectId.Parse("2222222222222222222222222222222222222222"));
-        FormCompareToBranch.TestAccessor accessor = form.GetTestAccessor();
+        WorkflowViewTestSupport.CompareAccessor accessor = form.GetTestAccessor();
         accessor.BranchSelector.GetTestAccessor().Branches.Text = "   ";
 
         accessor.Compare.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -350,7 +364,7 @@ public sealed class DiffPatchDialogTests
         module.GetCurrentCheckout().Returns(currentCheckout);
         module.GetCommitCountString(expectedCommit, "origin/main").Returns("1 ahead, 2 behind");
         FormCompareToBranch form = new(commands, useCurrentCheckout ? default : selectedCommit);
-        FormCompareToBranch.TestAccessor accessor = form.GetTestAccessor();
+        WorkflowViewTestSupport.CompareAccessor accessor = form.GetTestAccessor();
 
         accessor.BranchSelector.GetTestAccessor().Branches.SelectedItem = "origin/main";
         await WaitUntilAsync(() => accessor.BranchSelector.GetTestAccessor().Changes.Text == "1 ahead, 2 behind");
@@ -365,7 +379,7 @@ public sealed class DiffPatchDialogTests
     {
         using FormDiff form = new() { RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light };
         form.Resources["GitExtensionsWindowBackgroundBrush"] = new SolidColorBrush(Colors.Magenta);
-        FileViewer viewer = form.GetTestAccessor().DiffText;
+        FileViewer viewer = form.GetDiffTestAccessor().DiffText;
         FileViewerInternal editor = viewer.FindControl<FileViewerInternal>("internalFileViewer")!;
         try
         {
@@ -410,7 +424,7 @@ public sealed class DiffPatchDialogTests
         module.GetMergeBase(parent, head).Returns(parent);
 
         FormDiff form = new(commands, parent, head, "HEAD~1", "HEAD");
-        FormDiff.TestAccessor accessor = form.GetTestAccessor();
+        WorkflowViewTestSupport.DiffAccessor accessor = form.GetDiffTestAccessor();
 
         accessor.CompareToMergeBase.IsEnabled.Should().BeTrue();
         accessor.CompareToMergeBase.Content.Should().Be($"Compare to merge _base ({parent.ToShortString()})");
@@ -429,7 +443,7 @@ public sealed class DiffPatchDialogTests
         module.GetCurrentCheckout().Returns(head);
 
         FormDiff form = new(commands, head, head, "HEAD", "HEAD");
-        FormDiff.TestAccessor accessor = form.GetTestAccessor();
+        WorkflowViewTestSupport.DiffAccessor accessor = form.GetDiffTestAccessor();
 
         accessor.CompareToMergeBase.IsEnabled.Should().BeFalse();
         module.DidNotReceiveWithAnyArgs().GetMergeBase(default, default);
@@ -445,7 +459,7 @@ public sealed class DiffPatchDialogTests
         module.GetCurrentCheckout().Returns(second);
         module.GetMergeBase(first, second).Returns(mergeBase);
         FormDiff form = new(commands, first, second, "main~1", "main");
-        FormDiff.TestAccessor accessor = form.GetTestAccessor();
+        WorkflowViewTestSupport.DiffAccessor accessor = form.GetDiffTestAccessor();
 
         accessor.CompareToMergeBase.IsChecked = true;
         accessor.CompareDirectories.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -460,7 +474,7 @@ public sealed class DiffPatchDialogTests
         (IGitUICommands commands, IGitModule module) = CreateCommands();
         module.GetCurrentCheckout().Returns(head);
         FormDiff form = new(commands, ObjectId.WorkTreeId, head, "Working directory", "HEAD");
-        FormDiff.TestAccessor accessor = form.GetTestAccessor();
+        WorkflowViewTestSupport.DiffAccessor accessor = form.GetDiffTestAccessor();
 
         Invoke(form, "PopulateDiffFiles");
 
@@ -476,7 +490,7 @@ public sealed class DiffPatchDialogTests
         module.GetCurrentCheckout().Returns(head);
         module.GetMergeBase(parent, head).Returns(parent);
         FormDiff form = new(commands, parent, head, "HEAD~1", "HEAD");
-        FormDiff.TestAccessor accessor = form.GetTestAccessor();
+        WorkflowViewTestSupport.DiffAccessor accessor = form.GetDiffTestAccessor();
 
         accessor.Swap.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         accessor.CompareDirectories.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
