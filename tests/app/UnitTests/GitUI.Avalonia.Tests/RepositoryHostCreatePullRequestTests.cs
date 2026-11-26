@@ -243,7 +243,7 @@ public sealed class RepositoryHostCreatePullRequestTests
 
         body.Focus().Should().BeTrue();
         Dispatcher.UIThread.RunJobs();
-        body.GetTestAccessor().TextBox.IsFocused.Should().BeTrue();
+        body.GetSpellTestAccessor().TextBox.IsFocused.Should().BeTrue();
 
         form.Close();
     }

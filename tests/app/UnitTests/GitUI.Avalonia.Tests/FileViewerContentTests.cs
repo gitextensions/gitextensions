@@ -2797,7 +2797,7 @@ public sealed class FileViewerContentTests
                 {
                     FileStatusList unstaged = form.FindControl<FileStatusList>("Unstaged")!;
                     FileStatusList staged = form.FindControl<FileStatusList>("Staged")!;
-                    return $"Expected the rescanned diff. Active pane: {form.GetTestAccessor().CurrentFilesList.Name}\n"
+                    return $"Expected the rescanned diff. Active pane: {form.GetCurrentFilesList().Name}\n"
                         + $"Unstaged: {unstaged.GitItemStatuses.Count} files, keyboard focus={unstaged.IsKeyboardFocusWithin}\n"
                         + $"Staged: {staged.GitItemStatuses.Count} files, keyboard focus={staged.IsKeyboardFocusWithin}\n"
                         + $"Diff: {viewer.GetText()}";
@@ -2810,7 +2810,7 @@ public sealed class FileViewerContentTests
                 if (form is not null)
                 {
                     form.Close();
-                    await form.GetTestAccessor().ClosePersistenceTask;
+                    await form.WaitForClosePersistenceAsync();
                 }
             }
             finally
