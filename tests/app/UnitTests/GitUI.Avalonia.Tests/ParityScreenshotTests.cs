@@ -360,12 +360,11 @@ public sealed partial class ParityScreenshotTests
             }
             else if (view is FileStatusList fileStatusList)
             {
-                FileStatusList.TestAccessor accessor = fileStatusList.GetTestAccessor();
                 ListBox fileList = fileStatusList.FindControl<ListBox>("lstFiles")!;
                 TreeView fileTree = fileStatusList.FindControl<TreeView>("tvFiles")!;
                 if (fileList.IsVisible)
                 {
-                    accessor.UpdateContextMenu();
+                    fileStatusList.UpdateContextMenu();
                     fileStatusList.FindControl<ContextMenu>("ItemContextMenu")!.Open(fileList);
                     Dispatcher.UIThread.RunJobs();
                 }
@@ -1567,7 +1566,7 @@ public sealed partial class ParityScreenshotTests
                 isFileTreeMode: true);
             revisionFileTree.FileStatusList.SelectFileOrFolder(RelativePath.From(AppSourcePath));
             FileStatusItem fileStatusItem = revisionFileTree.FileStatusList.SelectedFileStatusItem!;
-            await revisionFileTree.FileViewer.ViewGitItemAsync(fileStatusItem);
+            await revisionFileTree.FileViewer.ViewGitItemAsync(fileStatusItem, line: null, openWithDifftool: null);
             return;
         }
 

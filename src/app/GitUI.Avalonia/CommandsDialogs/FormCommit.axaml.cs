@@ -1030,8 +1030,8 @@ public sealed partial class FormCommit : GitModuleForm
 
         Task viewTask = SelectedDiff.ViewChangesAsync(
             item,
-            OpenWithDiffTool,
-            _viewChangesSequence.Next());
+            openWithDiffTool: OpenWithDiffTool,
+            cancellationToken: _viewChangesSequence.Next());
         TrackViewTask(viewTask);
 #pragma warning disable VSTHRD003 // The hot task starts on this context immediately above and is retained for close-time cancellation.
         SelectedDiff.InvokeAndForget(() => viewTask);

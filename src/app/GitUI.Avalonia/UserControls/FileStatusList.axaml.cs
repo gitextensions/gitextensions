@@ -14,6 +14,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
@@ -31,6 +32,7 @@ using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 
 using ResourceManager;
+using Color = System.Drawing.Color;
 using PixelPoint = Avalonia.PixelPoint;
 using Rectangle = Avalonia.Rect;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -972,7 +974,7 @@ public partial class FileStatusList : GitModuleControl
                 .FirstOrDefault(node => !node.IsFolder);
             if (first is not null)
             {
-                ExpandAncestors(first);
+                first.ExpandAncestors();
                 tvFiles.SelectedItem = first;
             }
 
@@ -1131,12 +1133,12 @@ public partial class FileStatusList : GitModuleControl
             switch (node)
             {
                 case DiffTreeNode diffNode:
-                    ExpandAncestors(diffNode);
+                    diffNode.ExpandAncestors();
                     tvDiffFiles.SelectedItem = diffNode;
                     break;
 
                 case FileTreeNode fileNode:
-                    ExpandAncestors(fileNode);
+                    fileNode.ExpandAncestors();
                     tvFiles.SelectedItem = fileNode;
                     break;
 
@@ -2767,15 +2769,21 @@ public partial class FileStatusList : GitModuleControl
             _fileStatusList = fileStatusList;
         }
 
+        internal Color ActiveInputColor
+            => AvaloniaThemeResources.ResolveFilterBackground(_fileStatusList.ActualThemeVariant == ThemeVariant.Dark, isValid: true);
+
+        internal Color InvalidInputColor
+            => AvaloniaThemeResources.ResolveFilterBackground(_fileStatusList.ActualThemeVariant == ThemeVariant.Dark, isValid: false);
+
+        internal Button DeleteFilterButton => _fileStatusList.DeleteFilterButton;
+        internal ItemsControl FileStatusListView => _fileStatusList._isFileTreeMode
+            ? _fileStatusList.tvFiles
+            : _fileStatusList.ShowDiffTree ? _fileStatusList.tvDiffFiles : _fileStatusList.lstFiles;
         internal ComboBox FilterComboBox => _fileStatusList.cboFilterComboBox;
         internal Regex? Filter => _fileStatusList._filter;
-
-        internal bool UpdateContextMenu()
-        {
-            CancelEventArgs eventArgs = new();
-            _fileStatusList.ItemContextMenu_Opening(_fileStatusList.ItemContextMenu, eventArgs);
-            return eventArgs.Cancel;
-        }
+        internal bool FilterWatermarkLabelVisible => _fileStatusList.cboFilterComboBox.IsWatermarkVisible;
+        internal void StoreFilter(string value) => _fileStatusList.StoreFilter(value);
+        internal void SetFileStatusListVisibility(bool showNoFiles) => _fileStatusList.SetFileStatusListVisibility(showNoFiles);
     }
 
     private static DiffTreeNode CreateDiffFileNode(
@@ -2853,22 +2861,6 @@ public partial class FileStatusList : GitModuleControl
         foreach (DiffTreeNode child in node.Children.SelectMany(FlattenVisible))
         {
             yield return child;
-        }
-    }
-
-    private static void ExpandAncestors(FileTreeNode node)
-    {
-        for (FileTreeNode? parent = node.Parent; parent is not null; parent = parent.Parent)
-        {
-            parent.IsExpanded = true;
-        }
-    }
-
-    private static void ExpandAncestors(DiffTreeNode node)
-    {
-        for (DiffTreeNode? parent = node.Parent; parent is not null; parent = parent.Parent)
-        {
-            parent.IsExpanded = true;
         }
     }
 
@@ -3141,73 +3133,5 @@ public partial class FileStatusList : GitModuleControl
         Empty,
         Valid,
         Invalid
-    }
-
-    internal sealed class DiffTreeNode(
-        string text,
-        IImage image,
-        FileStatusItem? item,
-        RelativePath? folderPath,
-        DiffTreeNode? parent,
-        bool isGroupHeader,
-        int? groupIndex) : INotifyPropertyChanged
-    {
-        private bool _isExpanded;
-
-        public string Text { get; } = text;
-        public IImage Image { get; } = image;
-        public FileStatusItem? Item { get; } = item;
-        public RelativePath? FolderPath { get; } = folderPath;
-        public DiffTreeNode? Parent { get; } = parent;
-        public bool IsGroupHeader { get; } = isGroupHeader;
-        public bool IsFolder => FolderPath is not null;
-        public int? GroupIndex { get; } = groupIndex;
-        public List<DiffTreeNode> Children { get; } = [];
-
-        public bool IsExpanded
-        {
-            get => _isExpanded;
-            set
-            {
-                if (_isExpanded == value)
-                {
-                    return;
-                }
-
-                _isExpanded = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsExpanded)));
-            }
-        }
-
-        public event PropertyChangedEventHandler? PropertyChanged;
-    }
-
-    private sealed class FileTreeNode(string name, string fullPath, FileStatusItem? item, FileTreeNode? parent) : INotifyPropertyChanged
-    {
-        private bool _isExpanded;
-
-        public string Name { get; } = name;
-        public string FullPath { get; } = fullPath;
-        public FileStatusItem? Item { get; } = item;
-        public FileTreeNode? Parent { get; } = parent;
-        public bool IsFolder => Item is null;
-        public List<FileTreeNode> Children { get; } = [];
-
-        public bool IsExpanded
-        {
-            get => _isExpanded;
-            set
-            {
-                if (_isExpanded == value)
-                {
-                    return;
-                }
-
-                _isExpanded = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsExpanded)));
-            }
-        }
-
-        public event PropertyChangedEventHandler? PropertyChanged;
     }
 }

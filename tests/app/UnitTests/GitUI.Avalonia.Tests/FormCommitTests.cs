@@ -22,6 +22,7 @@ using GitExtensions.ParityCapture;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.Editor;
 using GitUI.ScriptsEngine;
 using GitUI.SpellChecker;
@@ -2106,13 +2107,13 @@ public sealed class FormCommitTests
         TreeView diffTree = list.FindControl<TreeView>("tvDiffFiles")!;
         Control row = diffTree.IsEffectivelyVisible
             ? diffTree.GetVisualDescendants().OfType<TreeViewItem>()
-                .Single(container => container.DataContext is FileStatusList.DiffTreeNode node && node.Item?.Item.Name == fileName)
+                .Single(container => container.DataContext is DiffTreeNode node && node.Item?.Item.Name == fileName)
             : list.FindControl<ListBox>("lstFiles")!.GetVisualDescendants().OfType<ListBoxItem>()
                 .Single(container => container.DataContext is FileStatusItem item && item.Item.Name == fileName);
         FileStatusItem? item = row.DataContext switch
         {
             FileStatusItem status => status,
-            FileStatusList.DiffTreeNode node => node.Item,
+            DiffTreeNode node => node.Item,
             _ => null,
         };
         item.Should().NotBeNull($"the actual pointer must target a file, not {row.DataContext?.GetType().Name}");
