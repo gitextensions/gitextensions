@@ -67,7 +67,7 @@ public sealed class BlameAndLogTests
     public void FormLog_should_construct_and_host_the_grid_files_and_viewer()
     {
         FormLog form = new();
-        FormLog.TestAccessor accessor = form.GetTestAccessor();
+        DialogTestSupport.LogAccessor accessor = form.GetTestAccessor();
 
         accessor.RevisionGrid.Should().NotBeNull();
         accessor.DiffFiles.Should().NotBeNull();
@@ -116,7 +116,7 @@ public sealed class BlameAndLogTests
     {
         FormLog form = new() { Width = 750, Height = 529 };
 
-        FormLog.TestAccessor accessor = form.GetTestAccessor();
+        DialogTestSupport.LogAccessor accessor = form.GetTestAccessor();
         Grid root = (Grid)form.Content!;
         root.RowDefinitions[0].Height.Should().Be(new GridLength(205));
         root.RowDefinitions[1].Height.Should().Be(new GridLength(6));

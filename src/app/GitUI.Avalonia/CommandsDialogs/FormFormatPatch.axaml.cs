@@ -150,16 +150,4 @@ public partial class FormFormatPatch : GitModuleForm
         Browse.Click += Browse_Click;
         FormatPatch.Click += FormatPatch_Click;
     }
-
-    // parity-scaffolding: Exposes the original named fields to focused tests and paired capture seeding.
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormFormatPatch form)
-    {
-        internal Avalonia.Controls.TextBox OutputPath => form.OutputPath;
-        internal Button Browse => form.Browse;
-        internal Button FormatPatch => form.FormatPatch;
-        internal RevisionGridControl RevisionGrid => form.RevisionGrid;
-        internal Label SelectedBranch => form.SelectedBranch;
-    }
 }

@@ -3,9 +3,11 @@ using System.Diagnostics;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -144,6 +146,106 @@ public sealed class StashTests
         finally
         {
             form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormStash_should_apply_the_source_dropdown_width_bounds(bool longEntry)
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands();
+        module.GetStashes(false).Returns([new GitStash(0, longEntry ? new string('W', 200) : "work")]);
+        using FormStash form = new(commands);
+        Popup? popup = null;
+        form.Stashes.TemplateApplied += (_, e) => popup = e.NameScope.Find<Popup>("PART_Popup");
+        try
+        {
+            form.Show();
+            await WaitUntilAsync(() => form.Stashes.ItemCount == 2 && form.Stashes.IsEnabled);
+            form.UpdateLayout();
+            form.Stashes.IsDropDownOpen = true;
+            await WaitUntilAsync(() => popup?.IsOpen == true);
+            Dispatcher.UIThread.RunJobs();
+
+            double limit = form.FindControl<Control>("splitContainer1")!.Bounds.Width
+                - (2 * form.FindControl<Label>("showToolStripLabel")!.Bounds.Width);
+            double expectedWidth = longEntry ? limit : form.Stashes.Bounds.Width;
+            popup!.Width.Should().BeApproximately(expectedWidth, 1);
+        }
+        finally
+        {
+            form.Stashes.IsDropDownOpen = false;
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormStash_should_let_the_selector_reach_the_new_toolbar_edge_after_the_split_moves()
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands();
+        module.GetStashes(false).Returns([]);
+        using FormStash form = new(commands);
+        try
+        {
+            form.Show();
+            await WaitUntilAsync(() => form.Stashes.ItemCount == 1 && form.Stashes.IsEnabled);
+            Grid split = form.FindControl<Grid>("splitContainer1")!;
+            split.ColumnDefinitions[0].Width = new GridLength(420);
+            form.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+
+            double toolbarWidth = form.FindControl<Grid>("toolStrip1")!.Bounds.Width;
+            double captionWidth = form.FindControl<Label>("showToolStripLabel")!.Bounds.Width;
+            form.Stashes.Bounds.Width.Should().BeApproximately(toolbarWidth - captionWidth - 5, 1);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormStash_should_close_when_escape_is_released_in_the_file_viewer(bool modal)
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands();
+        module.GetStashes(false).Returns([]);
+        using FormStash form = new(commands);
+        Window? owner = modal ? new Window() : null;
+        try
+        {
+            Task? closed = null;
+            if (owner is not null)
+            {
+                owner.Show();
+                closed = ((Window)form).ShowDialog(owner);
+            }
+            else
+            {
+                form.Show();
+            }
+
+            await WaitUntilAsync(() => form.Stashes.ItemCount == 1 && form.Stashes.IsEnabled);
+            form.View.TextEditor.TextArea.Focus().Should().BeTrue();
+
+            form.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+
+            form.IsVisible.Should().BeFalse();
+            form.DialogResult.Should().Be(modal
+                ? GitExtensions.Shims.WinForms.DialogResult.Cancel
+                : GitExtensions.Shims.WinForms.DialogResult.None);
+            if (closed is not null)
+            {
+                await closed;
+            }
+        }
+        finally
+        {
+            form.Close();
+            owner?.Close();
         }
     }
 

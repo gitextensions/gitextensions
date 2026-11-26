@@ -9071,13 +9071,14 @@
           "verifiedOn": "2026-08-21",
           "commit": "bf5b0beb13b70ae7a73b3780b818b62f88e695c1",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/DiffPatchDialogTests.cs",
             "eng/avalonia/parity-evidence/P8.6i/diff-patch-17/inventory/FormFormatPatch.json",
             "eng/avalonia/parity-evidence/P8.6i/diff-patch-17/tests/windows/p8.6i-progress17-focused-windows.trx",
             "eng/avalonia/parity-evidence/P8.6i/diff-patch-17/tests/linux/p8.6i-progress17-focused-linux.trx"
           ],
           "platforms": [],
           "findingCount": 70,
-          "note": "The original load-handler identity, one/two/many range behavior, and success/error message owner, caption, and icon metadata are covered on Windows and Linux; exhaustive portal, persistence, cancellation, and restart states stay open."
+          "note": "The original load-handler identity, one/two/many range behavior, and success/error message owner, caption, and icon metadata are covered on Windows and Linux; exhaustive portal, persistence, cancellation, and restart states stay open. The test assembly reads the original named output, branch and revision controls. Native selection remains on the revision grid."
         },
         "visual": {
           "status": "gap",
@@ -9255,6 +9256,7 @@
           "verifiedOn": "2026-08-21",
           "commit": "c93a27cf48387a050de1ff4ab6864b9fc9c160fd",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/IgnoreAttributesMailmapTests.cs",
             "eng/avalonia/parity-evidence/P8.6i/ignore-editors-20/inventory-final-2/FormGitAttributes.json",
             "eng/avalonia/parity-evidence/P8.6i/ignore-editors-20/tests/windows/p8.6i-progress20-focused-windows-final.trx"
           ],
@@ -9262,7 +9264,7 @@
             "windows"
           ],
           "findingCount": 14,
-          "note": "Focused tests cover the restored editor/load/close contracts and translation behavior, but the source inventory and unexercised file-write, prompt, and link paths keep functional parity open."
+          "note": "Focused tests cover the restored editor/load/close contracts and translation behavior, but the source inventory and unexercised file-write, prompt, and link paths keep functional parity open. The test assembly reads the original named editor, save control and help text."
         },
         "visual": {
           "status": "gap",
@@ -9443,6 +9445,7 @@
           "verifiedOn": "2026-08-21",
           "commit": "c93a27cf48387a050de1ff4ab6864b9fc9c160fd",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/IgnoreAttributesMailmapTests.cs",
             "eng/avalonia/parity-evidence/P8.6i/ignore-editors-20/inventory-final-2/FormGitIgnore.json",
             "eng/avalonia/parity-evidence/P8.6i/ignore-editors-20/tests/windows/p8.6i-progress20-focused-windows-final.trx"
           ],
@@ -9450,7 +9453,7 @@
             "windows"
           ],
           "findingCount": 36,
-          "note": "Focused tests cover the restored editor/load/close contracts and translation behavior, but the source inventory and unexercised file-write, prompt, and link paths keep functional parity open."
+          "note": "Focused tests cover the restored editor/load/close contracts and translation behavior, but the source inventory and unexercised file-write, prompt, and link paths keep functional parity open. The native tunnel dispatches ProcessCmdKey before the focused editor consumes Escape. The original Cancel result comes from the dialog key path."
         },
         "visual": {
           "status": "gap",
@@ -9697,6 +9700,7 @@
           "verifiedOn": "2026-10-02",
           "commit": "03cea46cf1b98dda17993dbf7d6ddb23a4241773",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/BlameAndLogTests.cs",
             "eng/avalonia/parity-evidence/P5.3/inventory/FormLog.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/extraction-proof.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
@@ -9704,7 +9708,7 @@
           ],
           "platforms": [],
           "findingCount": 1,
-          "note": "The P5.3 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open."
+          "note": "The P5.3 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. The runtime load override invokes the original FormDiffLoad handler with its source arguments. The test assembly reads the actual grid and viewers."
         },
         "visual": {
           "status": "unverified",
@@ -9879,6 +9883,7 @@
           "verifiedOn": "2026-08-21",
           "commit": "c93a27cf48387a050de1ff4ab6864b9fc9c160fd",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/IgnoreAttributesMailmapTests.cs",
             "eng/avalonia/parity-evidence/P8.6i/ignore-editors-20/inventory-final-2/FormMailMap.json",
             "eng/avalonia/parity-evidence/P8.6i/ignore-editors-20/tests/windows/p8.6i-progress20-focused-windows-final.trx"
           ],
@@ -9886,7 +9891,7 @@
             "windows"
           ],
           "findingCount": 15,
-          "note": "Focused tests cover the restored editor/load/close contracts and translation behavior, but the source inventory and unexercised file-write, prompt, and link paths keep functional parity open."
+          "note": "Focused tests cover the restored editor/load/close contracts and translation behavior, but the source inventory and unexercised file-write, prompt, and link paths keep functional parity open. The test assembly reads the original named editor, save control and help text."
         },
         "visual": {
           "status": "gap",
@@ -9974,12 +9979,13 @@
           "verifiedOn": "2026-10-04",
           "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/MergeBranchTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
           ],
           "platforms": [],
           "findingCount": 174,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Runtime load invokes the original FormMergeBranchLoad handler. The native asynchronous process route remains local to OkClick with the original squash-commit comments."
         },
         "visual": {
           "status": "unverified",
@@ -10309,12 +10315,13 @@
           "verifiedOn": "2026-10-04",
           "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/RebaseTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
           ],
           "platforms": [],
           "findingCount": 314,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The runtime constructor reads AlwaysShowAdvOpt at the source initialization boundary. The original toolTip1 and checkbox accessor expose the live native controls."
         },
         "visual": {
           "status": "unverified",
@@ -10738,12 +10745,13 @@
           "verifiedOn": "2026-10-04",
           "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ResolveConflictsTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
           ],
           "platforms": [],
           "findingCount": 425,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The source columns are registered on the compatibility grid. The visible Filename header restores ordinal sorting and the original HeaderText translation key. The source Author column stays hidden and is excluded from translation. The native context menu keeps the source accessible caption."
         },
         "visual": {
           "status": "unverified",
@@ -10813,11 +10821,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/RevertCommitTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 104,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The test assembly uses the named controls and the existing command and revision-load methods."
         },
         "visual": {
           "status": "unverified",
@@ -11285,12 +11294,13 @@
           "verifiedOn": "2026-10-04",
           "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/StashTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
           ],
           "platforms": [],
           "findingCount": 194,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The native toolbar width and splitter events restore the source selector width. The native popup uses source min and max bounds and measures the displayed Summary. The original tooltip component and closing handlers are active."
         },
         "visual": {
           "status": "unverified",
@@ -11646,11 +11656,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/CommitAndPatchDetailTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 108,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Patch loading and ordinal column sorting use the source comparison list. The virtual row renderer lives in Compat. Tests parse their fixture through the public LoadPatch route."
         },
         "visual": {
           "status": "unverified",
@@ -32979,6 +32990,72 @@
       }
     },
     {
+      "source": "src/app/GitUI/SortableBindingList.cs",
+      "twin": "src/app/GitUI/SortableBindingList.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "verified",
+          "verifiedOn": "2026-11-26",
+          "commit": "91aa5c0b5d2dcc62337c2b3450bd388385afe0dc",
+          "evidence": [
+            "src/app/GitUI.Avalonia/GitUI.Avalonia.csproj"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The exact source is compiled unchanged into GitUI.Avalonia through MSBuild Link. The commit identifies the linked source revision."
+        },
+        "functional": {
+          "status": "partial",
+          "verifiedOn": "2026-11-26",
+          "commit": "91aa5c0b5d2dcc62337c2b3450bd388385afe0dc",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ResolveConflictsTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/CommitAndPatchDetailTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The conflict sort regression and patch detail fixture exercise the linked class through its two Avalonia consumers."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-11-26",
+          "commit": "91aa5c0b5d2dcc62337c2b3450bd388385afe0dc",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The linked sorting collection declares no controls or theme properties."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-11-26",
+          "commit": "91aa5c0b5d2dcc62337c2b3450bd388385afe0dc",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The linked sorting collection declares no controls or theme properties."
+        },
+        "behavioralState": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-26",
+          "commit": "91aa5c0b5d2dcc62337c2b3450bd388385afe0dc",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The commit identifies the linked source revision. The consumer ledger records interaction and platform evidence."
+        },
+        "platform": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-26",
+          "commit": "91aa5c0b5d2dcc62337c2b3450bd388385afe0dc",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The commit identifies the linked source revision. The consumer ledger records interaction and platform evidence."
+        }
+      }
+    },
+    {
       "source": "src/app/GitUI/ServiceContainerRegistry.cs",
       "twin": "src/app/GitUI.Avalonia/ServiceContainerRegistry.cs",
       "complete": false,
@@ -48392,6 +48469,7 @@
           "verifiedOn": "2026-08-21",
           "commit": "5781c796822173ed6a4bf56391b01a978f68ee36",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepositoryMaintenanceTests.cs",
             "eng/avalonia/parity-evidence/P8.6i/repository-maintenance-21/inventory-final/FormSparseWorkingCopy.json",
             "eng/avalonia/parity-evidence/P8.6i/repository-maintenance-21/tests/windows/focused.trx",
             "eng/avalonia/parity-evidence/P8.6i/repository-maintenance-21/tests/linux/focused.trx"
@@ -48401,7 +48479,7 @@
             "linux"
           ],
           "findingCount": 18,
-          "note": "Focused Windows and Linux tests cover construction, native-96 layout, capture hosting, and the exercised commands or sparse-rule persistence; remaining inventory findings and unexercised live error/cancellation routes keep functional parity open."
+          "note": "Focused Windows and Linux tests cover construction, native-96 layout, capture hosting, and the exercised commands or sparse-rule persistence; remaining inventory findings and unexercised live error/cancellation routes keep functional parity open. The source theme resource references are assigned at the original layout sites. The test assembly reads the editor and separator from the actual view."
         },
         "visual": {
           "status": "gap",

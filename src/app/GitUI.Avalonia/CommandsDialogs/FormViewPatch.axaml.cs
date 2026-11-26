@@ -2,7 +2,6 @@ using System.Text;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
-using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using GitCommands;
 using GitCommands.Patches;
@@ -16,6 +15,16 @@ namespace GitUI.CommandsDialogs;
 
 public partial class FormViewPatch : GitModuleForm
 {
+    private sealed class SortablePatchesList : SortableBindingList<Patch>
+    {
+        static SortablePatchesList()
+        {
+            AddSortableProperty(patch => patch.FileNameA, (x, y) => string.Compare(x.FileNameA, y.FileNameA, StringComparison.Ordinal));
+            AddSortableProperty(patch => patch.ChangeType, (x, y) => string.Compare(x.ChangeType.ToString(), y.ChangeType.ToString(), StringComparison.Ordinal));
+            AddSortableProperty(patch => patch.FileType, (x, y) => string.Compare(x.FileType.ToString(), y.FileType.ToString(), StringComparison.Ordinal));
+        }
+    }
+
     private readonly TranslationString _patchFileFilterString = new("Patch file (*.Patch)");
     private readonly TranslationString _patchFileFilterTitle = new("Select patch file");
     private IReadOnlyList<Patch> _patches = [];
@@ -128,20 +137,16 @@ public partial class FormViewPatch : GitModuleForm
         try
         {
             string text = System.IO.File.ReadAllText(PatchFileNameEdit.Text ?? string.Empty, GitModule.LosslessEncoding);
-            LoadPatchText(text);
+            SortablePatchesList patches = new();
+            patches.AddRange(PatchProcessor.CreatePatchesFromString(text, new Lazy<Encoding>(() => Module.FilesEncoding)));
+            _patches = patches;
+            _sortColumn = null;
+            _sortAscending = true;
+            SetPatchItems(patches, selectedPatch: null);
         }
         catch
         {
         }
-    }
-
-    private void LoadPatchText(string text)
-    {
-        List<Patch> patches = [.. PatchProcessor.CreatePatchesFromString(text, new Lazy<Encoding>(() => Module.FilesEncoding))];
-        _patches = patches;
-        _sortColumn = null;
-        _sortAscending = true;
-        SetPatchItems(patches, selectedPatch: null);
     }
 
     private void Header_PointerReleased(object? sender, PointerReleasedEventArgs e)
@@ -155,20 +160,15 @@ public partial class FormViewPatch : GitModuleForm
         _sortColumn = column;
 
         Patch? selectedPatch = GridChangedFiles.SelectedItem as Patch;
-        IEnumerable<Patch> ordered = column switch
-        {
-            nameof(Patch.ChangeType) => OrderBy(_patches, patch => patch.ChangeType.ToString()),
-            nameof(Patch.FileType) => OrderBy(_patches, patch => patch.FileType.ToString()),
-            _ => OrderBy(_patches, patch => patch.FileNameA),
-        };
-        SetPatchItems(ordered.ToArray(), selectedPatch);
+        SortablePatchesList sorted = new();
+        sorted.AddRange(_patches);
+        System.ComponentModel.PropertyDescriptor property = System.ComponentModel.TypeDescriptor.GetProperties(typeof(Patch))[column]!;
+        ((System.ComponentModel.IBindingList)sorted).ApplySort(
+            property,
+            _sortAscending ? System.ComponentModel.ListSortDirection.Ascending : System.ComponentModel.ListSortDirection.Descending);
+        SetPatchItems(sorted, selectedPatch);
         e.Handled = true;
     }
-
-    private IEnumerable<Patch> OrderBy(IEnumerable<Patch> patches, Func<Patch, string?> selector)
-        => _sortAscending
-            ? patches.OrderBy(selector, StringComparer.Ordinal)
-            : patches.OrderByDescending(selector, StringComparer.Ordinal);
 
     private void SetPatchItems(IReadOnlyList<Patch> patches, Patch? selectedPatch)
     {
@@ -187,60 +187,6 @@ public partial class FormViewPatch : GitModuleForm
         if (!string.IsNullOrEmpty(text) && header.Child is TextBlock textBlock)
         {
             textBlock.Text = text;
-        }
-    }
-
-    internal TestAccessor GetTestAccessor()
-        => new(this);
-
-    internal readonly struct TestAccessor
-    {
-        private readonly FormViewPatch _form;
-
-        public TestAccessor(FormViewPatch form)
-        {
-            _form = form;
-        }
-
-        public IReadOnlyList<Patch> Patches => _form._patches;
-
-        public void LoadPatchText(string text) => _form.LoadPatchText(text);
-    }
-
-    private sealed class PatchRow : Grid
-    {
-        public PatchRow()
-        {
-            ColumnDefinitions = new ColumnDefinitions("*,70,50");
-            MinWidth = 300;
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
-        }
-
-        protected override void OnDataContextChanged(EventArgs e)
-        {
-            base.OnDataContextChanged(e);
-            Children.Clear();
-            if (DataContext is not Patch patch)
-            {
-                return;
-            }
-
-            AddCell(patch.FileNameA, 0);
-            AddCell(patch.ChangeType.ToString(), 1);
-            AddCell(patch.FileType.ToString(), 2);
-        }
-
-        private void AddCell(string? text, int column)
-        {
-            TextBlock textBlock = new()
-            {
-                Text = text ?? string.Empty,
-                Margin = new Avalonia.Thickness(6, 3),
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-            };
-            SetColumn(textBlock, column);
-            Children.Add(textBlock);
         }
     }
 }
