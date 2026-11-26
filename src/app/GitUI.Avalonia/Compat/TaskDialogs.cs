@@ -121,6 +121,10 @@ public static class TaskDialog
     ///  <c>TaskDialog.ShowDialog</c>; closing the window counts as Cancel).
     /// </summary>
     public static TaskDialogButton ShowDialog(WinFormsShims.IWin32Window? owner, TaskDialogPage page)
+        => ShowDialog(owner, page, configureWindow: null);
+
+    // A native command that opens a storage picker needs the actual dialog as its portal owner.
+    public static TaskDialogButton ShowDialog(WinFormsShims.IWin32Window? owner, TaskDialogPage page, Action<Window>? configureWindow)
     {
         return DispatcherPump.Wait(ShowDialogAsync);
 
@@ -276,6 +280,7 @@ public static class TaskDialog
 
             root.Children.Add(content);
             dialog.Content = root;
+            configureWindow?.Invoke(dialog);
 
             if (ownerWindow is not null && ownerWindow != dialog && ownerWindow.IsVisible)
             {

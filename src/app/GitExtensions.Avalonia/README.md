@@ -150,6 +150,8 @@ unconfined toolkit dialog or invoke `xdg-open` directly.
 On Windows, automatic Git discovery also checks `GITEXT_GIT` (an installation directory
 ending in a path separator), the Git installer registry, standard and per-user installations,
 and legacy locations. An explicitly selected executable keeps priority.
+If startup cannot find Git, choose its executable in the file picker or open the
+installation instructions from the startup prompt.
 
 ## Building
 

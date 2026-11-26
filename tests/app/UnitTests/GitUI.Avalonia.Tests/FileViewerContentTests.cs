@@ -1490,6 +1490,48 @@ public sealed class FileViewerContentTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FileViewer_should_keep_the_source_marker_order_after_compound_commit_edits(bool editDividerLine)
+    {
+        using FileViewer viewer = CreateViewer();
+        viewer.IsReadOnly = false;
+        Window window = new() { Width = 900, Height = 250, Content = viewer };
+        try
+        {
+            window.Show();
+            await viewer.ViewTextAsync("COMMIT_EDITMSG", $"Summary\n{new string('a', 90)}\nAdditional detail");
+            TextView textView = viewer.TextEditor.TextArea.TextView;
+            CommitMessageHighlightingStrategy strategy = textView.LineTransformers.OfType<CommitMessageHighlightingStrategy>().Single();
+            TextDocument document = viewer.TextEditor.Document;
+            const string divider = "There must be a blank line after the summary.";
+            const string overlength = "Line is too long.";
+            strategy.ValidationMarkers.Select(marker => marker.ToolTip).Should().Equal(divider, overlength);
+
+            document.BeginUpdate();
+            try
+            {
+                int firstLine = editDividerLine ? 2 : 1;
+                document.Insert(document.GetLineByNumber(firstLine).Offset + 2, "z");
+                document.Insert(document.GetLineByNumber(3).Offset + 2, "z");
+            }
+            finally
+            {
+                document.EndUpdate();
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            string[] expected = editDividerLine ? [overlength, divider] : [divider, overlength];
+            strategy.ValidationMarkers.Select(marker => marker.ToolTip).Should().Equal(expected);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FileViewer_should_adapt_commit_message_warning_colors_when_the_source_creates_markers()
     {
         ThemeId originalThemeId = AppSettings.ThemeId;

@@ -1,13 +1,17 @@
 ﻿using System.ComponentModel.Design;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.Git.Extensions;
 using GitCommands.UserRepositoryHistory;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.Plugins.FindLargeFiles;
@@ -100,15 +104,127 @@ public sealed class FindLargeFilesPluginTests
         commands.Module.Returns(module);
 
         using FindLargeFilesForm form = new(threshold: 0.001f, commands);
-        FindLargeFilesForm.TestAccessor accessor = form.GetTestAccessor();
+        form.Show();
+        try
+        {
+            ProgressBar progress = form.FindControl<ProgressBar>("pbRevisions")!;
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+            while (progress.IsVisible)
+            {
+                await Task.Delay(20, timeout.Token);
+            }
 
-        IReadOnlyList<GitObject> objects = await accessor.FindLargeFilesAsync();
+            ListBox grid = form.FindControl<ListBox>("BranchesGrid")!;
+            GitObject gitObject = grid.Items.Cast<GitObject>().Should().ContainSingle().Which;
+            gitObject.Path.Should().Be("large.bin");
+            gitObject.SizeInBytes.Should().Be(2048);
+            gitObject.CommitCount.Should().Be(1);
+            gitObject.LastCommitDate.Should().BeAfter(DateTime.MinValue);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
 
-        GitObject gitObject = objects.Should().ContainSingle().Which;
-        gitObject.Path.Should().Be("large.bin");
-        gitObject.SizeInBytes.Should().Be(2048);
-        gitObject.CommitCount.Should().Be(1);
-        gitObject.LastCommitDate.Should().BeAfter(DateTime.MinValue);
+    [AvaloniaTest]
+    public async Task Find_large_files_form_should_publish_rows_while_a_later_revision_is_still_scanning()
+    {
+        const string first = "1111111111111111111111111111111111111111";
+        const string second = "2222222222222222222222222222222222222222";
+        const string firstBlob = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        const string secondBlob = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        TaskCompletionSource<int> secondProcessMayExit = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource secondProcessStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IExecutable git = Substitute.For<IExecutable>();
+        git.WorkingDir.Returns(_workingDirectory);
+        git.Start(Arg.Any<ArgumentString>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<bool>(),
+                Arg.Any<Encoding?>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                string args = call.ArgAt<ArgumentString>(0).ToString();
+                if (args.StartsWith("rev-list", StringComparison.Ordinal))
+                {
+                    return CreateProcess($"{first}\n{second}\n");
+                }
+
+                if (args.StartsWith(new GitArgumentBuilder("show") { "-s" }.ToString() + " ", StringComparison.Ordinal))
+                {
+                    return CreateProcess("2026-01-01 00:00:00 +0000\n");
+                }
+
+                args.Should().StartWith("ls-tree");
+                if (args.Contains(first, StringComparison.Ordinal))
+                {
+                    return CreateProcess($"100644 blob {firstBlob} 2048\tfirst.bin\0");
+                }
+
+                IProcess process = CreateProcess(
+                    $"100644 blob {firstBlob} 2048\tfirst.bin\0"
+                    + $"100644 blob {secondBlob} 4096\tsecond.bin\0",
+                    secondProcessMayExit.Task);
+                secondProcessStarted.TrySetResult();
+                return process;
+            });
+
+        IGitModule module = Substitute.For<IGitModule>();
+        module.GitExecutable.Returns(git);
+        module.ResolveGitInternalPath("objects/pack/").Returns(Path.Combine(_workingDirectory, "pack"));
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FindLargeFilesForm form = new(threshold: 0.001f, commands);
+        form.Show();
+        try
+        {
+            await secondProcessStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            ListBox grid = form.FindControl<ListBox>("BranchesGrid")!;
+            GitObject firstItem = grid.Items.Cast<GitObject>().Should().ContainSingle().Which;
+            firstItem.Path.Should().Be("first.bin");
+            form.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            Control firstRow = grid.ContainerFromItem(firstItem) ?? throw new AssertionException("The first scan row was not realized.");
+            firstRow.GetVisualDescendants().OfType<CheckBox>().Single().IsEffectivelyEnabled.Should().BeFalse();
+            grid.IsEffectivelyEnabled.Should().BeTrue();
+            grid.SelectedItem = firstItem;
+            grid.SelectedItem.Should().BeSameAs(firstItem);
+
+            Button delete = form.FindControl<Button>("Delete")!;
+            delete.IsEnabled.Should().BeFalse();
+
+            secondProcessMayExit.TrySetResult(0);
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+            while (!delete.IsEnabled)
+            {
+                await Task.Delay(20, timeout.Token);
+            }
+
+            grid.Items.Cast<GitObject>().Select(item => item.Path).Should().Equal("first.bin", "second.bin");
+            firstItem.CommitCount.Should().Be(2);
+            form.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            Control row = grid.ContainerFromItem(firstItem) ?? throw new AssertionException("The first scan row was not realized.");
+            row.GetVisualDescendants().OfType<CheckBox>().Single().IsEffectivelyEnabled.Should().BeTrue();
+            row.GetVisualDescendants().OfType<TextBlock>()
+                .Single(cell => Grid.GetColumn(cell) == 4 && cell.Text is not null)
+                .Text.Should().Be("2");
+        }
+        finally
+        {
+            secondProcessMayExit.TrySetResult(0);
+            form.Close();
+        }
+
+        static IProcess CreateProcess(string output, Task<int>? result = null)
+        {
+            IProcess process = Substitute.For<IProcess>();
+            StreamReader reader = new(new MemoryStream(Encoding.UTF8.GetBytes(output)));
+            process.StandardOutput.Returns(reader);
+            process.StandardError.Returns(string.Empty);
+            process.WaitForExitAsync(Arg.Any<CancellationToken>())
+                .Returns(call => (result ?? Task.FromResult(0)).WaitAsync(call.ArgAt<CancellationToken>(0)));
+            process.When(value => value.Dispose()).Do(_ => reader.Dispose());
+            return process;
+        }
     }
 
     [AvaloniaTest]
@@ -118,15 +234,14 @@ public sealed class FindLargeFilesPluginTests
         try
         {
             AppSettings.GitCommandValue = "/opt/Git Tools/git";
-            using FindLargeFilesForm form = new();
-            FindLargeFilesForm.TestAccessor accessor = form.GetTestAccessor();
+            FindLargeFilesForm.TestAccessor accessor = FindLargeFilesForm.GetTestAccessor();
             GitObject gitObject = new("sha", "folder/it's large.bin", 2048, "commit")
             {
                 Delete = true,
             };
 
-            string windowsCommand = accessor.GenerateCommand([gitObject], useWindowsBatch: true);
-            string posixCommand = accessor.GenerateCommand([gitObject], useWindowsBatch: false);
+            string windowsCommand = accessor.GenerateCommand([gitObject]);
+            string posixCommand = GeneratePosixCommand(null, [gitObject]);
 
             windowsCommand.Should().StartWith("SET gitexe=\"/opt/Git Tools/git\"");
             windowsCommand.Should().Contain("%gitexe% filter-branch");
@@ -137,7 +252,7 @@ public sealed class FindLargeFilesPluginTests
             posixCommand.Should().Contain("\"$gitexe\" filter-branch --index-filter");
             posixCommand.Should().Contain("while IFS= read -r ref; do");
             posixCommand.Should().NotContain("%gitexe%", "POSIX shells do not expand batch variables");
-            accessor.QuoteForPosixShellForTesting("folder/it's large.bin")
+            QuoteForPosixShell(null, "folder/it's large.bin")
                 .Should().Be("'folder/it'\"'\"'s large.bin'");
 
             if (!OperatingSystem.IsWindows())
@@ -161,6 +276,12 @@ public sealed class FindLargeFilesPluginTests
             AppSettings.GitCommandValue = originalGitCommand;
         }
     }
+
+    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "GeneratePosixCommand")]
+    private static extern string GeneratePosixCommand(FindLargeFilesForm? type, IEnumerable<GitObject> gitObjects);
+
+    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "QuoteForPosixShell")]
+    private static extern string QuoteForPosixShell(FindLargeFilesForm? type, string value);
 
     private GitModule CreateRepository()
     {
