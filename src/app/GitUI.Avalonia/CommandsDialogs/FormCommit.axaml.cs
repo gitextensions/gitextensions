@@ -385,7 +385,7 @@ public sealed partial class FormCommit : GitModuleForm
     {
         _splitterManager.AddSplitter(splitMain, nameof(splitMain), FixedPanel.Panel1);
         _splitterManager.AddSplitter(splitRight, nameof(splitRight), FixedPanel.Panel2);
-        _splitterManager.AddSplitter(splitLeft, nameof(splitLeft));
+        _splitterManager.AddSplitter(splitLeft, nameof(splitLeft), FixedPanel.None);
         _splitterManager.RestoreSplitters();
     }
 

@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using GitCommands;
 using GitExtensions.Extensibility.Translations;
 using GitUI.Compat;
 
@@ -10,6 +9,16 @@ namespace ResourceManager;
 /// </summary>
 public class TranslatedControl : UserControl, ITranslate
 {
+    private readonly GitExtensionsControlInitialiser _initialiser;
+
+    // Compiled AXAML preview constructs this root from another assembly.
+    public TranslatedControl()
+    {
+        _initialiser = new GitExtensionsControlInitialiser(this);
+    }
+
+    protected bool IsDesignMode => _initialiser.IsDesignMode;
+
     protected virtual void OnRuntimeLoad()
     {
     }
@@ -24,9 +33,7 @@ public class TranslatedControl : UserControl, ITranslate
     // the WinForms type and field names, so the existing language files apply unchanged.
     protected void InitializeComplete()
     {
-        Translator.Translate(this, AppSettings.CurrentTranslation);
-        AvaloniaTranslationUtils.RemoveTextBlockMnemonicMarkers(this);
-        InputAccessibility.Apply(this);
+        _initialiser.InitializeComplete();
     }
 
     void IDisposable.Dispose()

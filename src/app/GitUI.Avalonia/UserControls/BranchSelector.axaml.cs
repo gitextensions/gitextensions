@@ -164,15 +164,4 @@ public partial class BranchSelector : GitModuleControl
     {
         Branches.Focus();
     }
-
-    // parity-scaffolding: Exposes the original named fields to focused tests and paired capture seeding.
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(BranchSelector control)
-    {
-        internal ComboBox Branches => control.Branches;
-        internal RadioButton LocalBranch => control.LocalBranch;
-        internal RadioButton Remotebranch => control.Remotebranch;
-        internal TextBlock Changes => control.lbChanges;
-    }
 }

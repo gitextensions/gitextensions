@@ -204,7 +204,7 @@ public sealed class InputAccessibilityTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         FormCompareToBranch form = new(commands, default);
-        GitUI.UserControls.BranchSelector.TestAccessor accessor = form.GetTestAccessor().BranchSelector.GetTestAccessor();
+        SmallControlTestSupport.BranchSelectorAccessor accessor = form.GetTestAccessor().BranchSelector.GetTestAccessor();
 
         KeyboardNavigation.GetIsTabStop(accessor.LocalBranch).Should().BeFalse();
         KeyboardNavigation.GetIsTabStop(accessor.Remotebranch).Should().BeTrue();

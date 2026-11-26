@@ -21,6 +21,10 @@ public partial class CommitSummaryUserControl : GitExtensionsControl
     private readonly IDateFormatter _dateFormatter = new DateFormatter();
     private readonly string _tagsCaption;
     private readonly string _branchesCaption;
+
+    // Avalonia resolves these backgrounds from the active theme resources.
+    private readonly string _tagsBackColor = "GitExtensionsCommitSummaryTagsBackgroundBrush";
+    private readonly string _branchesBackColor = "GitExtensionsCommitSummaryBranchesBackgroundBrush";
     private GitRevision? _revision;
 
     public CommitSummaryUserControl()
@@ -58,7 +62,7 @@ public partial class CommitSummaryUserControl : GitExtensionsControl
                 {
                     SetRefAppearance(
                         labelTags,
-                        "GitExtensionsCommitSummaryTagsBackgroundBrush",
+                        _tagsBackColor,
                         "GitExtensionsCommitSummaryTagsForegroundBrush");
                     string tagListStr = string.Join(", ", tagList.Select(h => h.LocalName)).ShortenTo(MaxBranchTagLength);
                     labelTags.Text = tagListStr;
@@ -73,7 +77,7 @@ public partial class CommitSummaryUserControl : GitExtensionsControl
                 {
                     SetRefAppearance(
                         labelBranches,
-                        "GitExtensionsCommitSummaryBranchesBackgroundBrush",
+                        _branchesBackColor,
                         "GitExtensionsCommitSummaryBranchesForegroundBrush");
                     string branchesListStr = string.Join(", ", branchesList.Select(h => h.LocalName)).ShortenTo(MaxBranchTagLength);
                     labelBranches.Text = branchesListStr;

@@ -842,6 +842,7 @@ public sealed class RevisionGridSupportTests
         provider.SetTruncation(columnIndex: 1, rowIndex: 2, truncated: true);
         provider.Clear();
         provider.Hide().Should().BeFalse();
+        provider.GetTestAccessor().PreviousRowIndex.Should().Be(-1);
     }
 
     [AvaloniaTest]
@@ -882,6 +883,47 @@ public sealed class RevisionGridSupportTests
 
         ToolTip.GetTip(cell).Should().BeNull();
         ToolTip.GetIsOpen(cell).Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    public async Task Revision_grid_tooltip_should_close_after_the_source_auto_pop_delay()
+    {
+        RevisionGridToolTipProvider provider = new(new RevisionGridControl());
+        TextBlock cell = new() { Text = "commit subject" };
+        Window window = new() { Content = cell, Width = 280, Height = 110 };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            provider.UpdateCell(cell, 1, 0, new GitRevision(ObjectId.Parse("1111111111111111111111111111111111111111")));
+            ToolTip.SetTip(cell, "Commit subject with detail");
+            ToolTip.SetIsOpen(cell, true);
+            ToolTip.GetIsOpen(cell).Should().BeTrue();
+            RevisionGridToolTipProvider.TestAccessor accessor = provider.GetTestAccessor();
+            accessor.ToolTip.Should().BeSameAs(cell);
+            accessor.GetToolTipText().Should().Be("Commit subject with detail");
+            System.Reflection.FieldInfo timerField = typeof(RevisionGridToolTipProvider)
+                .GetField("_autoPopTimer", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            DispatcherTimer timer = (DispatcherTimer)timerField.GetValue(provider)!;
+            timer.Interval.Should().Be(TimeSpan.FromMilliseconds(short.MaxValue));
+            timer.IsEnabled.Should().BeTrue();
+
+            ToolTip.SetIsOpen(cell, false);
+            timer.IsEnabled.Should().BeFalse();
+            ToolTip.SetIsOpen(cell, true);
+            timer.IsEnabled.Should().BeTrue();
+
+            await Task.Delay(TimeSpan.FromMilliseconds(short.MaxValue) + TimeSpan.FromSeconds(1));
+            Dispatcher.UIThread.RunJobs();
+
+            timer.IsEnabled.Should().BeFalse();
+            ToolTip.GetIsOpen(cell).Should().BeFalse();
+        }
+        finally
+        {
+            provider.Clear();
+            window.Close();
+        }
     }
 
     [AvaloniaTest]

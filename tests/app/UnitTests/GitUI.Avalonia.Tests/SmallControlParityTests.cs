@@ -51,7 +51,7 @@ public sealed class SmallControlParityTests
     public void BranchSelector_should_preserve_named_fields_and_local_default()
     {
         BranchSelector control = new();
-        BranchSelector.TestAccessor accessor = control.GetTestAccessor();
+        SmallControlTestSupport.BranchSelectorAccessor accessor = control.GetTestAccessor();
 
         accessor.LocalBranch.IsChecked.Should().BeTrue();
         accessor.Remotebranch.IsChecked.Should().NotBeTrue();
@@ -100,7 +100,7 @@ public sealed class SmallControlParityTests
         IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
         source.UICommands.Returns(commands);
         BranchSelector control = new() { UICommandsSource = source };
-        BranchSelector.TestAccessor accessor = control.GetTestAccessor();
+        SmallControlTestSupport.BranchSelectorAccessor accessor = control.GetTestAccessor();
 
         control.Initialize(remote: false, containObjectIds: null);
         accessor.Branches.ItemsSource.Should().BeEquivalentTo(new[] { "main" });
@@ -135,10 +135,11 @@ public sealed class SmallControlParityTests
         accessor.HasConflicts.Should().Be(conflicts);
         if (accessor.Visible)
         {
-            accessor.IconWidth.Should().Be(28);
-            accessor.IconHeight.Should().Be(34);
-            accessor.Icon.Should().BeSameAs(conflicts ? Images.SolveMerge : Images.Information);
-            accessor.TextLabel.Text.Should().Be(ExpectedMessage(action, conflicts));
+            GitUI.Compat.WinFormsControls.PictureBox icon = control.FindControl<GitUI.Compat.WinFormsControls.PictureBox>("IconBox")!;
+            icon.Width.Should().Be(28);
+            icon.Height.Should().Be(34);
+            icon.Source.Should().BeSameAs(conflicts ? Images.SolveMerge : Images.Information);
+            control.FindControl<TextBlock>("TextLabel")!.Text.Should().Be(ExpectedMessage(action, conflicts));
         }
 
         switch (action)
@@ -187,7 +188,7 @@ public sealed class SmallControlParityTests
     public void SettingsCheckBox_should_forward_text_checked_state_and_tooltip()
     {
         SettingsCheckBox control = new();
-        SettingsCheckBox.TestAccessor accessor = control.GetTestAccessor();
+        SmallControlTestSupport.SettingsCheckBoxAccessor accessor = control.GetTestAccessor();
         int checkedChanges = 0;
         control.CheckedChanged += (_, _) => checkedChanges++;
 

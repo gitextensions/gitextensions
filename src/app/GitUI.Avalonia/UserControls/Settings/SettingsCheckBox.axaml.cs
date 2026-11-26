@@ -116,13 +116,4 @@ public partial class SettingsCheckBox : UserControl
     public event EventHandler? InfoClicked;
 
     public event EventHandler? CheckedChanged;
-
-    // parity-scaffolding: Exposes the original named fields to focused tests and paired capture seeding.
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(SettingsCheckBox control)
-    {
-        internal CheckBox CheckBox => control.checkBox;
-        internal GitUI.Compat.WinFormsControls.PictureBox PictureBox => control.pictureBox;
-    }
 }
