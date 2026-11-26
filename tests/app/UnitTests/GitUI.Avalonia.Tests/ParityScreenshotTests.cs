@@ -1715,7 +1715,7 @@ public sealed partial class ParityScreenshotTests
             .ReplaceLineEndings("\n")
             .TrimEnd('\n')
             .Split('\n');
-        BlameControl.TestAccessor accessor = blame.GetTestAccessor();
+        BlameControlTestSupport.Accessor accessor = blame.GetBlameTestAccessor();
         IReadOnlyList<System.Drawing.Color> colors = accessor.GetAgeBucketGradientColors();
         byte[] avatar = (await new InitialsAvatarProvider().GetAvatarAsync(
             "avalonia.contributor@example.com",

@@ -76,15 +76,4 @@ internal partial class HelpToolStripMenuItem : ToolStripMenuItemEx
         // Point to the default documentation, will work also if the old doc version is removed
         OsShellUtil.OpenUrlInDefaultBrowser(AppSettings.DocumentationBaseUrl);
     }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(HelpToolStripMenuItem menu)
-    {
-        public MenuItem UserManualMenuItem => menu.userManualToolStripMenuItem;
-        public MenuItem TranslateMenuItem => menu.translateToolStripMenuItem;
-        public MenuItem TelemetryMenuItem => menu.tsmiTelemetryEnabled;
-        public MenuItem ReportIssueMenuItem => menu.reportAnIssueToolStripMenuItem;
-        public MenuItem CheckUpdatesMenuItem => menu.checkForUpdatesToolStripMenuItem;
-    }
 }
