@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:gitui="clr-namespace:GitUI"
+        xmlns:wf="using:GitUI.Compat.WinFormsControls"
         x:Class="GitUI.CommandsDialogs.FormDeleteBranch"
         Width="412" Height="91"
         MinWidth="412" MinHeight="91"
@@ -26,7 +27,7 @@
             Classes="gitextensions-dialog-main"
             Height="50" Padding="9"
             Background="{DynamicResource GitExtensionsPanelBackgroundBrush}">
-      <Grid x:Name="tlpnlMain" Height="32" ColumnDefinitions="95,299">
+      <wf:TableLayoutPanel x:Name="tlpnlMain" Height="32" ColumnDefinitions="95,299">
         <Label x:Name="labelSelectBranches"
                Classes="gitextensions-dialog-label"
                Margin="3,0,3,4"
@@ -38,7 +39,7 @@
                               Grid.Column="1"
                               Width="299" Height="28"
                               VerticalAlignment="Top" />
-      </Grid>
+      </wf:TableLayoutPanel>
     </Border>
   </DockPanel>
 </Window>

@@ -186,7 +186,7 @@ public partial class FileStatusList : GitModuleControl
         _selectedIndexChangeTimer.Tick += SelectedIndexChangeTimer_Tick;
         KeyDown += (_, e) =>
         {
-            if (ProcessHotkey(KeysMapper.ToKeys(e)))
+            if (ProcessCmdKey(KeysMapper.ToKeys(e)))
             {
                 e.Handled = true;
             }

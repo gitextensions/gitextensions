@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Xml.Serialization;
 using Avalonia.Controls;
@@ -96,7 +97,7 @@ public sealed class WindowAndDialogBaseTests
         GitExtensionsForm.GitExtensionsFormTestAccessor accessor = form.GetGitExtensionsFormTestAccessor();
         accessor.WindowPositionManager = manager;
         accessor.GetScreensWorkingArea = () => [new Rectangle(0, 0, 1920, 1080)];
-        accessor.SupportsProgrammaticPositioning = () => true;
+        GetProgrammaticPositioning(form) = () => true;
 
         form.InvokeRestorePosition();
 
@@ -141,7 +142,7 @@ public sealed class WindowAndDialogBaseTests
         GitExtensionsForm.GitExtensionsFormTestAccessor accessor = form.GetGitExtensionsFormTestAccessor();
         accessor.WindowPositionManager = new RecordingPositionManager(position);
         accessor.GetScreensWorkingArea = () => [new Rectangle(0, 0, 1920, 1080)];
-        accessor.SupportsProgrammaticPositioning = () => false;
+        GetProgrammaticPositioning(form) = () => false;
 
         form.InvokeRestorePosition();
 
@@ -347,6 +348,9 @@ public sealed class WindowAndDialogBaseTests
             second.Close();
         }
     }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_supportsProgrammaticPositioning")]
+    private static extern ref Func<bool> GetProgrammaticPositioning(GitExtensionsForm form);
 
     private sealed class MockForm : GitExtensionsForm
     {

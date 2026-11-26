@@ -21,4 +21,15 @@ public sealed partial class FormCommitDiff : GitModuleForm
 
         CommitDiff.SetRevision(objectId, fileToSelect: null);
     }
+
+    /// <summary>
+    /// Clean up any resources being used.
+    /// </summary>
+    /// <param name="e">The native window-closed event.</param>
+    protected override void OnClosed(EventArgs e)
+    {
+        // Avalonia does not dispose child controls when their containing window closes.
+        ((IDisposable)CommitDiff).Dispose();
+        base.OnClosed(e);
+    }
 }

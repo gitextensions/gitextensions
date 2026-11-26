@@ -97,6 +97,20 @@ public partial class CommitDiff : GitModuleControl
         }
     }
 
+    /// <summary>
+    /// Clean up any resources being used.
+    /// </summary>
+    /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _viewChangesSequence.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
     private void DiffFiles_SelectedIndexChanged(object? sender, EventArgs e)
     {
         ViewSelectedDiff();
