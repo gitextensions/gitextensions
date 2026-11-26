@@ -29,7 +29,7 @@ public sealed class BranchOperationsTests
     public void FormDeleteRemoteBranch_should_construct_with_the_original_controls()
     {
         FormDeleteRemoteBranch form = new();
-        FormDeleteRemoteBranch.TestAccessor accessor = form.GetTestAccessor();
+        BranchWorkflowTestSupport.DeleteRemoteAccessor accessor = form.GetTestAccessor();
 
         accessor.Delete.Should().NotBeNull();
         accessor.DeleteRemote.Should().NotBeNull();
@@ -65,7 +65,7 @@ public sealed class BranchOperationsTests
         commands.Module.Returns(module);
 
         FormDeleteRemoteBranch form = new(commands, string.Empty);
-        FormDeleteRemoteBranch.TestAccessor accessor = form.GetTestAccessor();
+        BranchWorkflowTestSupport.DeleteRemoteAccessor accessor = form.GetTestAccessor();
 
         accessor.Delete.IsEnabled.Should().BeFalse();
 
@@ -94,7 +94,7 @@ public sealed class BranchOperationsTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         FormDeleteRemoteBranch form = new(commands, remote.Name);
-        FormDeleteRemoteBranch.TestAccessor accessor = form.GetTestAccessor();
+        BranchWorkflowTestSupport.DeleteRemoteAccessor accessor = form.GetTestAccessor();
 
         accessor.Load();
 

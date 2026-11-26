@@ -676,8 +676,6 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
         public Editor.FileViewer FileViewer => _form.View;
 
-        public MenuItem ManipulateCommitMenuItem => _form.manipulateCommitToolStripMenuItem;
-
         public void SelectViewTab() => _form.tabControl1.SelectedItem = _form.ViewTab;
     }
 }
