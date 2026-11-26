@@ -284,14 +284,14 @@ public sealed class FilterToolBarOverflowTests
             Settle(window);
             advancedFlyout.IsOpen.Should().BeTrue();
             strip.IsOverflowOpen.Should().BeTrue();
-            accessor.AdvancedFilterMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            toolbar.FindControl<MenuItem>("tsmiAdvancedFilter")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             revisionGridFilter.Received(1).ShowRevisionFilterDialog();
             advancedFlyout.Hide();
             Settle(window);
-            accessor.ResetPathFilters.IsEnabled = true;
-            accessor.ResetAllFilters.IsEnabled = true;
-            accessor.ResetPathFilters.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-            accessor.ResetAllFilters.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            toolbar.FindControl<MenuItem>("tsmiResetPathFilters")!.IsEnabled = true;
+            toolbar.FindControl<MenuItem>("tsmiResetAllFilters")!.IsEnabled = true;
+            toolbar.FindControl<MenuItem>("tsmiResetPathFilters")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            toolbar.FindControl<MenuItem>("tsmiResetAllFilters")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             revisionGridFilter.Received(1).SetAndApplyPathFilter(string.Empty);
             revisionGridFilter.Received(1).ResetAllFiltersAndRefresh();
 

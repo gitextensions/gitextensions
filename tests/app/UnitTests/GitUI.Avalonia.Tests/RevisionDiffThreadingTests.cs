@@ -152,7 +152,7 @@ public sealed class RevisionDiffThreadingTests
         accessor.DiffFiles.SelectedItem.Should().NotBeNull();
         accessor.DiffFiles.SelectedItem!.Item.Name.Should().Be(FirstFile);
         accessor.DiffText.GetText().Should().Contain("changed first");
-        accessor.DiffText.GetTestAccessor().ViewMode.Should().Be(fileTreeMode ? ViewMode.Text : ViewMode.Diff);
+        accessor.DiffText.GetAvaloniaTestAccessor().ViewMode.Should().Be(fileTreeMode ? ViewMode.Text : ViewMode.Diff);
         accessor.DiffText.IsVisible.Should().BeTrue();
         accessor.BlameControl.IsVisible.Should().BeFalse();
 
@@ -362,7 +362,7 @@ public sealed class RevisionDiffThreadingTests
         accessor.DiffFiles.AllItems.Should().HaveCount(2);
         accessor.DiffFiles.SelectedItems.Should().ContainSingle();
         accessor.DiffText.GetText().Should().Contain("+changed");
-        accessor.DiffText.GetTestAccessor().ViewMode.Should().Be(ViewMode.Diff);
+        accessor.DiffText.GetAvaloniaTestAccessor().ViewMode.Should().Be(ViewMode.Diff);
     }
 
     [AvaloniaTest]

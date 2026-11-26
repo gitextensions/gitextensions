@@ -9,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.Settings;
@@ -19,6 +20,7 @@ using GitExtensions.Extensibility.Settings;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
@@ -481,14 +483,21 @@ public sealed class FormBrowseSourceActionTests
 
             ShowBranchSuggestions(form).Should().Contain("only-second").And.NotContain("only-first");
             FilterToolBar.TestAccessor filter = form.GetTestAccessor().ToolStripFilters.GetTestAccessor();
-            List<string> invalid = [];
-            filter.SetInvalidReferenceHandler(invalid.Add);
+            List<string?> warnings = [];
+            using UpstreamTaskDialogObserver observer = new(window =>
+            {
+                window.Title.Should().Be(GitUI.TranslatedStrings.NonexistingGitRevision);
+                warnings.Add(window.GetVisualDescendants().OfType<SelectableTextBlock>().Single().Text);
+                UpstreamTaskDialogObserver.Click(window, TaskDialogButton.OK.Text!);
+            });
             filter.tscboBranchFilter.Text = "only-first";
             filter.tscboBranchFilter.Focus();
             GetRoot(filter.tscboBranchFilter).KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
             GetRoot(filter.tscboBranchFilter).KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
 
-            invalid.Should().Equal("only-first");
+            observer.Count.Should().Be(1);
+            observer.Failure.Should().BeNull();
+            warnings.Should().Equal(string.Format(GitUI.TranslatedStrings.IgnoringReference, "only-first"));
             form.RevisionGrid.CurrentFilter.BranchFilter.Should().BeEmpty();
             form.FindControl<Control>("leftPanel")!.IsVisible.Should().BeFalse();
         }
