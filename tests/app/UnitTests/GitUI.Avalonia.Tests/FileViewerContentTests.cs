@@ -339,14 +339,25 @@ public sealed class FileViewerContentTests
         _module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "blame.txt" }).Should().BeTrue();
         _module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "later-author-change" }).Should().BeTrue();
 
-        using FormBlame form = new(_commands, "blame.txt", _module.GetRevision(), initialLine: 1);
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
+        File.Exists(Path.Combine(module.WorkingDirGitDir, "HEAD")).Should().BeTrue();
+        GitUICommands commands = new(_serviceContainer, module);
+        GitRevision revision = module.GetRevision();
+        using FormBlame form = new(commands, "blame.txt", revision, initialLine: 1);
         BlameControl control = form.FindControl<BlameControl>("blameControl1")!;
         FileViewer author = control.BlameAuthor;
         FileViewer file = control.BlameFile;
+        TaskCompletionSource textLoaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        file.TextLoaded += FileTextLoaded;
         try
         {
             form.Show();
-            await WaitUntilAsync(() => file.GetText().Contains("new line 100", StringComparison.Ordinal));
+            if (!file.GetText().Contains("new line 100", StringComparison.Ordinal))
+            {
+                await textLoaded.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            }
+
+            file.GetText().Should().Contain("new line 100");
             form.UpdateLayout();
             TextView textView = author.TextEditor.TextArea.TextView;
             Point textPoint = new(2, textView.DefaultLineHeight * 3.5);
@@ -375,9 +386,25 @@ public sealed class FileViewerContentTests
             author.GetLineFromVisualPosY(authorY).Should().BeInRange(4, 99);
             ToolTip.GetTip(author).Should().BeOfType<string>().Which.Should().Contain("later-author-change");
         }
+        catch (TimeoutException ex)
+        {
+            int? lines = control.GetTestAccessor().Blame?.Lines.Count;
+            throw new TimeoutException($"Blame for {revision.ObjectId} did not publish the expected file. Parsed lines {lines?.ToString() ?? "unavailable"}, file text length {file.GetText().Length}, author text length {author.GetText().Length}.", ex);
+        }
         finally
         {
+            file.TextLoaded -= FileTextLoaded;
             form.Close();
+        }
+
+        return;
+
+        void FileTextLoaded(object? sender, EventArgs e)
+        {
+            if (file.GetText().Contains("new line 100", StringComparison.Ordinal))
+            {
+                textLoaded.TrySetResult();
+            }
         }
     }
 

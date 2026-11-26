@@ -112,7 +112,7 @@
                TextWrapping="Wrap"
                VerticalAlignment="Top" />
 
-    <HeaderedContentControl x:Name="groupBox1"
+    <wf:GroupBox x:Name="groupBox1"
                             Classes="gitextensions-group-box"
                             Grid.Row="2"
                             Margin="3,4,3,6"
@@ -125,7 +125,7 @@
                      MinHeight="19" Padding="0"
                      Content="P_ublic repository, no working directory  (--bare)" />
       </StackPanel>
-    </HeaderedContentControl>
+    </wf:GroupBox>
 
     <wf:FlowLayoutPanel x:Name="optionsPanel"
                 Grid.Row="3"

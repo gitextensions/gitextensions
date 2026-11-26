@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
@@ -309,10 +310,39 @@ public sealed class CloneAndInitTests
     }
 
     [AvaloniaTest]
+    public void FormClone_should_clear_the_default_branch_text_selection_when_the_source_changes()
+    {
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(Substitute.For<IGitModule>());
+        FormClone form = new(commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+        WorkflowViewTestSupport.CloneAccessor accessor = form.GetCloneTestAccessor();
+        form.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            TextBox branch = accessor.Branches.GetVisualDescendants().OfType<TextBox>()
+                .Single(editor => editor.Name == "PART_EditableTextBox");
+            branch.Text.Should().NotBeNullOrEmpty();
+            branch.SelectAll();
+            branch.SelectionEnd.Should().BeGreaterThan(branch.SelectionStart);
+
+            accessor.Source.Text = "https://example.com/other.git";
+            Dispatcher.UIThread.RunJobs();
+
+            branch.SelectionStart.Should().Be(0);
+            branch.SelectionEnd.Should().Be(0);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormClone_should_extract_urls_like_WinForms()
     {
         FormClone form = new();
-        FormClone.TestAccessor accessor = form.GetTestAccessor();
+        WorkflowViewTestSupport.CloneAccessor accessor = form.GetCloneTestAccessor();
 
         accessor.TryExtractUrl("https://github.com/gitextensions/gitextensions.git", out string url).Should().BeTrue();
         url.Should().Be("https://github.com/gitextensions/gitextensions.git");
@@ -343,7 +373,7 @@ public sealed class CloneAndInitTests
         commands.Module.Returns(module);
 
         FormClone form = new(commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
-        FormClone.TestAccessor accessor = form.GetTestAccessor();
+        WorkflowViewTestSupport.CloneAccessor accessor = form.GetCloneTestAccessor();
         accessor.Source.Text = "ssh://example.invalid/repository.git";
 
         accessor.LoadBranches();
@@ -378,7 +408,7 @@ public sealed class CloneAndInitTests
             from.Text = sourcePath;
             to.Text = destination;
 
-            FormClone.TestAccessor accessor = form.GetTestAccessor();
+            WorkflowViewTestSupport.CloneAccessor accessor = form.GetCloneTestAccessor();
             accessor.LoadBranches();
             await WaitUntilAsync(() => accessor.Branches.Items.Cast<object?>().Any(item => Equals(item, "main")));
             form.Cursor.Should().BeNull();

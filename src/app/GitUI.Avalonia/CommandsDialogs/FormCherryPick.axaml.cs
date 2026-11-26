@@ -260,27 +260,6 @@ public partial class FormCherryPick : GitExtensionsDialog
         double fixedWidth = columnHeader1.SourceWidth + columnHeader3.SourceWidth + columnHeader4.SourceWidth;
         columnHeader2.SourceWidth = Math.Max(0, lvParentsList.Bounds.Width - fixedWidth);
     }
-
-    internal TestAccessor GetTestAccessor() => new(this);
-
-    internal readonly struct TestAccessor(FormCherryPick form)
-    {
-        public Button Abort => form.btnAbort;
-        public CheckBox AddReference => form.cbxAddReference;
-        public CheckBox AutoCommit => form.cbxAutoCommit;
-        public Button Pick => form.btnPick;
-        public ListBox Parents => form.lvParentsList;
-        public bool ParentsVisible => form.parentsPanel.IsVisible;
-
-        public ArgumentString? BuildCherryPickCommand() => form.BuildCherryPickCommand();
-        public void Load()
-        {
-            form.LoadSettings();
-            form.OnRevisionChanged();
-        }
-
-        public void Save() => form.SaveSettings();
-    }
 }
 
 internal sealed record CherryPickParentRow(int Number, GitRevision Revision);

@@ -990,7 +990,7 @@ public sealed partial class ParityScreenshotTests
         if (viewType == typeof(FormEditor))
         {
             FormEditor form = new();
-            form.GetTestAccessor().LoadText(
+            form.GetEditorTestAccessor().LoadText(
                 "COMMIT_EDITMSG",
                 "Port the file editor command\n\nPreserve the original encoding and preamble.\n",
                 hasChanges: true);
@@ -2040,7 +2040,7 @@ public sealed partial class ParityScreenshotTests
         if (root is FormDiff formDiff)
         {
             // parity-scaffolding: Wait for the diff list and selected-file viewer to settle.
-            FormDiff.TestAccessor accessor = formDiff.GetTestAccessor();
+            WorkflowViewTestSupport.DiffAccessor accessor = formDiff.GetDiffTestAccessor();
             Stopwatch diffStopwatch = Stopwatch.StartNew();
             while ((accessor.DiffFiles.AllItemsCount == 0 || string.IsNullOrEmpty(accessor.DiffText.TextEditor.Text))
                    && diffStopwatch.Elapsed < TimeSpan.FromSeconds(15))

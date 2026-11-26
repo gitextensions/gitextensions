@@ -55,7 +55,7 @@ public sealed class CherryPickTests
     public void FormCherryPick_should_construct_with_the_original_controls()
     {
         FormCherryPick form = new();
-        FormCherryPick.TestAccessor accessor = form.GetTestAccessor();
+        BranchWorkflowTestSupport.CherryPickAccessor accessor = form.GetTestAccessor();
 
         accessor.Pick.Should().NotBeNull();
         accessor.Abort.Should().NotBeNull();
@@ -69,7 +69,7 @@ public sealed class CherryPickTests
         AppSettings.CommitAutomaticallyAfterCherryPick = false;
         AppSettings.AddCommitReferenceToCherryPick = false;
         FormCherryPick form = CreateForm(new GitRevision(ObjectId.Random()), isMerge: false);
-        FormCherryPick.TestAccessor accessor = form.GetTestAccessor();
+        BranchWorkflowTestSupport.CherryPickAccessor accessor = form.GetTestAccessor();
 
         accessor.Load();
         accessor.AutoCommit.IsChecked.Should().BeFalse();
@@ -92,7 +92,7 @@ public sealed class CherryPickTests
     {
         GitRevision revision = new(ObjectId.Parse("0123456789abcdef0123456789abcdef01234567"));
         FormCherryPick form = CreateForm(revision, isMerge: false);
-        FormCherryPick.TestAccessor accessor = form.GetTestAccessor();
+        BranchWorkflowTestSupport.CherryPickAccessor accessor = form.GetTestAccessor();
         accessor.Load();
         accessor.AutoCommit.IsChecked = false;
         accessor.AddReference.IsChecked = true;
@@ -118,7 +118,7 @@ public sealed class CherryPickTests
             Subject = "Second parent",
         };
         FormCherryPick form = CreateForm(revision, isMerge: true, [firstParent, secondParent]);
-        FormCherryPick.TestAccessor accessor = form.GetTestAccessor();
+        BranchWorkflowTestSupport.CherryPickAccessor accessor = form.GetTestAccessor();
         accessor.Load();
 
         accessor.ParentsVisible.Should().BeTrue();
@@ -185,7 +185,7 @@ public sealed class CherryPickTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         FormCherryPick form = new(commands, sourceRevision);
-        FormCherryPick.TestAccessor accessor = form.GetTestAccessor();
+        BranchWorkflowTestSupport.CherryPickAccessor accessor = form.GetTestAccessor();
         accessor.Load();
         accessor.AutoCommit.IsChecked = true;
         ArgumentString command = accessor.BuildCherryPickCommand()!.Value;

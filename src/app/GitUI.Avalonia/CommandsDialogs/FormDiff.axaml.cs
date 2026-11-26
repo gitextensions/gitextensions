@@ -267,21 +267,23 @@ public partial class FormDiff : GitModuleForm
         btnAnotherFirstCommit.Click += btnAnotherFirstCommit_Click;
         btnAnotherSecondBranch.Click += btnAnotherSecondBranch_Click;
         btnAnotherSecondCommit.Click += btnAnotherSecondCommit_Click;
-    }
 
-    private static void UpdateCommitLabelAlignment(StackPanel panel, Label label)
-    {
-        if (panel.Bounds.Height <= 0 || label.Bounds.Height <= 0)
-        {
-            return;
-        }
+        return;
 
-        // WinForms FlowLayoutPanel centers Anchor.Left with integer rectangle division, not half-DIP alignment.
-        double top = Math.Truncate((panel.Bounds.Height - label.Bounds.Height) / 2);
-        if (label.Margin.Top != top)
+        static void UpdateCommitLabelAlignment(StackPanel panel, Label label)
         {
-            // Only size changes enter this adapter; changing the top inset cannot retrigger a size-change loop.
-            label.Margin = new Avalonia.Thickness(label.Margin.Left, top, label.Margin.Right, label.Margin.Bottom);
+            if (panel.Bounds.Height <= 0 || label.Bounds.Height <= 0)
+            {
+                return;
+            }
+
+            // WinForms FlowLayoutPanel centers Anchor.Left with integer rectangle division, not half-DIP alignment.
+            double top = Math.Truncate((panel.Bounds.Height - label.Bounds.Height) / 2);
+            if (label.Margin.Top != top)
+            {
+                // Only size changes enter this adapter; changing the top inset cannot retrigger a size-change loop.
+                label.Margin = new Avalonia.Thickness(label.Margin.Left, top, label.Margin.Right, label.Margin.Bottom);
+            }
         }
     }
 
@@ -292,13 +294,5 @@ public partial class FormDiff : GitModuleForm
     {
         public ObjectId? FirstId => form._firstRevision?.ObjectId;
         public ObjectId? SecondId => form._secondRevision?.ObjectId;
-
-        internal Label FirstCommit => form.lblFirstCommit;
-        internal Label SecondCommit => form.lblSecondCommit;
-        internal Button Swap => form.btnSwap;
-        internal AvaloniaCheckBox CompareToMergeBase => form.ckCompareToMergeBase;
-        internal Button CompareDirectories => form.btnCompareDirectoriesWithDiffTool;
-        internal FileStatusList DiffFiles => form.DiffFiles;
-        internal Editor.FileViewer DiffText => form.DiffText;
     }
 }
