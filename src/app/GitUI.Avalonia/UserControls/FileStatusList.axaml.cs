@@ -587,7 +587,7 @@ public partial class FileStatusList : GitModuleControl
     {
         get
         {
-            Control? focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
+            Control? focused = TopLevel.GetTopLevel(this)?.FindFocusedControl();
             object? dataContext = focused?.DataContext
                                   ?? focused?.GetVisualAncestors().OfType<Control>().Select(control => control.DataContext).FirstOrDefault(data => data is not null);
             return dataContext switch

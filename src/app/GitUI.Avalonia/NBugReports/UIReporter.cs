@@ -419,46 +419,5 @@ internal sealed class UIReporter : IBugReporter
         internal static string GetFileName(Exception exception) => UIReporter.GetFileName(exception);
         internal static bool IsDotNetFrameworkAssembly(string assemblyName) => UIReporter.IsDotNetFrameworkAssembly(assemblyName);
         internal static bool IsVCRuntimeDll(string dllName) => UIReporter.IsVCRuntimeDll(dllName);
-        internal static IBugReportLauncher BugReportLauncher
-        {
-            get => UIReporter.BugReportLauncher;
-            set => UIReporter.BugReportLauncher = value;
-        }
-
-        internal static Func<WinFormsShims.IWin32Window?, TaskDialogPage, TaskDialogButton> TaskDialogPresenter
-        {
-            get => UIReporter.TaskDialogPresenter;
-            set => UIReporter.TaskDialogPresenter = value;
-        }
-
-        internal static Action RestartApplication
-        {
-            get => UIReporter.RestartApplication;
-            set => UIReporter.RestartApplication = value;
-        }
-
-        internal static Action<Action> RestartScheduler
-        {
-            get => UIReporter.RestartScheduler;
-            set => UIReporter.RestartScheduler = value;
-        }
-
-        internal static Action<Form?, string?> RepositoryPresenter
-        {
-            get => UIReporter.RepositoryPresenter;
-            set => UIReporter.RepositoryPresenter = value;
-        }
-
-        internal static Func<string> EnvironmentInformationProvider
-        {
-            get => UIReporter.EnvironmentInformationProvider;
-            set => UIReporter.EnvironmentInformationProvider = value;
-        }
-
-        internal static Action<int> ExitApplication
-        {
-            get => UIReporter.ExitApplication;
-            set => UIReporter.ExitApplication = value;
-        }
     }
 }

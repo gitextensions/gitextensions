@@ -1,8 +1,11 @@
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
+using AvaloniaEdit;
 using AvaloniaEdit.Document;
+using AvaloniaEdit.Rendering;
 using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
@@ -71,7 +74,7 @@ public sealed class FileViewerSearchTests
         FileViewerTestSupport.Accessor accessor = viewer.GetAvaloniaTestAccessor();
         accessor.IsFindAndReplaceFormCreated.Should().BeFalse();
         FindAndReplaceForm form = accessor.FindAndReplaceForm;
-        form.GetTestAccessor().FileLoader.Should().BeSameAs(fileLoader);
+        FindAndReplaceTestSupport.GetFileLoader(form).Should().BeSameAs(fileLoader);
         form.Close();
     }
 
@@ -238,13 +241,13 @@ public sealed class FileViewerSearchTests
             accessor.Search.HasScanRegion.Should().BeTrue();
             accessor.Search.BeginOffset.Should().Be(7);
             accessor.Search.EndOffset.Should().Be(20);
-            accessor.HasScanRegionRenderer.Should().BeTrue();
+            form.HasScanRegionRenderer().Should().BeTrue();
             viewer.TextEditor.TextArea.TextView.BackgroundRenderers.Count(renderer => renderer.GetType().Name == "ScanRegionRenderer").Should().Be(1);
 
             viewer.TextEditor.Document.Remove(7, 13);
 
             accessor.Search.HasScanRegion.Should().BeTrue();
-            accessor.HasScanRegionRenderer.Should().BeFalse();
+            form.HasScanRegionRenderer().Should().BeFalse();
         }
         finally
         {
@@ -264,7 +267,7 @@ public sealed class FileViewerSearchTests
         {
             accessor.SetEditor(viewer.TextEditor);
             accessor.TxtLookFor.Text = "cat";
-            accessor.TxtReplaceWith.Text = "dog";
+            form.GetReplacementTextBox().Text = "dog";
             accessor.Search.SetScanRegion(4, 7);
             viewer.TextEditor.Document.Insert(0, "prefix\n");
 
@@ -273,7 +276,7 @@ public sealed class FileViewerSearchTests
             match.Should().NotBeNull();
             match!.Offset.Should().Be(11);
 
-            await accessor.ReplaceAsync();
+            await form.ReplaceSelectionAsync();
 
             viewer.TextEditor.Text.Should().Be("prefix\ncat\ndog cat\ncat");
             viewer.TextEditor.SelectionStart.Should().Be(15);
@@ -303,7 +306,7 @@ public sealed class FileViewerSearchTests
 
             accessor.Search.BeginOffset.Should().Be(2);
             accessor.Search.EndOffset.Should().Be(5);
-            accessor.HasScanRegionRenderer.Should().BeTrue();
+            form.HasScanRegionRenderer().Should().BeTrue();
         }
         finally
         {
@@ -377,11 +380,11 @@ public sealed class FileViewerSearchTests
         FindAndReplaceForm.TestAccessor accessor = form.GetTestAccessor();
         accessor.SetEditor(viewer.TextEditor);
         accessor.TxtLookFor.Text = "cat";
-        accessor.TxtReplaceWith.Text = "dog";
+        form.GetReplacementTextBox().Text = "dog";
         accessor.Search.SetScanRegion(offset: 0, length: viewer.TextEditor.Text.Length);
 
         await form.FindNextAsync(viaF3: false, searchBackward: false, messageIfNotFound: null);
-        await accessor.ReplaceAsync();
+        await form.ReplaceSelectionAsync();
 
         viewer.TextEditor.Text.Should().Be("dog cat");
         viewer.TextEditor.SelectedText.Should().Be("cat");
@@ -457,6 +460,50 @@ public sealed class FileViewerSearchTests
     }
 
     [AvaloniaTest]
+    public void Highlight_group_should_draw_only_in_its_original_document()
+    {
+        TextDocument original = new("original text");
+        TextEditor editor = new() { Document = original, SearchResultsBrush = Brushes.Yellow };
+        TextView view = editor.TextArea.TextView;
+        IBackgroundRenderer[] existingRenderers = [.. view.BackgroundRenderers];
+        using HighlightGroup highlights = new(editor);
+        highlights.AddMarker(new TextRange(0, 4));
+        IBackgroundRenderer renderer = view.BackgroundRenderers.Except(existingRenderers).Single();
+        Window host = new() { Content = editor, Width = 340, Height = 180 };
+        host.Show();
+        try
+        {
+            DrawGroup().Should().BeGreaterThan(0);
+
+            editor.Document = new TextDocument("different text");
+
+            DrawGroup().Should().Be(0, "the source markers belong to the original document");
+
+            editor.Document = original;
+
+            DrawGroup().Should().BeGreaterThan(0);
+        }
+        finally
+        {
+            host.Close();
+        }
+
+        int DrawGroup()
+        {
+            Dispatcher.UIThread.RunJobs();
+            host.UpdateLayout();
+            view.VisualLinesValid.Should().BeTrue();
+            DrawingGroup drawing = new();
+            using (DrawingContext context = drawing.Open())
+            {
+                renderer.Draw(view, context);
+            }
+
+            return drawing.Children.Count;
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FindAndReplaceForm_should_show_the_file_name_and_render_the_scan_region()
     {
         FileViewer viewer = new();
@@ -466,15 +513,15 @@ public sealed class FileViewerSearchTests
         accessor.SetEditor(viewer.TextEditor);
         form.ReplaceMode = false;
 
-        accessor.Title.Should().Be("Find - sample.txt");
+        form.Text.Should().Be("Find - sample.txt");
 
         accessor.Search.SetScanRegion(offset: 6, length: 13);
 
-        accessor.Title.Should().Be("Find - sample.txt (selection only)");
-        accessor.HasScanRegionRenderer.Should().BeTrue();
+        form.Text.Should().Be("Find - sample.txt (selection only)");
+        form.HasScanRegionRenderer().Should().BeTrue();
 
         accessor.Search.ClearScanRegion();
-        accessor.HasScanRegionRenderer.Should().BeFalse();
+        form.HasScanRegionRenderer().Should().BeFalse();
         form.Close();
     }
 
