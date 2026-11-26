@@ -1,10 +1,14 @@
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using GitExtUtils;
+using GitUI;
 using ResourceManager.Hotkey;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace ResourceManager;
+
+// NOTE do not make this class abstract as it breaks the Avalonia AXAML previewer
 
 /// <summary>
 ///  Provides hotkey plumbing for Git Extensions <see cref="UserControl"/>s.
@@ -14,6 +18,20 @@ public class GitExtensionsControl : TranslatedControl
     // Avalonia routes ProcessKeyDown through its containing form, so this class retains the
     // control-level hotkey table and exposes ProcessHotkey for that form to call.
     private IReadOnlyList<HotkeyCommand> _hotkeys = [];
+    private bool _serviceProviderLoaded;
+
+    protected override void OnRuntimeLoad()
+    {
+        base.OnRuntimeLoad();
+        _serviceProviderLoaded = true;
+    }
+
+    // Some controls have their own attachment boundary and invoke OnRuntimeLoad earlier.
+    protected override void OnLoaded(RoutedEventArgs e)
+    {
+        _serviceProviderLoaded = true;
+        base.OnLoaded(e);
+    }
 
     /// <summary>
         ///  Attempts to find an instance of <see cref="IServiceProvider"/>.
@@ -73,11 +91,29 @@ public class GitExtensionsControl : TranslatedControl
     /// <param name="hotkeySettingsName">The setting name.</param>
     protected IReadOnlyList<HotkeyCommand> GetHotkeys(string hotkeySettingsName)
     {
+        if (!HotkeysEnabled)
+        {
+            return [];
+        }
+
         // Hotkeys shall be loaded by all controls in OnRuntimeLoad
-        return HotkeysEnabled
-            ? ServiceProvider.GetRequiredService<IHotkeySettingsLoader>().LoadHotkeys(hotkeySettingsName) ?? []
-            : [];
+        // Avalonia controls may already have commands through their host before Loaded is raised.
+        if (!_serviceProviderLoaded
+            && (this is not GitModuleControl moduleControl || !moduleControl.TryGetUICommandsDirect(out _))
+            && !this.GetLogicalAncestors().OfType<IGitModuleForm>().Any())
+        {
+            return [];
+        }
+
+        return ServiceProvider.GetRequiredService<IHotkeySettingsLoader>().LoadHotkeys(hotkeySettingsName) ?? [];
     }
+
+    /// <summary>Checks if a hotkey wants to handle the key before letting the event propagate.</summary>
+    protected virtual bool ProcessCmdKey(WinFormsShims.Keys keyData)
+        => ProcessHotkey(keyData);
+
+    protected WinFormsShims.Keys GetShortcutKeys(int commandCode)
+        => _hotkeys.GetShortcutKey(commandCode);
 
     public string GetShortcutKeyDisplayString<T>(T commandCode)
         where T : struct, Enum

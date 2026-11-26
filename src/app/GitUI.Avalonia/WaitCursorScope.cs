@@ -54,11 +54,11 @@ public readonly struct WaitCursorScope : IDisposable
         return new WaitCursorScope(cursorsAtStartOfScope);
     }
 
-    private readonly IReadOnlyList<(Window Window, Cursor? Cursor)> _cursorsAtStartOfScope;
+    private readonly IReadOnlyList<(Window Window, Cursor? Cursor)> _cursorAtStartOfScope;
 
     private WaitCursorScope(IReadOnlyList<(Window Window, Cursor? Cursor)> cursorsAtStartOfScope)
     {
-        _cursorsAtStartOfScope = cursorsAtStartOfScope;
+        _cursorAtStartOfScope = cursorsAtStartOfScope;
     }
 
     /// <summary>
@@ -66,7 +66,7 @@ public readonly struct WaitCursorScope : IDisposable
     /// </summary>
     public void Dispose()
     {
-        foreach ((Window window, Cursor? cursorAtStartOfScope) in _cursorsAtStartOfScope)
+        foreach ((Window window, Cursor? cursorAtStartOfScope) in _cursorAtStartOfScope)
         {
             window.Cursor = cursorAtStartOfScope;
         }

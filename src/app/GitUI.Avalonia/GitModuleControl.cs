@@ -70,6 +70,8 @@ public class GitModuleControl : GitExtensionsControl, IGitModuleControl, IWin32W
     /// </summary>
     public IGitUICommands UICommands => UICommandsSource.UICommands;
 
+    IGitUICommands IGitModuleControl.UICommands => UICommandsSource.UICommands;
+
     /// <summary>
     /// Gets the UI commands, if they've initialised.
     /// </summary>
@@ -89,6 +91,10 @@ public class GitModuleControl : GitExtensionsControl, IGitModuleControl, IWin32W
 
     /// <summary>Gets the <see cref="UICommands"/>' <see cref="IGitModule"/> reference.</summary>
     public IGitModule Module => UICommands.Module;
+
+    protected GitModuleControl()
+    {
+    }
 
     protected override void Dispose(bool disposing)
     {

@@ -12,6 +12,8 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.ConsoleEmulation;
+using GitUI.HelperDialogs;
 using GitUI.ScriptsEngine;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
@@ -107,6 +109,61 @@ public sealed class DeleteTagTests
     }
 
     [AvaloniaTest]
+    public void GotoUserManualControl_should_initialise_the_tooltip_on_load_and_refresh_it_afterwards()
+    {
+        System.Reflection.FieldInfo urlField = typeof(AppSettings).GetField(
+            "_documentationBaseUrl", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        object? priorUrl = urlField.GetValue(null);
+        urlField.SetValue(null, "https://example.invalid/docs/");
+        Window? window = null;
+        try
+        {
+            GotoUserManualControl control = new()
+            {
+                ManualSectionSubfolder = "tags",
+                ManualSectionAnchorName = "delete",
+            };
+            Button help = control.FindControl<Button>("linkLabelHelp")!;
+            ToolTip.GetTip(help).Should().BeNull();
+
+            window = new Window { Content = control };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            ToolTip.GetTip(help).Should().Be("Read more about this feature at https://example.invalid/docs/tags.html#delete");
+            control.ManualSectionAnchorName = "create";
+            ToolTip.GetTip(help).Should().Be("Read more about this feature at https://example.invalid/docs/tags.html#create");
+        }
+        finally
+        {
+            window?.Close();
+            urlField.SetValue(null, priorUrl);
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormDeleteTag_should_list_remote_names_in_the_source_order()
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands("v1");
+        module.GetRemoteNames().Returns(["zeta", "   ", "alpha"]);
+        using FormDeleteTag form = new(commands, "v1");
+
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            RemotesComboboxControl remotes = form.FindControl<RemotesComboboxControl>("remotesComboboxControl1")!;
+            ComboBox combo = remotes.FindControl<ComboBox>("comboBoxRemotes")!;
+            combo.Items.Cast<string>().Should().Equal("alpha", "zeta");
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormDeleteTag_should_load_defaults_and_render_at_its_minimum_size()
     {
         (IGitUICommands commands, _) = CreateCommands("v1.0");
@@ -147,15 +204,8 @@ public sealed class DeleteTagTests
     {
         (IGitUICommands commands, IGitModule module) = CreateCommands("v1.0");
         TestScriptEventRecorder scriptEvents = (TestScriptEventRecorder)commands.GetRequiredService<IScriptsRunner>();
-        ArgumentString? remoteDeleteArguments = null;
-        FormDeleteTag form = new(
-            commands,
-            "v1.0",
-            arguments =>
-            {
-                remoteDeleteArguments = arguments;
-                return true;
-            });
+        IConsoleCommandRunner runner = ConfigureRemoteDeleteProcess(commands, exitCode: 0);
+        using FormDeleteTag form = new(commands, "v1.0");
         form.Show();
         Dispatcher.UIThread.RunJobs();
 
@@ -167,8 +217,8 @@ public sealed class DeleteTagTests
         delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
         module.Received(1).DeleteTag("v1.0");
-        remoteDeleteArguments.Should().NotBeNull();
-        remoteDeleteArguments!.Value.ToString().Should().Be("push \"origin\" :refs/tags/v1.0");
+        runner.Received(1).StartCommand(
+            Arg.Any<string>(), "push \"origin\" :refs/tags/v1.0", module.WorkingDir, Arg.Any<Dictionary<string, string>>());
         scriptEvents.Events.Should().Equal(ScriptEvent.BeforePush, ScriptEvent.AfterPush);
         form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
     }
@@ -178,7 +228,8 @@ public sealed class DeleteTagTests
     {
         (IGitUICommands commands, _) = CreateCommands("v1.0");
         TestScriptEventRecorder scriptEvents = (TestScriptEventRecorder)commands.GetRequiredService<IScriptsRunner>();
-        FormDeleteTag form = new(commands, "v1.0", _ => false);
+        ConfigureRemoteDeleteProcess(commands, exitCode: 1);
+        using FormDeleteTag form = new(commands, "v1.0");
         form.Show();
         try
         {
@@ -194,6 +245,27 @@ public sealed class DeleteTagTests
                 form.Close();
             }
         }
+    }
+
+    private static IConsoleCommandRunner ConfigureRemoteDeleteProcess(IGitUICommands commands, int exitCode)
+    {
+        IConsoleCommandRunner runner = Substitute.For<IConsoleCommandRunner>();
+        Border console = new();
+        runner.Control.Returns(console);
+        IConsoleEmulatorsRegistry registry = Substitute.For<IConsoleEmulatorsRegistry>();
+        registry.CreateCommandController().Returns(runner);
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(registry);
+        runner.When(value => value.StartCommand(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Dictionary<string, string>>()))
+            .Do(_ => Dispatcher.UIThread.Post(() =>
+            {
+                FormRemoteProcess process = (FormRemoteProcess)TopLevel.GetTopLevel(console)!;
+                runner.CommandProcessExited += Raise.EventWith(runner, new ConsoleProcessExitEventArgs(exitCode));
+                if (process.IsVisible)
+                {
+                    process.Close();
+                }
+            }));
+        return runner;
     }
 
     [AvaloniaTest]

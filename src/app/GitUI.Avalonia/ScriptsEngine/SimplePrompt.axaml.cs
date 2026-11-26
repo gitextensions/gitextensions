@@ -21,7 +21,10 @@ internal sealed partial class SimplePrompt : GitExtensionsForm, IUserInputPrompt
         InitializeComponent();
         AcceptButton = btnOk;
         btnOk.Click += btnOk_Click;
-        txtUserInput.KeyDown += txtUserInput_KeyDown;
+
+        // Avalonia raises Escape as routed key input.
+        txtUserInput.KeyDown += txtUserInput_KeyPress;
+        Opened += SimplePrompt_Shown;
         InitializeComplete();
 
         txtUserInput.Text = defaultValue;
@@ -37,19 +40,18 @@ internal sealed partial class SimplePrompt : GitExtensionsForm, IUserInputPrompt
         }
     }
 
-    protected override void OnOpened(EventArgs e)
-    {
-        base.OnOpened(e);
-        txtUserInput.Focus();
-    }
-
     private void btnOk_Click(object? sender, EventArgs e)
     {
         UserInput = txtUserInput.Text ?? string.Empty;
         DialogResult = WinFormsShims.DialogResult.OK;
     }
 
-    private void txtUserInput_KeyDown(object? sender, KeyEventArgs e)
+    private void SimplePrompt_Shown(object? sender, EventArgs e)
+    {
+        txtUserInput.Focus();
+    }
+
+    private void txtUserInput_KeyPress(object? sender, KeyEventArgs e)
     {
         if (e.Key != Key.Escape)
         {
