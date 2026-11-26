@@ -1,8 +1,10 @@
 ﻿using System.ComponentModel.Design;
 using System.Diagnostics;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using GitCommands;
@@ -67,8 +69,8 @@ public sealed class RemotesTests
     {
         FormRemotes form = new();
 
-        form.GetTestAccessor().RemoteName.Should().NotBeNull();
-        form.GetTestAccessor().Save.Should().NotBeNull();
+        form.GetRemoteTestAccessor().RemoteName.Should().NotBeNull();
+        form.GetRemoteTestAccessor().Save.Should().NotBeNull();
         form.FindControl<ComboBox>("Url").Should().NotBeNull();
         form.FindControl<Label>("labelPushUrl")!.IsVisible.Should().BeFalse("the push url row shows only with a separate push url");
         SourceDataGridView remoteBranches = form.FindControl<SourceDataGridView>("RemoteBranches")!;
@@ -154,7 +156,7 @@ public sealed class RemotesTests
         try
         {
             form.FindControl<Control>("pnlMgtPuttySsh")!.IsVisible.Should().Be(OperatingSystem.IsWindows() && GitSshHelpers.IsPlink);
-            FormRemotes.TestAccessor accessor = form.GetTestAccessor();
+            FormRemotesTestSupport.Accessor accessor = form.GetRemoteTestAccessor();
 
             // No remotes yet: the management panel creates a new one.
             accessor.Delete.IsEnabled.Should().BeFalse();
@@ -192,6 +194,73 @@ public sealed class RemotesTests
         {
             form.Close();
             await RepositoryHistoryManager.Remotes.RemoveRecentAsync(url);
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormRemotes_should_size_shared_label_columns_to_the_translated_private_key_caption()
+    {
+        GitModule module = CreateRepositoryWithCommit();
+        using FormRemotes form = new(CreateCommands(module));
+        form.FindControl<Label>("label3")!.Content = "Datei mit dem privaten SSH-Schlüssel für das Repository";
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            Grid details = form.FindControl<Grid>("tblpnlMgtDetails")!;
+            Grid ssh = form.FindControl<Grid>("tableLayoutPanel1")!;
+            details.ColumnDefinitions[0].Width.Value.Should().BeGreaterThan(106);
+            ssh.ColumnDefinitions[0].Width.Should().Be(details.ColumnDefinitions[0].Width);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormRemotes_should_sort_pull_behaviors_by_merge_branch_and_preserve_selection()
+    {
+        GitModule module = CreateRepositoryWithCommit();
+        module.AddRemote("origin", Path.Combine(_workingDirectory, "other")).Should().BeEmpty();
+        module.GitExecutable.RunCommand("branch zebra").Should().BeTrue();
+        module.SetSetting("branch.main.remote", "origin");
+        module.SetSetting("branch.main.merge", "refs/heads/zebra");
+        module.SetSetting("branch.zebra.remote", "origin");
+        module.SetSetting("branch.zebra.merge", "refs/heads/main");
+        using FormRemotes form = new(CreateCommands(module)) { PreselectLocalOnLoad = "main" };
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            ListBox branches = form.FindControl<ListBox>("RemoteBranches")!;
+            SourceColumnHeader mergeWith = form.FindControl<SourceColumnHeader>("MergeWith")!;
+            IGitRef originalSelection = branches.SelectedItem.Should().BeAssignableTo<IGitRef>().Subject;
+            originalSelection.LocalName.Should().Be("main");
+            BranchNames().Should().Equal("main", "zebra");
+            branches.Items.Cast<IGitRef>().Select(branch => branch.MergeWith).Should().Equal("zebra", "main");
+            Point header = mergeWith.TranslatePoint(new Rect(mergeWith.Bounds.Size).Center, form)!.Value;
+
+            ClickHeader();
+            BranchNames().Should().Equal("zebra", "main");
+            branches.SelectedItem.Should().BeSameAs(originalSelection);
+
+            ClickHeader();
+            BranchNames().Should().Equal("main", "zebra");
+            branches.SelectedItem.Should().BeSameAs(originalSelection);
+
+            IEnumerable<string> BranchNames() => branches.Items.Cast<IGitRef>().Select(branch => branch.LocalName);
+
+            void ClickHeader()
+            {
+                form.MouseDown(header, MouseButton.Left);
+                form.MouseUp(header, MouseButton.Left);
+            }
+        }
+        finally
+        {
+            form.Close();
         }
     }
 
@@ -242,7 +311,7 @@ public sealed class RemotesTests
         form.Show();
         try
         {
-            form.GetTestAccessor().TabControl.SelectedItem.Should().Be(form.FindControl<TabItem>("tabPage2"),
+            form.GetRemoteTestAccessor().TabControl.SelectedItem.Should().Be(form.FindControl<TabItem>("tabPage2"),
                 "preselecting a local branch opens the default pull behavior tab");
 
             SourceDataGridView remoteBranches = form.FindControl<SourceDataGridView>("RemoteBranches")!;
@@ -279,7 +348,7 @@ public sealed class RemotesTests
         form.Show();
         try
         {
-            FormRemotes.TestAccessor accessor = form.GetTestAccessor();
+            FormRemotesTestSupport.Accessor accessor = form.GetRemoteTestAccessor();
             accessor.RemoteColor.Color = MediaColor.Parse("#123456");
             form.FindControl<TextBox>("PuttySshKey")!.Text = "C:\\keys\\origin.ppk";
             accessor.Save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

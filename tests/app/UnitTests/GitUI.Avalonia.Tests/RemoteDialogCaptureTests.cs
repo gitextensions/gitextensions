@@ -123,7 +123,7 @@ public sealed class RemoteDialogCaptureTests
         FormRemotes form = new();
         try
         {
-            form.GetTestAccessor().RemoteColor.Color = Color.FromArgb(255, 123, 63, 178);
+            form.GetRemoteTestAccessor().RemoteColor.Color = Color.FromArgb(255, 123, 63, 178);
             IReadOnlyDictionary<string, CaptureNode> nodes = ReadNodes(form);
 
             form.UseLayoutRounding.Should().BeFalse();
