@@ -1,5 +1,6 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
@@ -261,18 +262,46 @@ public sealed class SmallControlParityTests
             Dispatcher.UIThread.RunJobs();
 
             control.Text = "main";
-            control.NotifyAutoCompleteForTest();
+            control.RaiseEvent(new FocusChangedEventArgs(InputElement.LostFocusEvent));
 
             control.SelectedIndex.Should().Be(1);
             control.Text.Should().Be("main");
 
             control.Text = "Main";
-            control.NotifyAutoCompleteForTest();
+            control.RaiseEvent(new FocusChangedEventArgs(InputElement.LostFocusEvent));
 
             control.SelectedIndex.Should().Be(0);
             control.Text.Should().Be("Main");
             control.GetVisualDescendants().OfType<TextBox>()
                 .Should().ContainSingle(textBox => textBox.Name == "PART_EditableTextBox");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void CaseSensitiveComboBox_should_select_the_completed_text_on_validation()
+    {
+        CaseSensitiveComboBox control = new() { ItemsSource = new[] { "Main", "main" } };
+        Button other = new();
+        StackPanel panel = new() { Children = { control, other } };
+        Window window = new() { Content = panel };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            TextBox editor = control.GetVisualDescendants().OfType<TextBox>()
+                .Single(textBox => textBox.Name == "PART_EditableTextBox");
+            editor.Focus();
+            control.Text = "main";
+            editor.SelectionStart = editor.SelectionEnd = 2;
+            other.Focus();
+
+            control.SelectedIndex.Should().Be(1);
+            editor.SelectionStart.Should().Be(0);
+            editor.SelectionEnd.Should().Be(4);
         }
         finally
         {

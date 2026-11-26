@@ -106,13 +106,11 @@ internal static class LinesMatcher
         }
     }
 
-    internal static (string? CommonWord, int StartIndexRemoved, int StartIndexAdded) FindBestMatch(
-        string removed,
-        string added)
+    internal static (string? CommonWord, int StartIndexRemoved, int StartIndexAdded) FindBestMatch(string textRemoved, string textAdded)
     {
         (string Word, int StartIndex) notFound = ("", -1);
-        (string Word, int StartIndex)[] removedWords = [.. GetWords(removed)];
-        (string Word, int StartIndex)[] addedWords = [.. GetWords(added)];
+        (string Word, int StartIndex)[] removedWords = [.. GetWords(textRemoved)];
+        (string Word, int StartIndex)[] addedWords = [.. GetWords(textAdded)];
         (string? commonWord, int addedStart) = addedWords
             .IntersectBy(removedWords.Select(SelectWord), SelectWord)
             .Union([notFound])

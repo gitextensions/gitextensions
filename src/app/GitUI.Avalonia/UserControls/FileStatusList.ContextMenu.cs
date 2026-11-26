@@ -389,8 +389,7 @@ partial class FileStatusList
 
     protected override bool ExecuteCommand(int cmd)
     {
-        WinFormsShims.Keys shortcutKeys = Hotkeys.FirstOrDefault(hotkey => hotkey.CommandCode == cmd)?.KeyData ?? WinFormsShims.Keys.None;
-        if ((FilterFilesByNameRegexFocused || FindInCommitFilesGitGrepFocused) && IsTextEditKey(shortcutKeys))
+        if ((FilterFilesByNameRegexFocused || FindInCommitFilesGitGrepFocused) && IsTextEditKey(GetShortcutKeys(cmd)))
         {
             return false;
         }

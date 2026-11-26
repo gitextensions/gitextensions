@@ -115,7 +115,9 @@ public sealed class ToolStripPushButton : IconButton
             _button = button;
         }
 
-        public string GetButtonText() => _button.Content as string ?? string.Empty;
-        public bool IsIconOnly() => _button.Classes.Contains("gitextensions-icon-only");
+        public string? GetButtonText() => _button.Content as string;
+
+        // The native control reports its arranged width in DIPs.
+        public int GetButtonWidth() => (int)Math.Round(_button.Bounds.Width);
     }
 }

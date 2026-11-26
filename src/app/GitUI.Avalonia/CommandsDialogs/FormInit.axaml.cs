@@ -1,4 +1,5 @@
-﻿using GitCommands;
+﻿using Avalonia.Controls;
+using GitCommands;
 using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
@@ -65,7 +66,7 @@ public sealed partial class FormInit : GitExtensionsDialog
 
     private void WireControls()
     {
-        Browse.PathShowingControl = _NO_TRANSLATE_Directory;
+        Browse.Click += BrowseClick;
         Init.Click += InitClick;
 
         EventHandler? focusInitialControl = null;
@@ -132,6 +133,16 @@ public sealed partial class FormInit : GitExtensionsDialog
         }
     }
 
+    private void BrowseClick(object sender, EventArgs e)
+    {
+        string? userSelectedPath = OsShellUtil.PickFolder(this);
+
+        if (userSelectedPath is not null)
+        {
+            _NO_TRANSLATE_Directory.Text = userSelectedPath;
+        }
+    }
+
     internal TestAccessor GetTestAccessor() => new(this);
 
     internal readonly struct TestAccessor
@@ -143,7 +154,7 @@ public sealed partial class FormInit : GitExtensionsDialog
             _form = form;
         }
 
-        public Avalonia.Controls.ComboBox DirectoryCombo => _form._NO_TRANSLATE_Directory;
+        public ComboBox DirectoryCombo => _form._NO_TRANSLATE_Directory;
 
         public bool IsRootedDirectoryPath(string path)
         {

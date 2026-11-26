@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using GitCommands.Remotes;
 
 namespace GitUI.UserControls;
 
@@ -7,7 +8,9 @@ public sealed partial class RemotesComboboxControl : GitModuleControl
     public RemotesComboboxControl()
     {
         InitializeComponent();
-        AttachedToVisualTree += (_, _) => LoadRemotes();
+
+        // The visual attachment makes the parent commands source available to the load handler.
+        AttachedToVisualTree += RemotesComboboxControl_Load;
         InitializeComplete();
         AllowMultiselect = false;
     }
@@ -42,14 +45,15 @@ public sealed partial class RemotesComboboxControl : GitModuleControl
         }
     }
 
-    private void LoadRemotes()
+    private void RemotesComboboxControl_Load(object? sender, EventArgs e)
     {
         if (_remotesLoaded || Design.IsDesignMode)
         {
             return;
         }
 
-        comboBoxRemotes.ItemsSource = Module.GetRemoteNames();
+        ConfigFileRemoteSettingsManager remotesManager = new(() => Module);
+        comboBoxRemotes.ItemsSource = remotesManager.LoadRemotes(false).Select(remote => remote.Name).ToList();
         _remotesLoaded = true;
     }
 }

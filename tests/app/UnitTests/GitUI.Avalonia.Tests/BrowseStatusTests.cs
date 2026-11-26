@@ -56,7 +56,7 @@ public sealed class BrowseStatusTests
         button.DisplayAheadBehindInformation(data, branchName, "Ctrl+Up");
 
         button.GetTestAccessor().GetButtonText().Should().Be("3↑ 2↓");
-        button.GetTestAccessor().IsIconOnly().Should().BeFalse();
+        button.Classes.Contains("gitextensions-icon-only").Should().BeFalse();
         button.Icon.Should().BeSameAs(Images.Unstage);
         ToolTip.GetTip(button)?.ToString().Should().Contain("3 new commit(s) will be pushed")
             .And.Contain("2 commit(s) should be integrated")
@@ -64,7 +64,7 @@ public sealed class BrowseStatusTests
 
         button.DisplayAheadBehindInformation(aheadBehindData: null, branchName, shortcut: string.Empty);
 
-        button.GetTestAccessor().IsIconOnly().Should().BeTrue();
+        button.Classes.Contains("gitextensions-icon-only").Should().BeTrue();
         button.Icon.Should().BeSameAs(Images.Push);
         ToolTip.GetTip(button)?.ToString().Should().Be("Push");
     }

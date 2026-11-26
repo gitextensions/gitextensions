@@ -40,8 +40,8 @@ public sealed class CaptureCommandSourceTests
         existing.UICommands.Returns(Substitute.For<IGitUICommands>());
         IGitUICommandsSource capture = Substitute.For<IGitUICommandsSource>();
         capture.UICommands.Returns(Substitute.For<IGitUICommands>());
-        GitModuleControl initialized = new() { UICommandsSource = existing };
-        GitModuleControl uninitialized = new();
+        TestGitModuleControl initialized = new() { UICommandsSource = existing };
+        TestGitModuleControl uninitialized = new();
         StackPanel root = new() { Children = { initialized, uninitialized } };
         int initializations = 0;
         uninitialized.UICommandsSourceSet += (_, _) => initializations++;
@@ -52,5 +52,9 @@ public sealed class CaptureCommandSourceTests
         initialized.UICommandsSource.Should().BeSameAs(existing);
         uninitialized.UICommandsSource.Should().BeSameAs(capture);
         initializations.Should().Be(1);
+    }
+
+    private sealed class TestGitModuleControl : GitModuleControl
+    {
     }
 }
