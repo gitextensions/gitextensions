@@ -457,7 +457,7 @@ public sealed class FileViewerContentTests
             if (hasQuery)
             {
                 viewer.Find(replace: false);
-                FindAndReplaceForm find = viewer.GetTestAccessor().FindAndReplaceForm;
+                FindAndReplaceForm find = viewer.GetAvaloniaTestAccessor().FindAndReplaceForm;
                 find.FindControl<TextBox>("txtLookFor")!.Text = "target";
                 find.FindControl<Button>("btnCancel")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 find.IsVisible.Should().BeFalse();
@@ -475,7 +475,7 @@ public sealed class FileViewerContentTests
 
             difftoolRequests.Should().Be(hasQuery ? 0 : 1);
             viewer.TextEditor.SelectedText.Should().Be(hasQuery ? "target" : string.Empty);
-            viewer.GetTestAccessor().IsFindAndReplaceFormCreated.Should().Be(hasQuery);
+            viewer.GetAvaloniaTestAccessor().IsFindAndReplaceFormCreated.Should().Be(hasQuery);
         }
         finally
         {
@@ -581,17 +581,17 @@ public sealed class FileViewerContentTests
             Dispatcher.UIThread.RunJobs();
 
             editorKeys.Should().Be(0);
-            viewer.GetTestAccessor().IsFindAndReplaceFormCreated.Should().Be(!readOnly);
+            viewer.GetAvaloniaTestAccessor().IsFindAndReplaceFormCreated.Should().Be(!readOnly);
             if (!readOnly)
             {
-                viewer.GetTestAccessor().FindAndReplaceForm.IsVisible.Should().BeTrue();
+                viewer.GetAvaloniaTestAccessor().FindAndReplaceForm.IsVisible.Should().BeTrue();
             }
         }
         finally
         {
-            if (viewer.GetTestAccessor().IsFindAndReplaceFormCreated)
+            if (viewer.GetAvaloniaTestAccessor().IsFindAndReplaceFormCreated)
             {
-                viewer.GetTestAccessor().FindAndReplaceForm.Close();
+                viewer.GetAvaloniaTestAccessor().FindAndReplaceForm.Close();
             }
 
             owner.Close();
@@ -944,7 +944,7 @@ public sealed class FileViewerContentTests
     public async Task ViewTextAsync_should_select_fixed_diff_and_bounded_binary_hex_modes()
     {
         FileViewer viewer = CreateViewer();
-        FileViewer.TestAccessor accessor = viewer.GetTestAccessor();
+        FileViewerTestSupport.Accessor accessor = viewer.GetAvaloniaTestAccessor();
         int loaded = 0;
         viewer.TextLoaded += (_, _) => loaded++;
 
@@ -1186,7 +1186,7 @@ public sealed class FileViewerContentTests
 
         await Task.Run(() => viewer.ViewChangesAsync(item, CancellationToken.None));
 
-        viewer.GetTestAccessor().ViewMode.Should().Be(ViewMode.Diff);
+        viewer.GetAvaloniaTestAccessor().ViewMode.Should().Be(ViewMode.Diff);
         viewer.TextEditor.Text.Should().Contain("+after");
     }
 
@@ -1204,7 +1204,7 @@ public sealed class FileViewerContentTests
 
         await viewer.ViewChangesAsync(item, CancellationToken.None);
 
-        viewer.GetTestAccessor().ViewMode.Should().Be(ViewMode.Text);
+        viewer.GetAvaloniaTestAccessor().ViewMode.Should().Be(ViewMode.Text);
         viewer.TextEditor.Text.Should().Be("Unable to parse the diff output.");
     }
 
@@ -1798,7 +1798,7 @@ public sealed class FileViewerContentTests
             GitItemStatus status = new("Sample.cs") { IsTracked = true };
             FileStatusItem item = new(firstRevision, secondRevision, status);
             FileViewer viewer = CreateViewer();
-            FileViewer.TestAccessor accessor = viewer.GetTestAccessor();
+            FileViewerTestSupport.Accessor accessor = viewer.GetAvaloniaTestAccessor();
             FileViewerInternal editor = viewer.FindControl<FileViewerInternal>("internalFileViewer")!;
             MenuItem showSyntaxHighlightingMenuItem = viewer.FindControl<MenuItem>("showSyntaxHighlightingToolStripMenuItem")!;
             Button showSyntaxHighlighting = viewer.FindControl<Button>("showSyntaxHighlighting")!;
@@ -1887,13 +1887,13 @@ public sealed class FileViewerContentTests
         AssertPreview();
 
         await viewer.ViewFileAsync(imagePath);
-        viewer.GetTestAccessor().ViewMode.Should().Be(ViewMode.Text);
+        viewer.GetAvaloniaTestAccessor().ViewMode.Should().Be(ViewMode.Text);
         viewer.GetText().Should().Contain($"Cannot view image {imagePath}");
         preview.Source.Should().BeNull();
 
         void AssertPreview()
         {
-            viewer.GetTestAccessor().ViewMode.Should().Be(ViewMode.Image);
+            viewer.GetAvaloniaTestAccessor().ViewMode.Should().Be(ViewMode.Image);
             Bitmap bitmap = preview.Source.Should().BeOfType<Bitmap>().Subject;
             bitmap.PixelSize.Should().Be(new PixelSize(8, 6));
         }
@@ -1917,7 +1917,7 @@ public sealed class FileViewerContentTests
         ObjectId blob = _module.GetFileBlobHash("tiny.png", revision);
         GitItemStatus item = new("tiny.png") { TreeId = blob };
         FileViewer viewer = CreateViewer();
-        FileViewer.TestAccessor accessor = viewer.GetTestAccessor();
+        FileViewerTestSupport.Accessor accessor = viewer.GetAvaloniaTestAccessor();
         Border pictureBox = viewer.FindControl<Border>("PictureBox")!;
         PictureBoxEx imagePreview = viewer.FindControl<PictureBoxEx>("ImagePreview")!;
 
@@ -1973,18 +1973,43 @@ public sealed class FileViewerContentTests
 
         if (result == "available")
         {
-            viewer.GetTestAccessor().ViewMode.Should().Be(ViewMode.Image);
+            viewer.GetAvaloniaTestAccessor().ViewMode.Should().Be(ViewMode.Image);
             viewer.FindControl<PictureBoxEx>("ImagePreview")!.Source.Should().NotBeNull();
         }
         else
         {
-            viewer.GetTestAccessor().ViewMode.Should().Be(ViewMode.Text);
+            viewer.GetAvaloniaTestAccessor().ViewMode.Should().Be(ViewMode.Text);
             viewer.GetText().Should().StartWith("Cannot view image " + imageName).And.Contain("0000");
         }
 
-        viewer.GetTestAccessor().ViewItem.Should().BeSameAs(item);
+        viewer.GetAvaloniaTestAccessor().ViewItem.Should().BeSameAs(item);
         editor.OpenWithDifftool.Should().BeSameAs(openWithDifftool);
         startedOnDispatcher.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    public async Task ViewGitItemAsync_should_publish_the_original_unsupported_file_notification()
+    {
+        const string fileName = "unreadable.txt";
+        ObjectId blob = ObjectId.Random();
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(_workingDirectory);
+        module.GetFileText(blob, Arg.Any<Encoding>(), stripAnsiEscapeCodes: true)
+            .Returns(_ => throw new IOException("Could not read the text blob."));
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(new GitUICommands(_serviceContainer, module));
+        FileStatusItem item = new(null, new GitRevision(ObjectId.Random()), new GitItemStatus(fileName) { TreeId = blob });
+        using FileViewer viewer = new() { UICommandsSource = source };
+
+        await viewer.ViewTextAsync("previous.txt", "previous content");
+        List<EventArgs?> notifications = [];
+        viewer.TextLoaded += (_, args) => notifications.Add(args);
+
+        await viewer.ViewGitItemAsync(item, line: null, openWithDifftool: null);
+
+        viewer.GetText().Should().StartWith("Unsupported file: ").And.Contain("Could not read the text blob.");
+        viewer.GetAvaloniaTestAccessor().ViewItem.Should().BeNull();
+        notifications.Should().ContainSingle().Which.Should().BeNull();
     }
 
     [AvaloniaTest]
@@ -2260,7 +2285,7 @@ public sealed class FileViewerContentTests
             await viewer.ViewFileAsync(imageName);
         }
 
-        viewer.GetTestAccessor().ViewMode.Should().Be(ViewMode.Image);
+        viewer.GetAvaloniaTestAccessor().ViewMode.Should().Be(ViewMode.Image);
         viewer.FilePreamble.Should().BeNull();
     }
 
@@ -2411,7 +2436,7 @@ public sealed class FileViewerContentTests
     public async Task ViewTextAsync_should_defer_large_content_until_the_preview_link_is_clicked()
     {
         FileViewer viewer = CreateViewer();
-        FileViewer.TestAccessor accessor = viewer.GetTestAccessor();
+        FileViewerTestSupport.Accessor accessor = viewer.GetAvaloniaTestAccessor();
         string largeText = new('x', (5 * 1024 * 1024) + 1);
 
         await viewer.ViewTextAsync("large.txt", largeText);

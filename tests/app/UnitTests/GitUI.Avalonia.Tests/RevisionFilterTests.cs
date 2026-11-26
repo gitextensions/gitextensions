@@ -2,11 +2,13 @@
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitUI;
+using GitUI.Compat;
 using GitUI.UserControls;
 using GitUI.UserControls.RevisionGrid;
 using NSubstitute;
@@ -71,7 +73,7 @@ public sealed class RevisionFilterTests
         FilterToolBar toolbar = CreateToolbar(out IRevisionGridFilter revisionGridFilter, out _);
         FilterToolBar.TestAccessor accessor = toolbar.GetTestAccessor();
 
-        accessor.RevisionFilters.Should().ContainInOrder(
+        toolbar.GetRevisionFilters().Should().ContainInOrder(
             "older",
             @"--invert-grep --grep=""EXCLUDE_COMMIT_MESSAGE_REGEX_PATTERN""",
             @"--perl-regexp --author=""^(?!.*EXCLUDE_AUTHOR_REGEX_PATTERN)""",
@@ -86,7 +88,7 @@ public sealed class RevisionFilterTests
             revisionGridFilter,
             new FilterChangedEventArgs(filter));
 
-        accessor.RevisionFilters[0].Should().Be("new message");
+        toolbar.GetRevisionFilters()[0].Should().Be("new message");
         AppSettings.RevisionFilterDropdowns[0].Should().Be("new message");
         accessor.tstxtRevisionFilter.Text.Should().Be("new message");
         accessor.tsmiCommitFilter.IsChecked.Should().BeTrue();
@@ -105,12 +107,12 @@ public sealed class RevisionFilterTests
         toolbar.RefreshRevisionFunction(_ => refs);
 
         accessor.tscboBranchFilter.Text = "filter";
-        accessor.UpdateBranchFilterItems();
+        toolbar.UpdateBranchFilterItems();
 
         accessor.tscboBranchFilter.ItemsSource!.Cast<string>().Should().Equal("feature/filters");
 
         accessor.tscboBranchFilter.Text = "absent";
-        accessor.UpdateBranchFilterItems();
+        toolbar.UpdateBranchFilterItems();
 
         accessor.tscboBranchFilter.ItemsSource!.Cast<string>().Should().Equal(TranslatedStrings.NoResultsFound);
         accessor.tscboBranchFilter.Text.Should().Be("absent");
@@ -126,13 +128,20 @@ public sealed class RevisionFilterTests
             new GitRef(module, ObjectId.Random(), "refs/heads/main"),
         ];
         toolbar.RefreshRevisionFunction(_ => refs);
-        List<string> invalidReferences = [];
-        accessor.SetInvalidReferenceHandler(invalidReferences.Add);
+        List<string?> warnings = [];
+        using UpstreamTaskDialogObserver observer = new(window =>
+        {
+            window.Title.Should().Be(TranslatedStrings.NonexistingGitRevision);
+            warnings.Add(window.GetVisualDescendants().OfType<SelectableTextBlock>().Single().Text);
+            UpstreamTaskDialogObserver.Click(window, TaskDialogButton.OK.Text!);
+        });
         accessor.tscboBranchFilter.Text = "main missing feature/* --first-parent main..topic";
 
         accessor.ApplyCustomBranchFilter(checkBranch: true);
 
-        invalidReferences.Should().Equal("missing");
+        observer.Count.Should().Be(1);
+        observer.Failure.Should().BeNull();
+        warnings.Should().Equal(string.Format(TranslatedStrings.IgnoringReference, "missing"));
         revisionGridFilter.Received(1).SetAndApplyBranchFilter("main feature/* --first-parent main..topic");
         accessor._isApplyingFilter.Should().BeFalse();
     }

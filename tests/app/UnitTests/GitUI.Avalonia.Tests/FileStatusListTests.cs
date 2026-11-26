@@ -22,6 +22,7 @@ using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitUI;
+using GitUI.Compat;
 using GitUI.LeftPanel;
 using GitUI.Properties;
 using GitUI.UserControls;
@@ -119,7 +120,7 @@ public sealed class FileStatusListTests
             TreeView tree = control.FindControl<TreeView>("tvDiffFiles")!;
             Control row = tree.IsEffectivelyVisible
                 ? tree.GetVisualDescendants().OfType<TreeViewItem>()
-                    .Single(row => row.DataContext is FileStatusList.DiffTreeNode node && node.Item?.Item == item)
+                    .Single(row => row.DataContext is DiffTreeNode node && node.Item?.Item == item)
                 : control.FindControl<ListBox>("lstFiles")!.GetVisualDescendants().OfType<ListBoxItem>()
                     .Single(row => row.DataContext is FileStatusItem status && status.Item == item);
             Point point = row.TranslatePoint(new Point(row.Bounds.Width / 2, row.Bounds.Height / 2), window)!.Value;
@@ -263,7 +264,7 @@ public sealed class FileStatusListTests
                 TreeView tree = control.FindControl<TreeView>("tvDiffFiles")!;
                 Control row = tree.IsEffectivelyVisible
                     ? tree.GetVisualDescendants().OfType<TreeViewItem>()
-                        .Single(row => row.DataContext is FileStatusList.DiffTreeNode node && node.Item?.Item.Name == item.Name)
+                        .Single(row => row.DataContext is DiffTreeNode node && node.Item?.Item.Name == item.Name)
                     : control.FindControl<ListBox>("lstFiles")!.GetVisualDescendants().OfType<ListBoxItem>()
                         .Single(row => row.DataContext is FileStatusItem status && status.Item.Name == item.Name);
                 Point point = row.TranslatePoint(new Point(row.Bounds.Width / 2, row.Bounds.Height / 2), window)!.Value;
@@ -758,7 +759,7 @@ public sealed class FileStatusListTests
         ],
         isFileTreeMode: false);
         TreeView tree = control.FindControl<TreeView>("tvDiffFiles")!;
-        FileStatusList.DiffTreeNode group = tree.Items[1].Should().BeOfType<FileStatusList.DiffTreeNode>().Which;
+        DiffTreeNode group = tree.Items[1].Should().BeOfType<DiffTreeNode>().Which;
         group.IsGroupHeader.Should().BeTrue();
         group.Item.Should().BeNull();
         tree.SelectedItem = group;
@@ -790,8 +791,8 @@ public sealed class FileStatusListTests
             control.SetDiffs(null, new GitRevision(ObjectId.Random()), [file]);
             window.UpdateLayout();
             TreeViewItem group = tree.ContainerFromIndex(0).Should().BeOfType<TreeViewItem>().Which;
-            FileStatusList.DiffTreeNode node = group.DataContext.Should().BeOfType<FileStatusList.DiffTreeNode>().Which;
-            FileStatusList.DiffTreeNode[] children = Flatten(node).ToArray();
+            DiffTreeNode node = group.DataContext.Should().BeOfType<DiffTreeNode>().Which;
+            DiffTreeNode[] children = Flatten(node).ToArray();
             children.Length.Should().BeGreaterThan(2);
             children.Where(child => child.Children.Count > 0).Should().OnlyContain(child => child.IsExpanded);
 
@@ -980,7 +981,7 @@ public sealed class FileStatusListTests
             isFileTreeMode: false);
 
         TreeView diffTree = control.FindControl<TreeView>("tvDiffFiles")!;
-        FileStatusList.DiffTreeNode header = diffTree.Items.Cast<FileStatusList.DiffTreeNode>().Single();
+        DiffTreeNode header = diffTree.Items.Cast<DiffTreeNode>().Single();
         header.Text.Should().Be("(2) Diff with parent");
         header.IsGroupHeader.Should().BeTrue();
         header.Item.Should().BeNull();
@@ -1013,7 +1014,7 @@ public sealed class FileStatusListTests
             TreeView diffTree = control.FindControl<TreeView>("tvDiffFiles")!;
             diffTree.IsVisible.Should().BeTrue();
             control.FindControl<ListBox>("lstFiles")!.IsVisible.Should().BeFalse();
-            FileStatusList.DiffTreeNode root = diffTree.Items.Cast<FileStatusList.DiffTreeNode>().Single();
+            DiffTreeNode root = diffTree.Items.Cast<DiffTreeNode>().Single();
             root.Text.Should().Be("src");
             root.IsGroupHeader.Should().BeFalse();
             root.Children.Should().ContainSingle().Which.Text.Should().Be("only.cs");
@@ -1046,9 +1047,9 @@ public sealed class FileStatusListTests
                 [new FileStatusWithDescription(null, revision, "Diff with parent", [first, second, separate])],
                 isFileTreeMode: false);
 
-            FileStatusList.DiffTreeNode[] roots =
+            DiffTreeNode[] roots =
             [
-                .. control.FindControl<TreeView>("tvDiffFiles")!.Items.Cast<FileStatusList.DiffTreeNode>(),
+                .. control.FindControl<TreeView>("tvDiffFiles")!.Items.Cast<DiffTreeNode>(),
             ];
             roots.Select(node => node.Text).Should().Equal("eng/avalonia", "src/app/GitUI.Avalonia/LeftPanel");
             roots[0].Children.Should().ContainSingle().Which.Text.Should().Be("framework-adaptations.json");
@@ -1080,8 +1081,8 @@ public sealed class FileStatusListTests
                 [new FileStatusWithDescription(null, revision, "Diff with parent", [item])],
                 isFileTreeMode: false);
 
-            FileStatusList.DiffTreeNode root = control.FindControl<TreeView>("tvDiffFiles")!.Items
-                .Cast<FileStatusList.DiffTreeNode>()
+            DiffTreeNode root = control.FindControl<TreeView>("tvDiffFiles")!.Items
+                .Cast<DiffTreeNode>()
                 .Single();
             root.Text.Should().Be("src/only.cs");
             root.Item?.Item.Should().BeSameAs(item);
@@ -1141,7 +1142,7 @@ public sealed class FileStatusListTests
             TreeView diffTree = control.FindControl<TreeView>("tvDiffFiles")!;
             diffTree.IsVisible.Should().BeTrue();
             control.FindControl<ListBox>("lstFiles")!.IsVisible.Should().BeFalse();
-            FileStatusList.DiffTreeNode root = diffTree.Items.Cast<FileStatusList.DiffTreeNode>().Single();
+            DiffTreeNode root = diffTree.Items.Cast<DiffTreeNode>().Single();
             root.Text.Should().Be("src");
             root.Children.Should().ContainSingle().Which.Text.Should().Be("App.cs");
             root.Children.Single().Item?.FirstRevision.Should().BeSameAs(first);
@@ -1281,7 +1282,7 @@ public sealed class FileStatusListTests
 
         control.SetDiffs(groups, isFileTreeMode: false);
         TreeView diffTree = control.FindControl<TreeView>("tvDiffFiles")!;
-        FileStatusList.DiffTreeNode[] roots = [.. diffTree.Items.Cast<FileStatusList.DiffTreeNode>()];
+        DiffTreeNode[] roots = [.. diffTree.Items.Cast<DiffTreeNode>()];
         roots.Should().HaveCount(3);
         roots[0].Text.Should().Be("(2) Changes");
         roots[1].Text.Should().Be("(0) No changes");
@@ -1296,7 +1297,7 @@ public sealed class FileStatusListTests
         control.SetFilter("source");
         control.GitItemFilteredStatuses.Count.Should().Be(3, "the empty-group status and range-diff marker remain present through file filters");
 
-        roots = [.. diffTree.Items.Cast<FileStatusList.DiffTreeNode>()];
+        roots = [.. diffTree.Items.Cast<DiffTreeNode>()];
         roots[0].Text.Should().Be("(1/2) Changes");
         roots[1].Text.Should().Be("(0) No changes");
         roots[2].Item?.Item.Should().Be(range);
@@ -1335,7 +1336,7 @@ public sealed class FileStatusListTests
             onlyA.IsChecked.Should().BeFalse();
             control.GitItemFilteredStatuses.Should().Equal(keep, range);
             TreeView diffTree = control.FindControl<TreeView>("tvDiffFiles")!;
-            FileStatusList.DiffTreeNode rangeRoot = diffTree.Items.Cast<FileStatusList.DiffTreeNode>().Last();
+            DiffTreeNode rangeRoot = diffTree.Items.Cast<DiffTreeNode>().Last();
             rangeRoot.Item?.Item.Should().BeSameAs(range);
             rangeRoot.IsGroupHeader.Should().BeFalse();
         }
@@ -1376,7 +1377,7 @@ public sealed class FileStatusListTests
             ],
             isFileTreeMode: false);
 
-            FileStatusList.DiffTreeNode[] roots = [.. control.FindControl<TreeView>("tvDiffFiles")!.Items.Cast<FileStatusList.DiffTreeNode>()];
+            DiffTreeNode[] roots = [.. control.FindControl<TreeView>("tvDiffFiles")!.Items.Cast<DiffTreeNode>()];
             roots.Should().HaveCount(3);
             roots[0].IsExpanded.Should().BeFalse();
             roots[1].IsExpanded.Should().BeTrue();
@@ -1384,7 +1385,7 @@ public sealed class FileStatusListTests
             roots[1].Children.SelectMany(Flatten).Count(node => node.Item is not null).Should().Be(count);
             if (!flat)
             {
-                FileStatusList.DiffTreeNode[] folders = [.. roots[1].Children.SelectMany(Flatten).Where(node => node.Item is null)];
+                DiffTreeNode[] folders = [.. roots[1].Children.SelectMany(Flatten).Where(node => node.Item is null)];
                 folders.Should().NotBeEmpty();
                 folders.Select(node => node.IsExpanded).Should().AllBeEquivalentTo(count < 100);
             }
@@ -1411,9 +1412,9 @@ public sealed class FileStatusListTests
         ],
         isFileTreeMode: false);
 
-        FileStatusList.DiffTreeNode[] roots =
+        DiffTreeNode[] roots =
         [
-            .. control.FindControl<TreeView>("tvDiffFiles")!.Items.Cast<FileStatusList.DiffTreeNode>(),
+            .. control.FindControl<TreeView>("tvDiffFiles")!.Items.Cast<DiffTreeNode>(),
         ];
         roots[0].IsExpanded.Should().BeFalse();
         roots[1].IsExpanded.Should().BeTrue();
@@ -1435,8 +1436,8 @@ public sealed class FileStatusListTests
         isFileTreeMode: false);
 
         TreeView diffTree = control.FindControl<TreeView>("tvDiffFiles")!;
-        FileStatusList.DiffTreeNode secondNode = diffTree.Items
-            .Cast<FileStatusList.DiffTreeNode>()
+        DiffTreeNode secondNode = diffTree.Items
+            .Cast<DiffTreeNode>()
             .ElementAt(1)
             .Children.SelectMany(Flatten)
             .Single(node => node.Item is not null);
@@ -1829,10 +1830,10 @@ public sealed class FileStatusListTests
         }
     }
 
-    private static IEnumerable<FileStatusList.DiffTreeNode> Flatten(FileStatusList.DiffTreeNode node)
+    private static IEnumerable<DiffTreeNode> Flatten(DiffTreeNode node)
     {
         yield return node;
-        foreach (FileStatusList.DiffTreeNode child in node.Children.SelectMany(Flatten))
+        foreach (DiffTreeNode child in node.Children.SelectMany(Flatten))
         {
             yield return child;
         }
