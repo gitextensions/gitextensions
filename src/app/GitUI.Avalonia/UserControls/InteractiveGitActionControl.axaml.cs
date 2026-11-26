@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using Avalonia.Controls;
-using Avalonia.Media;
 using GitCommands.Git;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
@@ -292,10 +291,6 @@ public partial class InteractiveGitActionControl : GitModuleControl
         internal Button ContinueButton => _interactiveGitActionControl.ContinueButton;
         internal Button AbortButton => _interactiveGitActionControl.AbortButton;
         internal Button MoreButton => _interactiveGitActionControl.MoreButton;
-        internal IImage? Icon => _interactiveGitActionControl.IconBox.Source;
-        internal double IconWidth => _interactiveGitActionControl.IconBox.Width;
-        internal double IconHeight => _interactiveGitActionControl.IconBox.Height;
-        internal TextBlock TextLabel => _interactiveGitActionControl.TextLabel;
         internal void SetGitAction(GitAction action, bool conflicts) => _interactiveGitActionControl.SetGitAction(action, conflicts);
     }
 }

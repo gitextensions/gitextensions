@@ -1,4 +1,5 @@
 using System.ComponentModel.Design;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
@@ -182,6 +183,29 @@ public sealed class ApplyPatchTests
         File.ReadAllText(Path.Combine(_workingDirectory, "tracked.txt")).Should().Be("target line\n");
         form.Apply.IsEnabled.Should().BeTrue();
         form.Close();
+    }
+
+    [AvaloniaTest]
+    public void Patch_grid_should_load_the_source_patch_list_when_shown()
+    {
+        GitModule module = CreateConflictedMailboxPatch();
+        GitUICommands commands = new(_serviceContainer, module);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        PatchGrid grid = new() { UICommandsSource = source };
+        Window window = new() { Content = grid, Width = 800, Height = 300 };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            PatchFile applying = grid.PatchFiles.Should().ContainSingle(patch => patch.IsNext).Subject;
+            grid.FindControl<ListBox>("Patches")!.SelectedItem.Should().BeSameAs(applying);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private GitModule CreateRepository()
