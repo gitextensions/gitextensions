@@ -150,6 +150,49 @@ public sealed class CreateBranchTests
     }
 
     [AvaloniaTest]
+    public void CommitSummaryUserControl_should_wrap_the_subject_without_overlapping_revision_details()
+    {
+        CommitSummaryUserControl control = new()
+        {
+            Revision = new GitRevision(RevisionId)
+            {
+                Subject = "Preserve the commit summary when a source revision has a long subject that wraps to the next line",
+                Author = "Original Author",
+            },
+        };
+        Window host = new() { Width = 350, Height = 150, Content = control };
+        try
+        {
+            host.Show();
+            host.UpdateLayout();
+            TextBlock message = control.FindControl<TextBlock>("labelMessage")!;
+            TextBlock author = control.FindControl<TextBlock>("labelAuthor")!;
+            TextBlock tags = control.FindControl<TextBlock>("labelTags")!;
+            TextBlock tagsCaption = control.FindControl<TextBlock>("labelTagsCaption")!;
+            double subjectBottom = message.TranslatePoint(default, control)!.Value.Y + message.Bounds.Height;
+            double authorTop = author.TranslatePoint(default, control)!.Value.Y;
+            double tagsBottom = tags.TranslatePoint(default, control)!.Value.Y + tags.Bounds.Height;
+
+            message.Bounds.Height.Should().BeInRange(25, 50);
+            message.TextLayout.TextLines.Should().HaveCountGreaterThan(1);
+            message.TextLayout.Height.Should().BeLessThanOrEqualTo(message.Bounds.Height);
+            subjectBottom.Should().BeLessThanOrEqualTo(authorTop);
+            tags.Bounds.Height.Should().BeGreaterThanOrEqualTo(16);
+            tags.TextLayout.Height.Should().BeLessThanOrEqualTo(tags.Bounds.Height);
+            tagsCaption.TextLayout.Height.Should().BeLessThanOrEqualTo(tagsCaption.Bounds.Height);
+            tagsBottom.Should().BeLessThanOrEqualTo(control.Bounds.Height);
+
+            host.Width = 800;
+            host.UpdateLayout();
+            message.Bounds.Height.Should().Be(15);
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void CreateClick_should_run_checkout_branch_command()
     {
         (IGitUICommands commands, IGitModule module) = CreateCommands();

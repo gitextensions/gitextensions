@@ -2,11 +2,14 @@
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
@@ -97,6 +100,76 @@ public sealed class RemotesTests
         form.FindControl<Control>("pnlMgtDetails")!.Height.Should().Be(138);
         form.FindControl<Control>("tblpnlMgtDetails")!.Height.Should().Be(116);
         form.FindControl<Control>("comboBoxPushUrl")!.IsVisible.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    [TestCase("Url")]
+    [TestCase("comboBoxPushUrl")]
+    public async Task FormRemotes_should_suggest_and_append_remote_history_in_the_editable_url(string controlName)
+    {
+        using AppSettingsTestScope settings = new();
+        const string prefix = "ssh://example.invalid/Team/Pro";
+        const string first = prefix + "ject.git";
+        const string second = prefix + "posal.git";
+        const string unrelated = "ssh://example.invalid/Team/Archive.git";
+        await RepositoryHistoryManager.Remotes.SaveRecentHistoryAsync([new(first), new(second), new(unrelated)]);
+        GitModule module = CreateRepositoryWithCommit();
+        using FormRemotes form = new(CreateCommands(module));
+        try
+        {
+            form.Show();
+            form.FindControl<CheckBox>("checkBoxSepPushUrl")!.IsChecked = true;
+            form.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            ComboBox url = form.FindControl<ComboBox>(controlName)!;
+            TextBox editor = url.GetVisualDescendants().OfType<TextBox>().Single(control => control.Name == "PART_EditableTextBox");
+            editor.Focus().Should().BeTrue();
+            editor.SelectAll();
+            form.KeyTextInput(prefix);
+            Dispatcher.UIThread.RunJobs();
+
+            string[] matching = url.Items.Cast<string>().Where(item => item.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+            matching.Should().BeEquivalentTo(new[] { first, second });
+            Popup suggestions = url.GetLogicalDescendants().OfType<Popup>().Single(popup =>
+                popup.IsOpen && ReferenceEquals(popup.PlacementTarget, editor));
+            ListBox list = suggestions.Child.Should().BeOfType<ListBox>().Which;
+            list.Items.Cast<string>().Should().Equal(matching);
+            url.Text.Should().Be(matching[0]);
+            (editor.SelectionStart, editor.SelectionEnd).Should().Be((prefix.Length, matching[0].Length));
+            url.Items.Cast<string>().Should().Contain(unrelated);
+            url.IsDropDownOpen.Should().BeFalse();
+
+            form.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+            form.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            url.Text.Should().Be(matching[1]);
+            suggestions.IsOpen.Should().BeFalse();
+            form.IsVisible.Should().BeTrue();
+
+            editor.SelectAll();
+            form.KeyTextInput(prefix);
+            Dispatcher.UIThread.RunJobs();
+            suggestions.IsOpen.Should().BeTrue();
+            form.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            url.Text.Should().Be(prefix);
+            suggestions.IsOpen.Should().BeFalse();
+            form.IsVisible.Should().BeTrue();
+
+            editor.SelectAll();
+            form.KeyTextInput(prefix[..^1]);
+            Dispatcher.UIThread.RunJobs();
+            suggestions.IsOpen.Should().BeTrue();
+            Control suggestion = list.ContainerFromIndex(1)!;
+            TopLevel popupRoot = TopLevel.GetTopLevel(suggestion)!;
+            Point click = suggestion.TranslatePoint(new Rect(suggestion.Bounds.Size).Center, popupRoot)!.Value;
+            popupRoot.MouseDown(click, MouseButton.Left);
+            popupRoot.MouseUp(click, MouseButton.Left);
+            url.Text.Should().Be(matching[1]);
+            suggestions.IsOpen.Should().BeFalse();
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
