@@ -4949,6 +4949,7 @@ internal static class WinFormsInputMetadata
             ],
             ["GitUI.CommandsDialogs.CommitDialog.FormCommitTemplateSettings"] =
             [
+                new("MainPanel", null, null, true, null, new Avalonia.Thickness(9, 9, 9, 9), null, null, null, false, false),
                 new("_NO_TRANSLATE_comboBoxCommitTemplates", ["Top", "Left", "Right"], null, null, null, null, null, null, null, false, false),
                 new("_NO_TRANSLATE_numericMaxFirstLineLength", ["Left"], null, true, null, null, null, null, null, false, false),
                 new("_NO_TRANSLATE_numericMaxLineLength", ["Left"], null, true, null, null, null, null, null, false, false),
