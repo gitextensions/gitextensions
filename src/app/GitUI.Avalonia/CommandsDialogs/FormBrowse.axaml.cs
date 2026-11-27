@@ -2170,10 +2170,19 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        bool selectingGpgInfo = CommitInfoTabControl.SelectedItem == GpgInfoTabPage;
+        object? selectedTab = CommitInfoTabControl.SelectedItem;
+        bool selectingGpgInfo = selectedTab == GpgInfoTabPage;
         if (!selectingGpgInfo)
         {
-            RefreshSelection();
+            // Avalonia is still updating the selection indices, so refresh dynamic tabs after this event.
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!_loadOperationsCancellationTokenSource.IsCancellationRequested
+                    && ReferenceEquals(selectedTab, CommitInfoTabControl.SelectedItem))
+                {
+                    RefreshSelection();
+                }
+            });
         }
 
         if (CommitInfoTabControl.SelectedItem == TreeTabPage)

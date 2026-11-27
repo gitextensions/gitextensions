@@ -3314,6 +3314,7 @@ internal static class WinFormsInputMetadata
                 new("panel2", "Panel"),
                 new("saveAsToolStripMenuItem", "ToolStripMenuItem"),
                 new("splitContainer1", "SplitContainer"),
+                new("toolTip", "ToolTip"),
             ],
             ["GitUI.CommandsDialogs.FormViewPatch"] =
             [
