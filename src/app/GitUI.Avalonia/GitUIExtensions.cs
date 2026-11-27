@@ -297,6 +297,15 @@ public static partial class GitUIExtensions
         }
     }
 
+    // Avalonia stores its native tab pages in the Items collection.
+    public static void InsertIfNotExists(this TabControl tabControl, int index, TabPage page)
+    {
+        if (!tabControl.Items.Contains(page))
+        {
+            tabControl.Items.Insert(index, page);
+        }
+    }
+
     public static void Mask(this Control control)
     {
         Panel? host = FindMaskHost(control);
