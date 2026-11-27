@@ -104,6 +104,7 @@ public partial class GitConfigAdvancedSettingsPage : GitConfigBaseSettingsPage
                 Padding = default,
                 IsVisible = visible
             };
+            AutomationProperties.SetName(helpIcon, gitSetting.DescriptionLabel.Content?.ToString());
             helpIcon.Click += (_, _) => OsShellUtil.OpenUrlInDefaultBrowser(url);
             Grid.SetColumn(helpIcon, 2);
             Grid.SetRow(helpIcon, row);
