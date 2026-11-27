@@ -9,6 +9,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Settings;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
@@ -94,12 +95,12 @@ public sealed class BlameControlTests
         IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
         source.UICommands.Returns(commands);
         using BlameControl control = new() { UICommandsSource = source };
-        Task oldLoad = control.LoadBlameAsync(oldRevision, "file.txt", null, null, Encoding.UTF8,
+        Task oldLoad = control.LoadBlameAsync(oldRevision, null, "file.txt", null, null, null, Encoding.UTF8,
             joinableTaskFactory: ThreadHelper.JoinableTaskFactory);
         try
         {
             await oldStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            await control.LoadBlameAsync(currentRevision, "file.txt", null, null, Encoding.UTF8,
+            await control.LoadBlameAsync(currentRevision, null, "file.txt", null, null, null, Encoding.UTF8,
                 joinableTaskFactory: ThreadHelper.JoinableTaskFactory).WaitAsync(TimeSpan.FromSeconds(5));
             control.GetBlameTestAccessor().Blame.Should().BeSameAs(currentBlame);
         }
@@ -112,6 +113,97 @@ public sealed class BlameControlTests
         oldWaitExpired.Should().BeFalse("the first Git request must leave the native dispatcher available");
         control.GetBlameTestAccessor().Blame.Should().BeSameAs(currentBlame);
         control.BlameFile.GetText().Should().Contain("current line");
+    }
+
+    [AvaloniaTest]
+    [TestCase("Git error")]
+    [TestCase("control cancellation")]
+    [TestCase("owner cancellation")]
+    public async Task BlameControl_should_release_only_the_current_viewers_mask(string completion)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.BlameShowAuthorAvatar = false;
+        using ManualResetEventSlim releaseOld = new();
+        using ManualResetEventSlim releaseCurrent = new();
+        TaskCompletionSource oldStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource currentStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        GitRevision previous = new(ObjectId.Random());
+        GitRevision current = new(ObjectId.Random());
+        GitBlame previousBlame = new([_gitBlameLine]);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.Blame("file.txt", previous.Guid, Encoding.UTF8, null, Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                oldStarted.TrySetResult();
+                if (!releaseOld.Wait(TimeSpan.FromSeconds(10)))
+                {
+                    throw new TimeoutException("The superseded Git request was not released.");
+                }
+
+                return previousBlame;
+            });
+        module.Blame("file.txt", current.Guid, Encoding.UTF8, null, Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                currentStarted.TrySetResult();
+                if (!releaseCurrent.Wait(TimeSpan.FromSeconds(10)))
+                {
+                    throw new TimeoutException("The active Git request was not released.");
+                }
+
+                throw new ExternalOperationException(innerException: new InvalidOperationException("blame verification failure"));
+            });
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        using CancellationTokenSequence owner = new();
+        using BlameControl control = new() { UICommandsSource = source };
+        Grid host = new() { Children = { control } };
+        Task oldLoad = control.LoadBlameAsync(previous, null, "file.txt", null, null, host, Encoding.UTF8,
+            joinableTaskFactory: ThreadHelper.JoinableTaskFactory);
+        Task? currentLoad = null;
+        try
+        {
+            await oldStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            host.Children.OfType<GitUI.UserControls.RevisionGrid.LoadingControl>().Should().ContainSingle();
+            currentLoad = control.LoadBlameAsync(current, null, "file.txt", null, null, host, Encoding.UTF8,
+                cancellationTokenSequence: owner, joinableTaskFactory: ThreadHelper.JoinableTaskFactory);
+            await currentStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            releaseOld.Set();
+            await oldLoad.WaitAsync(TimeSpan.FromSeconds(5));
+            host.Children.OfType<GitUI.UserControls.RevisionGrid.LoadingControl>().Should().ContainSingle()
+                .Which.IsAnimating.Should().BeTrue();
+
+            if (completion == "control cancellation")
+            {
+                control.CancelBackgroundTasks();
+                host.Children.OfType<GitUI.UserControls.RevisionGrid.LoadingControl>().Should().BeEmpty();
+            }
+            else if (completion == "owner cancellation")
+            {
+                owner.Next();
+            }
+
+            releaseCurrent.Set();
+            await currentLoad.WaitAsync(TimeSpan.FromSeconds(5));
+            host.Children.OfType<GitUI.UserControls.RevisionGrid.LoadingControl>().Should().BeEmpty();
+            if (completion == "Git error")
+            {
+                control.BlameFile.GetText().Should().Contain("blame verification failure");
+            }
+        }
+        finally
+        {
+            releaseOld.Set();
+            releaseCurrent.Set();
+            await oldLoad.WaitAsync(TimeSpan.FromSeconds(5));
+            if (currentLoad is not null)
+            {
+                await currentLoad.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+        }
     }
 
     [AvaloniaTest]

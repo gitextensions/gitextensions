@@ -179,7 +179,9 @@
                  Classes="gitextensions-workspace-tab"
                  Header="Blame"
                  Icon="{x:Static properties:Images.Blame}">
-          <blame:BlameControl x:Name="Blame" />
+          <Grid>
+            <blame:BlameControl x:Name="Blame" />
+          </Grid>
         </wf:TabPage>
       </TabControl>
     </wf:SplitContainer>
