@@ -13,6 +13,7 @@ using GitUI.CommandsDialogs;
 using GitUI.Compat;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using ResourceManager;
 
 namespace GitExtensionsTests;
 
@@ -205,6 +206,7 @@ public sealed class BrowseToolbarFocusCaptureTests
         FormBrowse form = new() { Width = 1800, Height = 950 };
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(Substitute.For<IGitModule>());
+        commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
         (typeof(GitModuleForm).GetProperty(nameof(GitModuleForm.UICommands), BindingFlags.Instance | BindingFlags.Public)
             ?? throw new AssertionException("The original-shaped UICommands boundary must remain available."))
             .SetValue(form, commands);

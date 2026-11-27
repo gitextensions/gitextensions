@@ -185,7 +185,7 @@ public sealed class UpstreamDialogSyncTests
         using IDisposable remove = executable.StageOutput(removeArguments, "", exitCode: removeExitCode);
         using IDisposable? prune = removeExitCode == 0 ? null : executable.StageOutput(pruneArguments, "");
         GitUICommands commands = new(services, module);
-        GitExtensionsForm owner = new();
+        InitializedTestForm owner = new();
         using UpstreamTaskDialogObserver observer = new(window => UpstreamTaskDialogObserver.Click(window, "Yes"));
         owner.Show();
         try

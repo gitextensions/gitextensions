@@ -22,6 +22,7 @@ using GitUI.UserControls.RevisionGrid;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using ResourceManager;
 using FlowLayoutPanel = GitUI.Compat.WinFormsControls.FlowLayoutPanel;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -1200,6 +1201,7 @@ public sealed class RepositoryHostPullRequestTests
     {
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
+        commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
         return new ViewPullRequestsForm(commands, host);
     }
 
