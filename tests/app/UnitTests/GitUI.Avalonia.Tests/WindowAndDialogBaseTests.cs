@@ -3,13 +3,23 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Xml.Serialization;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
+using GitExtUtils.GitUI.Theming;
 using GitUI;
+using GitUI.CommandsDialogs;
+using GitUI.CommandsDialogs.CommitDialog;
+using GitUI.Compat;
+using GitUI.Theming;
 using ResourceManager;
+using ColorHelper = GitExtUtils.GitUI.Theming.ColorHelper;
+using DrawingColor = System.Drawing.Color;
 
 namespace GitExtensionsTests;
 
@@ -17,6 +27,101 @@ namespace GitExtensionsTests;
 [NonParallelizable]
 public sealed class WindowAndDialogBaseTests
 {
+    [AvaloniaTest]
+    [TestCase("flow", false)]
+    [TestCase("grid", false)]
+    [TestCase("border", true)]
+    [TestCase("template", true)]
+    public void GitExtensionsDialog_should_draw_the_source_footer_chrome(string panelKind, bool dark)
+    {
+        using GitExtensionsDialog dialog = panelKind switch
+        {
+            "flow" => new FormInit(),
+            "grid" => new FormCreateBranch(),
+            "template" => new FormCommitTemplateSettings(),
+            _ => new FormCheckoutRevision(),
+        };
+        Control? main = dialog.FindControl<Control>("MainPanel");
+        Control footer = dialog.FindControl<Control>("ControlsPanel")!;
+        Avalonia.Application application = Avalonia.Application.Current!;
+        ThemeVariant variant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        bool hadResources = application.Resources.ThemeDictionaries.TryGetValue(variant, out IThemeVariantProvider? previousResources);
+        ThemeSettings previousSettings = ThemeModule.Settings;
+        Theme invariant = new ThemeRepository().GetInvariantTheme();
+        DrawingColor panelColor = dark ? DrawingColor.FromArgb(22, 31, 39) : DrawingColor.FromArgb(237, 244, 249);
+        DrawingColor controlLight = dark ? DrawingColor.FromArgb(54, 68, 85) : DrawingColor.FromArgb(195, 208, 218);
+        Theme theme = new(
+            new Dictionary<AppColor, DrawingColor> { [AppColor.PanelBackground] = panelColor },
+            new Dictionary<KnownColor, DrawingColor> { [KnownColor.ControlLight] = controlLight },
+            new ThemeId("dialog-chrome-test"));
+        try
+        {
+            application.Resources.ThemeDictionaries[variant] = new ResourceDictionary();
+            dialog.RequestedThemeVariant = variant;
+            ThemeSettings settings = new(theme, invariant, ThemeVariations.None, useSystemVisualStyle: false);
+            AvaloniaThemeResources.Apply(application, settings);
+            dialog.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            using AwesomeAssertions.Execution.AssertionScope assertions = new();
+            main.Should().NotBeNull("the source main panel retains its original identity");
+            GetBackground(main).Should().Be(AvaloniaThemeResources.ToMediaColor(panelColor));
+            GetBackground(footer).Should().Be(AvaloniaThemeResources.ToMediaColor(controlLight.MakeDarkerBy(-0.04)));
+            Border? divider = AdornerLayer.GetAdorner(footer) as Border;
+            divider.Should().NotBeNull("the source draws a line at the top of the footer");
+            if (divider is not null)
+            {
+                divider.IsHitTestVisible.Should().BeFalse();
+                divider.Bounds.Height.Should().Be(1);
+                divider.Bounds.Width.Should().Be(footer.Bounds.Width);
+                Avalonia.VisualExtensions.TranslatePoint(divider, default, dialog).Should()
+                    .Be(Avalonia.VisualExtensions.TranslatePoint(footer, default, dialog));
+                GetBackground(divider).Should().Be(AvaloniaThemeResources.ToMediaColor(controlLight.MakeDarkerBy(0.04)));
+
+                if (panelKind == "grid")
+                {
+                    DrawingColor changedPanel = DrawingColor.FromArgb(249, 237, 220);
+                    DrawingColor changedLight = DrawingColor.FromArgb(224, 196, 170);
+                    Theme changedTheme = new(
+                        new Dictionary<AppColor, DrawingColor> { [AppColor.PanelBackground] = changedPanel },
+                        new Dictionary<KnownColor, DrawingColor> { [KnownColor.ControlLight] = changedLight },
+                        new ThemeId("dialog-chrome-updated-test"));
+                    AvaloniaThemeResources.Apply(application, new ThemeSettings(changedTheme, invariant, ThemeVariations.None, useSystemVisualStyle: false));
+                    Dispatcher.UIThread.RunJobs();
+                    GetBackground(main).Should().Be(AvaloniaThemeResources.ToMediaColor(changedPanel));
+                    GetBackground(footer).Should().Be(AvaloniaThemeResources.ToMediaColor(changedLight.MakeDarkerBy(-0.04)));
+                    GetBackground(divider).Should().Be(AvaloniaThemeResources.ToMediaColor(changedLight.MakeDarkerBy(0.04)));
+                }
+            }
+        }
+        finally
+        {
+            dialog.Close();
+            if (hadResources)
+            {
+                application.Resources.ThemeDictionaries[variant] = previousResources!;
+            }
+            else
+            {
+                application.Resources.ThemeDictionaries.Remove(variant);
+            }
+
+            ColorHelper.ThemeSettings = previousSettings;
+        }
+
+        static Avalonia.Media.Color? GetBackground(Control? control)
+        {
+            IBrush? brush = control switch
+            {
+                Panel panel => panel.Background,
+                Border border => border.Background,
+                Decorator { Child: Panel content } => content.Background,
+                _ => null,
+            };
+            return (brush as ISolidColorBrush)?.Color;
+        }
+    }
+
     [AvaloniaTest]
     public void InitializeComplete_should_reject_a_second_runtime_call()
     {
