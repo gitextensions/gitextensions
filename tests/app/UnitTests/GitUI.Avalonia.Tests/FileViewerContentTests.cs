@@ -1135,8 +1135,10 @@ public sealed class FileViewerContentTests
             Point textPoint = CenterOf(textView);
             window.MouseMove(CenterOf(outside), RawInputModifiers.None);
             int entries = 0;
+            int viewerEntries = 0;
             int exits = 0;
             int moves = 0;
+            viewer.MouseEnter += (_, _) => viewerEntries++;
             editor.MouseEnter += (_, _) => entries++;
             editor.MouseLeave += (_, _) => exits++;
             editor.MouseMove += (_, _) => moves++;
@@ -1146,13 +1148,28 @@ public sealed class FileViewerContentTests
             (window.InputHitTest(barPoint) as Visual)!.GetSelfAndVisualAncestors().Should().Contain(scrollBar);
             toolbar.IsVisible.Should().BeFalse();
             entries.Should().Be(0);
+            viewerEntries.Should().Be(0);
             moves.Should().Be(0);
 
             window.MouseMove(textPoint, RawInputModifiers.None);
             textView.IsPointerOver.Should().BeTrue();
             toolbar.IsVisible.Should().BeTrue();
             entries.Should().Be(1);
+            viewerEntries.Should().Be(1);
             moves.Should().BeGreaterThan(0);
+
+            int releases = 0;
+            viewer.KeyUp += (_, e) =>
+            {
+                if (e.Key == Key.A)
+                {
+                    releases++;
+                }
+            };
+            viewer.TextEditor.TextArea.Focus();
+            window.KeyPress(Key.A, RawInputModifiers.None, PhysicalKey.A, keySymbol: "a");
+            window.KeyRelease(Key.A, RawInputModifiers.None, PhysicalKey.A, keySymbol: "a");
+            releases.Should().Be(1);
 
             window.MouseMove(barPoint, RawInputModifiers.None);
             toolbar.IsVisible.Should().BeFalse();
