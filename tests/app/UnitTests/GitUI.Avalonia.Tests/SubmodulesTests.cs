@@ -104,6 +104,49 @@ public sealed class SubmodulesTests
     }
 
     [AvaloniaTest]
+    public void FormSubmodules_should_restore_before_opened_and_save_before_close_is_cancelled()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettingsPath splitterSettings = new("FormSubmodules");
+        splitterSettings.SetInt("splitContainer1_Dpi", 96);
+        splitterSettings.SetInt("splitContainer1_Size", 600);
+        splitterSettings.SetInt("splitContainer1_Distance", 247);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.GetSubmodulesInfo().Returns([]);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormSubmodules form = new(commands);
+        Grid splitContainer = form.FindControl<Grid>("splitContainer1")!;
+        double? distanceWhenOpened = null;
+        int? distanceWhenClosing = null;
+        bool cancel = true;
+        form.Opened += (_, _) => distanceWhenOpened = splitContainer.ColumnDefinitions[0].Width.Value;
+        form.Closing += (_, e) =>
+        {
+            distanceWhenClosing = splitterSettings.GetInt("splitContainer1_Distance");
+            e.Cancel = cancel;
+        };
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            splitContainer.ColumnDefinitions[0].Width = new GridLength(281);
+            form.UpdateLayout();
+            form.Close();
+
+            using AwesomeAssertions.Execution.AssertionScope assertions = new();
+            distanceWhenOpened.Should().Be(247, "the original restores its splitter in Load before Shown");
+            distanceWhenClosing.Should().Be(281, "the source saves before the close event can cancel");
+            form.IsVisible.Should().BeTrue("cancelling the close leaves the dialog open");
+        }
+        finally
+        {
+            cancel = false;
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormSubmodules_should_load_submodules_without_blocking_the_UI_thread()
     {
         GitSubmoduleInfo submodule = new(
