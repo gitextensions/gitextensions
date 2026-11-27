@@ -25222,11 +25222,12 @@
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/ScriptsEngineTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/WindowAndDialogBaseTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 45,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Script commands consume a matching hotkey even when the runner cancels. The source constructor and nullable command probe support the repository-free AXAML path."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Script commands consume a matching hotkey even when the runner cancels. The parameterless constructor enforces the original preview and test restriction on the actual FormInit constructor. The explicit runtime constructor still supports a repository-free FormUpdates."
         },
         "visual": {
           "status": "notApplicable",

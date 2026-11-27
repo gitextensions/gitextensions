@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using GitExtensionsTests;
+using GitUI;
 using GitUI.NBugReports;
 using NSubstitute;
 
@@ -24,6 +25,8 @@ public static class TestAppBuilder
             })
             .AfterSetup(_ =>
             {
+                GitModuleForm.IsUnitTestActive = true;
+
                 // No user can dismiss an unexpected report in a headless test; retain it as a test failure.
                 GitExtensionsTests.BugReportTestSupport.TaskDialogPresenter = (owner, page) =>
                     throw new AssertionException($"Unhandled UI error: {page.Heading}{Environment.NewLine}{page.Text}");
