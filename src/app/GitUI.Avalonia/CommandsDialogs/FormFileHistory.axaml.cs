@@ -249,6 +249,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         }
 
         GitRevision revision = selectedRevisions[0];
+        IReadOnlyList<ObjectId> children = RevisionGrid.GetRevisionChildren(revision.ObjectId);
         string fileName = GetFileNameForRevision(revision) ?? FileName;
         bool isFolder = fileName.EndsWith('/');
         bool fileAvailable = !isFolder && (revision.IsArtificial
@@ -278,9 +279,11 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         {
             TrackViewTask(Blame.LoadBlameAsync(
                 revision,
+                children,
                 fileName,
                 RevisionGrid,
                 this,
+                controlToMask: BlameTab,
                 encoding,
                 force: force,
                 cancellationTokenSequence: _viewChangesSequence,
