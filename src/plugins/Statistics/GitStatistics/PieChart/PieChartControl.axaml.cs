@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Color = Avalonia.Media.Color;
 using Point = Avalonia.Point;
 using AvaloniaToolTip = Avalonia.Controls.ToolTip;
@@ -28,6 +29,7 @@ public partial class PieChartControl : UserControl
     private ShadowStyle _shadowStyle = ShadowStyle.GradualShadow;
     private double _sliceRelativeHeight;
     private object[]? _tags;
+    private readonly DispatcherTimer _toolTipAutoPopTimer = new() { Interval = TimeSpan.FromMilliseconds(short.MaxValue) };
     private double _topMargin;
     private decimal[] _values = [];
 
@@ -38,6 +40,18 @@ public partial class PieChartControl : UserControl
     {
         InitializeComponent();
         SizeChanged += (_, args) => OnResize(args);
+
+        // Avalonia has a shorter default initial delay and no AutoPopDelay.
+        AvaloniaToolTip.SetShowDelay(this, 500);
+        _toolTipAutoPopTimer.Tick += (_, _) => AvaloniaToolTip.SetIsOpen(this, false);
+        PropertyChanged += (_, args) =>
+        {
+            if (args.Property == AvaloniaToolTip.IsOpenProperty)
+            {
+                _toolTipAutoPopTimer.IsEnabled = AvaloniaToolTip.GetIsOpen(this);
+            }
+        };
+        DetachedFromVisualTree += (_, _) => _toolTipAutoPopTimer.Stop();
     }
 
     /// <summary>
@@ -233,6 +247,7 @@ public partial class PieChartControl : UserControl
     protected void OnMouseLeave(PointerEventArgs e)
     {
         base.OnPointerExited(e);
+        AvaloniaToolTip.SetIsOpen(this, false);
         AvaloniaToolTip.SetTip(this, null);
         if (_highlightedIndex != -1)
         {
@@ -314,6 +329,11 @@ public partial class PieChartControl : UserControl
 
     private void UpdateHover(int index)
     {
+        if (index == -1)
+        {
+            AvaloniaToolTip.SetIsOpen(this, false);
+        }
+
         AvaloniaToolTip.SetTip(this, index == -1 ? null : GetToolTip(index));
         Cursor = index == -1 ? Cursor.Default : new Cursor(StandardCursorType.Hand);
         if (_highlightedIndex != index)

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using GitCommands;
@@ -50,6 +51,8 @@ public sealed partial class BlameControl : GitModuleControl
 
     // Avalonia supplies pointer coordinates on input events rather than through a global MousePosition.
     private int? _lastAuthorPointerY;
+    private int _lastTooltipX = int.MinValue;
+    private int _lastTooltipY = int.MinValue;
     private GitBlameCommit? _tooltipCommit;
     private bool _changingScrollPosition;
     private static readonly TranslationString _blameActualPreviousRevision = new("&Blame previous revision");
@@ -75,6 +78,8 @@ public sealed partial class BlameControl : GitModuleControl
         BlameAuthor.VScrollPositionChanged += BlameAuthor_VScrollPositionChanged;
         BlameAuthor.PointerMoved += BlameAuthor_MouseMove;
         BlameAuthor.PointerExited += BlameAuthor_MouseLeave;
+        ToolTip.SetServiceEnabled(BlameAuthor, false);
+        ToolTip.SetPlacement(BlameAuthor, PlacementMode.RightEdgeAlignedTop);
         BlameAuthor.SelectedLineChanged += SelectedLineChanged;
         BlameAuthor.RequestDiffView += ActiveTextAreaControlDoubleClick;
         BlameAuthor.EscapePressed += () => EscapePressed?.Invoke();
@@ -319,6 +324,7 @@ public sealed partial class BlameControl : GitModuleControl
 
     private void BlameAuthor_MouseLeave(object? sender, PointerEventArgs e)
     {
+        ToolTip.SetIsOpen(BlameAuthor, false);
         _lastAuthorPointerY = null;
         _tooltipCommit = null;
     }
@@ -356,10 +362,21 @@ public sealed partial class BlameControl : GitModuleControl
             return;
         }
 
-        if (_tooltipCommit != blameCommit)
+        int newTooltipX = (int)splitContainer2.ColumnDefinitions[0].ActualWidth + 60;
+        int newTooltipY = pointerY + (int)splitContainer1.RowDefinitions[0].ActualHeight + 20;
+
+        if ((_tooltipCommit != blameCommit || Math.Abs(_lastTooltipX - newTooltipX) > 5 || Math.Abs(_lastTooltipY - newTooltipY) > 5)
+            && BlameAuthor.TranslatePoint(default, this) is { } authorOrigin)
         {
             _tooltipCommit = blameCommit;
+            _lastTooltipX = newTooltipX;
+            _lastTooltipY = newTooltipY;
+
+            // Avalonia tooltip offsets follow the author visual's upper-right edge.
+            ToolTip.SetHorizontalOffset(BlameAuthor, newTooltipX - authorOrigin.X - BlameAuthor.Bounds.Width);
+            ToolTip.SetVerticalOffset(BlameAuthor, newTooltipY - authorOrigin.Y);
             ToolTip.SetTip(BlameAuthor, blameCommit.ToString(_gitRevisionSummaryBuilder.BuildSummary));
+            ToolTip.SetIsOpen(BlameAuthor, true);
         }
     }
 
