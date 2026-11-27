@@ -110,10 +110,12 @@ public partial class FormViewPatch : GitModuleForm
             return;
         }
 
-        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(topLevel.StorageProvider,
+        IStorageProvider storageProvider = topLevel.StorageProvider;
+        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(storageProvider,
             new FilePickerOpenOptions
             {
                 AllowMultiple = false,
+                SuggestedStartLocation = await storageProvider.TryGetFolderFromPathAsync(Environment.CurrentDirectory),
                 Title = _patchFileFilterTitle.Text,
                 FileTypeFilter =
                 [

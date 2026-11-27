@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Selection;
@@ -14,6 +15,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommonTestUtils;
@@ -872,6 +874,106 @@ public sealed class FileStatusListTests
         finally
         {
             control.FindControl<ContextMenu>("ItemContextMenu")!.Close();
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [Platform(Include = "Win")]
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    [TestCase(true, false)]
+    public async Task FileStatusList_should_export_relative_to_the_selected_source_directory(bool multiple, bool sharedDirectory)
+    {
+        using AppSettingsTestScope settings = new();
+        using JoinableTaskContextTestScope context = new();
+        using GitModuleTestHelper repository = new(nameof(FileStatusListTests));
+        const string firstName = "shared/first.txt";
+        string secondDirectory = sharedDirectory ? "shared/nested space" : "other/nested space";
+        string secondName = $"{secondDirectory}/second.txt";
+        repository.CreateRepoFile("shared", "first.txt", "first");
+        repository.CreateRepoFile(secondDirectory, "second.txt", "second");
+        repository.Module.GitExecutable.RunCommand("add -- .").Should().BeTrue();
+        repository.Module.GitExecutable.RunCommand("commit --quiet -m source-files").Should().BeTrue();
+        GitRevision revision = new(repository.Module.GetCurrentCheckout());
+        string sourceDirectory = sharedDirectory
+            ? Path.Combine(repository.Module.WorkingDir, "shared")
+            : repository.Module.WorkingDir;
+        string destination = Path.Combine(repository.Module.WorkingDir, "export");
+        Directory.CreateDirectory(destination);
+
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        IStorageFolder sourceFolder = Substitute.For<IStorageFolder>();
+        sourceFolder.Path.Returns(new Uri(sourceDirectory));
+        storage.TryGetFolderFromPathAsync(Arg.Is<Uri>(uri =>
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(uri.LocalPath))
+                == Path.TrimEndingDirectorySeparator(Path.GetFullPath(sourceDirectory)))).Returns(sourceFolder);
+        IStorageFolder outputFolder = Substitute.For<IStorageFolder>();
+        outputFolder.Path.Returns(new Uri(destination));
+        FolderPickerOpenOptions? folderRequest = null;
+        storage.OpenFolderPickerAsync(Arg.Do<FolderPickerOpenOptions>(options => folderRequest = options))
+            .Returns(Task.FromResult<IReadOnlyList<IStorageFolder>>([outputFolder]));
+        IStorageFile outputFile = Substitute.For<IStorageFile>();
+        string firstOutput = Path.Combine(destination, multiple && !sharedDirectory ? firstName : "first.txt");
+        outputFile.Path.Returns(new Uri(firstOutput));
+        FilePickerSaveOptions? fileRequest = null;
+        storage.SaveFilePickerAsync(Arg.Do<FilePickerSaveOptions>(options => fileRequest = options)).Returns(outputFile);
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(new GitUICommands(services, repository.Module));
+        using FileStatusList control = new() { UICommandsSource = source, SelectionMode = SelectionMode.Multiple };
+        GitItemStatus first = new(firstName) { IsTracked = true, IsChanged = true };
+        GitItemStatus second = new(secondName) { IsTracked = true, IsChanged = true };
+        control.SetDiffs(null, revision, [first, second]);
+        Window window = new() { Width = 640, Height = 360, Content = control };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            if (multiple)
+            {
+                control.SetSelectionFilter(@"\.txt$").Should().Be(2);
+            }
+            else
+            {
+                control.SelectedGitItem = first;
+            }
+
+            MenuItem save = control.FindControl<MenuItem>("tsmiSaveAs")!;
+            save.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+
+            if (multiple)
+            {
+                string secondOutput = Path.Combine(destination, sharedDirectory ? "nested space/second.txt" : secondName);
+                File.Exists(secondOutput).Should().BeTrue("export should omit the shared source prefix and preserve subdirectory names");
+                File.ReadAllText(secondOutput).Should().Be("second");
+                if (sharedDirectory)
+                {
+                    Directory.Exists(Path.Combine(destination, "shared")).Should().BeFalse();
+                }
+
+                folderRequest.Should().NotBeNull();
+                folderRequest!.SuggestedStartLocation.Should().BeSameAs(sourceFolder);
+            }
+            else
+            {
+                fileRequest.Should().NotBeNull();
+                fileRequest!.SuggestedStartLocation.Should().BeSameAs(sourceFolder);
+                fileRequest.SuggestedFileName.Should().Be("first.txt");
+                fileRequest.DefaultExtension.Should().Be("txt");
+            }
+
+            File.ReadAllText(firstOutput).Should().Be("first");
+        }
+        finally
+        {
             window.Close();
         }
     }

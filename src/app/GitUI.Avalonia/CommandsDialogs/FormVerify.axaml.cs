@@ -745,46 +745,6 @@ public partial class FormVerify : GitModuleForm
         }
     }
 
-    private void SaveCurrentBlob()
-    {
-        if (CurrentItem is not { ObjectType: LostObjectType.Blob } lostObject)
-        {
-            return;
-        }
-
-        if (!PortalPickerGuard.IsAvailable())
-        {
-            return;
-        }
-
-        string fileName = _defaultFilename ?? lostObject.ObjectId + "_LOST_FOUND.txt";
-        string extension = Path.GetExtension(fileName).TrimStart('.');
-        List<FilePickerFileType> fileTypes = [CreateFileType(extension)];
-        if (_fileTypesEquivalences.TryGetValue(extension, out string[]? equivalentTypes))
-        {
-            fileTypes.AddRange(equivalentTypes.Select(CreateFileType));
-        }
-
-        fileTypes.Add(FilePickerFileTypes.All);
-        IStorageFile? file = DispatcherPump.Wait(() => PortalPickerGuard.SaveFilePickerAsync(StorageProvider, new FilePickerSaveOptions
-        {
-            SuggestedFileName = fileName,
-            DefaultExtension = extension,
-            FileTypeChoices = fileTypes,
-        }));
-        string? targetPath = file?.TryGetLocalPath();
-        if (!string.IsNullOrWhiteSpace(targetPath))
-        {
-            ThreadHelper.JoinableTaskFactory.Run(
-                () => Module.SaveBlobAsAsync(targetPath, lostObject.ObjectId.ToString(), CancellationToken.None));
-        }
-
-        return;
-
-        static FilePickerFileType CreateFileType(string type)
-            => new($"{type} Files") { Patterns = [$"*.{type}"] };
-    }
-
     private void SortBy(string column, PointerReleasedEventArgs e)
     {
         _sortAscending = _sortColumn != column || !_sortAscending;
@@ -871,7 +831,48 @@ public partial class FormVerify : GitModuleForm
 
     private void saveAsToolStripMenuItem_Click(object? sender, EventArgs e)
     {
-        SaveCurrentBlob();
+        if (CurrentItem is not { ObjectType: LostObjectType.Blob } lostObject)
+        {
+            return;
+        }
+
+        if (!PortalPickerGuard.IsAvailable())
+        {
+            return;
+        }
+
+        IGitModule module = Module;
+        string fileName = _defaultFilename ?? lostObject.ObjectId + "_LOST_FOUND.txt";
+        string extension = Path.GetExtension(fileName).TrimStart('.');
+        List<FilePickerFileType> fileTypes = [CreateFileType(extension)];
+        if (_fileTypesEquivalences.TryGetValue(extension, out string[]? equivalentTypes))
+        {
+            fileTypes.AddRange(equivalentTypes.Select(CreateFileType));
+        }
+
+        fileTypes.Add(FilePickerFileTypes.All);
+        IStorageProvider storageProvider = StorageProvider;
+        IStorageFolder? startLocation = Directory.Exists(module.WorkingDir)
+            ? DispatcherPump.Wait(() => storageProvider.TryGetFolderFromPathAsync(module.WorkingDir))
+            : null;
+        IStorageFile? file = DispatcherPump.Wait(() => PortalPickerGuard.SaveFilePickerAsync(storageProvider, new FilePickerSaveOptions
+        {
+            SuggestedStartLocation = startLocation,
+            SuggestedFileName = fileName,
+            DefaultExtension = extension,
+            FileTypeChoices = fileTypes,
+        }));
+        string? targetPath = file?.TryGetLocalPath();
+        if (!string.IsNullOrWhiteSpace(targetPath))
+        {
+            ThreadHelper.JoinableTaskFactory.Run(
+                () => module.SaveBlobAsAsync(targetPath, lostObject.ObjectId.ToString(), CancellationToken.None));
+        }
+
+        return;
+
+        static FilePickerFileType CreateFileType(string type)
+            => new($"{type} Files") { Patterns = [$"*.{type}"] };
     }
 
     protected bool ProcessKeyPreview(KeyEventArgs e)
