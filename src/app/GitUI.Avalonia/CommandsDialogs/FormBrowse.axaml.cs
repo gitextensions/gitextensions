@@ -436,12 +436,6 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         _gitStatusMonitor.GitStatusMonitorStateChanged += GitStatusMonitorStateChanged;
         _gitStatusMonitor.GitWorkingDirectoryStatusChanged += GitWorkingDirectoryStatusChanged;
 
-        if (_isFileHistoryMode && leftPanel.IsVisible)
-        {
-            _fileBlameHistoryLeftPanelStartupState = true;
-            toggleLeftPanel_Click(this, EventArgs.Empty);
-        }
-
         InitializeComplete();
         _NO_TRANSLATE_WorkingDir.Initialize(() => UICommands,
             _repositoryHistoryUIService ?? throw new InvalidOperationException($"{nameof(IRepositoryHistoryUIService)} is not registered."),
@@ -586,7 +580,9 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         _splitterManager?.RestoreSplitters();
         if (_isFileHistoryMode)
         {
+            _fileBlameHistoryLeftPanelStartupState = !leftPanel.IsVisible;
             SetMainPanelCollapsed(panel1: true, collapsed: true);
+            RefreshLayoutToggleButtonStates();
         }
 
         // All app init is done, make all repo related similar to switching repos
@@ -671,9 +667,9 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     private void OnFormClosing(WindowClosingEventArgs e)
     {
         // Restore state at startup if file history mode, ignore the forced setting
-        if (_isFileHistoryMode && _fileBlameHistoryLeftPanelStartupState && !leftPanel.IsVisible)
+        if (_isFileHistoryMode)
         {
-            SetMainPanelCollapsed(panel1: true, collapsed: false);
+            SetMainPanelCollapsed(panel1: true, collapsed: _fileBlameHistoryLeftPanelStartupState);
         }
 
         _splitterManager?.SaveSplitters();
