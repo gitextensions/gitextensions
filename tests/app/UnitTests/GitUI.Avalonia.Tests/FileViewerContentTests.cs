@@ -596,7 +596,7 @@ public sealed class FileViewerContentTests
     {
         using AppSettingsTestScope settings = new();
         using FileViewer viewer = CreateViewer();
-        using GitExtensionsForm owner = new() { Width = 500, Height = 270, Content = viewer };
+        using InitializedTestForm owner = new() { Width = 500, Height = 270, Content = viewer };
         try
         {
             owner.Show();
@@ -642,7 +642,7 @@ public sealed class FileViewerContentTests
     {
         using AppSettingsTestScope settings = new();
         using FileViewer viewer = CreateViewer();
-        using GitExtensionsForm owner = new() { Width = 500, Height = 270, Content = viewer };
+        using InitializedTestForm owner = new() { Width = 500, Height = 270, Content = viewer };
         try
         {
             owner.Show();
@@ -798,7 +798,7 @@ public sealed class FileViewerContentTests
         using AppSettingsTestScope settings = new();
         AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
         using FileViewer viewer = CreateViewer();
-        using GitExtensionsForm owner = new() { Width = 500, Height = 270, Content = viewer };
+        using InitializedTestForm owner = new() { Width = 500, Height = 270, Content = viewer };
         try
         {
             owner.Show();
@@ -843,7 +843,7 @@ public sealed class FileViewerContentTests
         AppSettings.ShowEntireFile.Value = false;
         AppSettings.NumberOfContextLines = 3;
         using FileViewer viewer = CreateViewer();
-        using GitExtensionsForm owner = new() { Width = 500, Height = 270, Content = viewer };
+        using InitializedTestForm owner = new() { Width = 500, Height = 270, Content = viewer };
         try
         {
             owner.Show();
@@ -902,7 +902,7 @@ public sealed class FileViewerContentTests
         }
 
         using FileViewer viewer = CreateViewer();
-        using GitExtensionsForm owner = new() { Width = 500, Height = 270, Content = viewer };
+        using InitializedTestForm owner = new() { Width = 500, Height = 270, Content = viewer };
         try
         {
             owner.Show();
