@@ -37,7 +37,7 @@ param(
     [ValidateSet('Edit', 'Batch', 'Exit')]
     [string]$Level = 'Batch',
 
-    # dotnet test filter for the focused tests. Required unless only other legs run.
+    # dotnet test filter for the focused tests. Omit for a tooling-only Batch with -ToolTestProject.
     [string]$Filter,
 
     # Prove the complete HEAD delta first, then build Windows and measure inventory without tests.
@@ -437,6 +437,10 @@ $winFormsReasons = @($changedSinceBase | Where-Object { $_ -notmatch $cannotAffe
 
 $focusedFilter = if ($Level -eq 'Exit') { $wholeAssemblyFilter } else { $Filter }
 $skipWinForms = if ($Level -eq 'Batch' -and -not $winFormsReasons.Count) { "none of the $($changedSinceBase.Count) changed paths can affect it" } else { $null }
+$skipProduct = if ($Level -eq 'Batch' -and -not $NoReuse -and -not $Filter -and $ToolTestProject.Count -and $changedSinceBase.Count `
+    -and -not @($changedSinceBase | Where-Object { $_ -notmatch $cannotAffectProduct }).Count) {
+    "none of the $($changedSinceBase.Count) changed paths can affect the application tests"
+} else { $null }
 $legs = if ($CommentOnly) { Get-CommentOnlyLegs } else { switch ($Level) {
     'Edit' {
         @{ Name = 'edit-build'; Ignored = $anyPath }
@@ -445,12 +449,12 @@ $legs = if ($CommentOnly) { Get-CommentOnlyLegs } else { switch ($Level) {
     }
     default {
         @{ Name = 'winforms'; Ignored = $cannotAffectWinForms; Skip = $skipWinForms }
-        @{ Name = 'avalonia-build'; Ignored = $cannotAffectProduct }
-        @{ Name = 'focused'; Ignored = $cannotAffectProduct; TestFilter = $focusedFilter }
-        @{ Name = 'construction'; Ignored = $cannotAffectProduct }
+        @{ Name = 'avalonia-build'; Ignored = $cannotAffectProduct; Skip = $skipProduct }
+        @{ Name = 'focused'; Ignored = $cannotAffectProduct; TestFilter = $focusedFilter; Skip = $skipProduct }
+        @{ Name = 'construction'; Ignored = $cannotAffectProduct; Skip = $skipProduct }
         if ($ToolTestProject.Count) { @{ Name = 'tool-tests'; Ignored = $anyPath; TestFilter = ($ToolTestProject -join '|') } }
         @{ Name = 'inventory'; Ignored = $cannotAffectInventory }
-        @{ Name = 'linux'; Ignored = $cannotAffectProduct; TestFilter = $focusedFilter }
+        @{ Name = 'linux'; Ignored = $cannotAffectProduct; TestFilter = $focusedFilter; Skip = $skipProduct }
         if ($ToolTestProject.Count) { @{ Name = 'linux-tool-tests'; Ignored = $anyPath; TestFilter = ($ToolTestProject -join '|') } }
         if ($Level -eq 'Exit') {
             @{ Name = 'linux-inventory'; Ignored = $anyPath }

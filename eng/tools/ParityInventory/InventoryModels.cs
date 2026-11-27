@@ -78,6 +78,8 @@ internal sealed record MemberEntry
     public required string Accessibility { get; init; }
 
     public required string Signature { get; init; }
+
+    internal bool IsWinFormsOnlyCandidate { get; init; }
 }
 
 // parity-scaffolding: Records a source event subscription.

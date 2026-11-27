@@ -81,6 +81,10 @@ The report schema version is `8` (aggregate sweep schema `7`). It contains:
   renamed member, moved partial, or changed signature makes the run fail as stale instead of
   silently accepting drift. Accepted entries remain in `acceptedFrameworkDeviations`; they do not
   establish exact structural identity;
+- the `winFormsOnly` reason accepts an exact `member.missing` entry only when the original source
+  matches a GDI brush, pen or font field or its resource-only cleanup, Windows interop, a
+  WinForms `BindingSource` or `ToolTip` field, or a paint handler. The rationale names the native
+  counterpart, and the result retains the reason with the accepted member;
 - explicit `partial.missing` findings that name both the original partial and expected twin
   path.
 
