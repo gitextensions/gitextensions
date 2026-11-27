@@ -71,10 +71,18 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         // browse dialog.
         FileName = fileName.RemoveQuotes().ToPosixPath();
         bool isSubmodule = GitModule.IsValidGitWorkingDir(_fullPathResolver.Resolve(FileName));
-        BlameTab.IsVisible = !isSubmodule;
-        toolStripBlameOptions.IsVisible = !isSubmodule;
-        loadBlameOnShowToolStripMenuItem.IsEnabled = !isSubmodule;
-        saveAsToolStripMenuItem.IsVisible = !isSubmodule;
+        if (isSubmodule)
+        {
+            tabControl1.RemoveIfExists(BlameTab);
+
+            // The generated Avalonia field retains the detached item for later visibility checks.
+            BlameTab.IsVisible = false;
+        }
+
+        bool blameTabExists = tabControl1.Items.Contains(BlameTab);
+        toolStripBlameOptions.IsVisible = blameTabExists;
+        loadBlameOnShowToolStripMenuItem.IsEnabled = blameTabExists;
+        saveAsToolStripMenuItem.IsVisible = blameTabExists;
         UpdateLoadMenuItems();
 
         if (filterByRevision && revision is not null)
@@ -82,7 +90,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
             ToolStripFilters.SetRevisionFilter(revision.Guid);
         }
 
-        tabControl1.SelectedItem = !isSubmodule && showBlame ? BlameTab : DiffTab;
+        tabControl1.SelectedItem = blameTabExists && showBlame ? BlameTab : DiffTab;
         InitializeComplete();
         Blame.ConfigureRepositoryHostPlugin(
             PluginRegistry.TryGetGitHosterForModule(Module));
