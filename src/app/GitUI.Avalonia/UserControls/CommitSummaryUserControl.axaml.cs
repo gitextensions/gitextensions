@@ -30,6 +30,7 @@ public partial class CommitSummaryUserControl : GitExtensionsControl
     public CommitSummaryUserControl()
     {
         InitializeComponent();
+        tableLayoutPanel1.SizeChanged += groupBox1_Resize;
         InitializeComplete();
         _tagsCaption = labelTagsCaption.Text ?? string.Empty;
         _branchesCaption = labelBranchesCaption.Text ?? string.Empty;
@@ -99,6 +100,13 @@ public partial class CommitSummaryUserControl : GitExtensionsControl
                 labelBranches.ClearValue(TextBlock.BackgroundProperty);
             }
         }
+    }
+
+    private void groupBox1_Resize(object? sender, SizeChangedEventArgs e)
+    {
+        // Avalonia reports the group content size through its grid. Leave room for the revision details.
+        double detailsHeight = tableLayoutPanel1.RowDefinitions.Skip(1).Sum(row => row.Height.IsAbsolute ? row.Height.Value : row.MinHeight);
+        labelMessage.MaxHeight = Math.Clamp(e.NewSize.Height - detailsHeight, labelMessage.MinHeight, 50);
     }
 
     // Avalonia constraint: dynamic resources preserve the original adapted label colors when
