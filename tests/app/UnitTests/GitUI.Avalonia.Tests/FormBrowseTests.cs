@@ -4704,6 +4704,41 @@ public sealed class FormBrowseTests
     }
 
     [AvaloniaTest]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task File_history_browse_should_restore_the_saved_left_panel_state_on_close(bool startsCollapsed, bool reopenPanel)
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        AppSettingsPath settings = new("FormBrowse.Avalonia");
+        const string collapsedKey = "MainSplitContainer_Panel1Collapsed";
+        settings.SetBool(collapsedKey, startsCollapsed);
+        BrowseArguments arguments = new() { PathFilter = "tracked.txt", IsFileHistoryMode = true };
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), arguments);
+        Control leftPanel = form.FindControl<Control>("leftPanel")!;
+        try
+        {
+            form.Show();
+            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            leftPanel.IsVisible.Should().BeFalse("file history opens with the repository pane collapsed");
+
+            if (reopenPanel)
+            {
+                form.ExecuteCommand(FormBrowse.Command.ToggleLeftPanel).Should().BeTrue();
+                leftPanel.IsVisible.Should().BeTrue("the original pane toggle remains available in file history");
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        settings.GetBool(collapsedKey, defaultValue: !startsCollapsed).Should().Be(startsCollapsed,
+            "the file history window must restore the saved state before persisting its splitters");
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public async Task File_status_list_should_keep_the_end_caret_after_filter_text_is_processed(bool historyPrefix)
