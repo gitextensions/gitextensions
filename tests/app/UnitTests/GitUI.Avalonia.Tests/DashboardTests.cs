@@ -2427,7 +2427,14 @@ public sealed class DashboardTests
             .SetValue(list, controller);
     }
 
-    private sealed class RepositoryListOwner(IGitUICommands commands) : GitModuleForm(commands, enablePositionRestore: false);
+    private sealed class RepositoryListOwner : GitModuleForm
+    {
+        public RepositoryListOwner(IGitUICommands commands)
+            : base(commands, enablePositionRestore: false)
+        {
+            InitializeComplete();
+        }
+    }
 
     private static IUserRepositoriesListController CreateController(RepositoryHistorySnapshot snapshot)
     {

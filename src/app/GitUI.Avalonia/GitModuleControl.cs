@@ -24,6 +24,25 @@ public class GitModuleControl : GitExtensionsControl, IGitModuleControl, IWin32W
 
     protected override IServiceProvider ServiceProvider => UICommands;
 
+    // A retained control can reach Loaded before its native host has supplied repository commands.
+    protected override bool IsRuntimeLoadReady
+    {
+        get
+        {
+            if (TryGetUICommandsDirect(out _))
+            {
+                return true;
+            }
+
+            return this.GetLogicalAncestors().OfType<IGitUICommandsSource>().FirstOrDefault() switch
+            {
+                GitModuleForm form => form.TryGetUICommands(out _),
+                not null => true,
+                _ => false,
+            };
+        }
+    }
+
     // Avalonia controls are accessed on their dispatcher thread. Use the setter,
     // as the original does, so lazy discovery also initializes subscriptions.
 
