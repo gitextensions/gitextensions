@@ -39,6 +39,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
         _initialiser = new GitExtensionsControlInitialiser(this);
         Icon = Images.ApplicationIcon;
         Activated += GitExtensionsFormBase_Activated;
+        Deactivated += (_, e) => OnDeactivate(e);
     }
 
     /// <summary>The window title, under its WinForms name so ported code compiles unchanged.</summary>
@@ -215,6 +216,15 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     {
     }
 
+    // Avalonia exposes window activation as events. Forward them to the source-shaped overrides.
+    protected virtual void OnActivated(EventArgs e)
+    {
+    }
+
+    protected virtual void OnDeactivate(EventArgs e)
+    {
+    }
+
     private void GitExtensionsFormBase_Activated(object? sender, EventArgs e)
     {
         if (!IsDesignMode)
@@ -230,6 +240,8 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
                 WindowState = WindowState.Normal;
             }
         }
+
+        OnActivated(e);
     }
 
     /// <summary>
