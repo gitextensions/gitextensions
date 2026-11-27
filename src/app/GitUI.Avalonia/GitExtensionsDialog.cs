@@ -2,7 +2,9 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
@@ -93,6 +95,47 @@ public class GitExtensionsDialog : GitModuleForm
 
         // We've handled the event
         e.Cancel = true;
+    }
+
+    // Avalonia's derived view supplies the two WinForms Designer panels before the first load.
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        if (this.FindControl<Control>("ControlsPanel") is not { } controlsPanel)
+        {
+            return;
+        }
+
+        // Lighten up the control panel
+        SetPanelBackground(controlsPanel, "GitExtensionsDialogControlsBackgroundBrush");
+        SetPanelBackground(this.FindControl<Control>("MainPanel"), "GitExtensionsPanelBackgroundBrush");
+
+        // Draw a separator line at the top of the footer panel, similar to what Task Dialog does
+        Border divider = new()
+        {
+            Height = 1,
+            VerticalAlignment = VerticalAlignment.Top,
+            IsHitTestVisible = false,
+        };
+        divider[!Border.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsDialogFooterDividerBrush");
+        AdornerLayer.SetAdorner(controlsPanel, divider);
+    }
+
+    private static void SetPanelBackground(Control? control, string resourceKey)
+    {
+        // WinForms FlowLayoutPanel maps to a native decorator enclosing its painted layout panel.
+        switch (control)
+        {
+            case Panel panel:
+                panel[!Panel.BackgroundProperty] = new DynamicResourceExtension(resourceKey);
+                break;
+            case Border border:
+                border[!Border.BackgroundProperty] = new DynamicResourceExtension(resourceKey);
+                break;
+            case Decorator { Child: Panel content }:
+                content[!Panel.BackgroundProperty] = new DynamicResourceExtension(resourceKey);
+                break;
+        }
     }
 
     protected override void OnOpened(EventArgs e)
