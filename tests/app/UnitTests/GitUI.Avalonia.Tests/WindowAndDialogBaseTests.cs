@@ -35,13 +35,35 @@ public sealed class WindowAndDialogBaseTests
     [TestCase(typeof(FormImpact), "OnFormClosed", typeof(GitExtensionsFormBase))]
     [TestCase(typeof(FormBrowse), "OnFormClosing", typeof(GitExtensionsForm))]
     [TestCase(typeof(FormSubmodules), "OnFormClosing", typeof(GitExtensionsForm))]
-    public void Source_close_hooks_should_override_the_original_form_lifecycle_names(Type formType, string hookName, Type baseType)
+    [TestCase(typeof(FormBrowse), "OnActivated", typeof(GitExtensionsFormBase))]
+    [TestCase(typeof(FormBrowse), "OnDeactivate", typeof(GitExtensionsFormBase))]
+    public void Source_form_hooks_should_override_the_original_lifecycle_names(Type formType, string hookName, Type baseType)
     {
         MethodInfo? hook = formType.GetMethod(hookName, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
 
         hook.Should().NotBeNull();
         hook!.IsFamily.Should().BeTrue();
         hook.GetBaseDefinition().DeclaringType.Should().Be(baseType);
+    }
+
+    [AvaloniaTest]
+    public void FormBrowse_preview_activation_should_not_require_repository_commands()
+    {
+        using AppSettingsTestScope settings = new();
+        using FormBrowse form = new();
+        try
+        {
+            form.Show();
+            form.Activate();
+            Dispatcher.UIThread.RunJobs();
+
+            form.IsActive.Should().BeTrue();
+            form.TryGetUICommands(out _).Should().BeFalse();
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
