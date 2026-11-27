@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Xml.Serialization;
@@ -14,6 +15,7 @@ using Avalonia.Threading;
 using GitExtUtils.GitUI.Theming;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.CommandsDialogs.CommitDialog;
 using GitUI.Compat;
 using GitUI.Theming;
@@ -27,6 +29,45 @@ namespace GitExtensionsTests;
 [NonParallelizable]
 public sealed class WindowAndDialogBaseTests
 {
+    [AvaloniaTest]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public void GitModuleForm_preview_constructor_should_require_preview_or_unit_test_mode(bool preview, bool unitTestMode)
+    {
+        const BindingFlags staticProperties = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        PropertyInfo designFlag = typeof(Design).GetProperty(nameof(Design.IsDesignMode), staticProperties)!;
+        bool previousUnitTestFlag = GitModuleForm.IsUnitTestActive;
+        bool previousDesignFlag = Design.IsDesignMode;
+        try
+        {
+            GitModuleForm.IsUnitTestActive = unitTestMode;
+            designFlag.SetValue(null, preview);
+            if (preview || unitTestMode)
+            {
+                using FormInit form = new();
+                form.FindControl<Button>("Init").Should().NotBeNull();
+            }
+            else
+            {
+                Action openPreviewConstructor = () =>
+                {
+                    using FormInit form = new();
+                };
+                openPreviewConstructor.Should().Throw<InvalidOperationException>()
+                    .WithMessage("This constructor is only to be called by the Avalonia previewer, and the translation unit tests.");
+
+                using FormUpdates updates = new(new Version(1, 0));
+                updates.FindControl<Button>("btnUpdateNow").Should().NotBeNull("an explicit runtime constructor can choose to run without a module");
+            }
+        }
+        finally
+        {
+            designFlag.SetValue(null, previousDesignFlag);
+            GitModuleForm.IsUnitTestActive = previousUnitTestFlag;
+        }
+    }
+
     [AvaloniaTest]
     [TestCase("flow", false)]
     [TestCase("grid", false)]
