@@ -21,7 +21,7 @@ using WinFormsShims = GitExtensions.Shims.WinForms;
 namespace GitUI.CommandsDialogs;
 
 // The WinForms BindingSource and DataGridView become one explicitly populated ListBox.
-public sealed partial class FormSubmodules : GitModuleForm
+public partial class FormSubmodules : GitModuleForm
 {
     private readonly SplitterManager _splitterManager = new(new AppSettingsPath("FormSubmodules"));
     private readonly TranslationString _removeSelectedSubmodule = new("Are you sure you want remove the selected submodule?");
@@ -73,32 +73,42 @@ public sealed partial class FormSubmodules : GitModuleForm
         UpdateDetails();
     }
 
-    protected override void OnRuntimeLoad(EventArgs e)
+    protected override void OnLoad(EventArgs e)
     {
-        base.OnRuntimeLoad(e);
-
-        if (!TryGetUICommands(out _))
-        {
-            return;
-        }
-
-        if (!_splitterRegistered)
+        if (TryGetUICommands(out _))
         {
             _splitterManager.AddSplitter(splitContainer1, nameof(splitContainer1), FixedPanel.Panel1);
             _splitterManager.RestoreSplitters();
             _splitterRegistered = true;
         }
 
-        FormSubmodulesShown(this, e);
+        base.OnLoad(e);
     }
 
-    protected override void OnClosed(EventArgs e)
+    // Avalonia exposes the original FormClosing event through the Window.OnClosing override.
+    protected override void OnClosing(WindowClosingEventArgs e) => OnFormClosing(e);
+
+    protected virtual void OnFormClosing(WindowClosingEventArgs e)
     {
         if (_splitterRegistered)
         {
             _splitterManager.SaveSplitters();
         }
 
+        base.OnClosing(e);
+    }
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        if (TryGetUICommands(out _))
+        {
+            FormSubmodulesShown(this, e);
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
         Cursor = null;
         _loadSequence.Dispose();
         base.OnClosed(e);
