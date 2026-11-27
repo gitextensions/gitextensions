@@ -358,6 +358,12 @@ public partial class FileViewer : GitModuleControl
         InitializeComplete();
     }
 
+    // Avalonia Loaded can run for an editor in a hidden tab. Use the existing visibility boundary.
+    protected override void OnLoad(EventArgs e)
+    {
+        ApplyRuntimeStateIfVisible();
+    }
+
     // WinForms initializes viewers when their owning tab loads. Avalonia can attach a
     // hidden tab's editor early, so visual attachment alone is not a runtime-load signal.
     private void ApplyRuntimeStateIfVisible()

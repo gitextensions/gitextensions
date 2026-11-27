@@ -22,6 +22,7 @@ using GitUI.UserControls.RevisionGrid;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using ResourceManager;
 using SkiaSharp;
 using ColorHelper = GitExtUtils.GitUI.Theming.ColorHelper;
 
@@ -76,6 +77,7 @@ public sealed class RepoObjectsTreeLifetimeTests
         IGitModule module = Substitute.For<IGitModule>();
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
+        commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
         commands.BrowseRepo.Returns(Substitute.For<IBrowseRepo>());
         TrackingCommandsSource source = new(commands);
         RepoObjectsTree? control = null;
