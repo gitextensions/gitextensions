@@ -367,6 +367,13 @@ public sealed class FileViewerContentTests
             author.IsPointerOver.Should().BeTrue();
             author.GetLineFromVisualPosY(authorY).Should().Be(3);
             ToolTip.GetTip(author).Should().BeOfType<string>().Which.Should().Contain("original-author-change");
+            ToolTip.GetIsOpen(author).Should().BeTrue("the original explicitly shows the author tooltip");
+            double firstTooltipY = ToolTip.GetVerticalOffset(author);
+            form.MouseMove(point + new Vector(0, -5), RawInputModifiers.None);
+            ToolTip.GetVerticalOffset(author).Should().Be(firstTooltipY);
+            form.MouseMove(point + new Vector(0, -6), RawInputModifiers.None);
+            ToolTip.GetVerticalOffset(author).Should().Be(firstTooltipY - 6);
+            form.MouseMove(point, RawInputModifiers.None);
 
             if (scrollAuthorPane)
             {
@@ -385,6 +392,8 @@ public sealed class FileViewerContentTests
             file.VScrollPosition.Should().Be(author.VScrollPosition);
             author.GetLineFromVisualPosY(authorY).Should().BeInRange(4, 99);
             ToolTip.GetTip(author).Should().BeOfType<string>().Which.Should().Contain("later-author-change");
+            form.MouseMove(file.TranslatePoint(new Point(20, 20), form)!.Value, RawInputModifiers.None);
+            ToolTip.GetIsOpen(author).Should().BeFalse();
         }
         catch (TimeoutException ex)
         {

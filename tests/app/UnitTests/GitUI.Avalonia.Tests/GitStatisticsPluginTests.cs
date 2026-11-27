@@ -327,6 +327,74 @@ public sealed class GitStatisticsPluginTests
         }
     }
 
+    [AvaloniaTest]
+    public async Task PieChartControl_should_expire_the_tooltip_while_the_pointer_stays_on_a_slice()
+    {
+        PieChartControl control = new() { ToolTips = ["Only slice"] };
+        control.SetValues([1]);
+        Window window = new()
+        {
+            Width = 320,
+            Height = 180,
+            Content = new Border { Padding = new Thickness(0, 0, 0, 30), Child = control },
+        };
+        TaskCompletionSource opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<TimeSpan> closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        System.Diagnostics.Stopwatch visibleTime = new();
+        control.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ToolTip.IsOpenProperty)
+            {
+                if (ToolTip.GetIsOpen(control))
+                {
+                    visibleTime.Restart();
+                    opened.TrySetResult();
+                }
+                else
+                {
+                    closed.TrySetResult(visibleTime.Elapsed);
+                }
+            }
+        };
+
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            Point hover = control.TranslatePoint(new Point(control.Bounds.Width * 0.75, control.Bounds.Height * 0.5), window)!.Value;
+            Point outside = new(10, window.ClientSize.Height - 5);
+            HoverSlice();
+            await opened.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            ToolTip.GetTip(control).Should().Be("Only slice");
+            ToolTip.GetIsOpen(control).Should().BeTrue();
+
+            TimeSpan duration = await closed.Task.WaitAsync(TimeSpan.FromSeconds(40));
+
+            ToolTip.GetShowDelay(control).Should().Be(500);
+            duration.Should().BeGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(short.MaxValue - 500));
+            control.IsPointerOver.Should().BeTrue();
+            ToolTip.GetIsOpen(control).Should().BeFalse();
+
+            opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            HoverSlice();
+            await opened.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            window.MouseMove(outside);
+            ToolTip.GetIsOpen(control).Should().BeFalse();
+            ToolTip.GetTip(control).Should().BeNull();
+
+            void HoverSlice()
+            {
+                window.MouseMove(outside);
+                window.MouseMove(hover);
+                window.MouseMove(hover + new Vector(1, 0));
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
 #if DEBUG
     [TestCase(-0.01)]
     [TestCase(1.01)]
