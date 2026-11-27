@@ -2,9 +2,11 @@ using System.ComponentModel.Design;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
@@ -241,6 +243,55 @@ public sealed class VerifyTests
             form.FindControl<Button>("btnCloseDialog")!.Focus();
             form.KeyPressQwerty(PhysicalKey.T, RawInputModifiers.Control);
             tagDialogs.Should().Be(1);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [Platform(Include = "Win")]
+    public async Task FormVerify_should_start_Ctrl_S_in_the_repository_and_save_the_selected_blob()
+    {
+        GitModule module = CreateRepositoryWithUnreachableCommit();
+        string originalPath = Path.Combine(_workingDirectory, "orphan.txt");
+        string targetPath = Path.Combine(_workingDirectory, "recovered.txt");
+        const string content = "An unattached blob";
+        File.WriteAllText(originalPath, content);
+        module.GitExecutable.GetOutput(new GitArgumentBuilder("hash-object") { "-w", "--", originalPath.Quote() })
+            .Should().NotBeNullOrWhiteSpace();
+
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        IStorageFolder repository = Substitute.For<IStorageFolder>();
+        repository.Path.Returns(new Uri(Path.GetFullPath(module.WorkingDir)));
+        storage.TryGetFolderFromPathAsync(Arg.Is<Uri>(uri =>
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(uri.LocalPath))
+                == Path.TrimEndingDirectorySeparator(Path.GetFullPath(module.WorkingDir)))).Returns(repository);
+        IStorageFile result = Substitute.For<IStorageFile>();
+        result.Path.Returns(new Uri(targetPath));
+        FilePickerSaveOptions? request = null;
+        storage.SaveFilePickerAsync(Arg.Do<FilePickerSaveOptions>(options => request = options)).Returns(result);
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+
+        FormVerify form = new(new GitUICommands(_serviceContainer, module));
+        try
+        {
+            form.Show();
+            FormVerifyTestSupport.Accessor accessor = form.GetTestAccessor();
+            accessor.ShowOther.IsChecked = true;
+            accessor.ShowCommits.IsChecked = false;
+            await WaitForWarningsAsync(accessor.Warnings);
+            accessor.RawTypes.Should().ContainSingle().Which.Should().StartWith("dangling blob");
+            form.FindControl<Button>("btnCloseDialog")!.Focus().Should().BeTrue();
+            accessor.Warnings.ContextMenu!.IsOpen.Should().BeFalse();
+            form.KeyPressQwerty(PhysicalKey.S, RawInputModifiers.Control);
+
+            request.Should().NotBeNull();
+            request!.SuggestedStartLocation.Should().BeSameAs(repository);
+            File.ReadAllText(targetPath).Should().Be(content);
         }
         finally
         {
