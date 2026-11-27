@@ -863,6 +863,10 @@ public sealed class SettingsDialogTests
         {
             Grid layout = page.FindControl<Grid>("tlpnlMain")!;
             Button help = layout.Children.Single(control => control.Name == "picpullff").Should().BeOfType<Button>().Subject;
+            Label setting = page.FindControl<Label>("lblPullFF")!;
+            string? settingName = setting.Content?.ToString();
+            settingName.Should().NotBeNullOrWhiteSpace();
+            AutomationProperties.GetName(help).Should().Be(settingName);
             help.ClickMode.Should().Be(ClickMode.Release);
             help.Focusable.Should().BeFalse();
             shell.DidNotReceive().TryLaunch(Arg.Any<string>(), Arg.Any<WinFormsShims.OsShellLaunchKind>());
