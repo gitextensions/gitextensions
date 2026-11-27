@@ -1,4 +1,5 @@
 using System.ComponentModel.Design;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
@@ -72,6 +73,53 @@ public sealed class CreateBranchTests
             .Select(call => string.Join('.', call.GetArguments().Take(3)))
             .ToArray();
         emittedKeys.Distinct(StringComparer.Ordinal).Count().Should().Be(emittedKeys.Length);
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormCreateBranch_should_fit_the_translated_revision_caption(bool orphan)
+    {
+        using TranslationTestScope translation = new("German");
+        (IGitUICommands commands, IGitModule module) = CreateCommands();
+        module.GetCurrentCheckout().Returns(default(ObjectId));
+        module.IsBareRepository().Returns(false);
+
+        using FormCreateBranch form = new(commands, orphan ? default : RevisionId, newBranchNamePrefix: "feature");
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+
+            Label label = form.FindControl<Label>("lblCreateBranch")!;
+            TextBox branchName = form.FindControl<TextBox>("BranchNameTextBox")!;
+            CommitPickerSmallControl picker = form.FindControl<CommitPickerSmallControl>("commitPicker")!;
+            string caption = ((string)label.Content!).Replace("_", "", StringComparison.Ordinal);
+            caption.Should().Be(orphan
+                ? "Verwaister Branch wird erstellt (Repository hat keine Commits)"
+                : "Branch bei dieser Revision erstellen");
+            Typeface typeface = new(label.FontFamily, label.FontStyle, label.FontWeight, label.FontStretch);
+            FormattedText text = new(caption, CultureInfo.InvariantCulture, label.FlowDirection, typeface, label.FontSize, Brushes.Black);
+            label.Bounds.Width.Should().BeGreaterThanOrEqualTo(text.Width,
+                "the source table sizes the cell for the translated caption");
+
+            if (orphan)
+            {
+                picker.IsVisible.Should().BeFalse();
+                label.Bounds.Right.Should().Be(branchName.Bounds.Right, "the orphan caption spans both columns");
+            }
+            else
+            {
+                picker.IsVisible.Should().BeTrue();
+                picker.Bounds.Left.Should().Be(branchName.Bounds.Left, "both input controls align in the second column");
+                label.Bounds.Right.Should().BeLessThan(picker.Bounds.Left);
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
