@@ -40,6 +40,80 @@ public sealed class FileRevealTests
     [OneTimeTearDown]
     public void OneTimeTearDown() => TestAppBuilder.UseDesktopLifetime = _previousDesktopLifetime;
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void OpenWithFileExplorer_should_preserve_raw_Windows_arguments_and_native_path_launches(bool quote)
+    {
+        string path = Path.Combine(Path.GetTempPath(), "repository with spaces");
+        bool useWindowsArguments = OperatingSystem.IsWindows() && !quote;
+        string target = useWindowsArguments ? $"/select, {path.Quote()}" : path;
+        IExecutable executable = Substitute.For<IExecutable>();
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(Arg.Any<string>(), Arg.Any<WinFormsShims.OsShellLaunchKind>()).Returns(true);
+        IExecutable? previousExecutable = OsShellUtil.TestAccessor.MockExecutable;
+        FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField("_osShell", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousShell = shellField.GetValue(null);
+        try
+        {
+            WinFormsShims.ShimHost.OsShell = shell;
+            OsShellUtil.TestAccessor.MockExecutable = useWindowsArguments ? executable : null;
+
+            OsShellUtil.OpenWithFileExplorer(target, quote);
+
+            if (useWindowsArguments)
+            {
+                executable.Received(1).Start(target);
+                shell.ReceivedCalls().Should().BeEmpty();
+            }
+            else
+            {
+                shell.Received(1).TryLaunch(path, WinFormsShims.OsShellLaunchKind.OpenDirectory);
+            }
+        }
+        finally
+        {
+            OsShellUtil.TestAccessor.MockExecutable = previousExecutable;
+            shellField.SetValue(null, previousShell);
+        }
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    [Platform(Include = "Win")]
+    public async Task OpenDirectory_should_quote_the_folder_for_Explorer_even_before_a_main_window_exists(bool accepted)
+    {
+        IClassicDesktopStyleApplicationLifetime desktop = Substitute.For<IClassicDesktopStyleApplicationLifetime>();
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        AvaloniaOsShell shell = new(desktop, portal, () => false);
+        string path = Path.Combine(Path.GetTempPath(), "repository with spaces");
+        Func<ProcessStartInfo, bool, Task<bool>> previous = NativeFileReveal.TestAccessor.StartProcess;
+        ProcessStartInfo? request = null;
+        bool? waitForExit = null;
+        try
+        {
+            NativeFileReveal.TestAccessor.StartProcess = (start, wait) =>
+            {
+                request = start;
+                waitForExit = wait;
+                return Task.FromResult(accepted);
+            };
+
+            bool launched = await shell.TryLaunchAsync(path, WinFormsShims.OsShellLaunchKind.OpenDirectory);
+
+            launched.Should().Be(accepted);
+            request.Should().NotBeNull();
+            request!.FileName.Should().Be("explorer.exe");
+            request.Arguments.Should().Be($"\"{path}\"");
+            request.ArgumentList.Should().BeEmpty();
+            request.UseShellExecute.Should().BeFalse();
+            waitForExit.Should().BeFalse();
+        }
+        finally
+        {
+            NativeFileReveal.TestAccessor.StartProcess = previous;
+        }
+    }
+
     [TestCase(true, true)]
     [TestCase(true, false)]
     [TestCase(false, true)]

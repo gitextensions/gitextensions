@@ -45,6 +45,11 @@ public sealed class AvaloniaOsShell : IOsShell
             return await NativeFileReveal.RevealAsync(target);
         }
 
+        if (kind == OsShellLaunchKind.OpenDirectory && OperatingSystem.IsWindows())
+        {
+            return await NativeFileReveal.OpenFolderOnWindowsAsync(target);
+        }
+
         TopLevel? topLevel = _desktop.MainWindow;
         if (topLevel is null)
         {
