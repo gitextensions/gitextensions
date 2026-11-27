@@ -14,6 +14,7 @@ using GitUI.UserControls;
 using GitUI.UserControls.RevisionGrid;
 using Microsoft.VisualStudio.Threading;
 using ResourceManager;
+using TabPage = GitUI.Compat.WinFormsControls.TabPage;
 
 namespace GitUI;
 
@@ -284,6 +285,15 @@ public static partial class GitUIExtensions
                     }
                 }
             }
+        }
+    }
+
+    // Avalonia stores its native tab pages in the Items collection.
+    public static void RemoveIfExists(this TabControl tabControl, TabPage page)
+    {
+        if (tabControl.Items.Contains(page))
+        {
+            tabControl.Items.Remove(page);
         }
     }
 
