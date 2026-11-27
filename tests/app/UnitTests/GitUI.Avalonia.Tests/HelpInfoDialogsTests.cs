@@ -165,6 +165,46 @@ public sealed class HelpInfoDialogsTests
     }
 
     [AvaloniaTest]
+    public async Task FormOpenDirectory_should_expire_the_go_up_hint_while_still_hovering()
+    {
+        FormOpenDirectory form = new();
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            Button goUp = form.FindControl<Button>("folderGoUpButton")!;
+            TaskCompletionSource opening = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            TaskCompletionSource closing = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            goUp.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == ToolTip.IsOpenProperty)
+                {
+                    if (ToolTip.GetIsOpen(goUp))
+                    {
+                        opening.TrySetResult();
+                    }
+                    else if (opening.Task.IsCompleted)
+                    {
+                        closing.TrySetResult();
+                    }
+                }
+            };
+
+            Point center = goUp.TranslatePoint(new Point(goUp.Bounds.Width / 2, goUp.Bounds.Height / 2), form)!.Value;
+            form.MouseMove(center);
+            await opening.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            Task winner = await Task.WhenAny(closing.Task, Task.Delay(TimeSpan.FromSeconds(3)));
+            winner.Should().BeSameAs(closing.Task, "the Go Up hint should expire with the pointer stationary");
+            goUp.IsPointerOver.Should().BeTrue();
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormOpenDirectory_should_match_native_96_dpi_runtime_geometry()
     {
         FormOpenDirectory form = new();

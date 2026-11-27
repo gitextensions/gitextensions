@@ -1,7 +1,10 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -17,6 +20,7 @@ using GitUI.Theming;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using ResourceManager;
 
 namespace GitExtensionsTests;
 
@@ -265,6 +269,77 @@ public sealed class RepositoryMaintenanceTests
 
         form.Close();
         Directory.Delete(root, recursive: true);
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormSparseWorkingCopy_should_apply_the_original_tooltip_timing(bool verifyExpiry)
+    {
+        using AppSettingsTestScope settings = new();
+        string root = Path.Combine(Path.GetTempPath(), $"ge-sparse-tips-{Guid.NewGuid():N}");
+        string info = Path.Combine(root, ".git", "info");
+        Directory.CreateDirectory(info);
+        File.WriteAllText(Path.Combine(info, "sparse-checkout"), "/*");
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(root);
+        module.ResolveGitInternalPath("info").Returns(info);
+        module.GetEffectiveSetting(FormSparseWorkingCopyViewModel.SettingCoreSparseCheckout).Returns("true");
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
+
+        FormSparseWorkingCopy? form = null;
+        try
+        {
+            form = new FormSparseWorkingCopy(commands);
+            Control[] targets = form.GetLogicalDescendants().OfType<Control>()
+                .Where(control => ToolTip.GetTip(control) is not null
+                    && !control.GetLogicalAncestors().Any(ancestor => ancestor is GitUI.Editor.FileViewer))
+                .ToArray();
+            targets.Should().HaveCount(4);
+            if (!verifyExpiry)
+            {
+                targets.Select(ToolTip.GetShowDelay).Should().Equal(100, 100, 100, 100);
+                return;
+            }
+
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            CheckBox refresh = targets.OfType<CheckBox>().Should().ContainSingle().Subject;
+            TaskCompletionSource<long> opening = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            TaskCompletionSource<long> closing = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            refresh.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == ToolTip.IsOpenProperty)
+                {
+                    if (ToolTip.GetIsOpen(refresh))
+                    {
+                        opening.TrySetResult(Stopwatch.GetTimestamp());
+                    }
+                    else if (opening.Task.IsCompleted)
+                    {
+                        closing.TrySetResult(Stopwatch.GetTimestamp());
+                    }
+                }
+            };
+
+            Point position = refresh.TranslatePoint(new Point(20, refresh.Bounds.Height / 2), form)!.Value;
+            form.MouseMove(position);
+            long opened = await opening.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            targets.Where(target => target != refresh).Select(ToolTip.GetShowDelay).Should().Equal(20, 20, 20);
+            Task winner = await Task.WhenAny(closing.Task, Task.Delay(TimeSpan.FromSeconds(3)));
+            winner.Should().BeSameAs(closing.Task, "the original tooltip expires with the pointer stationary");
+            long closed = await closing.Task;
+            Stopwatch.GetElapsedTime(opened, closed).Should().BeGreaterThan(TimeSpan.FromMilliseconds(750));
+            ToolTip.GetIsOpen(refresh).Should().BeFalse();
+        }
+        finally
+        {
+            form?.Close();
+            TestDirectory.Delete(root);
+        }
     }
 
     [AvaloniaTest]

@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:compat="using:GitUI.Compat"
         xmlns:wf="using:GitUI.Compat.WinFormsControls"
         xmlns:editor="using:GitUI.Editor"
         xmlns:properties="using:GitUI.Properties"
@@ -36,8 +37,13 @@
                 Canvas.Top="9"
                 Width="138"
                 Height="19"
-                Content="Show blobs and trees"
-                ToolTip.Tip="To recover contents of files once staged but mistakenly deleted" />
+                Content="Show blobs and trees">
+        <ToolTip.Tip>
+          <ToolTip x:Name="toolTip"
+                   compat:TranslationCompat.TranslateText="False"
+                   Content="To recover contents of files once staged but mistakenly deleted" />
+        </ToolTip.Tip>
+      </CheckBox>
       <CheckBox x:Name="ShowCommitsAndTags"
                 Canvas.Left="430"
                 Canvas.Top="9"

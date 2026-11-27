@@ -14,7 +14,7 @@ namespace GitUI.CommandsDialogs.BrowseDialog;
 public partial class FormOpenDirectory : GitExtensionsForm
 {
 #pragma warning disable SX1309 // Keep the original Designer component name.
-    private readonly ToolTip toolTip1 = new();
+    private readonly ToolTip toolTip1 = new(automaticDelay: 100);
 #pragma warning restore SX1309
 
     private readonly TranslationString _warningOpenFailed = new("The selected directory is not a valid git repository.");
