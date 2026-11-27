@@ -22,6 +22,11 @@ public class GitModuleForm : GitExtensionsForm, IGitUICommandsSource, ResourceMa
     /// <inheritdoc />
     public event EventHandler<GitUICommandsChangedEventArgs>? UICommandsChanged;
 
+    /// <summary>
+    /// Indicates that the process is run by unit tests runner.
+    /// </summary>
+    internal static bool IsUnitTestActive { get; set; }
+
     public IHotkeySettingsLoader HotkeySettingsReader
         => _hotkeySettingsLoader ??= UICommands.GetRequiredService<IHotkeySettingsLoader>();
 
@@ -58,6 +63,11 @@ public class GitModuleForm : GitExtensionsForm, IGitUICommandsSource, ResourceMa
     /// <summary>For the visual designer and construction tests only, like WinForms.</summary>
     protected GitModuleForm()
     {
+        if (!IsDesignMode && !IsUnitTestActive)
+        {
+            throw new InvalidOperationException(
+                "This constructor is only to be called by the Avalonia previewer, and the translation unit tests.");
+        }
     }
 
     protected GitModuleForm(IGitUICommands? commands, bool enablePositionRestore)
