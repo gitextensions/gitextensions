@@ -1291,7 +1291,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
         // This is not expected to be a common issue (primarily inserting artificial,
         // topo order and tests).
         // Not fully optimized, invalidate the complete cache instead of only the rows after the index.
-        _orderedRowCacheInvalidFromScore = minScore;
+        _orderedRowCacheInvalidFromScore = Math.Min(_orderedRowCacheInvalidFromScore, minScore);
 
         return _orderedNodesCacheInvalid;
     }
