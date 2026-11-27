@@ -10,6 +10,9 @@ public static class OsShellUtil
 {
     private const string ErrorCaption = "Git Extensions";
 
+    private static IExecutable CreateExecutable(string command)
+        => TestAccessor.MockExecutable ?? new Executable(command);
+
     /// <summary>
     ///  Open a file with its associated default application.
     /// </summary>
@@ -32,12 +35,21 @@ public static class OsShellUtil
         => Launch(filePath, OsShellLaunchKind.ShowInDirectory);
 
     /// <summary>
-    ///  Opens the platform file manager with the specified path.
+    ///  Opens the platform file manager with the specified arguments.
     /// </summary>
-    /// <param name="arguments">The path to pass to the platform file manager.</param>
-    /// <param name="quote">Whether to quote the <paramref name="arguments"/> (ignored by the portable launcher).</param>
+    /// <param name="arguments">The folder path, or the complete argument string to pass to explorer.exe when quoting is disabled on Windows.</param>
+    /// <param name="quote">Whether to quote the <paramref name="arguments"/> passed to Windows File Explorer.</param>
     public static void OpenWithFileExplorer(string arguments, bool quote = true)
-        => Launch(arguments, OsShellLaunchKind.OpenDirectory);
+    {
+        if (OperatingSystem.IsWindows() && !quote)
+        {
+            _ = CreateExecutable("explorer.exe").Start(arguments);
+            return;
+        }
+
+        // Native file managers accept the path as a single value through their shell service.
+        Launch(arguments, OsShellLaunchKind.OpenDirectory);
+    }
 
     /// <summary>
     ///  Opens the specified URL in the user's default web browser.
