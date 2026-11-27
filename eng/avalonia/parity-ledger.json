@@ -8336,10 +8336,12 @@
           "status": "unverified",
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/CreateBranchTests.cs"
+          ],
           "platforms": [],
           "findingCount": 0,
-          "note": "visual layout has not been captured for this mapped view"
+          "note": "Headless layout measures the German revision and orphan captions, the original two-column span, and alignment of the two edit controls. Native paired layout remains unverified."
         },
         "themingAndColor": {
           "status": "unverified",
