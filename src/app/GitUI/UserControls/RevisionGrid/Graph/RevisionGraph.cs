@@ -337,7 +337,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
             }
         }
 
-        if (LanePriorities(revision.Refs).Any())
+        if (revision.Refs.Count > 0 && LanePriorities(revision.Refs).Any())
         {
             // The revision has a ref which matches a reserved lane name.
             // This typically affects the layout of reserved lanes, so invalidate the whole graph.
