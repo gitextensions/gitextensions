@@ -82,7 +82,10 @@ public class GitExtensionsForm : GitExtensionsFormBase
         base.OnLoad(e);
     }
 
-    protected override void OnClosing(WindowClosingEventArgs e)
+    // Avalonia supplies OnClosing and the ported forms retain the original OnFormClosing hook.
+    protected override void OnClosing(WindowClosingEventArgs e) => OnFormClosing(e);
+
+    protected virtual void OnFormClosing(WindowClosingEventArgs e)
     {
         if (_needsPositionSave)
         {

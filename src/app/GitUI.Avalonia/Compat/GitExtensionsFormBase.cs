@@ -186,7 +186,10 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
         }
     }
 
-    protected override void OnClosed(EventArgs e)
+    // Avalonia supplies OnClosed and the ported forms retain the original OnFormClosed hook.
+    protected override void OnClosed(EventArgs e) => OnFormClosed(e);
+
+    protected virtual void OnFormClosed(EventArgs e)
     {
         _closed = true;
         base.OnClosed(e);

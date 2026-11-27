@@ -365,6 +365,62 @@ public sealed partial class FormCommit : GitModuleForm
         base.OnApplicationActivated();
     }
 
+    protected override void OnFormClosed(EventArgs e)
+    {
+        bool wasVisibleWhenClosing = _wasVisibleWhenClosing;
+
+        // Do not attempt to store if the form was hidden when closing. OnClosed also runs for an unshown form.
+        if (wasVisibleWhenClosing)
+        {
+            _splitterManager.SaveSplitters();
+        }
+
+        DispatcherPump.Wait(async () =>
+        {
+            await CompleteLifecycleTasksAsync();
+            return true;
+        });
+
+        // Do not remember commit message of fixup or squash commits, since they have
+        // a special meaning, and can be dangerous if used inappropriately.
+        if (wasVisibleWhenClosing
+            && !_messageConsumed
+            && !_commitInProgress
+            && _commitMessageManager is not null
+            && CommitKind is CommitKind.Normal or CommitKind.Amend)
+        {
+            string message = Message.Text ?? string.Empty;
+            bool amend = Amend.IsChecked == true;
+
+            // Run async as we're closing the form
+            _closePersistenceTask = PersistCommitMessageAsync();
+#pragma warning disable VSTHRD003 // The persistence task is created immediately above on this context and retained until it completes.
+            ThreadHelper.FileAndForget(() => _closePersistenceTask);
+#pragma warning restore VSTHRD003
+
+            async Task PersistCommitMessageAsync()
+            {
+                try
+                {
+                    await _commitMessageManager.SetMergeOrCommitMessageAsync(message);
+                    await _commitMessageManager.SetAmendStateAsync(amend);
+                }
+                finally
+                {
+                    _commitMessageManagerOwner.Dispose();
+                }
+            }
+        }
+        else
+        {
+            _commitMessageManagerOwner?.Dispose();
+        }
+
+        _closePersistenceTask = Task.WhenAll(_closePersistenceTask, _unstagedTask);
+
+        base.OnFormClosed(e);
+    }
+
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
@@ -2737,7 +2793,6 @@ public sealed partial class FormCommit : GitModuleForm
 
     protected override void OnClosed(EventArgs e)
     {
-        bool wasVisibleWhenClosing = _wasVisibleWhenClosing;
         if (_subscribedToRepositoryChanges)
         {
             UICommands.PostRepositoryChanged -= UICommands_PostRepositoryChanged;
@@ -2759,56 +2814,6 @@ public sealed partial class FormCommit : GitModuleForm
         // closed and access the detached list view.
         _selectionFilterSubscription?.Dispose();
         _selectionFilterSubject.Dispose();
-
-        // Do not attempt to store if the form was hidden when closing. OnClosed also runs for an unshown form.
-        if (wasVisibleWhenClosing)
-        {
-            _splitterManager.SaveSplitters();
-        }
-
-        DispatcherPump.Wait(async () =>
-        {
-            await CompleteLifecycleTasksAsync();
-            return true;
-        });
-
-        // Do not remember commit message of fixup or squash commits, since they have
-        // a special meaning, and can be dangerous if used inappropriately.
-        if (wasVisibleWhenClosing
-            && !_messageConsumed
-            && !_commitInProgress
-            && _commitMessageManager is not null
-            && CommitKind is CommitKind.Normal or CommitKind.Amend)
-        {
-            string message = Message.Text ?? string.Empty;
-            bool amend = Amend.IsChecked == true;
-
-            // Run async as we're closing the form
-            _closePersistenceTask = PersistCommitMessageAsync();
-#pragma warning disable VSTHRD003 // The persistence task is created immediately above on this context and retained until it completes.
-            ThreadHelper.FileAndForget(() => _closePersistenceTask);
-#pragma warning restore VSTHRD003
-
-            async Task PersistCommitMessageAsync()
-            {
-                try
-                {
-                    await _commitMessageManager.SetMergeOrCommitMessageAsync(message);
-                    await _commitMessageManager.SetAmendStateAsync(amend);
-                }
-                finally
-                {
-                    _commitMessageManagerOwner.Dispose();
-                }
-            }
-        }
-        else
-        {
-            _commitMessageManagerOwner?.Dispose();
-        }
-
-        _closePersistenceTask = Task.WhenAll(_closePersistenceTask, _unstagedTask);
-
         base.OnClosed(e);
     }
 
