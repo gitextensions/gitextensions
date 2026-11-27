@@ -8,6 +8,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.Settings;
@@ -403,6 +404,82 @@ public sealed class MergeBranchTests
 
         form.GetSelectedBranches().Select(branch => branch.Name)
             .Should().BeEquivalentTo(["one", "three"]);
+    }
+
+    [AvaloniaTest]
+    public void FormSelectMultipleBranches_should_toggle_checks_without_a_modifier_and_keep_them_when_navigating()
+    {
+        IReadOnlyList<IGitRef> refs = [CreateRef("one"), CreateRef("two"), CreateRef("three")];
+        using FormSelectMultipleBranches form = new(refs);
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        form.UpdateLayout();
+
+        ListBox branches = form.FindControl<ListBox>("Branches")!;
+        ClickRow(2);
+        ClickRow(0);
+        form.GetSelectedBranches().Should().Equal([refs[0], refs[2]],
+            "the source toggles ordinary clicks and returns checked branches in list order");
+
+        form.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, keySymbol: null);
+        form.GetSelectedBranches().Should().Equal([refs[0], refs[2]],
+            "moving the focus with an arrow key does not change checks");
+        form.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, keySymbol: " ");
+        form.GetSelectedBranches().Should().Equal(refs);
+        form.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, keySymbol: " ");
+        form.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, keySymbol: " ");
+        form.GetSelectedBranches().Should().Equal(refs[0], refs[2]);
+        form.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, keySymbol: " ");
+        ClickRow(0);
+        form.GetSelectedBranches().Should().Equal([refs[2]],
+            "a further ordinary click unchecks the same row");
+        ClickRow(0, MouseButton.Right);
+        form.GetSelectedBranches().Should().Equal(refs[2]);
+
+        void ClickRow(int index, MouseButton button = MouseButton.Left)
+        {
+            Control row = branches.ContainerFromIndex(index)!;
+            Point point = row.TranslatePoint(new Point(row.Bounds.Width / 2, row.Bounds.Height / 2), form)!.Value;
+            form.MouseDown(point, button);
+            form.MouseUp(point, button);
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(350, false)]
+    [TestCase(351, true)]
+    public void FormSelectMultipleBranches_should_wrap_into_columns_above_the_original_threshold(int count, bool multiColumn)
+    {
+        IReadOnlyList<IGitRef> refs = Enumerable.Range(0, count).Select(i => CreateRef($"branch-{i:D3}")).ToArray();
+        using FormSelectMultipleBranches form = new(refs);
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        form.UpdateLayout();
+
+        ListBox branches = form.FindControl<ListBox>("Branches")!;
+        Control first = branches.ContainerFromIndex(0)!;
+        Control? nextColumn = branches.GetRealizedContainers().FirstOrDefault(row => row.Bounds.X > first.Bounds.X);
+        if (multiColumn)
+        {
+            nextColumn.Should().NotBeNull();
+            nextColumn!.Bounds.X.Should().Be(first.Bounds.X + 250);
+            nextColumn.Bounds.Y.Should().Be(first.Bounds.Y);
+            branches.Scroll!.Extent.Width.Should().BeGreaterThan(branches.Scroll.Viewport.Width);
+        }
+        else
+        {
+            nextColumn.Should().BeNull();
+            branches.Scroll!.Extent.Height.Should().BeGreaterThan(branches.Scroll.Viewport.Height);
+        }
+
+        form.SelectBranch(refs[^1].Name);
+        branches.ScrollIntoView(count - 1);
+        Dispatcher.UIThread.RunJobs();
+        form.UpdateLayout();
+        Control last = branches.ContainerFromIndex(count - 1)!;
+        last.FindDescendantOfType<CheckBox>()!.IsChecked.Should().BeTrue(
+            "an offscreen branch checked by name keeps its check when brought into view");
+        form.GetSelectedBranches().Should().Equal(refs[^1]);
     }
 
     [AvaloniaTest]
