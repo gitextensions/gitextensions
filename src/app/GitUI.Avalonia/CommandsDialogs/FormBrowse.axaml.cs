@@ -664,7 +664,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         _windowsJumpListManager?.EnableThumbnailToolbar(!formDeactivatedByOwnModalDialog && _dashboard?.IsVisible is not true && Module.IsValidGitWorkingDir());
     }
 
-    private void OnFormClosing(WindowClosingEventArgs e)
+    protected override void OnFormClosing(WindowClosingEventArgs e)
     {
         // Restore state at startup if file history mode, ignore the forced setting
         if (_isFileHistoryMode)
@@ -674,14 +674,11 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         _splitterManager?.SaveSplitters();
         SaveApplicationSettings();
+        base.OnFormClosing(e);
     }
 
-    private void OnFormClosed(EventArgs e)
+    protected override void OnFormClosed(EventArgs e)
     {
-        ((IDisposable)fileToolStripMenuItem).Dispose();
-        ToolStripMain.Dispose();
-        ToolStripFilters.Strip.Dispose();
-        ToolStripScripts.Dispose();
         if (_hasRuntimeCommands)
         {
             PluginRegistry.Unregister(UICommands);
@@ -719,6 +716,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         DragDrop.RemoveDragEnterHandler(this, FormBrowse_DragEnter);
         DragDrop.RemoveDragOverHandler(this, FormBrowse_DragEnter);
         DragDrop.RemoveDropHandler(this, FormBrowse_DragDrop);
+        base.OnFormClosed(e);
     }
 
     protected override void OnUICommandsChanged(GitUICommandsChangedEventArgs e)
@@ -3783,15 +3781,12 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
     }
 
-    protected override void OnClosing(WindowClosingEventArgs e)
-    {
-        OnFormClosing(e);
-        base.OnClosing(e);
-    }
-
     protected override void OnClosed(EventArgs e)
     {
-        OnFormClosed(e);
+        ((IDisposable)fileToolStripMenuItem).Dispose();
+        ToolStripMain.Dispose();
+        ToolStripFilters.Strip.Dispose();
+        ToolStripScripts.Dispose();
         base.OnClosed(e);
     }
 

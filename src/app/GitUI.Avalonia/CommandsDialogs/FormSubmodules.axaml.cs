@@ -85,17 +85,14 @@ public partial class FormSubmodules : GitModuleForm
         base.OnLoad(e);
     }
 
-    // Avalonia exposes the original FormClosing event through the Window.OnClosing override.
-    protected override void OnClosing(WindowClosingEventArgs e) => OnFormClosing(e);
-
-    protected virtual void OnFormClosing(WindowClosingEventArgs e)
+    protected override void OnFormClosing(WindowClosingEventArgs e)
     {
         if (_splitterRegistered)
         {
             _splitterManager.SaveSplitters();
         }
 
-        base.OnClosing(e);
+        base.OnFormClosing(e);
     }
 
     protected override void OnShown(EventArgs e)
