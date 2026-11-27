@@ -1,4 +1,5 @@
 using System.ComponentModel.Design;
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -325,11 +326,69 @@ public sealed class VerifyTests
     }
 
     [AvaloniaTest]
+    [TestCase("ShowOtherObjects", true)]
+    [TestCase("ShowCommitsAndTags", false)]
+    public async Task FormVerify_should_open_each_first_recovery_tooltip_immediately_and_delay_the_next(string name, bool verifyExpiry)
+    {
+        FormVerify form = new();
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            CheckBox option = form.FindControl<CheckBox>(name)!;
+            Point position = option.TranslatePoint(new Point(20, option.Bounds.Height / 2), form)!.Value;
+            form.MouseMove(position);
+
+            ToolTip.GetShowDelay(option).Should().Be(0);
+            ToolTip.GetIsOpen(option).Should().BeTrue();
+
+            string otherName = name == "ShowOtherObjects" ? "ShowCommitsAndTags" : "ShowOtherObjects";
+            CheckBox other = form.FindControl<CheckBox>(otherName)!;
+            TaskCompletionSource<long> reopened = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            TaskCompletionSource<long> closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            other.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == ToolTip.IsOpenProperty)
+                {
+                    if (ToolTip.GetIsOpen(other))
+                    {
+                        reopened.TrySetResult(Stopwatch.GetTimestamp());
+                    }
+                    else if (reopened.Task.IsCompleted)
+                    {
+                        closed.TrySetResult(Stopwatch.GetTimestamp());
+                    }
+                }
+            };
+
+            ToolTip.GetShowDelay(other).Should().Be(100);
+            Point next = other.TranslatePoint(new Point(20, other.Bounds.Height / 2), form)!.Value;
+            form.MouseMove(next);
+            ToolTip.GetIsOpen(other).Should().BeFalse();
+            long opened = await reopened.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            ToolTip.GetIsOpen(other).Should().BeTrue();
+            ToolTip.GetIsOpen(option).Should().BeFalse();
+            if (verifyExpiry)
+            {
+                long expired = await closed.Task.WaitAsync(TimeSpan.FromSeconds(8));
+                Stopwatch.GetElapsedTime(opened, expired).Should().BeGreaterThan(TimeSpan.FromMilliseconds(4500));
+                ToolTip.GetIsOpen(other).Should().BeFalse();
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormVerify_should_use_the_existing_translation_keys_once()
     {
         FormVerify form = new();
         ITranslation translation = Substitute.For<ITranslation>();
 
+        ToolTip.GetTip(form.GetTestAccessor().ShowOther).Should().BeSameAs(form.FindControl<ToolTip>("toolTip"));
         form.AddTranslationItems(translation);
         form.TranslateItems(translation);
 
