@@ -4,6 +4,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Media.Imaging;
 using GitCommands;
 using ResourceManager;
+using Size = Avalonia.Size;
 
 namespace GitUI.Help;
 
@@ -169,23 +170,48 @@ public partial class HelpImageDisplayUserControl : GitExtensionsControl
     // same width to the host window a second time.
     private void UpdateControlSize()
     {
-        // default size
-        double width = IsExpanded
-            ? Math.Max(Image1?.PixelSize.Width ?? 40, Image2?.PixelSize.Width ?? 40)
+        Size size;
+        if (IsExpanded)
+        {
+            if (_image1 is not null && _image2 is null)
+            {
+                size = new Size(_image1.PixelSize.Width, _image1.PixelSize.Height);
+            }
+            else if (_image1 is not null && _image2 is not null)
+            {
+                size = new Size(Math.Max(_image1.PixelSize.Width, _image2.PixelSize.Width),
+                    Math.Max(_image1.PixelSize.Height, _image2.PixelSize.Height));
+            }
+            else
+            {
+                size = new Size(40, 40); // default size
+            }
 
-            // width for "show help" button
-            : 30;
+            // add vertical space of other controls
+            // Avalonia measures the visible flow-panel children before the next layout pass.
+            flowLayoutPanel1.Measure(Size.Infinity);
+            size = size.WithHeight(size.Height
+                + /*labelHoverText.Height too much because when collapsed there is much wordwrap, use fixed value 30*/ 30
+                + flowLayoutPanel1.DesiredSize.Height);
+        }
+        else
+        {
+            size = new Size(30, 50); // size for "show help" button
+        }
 
-        double widthDelta = width - (double.IsNaN(Width) ? _hostContributionWidth : Width);
+        double widthDelta = size.Width - (double.IsNaN(Width) ? _hostContributionWidth : Width);
 
         // apply size to control
-        Width = width;
-        MinWidth = width;
+        Width = MinWidth = size.Width;
+        MinHeight = size.Height;
+
+        // Avalonia needs automatic height for the Pull pane to stretch as its window resizes.
+        Height = VerticalAlignment == Avalonia.Layout.VerticalAlignment.Stretch ? double.NaN : size.Height;
 
         Window? form = TopLevel.GetTopLevel(this) as Window ?? this.FindLogicalAncestorOfType<Window>();
         if (form is null)
         {
-            _hostContributionWidth = width;
+            _hostContributionWidth = size.Width;
             return;
         }
 
@@ -196,7 +222,7 @@ public partial class HelpImageDisplayUserControl : GitExtensionsControl
 
         form.Width += widthDelta;
         form.MinWidth = Math.Max(0, form.MinWidth + widthDelta);
-        _hostContributionWidth = width;
+        _hostContributionWidth = size.Width;
     }
 
     private void UpdateImageDisplay()
