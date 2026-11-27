@@ -1,9 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
+using Avalonia.Threading;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI.ScriptsEngine;
+using Microsoft.VisualStudio.Threading;
 using ResourceManager;
 
 namespace GitUI;
@@ -61,6 +63,17 @@ public class GitModuleControl : GitExtensionsControl, IGitModuleControl, IWin32W
         {
             if (_uiCommandsSource is null)
             {
+                // Double check on the dispatcher, which owns the logical tree and source callbacks.
+                if (!Dispatcher.UIThread.CheckAccess())
+                {
+                    JoinableTaskFactory mainThread = ThreadHelper.JoinableTaskFactory;
+                    return mainThread.Run(async () =>
+                    {
+                        await mainThread.SwitchToMainThreadAsync();
+                        return UICommandsSource;
+                    });
+                }
+
                 // Search ancestors for an implementation of IGitUICommandsSource
                 UICommandsSource = this.GetLogicalAncestors()
                     .OfType<IGitUICommandsSource>()
