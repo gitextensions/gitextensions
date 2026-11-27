@@ -484,6 +484,7 @@ public sealed class RepoObjectsTreeTests
             settings.EnableAllTrees();
             IGitUICommands commands = Substitute.For<IGitUICommands>();
             commands.Module.Returns(Substitute.For<IGitModule>());
+            commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
             IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
             source.UICommands.Returns(commands);
             RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create(source);
@@ -554,6 +555,7 @@ public sealed class RepoObjectsTreeTests
             AppSettings.ConfirmBranchCheckout.Value = false;
             IGitUICommands commands = Substitute.For<IGitUICommands>();
             commands.Module.Returns(Substitute.For<IGitModule>());
+            commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
             IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
             source.UICommands.Returns(commands);
             RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create(source);
@@ -1144,9 +1146,11 @@ public sealed class RepoObjectsTreeTests
     public void Resort_refs_should_requery_each_ref_tree_and_preserve_loaded_context()
     {
         SettingsSnapshot settings = SettingsSnapshot.Capture();
+        string prioritizedBranches = AppSettings.PrioritizedBranchNames;
         try
         {
             settings.EnableAllTrees();
+            AppSettings.PrioritizedBranchNames = "main";
             RepoObjectsTree control = new();
             control.SetRefs([CreateRef("refs/heads/main")], [CreateStash()], "main");
             RepoObjectsTree.TestAccessor accessor = control.GetTestAccessor();
@@ -1194,6 +1198,7 @@ public sealed class RepoObjectsTreeTests
         }
         finally
         {
+            AppSettings.PrioritizedBranchNames = prioritizedBranches;
             settings.Restore();
         }
     }

@@ -340,7 +340,7 @@ public sealed class ProcessDialogTests
     [TestCase("definitely-not-a-git-command", false)]
     public void FormProcess_ShowDialog_should_return_the_completed_command_output_without_changing_success(string arguments, bool expectedSuccess)
     {
-        using GitExtensionsForm owner = new();
+        using InitializedTestForm owner = new();
         FormProcess? openedProcess = null;
         DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(20) };
         Stopwatch elapsed = Stopwatch.StartNew();

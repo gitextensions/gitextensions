@@ -189,19 +189,26 @@ public sealed class NativeToolbarOverflowTooltipTests
     {
         using OverflowFixture fixture = new(split, false);
         fixture.NarrowAndOpenOverflow();
-        ToolTip.SetShowDelay(fixture.Owner, 500);
+        const int showDelay = 500;
+        ToolTip.SetShowDelay(fixture.Owner, showDelay);
+        List<(long Epoch, long Timestamp)> hintOpenings = [];
+        ToolTip.AddToolTipOpeningHandler(fixture.Owner, (_, _) =>
+            hintOpenings.Add((fixture.Strip.GetToolTipHoverEpoch(fixture.Owner), Stopwatch.GetTimestamp())));
         fixture.MoveOwner();
-        await Task.Delay(280);
+        await Task.Delay(64);
         fixture.Settle();
         long previous = fixture.Strip.GetToolTipHoverEpoch(fixture.Owner);
+        ToolTip.GetIsOpen(fixture.Owner).Should().BeFalse("the old hover timer must still be pending before the submenu opens");
         fixture.OpenOwnerByPointer();
         fixture.MoveAway();
         fixture.MoveOwner();
-        fixture.Strip.GetToolTipHoverEpoch(fixture.Owner).Should().NotBe(previous);
-        await Task.Delay(320);
-        fixture.Settle();
-        ToolTip.GetIsOpen(fixture.Owner).Should().BeFalse("the previous hover's remaining deadline must not reveal a hint during the new hover's fresh500ms delay");
+        long current = fixture.Strip.GetToolTipHoverEpoch(fixture.Owner);
+        current.Should().NotBe(previous);
+
         await fixture.WaitForHintAsync();
+        long firstOpening = hintOpenings.First(opening => opening.Epoch == current).Timestamp;
+        Stopwatch.GetElapsedTime(current, firstOpening).TotalMilliseconds.Should().BeGreaterThanOrEqualTo(
+            showDelay - 1, "the previous hover's deadline must not reveal a hint before the new delay, at the dispatcher's millisecond resolution");
         fixture.Menu.IsOpen.Should().BeTrue();
     }
 

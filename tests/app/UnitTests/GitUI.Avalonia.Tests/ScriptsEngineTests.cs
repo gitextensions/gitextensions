@@ -162,7 +162,7 @@ public sealed class ScriptsEngineTests
     [AvaloniaTest]
     public void Quick_string_selector_should_cancel_only_on_unmodified_escape()
     {
-        using GitExtensionsForm owner = new();
+        using InitializedTestForm owner = new();
         using FormQuickStringSelector selector = new();
         selector.Init(["zeta", "alpha"]);
         owner.Show();

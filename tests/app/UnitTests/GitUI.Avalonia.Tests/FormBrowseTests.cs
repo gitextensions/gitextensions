@@ -4016,6 +4016,7 @@ public sealed class FormBrowseTests
             commands.RepoChangedNotifier.Returns(notifier);
             commands.GetService(Arg.Any<Type>())
                 .Returns(call => _serviceContainer.GetService(call.Arg<Type>()));
+            commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
             using FormBrowse form = new(commands, new BrowseArguments());
             form.Show();
             await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == head
