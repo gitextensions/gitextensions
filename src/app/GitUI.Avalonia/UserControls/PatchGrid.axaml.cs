@@ -255,7 +255,7 @@ public partial class PatchGrid : GitModuleControl
         base.OnAttachedToVisualTree(e);
         if (!IsDesignMode)
         {
-            OnRuntimeLoad();
+            OnLoad(e);
         }
     }
 

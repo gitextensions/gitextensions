@@ -275,6 +275,9 @@ public partial class CommitInfo : GitModuleControl
         }
     }
 
+    // Avalonia attaches this retained pane before its first use. The command-source setter loads its hotkeys.
+    protected override bool IsRuntimeLoadReady => TryGetUICommandsDirect(out _);
+
     protected override void OnRuntimeLoad()
     {
         base.OnRuntimeLoad();
