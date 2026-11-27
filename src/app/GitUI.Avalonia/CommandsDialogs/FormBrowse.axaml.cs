@@ -1613,6 +1613,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         if (below)
         {
+            CommitInfoTabControl.InsertIfNotExists(0, CommitInfoTabPage);
             if (selectCommitInfoTab)
             {
                 CommitInfoTabControl.SelectedItem = CommitInfoTabPage;
@@ -1624,6 +1625,8 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
             {
                 CommitInfoTabControl.SelectedItem = DiffTabPage;
             }
+
+            CommitInfoTabControl.RemoveIfExists(CommitInfoTabPage);
         }
 
         RefreshLayoutToggleButtonStates();
@@ -1926,17 +1929,23 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         // Don't show the "GPG" tab for artificial commits
         bool showGpgInfoTab = revision?.IsArtificial is false && AppSettings.ShowGpgInformation;
-        GpgInfoTabPage.IsVisible = showGpgInfoTab;
         if (!showGpgInfoTab)
         {
             if (CommitInfoTabControl.SelectedItem == GpgInfoTabPage)
             {
-                CommitInfoTabControl.SelectedItem = TreeTabPage;
-                GpgInfoTabPage.IsVisible = false;
+                // WinForms selects the first tab when its selected page is removed.
+                CommitInfoTabControl.SelectedIndex = 0;
             }
 
+            CommitInfoTabControl.RemoveIfExists(GpgInfoTabPage);
+            GpgInfoTabPage.IsVisible = false;
             return;
         }
+
+        GpgInfoTabPage.IsVisible = true;
+        int index = CommitInfoTabControl.Items.IndexOf(TreeTabPage);
+        Debug.Assert(index != -1, "TabControl should contain file tree tab page");
+        CommitInfoTabControl.InsertIfNotExists(index + 1, GpgInfoTabPage);
 
         if (CommitInfoTabControl.SelectedItem == GpgInfoTabPage)
         {
