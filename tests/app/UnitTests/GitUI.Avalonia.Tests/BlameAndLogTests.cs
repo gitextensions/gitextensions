@@ -1,9 +1,11 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.Logging;
 using GitExtensions.Extensibility;
@@ -300,6 +302,43 @@ public sealed class BlameAndLogTests
     }
 
     [AvaloniaTest]
+    [TestCase(true)]
+    [TestCase(false)]
+    public void FormGitCommandLog_should_render_a_running_UI_thread_command_before_it_finishes(bool logTabSelected)
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new();
+        using FormGitCommandLog form = new();
+        CommandLog.Clear();
+        const string arguments = "rev-parse --show-toplevel";
+        bool runningCommandRendered = false;
+        form.LogItems.ItemTemplate = new FuncDataTemplate<CommandLogEntry>(
+            (entry, _) => new CommandLogRenderObserver(() =>
+            {
+                runningCommandRendered |= entry is not null && entry.Arguments == arguments && entry.Duration is null;
+            }) { Child = new TextBlock { Text = entry?.ColumnLine ?? string.Empty } });
+        try
+        {
+            form.Show();
+            form.TabControl.SelectedIndex = logTabSelected ? 0 : 1;
+            Dispatcher.UIThread.RunJobs();
+
+            bool unrelatedWorkRan = false;
+            Dispatcher.UIThread.Post(() => unrelatedWorkRan = true, DispatcherPriority.Normal);
+            repository.Module.GitExecutable.GetOutput(arguments).Trim().Should().NotBeEmpty();
+
+            CommandLog.Commands.Single(entry => entry.Arguments == arguments).Duration.Should().NotBeNull();
+            runningCommandRendered.Should().Be(logTabSelected, "the compositor must show the running command in its selected tab before Git exits");
+            unrelatedWorkRan.Should().BeFalse("painting the command list must leave unrelated dispatcher work queued");
+        }
+        finally
+        {
+            form.Close();
+            CommandLog.Clear();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormGitCommandLog_should_emit_its_original_translation_keys()
     {
         FormGitCommandLog form = new();
@@ -348,5 +387,14 @@ public sealed class BlameAndLogTests
         // parity-scaffolding: Exercise the original private refresh boundary without a production accessor.
         typeof(FormGitCommandLog).GetMethod("RefreshListBox", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!
             .Invoke(null, [log, dataSource]);
+    }
+
+    private sealed class CommandLogRenderObserver(Action onRender) : Decorator
+    {
+        public override void Render(DrawingContext context)
+        {
+            base.Render(context);
+            onRender();
+        }
     }
 }
