@@ -26,55 +26,56 @@
     </Grid>
     <Border x:Name="MainPanel" Classes="gitextensions-dialog-main" Height="345" Padding="12"
             Background="{DynamicResource GitExtensionsPanelBackgroundBrush}">
-      <Canvas x:Name="tableLayout" Width="546" Height="321"
-              HorizontalAlignment="Left" VerticalAlignment="Top">
-      <Label x:Name="label1"
-             Classes="gitextensions-dialog-label"
-             Canvas.Left="0" Canvas.Top="0"
-             Width="160" Height="22"
-             Padding="0"
-             Content="_Branch name"
-             Target="{Binding #BranchNameTextBox}" />
-      <TextBox x:Name="BranchNameTextBox"
-               Canvas.Left="169" Canvas.Top="3"
-               Width="374" Height="23" />
+      <!-- Size the labels after their texts have been set. Avalonia measures the translated captions in the auto-sized column. -->
+      <Grid x:Name="tableLayout" ColumnDefinitions="Auto,*" RowDefinitions="28,28,28,Auto,Auto,*">
+        <Label x:Name="label1"
+               Classes="gitextensions-dialog-label"
+               Height="22"
+               HorizontalAlignment="Stretch"
+               Content="_Branch name"
+               Target="{Binding #BranchNameTextBox}" />
+        <TextBox x:Name="BranchNameTextBox"
+                 Grid.Column="1"
+                 Margin="3,3,3,2" Height="23" />
 
-      <Label x:Name="lblCreateBranch"
-             Classes="gitextensions-dialog-label"
-             Canvas.Left="0" Canvas.Top="28"
-             Width="160" Height="22"
-             Padding="0"
-             Content="Create b_ranch at this revision"
-             Target="{Binding #commitPicker}" />
-      <usercontrols:CommitPickerSmallControl x:Name="commitPicker"
-                                             Canvas.Left="169" Canvas.Top="31"
-                                             Width="374" Height="26" />
+        <Label x:Name="lblCreateBranch"
+               Classes="gitextensions-dialog-label"
+               Grid.Row="1"
+               Height="22"
+               HorizontalAlignment="Stretch"
+               Content="Create b_ranch at this revision"
+               Target="{Binding #commitPicker}" />
+        <usercontrols:CommitPickerSmallControl x:Name="commitPicker"
+                                               Grid.Row="1" Grid.Column="1"
+                                               Margin="3,2,3,0"
+                                               MinWidth="100" Height="26" />
 
-      <CheckBox x:Name="chkCheckoutAfterCreate"
-                Canvas.Left="169" Canvas.Top="59"
-                Width="374" Height="22" MinHeight="0"
-                IsChecked="True" Content="Checkout _after create" />
+        <CheckBox x:Name="chkCheckoutAfterCreate"
+                  Grid.Row="2" Grid.Column="1"
+                  Margin="3,0"
+                  Height="22" MinHeight="0" HorizontalAlignment="Stretch"
+                  IsChecked="True" Content="Checkout _after create" />
 
-      <usercontrols:CommitSummaryUserControl x:Name="commitSummaryUserControl1"
-                                             Canvas.Left="2" Canvas.Top="86"
-                                             Width="542" Height="150" />
+        <usercontrols:CommitSummaryUserControl x:Name="commitSummaryUserControl1"
+                                               Grid.Row="3" Grid.ColumnSpan="2"
+                                               Margin="2" MinWidth="293" Height="150" />
 
-      <HeaderedContentControl x:Name="grpOrphan"
-                              Classes="gitextensions-group-box"
-                              Canvas.Left="3" Canvas.Top="241"
-                              Width="540" Height="57"
-                              Header="Orphan">
-        <WrapPanel x:Name="flowLayoutPanel1" Orientation="Horizontal">
-          <CheckBox x:Name="chkCreateOrphan" Margin="11,3,3,3"
-                    Width="101" Height="19" MinHeight="0"
-                    Content="Create or_phan" />
-          <CheckBox x:Name="chkClearOrphan" Margin="3"
-                    Width="203" Height="19" MinHeight="0"
-                    IsChecked="True" IsEnabled="False"
-                    Content="Clear _working directory and index" />
-        </WrapPanel>
-      </HeaderedContentControl>
-      </Canvas>
+        <HeaderedContentControl x:Name="grpOrphan"
+                                Classes="gitextensions-group-box"
+                                Grid.Row="4" Grid.ColumnSpan="2"
+                                Margin="3" Height="57"
+                                Header="Orphan">
+          <WrapPanel x:Name="flowLayoutPanel1" Orientation="Horizontal">
+            <CheckBox x:Name="chkCreateOrphan" Margin="11,3,3,3"
+                      Width="101" Height="19" MinHeight="0"
+                      Content="Create or_phan" />
+            <CheckBox x:Name="chkClearOrphan" Margin="3"
+                      Width="203" Height="19" MinHeight="0"
+                      IsChecked="True" IsEnabled="False"
+                      Content="Clear _working directory and index" />
+          </WrapPanel>
+        </HeaderedContentControl>
+      </Grid>
     </Border>
   </DockPanel>
 </Window>
