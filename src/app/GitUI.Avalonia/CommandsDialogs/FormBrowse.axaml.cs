@@ -327,8 +327,6 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         fileTree.UICommandsSource = this;
         notificationBarBisectInProgress.UICommandsSource = this;
         notificationBarGitActionInProgress.UICommandsSource = this;
-        Activated += (_, e) => OnActivated(e);
-        Deactivated += (_, e) => OnDeactivate(e);
         _consoleEmulatorsRegistry = UICommands.GetService(typeof(IConsoleEmulatorsRegistry)) as IConsoleEmulatorsRegistry;
         _controller = new GpgInfoProvider(new GitGpgController(() => Module));
         _aheadBehindDataProvider = new AheadBehindDataProvider(() => Module.GitExecutable);
@@ -639,8 +637,15 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
     }
 
-    private void OnActivated(EventArgs e)
+    protected override void OnActivated(EventArgs e)
     {
+        // The Avalonia preview constructor has no repository to refresh.
+        if (!_hasRuntimeCommands)
+        {
+            base.OnActivated(e);
+            return;
+        }
+
         // wait for windows to really be displayed, which isn't necessarily the case in OnLoad()
         if (_windowsJumpListManager?.NeedsJumpListCreation is true)
         {
@@ -656,12 +661,18 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         _windowsJumpListManager?.EnableThumbnailToolbar(_dashboard?.IsVisible is not true && Module.IsValidGitWorkingDir());
 
         Dispatcher.UIThread.Post(OnActivate);
+        base.OnActivated(e);
     }
 
-    private void OnDeactivate(EventArgs e)
+    protected override void OnDeactivate(EventArgs e)
     {
-        bool formDeactivatedByOwnModalDialog = ApplicationForms.ActiveForm is not null;
-        _windowsJumpListManager?.EnableThumbnailToolbar(!formDeactivatedByOwnModalDialog && _dashboard?.IsVisible is not true && Module.IsValidGitWorkingDir());
+        if (_hasRuntimeCommands)
+        {
+            bool formDeactivatedByOwnModalDialog = ApplicationForms.ActiveForm is not null;
+            _windowsJumpListManager?.EnableThumbnailToolbar(!formDeactivatedByOwnModalDialog && _dashboard?.IsVisible is not true && Module.IsValidGitWorkingDir());
+        }
+
+        base.OnDeactivate(e);
     }
 
     protected override void OnFormClosing(WindowClosingEventArgs e)
