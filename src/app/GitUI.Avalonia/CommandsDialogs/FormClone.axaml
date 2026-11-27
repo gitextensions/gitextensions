@@ -143,7 +143,13 @@
                 Margin="15,3,9,3"
                 Width="139"
                 Content="Download full _history"
-                IsChecked="True" />
+                IsChecked="True">
+        <ToolTip.Tip>
+          <ToolTip x:Name="ttHints"
+                   compat:TranslationCompat.TranslateText="False"
+                   Content="The default Git behavior is to download all historical revisions.&#10;If you turn this off, we'll only download the latest revision for all branches.&#10;&#10;Actual command line (if unchecked): --depth 1 --no-single-branch" />
+        </ToolTip.Tip>
+      </CheckBox>
       </StackPanel>
     </wf:FlowLayoutPanel>
     </wf:TableLayoutPanel>

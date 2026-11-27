@@ -1194,6 +1194,44 @@ public sealed class ParityInventoryTests
     }
 
     [Test]
+    public void Run_should_report_extra_items_in_a_named_axaml_flyout()
+    {
+        using InventoryFixture fixture = new();
+        fixture.WriteOriginal("Widget.Designer.cs", """
+            namespace Sample;
+            public partial class Widget
+            {
+                private ContextMenuStrip menu;
+                private ToolStripMenuItem open;
+                private void InitializeComponent() => menu.Items.Add(open);
+            }
+            """);
+        fixture.WriteOriginal("Widget.cs", "namespace Sample; public partial class Widget { }");
+        fixture.WriteTwin("Widget.axaml.cs", "namespace Sample; public partial class Widget { }");
+        fixture.WriteTwin("Widget.axaml", """
+            <UserControl xmlns="https://github.com/avaloniaui"
+                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                         xmlns:wf="using:Sample.Compat"
+                         x:Class="Sample.Widget">
+              <SplitButton>
+                <SplitButton.Flyout>
+                  <wf:WinFormsMenuFlyout x:Name="menu">
+                    <MenuItem x:Name="open" Header="Open" />
+                    <MenuItem x:Name="extra" Header="Extra" />
+                  </wf:WinFormsMenuFlyout>
+                </SplitButton.Flyout>
+              </SplitButton>
+            </UserControl>
+            """);
+
+        InventoryReport report = fixture.Run();
+
+        report.Findings.Should().NotContain(item => item.Code == "menu.item.missing");
+        report.Findings.Should().ContainSingle(item => item.Code == "menu.item.extra"
+            && item.Path == "menu.item/menu/1:extra");
+    }
+
+    [Test]
     public void Run_should_not_mix_nested_type_fields_into_parent_menu_trees()
     {
         using InventoryFixture fixture = new();

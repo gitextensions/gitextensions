@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Media;
 using GitCommands;
 using GitCommands.Git;
 using Image = Avalonia.Controls.Image;
@@ -84,18 +85,26 @@ public partial class GitConfigAdvancedSettingsPage : GitConfigBaseSettingsPage
             tlpnlMain.Children.Add(comboBox);
 
             string url = $"{_gitConfigDocsBaseUrl}{gitSettingId}";
-            Image helpIcon = new()
+
+            // Avalonia's Image has no Click event. Keep the icon's source click boundary on a button.
+            Button helpIcon = new()
             {
+                Background = Brushes.Transparent,
+                BorderThickness = default,
+                Content = new Image { Source = Properties.Images.Information },
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Cursor = new Cursor(StandardCursorType.Hand),
-                Source = Properties.Images.Information,
+                Focusable = false,
                 Margin = new Thickness(3),
                 Name = "pic" + gitSettingId,
+                MinWidth = 0,
+                MinHeight = 0,
                 Width = 16,
                 Height = 16,
+                Padding = default,
                 IsVisible = visible
             };
-            helpIcon.PointerPressed += (_, _) => OsShellUtil.OpenUrlInDefaultBrowser(url);
+            helpIcon.Click += (_, _) => OsShellUtil.OpenUrlInDefaultBrowser(url);
             Grid.SetColumn(helpIcon, 2);
             Grid.SetRow(helpIcon, row);
             tlpnlMain.Children.Add(helpIcon);

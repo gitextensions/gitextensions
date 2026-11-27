@@ -1180,7 +1180,7 @@ internal static class SourceInventoryReader
     }
 
     private static bool IsMenuContainerElement(string localName) =>
-        localName is "ContextMenu" or "ContextMenuStrip" || IsMenuItemElement(localName);
+        localName is "ContextMenu" or "ContextMenuStrip" or "WinFormsMenuFlyout" || IsMenuItemElement(localName);
 
     private static bool IsMenuItemElement(string localName) =>
         localName is "MenuItem" or "ToolStripMenuItem" or "CopyContextMenuItem" or "CopyPathsToolStripMenuItem";

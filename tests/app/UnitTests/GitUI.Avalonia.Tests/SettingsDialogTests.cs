@@ -448,6 +448,7 @@ public sealed class SettingsDialogTests
             colorblind.IsVisible.Should().BeTrue();
             useSystemVisualStyle.IsVisible.Should().BeTrue();
             openThemeFolder.IsVisible.Should().BeTrue();
+            openThemeFolders.Should().BeOfType<WinFormsMenuFlyout>().Subject.Name.Should().Be("cmsOpenThemeFolders");
             openThemeFolders.Items.Should().HaveCount(2);
             openThemeFolders.Items.OfType<MenuItem>().Select(item => item.Header)
                 .Should().Equal("Application folder", "User folder");
@@ -517,6 +518,19 @@ public sealed class SettingsDialogTests
             nameof(ColorsSettingsPage), "tsmiApplicationFolder", "Text", "Application folder");
         translation.Received(1).AddTranslationItem(
             nameof(ColorsSettingsPage), "tsmiUserFolder", "Text", "User folder");
+    }
+
+    [AvaloniaTest]
+    public void FormSettings_should_emit_the_unattached_git_path_warning()
+    {
+        using FormSettings form = new();
+        ITranslation translation = Substitute.For<ITranslation>();
+
+        form.AddTranslationItems(translation);
+
+        translation.Received(1).AddTranslationItem(
+            nameof(FormSettings), "label10", "Text",
+            "You need to set the correct path to \r\ngit.cmd before you can change\r\nany global setting.\r\n");
     }
 
     [AvaloniaTest]
@@ -831,6 +845,35 @@ public sealed class SettingsDialogTests
         advancedSettings[0].Items.Cast<string>().Should().Equal("", "false", "true", "only");
         advancedSettings[1].Items.Cast<string>().Should().Equal("", "false", "true", "merges", "interactive");
         advancedSettings[9].Items.Cast<string>().Should().Equal("", "no", "normal", "all");
+    }
+
+    [AvaloniaTest]
+    public void GitConfigAdvancedSettingsPage_should_open_documentation_on_click_release()
+    {
+        using GitConfigAdvancedSettingsPage page = new();
+        System.Reflection.FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField(
+            "_osShell", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        object? previousShell = shellField.GetValue(null);
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        const string url = "https://git-scm.com/docs/git-config#Documentation/git-config.txt-pullff";
+        shell.TryLaunch(url, WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        WinFormsShims.ShimHost.OsShell = shell;
+
+        try
+        {
+            Grid layout = page.FindControl<Grid>("tlpnlMain")!;
+            Button help = layout.Children.Single(control => control.Name == "picpullff").Should().BeOfType<Button>().Subject;
+            help.ClickMode.Should().Be(ClickMode.Release);
+            help.Focusable.Should().BeFalse();
+            shell.DidNotReceive().TryLaunch(Arg.Any<string>(), Arg.Any<WinFormsShims.OsShellLaunchKind>());
+
+            help.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            shell.Received(1).TryLaunch(url, WinFormsShims.OsShellLaunchKind.OpenUri);
+        }
+        finally
+        {
+            shellField.SetValue(null, previousShell);
+        }
     }
 
     [AvaloniaTest]
