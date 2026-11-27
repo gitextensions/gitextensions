@@ -189,18 +189,24 @@ public sealed class NativeToolbarOverflowTooltipTests
     {
         using OverflowFixture fixture = new(split, false);
         fixture.NarrowAndOpenOverflow();
-        const int showDelay = 500;
-        ToolTip.SetShowDelay(fixture.Owner, showDelay);
+        await fixture.HoverOwnerAsync();
+        fixture.MoveAway();
+        // Isolate this hover epoch from Avalonia's application-wide recently closed hint shortcut.
+        ToolTip.SetBetweenShowDelay(fixture.Owner, -1);
+        ToolTip.SetShowDelay(fixture.Owner, 500);
         List<(long Epoch, long Timestamp)> hintOpenings = [];
         ToolTip.AddToolTipOpeningHandler(fixture.Owner, (_, _) =>
             hintOpenings.Add((fixture.Strip.GetToolTipHoverEpoch(fixture.Owner), Stopwatch.GetTimestamp())));
         fixture.MoveOwner();
-        await Task.Delay(64);
-        fixture.Settle();
         long previous = fixture.Strip.GetToolTipHoverEpoch(fixture.Owner);
-        ToolTip.GetIsOpen(fixture.Owner).Should().BeFalse("the old hover timer must still be pending before the submenu opens");
+        previous.Should().BePositive();
+        ToolTip.GetIsOpen(fixture.Owner).Should().BeFalse("the old hover timer must still be pending before the submenu opens\n{0}", fixture.LifetimeTrace);
         fixture.OpenOwnerByPointer();
         fixture.MoveAway();
+
+        // The obsolete timer keeps its earlier deadline without waiting on the dispatcher's scheduling.
+        const int showDelay = 750;
+        ToolTip.SetShowDelay(fixture.Owner, showDelay);
         fixture.MoveOwner();
         long current = fixture.Strip.GetToolTipHoverEpoch(fixture.Owner);
         current.Should().NotBe(previous);
