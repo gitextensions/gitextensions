@@ -93,7 +93,13 @@ public sealed partial class FormGitIgnore : GitModuleForm
     private void WireEvents()
     {
         // Avalonia routes editor input through the window before the editor's Escape handler.
-        AddHandler(KeyDownEvent, (_, e) => e.Handled |= ProcessCmdKey(e), RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
+            {
+                e.Handled = ProcessCmdKey(e.Key, e.KeyModifiers);
+            }
+        }, RoutingStrategies.Tunnel);
         Save.Click += SaveClick;
         btnCancel.Click += btnCancel_Click;
         AddDefault.Click += AddDefaultClick;
@@ -122,16 +128,16 @@ public sealed partial class FormGitIgnore : GitModuleForm
         FormGitIgnoreLoad(this, e);
     }
 
-    private bool ProcessCmdKey(KeyEventArgs e)
+    protected override bool ProcessCmdKey(Key key, KeyModifiers keyModifiers)
     {
-        if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
+        if (key == Key.Escape && keyModifiers == KeyModifiers.None)
         {
             DialogResult = WinFormsShims.DialogResult.Cancel;
             Close();
             return true;
         }
 
-        return false;
+        return base.ProcessCmdKey(key, keyModifiers);
     }
 
     private void LoadGitIgnore()

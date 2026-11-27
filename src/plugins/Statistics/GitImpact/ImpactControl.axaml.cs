@@ -17,7 +17,17 @@ public partial class ImpactControl : UserControl, IDisposable
 {
     public void Dispose()
     {
-        if (_disposed)
+        Dispose(disposing: true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    /// Clean up any resources being used.
+    /// </summary>
+    /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposing || _disposed)
         {
             return;
         }

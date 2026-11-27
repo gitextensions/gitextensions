@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
@@ -66,7 +67,14 @@ public sealed partial class FormEditor : GitModuleForm
         fileViewer.TextLoaded += (_, _) => HasChanges = false;
 
         // Avalonia's tunnel runs the source form commands before FileViewer handles editor keys.
-        AddHandler(KeyDownEvent, (_, e) => e.Handled = ProcessCmdKey(KeysMapper.ToKeys(e)), RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            WinFormsShims.Keys keyData = KeysMapper.ToKeys(e);
+            if (keyData == WinFormsShims.Keys.Escape || keyData == (WinFormsShims.Keys.Control | WinFormsShims.Keys.S))
+            {
+                e.Handled = ProcessCmdKey(e.Key, e.KeyModifiers);
+            }
+        }, RoutingStrategies.Tunnel);
     }
 
     private void OpenFile(string fileName, int? line = null)
@@ -197,8 +205,9 @@ public sealed partial class FormEditor : GitModuleForm
         return base.ProcessHotkey(keyData);
     }
 
-    private bool ProcessCmdKey(WinFormsShims.Keys keyData)
+    protected override bool ProcessCmdKey(Key key, KeyModifiers keyModifiers)
     {
+        WinFormsShims.Keys keyData = KeysMapper.ToKeys(key, keyModifiers);
         switch (keyData)
         {
             case WinFormsShims.Keys.Escape:
@@ -207,7 +216,7 @@ public sealed partial class FormEditor : GitModuleForm
             case WinFormsShims.Keys.Control | WinFormsShims.Keys.S:
                 return ProcessHotkey(keyData);
             default:
-                return false;
+                return base.ProcessCmdKey(key, keyModifiers);
         }
     }
 
