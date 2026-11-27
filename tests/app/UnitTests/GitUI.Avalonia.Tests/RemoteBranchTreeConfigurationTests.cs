@@ -13,6 +13,7 @@ using GitUI;
 using GitUI.LeftPanel;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using ResourceManager;
 
 namespace GitExtensionsTests;
 
@@ -216,6 +217,7 @@ public sealed class RemoteBranchTreeConfigurationTests
     {
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
+        commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
         IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
         source.UICommands.Returns(commands);
         RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create(source);

@@ -19,6 +19,7 @@ using GitUI.UserControls.RevisionGrid;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using ResourceManager;
 
 namespace GitExtensionsTests;
 
@@ -113,6 +114,7 @@ internal static class RepoObjectsTreeTestExtensions
             source = Substitute.For<IGitUICommandsSource>();
             IGitUICommands commands = Substitute.For<IGitUICommands>();
             commands.Module.Returns(Substitute.For<IGitModule>());
+            commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
             source.UICommands.Returns(commands);
         }
 
@@ -190,6 +192,7 @@ internal static class RepoObjectsTreeTestExtensions
             IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
             commands = Substitute.For<IGitUICommands>();
             commands.Module.Returns(Substitute.For<IGitModule>());
+            commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
             source.UICommands.Returns(commands);
             Attach(control, source, aheadBehindDataProvider: null, refsSource: null, revisionGridInfo: null);
         }
