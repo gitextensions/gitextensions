@@ -4,9 +4,8 @@
              xmlns:properties="using:GitUI.Properties"
              xmlns:wf="using:GitUI.Compat.WinFormsControls"
              x:Class="GitUI.Help.HelpImageDisplayUserControl">
-  <Grid x:Name="tableLayoutPanel1" RowDefinitions="15,20,*">
+  <Grid x:Name="tableLayoutPanel1" RowDefinitions="Auto,20,*">
     <StackPanel x:Name="flowLayoutPanel1"
-                Height="15"
                 Orientation="Horizontal">
       <HyperlinkButton x:Name="linkLabelShowHelp"
                        Width="36"
