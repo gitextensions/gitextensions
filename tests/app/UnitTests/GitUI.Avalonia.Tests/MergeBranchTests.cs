@@ -252,6 +252,103 @@ public sealed class MergeBranchTests
     }
 
     [AvaloniaTest]
+    public void Help_image_should_use_the_source_image_and_control_heights()
+    {
+        using Avalonia.Media.Imaging.RenderTargetBitmap primary = new(new Avalonia.PixelSize(20, 11), new Avalonia.Vector(96, 96));
+        using Avalonia.Media.Imaging.RenderTargetBitmap alternate = new(new Avalonia.PixelSize(18, 35), new Avalonia.Vector(96, 96));
+        HelpImageDisplayUserControl help = new() { Image1 = primary, IsExpanded = true };
+        const double expandedChrome = 30 + 15; // Source layout uses the visible 15-DIP Hide Help link.
+        using AwesomeAssertions.Execution.AssertionScope assertions = new();
+
+        AssertSize(20, 11 + expandedChrome);
+
+        help.Image2 = alternate;
+        AssertSize(20, 35 + expandedChrome);
+
+        help.Image1 = null;
+        AssertSize(40, 40 + expandedChrome);
+
+        help.IsExpanded = false;
+        AssertSize(30, 50);
+        StackPanel actions = help.FindControl<StackPanel>("flowLayoutPanel1")!;
+        actions.Measure(Avalonia.Size.Infinity);
+        actions.DesiredSize.Height.Should().Be(26, "the source information button determines the visible action row");
+
+        void AssertSize(double width, double height)
+        {
+            help.Measure(Avalonia.Size.Infinity);
+            help.Width.Should().Be(width);
+            help.MinWidth.Should().Be(width);
+            help.DesiredSize.Height.Should().Be(height);
+            help.MinHeight.Should().Be(height);
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormMergeBranch_should_fit_its_help_images_when_the_pane_is_toggled()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.DontShowHelpImages = false;
+        AppSettings.SetBool("HelpIsExpandedMergeBranches", false);
+        (IGitUICommands commands, IGitModule module) = CreateCommands("main", "feature");
+        module.GetSelectedBranch().Returns("main");
+        using FormMergeBranch form = new(commands, "feature");
+        HelpImageDisplayUserControl help = form.helpImageDisplayUserControl1;
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            help.IsExpanded.Should().BeFalse();
+            double collapsedWindowWidth = form.Width;
+            help.FindControl<Button>("buttonShowHelp")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            int expandedWidth = Math.Max(help.Image1!.PixelSize.Width, help.Image2!.PixelSize.Width);
+            int expandedHeight = Math.Max(help.Image1.PixelSize.Height, help.Image2.PixelSize.Height) + 30 + 15;
+            using AwesomeAssertions.Execution.AssertionScope assertions = new();
+            help.IsExpanded.Should().BeTrue();
+            help.Height.Should().Be(expandedHeight);
+            help.MinHeight.Should().Be(expandedHeight);
+            form.Width.Should().Be(collapsedWindowWidth + expandedWidth - 30);
+
+            help.FindControl<Button>("linkLabelHide")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            help.IsExpanded.Should().BeFalse();
+            help.Height.Should().Be(50);
+            form.Width.Should().Be(collapsedWindowWidth);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Help_image_should_keep_stretching_when_the_window_grows()
+    {
+        using AppSettingsTestScope settings = new();
+        HelpImageDisplayUserControl help = new() { UniqueIsExpandedSettingsId = "StretchProbe", IsExpanded = false };
+        Window host = new() { Width = 240, Height = 200, Content = help };
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            host.UpdateLayout();
+            double before = help.Bounds.Height;
+            before.Should().BeGreaterThan(50, "the original Pull pane can grow beyond the help minimum");
+
+            host.Height += 60;
+            Dispatcher.UIThread.RunJobs();
+            host.UpdateLayout();
+
+            help.Bounds.Height.Should().Be(before + 60);
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormMergeBranch_should_load_refs_and_honor_the_default_branch()
     {
         (IGitUICommands commands, IGitModule module) = CreateCommands("main", "feature", "origin/main");
