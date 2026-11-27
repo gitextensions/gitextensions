@@ -62,6 +62,9 @@ public partial class FileViewer : GitModuleControl
     /// </summary>
     public event Action? EscapePressed;
 
+    /// <summary>Forwards mouse entry from the inner text area.</summary>
+    public event EventHandler? MouseEnter;
+
     /// <summary>
     ///  Gets or sets the owning task factory so its synchronous joins can pump rendering work.
     /// </summary>
@@ -154,6 +157,7 @@ public partial class FileViewer : GitModuleControl
         // The source occurrence marker overrides syntax and diff foreground colors.
         TextEditor.TextArea.TextView.LineTransformers.Insert(0, _diffTextColorizer);
         internalFileViewer.AddHandler(InputElement.KeyDownEvent, TextEditor_KeyDown, RoutingStrategies.Tunnel);
+        internalFileViewer.MouseEnter += (_, e) => MouseEnter?.Invoke(this, e);
         internalFileViewer.EscapePressed += () => EscapePressed?.Invoke();
         internalFileViewer.MouseMove += (_, _) =>
         {

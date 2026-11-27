@@ -205,6 +205,18 @@ public sealed class GitImpactPluginTests
     }
 
     [Test]
+    public void ImpactControl_should_expose_the_original_protected_dispose_overload()
+    {
+        System.Reflection.MethodInfo dispose = typeof(ImpactControl)
+            .GetMethod(nameof(IDisposable.Dispose),
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, [typeof(bool)])
+            .Should().BeAssignableTo<System.Reflection.MethodInfo>().Subject;
+
+        dispose.IsFamily.Should().BeTrue();
+        dispose.IsVirtual.Should().BeTrue();
+    }
+
+    [Test]
     public void AddIntermediateEmptyWeeks_should_bridge_each_author_span()
     {
         DateOnly firstWeek = new(2026, 7, 6);
