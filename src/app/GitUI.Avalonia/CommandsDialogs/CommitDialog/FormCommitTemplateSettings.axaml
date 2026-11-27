@@ -7,7 +7,7 @@
         WindowStartupLocation="CenterOwner"
         Title="Commit message settings">
   <Grid RowDefinitions="*,41">
-    <Border Classes="commit-template-main-panel"
+    <Border x:Name="MainPanel" Classes="commit-template-main-panel"
             Padding="9"
             Background="{DynamicResource GitExtensionsWindowBackgroundBrush}">
       <TabControl x:Name="tabControl1"
