@@ -281,7 +281,7 @@ public sealed class LinuxLauncherShellTests
             WindowsCloseRequests.TestAccessor.Register = _ => 0xc125;
             WindowsCloseRequests.TestAccessor.Attach = (_, _) => { };
             WindowsCloseRequests.TestAccessor.Detach = (_, _) => { };
-            _window = new GitExtensionsFormBase();
+            _window = new ShellTestWindow();
             WindowsCloseRequests.Install(_window, (nint handle, uint message, nint wordParameter, nint longParameter, ref bool handled) =>
             {
                 received.Add(message);
@@ -349,7 +349,7 @@ public sealed class LinuxLauncherShellTests
 
     private void ShowWindow()
     {
-        _window = new GitExtensionsFormBase();
+        _window = new ShellTestWindow();
         _window.Show();
     }
 
