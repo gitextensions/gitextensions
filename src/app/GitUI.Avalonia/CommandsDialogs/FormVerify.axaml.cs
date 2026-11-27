@@ -18,6 +18,7 @@ using GitUI.Compat;
 using GitUI.HelperDialogs;
 using Microsoft.VisualStudio.Threading;
 using ResourceManager;
+using ToolTip = GitUI.Compat.Components.ToolTip;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.CommandsDialogs;
@@ -135,6 +136,11 @@ public partial class FormVerify : GitModuleForm
 
     private void WireControls()
     {
+        // Avalonia attaches a popup to each control. Share the original component's timing across both.
+        ToolTip timing = new(initialDelay: 0, autoPopDelay: 5000, reshowDelay: 100);
+        timing.ConfigureTiming(ShowOtherObjects);
+        timing.ConfigureTiming(ShowCommitsAndTags);
+
         Warnings.ItemTemplate = new FuncDataTemplate<LostObject>(CreateLostObjectRow, supportsRecycling: false);
         Warnings.SelectionChanged += Warnings_SelectionChanged;
         fileViewer.ExtraDiffArgumentsChanged += Warnings_SelectionChanged;
