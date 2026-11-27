@@ -19,18 +19,28 @@ internal static class NativeFileReveal
     {
         try
         {
-            ProcessStartInfo startInfo = new("explorer.exe")
-            {
-                Arguments = $"/select, {Path.GetFullPath(target).Quote()}",
-                UseShellExecute = false,
-            };
-            return await _startProcess(startInfo, false);
+            return await StartExplorerAsync($"/select, {Path.GetFullPath(target).Quote()}");
         }
         catch (Exception)
         {
             return false;
         }
     }
+
+    internal static async Task<bool> OpenFolderOnWindowsAsync(string target)
+    {
+        try
+        {
+            return await StartExplorerAsync(target.Quote());
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private static Task<bool> StartExplorerAsync(string arguments)
+        => _startProcess(new ProcessStartInfo("explorer.exe", arguments) { UseShellExecute = false }, false);
 
     internal static async Task<bool> RevealOnMacOSAsync(string target)
     {
