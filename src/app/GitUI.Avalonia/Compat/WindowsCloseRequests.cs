@@ -13,6 +13,9 @@ internal static class WindowsCloseRequests
     internal const uint SystemCommand = 0x0112;
     internal const int CloseCommand = 0xf060;
 
+    // Win32 reserves the low four bits of WM_SYSCOMMAND for system use.
+    internal const int SystemCommandMask = 0xfff0;
+
     private const nint BroadcastWindow = 0xffff;
 
     private const string CloseAllMessageName = "Global.GitExtensions.CloseAllInstances";

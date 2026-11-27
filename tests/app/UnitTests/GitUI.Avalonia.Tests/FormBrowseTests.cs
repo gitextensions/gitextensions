@@ -327,7 +327,11 @@ public sealed class FormBrowseTests
     [NonParallelizable]
     [TestCase("broadcast")]
     [TestCase("taskbar")]
+    [TestCase("taskbar-bits")]
+    [TestCase("taskbar-veto")]
     [TestCase("unrelated")]
+    [TestCase("unrelated-bits")]
+    [TestCase("unregistered-broadcast")]
     [TestCase("native-modal")]
     public async Task Native_close_requests_should_reach_the_real_modal_before_BrowseAsync(string reason)
     {
@@ -341,6 +345,7 @@ public sealed class FormBrowseTests
         int removals = 0;
         FormBrowse? form = null;
         FormFilePrompt? modal = null;
+        bool vetoClose = reason == "taskbar-veto";
         List<string> closed = [];
         Exception? failure = null;
         DispatcherTimer deadline = new() { Interval = TimeSpan.FromSeconds(20) };
@@ -348,6 +353,7 @@ public sealed class FormBrowseTests
         {
             deadline.Stop();
             failure = new AssertionException("The owned modal-close request did not complete.");
+            vetoClose = false;
             modal?.Close();
         };
         try
@@ -355,7 +361,7 @@ public sealed class FormBrowseTests
             WindowsCloseRequests.TestAccessor.Register = name =>
             {
                 registeredName = name;
-                return closeAllMessage;
+                return reason == "unregistered-broadcast" ? 0 : closeAllMessage;
             };
             WindowsCloseRequests.TestAccessor.Attach = (window, callback) =>
             {
@@ -377,6 +383,7 @@ public sealed class FormBrowseTests
             await form.JoinLoadOperationsForTestAsync(timeout.Token);
             using IUserInputPrompt prompt = _serviceContainer.GetRequiredService<IFilePromptCreator>().Create();
             modal = (FormFilePrompt)prompt;
+            modal.Closing += (_, e) => e.Cancel |= vetoClose;
             modal.Closed += (_, _) => closed.Add("modal");
             form.Closed += (_, _) => closed.Add("browse");
             Dispatcher.UIThread.Post(() =>
@@ -386,15 +393,38 @@ public sealed class FormBrowseTests
                     modal.Owner.Should().BeSameAs(form);
                     modal.IsVisible.Should().BeTrue();
                     bool handled = false;
-                    uint message = reason is "broadcast" or "native-modal" ? closeAllMessage : 0x0112;
-                    nint command = reason == "taskbar" ? 0xf060 : 0xf020;
+                    uint message = reason switch
+                    {
+                        "broadcast" or "native-modal" => closeAllMessage,
+                        "unregistered-broadcast" => 0,
+                        _ => 0x0112,
+                    };
+                    nint command = reason switch
+                    {
+                        "taskbar" or "taskbar-veto" => 0xf060,
+                        "taskbar-bits" => 0xf063,
+                        "unrelated-bits" => 0xf023,
+                        _ => 0xf020,
+                    };
+                    bool closeRequested = reason is not ("unrelated" or "unrelated-bits" or "unregistered-broadcast");
                     hook(form.TryGetPlatformHandle()?.Handle ?? 0, message, command, 0, ref handled);
-                    handled.Should().Be(reason != "unrelated");
-                    if (reason == "unrelated")
+                    handled.Should().Be(closeRequested);
+                    if (!closeRequested || vetoClose)
                     {
                         modal.IsVisible.Should().BeTrue();
                         form.IsVisible.Should().BeTrue();
                         closed.Should().BeEmpty();
+                    }
+
+                    if (vetoClose)
+                    {
+                        vetoClose = false;
+                        handled = false;
+                        hook(form.TryGetPlatformHandle()?.Handle ?? 0, message, command, 0, ref handled);
+                        handled.Should().BeTrue();
+                    }
+                    else if (!closeRequested)
+                    {
                         modal.Close();
                         form.Close();
                     }
@@ -402,6 +432,7 @@ public sealed class FormBrowseTests
                 catch (Exception exception)
                 {
                     failure = exception;
+                    vetoClose = false;
                     modal.Close();
                 }
             });
@@ -422,10 +453,12 @@ public sealed class FormBrowseTests
             modal.IsVisible.Should().BeFalse();
             form.IsVisible.Should().BeFalse();
             removals.Should().Be(1);
+            hook.Method.Name.Should().Be("WndProc");
         }
         finally
         {
             deadline.Stop();
+            vetoClose = false;
             modal?.Close();
             form?.Close();
             WindowsCloseRequests.TestAccessor.Register = previousRegister;

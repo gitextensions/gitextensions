@@ -750,7 +750,10 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     // Framework constraint: Avalonia routes this native callback instead of overriding WinForms WndProc.
     private nint WndProc(nint windowHandle, uint message, nint wordParameter, nint longParameter, ref bool handled)
     {
-        if (message == _closeAllMessage || (message == WindowsCloseRequests.SystemCommand && wordParameter == WindowsCloseRequests.CloseCommand))
+        // A failed native registration returns zero, which denotes WM_NULL in a received message.
+        if ((_closeAllMessage != 0 && message == _closeAllMessage)
+            || (message == WindowsCloseRequests.SystemCommand
+                && (wordParameter & WindowsCloseRequests.SystemCommandMask) == WindowsCloseRequests.CloseCommand))
         {
             // Application close is requested, e.g. using the Taskbar context menu.
             // This request is directed to the main form also if a modal form like FormCommit is on top.
