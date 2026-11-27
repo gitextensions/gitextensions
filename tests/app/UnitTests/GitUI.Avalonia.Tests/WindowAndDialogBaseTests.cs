@@ -12,6 +12,7 @@ using Avalonia.Input.Raw;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using GitExtensions.Plugins.GitImpact;
 using GitExtUtils.GitUI.Theming;
 using GitUI;
 using GitUI.CommandsDialogs;
@@ -29,6 +30,20 @@ namespace GitExtensionsTests;
 [NonParallelizable]
 public sealed class WindowAndDialogBaseTests
 {
+    [TestCase(typeof(FormBrowse), "OnFormClosed", typeof(GitExtensionsFormBase))]
+    [TestCase(typeof(FormCommit), "OnFormClosed", typeof(GitExtensionsFormBase))]
+    [TestCase(typeof(FormImpact), "OnFormClosed", typeof(GitExtensionsFormBase))]
+    [TestCase(typeof(FormBrowse), "OnFormClosing", typeof(GitExtensionsForm))]
+    [TestCase(typeof(FormSubmodules), "OnFormClosing", typeof(GitExtensionsForm))]
+    public void Source_close_hooks_should_override_the_original_form_lifecycle_names(Type formType, string hookName, Type baseType)
+    {
+        MethodInfo? hook = formType.GetMethod(hookName, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+
+        hook.Should().NotBeNull();
+        hook!.IsFamily.Should().BeTrue();
+        hook.GetBaseDefinition().DeclaringType.Should().Be(baseType);
+    }
+
     [AvaloniaTest]
     [TestCase(false, false)]
     [TestCase(true, false)]

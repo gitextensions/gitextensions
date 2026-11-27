@@ -36,12 +36,16 @@ public sealed partial class FormImpact : GitExtensionsFormBase
         cbIncludingSubmodules.IsCheckedChanged += cbShowSubmodules_CheckedChanged;
     }
 
-    protected override void OnClosed(EventArgs e)
+    protected override void OnFormClosed(EventArgs e)
     {
         Impact.Stop();
 
-        base.OnClosed(e);
+        base.OnFormClosed(e);
+    }
 
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
         Impact.Dispose();
     }
 
