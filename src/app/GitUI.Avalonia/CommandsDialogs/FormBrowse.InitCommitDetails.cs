@@ -19,6 +19,7 @@ partial class FormBrowse
 
         if (!AppSettings.ShowGpgInformation)
         {
+            CommitInfoTabControl.RemoveIfExists(GpgInfoTabPage);
             GpgInfoTabPage.IsVisible = false;
         }
 

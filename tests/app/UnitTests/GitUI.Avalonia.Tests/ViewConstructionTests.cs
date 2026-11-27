@@ -57,9 +57,12 @@ public sealed class ViewConstructionTests
     {
         CommitInfoPosition originalPosition = AppSettings.CommitInfoPosition;
         bool originalShowSplitView = AppSettings.ShowSplitViewLayout;
+        bool originalShowGpgInformation = AppSettings.ShowGpgInformation.Value;
+        FormBrowse? changedForm = null;
         try
         {
             AppSettings.ShowSplitViewLayout = true;
+            AppSettings.ShowGpgInformation.Value = false;
             foreach (CommitInfoPosition position in Enum.GetValues<CommitInfoPosition>())
             {
                 AppSettings.CommitInfoPosition = position;
@@ -74,6 +77,15 @@ public sealed class ViewConstructionTests
                 };
                 form.RevisionInfo.Parent.Should().BeSameAs(expectedHost);
                 form.CommitInfoTabPage.IsVisible.Should().Be(position == CommitInfoPosition.BelowList);
+                if (position == CommitInfoPosition.BelowList)
+                {
+                    form.CommitInfoTabControl.Items[0].Should().BeSameAs(form.CommitInfoTabPage);
+                }
+                else
+                {
+                    form.CommitInfoTabControl.Items.Should().NotContain(form.CommitInfoTabPage);
+                }
+
                 form.RevisionsSplitContainer.ColumnDefinitions[0].Width.Value
                     .Should().Be(position == CommitInfoPosition.LeftwardFromList ? 507 : 0);
                 form.RevisionsSplitContainer.ColumnDefinitions[4].Width.Value
@@ -101,7 +113,8 @@ public sealed class ViewConstructionTests
             commands.Module.Returns(module);
             commands.RepoChangedNotifier.Returns(Substitute.For<ILockableNotifier>());
             commands.GetService(Arg.Any<Type>()).Returns(call => services.GetService(call.Arg<Type>()));
-            FormBrowse changedForm = new(commands, new BrowseArguments());
+            changedForm = new FormBrowse(commands, new BrowseArguments());
+            changedForm.CommitInfoTabControl.Items.Should().NotContain(changedForm.GpgInfoTabPage);
             changedForm.Show();
             Dispatcher.UIThread.RunJobs();
             changedForm.UpdateLayout();
@@ -130,12 +143,32 @@ public sealed class ViewConstructionTests
             changedForm.menuCommitInfoPosition.RaiseEvent(new RoutedEventArgs(SplitButton.ClickEvent));
             AppSettings.CommitInfoPosition.Should().Be(CommitInfoPosition.LeftwardFromList);
             changedForm.RevisionInfo.Parent.Should().BeSameAs(changedForm.commitInfoLeftHost);
+            changedForm.CommitInfoTabControl.Items.Should().NotContain(changedForm.CommitInfoTabPage);
+            changedForm.CommitInfoTabControl.SelectedItem.Should().BeSameAs(changedForm.DiffTabPage);
+
+            changedForm.menuCommitInfoPosition.RaiseEvent(new RoutedEventArgs(SplitButton.ClickEvent));
+            AppSettings.CommitInfoPosition.Should().Be(CommitInfoPosition.RightwardFromList);
+            changedForm.RevisionInfo.Parent.Should().BeSameAs(changedForm.commitInfoRightHost);
+            changedForm.CommitInfoTabControl.Items.Should().NotContain(changedForm.CommitInfoTabPage);
+
+            changedForm.menuCommitInfoPosition.RaiseEvent(new RoutedEventArgs(SplitButton.ClickEvent));
+            AppSettings.CommitInfoPosition.Should().Be(CommitInfoPosition.BelowList);
+            changedForm.RevisionInfo.Parent.Should().BeSameAs(changedForm.commitInfoBelowHost);
+            changedForm.CommitInfoTabControl.Items[0].Should().BeSameAs(changedForm.CommitInfoTabPage);
+            changedForm.CommitInfoTabControl.Items.OfType<TabItem>().Count(item => item == changedForm.CommitInfoTabPage).Should().Be(1);
+            changedForm.CommitInfoTabControl.SelectedItem.Should().BeSameAs(changedForm.CommitInfoTabPage);
+
+            changedForm.menuCommitInfoPosition.RaiseEvent(new RoutedEventArgs(SplitButton.ClickEvent));
+            AppSettings.CommitInfoPosition.Should().Be(CommitInfoPosition.LeftwardFromList);
+            changedForm.CommitInfoTabControl.Items.Should().NotContain(changedForm.CommitInfoTabPage);
+            changedForm.CommitInfoTabControl.SelectedItem.Should().BeSameAs(changedForm.DiffTabPage);
 
             changedForm.toggleSplitViewLayout.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             AppSettings.ShowSplitViewLayout.Should().BeFalse();
             changedForm.CommitInfoTabControl.IsVisible.Should().BeFalse();
             changedForm.RightSplitContainer.RowDefinitions[2].Height.Value.Should().Be(0);
             changedForm.Close();
+            changedForm = null;
 
             FormBrowse restoredForm = new();
             restoredForm.RevisionInfo.Parent.Should().BeSameAs(restoredForm.commitInfoLeftHost);
@@ -144,8 +177,10 @@ public sealed class ViewConstructionTests
         }
         finally
         {
+            changedForm?.Close();
             AppSettings.CommitInfoPosition = originalPosition;
             AppSettings.ShowSplitViewLayout = originalShowSplitView;
+            AppSettings.ShowGpgInformation.Value = originalShowGpgInformation;
         }
     }
 

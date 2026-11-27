@@ -5565,6 +5565,8 @@ public sealed class FormBrowseTests
                 ObjectId parentId = headRevision.FirstParentId;
                 await WaitUntilAsync(() => form.GpgInfoTabPage.IsVisible);
                 form.GpgInfoTabPage.IsVisible.Should().BeTrue();
+                form.CommitInfoTabControl.Items.IndexOf(form.GpgInfoTabPage)
+                    .Should().Be(form.CommitInfoTabControl.Items.IndexOf(form.TreeTabPage) + 1);
                 form.revisionGpgInfo1.Margin.Should().Be(new Thickness(1, 0, 1, 1));
                 _ = provider.DidNotReceive().LoadGpgInfoAsync(Arg.Any<GitRevision?>(), Arg.Any<CancellationToken>());
 
@@ -5606,11 +5608,20 @@ public sealed class FormBrowseTests
 
                 form.RefreshGpgInfo(new GitRevision(ObjectId.WorkTreeId));
                 form.GpgInfoTabPage.IsVisible.Should().BeFalse();
-                form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(form.TreeTabPage);
+                form.CommitInfoTabControl.Items.Should().NotContain(form.GpgInfoTabPage);
+                form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(form.CommitInfoTabPage);
 
                 AppSettings.ShowGpgInformation.Value = false;
                 form.RefreshGpgInfo(headRevision);
                 form.GpgInfoTabPage.IsVisible.Should().BeFalse();
+                form.CommitInfoTabControl.Items.Should().NotContain(form.GpgInfoTabPage);
+
+                AppSettings.ShowGpgInformation.Value = true;
+                form.RefreshGpgInfo(headRevision);
+                form.RefreshGpgInfo(headRevision);
+                form.CommitInfoTabControl.Items.Cast<object>().Count(item => item == form.GpgInfoTabPage).Should().Be(1);
+                form.CommitInfoTabControl.Items.IndexOf(form.GpgInfoTabPage)
+                    .Should().Be(form.CommitInfoTabControl.Items.IndexOf(form.TreeTabPage) + 1);
             }
             finally
             {
@@ -5622,6 +5633,49 @@ public sealed class FormBrowseTests
             AppSettings.ShowGpgInformation.Value = originalShowGpgInformation;
             AppSettings.CommitInfoPosition = originalPosition;
             AppSettings.ShowSplitViewLayout = originalShowSplitView;
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(CommitInfoPosition.BelowList)]
+    [TestCase(CommitInfoPosition.RightwardFromList)]
+    public async Task FormBrowse_gpg_tab_should_leave_the_workspace_when_selecting_a_real_worktree_row(CommitInfoPosition position)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.ShowGpgInformation.Value = true;
+        AppSettings.CommitInfoPosition = position;
+        AppSettings.ShowSplitViewLayout = true;
+        AppSettings.RevisionGraphShowArtificialCommits = true;
+        AppSettings.ShowGitStatusForArtificialCommits = false;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        ObjectId head = module.GetCurrentCheckout();
+        File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), "uncommitted");
+        IGpgInfoProvider provider = Substitute.For<IGpgInfoProvider>();
+        provider.LoadGpgInfoAsync(Arg.Any<GitRevision?>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<GpgInfo?>(null));
+        FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        SetGpgInfoProvider(form, provider);
+        try
+        {
+            form.Show();
+            await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == head
+                && form.GpgInfoTabPage.IsVisible
+                && form.RevisionGrid._gridView.Items.OfType<GitRevision>().Any(revision => revision.ObjectId == ObjectId.WorkTreeId));
+            form.CommitInfoTabControl.SelectedItem = form.GpgInfoTabPage;
+            form.RevisionGrid.SetSelectedRevision(ObjectId.WorkTreeId).Should().BeTrue();
+            await WaitUntilAsync(() => !form.GpgInfoTabPage.IsVisible);
+
+            form.CommitInfoTabControl.Items.Should().NotContain(form.GpgInfoTabPage);
+            TabItem expected = position == CommitInfoPosition.BelowList ? form.CommitInfoTabPage : form.DiffTabPage;
+            form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(expected);
+
+            form.RevisionGrid.SetSelectedRevision(head).Should().BeTrue();
+            await WaitUntilAsync(() => form.GpgInfoTabPage.IsVisible);
+            form.CommitInfoTabControl.Items.IndexOf(form.GpgInfoTabPage)
+                .Should().Be(form.CommitInfoTabControl.Items.IndexOf(form.TreeTabPage) + 1);
+        }
+        finally
+        {
+            form.Close();
         }
     }
 
