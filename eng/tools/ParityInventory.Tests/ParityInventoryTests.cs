@@ -766,6 +766,92 @@ public sealed class ParityInventoryTests
             .WithMessage("*not generated WinForms Designer lifecycle state*");
     }
 
+    [TestCase("private System.Drawing.Font _font;", "field:_font", "System.Drawing.Font _font", true)]
+    [TestCase("private System.Drawing.Brush[] _brushes;", "field:_brushes", "System.Drawing.Brush[] _brushes", true)]
+    [TestCase("private BindingSource _rows;", "field:_rows", "BindingSource _rows", true)]
+    [TestCase("private ToolTip _tip;", "field:_tip", "ToolTip _tip", true)]
+    [TestCase("private Font _font; private void Dispose() => _font.Dispose();", "method:Dispose", "void Dispose()", true)]
+    [TestCase("private void OnPaint(PaintEventArgs e) { }", "method:OnPaint", "void OnPaint(PaintEventArgs e)", true)]
+    [TestCase("[DllImport(\"user32.dll\")] private static extern bool HostCall();", "method:HostCall", "bool HostCall()", true)]
+    [TestCase("private int _font;", "field:_font", "int _font", false)]
+    [TestCase("private External.ToolTip _tip;", "field:_tip", "External.ToolTip _tip", false)]
+    [TestCase("private class ToolTip { } private ToolTip _tip;", "field:_tip", "ToolTip _tip", false)]
+    [TestCase("private Font Font => new();", "property:Font", "Font Font", false)]
+    [TestCase("private void BeforeLoad() { }", "method:BeforeLoad", "void BeforeLoad()", false)]
+    [TestCase("private IDisposable _worker; private void Dispose() => _worker.Dispose();", "method:Dispose", "void Dispose()", false)]
+    [TestCase("private Font _font; private void Dispose() { _font.Dispose(); Save(); }", "method:Dispose", "void Dispose()", false)]
+    [TestCase("private bool Paint(Graphics drawing, Rectangle bounds) => true;", "method:Paint", "bool Paint(Graphics drawing, Rectangle bounds)", false)]
+    [TestCase("private void Save(PaintEventArgs e) { }", "method:Save", "void Save(PaintEventArgs e)", false)]
+    [TestCase("[DllImport(\"libc\")] private static extern bool HostCall();", "method:HostCall", "bool HostCall()", false)]
+    public void Run_should_accept_the_WinForms_only_reason_only_for_eligible_source_members(
+        string declaration,
+        string path,
+        string signature,
+        bool eligible)
+    {
+        using InventoryFixture fixture = new();
+        fixture.WriteOriginal("Widget.cs", $"namespace Sample; public sealed class Widget {{ {declaration} }}");
+        fixture.WriteTwin("Widget.cs", "namespace Sample; public sealed class Widget { }");
+        fixture.WriteFrameworkAdaptations($$"""
+            {
+              "schemaVersion": 4,
+              "deviations": [
+                {
+                  "typeName": "Sample.Widget",
+                  "code": "member.missing",
+                  "path": "member/{{path}}",
+                  "originalPart": "Widget.cs",
+                  "originalAccessibility": "private",
+                  "originalSignature": "{{signature}}",
+                  "reason": "winFormsOnly",
+                  "rationale": "The native view owns this source resource through its rendering or control lifetime."
+                }
+              ]
+            }
+            """);
+
+        if (eligible)
+        {
+            InventoryReport report = fixture.Run(useFrameworkAdaptations: true);
+            report.Findings.Should().NotContain(item => item.Path == $"member/{path}");
+            report.AcceptedFrameworkDeviations.Should().ContainSingle(item =>
+                item.Code == "member.missing" && item.Path == $"member/{path}" && item.Reason == "winFormsOnly");
+        }
+        else
+        {
+            Action run = () => fixture.Run(useFrameworkAdaptations: true);
+            run.Should().Throw<InvalidDataException>().WithMessage("*outside the approved WinForms-only source categories*");
+        }
+    }
+
+    [Test]
+    public void Run_should_reject_the_WinForms_only_reason_for_a_twin_extra_member()
+    {
+        using InventoryFixture fixture = new();
+        fixture.WriteOriginal("Widget.cs", "namespace Sample; public sealed class Widget { }");
+        fixture.WriteTwin("Widget.cs", "namespace Sample; public sealed class Widget { private ToolTip _tip; }");
+        fixture.WriteFrameworkAdaptations("""
+            {
+              "schemaVersion": 4,
+              "deviations": [
+                {
+                  "typeName": "Sample.Widget",
+                  "code": "member.extra",
+                  "path": "member/field:_tip",
+                  "twinPart": "Widget.cs",
+                  "twinAccessibility": "private",
+                  "twinSignature": "ToolTip _tip",
+                  "reason": "winFormsOnly",
+                  "rationale": "An extra member is outside the owner-approved rule."
+                }
+              ]
+            }
+            """);
+
+        Action run = () => fixture.Run(useFrameworkAdaptations: true);
+        run.Should().Throw<InvalidDataException>().WithMessage("*requires a missing original member*");
+    }
+
     [Test]
     public void Run_should_record_an_exact_reviewed_field_signature_adaptation()
     {
