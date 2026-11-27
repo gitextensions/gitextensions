@@ -479,6 +479,57 @@ public sealed class FileHistoryTests
     }
 
     [AvaloniaTest]
+    public async Task FormFileHistory_blame_tab_should_mask_loading_and_publish_revision_children()
+    {
+        AppSettings.FullHistoryInFileHistory = false;
+        AppSettings.BlameShowAuthorAvatar = false;
+        GitModule module = CreateRepositoryWithFileHistory();
+        ObjectId firstRevision = module.RevParse("HEAD~2");
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(Arg.Any<Type>()).Returns(call => _serviceContainer.GetService(call.Arg<Type>()));
+
+        using FormFileHistory form = new(commands, "tracked.txt", showBlame: true);
+        try
+        {
+            form.Show();
+            RevisionGridControl revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")!;
+            GitUI.Blame.BlameControl blame = form.FindControl<GitUI.Blame.BlameControl>("Blame")!;
+            GitUI.CommitInfo.CommitInfo commitInfo = blame.FindControl<GitUI.CommitInfo.CommitInfo>("CommitInfo")!;
+            GitUI.CommitInfo.CommitInfoHeader header = commitInfo.FindControl<GitUI.CommitInfo.CommitInfoHeader>("commitInfoHeader")!;
+            XhtmlTextBlock headerText = header.FindControl<XhtmlTextBlock>("rtbRevisionHeader")!;
+            TabItem blameTab = form.FindControl<TabItem>("BlameTab")!;
+
+            await WaitUntilAsync(() => blame.BlameFile.GetText().Contains("second line", StringComparison.Ordinal)
+                && commitInfo.Revision is not null);
+            ObjectId child = revisionGrid.GetRevisionChildren(firstRevision).Should().ContainSingle().Which;
+            Panel? maskHost = blameTab.Content as Panel;
+            bool maskShown = false;
+            if (maskHost is not null)
+            {
+                await WaitUntilAsync(() => !maskHost.Children.OfType<GitUI.UserControls.RevisionGrid.LoadingControl>().Any());
+                maskHost.Children.CollectionChanged += (_, _) => maskShown |= maskHost.Children
+                    .OfType<GitUI.UserControls.RevisionGrid.LoadingControl>().Any(mask => mask.IsVisible && mask.IsAnimating);
+            }
+
+            revisionGrid.SelectRevision(firstRevision);
+            await WaitUntilAsync(() => commitInfo.Revision?.ObjectId == firstRevision
+                && header.GetPlainText().Contains(firstRevision.ToShortString(), StringComparison.Ordinal));
+            blame.BlameFile.GetText().Should().Contain("initial line").And.NotContain("second line");
+            using AwesomeAssertions.Execution.AssertionScope assertions = new();
+            maskShown.Should().BeTrue("the Blame tab covers stale content while the source request runs");
+            maskHost?.Children.OfType<GitUI.UserControls.RevisionGrid.LoadingControl>().Should().BeEmpty("the completed load releases the mask");
+            headerText.Inlines!.OfType<XhtmlLinkRun>().Should().Contain(
+                link => link.LinkUri == $"gitext://gotocommit/{child}" && link.Text == child.ToShortString(),
+                "the selected history revision publishes the source child link");
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task Custom_difftool_item_should_route_the_selected_revision_and_tool()
     {
         GitModule module = CreateRepositoryWithFileHistory();

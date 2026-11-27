@@ -60,6 +60,7 @@ public sealed partial class BlameControl : GitModuleControl
     private readonly IGitRevisionSummaryBuilder _gitRevisionSummaryBuilder;
     private readonly IGitBlameParser _gitBlameParser;
     private bool _loading;
+    private Control? _controlToMask;
 
     public BlameControl()
         : this(AvatarService.DefaultProvider)
@@ -219,6 +220,9 @@ public sealed partial class BlameControl : GitModuleControl
     internal void CancelBackgroundTasks()
     {
         _blameLoader.CancelCurrent();
+        _loading = false;
+        _controlToMask?.UnMask();
+        _controlToMask = null;
         BlameAuthor.ClearBlameGutter();
     }
 
@@ -236,9 +240,11 @@ public sealed partial class BlameControl : GitModuleControl
 
     public async Task LoadBlameAsync(
         GitRevision revision,
+        IReadOnlyList<ObjectId>? children,
         string fileName,
         IRevisionGridInfo? revisionGridInfo,
         IRevisionGridFileUpdate? revisionGridFileUpdate,
+        Control? controlToMask,
         Encoding encoding,
         int? initialLine = null,
         bool force = false,
@@ -273,13 +279,21 @@ public sealed partial class BlameControl : GitModuleControl
         _fileName = fileName;
         _encoding = encoding;
 
-        // Clear the contents of the viewer while loading
-        BlameAuthor.ClearBlameGutter();
-        await BlameAuthor.ClearAsync();
-        await BlameFile.ClearAsync();
+        if (!ReferenceEquals(_controlToMask, controlToMask))
+        {
+            _controlToMask?.UnMask();
+            _controlToMask = controlToMask;
+        }
+
+        controlToMask?.Mask();
 
         try
         {
+            // Clear the contents of the viewer while loading
+            BlameAuthor.ClearBlameGutter();
+            await BlameAuthor.ClearAsync();
+            await BlameFile.ClearAsync();
+
             // Avalonia can run with the default scheduler on the dispatcher.
             await TaskScheduler.Default.SwitchTo(alwaysYield: true);
             cancellationToken.ThrowIfCancellationRequested();
@@ -287,7 +301,7 @@ public sealed partial class BlameControl : GitModuleControl
             await mainThreadFactory.SwitchToMainThreadAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             _blame = blame;
-            await ProcessBlameAsync(fileName, revision, line, mainThreadFactory, cancellationToken);
+            await ProcessBlame(fileName, revision, children, line, mainThreadFactory, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -312,7 +326,14 @@ public sealed partial class BlameControl : GitModuleControl
         {
             if (!loadCancellationToken.IsCancellationRequested)
             {
-                _loading = false;
+                // The latest request owns the native visual overlay, including on cancellation.
+                await mainThreadFactory.SwitchToMainThreadAsync();
+                if (!loadCancellationToken.IsCancellationRequested)
+                {
+                    _loading = false;
+                    _controlToMask?.UnMask();
+                    _controlToMask = null;
+                }
             }
         }
     }
@@ -506,9 +527,11 @@ public sealed partial class BlameControl : GitModuleControl
         _changingScrollPosition = false;
     }
 
-    private async Task ProcessBlameAsync(
+#pragma warning disable VSTHRD200 // Preserve the original processing member name.
+    private async Task ProcessBlame(
         string? filename,
         GitRevision revision,
+        IReadOnlyList<ObjectId>? children,
         int lineNumber,
         JoinableTaskFactory mainThreadFactory,
         CancellationToken cancellationToken = default)
@@ -525,7 +548,10 @@ public sealed partial class BlameControl : GitModuleControl
         _clickedBlameLine = null;
 
         _blameId = revision.ObjectId;
-        CommitInfo.Revision = revision;
+        if (CommitInfo.IsVisible)
+        {
+            CommitInfo.SetRevisionWithChildren(revision, children);
+        }
 
         if (AppSettings.BlameShowAuthorAvatar)
         {
@@ -535,6 +561,7 @@ public sealed partial class BlameControl : GitModuleControl
         cancellationToken.ThrowIfCancellationRequested();
         BlameAuthor.SetGitBlameGutter(gitBlameEntries);
     }
+#pragma warning restore VSTHRD200
 
     private async Task LoadAvatarsAsync(
         IReadOnlyList<GitBlameEntry> gitBlameEntries,
