@@ -25972,11 +25972,12 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/MergeBranchTests.cs"
           ],
           "platforms": [],
           "findingCount": 28,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The real branch picker headless tests exercise native click and Space checks, focus-only arrow navigation, list-order results, and scrolling a prechecked branch into view on both sides of the source column threshold."
         },
         "visual": {
           "status": "unverified",
