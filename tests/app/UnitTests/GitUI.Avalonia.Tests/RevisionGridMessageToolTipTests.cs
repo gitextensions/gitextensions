@@ -96,6 +96,10 @@ public sealed class RevisionGridMessageToolTipTests
             MoveSubject(fixture.Plain, "plain-reenter", plainTip);
             fixture.Grid.RefreshRealizedRows();
             MoveSubject(fixture.Plain, "plain-after-refresh", plainTip, alternate: true);
+            if (tooltips)
+            {
+                await WaitForOpenToolTipAsync(fixture.Message(fixture.Plain));
+            }
 
             string? bodyTip = tooltips ? SourceSummary(fixture.Multiline, includeNotes: !separateNotes) : null;
             MoveSubject(fixture.Multiline, "multiline-first", bodyTip);
@@ -221,9 +225,26 @@ public sealed class RevisionGridMessageToolTipTests
             bool expectedCursor = hand ? ReferenceEquals(cell.Cursor, cursor) : cell.Cursor is null;
             observations.Add(new PointerObservation(phase, revision.Guid, point, cell.Bounds,
                 rawHit?.GetType().FullName, ownsCell, actual, expected, hand ? "refHand" : "default", expectedCursor));
+            if (!ownsCell)
+            {
+                string hitPath = rawHit is Visual hitVisual
+                    ? string.Join(" > ", hitVisual.GetSelfAndVisualAncestors().Select(ancestor => ancestor.GetType().Name))
+                    : rawHit?.GetType().Name ?? "none";
+                TestContext.Error.WriteLine($"{phase} at {point} hit {hitPath}. Cell bounds {cell.Bounds}. Plain tip open {ToolTip.GetIsOpen(fixture.Message(fixture.Plain))}.");
+            }
+
             ownsCell.Should().BeTrue("the input must traverse the actual realized message cell");
             actual.Should().Be(expected, phase + " must retain the source's tooltip content through the complete pointer route");
             expectedCursor.Should().BeTrue("only actionable ref labels use the original hand cursor");
+        }
+    }
+
+    private static async Task WaitForOpenToolTipAsync(Control cell)
+    {
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(5));
+        while (!ToolTip.GetIsOpen(cell))
+        {
+            await Task.Delay(10, timeout.Token);
         }
     }
 
