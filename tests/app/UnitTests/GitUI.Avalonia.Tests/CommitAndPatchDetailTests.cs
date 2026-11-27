@@ -3,10 +3,13 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
@@ -142,6 +145,44 @@ public sealed class CommitAndPatchDetailTests
         form.GridChangedFiles.SelectedItem.Should().Be(form.GetTestAccessor().Patches[0]);
         form.ChangesList.GetAvaloniaTestAccessor().ViewMode.Should().Be(ViewMode.FixedDiff);
         form.ChangesList.TextEditor.Text.Should().Contain("+second");
+    }
+
+    [AvaloniaTest]
+    [Platform(Include = "Win")]
+    public async Task FormViewPatch_should_start_browse_in_the_current_directory_and_load_the_selected_patch()
+    {
+        GitModule module = CreateRepository(out _);
+        string patchPath = Path.Combine(_workingDirectory, "sample.patch");
+        File.WriteAllText(patchPath, SamplePatch);
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        IStorageFolder currentDirectory = Substitute.For<IStorageFolder>();
+        currentDirectory.Path.Returns(new Uri(Environment.CurrentDirectory));
+        storage.TryGetFolderFromPathAsync(Arg.Is<Uri>(uri =>
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(uri.LocalPath))
+                == Path.TrimEndingDirectorySeparator(Path.GetFullPath(Environment.CurrentDirectory)))).Returns(currentDirectory);
+        IStorageFile patchFile = Substitute.For<IStorageFile>();
+        patchFile.Path.Returns(new Uri(patchPath));
+        FilePickerOpenOptions? request = null;
+        storage.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(options => request = options))
+            .Returns(Task.FromResult<IReadOnlyList<IStorageFile>>([patchFile]));
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+        FormViewPatch form = new(new GitUICommands(_serviceContainer, module));
+        try
+        {
+            form.Show();
+            form.FindControl<Button>("BrowsePatch")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await WaitUntilAsync(() => form.GridChangedFiles.ItemCount == 2);
+
+            request!.SuggestedStartLocation.Should().BeSameAs(currentDirectory);
+            request.FileTypeFilter!.Single().Patterns.Should().Equal("*.patch");
+            form.ChangesList.TextEditor.Text.Should().Contain("+second");
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]

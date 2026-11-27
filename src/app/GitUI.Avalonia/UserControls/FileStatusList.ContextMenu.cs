@@ -1425,18 +1425,25 @@ partial class FileStatusList
             return;
         }
 
+        IGitModule module = Module;
+        string commonDirectory = selected.Select(item => item.Item.Path).Aggregate(StatusSorter.GetCommonPath).Value;
+        string? sourceDirectory = _fullPathResolver.Resolve(commonDirectory.Length == 0 ? "." : commonDirectory);
         if (!await PortalPickerGuard.IsAvailableAsync())
         {
             return;
         }
 
+        IStorageProvider storageProvider = topLevel.StorageProvider;
+        IStorageFolder? startLocation = sourceDirectory is null ? null : await storageProvider.TryGetFolderFromPathAsync(sourceDirectory);
         if (selected.Length == 1)
         {
             FileStatusItem item = selected[0];
             string extension = Path.GetExtension(item.Item.Name);
-            IStorageFile? target = await PortalPickerGuard.SaveFilePickerAsync(topLevel.StorageProvider, new FilePickerSaveOptions
+            IStorageFile? target = await PortalPickerGuard.SaveFilePickerAsync(storageProvider, new FilePickerSaveOptions
             {
+                SuggestedStartLocation = startLocation,
                 SuggestedFileName = Path.GetFileName(item.Item.Name),
+                DefaultExtension = extension.Length == 0 ? null : extension[1..],
                 FileTypeChoices =
                 [
                     new FilePickerFileType(_saveFileFilterCurrentFormat.Text)
@@ -1451,26 +1458,29 @@ partial class FileStatusList
             });
             if (target is not null)
             {
-                await Module.SaveBlobAsAsync(target.Path.LocalPath, $"{item.SecondRevision.Guid}:\"{item.Item.Name}\"");
+                await module.SaveBlobAsAsync(target.Path.LocalPath, $"{item.SecondRevision.Guid}:\"{item.Item.Name}\"");
             }
 
             return;
         }
 
-        IReadOnlyList<IStorageFolder> folders = await PortalPickerGuard.OpenFolderPickerAsync(topLevel.StorageProvider, new FolderPickerOpenOptions
+        IReadOnlyList<IStorageFolder> folders = await PortalPickerGuard.OpenFolderPickerAsync(storageProvider, new FolderPickerOpenOptions
         {
             AllowMultiple = false,
+            SuggestedStartLocation = startLocation,
         });
         if (folders is not [IStorageFolder folder])
         {
             return;
         }
 
+        // Retain filesystem path segments so spaces in a source directory stay spaces.
+        int relativeStart = commonDirectory.Length == 0 ? 0 : commonDirectory.Length + 1;
         foreach (FileStatusItem item in selected)
         {
-            string target = Path.Combine(folder.Path.LocalPath, item.Item.Name.ToNativePath());
+            string target = Path.Combine(folder.Path.LocalPath, item.Item.Name[relativeStart..].ToNativePath());
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            await Module.SaveBlobAsAsync(target, $"{item.SecondRevision.Guid}:\"{item.Item.Name}\"");
+            await module.SaveBlobAsAsync(target, $"{item.SecondRevision.Guid}:\"{item.Item.Name}\"");
         }
     }
 }
