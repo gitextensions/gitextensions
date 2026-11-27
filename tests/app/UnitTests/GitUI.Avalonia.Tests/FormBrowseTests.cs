@@ -5637,6 +5637,47 @@ public sealed class FormBrowseTests
     }
 
     [AvaloniaTest]
+    public async Task FormBrowse_should_preserve_a_later_tab_selection_when_GPG_membership_changes()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.ShowGpgInformation.Value = true;
+        AppSettings.ShowOutputHistoryAsTab.Value = true;
+        AppSettings.ShowSplitViewLayout = true;
+        AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        ObjectId head = module.GetCurrentCheckout();
+        FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        try
+        {
+            form.Show();
+            await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == head
+                && form.CommitInfoTabControl.Items.Contains(form.GpgInfoTabPage));
+            TabItem output = form.CommitInfoTabControl.Items.OfType<TabItem>().Single(tab => tab.Name == "OutputHistoryTab");
+            form.CommitInfoTabControl.Items.IndexOf(output)
+                .Should().BeGreaterThan(form.CommitInfoTabControl.Items.IndexOf(form.GpgInfoTabPage));
+            form.CommitInfoTabControl.SelectedItem = form.DiffTabPage;
+            Dispatcher.UIThread.RunJobs();
+
+            AppSettings.ShowGpgInformation.Value = false;
+            form.CommitInfoTabControl.SelectedItem = output;
+            await WaitUntilAsync(() => !form.CommitInfoTabControl.Items.Contains(form.GpgInfoTabPage));
+            form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(output);
+
+            AppSettings.ShowGpgInformation.Value = true;
+            form.CommitInfoTabControl.SelectedItem = form.TreeTabPage;
+            form.CommitInfoTabControl.SelectedItem = output;
+            await WaitUntilAsync(() => form.CommitInfoTabControl.Items.Contains(form.GpgInfoTabPage));
+            form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(output);
+            form.CommitInfoTabControl.Items.IndexOf(form.GpgInfoTabPage)
+                .Should().Be(form.CommitInfoTabControl.Items.IndexOf(form.TreeTabPage) + 1);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(CommitInfoPosition.BelowList)]
     [TestCase(CommitInfoPosition.RightwardFromList)]
     public async Task FormBrowse_gpg_tab_should_leave_the_workspace_when_selecting_a_real_worktree_row(CommitInfoPosition position)
