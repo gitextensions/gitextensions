@@ -134,6 +134,47 @@ public sealed class FileHistoryTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormFileHistory_should_only_offer_a_blame_tab_for_files(bool repositoryPath)
+    {
+        GitModule module = CreateRepositoryWithFileHistory();
+        string fileName = "tracked.txt";
+        if (repositoryPath)
+        {
+            fileName = "nested-repository";
+            string nestedPath = Path.Combine(_workingDirectory, fileName);
+            Directory.CreateDirectory(nestedPath);
+            GitModule nestedModule = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), nestedPath);
+            nestedModule.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" }).Should().BeTrue();
+        }
+
+        using FormFileHistory form = new(CreateCommands(module), fileName, showBlame: true);
+        try
+        {
+            TabControl tabs = form.FindControl<TabControl>("tabControl1")!;
+            TabItem blame = form.FindControl<TabItem>("BlameTab")!;
+            TabItem diff = form.FindControl<TabItem>("DiffTab")!;
+            if (repositoryPath)
+            {
+                tabs.Items.Should().NotContain(blame, "the original removes Blame for a submodule path");
+                tabs.SelectedItem.Should().BeSameAs(diff);
+            }
+            else
+            {
+                tabs.Items.Should().Contain(blame);
+                tabs.SelectedItem.Should().BeSameAs(blame);
+            }
+
+            form.FindControl<Control>("toolStripBlameOptions")!.IsVisible.Should().Be(!repositoryPath);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormFileHistory_should_construct()
     {
         FormFileHistory form = new();
