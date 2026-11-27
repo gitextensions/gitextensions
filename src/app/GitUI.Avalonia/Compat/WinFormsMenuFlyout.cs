@@ -7,6 +7,9 @@ namespace GitUI.Compat;
 /// </summary>
 public sealed class WinFormsMenuFlyout : MenuFlyout
 {
+    /// <summary>Gets or sets the source menu identity for compiled AXAML.</summary>
+    public string? Name { get; set; }
+
     protected override Control CreatePresenter()
     {
         MenuFlyoutPresenter presenter = new(new MenuMnemonicInteractionHandler(true))

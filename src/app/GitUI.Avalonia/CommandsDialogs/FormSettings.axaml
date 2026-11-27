@@ -15,6 +15,10 @@
           Padding="8">
     <Grid ColumnDefinitions="200,*"
           RowDefinitions="40,*,Auto,Auto">
+      <!-- The source label is unattached. Keep its catalog key on a collapsed control. -->
+      <TextBlock x:Name="label10"
+                 IsVisible="False"
+                 Text="You need to set the correct path to &#13;&#10;git.cmd before you can change&#13;&#10;any global setting.&#13;&#10;" />
       <settings:SettingsTreeViewUserControl x:Name="settingsTreeView"
                                             Grid.RowSpan="2"
                                             MinWidth="100"

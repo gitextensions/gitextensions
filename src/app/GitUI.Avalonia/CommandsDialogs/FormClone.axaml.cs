@@ -17,7 +17,6 @@ using Microsoft;
 using ResourceManager;
 using GroupBox = GitUI.Compat.WinFormsControls.GroupBox;
 using TableLayoutPanel = GitUI.Compat.WinFormsControls.TableLayoutPanel;
-using ToolTip = GitUI.Compat.Components.ToolTip;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.CommandsDialogs;
@@ -28,12 +27,6 @@ namespace GitUI.CommandsDialogs;
 // check replaces the WinForms ShowInTaskbar test.
 public sealed partial class FormClone : GitExtensionsDialog
 {
-#pragma warning disable SX1309 // Preserve the original Designer component name.
-#pragma warning disable SA1305 // Preserve the source Designer's component name.
-    private readonly ToolTip ttHints = new();
-#pragma warning restore SA1305
-#pragma warning restore SX1309
-
     private readonly TranslationString _infoNewRepositoryLocation = new("The repository will be cloned to a new directory located here:" + Environment.NewLine + "{0}");
     private readonly TranslationString _infoDirectoryExists = new("(Directory already exists)");
     private readonly TranslationString _infoDirectoryNew = new("(New directory)");
@@ -85,12 +78,6 @@ public sealed partial class FormClone : GitExtensionsDialog
 
     private void WireControls()
     {
-        // The WinForms Designer supplies the neutral tooltip before translation, even without a language file.
-        ttHints.SetToolTip(cbDownloadFullHistory,
-            "The default Git behavior is to download all historical revisions.\n" +
-            "If you turn this off, we'll only download the latest revision for all branches.\n\n" +
-            "Actual command line (if unchecked): --depth 1 --no-single-branch");
-
         Ok.Click += OkClick;
         LoadSSHKey.Click += LoadSshKeyClick;
         FromBrowse.Click += FromBrowseClick;
