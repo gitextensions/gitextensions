@@ -316,14 +316,17 @@ public sealed class CloneAndInitTests
             try
             {
                 CheckBox history = form.FindControl<CheckBox>("cbDownloadFullHistory")!;
-                ToolTip.GetTip(history).Should().Be(neutralTip, "the Designer resource exists before any translation runs");
+                ToolTip tooltip = ToolTip.GetTip(history).Should().BeOfType<ToolTip>().Subject;
+                tooltip.Name.Should().Be("ttHints");
+                tooltip.Content.Should().Be(neutralTip, "the Designer resource exists before any translation runs");
                 ITranslation translation = Substitute.For<ITranslation>();
                 translation.TranslateItem(nameof(FormClone), "cbDownloadFullHistory", "ttHints", Arg.Any<Func<string?>>())
                     .Returns(translatedTip);
 
                 form.TranslateItems(translation);
 
-                ToolTip.GetTip(history).Should().Be(string.IsNullOrEmpty(translatedTip) ? neutralTip : translatedTip);
+                ToolTip.GetTip(history).Should().BeSameAs(tooltip);
+                tooltip.Content.Should().Be(string.IsNullOrEmpty(translatedTip) ? neutralTip : translatedTip);
                 translation.Received(1).TranslateItem(
                     nameof(FormClone), "cbDownloadFullHistory", "ttHints", Arg.Is<Func<string?>>(getDefault => getDefault() == neutralTip));
             }
