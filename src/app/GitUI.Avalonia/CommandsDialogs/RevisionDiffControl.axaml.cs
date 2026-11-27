@@ -578,9 +578,11 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
         Encoding encoding = DiffText.Encoding ?? Module.FilesEncoding;
         await BlameControl.LoadBlameAsync(
             rev!,
+            children: null,
             selectedItem.Item.Name,
             _revisionGridInfo,
             this,
+            controlToMask: null,
             encoding,
             line,
             cancellationTokenSequence: _viewChangesSequence,
