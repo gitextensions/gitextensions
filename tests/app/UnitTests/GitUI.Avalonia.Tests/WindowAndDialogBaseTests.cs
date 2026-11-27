@@ -17,6 +17,89 @@ namespace GitExtensionsTests;
 [NonParallelizable]
 public sealed class WindowAndDialogBaseTests
 {
+    [AvaloniaTest]
+    public void InitializeComplete_should_reject_a_second_runtime_call()
+    {
+        using InitializationProbeForm form = new(initialize: true);
+
+        Action completeAgain = form.Complete;
+
+        completeAgain.Should().Throw<InvalidOperationException>().WithMessage("InitializeComplete already called.");
+    }
+
+    [AvaloniaTest]
+    public void InitializeComplete_should_reject_a_second_control_runtime_call()
+    {
+        InitializationProbeControl control = new(initialize: true);
+        using IDisposable lifetime = control;
+        Action completeAgain = control.Complete;
+
+        completeAgain.Should().Throw<InvalidOperationException>().WithMessage("InitializeComplete already called.");
+    }
+
+    [AvaloniaTest]
+    public void GitExtensionsFormBase_should_require_initialization_before_opening()
+    {
+        using InitializationProbeForm form = new(initialize: false);
+        try
+        {
+            Action show = () => form.Show();
+
+            show.Should().Throw<Exception>().WithMessage("*InitializationProbeForm must call InitializeComplete*");
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void TranslatedControl_should_require_initialization_before_loading()
+    {
+        InitializationProbeControl control = new(initialize: false);
+        using IDisposable lifetime = control;
+        Window window = new() { Content = control };
+        try
+        {
+            Action show = () =>
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+            };
+
+            show.Should().Throw<Exception>().WithMessage("*InitializationProbeControl must call InitializeComplete*");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void TranslatedControl_should_call_runtime_load_after_loaded_on_each_attachment()
+    {
+        InitializationProbeControl control = new(initialize: true);
+        using IDisposable lifetime = control;
+        Window window = new() { Content = control };
+        control.Loaded += (_, _) => control.Events.Add("Loaded");
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            control.Events.Should().Equal("Loaded", "Runtime load");
+
+            window.Content = null;
+            Dispatcher.UIThread.RunJobs();
+            window.Content = control;
+            Dispatcher.UIThread.RunJobs();
+            control.Events.Should().Equal("Loaded", "Runtime load", "Loaded", "Runtime load");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [TestCase(500, 500)]
     [TestCase(50, 50)]
     public void FitWindowOnScreen_should_keep_a_window_with_the_required_screen_presence(int width, int height)
@@ -357,6 +440,7 @@ public sealed class WindowAndDialogBaseTests
         public MockForm(bool enablePositionRestore)
             : base(enablePositionRestore)
         {
+            InitializeComplete();
         }
 
         public void InvokeRestorePosition()
@@ -376,8 +460,47 @@ public sealed class WindowAndDialogBaseTests
             => SaveCount++;
     }
 
+    private sealed class InitializationProbeForm : GitExtensionsFormBase
+    {
+        public InitializationProbeForm(bool initialize)
+        {
+            if (initialize)
+            {
+                InitializeComplete();
+            }
+        }
+
+        public void Complete() => InitializeComplete();
+    }
+
+    private sealed class InitializationProbeControl : TranslatedControl
+    {
+        public InitializationProbeControl(bool initialize)
+        {
+            if (initialize)
+            {
+                InitializeComplete();
+            }
+        }
+
+        public List<string> Events { get; } = [];
+
+        public void Complete() => InitializeComplete();
+
+        protected override void OnRuntimeLoad()
+        {
+            base.OnRuntimeLoad();
+            Events.Add("Runtime load");
+        }
+    }
+
     private sealed class ModalForm : GitExtensionsFormBase
     {
+        public ModalForm()
+        {
+            InitializeComplete();
+        }
+
         public WindowBase? OwnerObservedOnOpen { get; private set; }
 
         protected override void OnOpened(EventArgs e)
@@ -389,6 +512,11 @@ public sealed class WindowAndDialogBaseTests
 
     private sealed class LifecycleForm : GitExtensionsFormBase
     {
+        public LifecycleForm()
+        {
+            InitializeComplete();
+        }
+
         public List<string> Events { get; } = [];
 
         protected override void OnLoad(EventArgs e)
@@ -403,6 +531,11 @@ public sealed class WindowAndDialogBaseTests
 
     private sealed class ConfirmingForm : GitExtensionsFormBase
     {
+        public ConfirmingForm()
+        {
+            InitializeComplete();
+        }
+
         public bool AllowClose { get; set; }
 
         protected override void OnClosing(WindowClosingEventArgs e)

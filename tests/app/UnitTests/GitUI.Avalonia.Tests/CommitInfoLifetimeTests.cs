@@ -449,5 +449,12 @@ public sealed class CommitInfoLifetimeTests
     }
 
     // parity-scaffolding: host CommitInfo under a real command-owning form without starting Browse's unrelated readers.
-    private sealed class CommitInfoOwner(IGitUICommands commands) : GitModuleForm(commands, enablePositionRestore: false);
+    private sealed class CommitInfoOwner : GitModuleForm
+    {
+        public CommitInfoOwner(IGitUICommands commands)
+            : base(commands, enablePositionRestore: false)
+        {
+            InitializeComplete();
+        }
+    }
 }
