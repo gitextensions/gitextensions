@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using GitExtensions.Extensibility.Translations;
 using GitUI.Compat;
 
@@ -10,6 +11,7 @@ namespace ResourceManager;
 public class TranslatedControl : UserControl, ITranslate
 {
     private readonly GitExtensionsControlInitialiser _initialiser;
+    private bool _runtimeLoadRaised;
 
     // Compiled AXAML preview constructs this root from another assembly.
     public TranslatedControl()
@@ -21,6 +23,35 @@ public class TranslatedControl : UserControl, ITranslate
 
     protected virtual void OnRuntimeLoad()
     {
+        // Several twins prepare their native content at an earlier attachment or command-source boundary.
+        _runtimeLoadRaised = true;
+    }
+
+    // Avalonia raises Loaded after layout. Keep the source Load callback after the native event subscribers.
+    protected override void OnLoaded(RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+        if (IsLoaded && !_runtimeLoadRaised && !IsDesignMode && IsRuntimeLoadReady)
+        {
+            OnLoad(e);
+        }
+    }
+
+    protected override void OnUnloaded(RoutedEventArgs e)
+    {
+        _runtimeLoadRaised = false;
+        base.OnUnloaded(e);
+    }
+
+    protected virtual bool IsRuntimeLoadReady => true;
+
+    protected virtual void OnLoad(EventArgs e)
+    {
+        if (!IsDesignMode)
+        {
+            _runtimeLoadRaised = true;
+            OnRuntimeLoad();
+        }
     }
 
     /// <summary>Performs post-initialisation tasks such as translation.</summary>

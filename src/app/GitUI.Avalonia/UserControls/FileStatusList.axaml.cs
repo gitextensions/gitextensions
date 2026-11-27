@@ -251,9 +251,10 @@ public partial class FileStatusList : GitModuleControl
     }
 
     // Framework constraint: logical attachment supplies the original Load boundary.
-    protected void OnLoad(EventArgs e)
+    protected override void OnLoad(EventArgs e)
     {
-        OnRuntimeLoad();
+        base.OnLoad(e);
+
         LoadCustomDifftools();
     }
 

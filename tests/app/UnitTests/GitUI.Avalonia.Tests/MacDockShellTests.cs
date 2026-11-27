@@ -110,7 +110,7 @@ public sealed class MacDockShellTests
     [AvaloniaTest]
     public void Dock_menu_should_follow_the_thumbnail_enablement_and_leave_with_its_window()
     {
-        _window = new GitExtensionsFormBase();
+        _window = new ShellTestWindow();
         _window.Show();
         using WindowsJumpListManager manager = new(Substitute.For<IRepositoryDescriptionProvider>());
         manager.CreateJumpList(WindowHandle, CreateButtons([]));
@@ -129,7 +129,7 @@ public sealed class MacDockShellTests
     [AvaloniaTest]
     public void Dock_tile_should_show_taskbar_progress_while_a_window_is_shown()
     {
-        _window = new GitExtensionsFormBase();
+        _window = new ShellTestWindow();
         _window.Show();
 
         TaskbarProgress.SetProgress(TaskbarProgressBarState.Normal, 50, 100);
@@ -172,7 +172,7 @@ public sealed class MacDockShellTests
     [AvaloniaTest]
     public void Dock_tile_should_carry_the_status_overlay_in_the_taskbar_corner()
     {
-        _window = new GitExtensionsFormBase();
+        _window = new ShellTestWindow();
         _window.Show();
         using RenderTargetBitmap red = new(new PixelSize(32, 32));
         using (DrawingContext context = red.CreateDrawingContext())
@@ -203,7 +203,7 @@ public sealed class MacDockShellTests
         {
             WindowsCloseRequests.TestAccessor.Attach = (_, _) => { };
             WindowsCloseRequests.TestAccessor.Detach = (_, _) => { };
-            _window = new GitExtensionsFormBase();
+            _window = new ShellTestWindow();
             WindowsCloseRequests.Install(_window, (nint handle, uint message, nint wordParameter, nint longParameter, ref bool handled) =>
             {
                 received.Add((handle, message));
