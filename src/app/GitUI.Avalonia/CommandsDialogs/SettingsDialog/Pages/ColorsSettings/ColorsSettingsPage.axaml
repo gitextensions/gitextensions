@@ -50,7 +50,7 @@
                                   Icon="{x:Static properties:Images.BrowseFileExplorer}"
                                   Content="Open theme folder">
             <compat:IconSplitButton.Flyout>
-              <compat:WinFormsMenuFlyout>
+              <compat:WinFormsMenuFlyout x:Name="cmsOpenThemeFolders">
                 <MenuItem x:Name="tsmiApplicationFolder" Header="Application folder" />
                 <MenuItem x:Name="tsmiUserFolder" Header="User folder" />
               </compat:WinFormsMenuFlyout>
