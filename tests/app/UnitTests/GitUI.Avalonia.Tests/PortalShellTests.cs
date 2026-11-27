@@ -117,6 +117,30 @@ public sealed class PortalShellTests
     }
 
     [Test]
+    public async Task Linux_save_picker_should_forward_the_source_folder_when_the_user_cancels()
+    {
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        IStorageFolder folder = Substitute.For<IStorageFolder>();
+        string sourceDirectory = Path.GetFullPath(Path.GetTempPath());
+        folder.Path.Returns(new Uri(sourceDirectory));
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(new XdgFileChooserResult(1, []));
+        FilePickerSaveOptions options = new()
+        {
+            SuggestedStartLocation = folder,
+            SuggestedFileName = "recovered.txt",
+        };
+
+        IStorageFile? result = await PortalPickerGuard.SaveFilePickerAsync(storage, options, portal, () => true);
+
+        result.Should().BeNull();
+        await portal.Received(1).ShowFileChooserAsync(Arg.Is<XdgFileChooserRequest>(request => request.Save
+            && request.CurrentFolder == sourceDirectory
+            && request.SuggestedFileName == "recovered.txt"));
+        await storage.DidNotReceiveWithAnyArgs().TryGetFileFromPathAsync(default!);
+    }
+
+    [Test]
     public async Task NonLinux_picker_should_retain_native_storage_provider()
     {
         IStorageProvider storageProvider = Substitute.For<IStorageProvider>();
