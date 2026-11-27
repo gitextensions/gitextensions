@@ -238,7 +238,7 @@ internal static class SourceInventoryReader
 
             string relativePath = NormalizePath(Path.GetRelativePath(root, file));
             MutablePart part = new(relativePath);
-            ExtractMembers(declaration, part);
+            ExtractMembers(declaration, part, classifyWinFormsOnly: !isTwin);
             ExtractEventWiring(declaration, part);
             ExtractMenus(declaration, part);
             ExtractHotkeys(declaration, part);
@@ -394,7 +394,12 @@ internal static class SourceInventoryReader
         return candidate;
     }
 
-    private static void ExtractMembers(TypeDeclarationSyntax declaration, MutablePart part, string? containingType = null, bool includePrimary = true)
+    private static void ExtractMembers(
+        TypeDeclarationSyntax declaration,
+        MutablePart part,
+        string? containingType = null,
+        bool includePrimary = true,
+        bool classifyWinFormsOnly = false)
     {
         IReadOnlyList<MemberEntry> primaryMembers = includePrimary ? GetPrimaryMembers(declaration, part.Path, containingType) : [];
         part.Members.AddRange(primaryMembers);
@@ -402,13 +407,14 @@ internal static class SourceInventoryReader
         foreach (MemberDeclarationSyntax member in declaration.Members)
         {
             string accessibility = GetAccessibility(member.Modifiers);
+            bool isWinFormsOnlyCandidate = classifyWinFormsOnly && WinFormsOnlyMemberClassifier.IsCandidate(member);
             switch (member)
             {
                 case FieldDeclarationSyntax field:
                     foreach (VariableDeclaratorSyntax variable in field.Declaration.Variables)
                     {
                         part.Members.Add(NewMember(part.Path, order++, "field", variable.Identifier.ValueText,
-                            accessibility, $"{field.Declaration.Type} {variable.Identifier.ValueText}", containingType));
+                            accessibility, $"{field.Declaration.Type} {variable.Identifier.ValueText}", containingType, isWinFormsOnlyCandidate));
                     }
 
                     break;
@@ -426,7 +432,7 @@ internal static class SourceInventoryReader
                     break;
                 case MethodDeclarationSyntax method:
                     part.Members.Add(NewMember(part.Path, order++, "method", method.Identifier.ValueText,
-                        accessibility, $"{method.ReturnType} {method.ExplicitInterfaceSpecifier}{method.Identifier}{Normalize(method.TypeParameterList)}{Normalize(method.ParameterList)}", containingType));
+                        accessibility, $"{method.ReturnType} {method.ExplicitInterfaceSpecifier}{method.Identifier}{Normalize(method.TypeParameterList)}{Normalize(method.ParameterList)}", containingType, isWinFormsOnlyCandidate));
                     break;
                 case IndexerDeclarationSyntax indexer:
                     part.Members.Add(NewMember(part.Path, order++, "indexer", "this",
@@ -442,7 +448,7 @@ internal static class SourceInventoryReader
                     break;
                 case ConstructorDeclarationSyntax constructor:
                     part.Members.Add(NewMember(part.Path, order++, "constructor", constructor.Identifier.ValueText,
-                        accessibility, $"{(constructor.Modifiers.Any(SyntaxKind.StaticKeyword) ? "static " : string.Empty)}{constructor.Identifier}{Normalize(constructor.ParameterList)}", containingType));
+                        accessibility, $"{(constructor.Modifiers.Any(SyntaxKind.StaticKeyword) ? "static " : string.Empty)}{constructor.Identifier}{Normalize(constructor.ParameterList)}", containingType, isWinFormsOnlyCandidate));
                     break;
                 case EnumDeclarationSyntax enumDeclaration:
                     part.Members.Add(NewMember(part.Path, order++, "enum", enumDeclaration.Identifier.ValueText,
@@ -450,11 +456,11 @@ internal static class SourceInventoryReader
                     break;
                 case ClassDeclarationSyntax nestedClass:
                     part.Members.Add(NewMember(part.Path, order++, "class", nestedClass.Identifier.ValueText,
-                        accessibility, nestedClass.Identifier.ValueText, containingType));
+                        accessibility, nestedClass.Identifier.ValueText, containingType, isWinFormsOnlyCandidate));
                     break;
                 case StructDeclarationSyntax nestedStruct:
                     part.Members.Add(NewMember(part.Path, order++, "struct", nestedStruct.Identifier.ValueText,
-                        accessibility, nestedStruct.Identifier.ValueText, containingType));
+                        accessibility, nestedStruct.Identifier.ValueText, containingType, isWinFormsOnlyCandidate));
                     break;
                 case InterfaceDeclarationSyntax nestedInterface:
                     part.Members.Add(NewMember(part.Path, order++, "interface", nestedInterface.Identifier.ValueText,
@@ -470,7 +476,7 @@ internal static class SourceInventoryReader
             {
                 string nestedName = containingType is null
                     ? nestedType.Identifier.ValueText : $"{containingType}.{nestedType.Identifier.ValueText}";
-                ExtractMembers(nestedType, part, nestedName);
+                ExtractMembers(nestedType, part, nestedName, classifyWinFormsOnly: classifyWinFormsOnly);
             }
         }
     }
@@ -531,7 +537,8 @@ internal static class SourceInventoryReader
         string name,
         string accessibility,
         string signature,
-        string? containingType = null) =>
+        string? containingType = null,
+        bool isWinFormsOnlyCandidate = false) =>
         new()
         {
             Part = part,
@@ -540,7 +547,8 @@ internal static class SourceInventoryReader
             Kind = kind,
             Name = name,
             Accessibility = accessibility,
-            Signature = Normalize(signature)
+            Signature = Normalize(signature),
+            IsWinFormsOnlyCandidate = isWinFormsOnlyCandidate
         };
 
     private static void ExtractEventWiring(TypeDeclarationSyntax declaration, MutablePart part)

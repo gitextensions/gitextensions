@@ -6,6 +6,7 @@ namespace GitExtensions.ParityInventory;
 internal sealed class ReviewedFrameworkDeviationManifest
 {
     private const int CurrentSchemaVersion = 4;
+    private const string WinFormsOnlyReason = "winFormsOnly";
 
     private readonly IReadOnlyList<ReviewedFrameworkDeviationEntry> _entries;
 
@@ -54,6 +55,12 @@ internal sealed class ReviewedFrameworkDeviationManifest
                 Optional(element, "targetTypeName"),
                 OptionalInt(element, "targetCommentOrder"),
                 Require(element, "rationale"));
+            if (entry.Reason == WinFormsOnlyReason
+                && (entry.Code != "member.missing" || entry.Category is not (null or "members") || entry.IsCommentDeviation))
+            {
+                throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' uses winFormsOnly, which requires a missing original member.");
+            }
+
             if (entry.IsCommentDeviation)
             {
                 ValidateCommentEntry(entry);
@@ -151,6 +158,12 @@ internal sealed class ReviewedFrameworkDeviationManifest
                     + $"'{member.Accessibility}' / '{member.Signature}'.");
             }
 
+            if (entry.Reason == WinFormsOnlyReason && !member.IsWinFormsOnlyCandidate)
+            {
+                throw new InvalidDataException(
+                    $"Reviewed adaptation '{entry.Identity}' is outside the approved WinForms-only source categories.");
+            }
+
             MemberEntry? originalMember = entry.Code == "member.missing" ? member : null;
             MemberEntry? twinMember = entry.Code == "member.missing" ? null : member;
             if (entry.Code is "member.signature" or "member.partial")
@@ -182,6 +195,7 @@ internal sealed class ReviewedFrameworkDeviationManifest
                 Path = entry.Path,
                 OriginalPart = originalMember?.Part ?? "(no WinForms member)",
                 TwinPart = twinMember?.Part ?? "(no Avalonia member)",
+                Reason = entry.Reason,
                 Rationale = entry.Rationale,
                 OriginalValue = originalMember is null ? null : $"{originalMember.Accessibility} {originalMember.Signature}",
                 TwinValue = twinMember is null ? null : $"{twinMember.Accessibility} {twinMember.Signature}"
@@ -352,7 +366,7 @@ internal sealed class ReviewedFrameworkDeviationManifest
                 $"Reviewed member adaptation '{entry.Identity}' must pin every present member.");
         }
 
-        if (entry.Code == "member.missing" && !IsGeneratedDesignerMember(entry))
+        if (entry.Code == "member.missing" && entry.Reason != WinFormsOnlyReason && !IsGeneratedDesignerMember(entry))
         {
             throw new InvalidDataException(
                 $"Reviewed missing-member adaptation '{entry.Identity}' is not generated WinForms Designer lifecycle state.");
@@ -529,7 +543,7 @@ internal sealed class ReviewedFrameworkDeviationManifest
 
         public bool IsMemberDeviation => Code is "member.missing" or "member.extra" or "member.signature" or "member.partial";
 
-        public bool IsCommentDeviation => Reason is not null || TargetMember is not null || TargetText is not null
+        public bool IsCommentDeviation => Reason is not (null or WinFormsOnlyReason) || TargetMember is not null || TargetText is not null
             || TargetTypeName is not null || TargetCommentOrder is not null;
     }
 }
