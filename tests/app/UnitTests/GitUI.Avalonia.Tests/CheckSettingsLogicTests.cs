@@ -41,6 +41,40 @@ public sealed class CheckSettingsLogicTests
     }
 
     [Test]
+    [Platform(Include = "Win")]
+    [TestCase("bin", true)]
+    [TestCase("bin", false)]
+    [TestCase("cmd", true)]
+    public void SolveLinuxToolsDir_should_find_the_shell_next_to_the_selected_Git_installation(string executableDirectory, bool hasUsrBin)
+    {
+        string gitDirectory = Path.Combine(_directory, executableDirectory);
+        string shellDirectory = hasUsrBin ? Path.Combine(_directory, "usr", "bin") : Path.Combine(_directory, "bin");
+        Directory.CreateDirectory(gitDirectory);
+        Directory.CreateDirectory(shellDirectory);
+        string git = Path.Combine(gitDirectory, "git.exe");
+        File.WriteAllText(git, string.Empty);
+        File.WriteAllText(Path.Combine(shellDirectory, "sh.exe"), string.Empty);
+
+        string? previousPath = Environment.GetEnvironmentVariable("PATH");
+        string previousTools = AppSettings.LinuxToolsDir;
+        try
+        {
+            Environment.SetEnvironmentVariable("PATH", _directory);
+            AppSettings.GitCommandValue = git;
+            AppSettings.LinuxToolsDir = string.Empty;
+
+            CheckSettingsLogic.SolveLinuxToolsDir().Should().BeTrue();
+
+            Path.TrimEndingDirectorySeparator(AppSettings.LinuxToolsDir).Should().Be(shellDirectory);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("PATH", previousPath);
+            AppSettings.LinuxToolsDir = previousTools;
+        }
+    }
+
+    [Test]
     public void SolveGitCommand_should_consume_the_installation_environment_and_prefer_bin_before_cmd()
     {
         string executable = FindGit();

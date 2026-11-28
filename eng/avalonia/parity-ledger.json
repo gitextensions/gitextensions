@@ -14801,7 +14801,7 @@
           ],
           "platforms": [],
           "findingCount": 26,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Windows tests verify shell discovery relative to configured bin/git.exe and cmd/git.exe without PATH fallback. Bounded evidence: eng/avalonia/parity-evidence/run-20261129/report.md#windows-shell-discovery."
         },
         "visual": {
           "status": "notApplicable",
