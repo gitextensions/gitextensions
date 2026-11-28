@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
 using GitExtensions.Plugins.GitImpact;
 using GitExtensions.Plugins.GitStatistics;
 using GitExtensions.Plugins.GitStatistics.PieChart;
@@ -86,6 +87,8 @@ internal static class PieChartControlTestSupport
     {
         public int HighlightedIndex => GetHighlightedIndex(control);
 
+        public TimeSpan ToolTipAutoPopDelay => GetToolTipAutoPopTimer(control).Interval;
+
         public int SliceCount => Chart(control)?.SliceCount ?? 0;
 
         public Point GetSliceHitPoint(int index) => RenderedChart.GetSliceHitPoint(index);
@@ -110,6 +113,9 @@ internal static class PieChartControlTestSupport
             }
         }
     }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_toolTipAutoPopTimer")]
+    private static extern ref readonly DispatcherTimer GetToolTipAutoPopTimer(PieChartControl control);
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_highlightedIndex")]
     private static extern ref readonly int GetHighlightedIndex(PieChartControl control);
