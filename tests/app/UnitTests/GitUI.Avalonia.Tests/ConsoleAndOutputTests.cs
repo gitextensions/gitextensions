@@ -319,6 +319,74 @@ public sealed class ConsoleAndOutputTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ChangeWorkingDirectory_should_wait_for_an_unsubmitted_command_line(bool customReadlineBindings)
+    {
+        if (customReadlineBindings)
+        {
+            File.AppendAllText(Path.Combine(_shellHome.FullName, ".bashrc"), """
+                bind -x '"\C-a":true'
+                bind -x '"\C-k":true'
+
+                """.ReplaceLineEndings("\n"));
+        }
+
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("gitextensions-console-");
+        DirectoryInfo destination = directory.CreateSubdirectory("next repository");
+        AppSettings.ConEmuTerminal.Value = "bash";
+        using EmbeddedConsoleShellRunner shell = new(new ConsoleEmulatorSettings(Theme: null, Font: null), PtyProvider.SpawnAsync);
+        Window host = new() { Content = shell.Control, Width = 900, Height = 360 };
+        Process? child = null;
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            TerminalControl terminal = FindTerminal(shell.Control);
+            shell.StartShell(directory.FullName);
+            await WaitUntilAsync(() => terminal.IsLive);
+            child = Process.GetProcessById(terminal.Pid);
+            await WaitForPromptAsync(terminal);
+            int pid = terminal.Pid;
+
+            int directoryWrites = 0;
+            terminal.InputSent += (_, data) =>
+            {
+                if (data.Contains(destination.Name, StringComparison.Ordinal))
+                {
+                    Interlocked.Increment(ref directoryWrites);
+                }
+            };
+            host.KeyTextInput("echo retained");
+            await WaitUntilAsync(() => terminal.CurrentLineText.EndsWith("echo retained", StringComparison.Ordinal),
+                () => TerminalScreen(terminal));
+
+            shell.ChangeWorkingDirectory(destination.FullName);
+            Volatile.Read(ref directoryWrites).Should().Be(0,
+                "the running shell is still editing the command the user typed");
+
+            host.KeyTextInput("-command");
+            host.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            await WaitUntilAsync(() => HasTerminalLine(terminal, "retained-command")
+                    && terminal.ShellState == ShellState.Input
+                    && terminal.CurrentLineText.Contains(destination.Name, StringComparison.Ordinal),
+                () => TerminalScreen(terminal));
+            Volatile.Read(ref directoryWrites).Should().Be(1);
+            terminal.Pid.Should().Be(pid);
+
+            await terminal.SendInputAsync("exit\r");
+            await WaitUntilAsync(() => !terminal.IsLive);
+        }
+        finally
+        {
+            host.Close();
+            shell.Dispose();
+            await WaitForShellExitAsync(child);
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [AvaloniaTest]
     public async Task Dispose_should_cancel_a_start_and_release_a_connection_that_arrives_after_close()
     {
         TaskCompletionSource<CancellationToken> entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -395,15 +463,22 @@ public sealed class ConsoleAndOutputTests
             host.Show();
             Dispatcher.UIThread.RunJobs();
             shell.StartShell(Path.GetTempPath());
-            await WaitUntilAsync(() => shell.IsShellRunning);
+            await WaitUntilAsync(() => shell.IsShellRunning
+                && shell.Control.GetVisualDescendants().OfType<TextBox>().Any(control => control.Name == "ConsoleInput" && control.IsLoaded && control.IsEffectivelyVisible)
+                && shell.Control.GetVisualDescendants().OfType<TextEditor>().Any(control => control.Name == "ConsoleOutput" && control.IsLoaded && control.IsEffectivelyVisible));
             shell.Control.GetVisualDescendants().OfType<TextBlock>()
                 .Should().Contain(control => control.Text == "A pseudoterminal is not available. Using the plain-text console.");
             TextBox input = shell.Control.GetVisualDescendants().OfType<TextBox>().Single(control => control.Name == "ConsoleInput");
             TextEditor output = shell.Control.GetVisualDescendants().OfType<TextEditor>().Single(control => control.Name == "ConsoleOutput");
-            input.Text = "echo embedded-fallback-ready";
-            input.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+            input.IsKeyboardFocusWithin.Should().BeTrue("the attached fallback receives the Console's initial keyboard focus");
+            host.KeyTextInput("echo embedded-fallback-ready");
+            host.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
             await WaitUntilAsync(() => output.Text.Contains("embedded-fallback-ready", StringComparison.Ordinal));
             shell.Control.GetVisualDescendants().OfType<TerminalControl>().Should().BeEmpty();
+
+            host.KeyTextInput("exit");
+            host.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            await WaitUntilAsync(() => !shell.IsShellRunning);
         }
         finally
         {
