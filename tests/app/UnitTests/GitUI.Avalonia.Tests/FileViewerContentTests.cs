@@ -2873,7 +2873,7 @@ public sealed class FileViewerContentTests
 
     [AvaloniaTest]
     [NonParallelizable]
-    public async Task Selected_line_patch_failures_should_remove_file_mode_warnings_only_on_Windows()
+    public async Task Selected_line_patch_failures_should_remove_file_mode_warnings_only_on_Windows([Values] bool deferredOwnerActivation)
     {
         using AppSettingsTestScope settings = new();
         DiffDisplayAppearance originalAppearance = AppSettings.DiffDisplayAppearance.Value;
@@ -2902,7 +2902,9 @@ public sealed class FileViewerContentTests
             form.Show();
             FileViewer viewer = form.FindControl<FileViewer>("SelectedDiff")
                 ?? throw new AssertionException("The actual commit form did not create its diff viewer.");
-            await WaitUntilAsync(() => viewer.TextEditor.Text.Contains("+ONE", StringComparison.Ordinal));
+            FileStatusList unstaged = form.FindControl<FileStatusList>("Unstaged")!;
+            FileStatusList staged = form.FindControl<FileStatusList>("Staged")!;
+            await WaitUntilAsync(() => viewer.TextEditor.Text.Contains("+ONE", StringComparison.Ordinal) && unstaged.IsKeyboardFocusWithin);
             viewer.SupportLinePatching.Should().BeTrue();
             int selectedLine = viewer.GetText().IndexOf("+ONE", StringComparison.Ordinal);
             selectedLine.Should().BeGreaterThanOrEqualTo(0);
@@ -2913,6 +2915,12 @@ public sealed class FileViewerContentTests
             _module.GitExecutable.RunCommand(new GitArgumentBuilder("update-index") { "--chmod=-x", "--", fileName }).Should().BeTrue();
             string? message = null;
             int dialogs = 0;
+            Avalonia.Platform.IWindowImpl platform = form.PlatformImpl ?? throw new AssertionException("The commit form has no native window.");
+            PropertyInfo activated = platform.GetType().GetProperty("Activated")
+                ?? throw new AssertionException("The headless backend must expose its window activation callback.");
+            Action activateOwner = activated.GetValue(platform) as Action
+                ?? throw new AssertionException("The commit form must handle native activation.");
+            bool activationQueued = false;
             using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, _) =>
             {
                 if (dialog.Classes.Contains("gitextensions-message-box"))
@@ -2920,9 +2928,23 @@ public sealed class FileViewerContentTests
                     dialogs++;
                     Dispatcher.UIThread.Post(() =>
                     {
-                        message = string.Join('\n', dialog.GetLogicalDescendants().OfType<TextBlock>().Select(text => text.Text));
-                        dialog.Close();
-                    });
+                        try
+                        {
+                            message = string.Join('\n', dialog.GetLogicalDescendants().OfType<TextBlock>().Select(text => text.Text));
+                            if (deferredOwnerActivation)
+                            {
+                                Button button = dialog.GetLogicalDescendants().OfType<Button>().Single();
+                                button.Focus().Should().BeTrue();
+
+                                // The desktop can deliver owner activation after the asynchronous Git status.
+                                activated.SetValue(platform, (Action)(() => activationQueued = true));
+                            }
+                        }
+                        finally
+                        {
+                            dialog.Close();
+                        }
+                    }, deferredOwnerActivation ? DispatcherPriority.Background : DispatcherPriority.Normal);
                 }
             });
             viewer.StageSelectedLines(stage: true);
@@ -2938,17 +2960,33 @@ public sealed class FileViewerContentTests
                 message.Should().Contain("warning: mode-warning.txt has type 100644, expected 100755");
             }
 
+            if (deferredOwnerActivation)
+            {
+                try
+                {
+                    await WaitUntilAsync(() => activationQueued && unstaged.IsEmpty && !staged.IsEmpty
+                        && viewer.GetText().Contains("+different", StringComparison.Ordinal));
+                    form.IsKeyboardFocusWithin.Should().BeFalse("owner activation can arrive after the status publication");
+                }
+                finally
+                {
+                    activated.SetValue(platform, activateOwner);
+                }
+
+                activateOwner();
+            }
+
             await WaitUntilAsync(
-                () => viewer.GetText().Contains("+different", StringComparison.Ordinal),
+                () => viewer.GetText().Contains("+different", StringComparison.Ordinal) && staged.IsKeyboardFocusWithin,
                 () =>
                 {
-                    FileStatusList unstaged = form.FindControl<FileStatusList>("Unstaged")!;
-                    FileStatusList staged = form.FindControl<FileStatusList>("Staged")!;
                     return $"Expected the rescanned diff. Active pane: {form.GetCurrentFilesList().Name}\n"
                         + $"Unstaged: {unstaged.GitItemStatuses.Count} files, keyboard focus={unstaged.IsKeyboardFocusWithin}\n"
                         + $"Staged: {staged.GitItemStatuses.Count} files, keyboard focus={staged.IsKeyboardFocusWithin}\n"
                         + $"Diff: {viewer.GetText()}";
                 });
+            form.GetCurrentFilesList().Should().BeSameAs(staged);
+            staged.SelectedGitItem?.Name.Should().Be(fileName);
         }
         finally
         {
