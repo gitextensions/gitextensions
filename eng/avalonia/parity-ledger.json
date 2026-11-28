@@ -21869,6 +21869,77 @@
       }
     },
     {
+      "source": "src/app/GitUI/ConsoleEmulation/ConsoleEmulatorsRegistry.cs",
+      "twin": "src/app/GitUI.Avalonia/ConsoleEmulation/ConsoleEmulatorsRegistry.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "partial",
+          "verifiedOn": "2026-11-28",
+          "commit": "0f8d8d736473e1512f74185855421ba005a4cd13",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261130/report.md"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The native registry preserves source method names and selection order. The shim font and line-oriented command path are recorded deviations."
+        },
+        "functional": {
+          "status": "partial",
+          "verifiedOn": "2026-11-28",
+          "commit": "0f8d8d736473e1512f74185855421ba005a4cd13",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261130/report.md"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Tests exercise registered emulator selection, font, named palettes, terminal input, output, resize, interrupt, exit and fallback. Interactive process-output dialogs remain open."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-11-28",
+          "commit": "0f8d8d736473e1512f74185855421ba005a4cd13",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The registry constructs runners. Native presentation of the terminal remains open."
+        },
+        "themingAndColor": {
+          "status": "partial",
+          "verifiedOn": "2026-11-28",
+          "commit": "0f8d8d736473e1512f74185855421ba005a4cd13",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261130/report.md"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The registry resolves the original console style and font. The portable terminal applies the named palette or application theme resources. Native color review remains open."
+        },
+        "behavioralState": {
+          "status": "partial",
+          "verifiedOn": "2026-11-28",
+          "commit": "0f8d8d736473e1512f74185855421ba005a4cd13",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261130/report.md"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Headless tests exercise prompt-aware directory changes, deferred startup, selection, focus, reattachment, and shell disposal."
+        },
+        "platform": {
+          "status": "partial",
+          "verifiedOn": "2026-11-28",
+          "commit": "0f8d8d736473e1512f74185855421ba005a4cd13",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261130/report.md"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Windows and Linux headless PTY and confined-smoke evidence is recorded in the run report. Native Wayland, X11, macOS and release package validation remain open."
+        }
+      }
+    },
+    {
       "source": "src/app/GitUI/ConsoleEmulation/ConsoleEmulatorSettings.cs",
       "twin": "src/app/GitUI.Avalonia/ConsoleEmulation/ConsoleEmulatorSettings.cs",
       "complete": false,

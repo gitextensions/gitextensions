@@ -3542,7 +3542,8 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     public void ChangeTerminalActiveFolder(string path)
     {
-        if (_terminal?.IsShellRunning is true)
+        // The PTY runner can receive the latest repository before its asynchronous start completes.
+        if (_terminal is not null)
         {
             _terminal.ChangeWorkingDirectory(path);
         }
