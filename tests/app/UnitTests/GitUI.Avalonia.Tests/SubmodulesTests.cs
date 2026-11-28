@@ -1,9 +1,14 @@
+using System.ComponentModel.Design;
+using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CommonTestUtils;
 using GitCommands;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitUI;
@@ -11,6 +16,7 @@ using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.SubmodulesDialog;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -223,6 +229,126 @@ public sealed class SubmodulesTests
             {
                 finished.TrySetResult();
             }
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("selection changed")]
+    [TestCase("malformed config")]
+    [TestCase("canceled")]
+    public async Task FormSubmodules_should_remove_only_the_confirmed_submodule_after_validating_its_config(string outcome)
+    {
+        using AppSettingsTestScope settings = new();
+        using TranslationTestScope translation = new("");
+        using GitModuleTestHelper sourceRepository = new("submodule-removal-source");
+        sourceRepository.Module.GitExecutable.RunCommand("commit --allow-empty -m seed").Should().BeTrue();
+        string sourcePath = Path.TrimEndingDirectorySeparator(sourceRepository.Module.WorkingDir);
+        using GitModuleTestHelper repository = new("submodule-removal");
+        GitModule module = repository.Module;
+        const string firstName = "first-module";
+        const string secondName = "second-module";
+        const string firstPath = "modules/first";
+        const string secondPath = "modules/second";
+        AddGitlink(firstName, firstPath);
+        AddGitlink(secondName, secondPath);
+        module.StageFile(".gitmodules");
+        module.GitExecutable.RunCommand("commit -m submodules").Should().BeTrue();
+        module.GetSubmodulesInfo().Should().HaveCount(2);
+
+        string configPath = Path.Join(module.WorkingDir, ".gitmodules");
+        string originalConfig = File.ReadAllText(configPath);
+        string malformedConfig = originalConfig + "\n[malformed\n";
+        using ServiceContainer services = new();
+        using FormSubmodules form = new(new GitUICommands(services, module));
+        FormSubmodulesTestSupport.Accessor accessor = form.GetTestAccessor();
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        FieldInfo host = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)
+            ?? throw new AssertionException("The shim message host is required for the actual confirmation.");
+        object? previousHost = host.GetValue(null);
+        int confirmations = 0;
+        List<string> warnings = [];
+        messages.Show(
+            Arg.Any<WinFormsShims.IWin32Window?>(),
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Any<WinFormsShims.MessageBoxButtons>(),
+            Arg.Any<WinFormsShims.MessageBoxIcon>(),
+            Arg.Any<WinFormsShims.MessageBoxDefaultButton>()).Returns(call =>
+            {
+                if (call.ArgAt<WinFormsShims.MessageBoxButtons>(3) == WinFormsShims.MessageBoxButtons.YesNo)
+                {
+                    confirmations++;
+                    if (outcome == "selection changed")
+                    {
+                        accessor.Submodules.SelectedItem = accessor.Submodules.Items.Cast<IGitSubmoduleInfo>()
+                            .Single(item => item.Name == secondName);
+                    }
+                    else if (outcome == "malformed config")
+                    {
+                        File.WriteAllText(configPath, malformedConfig);
+                    }
+
+                    return outcome == "canceled" ? WinFormsShims.DialogResult.No : WinFormsShims.DialogResult.Yes;
+                }
+
+                warnings.Add(call.ArgAt<string>(2));
+                return WinFormsShims.DialogResult.OK;
+            });
+
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            form.Show();
+            await WaitUntilAsync(() => accessor.Submodules.ItemCount == 2);
+            accessor.Submodules.SelectedItem = accessor.Submodules.Items.Cast<IGitSubmoduleInfo>()
+                .Single(item => item.Name == firstName);
+            accessor.Remove.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            confirmations.Should().Be(1);
+            module.GitExecutable.GetOutput($"ls-files -- {secondPath}").Trim().Should().Be(secondPath);
+            bool removed = outcome == "selection changed";
+            module.GitExecutable.GetOutput($"ls-files -- {firstPath}").Trim().Should().Be(removed ? "" : firstPath);
+            ExecutionResult firstUrl = module.GitExecutable.Execute($"config --get submodule.{firstName}.url", throwOnErrorExit: false);
+            firstUrl.ExitCode.Should().Be(removed ? 1 : 0);
+            firstUrl.StandardOutput.Trim().Should().Be(removed ? "" : $"./local-{firstName}");
+            module.GitExecutable.GetOutput($"config --get submodule.{secondName}.url").Trim().Should().Be($"./local-{secondName}");
+            if (removed)
+            {
+                File.ReadAllText(configPath).Should().Contain(secondPath).And.NotContain(firstPath);
+                warnings.Should().BeEmpty();
+            }
+            else
+            {
+                File.ReadAllText(configPath).Should().Be(outcome == "malformed config" ? malformedConfig : originalConfig);
+                if (outcome == "malformed config")
+                {
+                    warnings.Should().ContainSingle().Which.Should().Be(ResourceManager.TranslatedStrings.GeneralGitConfigExceptionCaption);
+                }
+                else
+                {
+                    warnings.Should().BeEmpty();
+                }
+            }
+        }
+        finally
+        {
+            try
+            {
+                form.Close();
+                using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+                await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+            }
+            finally
+            {
+                host.SetValue(null, previousHost);
+            }
+        }
+
+        void AddGitlink(string name, string path)
+        {
+            module.GitExecutable.RunCommand($"""-c protocol.file.allow=always submodule add --name {name} "{sourcePath}" {path}""").Should().BeTrue();
+            module.SetSetting($"submodule.{name}.url", $"./local-{name}");
         }
     }
 
