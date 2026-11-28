@@ -146,21 +146,45 @@ public sealed partial class FormArchive : GitModuleForm
             return;
         }
 
-        if (!await PortalPickerGuard.IsAvailableAsync())
+        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
+        if (!await PortalPickerGuard.IsAvailableAsync(portal))
         {
             return;
         }
 
         FilePickerSaveOptions options = CreateSaveFileOptions();
-        IStorageFile? file = await PortalPickerGuard.SaveFilePickerAsync(StorageProvider, options);
-        string? fileName = file?.TryGetLocalPath();
+        string? fileName = await PortalPickerGuard.SaveFilePathAsync(StorageProvider, options, portal, OperatingSystem.IsLinux);
         if (string.IsNullOrWhiteSpace(fileName))
         {
             return;
         }
 
-        string arguments = BuildArchiveArguments(fileName);
-        FormProcess.ShowDialog(this, UICommands, arguments, Module.WorkingDir, input: null, useDialogSettings: true);
+        // Git opens its output before validating the revision. Keep the native picker destination intact until Git succeeds.
+        using StagedFile stagedFile = new(fileName);
+        string arguments = BuildArchiveArguments(stagedFile.FileName);
+        bool succeeded = false;
+        using (FormProcess form = new(UICommands, arguments, Module.WorkingDir, input: null, useDialogSettings: true))
+        {
+            form.HandleOnExitCallback = (ref bool isError, FormProcess _) =>
+            {
+                succeeded = !isError;
+                return false;
+            };
+            form.ShowDialog(this);
+        }
+
+        if (succeeded)
+        {
+            try
+            {
+                stagedFile.Publish();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                MessageBoxes.Show(this, ex.Message, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+            }
+        }
+
         Close();
     }
 

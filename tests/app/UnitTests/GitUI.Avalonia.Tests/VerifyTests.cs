@@ -1,5 +1,6 @@
 using System.ComponentModel.Design;
 using System.Diagnostics;
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
@@ -24,6 +25,7 @@ using GitUI.HelperDialogs;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -296,6 +298,99 @@ public sealed class VerifyTests
         finally
         {
             form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormVerify_should_preserve_the_destination_if_the_blob_disappears_during_the_picker(bool pruned)
+    {
+        using TranslationTestScope translation = new("");
+        GitModule module = CreateRepositoryWithUnreachableCommit();
+        const string content = "An unattached blob";
+        const string previousExport = "an earlier export";
+        string originalPath = Path.Combine(_workingDirectory, "orphan.txt");
+        string targetPath = Path.Combine(_workingDirectory, "recovered.txt");
+        File.WriteAllText(originalPath, content);
+        File.WriteAllText(targetPath, previousExport);
+        string blob = module.GitExecutable.GetOutput(new GitArgumentBuilder("hash-object") { "-w", "--", originalPath.Quote() }).Trim();
+        ObjectId.TryParse(blob, out _).Should().BeTrue();
+        string looseObject = Path.Combine(_workingDirectory, ".git", "objects", blob[..2], blob[2..]);
+        File.Exists(looseObject).Should().BeTrue();
+
+        int selections = 0;
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        IStorageFile result = Substitute.For<IStorageFile>();
+        Uri targetUri = new(targetPath);
+        result.Path.Returns(targetUri);
+        storage.SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>()).Returns(_ =>
+        {
+            ChooseDestination();
+            return result;
+        });
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(_ =>
+        {
+            ChooseDestination();
+            return new XdgFileChooserResult(0, [targetUri]);
+        });
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+        using ServiceContainer services = new(_serviceContainer);
+        services.AddService<IXdgDesktopPortal>(portal);
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        FieldInfo host = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousHost = host.GetValue(null);
+        using FormVerify form = new(new GitUICommands(services, module));
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            form.Show();
+            FormVerifyTestSupport.Accessor accessor = form.GetTestAccessor();
+            accessor.ShowOther.IsChecked = true;
+            accessor.ShowCommits.IsChecked = false;
+            await WaitForWarningsAsync(accessor.Warnings);
+            accessor.RawTypes.Should().ContainSingle().Which.Should().StartWith("dangling blob");
+            form.FindControl<Button>("btnCloseDialog")!.Focus().Should().BeTrue();
+            form.KeyPressQwerty(PhysicalKey.S, RawInputModifiers.Control);
+
+            selections.Should().Be(1);
+            File.ReadAllText(targetPath).Should().Be(pruned ? previousExport : content);
+            if (pruned)
+            {
+                messages.ReceivedWithAnyArgs(1).Show(default, default, default, default, default, default);
+                messages.ReceivedCalls().Single().GetArguments()[1].Should().Be("Object could not be read. It may be corrupted or no longer available.");
+            }
+            else
+            {
+                messages.ReceivedCalls().Should().BeEmpty();
+            }
+        }
+        finally
+        {
+            try
+            {
+                form.Close();
+            }
+            finally
+            {
+                host.SetValue(null, previousHost);
+            }
+        }
+
+        void ChooseDestination()
+        {
+            selections++;
+            if (pruned)
+            {
+                File.SetAttributes(looseObject, File.GetAttributes(looseObject) & ~FileAttributes.ReadOnly);
+                File.Delete(looseObject);
+                File.Exists(looseObject).Should().BeFalse();
+            }
         }
     }
 
