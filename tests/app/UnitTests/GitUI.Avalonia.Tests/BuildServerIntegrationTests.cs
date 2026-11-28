@@ -824,6 +824,7 @@ public sealed class BuildServerIntegrationTests
             SettingsSource settings = Substitute.For<SettingsSource>();
             settings.GetValue(BuildServerSettings.IntegrationEnabled.Name).Returns("true");
             IGitModule module = Substitute.For<IGitModule>();
+            module.IsValidGitWorkingDir().Returns(true);
             module.GetEffectiveSettings().Returns(settings);
             GitRevision revision = new(ObjectId.Parse("1234567890abcdef1234567890abcdef12345678"))
             {
