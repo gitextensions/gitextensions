@@ -1,4 +1,5 @@
 using System.ComponentModel.Design;
+using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Headless;
@@ -18,6 +19,7 @@ using GitUI.CommandsDialogs;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -107,6 +109,54 @@ public sealed class ApplyPatchTests
         }
         finally
         {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Apply_should_require_a_path_for_the_selected_mode_when_the_other_field_has_a_value(bool fileMode)
+    {
+        using TranslationTestScope translation = new("");
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(_workingDirectory);
+        module.GetRebaseDir().Returns(Path.Combine(_workingDirectory, "rebase-apply") + Path.DirectorySeparatorChar);
+        module.GetPathForGitExecution(Arg.Any<string?>()).Returns(_ => throw new AssertionException("An empty patch path reached Git."));
+        module.ApplyPatch(Arg.Any<string>(), Arg.Any<ArgumentString>()).Returns(_ => throw new AssertionException("An empty patch directory reached Git."));
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousHost = hostField.GetValue(null);
+        using FormApplyPatch form = new(commands);
+        if (fileMode)
+        {
+            form.SetPatchDir(_workingDirectory);
+            form.SetPatchFile(string.Empty);
+        }
+        else
+        {
+            form.SetPatchFile(Path.Combine(_workingDirectory, "previous.patch"));
+            form.SetPatchDir(string.Empty);
+        }
+
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            form.Show();
+            form.PatchFileMode.IsChecked.Should().Be(fileMode);
+            form.PatchDirMode.IsChecked.Should().Be(!fileMode);
+            form.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            messages.Received(1).Show(form, "Please select a patch to apply", GitUI.TranslatedStrings.Error,
+                WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error, WinFormsShims.MessageBoxDefaultButton.Button1);
+            module.DidNotReceiveWithAnyArgs().GetPathForGitExecution(default);
+            module.DidNotReceiveWithAnyArgs().ApplyPatch(default!, default);
+        }
+        finally
+        {
+            hostField.SetValue(null, previousHost);
             form.Close();
         }
     }
