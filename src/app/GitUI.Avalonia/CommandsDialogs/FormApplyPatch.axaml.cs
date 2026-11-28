@@ -217,7 +217,7 @@ public partial class FormApplyPatch : GitModuleForm
     private void BrowsePatch_Click(object? sender, EventArgs e)
         => this.InvokeAndForget(async () =>
         {
-            PatchFile.Text = await SelectPatchFile(Path.GetDirectoryName(PatchFile.Text) ?? string.Empty);
+            PatchFile.Text = await SelectPatchFile(Environment.CurrentDirectory);
         });
 
     private void Apply_Click(object? sender, EventArgs e)
