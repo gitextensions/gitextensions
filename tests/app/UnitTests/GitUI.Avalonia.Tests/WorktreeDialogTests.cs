@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -8,6 +9,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
@@ -16,8 +18,11 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs.WorktreeDialog;
+using GitUI.Compat;
+using GitUI.LeftPanel;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
@@ -209,6 +214,173 @@ public sealed class WorktreeDialogTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    [TestCase("Dialog")]
+    [TestCase("File tree")]
+    [TestCase("Command")]
+    public void Worktree_actions_should_protect_the_active_linked_checkout_reached_by_another_path(string surface)
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new(nameof(WorktreeDialogTests));
+        string linked = CreateLinkedWorktree(repository);
+        string alias = Path.Combine(repository.TemporaryPath, "alias");
+        if (OperatingSystem.IsWindows())
+        {
+            // The copied gitfile represents the same administration directory without requiring symlink privileges in CI.
+            Directory.CreateDirectory(alias);
+            File.Copy(Path.Combine(linked, ".git"), Path.Combine(alias, ".git"));
+        }
+        else
+        {
+            Directory.CreateSymbolicLink(alias, linked);
+        }
+
+        GitModule current = new(new GitExecutorProvider(new GitDirectoryResolver()), alias);
+        current.IsValidGitWorkingDir().Should().BeTrue();
+        current.WorkingDir.Should().NotBe(linked);
+        GitUICommands commands = new(GitUICommands.EmptyServiceProvider, current);
+        using FormManageWorktree form = new(commands);
+        WorktreeDialogTestSupport.ManageAccessor accessor = form.GetTestAccessor();
+        try
+        {
+            form.Show();
+            accessor.Worktrees.SelectedItem = accessor.Worktrees.Items.Cast<GitWorktree>()
+                .Single(worktree => worktree.Branch == "linked");
+            if (surface == "File tree")
+            {
+                AssertFileTreeProtectsCurrentCheckout(current);
+            }
+            else if (surface == "Command")
+            {
+                using UpstreamTaskDialogObserver dialogs = new(window => UpstreamTaskDialogObserver.Click(window, "No"));
+                commands.WorktreeDelete(form, linked).Should().BeFalse();
+                dialogs.Failure.Should().BeNull();
+                dialogs.Count.Should().Be(0);
+                Directory.Exists(linked).Should().BeTrue();
+            }
+            else
+            {
+                accessor.Delete.IsEnabled.Should().BeFalse();
+                accessor.Open.IsEnabled.Should().BeFalse();
+            }
+        }
+        finally
+        {
+            form.Close();
+            if (!OperatingSystem.IsWindows())
+            {
+                Directory.Delete(alias);
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void WorktreeDelete_should_recheck_the_linked_checkout_after_confirmation(bool replacedWhileConfirming)
+    {
+        using AppSettingsTestScope settings = new();
+        using TranslationTestScope translation = new("");
+        using GitModuleTestHelper repository = new(nameof(WorktreeDialogTests));
+        string linked = CreateLinkedWorktree(repository);
+        string protectedFile = Path.Combine(linked, "unrelated.txt");
+        GitUICommands commands = new(GitUICommands.EmptyServiceProvider, repository.Module);
+        using FormManageWorktree form = new(commands);
+        List<string?> dialogText = [];
+        using UpstreamTaskDialogObserver dialogs = new(window =>
+        {
+            dialogText.AddRange(window.GetVisualDescendants().OfType<SelectableTextBlock>().Select(control => control.Text));
+            bool isConfirmation = window.GetVisualDescendants().OfType<Button>()
+                .Any(button => button.Content is AccessText { Text: "Yes" });
+            if (!isConfirmation)
+            {
+                window.Close();
+                return;
+            }
+
+            if (replacedWhileConfirming)
+            {
+                Directory.Move(linked, Path.Combine(repository.TemporaryPath, "moved-checkout"));
+                Directory.CreateDirectory(linked);
+                File.WriteAllText(protectedFile, "unrelated content");
+            }
+
+            UpstreamTaskDialogObserver.Click(window, "Yes");
+        });
+
+        try
+        {
+            form.Show();
+            bool removed = commands.WorktreeDelete(form, linked);
+            dialogs.Failure.Should().BeNull();
+            if (replacedWhileConfirming)
+            {
+                File.ReadAllText(protectedFile).Should().Be("unrelated content");
+            }
+
+            removed.Should().Be(!replacedWhileConfirming);
+            if (replacedWhileConfirming)
+            {
+                dialogs.Count.Should().Be(2);
+                dialogText.Should().Contain(text => text != null && text.Contains(linked) && text.Contains("failed", StringComparison.OrdinalIgnoreCase));
+            }
+            else
+            {
+                Directory.Exists(linked).Should().BeFalse();
+                dialogs.Count.Should().Be(1);
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    private static void AssertFileTreeProtectsCurrentCheckout(GitModule module)
+    {
+        AppSettings.RepoObjectsTreeShowWorktrees = true;
+        IGitUICommands treeCommands = Substitute.For<IGitUICommands>();
+        treeCommands.Module.Returns(module);
+        IHotkeySettingsLoader hotkeys = Substitute.For<IHotkeySettingsLoader>();
+        treeCommands.GetService(typeof(IHotkeySettingsLoader)).Returns(hotkeys);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(treeCommands);
+        using RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create(source);
+        Window window = new() { Width = 360, Height = 560, Content = control };
+        try
+        {
+            window.Show();
+            control.RefreshFromModule(module.GetRefs);
+            RepoObjectsTree.TestAccessor accessor = control.GetTestAccessor();
+            TreeViewItem root = accessor.TreeView.Items.Cast<TreeViewItem>().Single(item => item.Tag is WorktreeTree);
+            TreeViewItem selected = root.Items.Cast<TreeViewItem>()
+                .Single(item => item.Tag is WorktreeNode node && node.Worktree.Branch == "linked");
+            ((WorktreeNode)selected.Tag!).IsCurrent.Should().BeTrue();
+            accessor.SelectNode<WorktreeNode>([HeaderText(root), HeaderText(selected)]);
+            accessor.OpenContextMenu();
+            control.mnubtnOpenWorktree.IsVisible.Should().BeTrue();
+            control.mnubtnOpenWorktree.IsEnabled.Should().BeFalse();
+            control.mnubtnDeleteWorktree.IsEnabled.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static string HeaderText(TreeViewItem item) => ((TextBlock)((StackPanel)item.Header!).Children[1]).Text!;
+
+    private static string CreateLinkedWorktree(GitModuleTestHelper repository)
+    {
+        repository.Module.GitExecutable.RunCommand("commit --allow-empty --quiet -m initial").Should().BeTrue();
+        string linked = Path.Combine(repository.TemporaryPath, "linked");
+        repository.Module.GitExecutable.RunCommand(new GitArgumentBuilder("worktree") { "add", "--quiet", "-b", "linked", linked.Quote() })
+            .Should().BeTrue();
+        return linked;
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public void FormManageWorktree_should_use_the_configured_monospace_font_for_commit_ids()
     {
         using AppSettingsTestScope settings = new();
@@ -330,8 +502,8 @@ public sealed class WorktreeDialogTests
         string path = Path.Combine(Path.GetTempPath(), "GitExtensions", "Worktree");
         string pathWithTrailingSeparator = path + Path.DirectorySeparatorChar;
 
-        WorktreeDialogTestSupport.ManageAccessor.PathsEqualForTesting(path, pathWithTrailingSeparator).Should().BeTrue();
-        WorktreeDialogTestSupport.ManageAccessor.PathsEqualForTesting(path, path.ToUpperInvariant()).Should().Be(OperatingSystem.IsWindows());
+        WorktreePath.AreEqual(path, pathWithTrailingSeparator).Should().BeTrue();
+        WorktreePath.AreEqual(path, path.ToUpperInvariant()).Should().Be(OperatingSystem.IsWindows());
     }
 
     [AvaloniaTest]
