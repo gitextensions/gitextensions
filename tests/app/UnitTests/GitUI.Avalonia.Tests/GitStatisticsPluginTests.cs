@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
@@ -320,6 +320,42 @@ public sealed class GitStatisticsPluginTests
             ToolTip.GetTip(control).Should().Be("Wide slice");
             selected.Should().NotBeNull();
             selected!.Value.Should().Be(1);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void PieChartControl_should_restore_the_normal_tooltip_delay_after_pointer_exit_and_detach()
+    {
+        PieChartControl control = new() { ToolTips = ["Only slice"] };
+        control.SetValues([1]);
+        Border host = new() { Padding = new Thickness(0, 0, 0, 30), Child = control };
+        Window window = new() { Width = 320, Height = 180, Content = host };
+        PieChartControlTestSupport.Accessor chart = control.GetTestAccessor();
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            Point hover = control.TranslatePoint(new Point(control.Bounds.Width * 0.75, control.Bounds.Height * 0.5), window)!.Value;
+            Point outside = new(10, window.ClientSize.Height - 5);
+            window.MouseMove(outside);
+            chart.ToolTipAutoPopDelay.Should().Be(TimeSpan.FromSeconds(5));
+
+            window.MouseMove(hover);
+            control.IsPointerOver.Should().BeTrue();
+            chart.ToolTipAutoPopDelay.Should().Be(TimeSpan.FromMilliseconds(short.MaxValue));
+
+            window.MouseMove(outside);
+            control.IsPointerOver.Should().BeFalse();
+            chart.ToolTipAutoPopDelay.Should().Be(TimeSpan.FromSeconds(5));
+
+            window.MouseMove(hover);
+            chart.ToolTipAutoPopDelay.Should().Be(TimeSpan.FromMilliseconds(short.MaxValue));
+            host.Child = null;
+            chart.ToolTipAutoPopDelay.Should().Be(TimeSpan.FromSeconds(5));
         }
         finally
         {
