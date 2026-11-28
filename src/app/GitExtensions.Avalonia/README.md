@@ -71,9 +71,9 @@ Open with requests the Windows system application chooser, the Linux XDG portal 
 or a macOS application-bundle picker. Choosing an application opens the selected file with
 it; cancelling leaves the file alone. The macOS picker uses AppKit directly because the
 current Avalonia storage provider filters application bundles out of file-picker results.
-On Windows, selecting Plink enables the original PuTTY recovery dialogs: load a private key
-through Pageant, confirm an unknown host key, and retry the remote command. Linux and macOS
-use OpenSSH and the process dialog's existing input instead.
+On Windows, selecting Plink enables PuTTY recovery when Clone lists branches and when remote
+commands run. Users can load a private key through Pageant, confirm an unknown host key, and
+retry the operation. Linux and macOS use OpenSSH and the process dialog's existing input.
 On Linux with `setsid` available, commands shown in the process dialog run in an isolated
 process group so cancelling the dialog also terminates descendant processes, including
 children that have been re-parented.

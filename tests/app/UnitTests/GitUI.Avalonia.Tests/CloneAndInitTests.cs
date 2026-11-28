@@ -13,6 +13,8 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
+using GitUI.HelperDialogs;
 using GitUI.UserControls;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -417,9 +419,161 @@ public sealed class CloneAndInitTests
     }
 
     [AvaloniaTest]
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task FormClone_should_clone_a_local_repository(bool initializeSubmodules)
+    public async Task FormClone_should_discard_a_branch_discovery_error_after_the_source_changes()
+    {
+        const string originalSource = "ssh://previous.invalid/repository.git";
+        const string newSource = "ssh://current.invalid/repository.git";
+        const string error = "The server's host key is not cached in the registry";
+        IGitModule module = Substitute.For<IGitModule>();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        string previousSshPath = AppSettings.SshPath;
+        _messageBoxes.ConfirmYes = false;
+        AppSettings.SshPath = "plink.exe";
+        using FormClone form = new(commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            WorkflowViewTestSupport.CloneAccessor accessor = form.GetCloneTestAccessor();
+            module.GetRemoteServerRefs(originalSource, tags: false, branches: true, out Arg.Any<string?>(), Arg.Any<CancellationToken>())
+                .Returns(call =>
+                {
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        accessor.Branches.IsDropDownOpen = false;
+                        accessor.Source.Text = newSource;
+                    }, DispatcherPriority.Send);
+                    call[3] = error;
+                    return Array.Empty<IGitRef>();
+                });
+            accessor.Source.Text = originalSource;
+            accessor.Branches.IsDropDownOpen = true;
+            await WaitUntilAsync(() => accessor.Source.Text == newSource && form.Cursor is null);
+
+            _messageBoxes.Confirmations.Should().Be(0);
+            _messageBoxes.Messages.Should().NotContain(error);
+            accessor.Branches.ItemCount.Should().Be(2);
+        }
+        finally
+        {
+            form.Close();
+            AppSettings.SshPath = previousSshPath;
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(true, false, "plink.exe")]
+    [TestCase(true, true, "plink.exe")]
+    [TestCase(false, false, "plink.exe")]
+    [TestCase(false, true, "plink.exe")]
+    [TestCase(true, true, "ssh.exe")]
+    [TestCase(false, true, "ssh.exe")]
+    public async Task FormClone_should_recover_remote_branch_discovery_only_after_PuTTY_consent(bool hostKey, bool accept, string sshPath)
+    {
+        const string remote = "ssh://example.invalid/repository.git";
+        string error = hostKey
+            ? "The server's host key is not cached in the registry"
+            : "FATAL ERROR: authentication failed";
+        IGitModule module = Substitute.For<IGitModule>();
+        IGitRef branch = Substitute.For<IGitRef>();
+        branch.LocalName.Returns("main");
+        int queries = 0;
+        module.GetRemoteServerRefs(remote, tags: false, branches: true, out Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                bool first = Interlocked.Increment(ref queries) == 1;
+                call[3] = first ? error : null;
+                return first ? Array.Empty<IGitRef>() : new[] { branch };
+            });
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+
+        string previousSshPath = AppSettings.SshPath;
+        Func<string, bool> previousConnect = FormRemoteProcess.TestAccessor.ConnectHost;
+        List<string> connections = [];
+        FormRemoteProcess.TestAccessor.ConnectHost = url =>
+        {
+            connections.Add(url);
+            return true;
+        };
+        _messageBoxes.ConfirmYes = accept;
+        int keyPrompts = 0;
+        Window? keyDialog = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormPuttyError)
+            {
+                keyPrompts++;
+                keyDialog = window;
+                Dispatcher.UIThread.Post(() =>
+                    window.FindControl<Button>(accept ? "Retry" : "Cancel")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+            }
+        });
+        AppSettings.SshPath = sshPath;
+        try
+        {
+            using FormClone form = new(commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            try
+            {
+                WorkflowViewTestSupport.CloneAccessor accessor = form.GetCloneTestAccessor();
+                accessor.Source.Text = remote;
+                accessor.Branches.IsDropDownOpen = true;
+                form.Cursor.Should().NotBeNull("the actual branch dropdown starts discovery");
+                await WaitUntilAsync(() => _messageBoxes.Messages.Contains(error)
+                    || (form.Cursor is null
+                        && (hostKey ? _messageBoxes.Confirmations == 1 : keyDialog is { IsVisible: false })
+                        && (!accept || accessor.Branches.Items.Contains("main"))));
+
+                bool prompt = OperatingSystem.IsWindows() && sshPath == "plink.exe";
+                bool retried = prompt && accept;
+                _messageBoxes.Confirmations.Should().Be(prompt && hostKey ? 1 : 0);
+                _messageBoxes.Messages.Contains(error).Should().Be(!prompt);
+                keyPrompts.Should().Be(prompt && !hostKey ? 1 : 0);
+                connections.Should().Equal(retried && hostKey ? [remote] : []);
+                Volatile.Read(ref queries).Should().Be(retried ? 2 : 1);
+                accessor.Branches.Items.Contains("main").Should().Be(retried);
+                accessor.Branches.ItemCount.Should().Be(retried ? 3 : 2);
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+        finally
+        {
+            AppSettings.SshPath = previousSshPath;
+            FormRemoteProcess.TestAccessor.ConnectHost = previousConnect;
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormClone_should_hide_its_taskbar_button_when_another_form_is_open()
+    {
+        _ = WindowsCloseRequests.GetOpenForms();
+        using InitializedTestForm owner = new();
+        owner.Show();
+        try
+        {
+            IGitUICommands commands = Substitute.For<IGitUICommands>();
+            commands.Module.Returns(Substitute.For<IGitModule>());
+            using FormClone form = new(commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+            form.ShowInTaskbar.Should().BeFalse();
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(true, true)]
+    [TestCase(false, false)]
+    public async Task FormClone_should_clone_a_local_repository(bool initializeSubmodules, bool showInTaskbar)
     {
         string sourcePath = CreateSourceRepository();
         string destination = Path.Combine(_workingDirectory, "cloned");
@@ -427,7 +581,12 @@ public sealed class CloneAndInitTests
 
         (IGitUICommands commands, _) = CreateCommands();
 
-        FormClone form = new(commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+        string? switchedDirectory = null;
+        FormClone form = new(commands, url: null, openedFromProtocolHandler: false,
+            gitModuleChanged: (_, e) => switchedDirectory = Path.TrimEndingDirectorySeparator(e.GitModule.WorkingDir))
+        {
+            ShowInTaskbar = showInTaskbar,
+        };
         form.Show();
         string dirTo = Path.Combine(destination, "source");
         try
@@ -459,6 +618,8 @@ public sealed class CloneAndInitTests
             clonedModule.IsValidGitWorkingDir().Should().BeTrue();
             File.Exists(Path.Combine(dirTo, "readme.txt")).Should().BeTrue("the work tree should be checked out");
             AppSettings.CloneInitializeAllSubmodules.Should().Be(initializeSubmodules);
+            _messageBoxes.Confirmations.Should().Be(showInTaskbar ? 0 : 1);
+            switchedDirectory.Should().Be(showInTaskbar ? null : dirTo);
         }
         finally
         {
@@ -520,6 +681,8 @@ public sealed class CloneAndInitTests
     private sealed class StubMessageBoxHost : WinFormsShims.IMessageBoxHost
     {
         public List<string> Messages { get; } = [];
+        public bool ConfirmYes { get; set; } = true;
+        public int Confirmations { get; private set; }
 
         public WinFormsShims.DialogResult Show(
             WinFormsShims.IWin32Window? owner,
@@ -530,11 +693,13 @@ public sealed class CloneAndInitTests
             WinFormsShims.MessageBoxDefaultButton defaultButton)
         {
             Messages.Add(text ?? string.Empty);
-            return buttons switch
+            if (buttons is WinFormsShims.MessageBoxButtons.YesNo or WinFormsShims.MessageBoxButtons.YesNoCancel)
             {
-                WinFormsShims.MessageBoxButtons.YesNo or WinFormsShims.MessageBoxButtons.YesNoCancel => WinFormsShims.DialogResult.Yes,
-                _ => WinFormsShims.DialogResult.OK,
-            };
+                Confirmations++;
+                return ConfirmYes ? WinFormsShims.DialogResult.Yes : WinFormsShims.DialogResult.No;
+            }
+
+            return WinFormsShims.DialogResult.OK;
         }
     }
 }
