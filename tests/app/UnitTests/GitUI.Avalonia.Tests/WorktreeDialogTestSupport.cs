@@ -51,8 +51,6 @@ internal static class WorktreeDialogTestSupport
 
         public void SetWorktrees(IReadOnlyList<GitWorktree> worktrees, string? selectedPath = null)
             => ApplyWorktrees(form, worktrees, selectedPath);
-
-        public static bool PathsEqualForTesting(string first, string second) => PathsEqual(null!, first, second);
     }
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyBranches")]
@@ -67,7 +65,4 @@ internal static class WorktreeDialogTestSupport
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyWorktrees")]
     private static extern void ApplyWorktrees(FormManageWorktree form, IReadOnlyList<GitWorktree> worktrees, string? selectedPath);
-
-    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "PathsEqual")]
-    private static extern bool PathsEqual(FormManageWorktree? form, string first, string second);
 }

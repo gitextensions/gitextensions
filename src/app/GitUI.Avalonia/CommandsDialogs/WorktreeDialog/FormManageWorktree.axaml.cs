@@ -115,7 +115,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
     {
         _worktrees = worktrees;
         Worktrees.ItemsSource = worktrees;
-        Worktrees.SelectedItem = worktrees.FirstOrDefault(worktree => PathsEqual(worktree.Path, selectedPath))
+        Worktrees.SelectedItem = worktrees.FirstOrDefault(worktree => WorktreePath.AreEqual(worktree.Path, selectedPath))
             ?? worktrees.FirstOrDefault();
         buttonPruneWorktrees.IsEnabled = worktrees.Skip(1).Any(worktree => worktree.IsDeleted);
         UpdateActionState();
@@ -131,7 +131,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
     private void buttonDeleteSelectedWorktree_Click(object? sender, EventArgs e)
     {
-        if (!CanActOnSelectedWorkspace(out GitWorktree? workTree))
+        if (!CanActOnSelectedWorkspace(out GitWorktree? workTree) || Worktrees.SelectedIndex == 0)
         {
             return;
         }
@@ -206,22 +206,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
     private bool IsCurrentlyOpenedWorktree(GitWorktree workTree)
         => TryGetUICommands(out IGitUICommands? commands)
-            && PathsEqual(commands.Module.WorkingDir, workTree.Path);
-
-    private static bool PathsEqual(string? first, string? second)
-    {
-        if (string.IsNullOrWhiteSpace(first) || string.IsNullOrWhiteSpace(second))
-        {
-            return false;
-        }
-
-        string firstPath = System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(first));
-        string secondPath = System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(second));
-        StringComparison comparison = OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
-        return string.Equals(firstPath, secondPath, comparison);
-    }
+            && WorktreePath.IsCurrent(commands.Module, workTree.Path);
 
     private void buttonCreateNewWorktree_Click(object? sender, EventArgs e)
     {

@@ -3,6 +3,7 @@ using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI.CommandsDialogs.WorktreeDialog;
+using GitUI.Compat;
 using Microsoft.VisualStudio.Threading;
 using TreeNode = Avalonia.Controls.TreeViewItem;
 
@@ -50,11 +51,8 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         {
             token.ThrowIfCancellationRequested();
 
-            // Cross-platform constraint: worktree paths are case-sensitive outside Windows.
-            bool isCurrent = string.Equals(
-                worktree.Path.TrimEnd(Path.DirectorySeparatorChar),
-                currentWorkingDir,
-                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+            // Cross-platform constraint: an open checkout can be reached through a junction or symlink.
+            bool isCurrent = WorktreePath.IsCurrent(Module, worktree.Path);
 
             string relativePath;
             try
