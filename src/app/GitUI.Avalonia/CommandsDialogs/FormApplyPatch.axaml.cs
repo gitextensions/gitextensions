@@ -226,8 +226,10 @@ public partial class FormApplyPatch : GitModuleForm
         string directory = PatchDir.Text ?? string.Empty;
         bool ignoreWhitespace = IgnoreWhitespace.IsChecked == true;
         bool signOff = SignOff.IsChecked == true;
+        bool fileMode = PatchFileMode.IsChecked == true;
 
-        if (string.IsNullOrEmpty(patchFile) && string.IsNullOrEmpty(directory))
+        // A retained value in the inactive input cannot supply the selected patch mode.
+        if (string.IsNullOrEmpty(fileMode ? patchFile : directory))
         {
             MessageBoxes.Show(
                 this,
@@ -242,7 +244,7 @@ public partial class FormApplyPatch : GitModuleForm
         {
             Skipped.Clear();
 
-            if (PatchFileMode.IsChecked == true)
+            if (fileMode)
             {
                 ArgumentString arguments = IsDiffFile(patchFile)
                     ? Commands.ApplyDiffPatch(ignoreWhitespace, patchFile, Module.GetPathForGitExecution)
