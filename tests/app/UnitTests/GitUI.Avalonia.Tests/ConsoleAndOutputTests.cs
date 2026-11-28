@@ -442,6 +442,7 @@ public sealed class ConsoleAndOutputTests
         });
         using EmbeddedConsoleShellRunner shell = new(new ConsoleEmulatorSettings(Theme: null, Font: null), PtyProvider.SpawnAsync, relay);
         Window host = new() { Content = shell.Control, Width = 900, Height = 320 };
+        Process? child = null;
         try
         {
             using ServiceContainer services = CreateServiceContainer();
@@ -462,6 +463,7 @@ public sealed class ConsoleAndOutputTests
             TerminalControl terminal = FindTerminal(shell.Control);
             shell.StartShell(Path.GetTempPath());
             await WaitForPromptAsync(terminal);
+            child = Process.GetProcessById(terminal.Pid);
             (hostRequest is not null).Should().Be(useHost);
             string expectedSize = $"{terminal.Terminal.Rows} {terminal.Terminal.Cols}";
             await terminal.SendInputAsync("tty; printf '\\n'; stty size\r");
@@ -469,11 +471,24 @@ public sealed class ConsoleAndOutputTests
                 () => TerminalScreen(terminal));
             shell.Control.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsVisible
                 && text.Text == "The host shell is unavailable. Using the Flatpak shell.").Should().Be(denied);
+
+            // Bash writes its history while exiting. Let the shell and relay finish before deleting their fixture home.
+            await WaitForPromptAsync(terminal);
+            await terminal.SendInputAsync("exit\r");
+            await WaitUntilAsync(() => !terminal.IsLive, () => TerminalScreen(terminal));
         }
         finally
         {
-            host.Close();
-            FlatpakShellSettings.TestAccessor.IsFlatpak = wasFlatpak;
+            try
+            {
+                host.Close();
+                shell.Dispose();
+                await WaitForShellExitAsync(child);
+            }
+            finally
+            {
+                FlatpakShellSettings.TestAccessor.IsFlatpak = wasFlatpak;
+            }
         }
     }
 
