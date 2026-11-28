@@ -172,7 +172,7 @@ internal sealed class EmbeddedConsoleShellRunner : IConsoleShellRunner, IDisposa
                 try
                 {
                     string selectedShell = AppSettings.ConEmuTerminal.Value.ToLowerInvariant();
-                    (IPtyConnection hostConnection, string hostShell) = await _hostShell.SpawnAsync(workDir, cols, rows, selectedShell, _spawn, _lifetime.Token);
+                    (IPtyConnection hostConnection, string hostShell) = await _hostShell.SpawnAsync(workDir, cols, rows, selectedShell, _lifetime.Token);
                     connection = hostConnection;
                     shell = new EmbeddedShell(hostShell);
                 }
