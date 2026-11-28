@@ -500,20 +500,25 @@ public sealed class ConsoleAndOutputTests
         AppSettings.ConsoleEmulatorName.Value = "ConEmu";
         FlatpakShellSettings.UseHostShell.Value.Should().BeFalse();
 
-        ProcessStartInfo? hostRequest = null;
-        FlatpakHostShell relay = new(request =>
+        PtyOptions? hostRequest = null;
+        FlatpakHostShell relay = new(async (options, startup, cancellationToken) =>
         {
-            hostRequest = request;
+            hostRequest = options;
             if (denied)
             {
-                request.FileName = "/bin/false";
-                request.ArgumentList.Clear();
+                throw new IOException("The host service denied the request.");
             }
-            else if (isActuallyConfined)
+
+            if (isActuallyConfined)
             {
-                FlatpakHost.ForwardToHost(request);
-                request.ArgumentList.Insert(2, $"--env=HOME={_shellHome.FullName}");
+                options.Environment["HOME"] = _shellHome.FullName;
+                return await FlatpakHostCommand.SpawnAsync(options, startup, cancellationToken);
             }
+
+            string startupFile = Path.Combine(_shellHome.FullName, "bashrc");
+            await File.WriteAllTextAsync(startupFile, EmbeddedShell.BashStartup.ReplaceLineEndings("\n"), cancellationToken);
+            options.CommandLine = ["--rcfile", startupFile, "-i"];
+            return new ConsolePtyConnection(await PtyProvider.SpawnAsync(options, cancellationToken));
         });
         using EmbeddedConsoleShellRunner shell = new(new ConsoleEmulatorSettings(Theme: null, Font: null), PtyProvider.SpawnAsync, relay);
         Window host = new() { Content = shell.Control, Width = 900, Height = 320 };
@@ -538,11 +543,17 @@ public sealed class ConsoleAndOutputTests
             TerminalControl terminal = FindTerminal(shell.Control);
             shell.StartShell(Path.GetTempPath());
             await WaitForPromptAsync(terminal);
-            child = Process.GetProcessById(terminal.Pid);
+            bool hostOwnsTerminal = isActuallyConfined && useHost && !denied;
+            if (!hostOwnsTerminal)
+            {
+                child = Process.GetProcessById(terminal.Pid);
+            }
+
             (hostRequest is not null).Should().Be(useHost);
             string expectedSize = $"{terminal.Terminal.Rows} {terminal.Terminal.Cols}";
-            await terminal.SendInputAsync("tty; printf '\\n'; stty size\r");
-            await WaitUntilAsync(() => HasTerminalLine(terminal, "/dev/pts/", partial: true) && HasTerminalLine(terminal, expectedSize),
+            await terminal.SendInputAsync(hostOwnsTerminal ? "tty -s; echo tty-status=$?; stty size\r" : "tty; printf '\\n'; stty size\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, expectedSize)
+                && (hostOwnsTerminal ? HasTerminalLine(terminal, "tty-status=0") : HasTerminalLine(terminal, "/dev/pts/", partial: true)),
                 () => TerminalScreen(terminal));
             shell.Control.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsVisible
                 && text.Text == "The host shell is unavailable. Using the Flatpak shell.").Should().Be(denied);
@@ -564,6 +575,105 @@ public sealed class ConsoleAndOutputTests
             {
                 FlatpakShellSettings.TestAccessor.IsFlatpak = wasFlatpak;
             }
+        }
+    }
+
+    [AvaloniaTest]
+    [Platform("Linux")]
+    public async Task StartShell_should_run_host_job_control_without_python_and_fall_back_when_access_is_revoked()
+    {
+        string? fixture = Environment.GetEnvironmentVariable("GITEXTENSIONS_FLATPAK_PTY_TEST_ROOT");
+        if (!FlatpakEnvironment.IsFlatpak() || string.IsNullOrEmpty(fixture))
+        {
+            Assert.Ignore("The installed Flatpak PTY fixture supplies an isolated host bus and PATH.");
+        }
+
+        bool denied = Environment.GetEnvironmentVariable("GITEXTENSIONS_FLATPAK_PTY_DENIED") == "1";
+        AppSettings.ConsoleEmulatorName.Value = "ConEmu";
+        AppSettings.ConEmuTerminal.Value = "bash";
+        FlatpakShellSettings.UseHostShell.Value = true;
+        using ServiceContainer services = CreateServiceContainer();
+        IConsoleShellRunner shell = services.GetRequiredService<IConsoleEmulatorsRegistry>().CreateShellRunner()
+            ?? throw new InvalidOperationException("The platform shell was not available.");
+        Window host = new() { Content = shell.Control, Width = 900, Height = 320 };
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            TerminalControl terminal = FindTerminal(shell.Control);
+            shell.StartShell(fixture);
+            await WaitForPromptAsync(terminal);
+            shell.Control.GetVisualDescendants().OfType<TextBlock>()
+                .Any(text => text.IsVisible && text.Text == "The host shell is unavailable. Using the Flatpak shell.")
+                .Should().Be(denied);
+
+            await terminal.SendInputAsync("if test -e /.flatpak-info; then echo pty-zone=sandbox; else echo pty-zone=host; fi\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, denied ? "pty-zone=sandbox" : "pty-zone=host"),
+                () => TerminalScreen(terminal));
+            if (denied)
+            {
+                await terminal.SendInputAsync("exit\r");
+                await WaitUntilAsync(() => !shell.IsShellRunning);
+                return;
+            }
+
+            await WaitForPromptAsync(terminal);
+            await terminal.SendInputAsync("if command -v python3 >/dev/null; then echo python-found; else echo python-absent; fi; tty; tty -s; echo tty-status=$?; stty size\r");
+            string initialSize = $"{terminal.Terminal.Rows} {terminal.Terminal.Cols}";
+            await WaitUntilAsync(() => HasTerminalLine(terminal, "python-absent")
+                && HasTerminalLine(terminal, "tty-status=0")
+                && HasTerminalLine(terminal, initialSize), () => TerminalScreen(terminal));
+
+            int initialRows = terminal.Terminal.Rows;
+            int initialCols = terminal.Terminal.Cols;
+            host.Width = 560;
+            host.Height = 235;
+            await WaitUntilAsync(() => terminal.Terminal.Rows < initialRows && terminal.Terminal.Cols < initialCols);
+            string resized = $"{terminal.Terminal.Rows} {terminal.Terminal.Cols}";
+            await terminal.SendInputAsync("stty size\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, resized), () => TerminalScreen(terminal));
+
+            await WaitForPromptAsync(terminal);
+            await terminal.SendInputAsync("sleep 120 & fg\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, "sleep 120"), () => TerminalScreen(terminal));
+            host.KeyPress(Key.Z, RawInputModifiers.Control, PhysicalKey.Z, keySymbol: "z");
+            await WaitForPromptAsync(terminal);
+            await terminal.SendInputAsync("jobs -s\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, "Stopped", partial: true), () => TerminalScreen(terminal));
+            await WaitForPromptAsync(terminal);
+            int foregroundAnnouncements = CountForegroundAnnouncements();
+            await terminal.SendInputAsync("fg\r");
+            await WaitUntilAsync(() => CountForegroundAnnouncements() > foregroundAnnouncements
+                && terminal.ShellState == ShellState.Running, () => TerminalScreen(terminal));
+            host.KeyPress(Key.C, RawInputModifiers.Control, PhysicalKey.C, keySymbol: "c");
+            await WaitForPromptAsync(terminal);
+            await terminal.SendInputAsync("echo interrupted=$?\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, "interrupted=130"), () => TerminalScreen(terminal));
+
+            ProcessExitedEventArgs? exit = null;
+            terminal.ProcessExited += (_, args) => exit = args;
+            await terminal.SendInputAsync("exit 7\r");
+            await WaitUntilAsync(() => !shell.IsShellRunning && exit is not null, () => TerminalScreen(terminal));
+            exit.Should().BeEquivalentTo(new { ExitCodeKnown = true, ExitCode = 7 });
+
+            shell.StartShell(fixture);
+            await WaitForPromptAsync(terminal);
+            foregroundAnnouncements = CountForegroundAnnouncements();
+            await terminal.SendInputAsync("echo $$ > host-shell.pid; sleep 120 & echo $! > foreground-job.pid; fg\r");
+            await WaitUntilAsync(() => File.Exists(Path.Combine(fixture, "host-shell.pid"))
+                && File.Exists(Path.Combine(fixture, "foreground-job.pid"))
+                && CountForegroundAnnouncements() > foregroundAnnouncements
+                && terminal.ShellState == ShellState.Running, () => TerminalScreen(terminal));
+            int.Parse(File.ReadAllText(Path.Combine(fixture, "host-shell.pid")).Trim()).Should().Be(terminal.Pid);
+            return;
+
+            int CountForegroundAnnouncements() => Enumerable.Range(0, terminal.Terminal.Buffer.Length)
+                .Select(terminal.Terminal.GetLine).Count(line => line == "sleep 120");
+        }
+        finally
+        {
+            host.Close();
+            (shell as IDisposable)?.Dispose();
         }
     }
 

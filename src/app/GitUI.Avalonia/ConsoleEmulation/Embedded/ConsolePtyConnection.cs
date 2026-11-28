@@ -2,7 +2,7 @@ using Porta.Pty;
 
 namespace GitUI.ConsoleEmulation.Embedded;
 
-internal sealed class ConsolePtyConnection(IPtyConnection connection, Stream? input = null, Action<int, int>? resize = null) : IPtyConnection
+internal sealed class ConsolePtyConnection(IPtyConnection connection) : IPtyConnection
 {
     // Both Porta backends close the output stream at exit. Let the view report exit after EOF so the
     // native process event cannot release the session before its final output has been rendered.
@@ -13,7 +13,7 @@ internal sealed class ConsolePtyConnection(IPtyConnection connection, Stream? in
     }
 
     public Stream ReaderStream => connection.ReaderStream;
-    public Stream WriterStream => input ?? connection.WriterStream;
+    public Stream WriterStream => connection.WriterStream;
     public bool SupportsCancellableRead => connection.SupportsCancellableRead;
     public int Pid => connection.Pid;
     public int ExitCode => connection.ExitCode;
@@ -26,21 +26,7 @@ internal sealed class ConsolePtyConnection(IPtyConnection connection, Stream? in
 
     public Task KillAsync(bool entireProcessTree = true, TimeSpan? grace = null) => connection.KillAsync(entireProcessTree, grace);
 
-    public void Resize(int cols, int rows)
-    {
-        if (resize is null)
-        {
-            connection.Resize(cols, rows);
-        }
-        else
-        {
-            resize(cols, rows);
-        }
-    }
+    public void Resize(int cols, int rows) => connection.Resize(cols, rows);
 
-    public void Dispose()
-    {
-        connection.Dispose();
-        input?.Dispose();
-    }
+    public void Dispose() => connection.Dispose();
 }

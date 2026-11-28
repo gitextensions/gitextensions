@@ -1,147 +1,99 @@
-using System.Buffers.Binary;
-using System.Diagnostics;
-using GitUI.Compat;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
 using Porta.Pty;
+using Tmds.DBus.Protocol;
 
 namespace GitUI.ConsoleEmulation.Embedded;
 
-internal sealed class FlatpakHostShell(Action<ProcessStartInfo> forwardToHost)
+internal sealed partial class FlatpakHostShell(
+    Func<PtyOptions, SafeFileHandle?, CancellationToken, Task<IPtyConnection>> spawn)
 {
-    internal static FlatpakHostShell Default { get; } = new(FlatpakHost.ForwardToHost);
+    private const string FileNotFound = "org.freedesktop.DBus.Error.FileNotFound";
+
+    internal static FlatpakHostShell Default { get; } = new(FlatpakHostCommand.SpawnAsync);
 
     internal async Task<(IPtyConnection Connection, string Shell)> SpawnAsync(
-        string workDir, int cols, int rows, string selectedShell,
-        Func<PtyOptions, CancellationToken, Task<IPtyConnection>> spawn, CancellationToken cancellationToken)
+        string workDir, int cols, int rows, string selectedShell, CancellationToken cancellationToken)
     {
-        const string resourceName = "GitUI.ConsoleEmulation.Embedded.HostPtyRelay.py";
-        using Stream script = typeof(FlatpakHostShell).Assembly.GetManifestResourceStream(resourceName)
-            ?? throw new InvalidOperationException($"Missing embedded resource {resourceName}.");
-        using StreamReader reader = new(script);
-        ProcessStartInfo request = new("python3") { WorkingDirectory = workDir };
-        request.ArgumentList.Add("-u");
-        request.ArgumentList.Add("-c");
-        request.ArgumentList.Add(await reader.ReadToEndAsync(cancellationToken));
-        request.ArgumentList.Add(cols.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        request.ArgumentList.Add(rows.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        request.ArgumentList.Add(selectedShell);
-        request.ArgumentList.Add(EmbeddedShell.BashStartup.ReplaceLineEndings("\n"));
-        request.ArgumentList.Add(EmbeddedShell.PowerShellStartup.ReplaceLineEndings("\n"));
-        forwardToHost(request);
-
-        // The local PTY carries the Flatpak command's file descriptors in raw mode. The host relay
-        // allocates the controlling TTY used by the shell and applies the requested dimensions there.
         PtyOptions options = new()
         {
-            App = "/bin/sh",
-            CommandLine = ["-c", "stty raw -echo || exit; exec \"$@\"", "gitextensions-host-pty", request.FileName, .. request.ArgumentList],
+            Cwd = workDir,
             Cols = cols,
             Rows = rows,
-            Cwd = workDir,
             UseAsyncIo = true,
+            Environment = new Dictionary<string, string>
+            {
+                ["TERM"] = "xterm-256color",
+                ["COLORTERM"] = "truecolor",
+            },
         };
-        IPtyConnection connection = await spawn(options, cancellationToken);
+
         try
         {
-            using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(TimeSpan.FromSeconds(5));
-            byte[] response = new byte[7];
-            await connection.ReaderStream.ReadExactlyAsync(response, timeout.Token);
-            if (!response.AsSpan(0, 6).SequenceEqual("GEPTY1"u8))
+            if (selectedShell is "powershell" or "pwsh")
             {
-                throw new IOException("The Flatpak host did not start the terminal relay.");
+                options.App = selectedShell;
+                options.CommandLine = ["-NoLogo", "-NoExit", "-Command", EmbeddedShell.PowerShellStartup.ReplaceLineEndings("\n")];
+                try
+                {
+                    return (await spawn(options, null, cancellationToken), "powershell");
+                }
+                catch (DBusErrorReplyException ex) when (ex.ErrorName == FileNotFound)
+                {
+                    // Try the same Bash fallback as the sandbox shell.
+                }
             }
 
-            string shell = response[6] switch
+            options.App = "bash";
+            options.CommandLine = ["--rcfile", "/proc/self/fd/3", "-i"];
+            using (SafeFileHandle startup = CreateBashStartup())
             {
-                (byte)'b' => "bash",
-                (byte)'p' => "powershell",
-                (byte)'s' => "sh",
-                _ => throw new IOException("The Flatpak host returned an unknown terminal shell."),
-            };
-            RelayInput input = new(connection.WriterStream);
-            return (new ConsolePtyConnection(connection, input, input.Resize), shell);
+                try
+                {
+                    return (await spawn(options, startup, cancellationToken), "bash");
+                }
+                catch (DBusErrorReplyException ex) when (ex.ErrorName == FileNotFound)
+                {
+                    // The POSIX shell still has prompt and directory integration.
+                }
+            }
+
+            options.App = "/bin/sh";
+            options.CommandLine = ["-i"];
+            options.Environment["PS1"] = "\u001b]133;A\a$PWD $ \u001b]133;B\a";
+            return (await spawn(options, null, cancellationToken), "sh");
         }
-        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        catch (DBusExceptionBase ex)
         {
-            connection.Dispose();
-            throw new TimeoutException("The Flatpak host did not answer the terminal relay request.", ex);
+            throw new IOException("The Flatpak host service could not start the shell.", ex);
+        }
+    }
+
+    private static SafeFileHandle CreateBashStartup()
+    {
+        // The file descriptor is readable on the host even when the sandbox's /tmp is private.
+        const int closeOnExec = 1;
+        int descriptor = CreateMemoryFile("gitextensions-bashrc", closeOnExec);
+        if (descriptor < 0)
+        {
+            throw new IOException("Unable to create the Bash startup file.", new Win32Exception(Marshal.GetLastPInvokeError()));
+        }
+
+        SafeFileHandle handle = new(descriptor, ownsHandle: true);
+        try
+        {
+            RandomAccess.Write(handle, Encoding.UTF8.GetBytes(EmbeddedShell.BashStartup.ReplaceLineEndings("\n")), fileOffset: 0);
+            return handle;
         }
         catch
         {
-            connection.Dispose();
+            handle.Dispose();
             throw;
         }
     }
 
-    private sealed class RelayInput(Stream pipe) : Stream
-    {
-        private const int MaximumFrameLength = 65536;
-        private readonly SemaphoreSlim _sendLock = new(1);
-
-        public override bool CanRead => false;
-        public override bool CanSeek => false;
-        public override bool CanWrite => pipe.CanWrite;
-        public override long Length => throw new NotSupportedException();
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-
-        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-
-        public override void SetLength(long value) => throw new NotSupportedException();
-
-        public override void Flush()
-        {
-            // A complete framed request flushes under the same lock as the write.
-        }
-
-        public override void Write(byte[] buffer, int offset, int count)
-            => ThreadHelper.JoinableTaskFactory.Run(() => WriteAsync(buffer.AsMemory(offset, count)).AsTask());
-
-        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
-            => WriteAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
-
-        public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
-        {
-            for (int offset = 0; offset < buffer.Length; offset += MaximumFrameLength)
-            {
-                int length = Math.Min(MaximumFrameLength, buffer.Length - offset);
-                byte[] frame = new byte[sizeof(int) + length];
-                BinaryPrimitives.WriteInt32LittleEndian(frame, length);
-                buffer.Slice(offset, length).CopyTo(frame.AsMemory(sizeof(int)));
-                await SendAsync(frame, cancellationToken).ConfigureAwait(false);
-            }
-        }
-
-        internal void Resize(int cols, int rows) => _ = ResizeAsync(cols, rows);
-
-        private async Task ResizeAsync(int cols, int rows)
-        {
-            byte[] frame = new byte[sizeof(int) + (2 * sizeof(ushort))];
-            BinaryPrimitives.WriteUInt16LittleEndian(frame.AsSpan(sizeof(int)), (ushort)rows);
-            BinaryPrimitives.WriteUInt16LittleEndian(frame.AsSpan(sizeof(int) + sizeof(ushort)), (ushort)cols);
-            try
-            {
-                await SendAsync(frame, CancellationToken.None).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException)
-            {
-                Trace.TraceInformation("The host terminal closed before applying a resize.");
-            }
-        }
-
-        private async Task SendAsync(byte[] frame, CancellationToken cancellationToken)
-        {
-            await _sendLock.WaitAsync(cancellationToken).ConfigureAwait(false);
-            try
-            {
-                await pipe.WriteAsync(frame, cancellationToken).ConfigureAwait(false);
-                await pipe.FlushAsync(cancellationToken).ConfigureAwait(false);
-            }
-            finally
-            {
-                _sendLock.Release();
-            }
-        }
-    }
+    [LibraryImport("libc", EntryPoint = "memfd_create", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+    private static partial int CreateMemoryFile(string name, int flags);
 }
