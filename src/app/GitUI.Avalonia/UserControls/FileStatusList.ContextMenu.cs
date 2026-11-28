@@ -20,6 +20,7 @@ using GitUI.ScriptsEngine;
 using GitUI.UserControls;
 using GitUI.UserControls.RevisionGrid;
 using GitUIPluginInterfaces;
+using Microsoft.VisualStudio.Threading;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -1428,7 +1429,8 @@ partial class FileStatusList
         IGitModule module = Module;
         string commonDirectory = selected.Select(item => item.Item.Path).Aggregate(StatusSorter.GetCommonPath).Value;
         string? sourceDirectory = _fullPathResolver.Resolve(commonDirectory.Length == 0 ? "." : commonDirectory);
-        if (!await PortalPickerGuard.IsAvailableAsync())
+        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
+        if (!await PortalPickerGuard.IsAvailableAsync(portal))
         {
             return;
         }
@@ -1439,7 +1441,7 @@ partial class FileStatusList
         {
             FileStatusItem item = selected[0];
             string extension = Path.GetExtension(item.Item.Name);
-            IStorageFile? target = await PortalPickerGuard.SaveFilePickerAsync(storageProvider, new FilePickerSaveOptions
+            string? target = await PortalPickerGuard.SaveFilePathAsync(storageProvider, new FilePickerSaveOptions
             {
                 SuggestedStartLocation = startLocation,
                 SuggestedFileName = Path.GetFileName(item.Item.Name),
@@ -1455,10 +1457,10 @@ partial class FileStatusList
                         Patterns = ["*"]
                     }
                 ]
-            });
+            }, portal, OperatingSystem.IsLinux);
             if (target is not null)
             {
-                await module.SaveBlobAsAsync(target.Path.LocalPath, $"{item.SecondRevision.Guid}:\"{item.Item.Name}\"");
+                await SaveFileAsync(item, target, createDirectory: false);
             }
 
             return;
@@ -1468,7 +1470,7 @@ partial class FileStatusList
         {
             AllowMultiple = false,
             SuggestedStartLocation = startLocation,
-        });
+        }, portal, OperatingSystem.IsLinux);
         if (folders is not [IStorageFolder folder])
         {
             return;
@@ -1479,8 +1481,26 @@ partial class FileStatusList
         foreach (FileStatusItem item in selected)
         {
             string target = Path.Combine(folder.Path.LocalPath, item.Item.Name[relativeStart..].ToNativePath());
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            await module.SaveBlobAsAsync(target, $"{item.SecondRevision.Guid}:\"{item.Item.Name}\"");
+            await SaveFileAsync(item, target, createDirectory: true);
+        }
+
+        async Task SaveFileAsync(FileStatusItem item, string target, bool createDirectory)
+        {
+            await TaskScheduler.Default;
+
+            // A diff can include a deletion. The shared writer receives an empty stream for a missing blob.
+            ObjectId blob = module.GetFileBlobHash(item.Item.Name, item.SecondRevision.ObjectId);
+            if (blob.IsZero)
+            {
+                return;
+            }
+
+            if (createDirectory)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            }
+
+            await module.SaveBlobAsAsync(target, blob.ToString());
         }
     }
 }
