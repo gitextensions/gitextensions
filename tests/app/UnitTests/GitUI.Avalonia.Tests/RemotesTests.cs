@@ -410,6 +410,78 @@ public sealed class RemotesTests
     }
 
     [AvaloniaTest]
+    [TestCase("previous-remote", false)]
+    [TestCase("previous-remote", true)]
+    [TestCase(".", false)]
+    public void FormRemotes_should_preserve_an_unlisted_tracking_remote_until_it_is_edited(string savedRemote, bool editMerge)
+    {
+        GitModule module = CreateRepositoryWithCommit();
+        module.AddRemote("origin", Path.Combine(_workingDirectory, "other")).Should().BeEmpty();
+        module.GitExecutable.RunCommand("branch release").Should().BeTrue();
+        module.SetSetting("branch.main.remote", savedRemote);
+        module.SetSetting("branch.main.merge", "refs/heads/original");
+        using FormRemotes form = new(CreateCommands(module)) { PreselectLocalOnLoad = "main" };
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            SourceDataGridView branches = form.FindControl<SourceDataGridView>("RemoteBranches")!;
+            ComboBox remote = form.FindControl<ComboBox>("RemoteRepositoryCombo")!;
+            ComboBox merge = form.FindControl<ComboBox>("DefaultMergeWithCombo")!;
+            ((IGitRef)branches.SelectedItem!).LocalName.Should().Be("main");
+            remote.SelectedItem.Should().Be(string.Empty);
+            merge.Text.Should().Be("original");
+            if (editMerge)
+            {
+                merge.Text = "integration";
+            }
+
+            branches.SelectedItem = branches.Items.Cast<IGitRef>().Single(branch => branch.LocalName == "release");
+            Dispatcher.UIThread.RunJobs();
+
+            module.GetSetting("branch.main.remote").Should().Be(savedRemote);
+            module.GetSetting("branch.main.merge").Should().Be(editMerge ? "refs/heads/integration" : "refs/heads/original");
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormRemotes_should_keep_the_default_merge_ref_when_only_the_remote_changes()
+    {
+        GitModule module = CreateRepositoryWithCommit();
+        module.AddRemote("origin", Path.Combine(_workingDirectory, "other")).Should().BeEmpty();
+        using FormRemotes form = new(CreateCommands(module)) { PreselectLocalOnLoad = "main" };
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            ComboBox remote = form.FindControl<ComboBox>("RemoteRepositoryCombo")!;
+            ComboBox merge = form.FindControl<ComboBox>("DefaultMergeWithCombo")!;
+            remote.SelectedItem.Should().Be(string.Empty);
+            merge.Text.Should().BeNullOrEmpty();
+            remote.SelectedItem = "origin";
+            remote.Focus().Should().BeTrue();
+            form.FindControl<TextBox>("LocalBranchNameEdit")!.Focus().Should().BeTrue();
+
+            await WaitUntilAsync(() => module.GetSetting("branch.main.remote") == "origin");
+            module.GetSetting("branch.main.merge").Should().Be("refs/heads/main");
+
+            remote.SelectedItem = string.Empty;
+            remote.Focus().Should().BeTrue();
+            form.FindControl<TextBox>("LocalBranchNameEdit")!.Focus().Should().BeTrue();
+            await WaitUntilAsync(() => string.IsNullOrEmpty(module.GetSetting("branch.main.remote")));
+            module.GetSetting("branch.main.merge").Should().Be("refs/heads/main");
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormRemotes_should_save_and_render_a_remote_color()
     {
         GitModule module = CreateRepositoryWithCommit();
