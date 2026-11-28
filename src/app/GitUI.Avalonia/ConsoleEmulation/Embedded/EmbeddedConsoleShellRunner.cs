@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -13,7 +12,6 @@ using GitUI.ConsoleEmulation.PlainText;
 using Iciclecreek.Terminal;
 using Porta.Pty;
 using XTerm.Common;
-using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.ConsoleEmulation.Embedded;
 
@@ -44,19 +42,7 @@ internal sealed class EmbeddedConsoleShellRunner : IConsoleShellRunner, IDisposa
         _settings = settings;
         _spawn = spawn;
         _hostShell = hostShell;
-        WinFormsShims.Font font = settings.Font ?? AppSettings.MonospaceFont;
-        _terminal = new TerminalControl
-        {
-            Name = "ConsoleTerminal",
-            FontFamily = settings.Font is null ? AvaloniaFontSettings.GetMonospaceFontFamily(font.Name) : new FontFamily(font.Name),
-            FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size),
-            FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal,
-            FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal,
-            AllowWindowOps = false,
-        };
-        using EmbeddedConsoleMessages messages = EmbeddedConsoleMessages.GetTranslated();
-        AutomationProperties.SetName(_terminal, messages.Name);
-        EmbeddedConsoleTheme.Apply(_terminal, settings.Theme);
+        _terminal = EmbeddedConsoleTheme.CreateTerminal(settings);
         _terminal.Loaded += Terminal_Loaded;
         _terminal.ProcessExited += Terminal_ProcessExited;
         _terminal.ShellStateChanged += Terminal_ShellStateChanged;

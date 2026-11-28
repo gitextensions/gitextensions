@@ -245,6 +245,13 @@ descriptors. If the service is unavailable or access is denied, Console shows a 
 the sandbox shell. On hosts with a separate sandbox device mount, use `tty -s` to check the
 terminal descriptor. Bare `tty` can fail to find its pathname from the host.
 
+Process dialogs use the configured terminal when **Use Console Emulator for console output in
+command dialogs** is enabled under **Advanced** settings. Choose Plain text in Console style or
+turn the option off to use redirected output. Redirected output also takes over if a terminal
+cannot start. Flatpak keeps the configured Git executable selection. Other command-dialog
+executables can use the host terminal when the host-shell option is enabled.
+
+
 ### Maintainer testing builds
 
 Every successful merge to `master` in the development fork creates an
