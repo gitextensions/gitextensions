@@ -1490,14 +1490,32 @@ public partial class FormResolveConflicts : GitModuleForm
 
             fileName = Path.GetTempPath() + fileName;
 
-            if (!Module.HandleConflictsSaveSide(conflictData.Filename, fileName, side))
+            string? exportError;
+            try
             {
-                MessageBoxes.Show(this, _failureWhileOpenFile.Text, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+                exportError = Module.HandleConflictsSaveSide(conflictData.Filename, fileName, side)
+                    ? null
+                    : _failureWhileOpenFile.Text;
+            }
+            catch (ExternalOperationException ex)
+            {
+                // The index stage may have disappeared since the dialog loaded the conflict.
+                exportError = $"{_failureWhileOpenFile.Text}{Environment.NewLine}{Environment.NewLine}{ex.Message}";
             }
 
-            // Framework constraint: finish closing the popup before opening the modal application chooser.
+            // Framework constraint: finish closing the popup before showing the error or opening the modal chooser.
             ConflictedFilesContextMenu.Close();
-            Dispatcher.Post(() => OsShellUtil.OpenAs(fileName));
+            Dispatcher.Post(() =>
+            {
+                // A failed export can leave an earlier file at the temporary path.
+                if (exportError is not null)
+                {
+                    MessageBoxes.Show(this, exportError, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+                    return;
+                }
+
+                OsShellUtil.OpenAs(fileName);
+            });
         }
     }
 
