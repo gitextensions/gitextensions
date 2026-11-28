@@ -2585,7 +2585,7 @@
     "twin": "src/app/GitUI.Avalonia/ConsoleEmulation/PlainText/PlainTextConsoleEmulatorsRegistry.cs",
     "status": "functional",
     "basedOn": "9129931492b88f5d5ebece0d869df70e438a1fc3",
-    "notes": "Retains the plain-text command fallback and advertises one emulator only when the platform shell is usable. Its Avalonia-only emulator/shell-runner pair hosts COMSPEC on Windows and SHELL or /bin/sh on Unix, resolving the configured console font for each newly created command or shell without changing the WinForms registry. P8.6i progress 70 removes stale source-only twin/phase narration while retaining direct documentation of permanent framework and platform adaptations; the full Windows/Linux inventory count is unchanged because those headers were extra commentary rather than substitutes for original comments."
+    "notes": "Retains the plain-text command fallback and advertises one emulator only when the platform shell is usable. Its Avalonia-only emulator/shell-runner pair hosts COMSPEC on Windows and SHELL or /bin/sh on Unix, resolving the configured console font for each newly created command or shell without changing the WinForms registry. P8.6i progress 70 removes stale source-only twin/phase narration while retaining direct documentation of permanent framework and platform adaptations; the full Windows/Linux inventory count is unchanged because those headers were extra commentary rather than substitutes for original comments. The original private singleton constructor is restored. The portable shell and command runner still resolve the saved font when the runner is created."
   },
   "src/app/GitUI/Theming/ThemeCssUrlResolver.cs": {
     "twin": "src/app/GitUI/Theming/ThemeCssUrlResolver.cs",
