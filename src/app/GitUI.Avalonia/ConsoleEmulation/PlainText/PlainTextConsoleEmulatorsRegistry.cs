@@ -1,5 +1,4 @@
 using GitCommands;
-using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.ConsoleEmulation.PlainText;
 
@@ -7,13 +6,10 @@ namespace GitUI.ConsoleEmulation.PlainText;
 internal sealed class PlainTextConsoleEmulatorsRegistry : IConsoleEmulatorsRegistry
 {
     private static readonly PlainTextConsoleEmulator _emulator = new();
-    private readonly Func<WinFormsShims.Font?> _consoleFont;
+    public static PlainTextConsoleEmulatorsRegistry Instance { get; } = new();
 
-    public static PlainTextConsoleEmulatorsRegistry Instance { get; } = new(() => AppSettings.ConEmuConsoleFont);
-
-    internal PlainTextConsoleEmulatorsRegistry(Func<WinFormsShims.Font?> consoleFont)
+    private PlainTextConsoleEmulatorsRegistry()
     {
-        _consoleFont = consoleFont;
     }
 
     public IReadOnlyCollection<IConsoleEmulator> AvailableConsoleEmulators
@@ -30,5 +26,5 @@ internal sealed class PlainTextConsoleEmulatorsRegistry : IConsoleEmulatorsRegis
             : null;
 
     private ConsoleEmulatorSettings GetSettings()
-        => new(Theme: null, Font: _consoleFont());
+        => new(Theme: null, Font: AppSettings.ConEmuConsoleFont);
 }
