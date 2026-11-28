@@ -21,10 +21,8 @@ using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.CommandsDialogs;
 
-// Remote-branch discovery reports native Git/OpenSSH errors directly. PuTTY key loading remains
-// available on Windows when Plink is selected; other platforms keep their native credential path.
-// The history combos hold path strings rather than Repository objects, and the "opened as dialog"
-// check replaces the WinForms ShowInTaskbar test.
+// Remote-branch discovery uses the Windows PuTTY prompts for Plink and reports OpenSSH errors directly.
+// The history combos store repository path strings.
 public sealed partial class FormClone : GitExtensionsDialog
 {
     private readonly TranslationString _infoNewRepositoryLocation = new("The repository will be cloned to a new directory located here:" + Environment.NewLine + "{0}");
@@ -60,6 +58,9 @@ public sealed partial class FormClone : GitExtensionsDialog
         : base(commands, enablePositionRestore: false)
     {
         _gitModuleChanged = gitModuleChanged;
+
+        // WinForms takes this open-form snapshot in its dialog base.
+        ShowInTaskbar = WindowsCloseRequests.GetOpenForms().Count == 0;
         InitializeComponent();
         HelpButton = true;
         ManualSectionAnchorName = "clone-repository";
@@ -344,7 +345,7 @@ public sealed partial class FormClone : GitExtensionsDialog
                 IGitUICommands uiCommands = UICommands.WithWorkingDirectory(dirTo);
                 uiCommands.StartBrowseDialog(owner: null);
             }
-            else if (_gitModuleChanged is not null &&
+            else if (!ShowInTaskbar && _gitModuleChanged is not null &&
                 AskIfNewRepositoryShouldBeOpened(dirTo))
             {
                 _gitModuleChanged(this, new GitModuleEventArgs(new GitModule(UICommands.GetRequiredService<IGitExecutorProvider>(), dirTo)));
@@ -507,13 +508,34 @@ public sealed partial class FormClone : GitExtensionsDialog
 
     private void UpdateBranches(RemoteActionResult<IReadOnlyList<IGitRef>> branchList)
     {
-        Validates.NotNull(branchList.Result);
-        string text = GetBranchText();
-        List<string> names = [.. _defaultBranchItems, .. branchList.Result.Select(branch => branch.LocalName)];
-        _NO_TRANSLATE_Branches.ItemsSource = names;
-        if (names.Any(a => a == text))
+        Cursor = null;
+
+        if (branchList.HostKeyFail)
         {
-            _NO_TRANSLATE_Branches.Text = text;
+            string remoteUrl = GetFromText();
+
+            if (FormRemoteProcess.AskForCacheHostkey(this, remoteUrl))
+            {
+                LoadBranches();
+            }
+        }
+        else if (branchList.AuthenticationFail)
+        {
+            if (FormPuttyError.AskForKey(this, out _))
+            {
+                LoadBranches();
+            }
+        }
+        else
+        {
+            Validates.NotNull(branchList.Result);
+            string text = GetBranchText();
+            List<string> names = [.. _defaultBranchItems, .. branchList.Result.Select(branch => branch.LocalName)];
+            _NO_TRANSLATE_Branches.ItemsSource = names;
+            if (names.Any(a => a == text))
+            {
+                _NO_TRANSLATE_Branches.Text = text;
+            }
         }
     }
 
@@ -546,18 +568,37 @@ public sealed partial class FormClone : GitExtensionsDialog
                 return;
             }
 
-            Cursor = null;
-            if (!string.IsNullOrWhiteSpace(errorOutput))
+            // The completion returns to the Avalonia dispatcher and any host-key prompt must still refer to its source.
+            if (!string.Equals(from, GetFromText(), StringComparison.Ordinal))
             {
+                Cursor = null;
+                return;
+            }
+
+            // The portable dialog uses PuTTY recovery only for the configured Windows Plink client.
+            bool plink = OperatingSystem.IsWindows() && GitSshHelpers.IsPlink;
+            RemoteActionResult<IReadOnlyList<IGitRef>> branchList;
+            if (string.IsNullOrWhiteSpace(errorOutput))
+            {
+                branchList = new(result: refs, authenticationFail: false, hostKeyFail: false);
+            }
+            else if (plink && errorOutput.Contains("FATAL ERROR") && errorOutput.Contains("authentication"))
+            {
+                // If the authentication failed because of a missing key, ask the user to supply one.
+                branchList = new(result: null, authenticationFail: true, hostKeyFail: false);
+            }
+            else if (plink && errorOutput.Contains("the server's host key is not cached in the registry", StringComparison.InvariantCultureIgnoreCase))
+            {
+                branchList = new(result: null, authenticationFail: false, hostKeyFail: true);
+            }
+            else
+            {
+                Cursor = null;
                 MessageBoxes.ShowError(this, errorOutput);
                 return;
             }
 
-            // If the authentication failed because of a missing key, ask the user to supply one.
-            UpdateBranches(new RemoteActionResult<IReadOnlyList<IGitRef>>(
-                result: refs,
-                authenticationFail: false,
-                hostKeyFail: false));
+            UpdateBranches(branchList);
         });
     }
 
