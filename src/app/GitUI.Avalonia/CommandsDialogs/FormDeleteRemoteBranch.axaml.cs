@@ -157,18 +157,31 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
             }
 
             IGitCommand cmd = Commands.DeleteRemoteBranches(remote, branches.Select(x => x.LocalName));
+            bool remoteDeletionSucceeded = false;
             using FormRemoteProcess form = new(UICommands, cmd.Arguments)
             {
-                Remote = remote
+                Remote = remote,
+
+                // The Avalonia progress dialog can close before the command reports its exit status.
+                HandleOnExitCallback = (ref bool isError, FormProcess _) =>
+                {
+                    remoteDeletionSucceeded = !isError;
+                    return false;
+                }
             };
             form.ShowDialog(this);
 
-            if (!form.ErrorOccurred() && !Module.InTheMiddleOfAction())
+            if (remoteDeletionSucceeded && !form.ErrorOccurred() && !Module.InTheMiddleOfAction())
             {
                 ScriptsRunner.RunEventScripts(ScriptEvent.AfterPush, this);
                 if (DeleteLocalTrackingBranch.IsChecked == true)
                 {
-                    UICommands.StartDeleteBranchDialog(this, GetTrackingReferenceOfRemoteRefs(selectedBranches));
+                    // Only offer branches tracking the remote that this command successfully changed.
+                    string[] trackingBranches = GetTrackingReferenceOfRemoteRefs([.. branches]);
+                    if (trackingBranches.Length > 0)
+                    {
+                        UICommands.StartDeleteBranchDialog(this, trackingBranches);
+                    }
                 }
             }
         }

@@ -59,6 +59,8 @@ public sealed partial class FormRemotes : GitModuleForm
     private IGitBranchNameNormaliser _branchNameNormaliser = null!;
     private ConfigFileRemote? _selectedRemote;
     private IGitRef? _selectedPullBehaviorHead;
+    private string _displayedTrackingRemote = string.Empty;
+    private string _displayedMergeWith = string.Empty;
     private IList<Repository>? _repositoryHistory;
     private MediaColor? _remoteColor;
     private bool _settingRemoteColor;
@@ -797,6 +799,8 @@ Inactive remote is completely invisible to git.");
             }
 
             DefaultMergeWithCombo.Text = head.MergeWith;
+            _displayedTrackingRemote = RemoteRepositoryCombo.SelectedItem as string ?? string.Empty;
+            _displayedMergeWith = DefaultMergeWithCombo.Text ?? string.Empty;
         }
         finally
         {
@@ -847,8 +851,20 @@ Inactive remote is completely invisible to git.");
             return;
         }
 
-        _selectedPullBehaviorHead.TrackingRemote = RemoteRepositoryCombo.SelectedItem as string ?? string.Empty;
-        _selectedPullBehaviorHead.MergeWith = DefaultMergeWithCombo.Text ?? string.Empty;
+        // Avalonia flushes the editors on row changes. Preserve configuration when the displayed fallback was untouched.
+        string trackingRemote = RemoteRepositoryCombo.SelectedItem as string ?? string.Empty;
+        if (!string.Equals(trackingRemote, _displayedTrackingRemote, StringComparison.Ordinal))
+        {
+            _selectedPullBehaviorHead.TrackingRemote = trackingRemote;
+            _displayedTrackingRemote = trackingRemote;
+        }
+
+        string mergeWith = DefaultMergeWithCombo.Text ?? string.Empty;
+        if (!string.Equals(mergeWith, _displayedMergeWith, StringComparison.Ordinal))
+        {
+            _selectedPullBehaviorHead.MergeWith = mergeWith;
+            _displayedMergeWith = mergeWith;
+        }
     }
 
     private void SaveDefaultPushPullClick(object sender, EventArgs e)
