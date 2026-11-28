@@ -15,7 +15,10 @@ public static class PortalPickerGuard
         => Task.FromResult(MacApplicationPicker.Pick(owner));
 
     public static bool IsAvailable()
-        => DispatcherPump.Wait(IsAvailableAsync);
+        => IsAvailable(new XdgDesktopPortal());
+
+    internal static bool IsAvailable(IXdgDesktopPortal portal)
+        => DispatcherPump.Wait(() => IsAvailableAsync(portal, OperatingSystem.IsLinux, ReportUnavailable));
 
     public static Task<bool> IsAvailableAsync()
         => IsAvailableAsync(new XdgDesktopPortal(), OperatingSystem.IsLinux, ReportUnavailable);
@@ -128,6 +131,33 @@ public static class PortalPickerGuard
             return await storageProvider.SaveFilePickerAsync(options);
         }
 
+        string? selectedPath = await GetPortalSavePathAsync(options, portal);
+        if (selectedPath is null)
+        {
+            return null;
+        }
+
+        if (!File.Exists(selectedPath))
+        {
+            // Avalonia cannot materialize a non-existent portal result as IStorageFile.
+            using FileStream stream = File.Open(selectedPath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read);
+        }
+
+        return await storageProvider.TryGetFileFromPathAsync(selectedPath);
+    }
+
+    // A portal save URI can designate a new file. Keep path selection separate from storage-file materialization.
+    internal static async Task<string?> SaveFilePathAsync(
+        IStorageProvider storageProvider,
+        FilePickerSaveOptions options,
+        IXdgDesktopPortal portal,
+        Func<bool> isLinux)
+        => isLinux()
+            ? await GetPortalSavePathAsync(options, portal)
+            : (await storageProvider.SaveFilePickerAsync(options))?.TryGetLocalPath();
+
+    private static async Task<string?> GetPortalSavePathAsync(FilePickerSaveOptions options, IXdgDesktopPortal portal)
+    {
         XdgFileChooserResult result = await portal.ShowFileChooserAsync(new XdgFileChooserRequest(
             options.Title ?? string.Empty,
             Directory: false,
@@ -136,19 +166,7 @@ public static class PortalPickerGuard
             options.SuggestedStartLocation?.TryGetLocalPath(),
             options.SuggestedFileName,
             CreateFilters(options.FileTypeChoices)));
-        if (!result.Accepted || result.Uris.FirstOrDefault(uri => uri.IsFile) is not { } selectedUri)
-        {
-            return null;
-        }
-
-        string selectedPath = selectedUri.LocalPath;
-        if (!File.Exists(selectedPath))
-        {
-            // Avalonia cannot materialize a non-existent portal result as IStorageFile.
-            using FileStream stream = File.Open(selectedPath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read);
-        }
-
-        return await storageProvider.TryGetFileFromPathAsync(selectedPath);
+        return result.Accepted ? result.Uris.FirstOrDefault(uri => uri.IsFile)?.LocalPath : null;
     }
 
     private static XdgFileChooserRequest CreateRequest(FilePickerOpenOptions options)
