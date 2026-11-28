@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using AvaloniaEdit;
@@ -58,7 +58,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
         btnHighlightAll.Click += btnHighlightAll_Click;
         btnCancel.Click += btnCancel_Click;
         Closing += FindAndReplaceForm_FormClosing;
-        Closed += FindAndReplaceForm_Closed;
+        Closed += Dispose;
         InitializeComplete();
         _search = new TextEditorSearcher();
         _search.ScanRegionChanged += ScanRegionChanged;
@@ -358,20 +358,6 @@ public partial class FindAndReplaceForm : GitExtensionsForm
         HideAndClearSearch();
     }
 
-    /// <summary>
-    /// Clean up any resources being used.
-    /// </summary>
-    private void FindAndReplaceForm_Closed(object? sender, EventArgs e)
-    {
-        _search.Dispose();
-        foreach (HighlightGroup group in _highlightGroups.Values)
-        {
-            group.Dispose();
-        }
-
-        _highlightGroups.Clear();
-    }
-
     private void btnReplace_Click(object sender, EventArgs e)
     {
         this.InvokeAndForget(ReplaceAsync);
@@ -478,6 +464,21 @@ public partial class FindAndReplaceForm : GitExtensionsForm
     internal void SetFileLoader(GetNextFileFnc fileLoader)
     {
         _fileLoader = fileLoader;
+    }
+
+    /// <summary>
+    /// Clean up any resources being used.
+    /// </summary>
+    /// <remarks>Avalonia releases these managed resources through the native Closed event.</remarks>
+    protected void Dispose(object? sender, EventArgs e)
+    {
+        _search.Dispose();
+        foreach (HighlightGroup group in _highlightGroups.Values)
+        {
+            group.Dispose();
+        }
+
+        _highlightGroups.Clear();
     }
 
     internal void GoToOccurrence(TextEditor editor, bool searchBackward)

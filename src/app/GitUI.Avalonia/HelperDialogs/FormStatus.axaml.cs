@@ -88,6 +88,15 @@ public partial class FormStatus : GitExtensionsDialog
     public string? ProcessString { get; protected init; }
     public string? ProcessArguments { get; set; }
 
+    /// <summary>
+    /// Clean up any resources being used.
+    /// </summary>
+    /// <remarks>Avalonia closes the window before releasing its managed console runner.</remarks>
+    protected void Dispose()
+    {
+        (ConsoleCommandRunner as IDisposable)?.Dispose();
+    }
+
     private protected IConsoleCommandRunner ConsoleCommandRunner { get; }
 
     /// <summary>
@@ -145,15 +154,13 @@ public partial class FormStatus : GitExtensionsDialog
         form.ShowDialog(owner);
     }
 
-    /// <summary>
-    /// Clean up any resources being used.
-    /// </summary>
-    protected override void OnClosed(EventArgs e)
+    protected override void OnFormClosed(EventArgs e)
     {
+        // Avalonia funnels native window closure through the original form hook.
         _consoleClosed = true;
         TaskbarProgress.Clear();
-        (ConsoleCommandRunner as IDisposable)?.Dispose();
-        base.OnClosed(e);
+        Dispose();
+        base.OnFormClosed(e);
     }
 
     // Framework constraint: Avalonia supplies a closing veto rather than CP_NOCLOSE_BUTTON.
