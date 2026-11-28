@@ -268,7 +268,8 @@ internal sealed class EmbeddedConsoleShellRunner : IConsoleShellRunner, IDisposa
 
     private void Terminal_InputSent(object? sender, string input)
     {
-        if (input.Contains('\r') || input.Contains('\n'))
+        // Input can leave a partial command in the shell before Enter reaches it.
+        if (input.Length > 0)
         {
             _atPrompt = false;
         }
