@@ -230,6 +230,19 @@ Windows Forms application additionally requires the submodules
 dotnet run --project src/app/GitExtensions.Avalonia -- browse /path/to/repository
 ```
 
+### Embedded Console
+
+The Browse Console tab runs the configured shell in a pseudoterminal. Type in the terminal and use
+Ctrl+C to interrupt a command. The default console style follows the active application theme.
+Console style settings also retain the named ConEmu palettes and font selection. If a pseudoterminal
+cannot start, the tab uses the redirected plain-text shell with a line input. The Windows backend
+uses ConPTY, which requires Windows 10 version 1809 or later.
+
+Flatpak starts the shell inside the sandbox by default. To use the host, enable **Use the host shell
+in the Console tab** under **Console style**, then restart Git Extensions. The host relay requires
+Python 3.9 or later on the host and access to the Flatpak host-command service. If the relay cannot
+start, Console shows a message and starts the sandbox shell.
+
 ### Maintainer testing builds
 
 Every successful merge to `master` in the development fork creates an

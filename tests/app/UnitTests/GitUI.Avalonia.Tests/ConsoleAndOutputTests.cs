@@ -1,10 +1,13 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -18,14 +21,19 @@ using GitExtensions.ParityCapture;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.CommandsDialogs.SettingsDialog.Pages;
 using GitUI.Compat;
 using GitUI.ConsoleEmulation;
+using GitUI.ConsoleEmulation.Embedded;
 using GitUI.Models;
 using GitUI.UserControls;
+using Iciclecreek.Terminal;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using Porta.Pty;
 using ResourceManager;
+using XTerm.Common;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
@@ -35,6 +43,8 @@ namespace GitExtensionsTests;
 public sealed class ConsoleAndOutputTests
 {
     private AppSettingsTestScope _settingsScope = null!;
+    private DirectoryInfo _shellHome = null!;
+    private string? _originalHome;
 
     private int _originalOutputHistoryDepth;
     private bool _originalOutputHistoryPanelVisible;
@@ -49,6 +59,12 @@ public sealed class ConsoleAndOutputTests
         _settingsScope = new AppSettingsTestScope();
         AvaloniaSynchronizationContext.InstallIfNeeded();
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        _shellHome = Directory.CreateTempSubdirectory("gitextensions-console-home-");
+        File.WriteAllText(Path.Combine(_shellHome.FullName, ".bashrc"), "PS1='${PWD##*/} \\$ '\n");
+        File.WriteAllText(Path.Combine(_shellHome.FullName, ".bash_profile"), ". ~/.bashrc\n");
+        _originalHome = Environment.GetEnvironmentVariable("HOME");
+        string shellHome = OperatingSystem.IsWindows() ? "/" + _shellHome.FullName.ToPosixPath().Remove(1, 1) : _shellHome.FullName;
+        Environment.SetEnvironmentVariable("HOME", shellHome);
 
         _originalOutputHistoryDepth = AppSettings.OutputHistoryDepth.Value;
         _originalOutputHistoryPanelVisible = AppSettings.OutputHistoryPanelVisible.Value;
@@ -78,7 +94,15 @@ public sealed class ConsoleAndOutputTests
         }
         finally
         {
-            _settingsScope.Dispose();
+            try
+            {
+                Environment.SetEnvironmentVariable("HOME", _originalHome);
+                _shellHome.Delete(recursive: true);
+            }
+            finally
+            {
+                _settingsScope.Dispose();
+            }
         }
     }
 
@@ -91,7 +115,8 @@ public sealed class ConsoleAndOutputTests
             WinFormsShims.FontStyle.Bold | WinFormsShims.FontStyle.Italic);
         using ServiceContainer serviceContainer = CreateServiceContainer();
         IConsoleEmulatorsRegistry registry = serviceContainer.GetRequiredService<IConsoleEmulatorsRegistry>();
-        registry.AvailableConsoleEmulators.Should().ContainSingle();
+        AppSettings.ConsoleEmulatorName.Value = "PlainText";
+        registry.AvailableConsoleEmulators.Should().Contain(emulator => emulator.Name == "PlainText");
 
         IConsoleShellRunner shell = registry.CreateShellRunner()
             ?? throw new InvalidOperationException("The platform shell was not available.");
@@ -129,6 +154,367 @@ public sealed class ConsoleAndOutputTests
         {
             host.Close();
             (shell as IDisposable)?.Dispose();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task StartShell_should_keep_scrollback_in_place_when_ls_finishes()
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("gitextensions-console-");
+        AppSettings.ConsoleEmulatorName.Value = "ConEmu";
+        AppSettings.ConEmuTerminal.Value = "bash";
+        using ServiceContainer serviceContainer = CreateServiceContainer();
+        IConsoleShellRunner shell = serviceContainer.GetRequiredService<IConsoleEmulatorsRegistry>().CreateShellRunner()
+            ?? throw new InvalidOperationException("The platform shell was not available.");
+        Window host = new() { Content = shell.Control, Width = 700, Height = 175 };
+        try
+        {
+            for (int index = 0; index < 50; index++)
+            {
+                File.WriteAllText(Path.Combine(directory.FullName, $"listing-entry-{index:D2}.txt"), "");
+            }
+
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            TerminalControl terminal = FindTerminal(shell.Control);
+            shell.StartShell(directory.FullName);
+            await WaitForPromptAsync(terminal);
+            string prompt = terminal.CurrentLineText;
+            prompt.Trim().Should().NotBeEmpty();
+            await terminal.SendInputAsync("ls -1\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, "listing-entry-49.txt") && terminal.ViewportY > 0);
+
+            await terminal.SendInputAsync("while [ ! -f continue-listing ]; do sleep 0.05; done; ls -1\r");
+            terminal.ScrollToTop();
+            string[] earlierLines = terminal.Terminal.GetVisibleLines();
+            await File.WriteAllTextAsync(Path.Combine(directory.FullName, "new-listing-entry.txt"), "");
+            await File.WriteAllTextAsync(Path.Combine(directory.FullName, "continue-listing"), "");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, "new-listing-entry.txt") && terminal.ShellState == ShellState.Input);
+
+            terminal.ViewportY.Should().Be(0, "output must leave the earlier lines in view");
+            terminal.Terminal.GetVisibleLines().Should().Equal(earlierLines);
+            terminal.CurrentLineText.Should().Be(prompt);
+            shell.Control.GetVisualDescendants().OfType<TextBox>().Should().BeEmpty();
+        }
+        finally
+        {
+            host.Close();
+            (shell as IDisposable)?.Dispose();
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task StartShell_should_round_trip_screen_resize_interrupt_and_exit()
+    {
+        AppSettings.ConsoleEmulatorName.Value = "EmbeddedTerminal";
+        AppSettings.ConEmuTerminal.Value = "bash";
+        using ServiceContainer serviceContainer = CreateServiceContainer();
+        IConsoleShellRunner shell = serviceContainer.GetRequiredService<IConsoleEmulatorsRegistry>().CreateShellRunner()
+            ?? throw new InvalidOperationException("The platform shell was not available.");
+        Window host = new() { Content = shell.Control, Width = 800, Height = 380 };
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            TerminalControl terminal = FindTerminal(shell.Control);
+            shell.StartShell(Path.GetTempPath());
+            await WaitForPromptAsync(terminal);
+            int pid = terminal.Pid;
+            shell.StartShell(Path.GetTempPath());
+            terminal.Pid.Should().Be(pid);
+            terminal.IsKeyboardFocusWithin.Should().BeTrue();
+            host.KeyTextInput("echo keyboard-output");
+            host.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            await WaitUntilAsync(() => HasTerminalLine(terminal, "keyboard-output") && terminal.ShellState == ShellState.Input);
+
+            await terminal.SendInputAsync("clear\r");
+            await WaitUntilAsync(() => terminal.Terminal.GetVisibleLines().All(line => !line.Contains("keyboard-output", StringComparison.Ordinal))
+                && terminal.ShellState == ShellState.Input);
+
+            int previousColumns = terminal.Terminal.Cols;
+            int previousRows = terminal.Terminal.Rows;
+            const string watchSize = """
+                bash -c 'previous=""; while :; do size=$(stty size); if [ "$size" != "$previous" ]; then echo "reported-size=$size"; previous=$size; fi; sleep 0.05; done' && echo unexpected-completion
+                """;
+            await terminal.SendInputAsync(watchSize + "\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, $"reported-size={previousRows} {previousColumns}"),
+                () => TerminalScreen(terminal));
+            host.Width = 550;
+            host.Height = 290;
+            await WaitUntilAsync(() => terminal.Terminal.Cols < previousColumns && terminal.Terminal.Rows < previousRows);
+            string newSize = $"reported-size={terminal.Terminal.Rows} {terminal.Terminal.Cols}";
+            await WaitUntilAsync(() => HasTerminalLine(terminal, newSize), () => TerminalScreen(terminal));
+            terminal.IsKeyboardFocusWithin.Should().BeTrue();
+            string? interrupt = null;
+            terminal.InputSent += (_, data) => interrupt = data;
+            host.KeyPress(Key.C, RawInputModifiers.Control, PhysicalKey.C, keySymbol: "c");
+            await WaitUntilAsync(() => terminal.ShellState == ShellState.Input,
+                () => $"Ctrl+C sent [{interrupt}], {TerminalScreen(terminal)}");
+            HasTerminalLine(terminal, "unexpected-completion").Should().BeFalse();
+            await terminal.SendInputAsync("echo after-interrupt\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, "after-interrupt"));
+
+            ProcessExitedEventArgs? exit = null;
+            terminal.ProcessExited += (_, args) => exit = args;
+            await terminal.SendInputAsync("for n in {1..200}; do echo draining; done; echo final-shell-line; exit 7\r");
+            await WaitUntilAsync(() => !shell.IsShellRunning && exit is not null);
+            exit.Should().BeEquivalentTo(new { ExitCodeKnown = true, ExitCode = 7 });
+            HasTerminalLine(terminal, "final-shell-line").Should().BeTrue();
+        }
+        finally
+        {
+            host.Close();
+            (shell as IDisposable)?.Dispose();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(null)]
+    [TestCase("PROMPT_COMMAND=update_prompt")]
+    [TestCase("if (( BASH_VERSINFO[0] >= 5 )); then PROMPT_COMMAND=(update_prompt); else PROMPT_COMMAND=update_prompt; fi")]
+    public async Task ChangeWorkingDirectory_should_wait_for_the_prompt_and_keep_the_running_shell(string? promptCommand)
+    {
+        if (promptCommand is not null)
+        {
+            File.WriteAllText(Path.Combine(_shellHome.FullName, ".bashrc"), $$"""
+                update_prompt() { PS1='${PWD##*/} \$ '; }
+                {{promptCommand}}
+                """);
+        }
+
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("gitextensions-console-");
+        DirectoryInfo destination = directory.CreateSubdirectory("destination with 'quotes'");
+        AppSettings.ConEmuTerminal.Value = "bash";
+        using EmbeddedConsoleShellRunner shell = new(new ConsoleEmulatorSettings(Theme: null, Font: null), PtyProvider.SpawnAsync);
+        Window host = new() { Content = shell.Control, Width = 1000, Height = 380 };
+        Process? child = null;
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            TerminalControl terminal = FindTerminal(shell.Control);
+            shell.StartShell(directory.FullName);
+            await WaitUntilAsync(() => terminal.IsLive);
+            child = Process.GetProcessById(terminal.Pid);
+            await WaitForPromptAsync(terminal);
+            int pid = terminal.Pid;
+            await terminal.SendInputAsync("echo busy-at-old-directory; while [ ! -f go ]; do sleep 0.05; done; pwd\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, "busy-at-old-directory"));
+            shell.ChangeWorkingDirectory(destination.FullName);
+            await File.WriteAllTextAsync(Path.Combine(directory.FullName, "go"), "");
+            await WaitUntilAsync(() => terminal.ShellState == ShellState.Input
+                && terminal.CurrentLineText.Contains("destination", StringComparison.Ordinal), () => TerminalScreen(terminal));
+            await terminal.SendInputAsync("pwd\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, destination.Name, partial: true));
+            terminal.Pid.Should().Be(pid);
+        }
+        finally
+        {
+            host.Close();
+            shell.Dispose();
+            await WaitForShellExitAsync(child);
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Dispose_should_cancel_a_start_and_release_a_connection_that_arrives_after_close()
+    {
+        TaskCompletionSource<CancellationToken> entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        AsyncManualResetEvent release = new();
+        IPtyConnection connection = Substitute.For<IPtyConnection>();
+        using EmbeddedConsoleShellRunner shell = new(new ConsoleEmulatorSettings(Theme: null, Font: null),
+            async (_, cancellationToken) =>
+            {
+                entered.TrySetResult(cancellationToken);
+                await release.WaitAsync().ConfigureAwait(false);
+                return connection;
+            });
+        Window host = new() { Content = shell.Control };
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            TerminalControl terminal = FindTerminal(shell.Control);
+            shell.StartShell(Path.GetTempPath());
+            CancellationToken token = await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            host.Close();
+            shell.Dispose();
+            token.IsCancellationRequested.Should().BeTrue();
+            release.Set();
+            await WaitUntilAsync(() => connection.ReceivedCalls().Any(call => call.GetMethodInfo().Name == nameof(IDisposable.Dispose)));
+            connection.Received(1).Dispose();
+            terminal.IsLive.Should().BeFalse();
+        }
+        finally
+        {
+            release.Set();
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void CreateShellRunner_should_use_the_existing_console_font_and_named_palette()
+    {
+        AppSettings.ConsoleEmulatorName.Value = "Mintty";
+        AppSettings.ConEmuStyle.Value = "<Solarized Light>";
+        AppSettings.ConEmuConsoleFont = new WinFormsShims.Font("Courier New", 13,
+            WinFormsShims.FontStyle.Bold | WinFormsShims.FontStyle.Italic);
+        using ServiceContainer services = CreateServiceContainer();
+        IConsoleShellRunner shell = services.GetRequiredService<IConsoleEmulatorsRegistry>().CreateShellRunner()
+            ?? throw new InvalidOperationException("The platform shell was not available.");
+        Window host = new() { Content = shell.Control };
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            TerminalControl terminal = FindTerminal(shell.Control);
+            terminal.FontFamily.Name.Should().Be("Courier New");
+            terminal.FontSize.Should().BeApproximately(13 * 96d / 72d, 0.001d);
+            terminal.FontWeight.Should().Be(FontWeight.Bold);
+            terminal.FontStyle.Should().Be(FontStyle.Italic);
+            terminal.Options!.Theme.Red.Should().Be("#CB4B16");
+            ((ISolidColorBrush)terminal.Background!).Color.Should().Be(Avalonia.Media.Color.Parse("#EEE8D5"));
+        }
+        finally
+        {
+            host.Close();
+            (shell as IDisposable)?.Dispose();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task StartShell_should_use_plain_text_when_the_pty_is_unavailable()
+    {
+        using EmbeddedConsoleShellRunner shell = new(new ConsoleEmulatorSettings(Theme: null, Font: null),
+            (_, _) => Task.FromException<IPtyConnection>(new PlatformNotSupportedException()));
+        Window host = new() { Content = shell.Control };
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            shell.StartShell(Path.GetTempPath());
+            await WaitUntilAsync(() => shell.IsShellRunning);
+            shell.Control.GetVisualDescendants().OfType<TextBlock>()
+                .Should().Contain(control => control.Text == "A pseudoterminal is not available. Using the plain-text console.");
+            TextBox input = shell.Control.GetVisualDescendants().OfType<TextBox>().Single(control => control.Name == "ConsoleInput");
+            TextEditor output = shell.Control.GetVisualDescendants().OfType<TextEditor>().Single(control => control.Name == "ConsoleOutput");
+            input.Text = "echo embedded-fallback-ready";
+            input.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+            await WaitUntilAsync(() => output.Text.Contains("embedded-fallback-ready", StringComparison.Ordinal));
+            shell.Control.GetVisualDescendants().OfType<TerminalControl>().Should().BeEmpty();
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [Platform("Linux")]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task StartShell_should_apply_the_Flatpak_shell_setting_and_fall_back_when_denied(bool useHost, bool denied)
+    {
+        bool isActuallyConfined = FlatpakEnvironment.IsFlatpak();
+        Func<bool> wasFlatpak = FlatpakShellSettings.TestAccessor.IsFlatpak;
+        FlatpakShellSettings.TestAccessor.IsFlatpak = static () => true;
+        AppSettings.ConEmuTerminal.Value = "bash";
+        AppSettings.ConsoleEmulatorName.Value = "ConEmu";
+        FlatpakShellSettings.UseHostShell.Value.Should().BeFalse();
+
+        ProcessStartInfo? hostRequest = null;
+        FlatpakHostShell relay = new(request =>
+        {
+            hostRequest = request;
+            if (denied)
+            {
+                request.FileName = "/bin/false";
+                request.ArgumentList.Clear();
+            }
+            else if (isActuallyConfined)
+            {
+                FlatpakHost.ForwardToHost(request);
+                request.ArgumentList.Insert(2, $"--env=HOME={_shellHome.FullName}");
+            }
+        });
+        using EmbeddedConsoleShellRunner shell = new(new ConsoleEmulatorSettings(Theme: null, Font: null), PtyProvider.SpawnAsync, relay);
+        Window host = new() { Content = shell.Control, Width = 900, Height = 320 };
+        try
+        {
+            using ServiceContainer services = CreateServiceContainer();
+            ConsoleStyleSettingsPage settings = new(services);
+            settings.LoadSettings();
+            CheckBox option = settings.GetLogicalDescendants().OfType<CheckBox>()
+                .Single(checkBox => checkBox.Name == "_NO_TRANSLATE_chkHostShell");
+            option.IsChecked.Should().BeFalse();
+            option.IsEnabled.Should().BeTrue();
+            option.IsChecked = useHost;
+            settings.SaveSettings();
+            FlatpakShellSettings.UseHostShell.Value.Should().Be(useHost);
+            settings.LoadSettings();
+            option.IsChecked.Should().Be(useHost);
+
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            TerminalControl terminal = FindTerminal(shell.Control);
+            shell.StartShell(Path.GetTempPath());
+            await WaitForPromptAsync(terminal);
+            (hostRequest is not null).Should().Be(useHost);
+            string expectedSize = $"{terminal.Terminal.Rows} {terminal.Terminal.Cols}";
+            await terminal.SendInputAsync("tty; printf '\\n'; stty size\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, "/dev/pts/", partial: true) && HasTerminalLine(terminal, expectedSize),
+                () => TerminalScreen(terminal));
+            shell.Control.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsVisible
+                && text.Text == "The host shell is unavailable. Using the Flatpak shell.").Should().Be(denied);
+        }
+        finally
+        {
+            host.Close();
+            FlatpakShellSettings.TestAccessor.IsFlatpak = wasFlatpak;
+        }
+    }
+
+    [AvaloniaTest]
+    [Platform("Win")]
+    public async Task StartShell_should_run_the_configured_Windows_command_prompt()
+    {
+        AppSettings.ConEmuTerminal.Value = "cmd";
+        DirectoryInfo destination = _shellHome.CreateSubdirectory("cmd %PATH% directory");
+        string initialDirectory = Path.TrimEndingDirectorySeparator(Path.GetTempPath());
+        using EmbeddedConsoleShellRunner shell = new(new ConsoleEmulatorSettings(Theme: null, Font: null), PtyProvider.SpawnAsync);
+        Window host = new() { Content = shell.Control, Width = 900, Height = 320 };
+        Process? child = null;
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            TerminalControl terminal = FindTerminal(shell.Control);
+            shell.StartShell(initialDirectory);
+            await WaitForPromptAsync(terminal);
+            child = Process.GetProcessById(terminal.Pid);
+            await terminal.SendInputAsync("echo windows-command-output\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, "windows-command-output"), () => TerminalScreen(terminal));
+            await WaitForPromptAsync(terminal);
+            shell.ChangeWorkingDirectory(destination.FullName);
+            await WaitUntilAsync(() => terminal.ShellState == ShellState.Input
+                && terminal.CurrentLineText.Contains(destination.Name, StringComparison.Ordinal), () => TerminalScreen(terminal));
+            await terminal.SendInputAsync("cd\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, destination.FullName), () => TerminalScreen(terminal));
+
+            // Leave the fixture directory before the pseudoconsole host closes asynchronously.
+            shell.ChangeWorkingDirectory(initialDirectory);
+            await WaitUntilAsync(() => terminal.ShellState == ShellState.Input
+                && terminal.CurrentLineText.StartsWith(initialDirectory + ">", StringComparison.OrdinalIgnoreCase),
+                () => TerminalScreen(terminal));
+        }
+        finally
+        {
+            host.Close();
+            shell.Dispose();
+            await WaitForShellExitAsync(child);
         }
     }
 
@@ -437,10 +823,15 @@ public sealed class ConsoleAndOutputTests
     }
 
     [AvaloniaTest]
-    public void FormBrowse_console_hotkey_should_create_the_shell_lazily_and_focus_its_input()
+    public async Task FormBrowse_console_hotkey_should_create_the_shell_lazily_and_focus_its_input()
     {
+        AppSettings.ConsoleEmulatorName.Value = "ConEmu";
+        AppSettings.ConEmuTerminal.Value = "bash";
         using ServiceContainer serviceContainer = CreateServiceContainer();
+        DirectoryInfo current = _shellHome.CreateSubdirectory("visible-repository");
+        DirectoryInfo next = _shellHome.CreateSubdirectory("hidden-repository");
         FormBrowse form = CreateForm(serviceContainer);
+        Process? child = null;
         try
         {
             form.Show();
@@ -454,14 +845,42 @@ public sealed class ConsoleAndOutputTests
             Dispatcher.UIThread.RunJobs();
 
             form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(consoleTab);
-            TextBox input = ((Control)consoleTab.Content!).GetVisualDescendants()
-                .OfType<TextBox>()
-                .Single(control => control.Name == "ConsoleInput");
-            input.IsKeyboardFocusWithin.Should().BeTrue();
+            TerminalControl terminal = FindTerminal((Control)consoleTab.Content!);
+            await WaitForPromptAsync(terminal);
+            child = Process.GetProcessById(terminal.Pid);
+            terminal.IsKeyboardFocusWithin.Should().BeTrue();
+            int pid = terminal.Pid;
+            await terminal.SendInputAsync("PROMPT_COMMAND='printf \"cwd-marker=%s\\n\" \"${PWD##*/}\"'\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, "cwd-marker=", partial: true) && terminal.ShellState == ShellState.Input,
+                () => TerminalScreen(terminal));
+            form.ChangeTerminalActiveFolder(current.FullName);
+            await WaitUntilAsync(() => HasTerminalLine(terminal, $"cwd-marker={current.Name}")
+                && terminal.ShellState == ShellState.Input, () => TerminalScreen(terminal));
+            await terminal.SendInputAsync("while [ ! -f resume-window ]; do sleep 0.05; done; echo hidden-console-output\r");
+            await WaitUntilAsync(() => terminal.ShellState == ShellState.Running, () => TerminalScreen(terminal));
+
+            form.CommitInfoTabControl.SelectedIndex = 0;
+            Dispatcher.UIThread.RunJobs();
+            form.CommitInfoTabControl.SelectedItem.Should().NotBeSameAs(consoleTab);
+            form.ChangeTerminalActiveFolder(next.FullName);
+            await File.WriteAllTextAsync(Path.Combine(current.FullName, "resume-window"), "");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, "hidden-console-output"));
+            await WaitUntilAsync(() => HasTerminalLine(terminal, $"cwd-marker={next.Name}")
+                && terminal.ShellState == ShellState.Input, () => TerminalScreen(terminal));
+            form.ProcessHotkey(WinFormsShims.Keys.Control | WinFormsShims.Keys.D6).Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+
+            FindTerminal((Control)consoleTab.Content!).Should().BeSameAs(terminal);
+            terminal.SessionId.Should().BeGreaterThan(0);
+            terminal.Pid.Should().Be(pid);
+            terminal.IsKeyboardFocusWithin.Should().BeTrue();
+            form.Close();
+            terminal.IsLive.Should().BeFalse();
         }
         finally
         {
             form.Close();
+            await WaitForShellExitAsync(child);
         }
     }
 
@@ -495,6 +914,14 @@ public sealed class ConsoleAndOutputTests
         }
     }
 
+    private static TerminalControl FindTerminal(Control host)
+        => host.GetVisualDescendants().OfType<TerminalControl>().Single();
+
+    private static bool HasTerminalLine(TerminalControl terminal, string expected, bool partial = false)
+        => Enumerable.Range(0, terminal.Terminal.Buffer.Length)
+            .Select(terminal.Terminal.GetLine)
+            .Any(line => partial ? line.Contains(expected, StringComparison.Ordinal) : line == expected);
+
     private static ServiceContainer CreateServiceContainer()
     {
         ServiceContainer serviceContainer = new();
@@ -525,7 +952,24 @@ public sealed class ConsoleAndOutputTests
         return new FormBrowse(commands, new BrowseArguments());
     }
 
-    private static async Task WaitUntilAsync(Func<bool> condition)
+    private static Task WaitForPromptAsync(TerminalControl terminal)
+        => WaitUntilAsync(() => terminal.IsLive && terminal.ShellState == ShellState.Input, () => TerminalScreen(terminal));
+
+    private static async Task WaitForShellExitAsync(Process? child)
+    {
+        using (child)
+        {
+            if (child is not null)
+            {
+                await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            }
+        }
+    }
+
+    private static string TerminalScreen(TerminalControl terminal)
+        => $"live={terminal.IsLive}, state={terminal.ShellState}, line={terminal.CurrentLineText}\n{string.Join('\n', terminal.Terminal.GetVisibleLines())}";
+
+    private static async Task WaitUntilAsync(Func<bool> condition, Func<string>? describe = null)
     {
         Stopwatch stopwatch = Stopwatch.StartNew();
         while (!condition() && stopwatch.Elapsed < TimeSpan.FromSeconds(10))
@@ -534,6 +978,10 @@ public sealed class ConsoleAndOutputTests
             await Task.Delay(10);
         }
 
-        condition().Should().BeTrue("the shell output should arrive before the timeout");
+        bool arrived = condition();
+        if (!arrived)
+        {
+            arrived.Should().BeTrue(describe?.Invoke() ?? "the shell output should arrive before the timeout");
+        }
     }
 }
