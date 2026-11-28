@@ -7,6 +7,7 @@ using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog.DashboardControl;
 using GitUI.Compat;
 using GitUI.ConsoleEmulation;
+using GitUI.ConsoleEmulation.Embedded;
 using GitUI.ConsoleEmulation.PlainText;
 using GitUI.Hotkey;
 using GitUI.Models;
@@ -16,7 +17,6 @@ using ResourceManager;
 
 namespace GitUI;
 
-// ConEmu and Mintty are Windows-only, so Avalonia uses plain-text console emulation.
 public static class ServiceContainerRegistry
 {
     public static void RegisterServices(ServiceContainer serviceContainer)
@@ -37,7 +37,7 @@ public static class ServiceContainerRegistry
         };
 
         serviceContainer.AddService<IWindowsJumpListManager>(new WindowsJumpListManager(serviceContainer.GetRequiredService<IRepositoryDescriptionProvider>()));
-        serviceContainer.AddService<IConsoleEmulatorsRegistry>(PlainTextConsoleEmulatorsRegistry.Instance);
+
         serviceContainer.AddService<IScriptsManager>(scriptsManager);
         serviceContainer.AddService<IScriptsRunner>(scriptsManager);
         serviceContainer.AddService<ISimplePromptCreator>(new SimplePromptCreator());
@@ -63,5 +63,13 @@ public static class ServiceContainerRegistry
                 invalidRepositoryRemover));
 
         serviceContainer.AddService<IShellProvider>(new ShellProvider());
+
+        // ConEmu and Mintty embed native Windows windows. The portable shell uses a pseudoterminal.
+        serviceContainer.AddService<IConsoleEmulatorsRegistry>(
+            new ConsoleEmulatorsRegistry(
+                consoleEmulators: [new EmbeddedConsoleEmulator(), new PlainTextConsoleEmulator()],
+                consoleEmulatorName: AppSettings.ConsoleEmulatorName,
+                consoleEmulatorTheme: AppSettings.ConEmuStyle,
+                consoleFont: () => AppSettings.ConEmuConsoleFont));
     }
 }

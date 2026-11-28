@@ -6413,6 +6413,39 @@
     {"typeName":"GitUI.UserControls.WatermarkComboBox","code":"member.signature","path":"member/method:ShowWatermark/signature","originalPart":"UserControls/WatermarkComboBox.cs","originalAccessibility":"private","originalSignature":"void ShowWatermark(bool leaving = false)","twinPart":"UserControls/WatermarkComboBox.cs","twinAccessibility":"private","twinSignature":"void ShowWatermark()","rationale":"Native focus-within is already updated when visibility is evaluated, and the placeholder is separate from the edit text."},
     {"typeName":"ResourceManager.GitExtensionsFormBase","code":"member.extra","path":"member/field:_closed","twinPart":"Compat/GitExtensionsFormBase.cs","twinAccessibility":"private","twinSignature":"bool _closed","rationale":"The native opened lifecycle must distinguish resource disposal from a temporarily hidden window."},
     {"typeName":"ResourceManager.GitExtensionsFormBase","code":"member.extra","path":"member/method:OnClosed","twinPart":"Compat/GitExtensionsFormBase.cs","twinAccessibility":"protected","twinSignature":"void OnClosed(EventArgs e)","rationale":"Avalonia records terminal window closure before running another source startup callback."},
-    {"typeName":"GitUI.HelperDialogs.FormStatus","code":"member.extra","path":"member/field:_consoleClosed","twinPart":"HelperDialogs/FormStatus.axaml.cs","twinAccessibility":"private","twinSignature":"bool _consoleClosed","rationale":"The native close path marks console shutdown before disposal can reenter the command retry callback."}
+    {"typeName":"GitUI.HelperDialogs.FormStatus","code":"member.extra","path":"member/field:_consoleClosed","twinPart":"HelperDialogs/FormStatus.axaml.cs","twinAccessibility":"private","twinSignature":"bool _consoleClosed","rationale":"The native close path marks console shutdown before disposal can reenter the command retry callback."},
+    {
+      "typeName": "GitUI.ConsoleEmulation.ConsoleEmulatorsRegistry",
+      "code": "comment.changed",
+      "path": "comment/ConsoleEmulation/ConsoleEmulatorsRegistry.cs/method:CreateCommandController()/leading/0",
+      "category": "comments",
+      "reason": "adaptedMinimal",
+      "originalPart": "ConsoleEmulation/ConsoleEmulatorsRegistry.cs",
+      "twinPart": "ConsoleEmulation/ConsoleEmulatorsRegistry.cs",
+      "originalValue": "<summary> Creates a console process controller for the configured emulator. </summary>",
+      "twinValue": "<summary> Creates a console process controller for the plain-text fallback. </summary>",
+      "rationale": "Avalonia keeps line-oriented process output when an interactive terminal is selected for Browse."
+    },
+    {
+      "typeName": "GitUI.ConsoleEmulation.ConsoleEmulatorsRegistry",
+      "code": "member.signature",
+      "path": "member/constructor:ConsoleEmulatorsRegistry/signature",
+      "originalPart": "ConsoleEmulation/ConsoleEmulatorsRegistry.cs",
+      "originalAccessibility": "public",
+      "originalSignature": "ConsoleEmulatorsRegistry( IConsoleEmulator[] consoleEmulators, ISetting<bool> useConsoleEmulation, ISetting<string> consoleEmulatorName, ISetting<string> consoleEmulatorTheme, Func<Font?> consoleFont)",
+      "twinPart": "ConsoleEmulation/ConsoleEmulatorsRegistry.cs",
+      "twinAccessibility": "public",
+      "twinSignature": "ConsoleEmulatorsRegistry( IConsoleEmulator[] consoleEmulators, ISetting<string> consoleEmulatorName, ISetting<string> consoleEmulatorTheme, Func<WinFormsShims.Font?> consoleFont)",
+      "rationale": "The constructor resolves the shim font. The interactive shell setting does not change the portable command-dialog runner."
+    },
+    {
+      "typeName": "GitUI.CommandsDialogs.SettingsDialog.Pages.ConsoleStyleSettingsPage",
+      "code": "member.extra",
+      "path": "member/field:_hostShell",
+      "twinPart": "CommandsDialogs/SettingsDialog/Pages/ConsoleStyleSettingsPage.axaml.cs",
+      "twinAccessibility": "private",
+      "twinSignature": "CheckBox? _hostShell",
+      "rationale": "Flatpak offers a host shell via its host-command service. WinForms has no confined-mode selection."
+    }
   ]
 }
