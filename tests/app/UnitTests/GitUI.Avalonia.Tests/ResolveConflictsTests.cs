@@ -536,6 +536,98 @@ public sealed class ResolveConflictsTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(true, false)]
+    [TestCase(false, false)]
+    [TestCase(true, true)]
+    public void Open_conflict_side_should_launch_the_file_only_after_successful_export(bool hasConflict, bool destinationBlocked)
+    {
+        using TranslationTestScope translation = new("");
+        using ReferenceRepository repository = new();
+        GitModule module = repository.Module;
+        module.SetSetting("core.autocrlf", "false");
+        string fileName = $"conflict-source-{Guid.NewGuid():N}.txt";
+        string exportPath = Path.Combine(Path.GetTempPath(), fileName);
+        const string localContent = "current side\n";
+        const string previousExport = "an earlier export\n";
+        repository.CreateCommit("base", "base side\n", fileName);
+        Git("checkout -qb other");
+        repository.CreateCommit("other", "other side\n", fileName);
+        Git("checkout -q -");
+        repository.CreateCommit("current", localContent, fileName);
+        module.GitExecutable.RunCommand("merge other", throwOnErrorExit: false).Should().BeFalse();
+        module.GitExecutable.GetOutput("ls-files -u").Should().Contain(fileName);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(exportPath, WinFormsShims.OsShellLaunchKind.OpenAs).Returns(true);
+        FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField("_osShell", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousShell = shellField.GetValue(null);
+        IExecutable? previousExecutable = OsShellUtil.TestAccessor.MockExecutable;
+        string previousDirectory = Environment.CurrentDirectory;
+        using FormResolveConflicts form = new(commands, offerCommit: false);
+        try
+        {
+            WinFormsShims.ShimHost.OsShell = shell;
+            OsShellUtil.TestAccessor.MockExecutable = null;
+            form.Show();
+            form.ConflictedFiles.ItemCount.Should().Be(1);
+            form.ContextOpenLocalWith.IsEnabled.Should().BeTrue();
+            if (!hasConflict)
+            {
+                File.WriteAllText(Path.Combine(module.WorkingDir, fileName), "resolved\n");
+                Git($"add -- {fileName}");
+                module.GitExecutable.GetOutput("ls-files -u").Should().BeEmpty();
+                File.WriteAllText(exportPath, previousExport);
+            }
+
+            if (destinationBlocked)
+            {
+                Directory.CreateDirectory(exportPath);
+            }
+
+            form.ContextOpenLocalWith.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+
+            if (destinationBlocked)
+            {
+                Directory.Exists(exportPath).Should().BeTrue();
+            }
+            else
+            {
+                File.ReadAllText(exportPath).Should().Be(hasConflict ? localContent : previousExport);
+            }
+
+            bool exported = hasConflict && !destinationBlocked;
+            string[] errors = _messageBoxes.Messages.Where(message => message.StartsWith("Open temporary file failed.", StringComparison.Ordinal)).ToArray();
+            errors.Should().HaveCount(exported ? 0 : 1);
+            if (!hasConflict)
+            {
+                errors.Should().ContainSingle().Which.Should().Contain(fileName);
+            }
+
+            shell.Received(exported ? 1 : 0).TryLaunch(exportPath, WinFormsShims.OsShellLaunchKind.OpenAs);
+        }
+        finally
+        {
+            form.Close();
+            OsShellUtil.TestAccessor.MockExecutable = previousExecutable;
+            shellField.SetValue(null, previousShell);
+            Environment.CurrentDirectory = previousDirectory;
+            if (Directory.Exists(exportPath))
+            {
+                Directory.Delete(exportPath);
+            }
+            else
+            {
+                File.Delete(exportPath);
+            }
+        }
+
+        void Git(string arguments) => module.GitExecutable.RunCommand(arguments).Should().BeTrue(arguments);
+    }
+
+    [AvaloniaTest]
     public void File_history_menu_item_should_open_the_selected_conflicts_history()
     {
         (IGitUICommands commands, IGitModule module) = CreateCommands();
