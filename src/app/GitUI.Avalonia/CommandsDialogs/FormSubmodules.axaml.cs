@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Config;
 using GitCommands.Git;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
@@ -203,7 +204,8 @@ public partial class FormSubmodules : GitModuleForm
 
     private void RemoveSubmoduleClick(object? sender, EventArgs e)
     {
-        if (Submodules.SelectedItem is not IGitSubmoduleInfo
+        // The native confirmation can dispatch a selection update. Keep the row that was confirmed.
+        if (Submodules.SelectedItem is not IGitSubmoduleInfo submodule
             || MessageBoxes.Show(
                 this,
                 _removeSelectedSubmodule.Text,
@@ -216,13 +218,18 @@ public partial class FormSubmodules : GitModuleForm
 
         using (WaitCursorScope.Enter())
         {
-            string localPath = SubModuleLocalPath.Text ?? string.Empty;
-            string name = SubModuleName.Text ?? string.Empty;
-            Module.UnstageFile(localPath);
-
+            string localPath = submodule.LocalPath;
+            string name = submodule.Name;
             ISubmodulesConfigFile submoduleConfigFile;
             try
             {
+                // Git rejects unfinished config sections that the shared config editor can skip.
+                ExecutionResult validation = Module.GitExecutable.Execute("config --file .gitmodules --list", throwOnErrorExit: false);
+                if (!validation.ExitedSuccessfully)
+                {
+                    throw new GitConfigurationException(Path.Join(Module.WorkingDir, ".gitmodules"), validation.StandardError, innerException: null);
+                }
+
                 submoduleConfigFile = Module.GetSubmodulesConfigFile();
             }
             catch (GitConfigurationException ex)
@@ -231,6 +238,7 @@ public partial class FormSubmodules : GitModuleForm
                 return;
             }
 
+            Module.UnstageFile(localPath);
             submoduleConfigFile.RemoveConfigSection("submodule \"" + name + "\"");
             if (submoduleConfigFile.ConfigSections.Count > 0)
             {
