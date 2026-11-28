@@ -1907,7 +1907,7 @@ public partial class FileViewer : GitModuleControl
 
         int selectionStart = allFile ? 0 : GetSelectionPosition();
         int selectionLength = allFile ? GetText().Length : GetSelectionLength();
-        if (selectionLength == 0)
+        if (allFile && selectionLength == 0)
         {
             return;
         }
