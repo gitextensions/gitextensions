@@ -5601,7 +5601,7 @@
           ],
           "platforms": [],
           "findingCount": 184,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native runtime load invokes the original two named load handlers. The storage provider completes the same-named picker asynchronously, preserving existing text on cancellation. When git am completes or aborts, the native owner initializes a new inactive patch list. Active mailbox refreshes still use the original count diagnostic. This preserves the resulting Git state and control behavior without the upstream Debug assertion on an expected count change."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native runtime load invokes the original two named load handlers. The storage provider completes the same-named picker asynchronously, preserving existing text on cancellation. When git am completes or aborts, the native owner initializes a new inactive patch list. Active mailbox refreshes still use the original count diagnostic. This preserves the resulting Git state and control behavior without the upstream Debug assertion on an expected count change. The Browse action uses the process working directory for the source picker start and retains the entered patch path on cancellation. Bounded picker evidence: eng/avalonia/parity-evidence/run-20261129/report.md#current-folder-file-pickers."
         },
         "visual": {
           "status": "unverified",
@@ -31878,7 +31878,7 @@
           ],
           "platforms": [],
           "findingCount": 41,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Use the absolute process working directory for the source initial folder so native URI-based storage providers preserve it. The original multiple selection and quoted arguments remain in the live prompt. Bounded picker evidence: eng/avalonia/parity-evidence/run-20261129/report.md#current-folder-file-pickers."
         },
         "visual": {
           "status": "unverified",
