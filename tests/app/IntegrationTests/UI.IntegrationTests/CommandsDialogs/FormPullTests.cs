@@ -174,7 +174,7 @@ public class FormPullTests
 
                 accessor.UpdateSettingsDuringPull();
 
-                AppSettings.FormPullAction.Should().Be(expectedFormPullAction);
+                AppSettings.FormPullAction.Value.Should().Be(expectedFormPullAction);
             },
             null!, null!,
             //// select an action different from None/fetch
@@ -193,7 +193,7 @@ public class FormPullTests
 
                 accessor.UpdateSettingsDuringPull();
 
-                AppSettings.AutoStash.Should().Be(autoStashChecked);
+                AppSettings.AutoStash.Value.Should().Be(autoStashChecked);
             },
             null!, null!,
             //// select an action different from None/fetch

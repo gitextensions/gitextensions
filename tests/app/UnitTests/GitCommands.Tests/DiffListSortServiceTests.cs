@@ -43,7 +43,7 @@ public class DiffListSortServiceTests
             DiffListSorting = sortType
         };
 
-        AppSettings.DiffListSorting.Should().Be(sortType);
+        AppSettings.DiffListSorting.Value.Should().Be(sortType);
     }
 
     [Test]

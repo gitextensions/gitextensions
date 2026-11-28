@@ -143,7 +143,7 @@ public sealed class EnumSetting<TEnum> : Setting<TEnum>
             settingsSource,
             name,
             defaultValue,
-            read: static s => Enum.TryParse(s, out TEnum v) ? (true, v) : (false, default),
+            read: static s => Enum.TryParse(s, ignoreCase: true, out TEnum v) ? (true, v) : (false, default),
             store: static v => v.ToString())
     {
     }

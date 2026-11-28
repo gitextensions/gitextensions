@@ -79,13 +79,13 @@ public static partial class AppSettings
 
     public static TextSetting CommitTemplates { get; } = new(RootSettingsPath, nameof(CommitTemplates), defaultValue: string.Empty);
 
-    public static IntegerSetting CommitValidationMaxCntCharsFirstLine { get; } = new(RootSettingsPath, nameof(CommitValidationMaxCntCharsFirstLine), defaultValue: 0);
-
-    public static IntegerSetting CommitValidationMaxCntCharsPerLine { get; } = new(RootSettingsPath, nameof(CommitValidationMaxCntCharsPerLine), defaultValue: 0);
-
     public static BooleanSetting CommitValidationAutoWrap { get; } = new(RootSettingsPath, nameof(CommitValidationAutoWrap), defaultValue: true);
 
     public static BooleanSetting CommitValidationIndentAfterFirstLine { get; } = new(RootSettingsPath, nameof(CommitValidationIndentAfterFirstLine), defaultValue: true);
+
+    public static IntegerSetting CommitValidationMaxCntCharsFirstLine { get; } = new(RootSettingsPath, nameof(CommitValidationMaxCntCharsFirstLine), defaultValue: 0);
+
+    public static IntegerSetting CommitValidationMaxCntCharsPerLine { get; } = new(RootSettingsPath, nameof(CommitValidationMaxCntCharsPerLine), defaultValue: 0);
 
     public static TextSetting CommitValidationRegEx { get; } = new(RootSettingsPath, nameof(CommitValidationRegEx), defaultValue: string.Empty);
 
