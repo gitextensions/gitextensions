@@ -38,7 +38,11 @@ internal sealed class BuildStatusColumnProvider : ColumnProvider
     {
         bool showIcon = AppSettings.ShowBuildStatusIconColumn;
         bool showText = AppSettings.ShowBuildStatusTextColumn;
-        bool columnVisible = _module()?.GetEffectiveSettings() is { } effectiveSettings
+
+        // Avalonia applies column settings as soon as Browse attaches commands, including its repository-less Dashboard.
+        IGitModule? module = _module();
+        bool columnVisible = module?.IsValidGitWorkingDir() == true
+                             && module.GetEffectiveSettings() is { } effectiveSettings
                              && BuildServerSettings.IntegrationEnabled.ValueOrDefault(effectiveSettings)
                              && (showIcon || showText);
 

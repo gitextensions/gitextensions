@@ -23,6 +23,7 @@ using GitCommands;
 using GitCommands.Git;
 using GitCommands.Git.Extensions;
 using GitCommands.Git.Gpg;
+using GitCommands.Logging;
 using GitCommands.Submodules;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
@@ -498,6 +499,15 @@ public sealed class FormBrowseTests
                 ? new GitModule(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory)
                 : CreateRepositoryWithInitialCommit();
             form = new FormBrowse(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+            if (isDashboard)
+            {
+                string directory = Path.TrimEndingDirectorySeparator(module.WorkingDir);
+                CommandLog.Commands.Should().NotContain(command =>
+                    Path.TrimEndingDirectorySeparator(command.WorkingDir) == directory
+                    && command.Arguments.Contains("rev-parse --git-common-dir", StringComparison.Ordinal));
+                form.RevisionGrid.ColumnProviders.OfType<BuildStatusColumnProvider>().Single().Column.IsVisible.Should().BeFalse();
+            }
+
             form.Show();
             using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(20));
             await form.JoinLoadOperationsForTestAsync(timeout.Token);
