@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
@@ -1549,7 +1550,8 @@ public partial class FormResolveConflicts : GitModuleForm
 
     private void SaveAs(string side)
     {
-        if (!PortalPickerGuard.IsAvailable())
+        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
+        if (!PortalPickerGuard.IsAvailable(portal))
         {
             return;
         }
@@ -1565,7 +1567,7 @@ public partial class FormResolveConflicts : GitModuleForm
             string ext = Path.GetExtension(fileName);
             string? savePath = DispatcherPump.Wait(async () =>
             {
-                IStorageFile? file = await PortalPickerGuard.SaveFilePickerAsync(StorageProvider, new FilePickerSaveOptions
+                return await PortalPickerGuard.SaveFilePathAsync(StorageProvider, new FilePickerSaveOptions
                 {
                     SuggestedFileName = fileName,
                     SuggestedStartLocation = initialDirectory is null ? null : await StorageProvider.TryGetFolderFromPathAsync(initialDirectory),
@@ -1575,17 +1577,47 @@ public partial class FormResolveConflicts : GitModuleForm
                         new FilePickerFileType(string.Format(_currentFormatFilter.Text, ext.TrimStart('.'))) { Patterns = [$"*{ext}"] },
                         new FilePickerFileType(_allFilesFilter.Text) { Patterns = ["*.*"] },
                     ],
-                });
-                return file?.TryGetLocalPath();
+                }, portal, OperatingSystem.IsLinux);
             });
 
-            if (savePath is not null)
+            if (savePath is null)
             {
-                if (!Module.HandleConflictsSaveSide(conflictData.Filename, savePath, side))
+                return;
+            }
+
+            // Publish the completed Git export with a same-directory rename, including through the Linux document portal.
+            string stagedPath = Path.Join(Path.GetDirectoryName(savePath), $".gitextensions-{Guid.NewGuid():N}.tmp");
+            string exportError;
+            try
+            {
+                if (Module.HandleConflictsSaveSide(conflictData.Filename, stagedPath, side))
                 {
-                    MessageBoxes.Show(this, _failureWhileSaveFile.Text, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+                    File.Move(stagedPath, savePath, overwrite: true);
+                    return;
+                }
+
+                exportError = _failureWhileSaveFile.Text;
+            }
+            catch (Exception ex) when (ex is ExternalOperationException or IOException or UnauthorizedAccessException)
+            {
+                exportError = $"{_failureWhileSaveFile.Text}{Environment.NewLine}{Environment.NewLine}{ex.Message}";
+            }
+            finally
+            {
+                if (File.Exists(stagedPath))
+                {
+                    try
+                    {
+                        File.Delete(stagedPath);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        Trace.TraceWarning($"Could not remove staged conflict export {stagedPath}: {ex.Message}");
+                    }
                 }
             }
+
+            MessageBoxes.Show(this, exportError, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
         }
     }
 
