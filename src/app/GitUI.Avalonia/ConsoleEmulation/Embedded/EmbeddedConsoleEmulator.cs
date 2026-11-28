@@ -1,4 +1,3 @@
-using GitUI.ConsoleEmulation.PlainText;
 using Porta.Pty;
 
 namespace GitUI.ConsoleEmulation.Embedded;
@@ -25,7 +24,7 @@ internal sealed class EmbeddedConsoleEmulator : IConsoleEmulator
     public string? DefaultTheme => null;
 
     public IConsoleCommandRunner CreateCommandRunner(ConsoleEmulatorSettings settings)
-        => new PlainTextConsoleCommandRunner(settings);
+        => new EmbeddedConsoleCommandRunner(settings, PtyProvider.SpawnAsync);
 
     public IConsoleShellRunner CreateShellRunner(ConsoleEmulatorSettings settings)
         => new EmbeddedConsoleShellRunner(settings, PtyProvider.SpawnAsync, FlatpakHostShell.Default);

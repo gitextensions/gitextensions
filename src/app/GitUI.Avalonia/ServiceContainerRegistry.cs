@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using GitCommands;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
@@ -67,10 +67,11 @@ public static class ServiceContainerRegistry
 
         serviceContainer.AddService<IShellProvider>(new ShellProvider());
 
-        // ConEmu and Mintty embed native Windows windows. The portable shell uses a pseudoterminal.
+        // ConEmu and Mintty embed native Windows windows. The portable runners use a pseudoterminal.
         serviceContainer.AddService<IConsoleEmulatorsRegistry>(
             new ConsoleEmulatorsRegistry(
                 consoleEmulators: [new EmbeddedConsoleEmulator(), new PlainTextConsoleEmulator()],
+                useConsoleEmulation: AppSettings.UseConsoleEmulatorForCommands,
                 consoleEmulatorName: AppSettings.ConsoleEmulatorName,
                 consoleEmulatorTheme: AppSettings.ConEmuStyle,
                 consoleFont: () => AppSettings.ConEmuConsoleFont));
