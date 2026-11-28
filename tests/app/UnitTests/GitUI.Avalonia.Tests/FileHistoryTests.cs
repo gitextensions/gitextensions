@@ -22,6 +22,7 @@ using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.Compat;
 using GitUI.Editor;
+using GitUI.HelperDialogs;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -215,6 +216,116 @@ public sealed class FileHistoryTests
             foreach (Window window in openedWindows)
             {
                 window.Close();
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+        }
+    }
+
+    [AvaloniaTest]
+    public void ShowModelessForm_should_respect_the_original_pre_event_cancellation()
+    {
+        using GitModuleTestHelper repository = new("modeless-cancel");
+        IGitUICommands commands = new GitUICommands(_serviceContainer, repository.Module);
+        using FormCreateBranch owner = new();
+        bool preEventInvoked = false;
+
+        commands.ShowModelessForm(
+            owner,
+            requiresValidWorkingDir: true,
+            (_, args) =>
+            {
+                preEventInvoked = true;
+                args.OwnerForm.Should().BeSameAs(owner);
+                args.Cancel = true;
+            },
+            (_, _) => Assert.Fail("A canceled form must not raise its post event."),
+            () => throw new AssertionException("A canceled form must not call its factory."));
+
+        preEventInvoked.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    public void ShowModelessForm_should_report_success_once_at_close()
+    {
+        using GitModuleTestHelper repository = new("modeless-close");
+        IGitUICommands commands = new GitUICommands(_serviceContainer, repository.Module);
+        using FormCreateBranch owner = new();
+        Window window = new() { ShowInTaskbar = false };
+        List<GitUIPostActionEventArgs> postEvents = [];
+        try
+        {
+            owner.Show();
+            commands.ShowModelessForm(
+                owner,
+                requiresValidWorkingDir: true,
+                preEvent: null,
+                (_, args) => postEvents.Add(args),
+                () => new ModelessForm(window));
+
+            window.IsVisible.Should().BeTrue();
+            window.ShowInTaskbar.Should().BeTrue();
+            window.Owner.Should().BeNull();
+            postEvents.Should().BeEmpty();
+
+            window.Closing += CancelClose;
+            window.Close();
+            window.IsVisible.Should().BeTrue();
+            postEvents.Should().BeEmpty();
+            window.Closing -= CancelClose;
+
+            window.Close();
+            GitUIPostActionEventArgs completed = postEvents.Should().ContainSingle().Which;
+            completed.OwnerForm.Should().BeSameAs(owner);
+            completed.GitUICommands.Should().BeSameAs(commands);
+            completed.ActionDone.Should().BeTrue();
+        }
+        finally
+        {
+            window.Closing -= CancelClose;
+            if (window.IsVisible)
+            {
+                window.Close();
+            }
+
+            if (owner.IsVisible)
+            {
+                owner.Close();
+            }
+        }
+
+        static void CancelClose(object? sender, WindowClosingEventArgs e) => e.Cancel = true;
+    }
+
+    [AvaloniaTest]
+    public async Task FormFileHistory_should_open_a_selected_revision_in_an_independent_window()
+    {
+        GitModule module = CreateRepositoryWithFileHistory();
+        using FormFileHistory history = new(new GitUICommands(_serviceContainer, module), "tracked.txt");
+        FormCommitDiff? diff = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormCommitDiff>((window, _) => diff = window);
+        try
+        {
+            history.Show();
+            RevisionGridControl grid = history.FindControl<RevisionGridControl>("RevisionGrid")!;
+            await WaitUntilAsync(() => grid.SelectedRevision is not null);
+
+            grid.ViewSelectedRevisions();
+
+            diff.Should().NotBeNull();
+            diff!.ShowInTaskbar.Should().BeTrue();
+            diff.Owner.Should().BeNull();
+            history.Close();
+            diff.IsVisible.Should().BeTrue();
+        }
+        finally
+        {
+            diff?.Close();
+            if (history.IsVisible)
+            {
+                history.Close();
             }
 
             Dispatcher.UIThread.RunJobs();
