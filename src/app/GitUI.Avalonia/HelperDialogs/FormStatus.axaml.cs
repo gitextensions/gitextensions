@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using Avalonia.Controls;
 using GitCommands;
 using GitExtensions.Extensibility;
@@ -7,6 +7,7 @@ using GitExtensions.Shims.WinForms;
 using GitExtUtils;
 using GitUI.Compat;
 using GitUI.ConsoleEmulation;
+using GitUI.ConsoleEmulation.Embedded;
 using GitUI.ConsoleEmulation.PlainText;
 using GitUI.Models;
 using GitUI.Properties;
@@ -14,7 +15,7 @@ using GitUI.UserControls;
 
 namespace GitUI.HelperDialogs;
 
-// Status badge window icons replace the WinForms form icon, and the console uses the plain-text emulator.
+// Status badge window icons replace the WinForms form icon.
 public partial class FormStatus : GitExtensionsDialog
 {
     private static readonly Lazy<IReadOnlyDictionary<Avalonia.Media.Imaging.Bitmap, Avalonia.Controls.WindowIcon>> _statusIcons = new(
@@ -228,7 +229,7 @@ public partial class FormStatus : GitExtensionsDialog
         PasswordInput.IsVisible = ShowPassword.IsChecked != false;
         ProgressBar.IsVisible = true;
         Ok.IsEnabled = false;
-        ActiveControl = PasswordInput.IsVisible ? PasswordInput : null;
+        ActiveControl = PasswordInput.IsVisible ? PasswordInput : (ConsoleCommandRunner as EmbeddedConsoleCommandRunner)?.TerminalInput;
     }
 
     private void SetIcon(Avalonia.Media.Imaging.Bitmap image)
@@ -250,7 +251,7 @@ public partial class FormStatus : GitExtensionsDialog
         }
 
         // Show last progress message in the title, unless it's showing in the control body already
-        if (ConsoleCommandRunner is IPlainTextConsoleCommandRunner)
+        if (EmbeddedConsoleCommandRunner.GetPlainTextRunner(ConsoleCommandRunner) is not null)
         {
             Text = text;
         }

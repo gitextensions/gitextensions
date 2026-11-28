@@ -6423,18 +6423,6 @@
     {"typeName":"GitUI.HelperDialogs.FormStatus","code":"member.extra","path":"member/field:_consoleClosed","twinPart":"HelperDialogs/FormStatus.axaml.cs","twinAccessibility":"private","twinSignature":"bool _consoleClosed","rationale":"The native close path marks console shutdown before disposal can reenter the command retry callback."},
     {
       "typeName": "GitUI.ConsoleEmulation.ConsoleEmulatorsRegistry",
-      "code": "comment.changed",
-      "path": "comment/ConsoleEmulation/ConsoleEmulatorsRegistry.cs/method:CreateCommandController()/leading/0",
-      "category": "comments",
-      "reason": "adaptedMinimal",
-      "originalPart": "ConsoleEmulation/ConsoleEmulatorsRegistry.cs",
-      "twinPart": "ConsoleEmulation/ConsoleEmulatorsRegistry.cs",
-      "originalValue": "<summary> Creates a console process controller for the configured emulator. </summary>",
-      "twinValue": "<summary> Creates a console process controller for the plain-text fallback. </summary>",
-      "rationale": "Avalonia keeps line-oriented process output when an interactive terminal is selected for Browse."
-    },
-    {
-      "typeName": "GitUI.ConsoleEmulation.ConsoleEmulatorsRegistry",
       "code": "member.signature",
       "path": "member/constructor:ConsoleEmulatorsRegistry/signature",
       "originalPart": "ConsoleEmulation/ConsoleEmulatorsRegistry.cs",
@@ -6442,8 +6430,8 @@
       "originalSignature": "ConsoleEmulatorsRegistry( IConsoleEmulator[] consoleEmulators, ISetting<bool> useConsoleEmulation, ISetting<string> consoleEmulatorName, ISetting<string> consoleEmulatorTheme, Func<Font?> consoleFont)",
       "twinPart": "ConsoleEmulation/ConsoleEmulatorsRegistry.cs",
       "twinAccessibility": "public",
-      "twinSignature": "ConsoleEmulatorsRegistry( IConsoleEmulator[] consoleEmulators, ISetting<string> consoleEmulatorName, ISetting<string> consoleEmulatorTheme, Func<WinFormsShims.Font?> consoleFont)",
-      "rationale": "The constructor resolves the shim font. The interactive shell setting does not change the portable command-dialog runner."
+      "twinSignature": "ConsoleEmulatorsRegistry( IConsoleEmulator[] consoleEmulators, ISetting<bool> useConsoleEmulation, ISetting<string> consoleEmulatorName, ISetting<string> consoleEmulatorTheme, Func<WinFormsShims.Font?> consoleFont)",
+      "rationale": "The shared font setting resolves to the shim font on the portable target."
     },
     {
       "typeName": "GitUI.CommandsDialogs.SettingsDialog.Pages.ConsoleStyleSettingsPage",

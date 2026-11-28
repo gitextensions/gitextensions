@@ -1,11 +1,15 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
+using GitCommands;
+using GitUI.Compat;
 using Iciclecreek.Terminal;
 using XTerm.Options;
 using MediaColor = Avalonia.Media.Color;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.ConsoleEmulation.Embedded;
 
@@ -44,7 +48,25 @@ internal static class EmbeddedConsoleTheme
 
     internal static IReadOnlyCollection<string> Names => _palettes.Keys;
 
-    internal static void Apply(TerminalControl terminal, string? name)
+    internal static TerminalControl CreateTerminal(ConsoleEmulatorSettings settings)
+    {
+        WinFormsShims.Font font = settings.Font ?? AppSettings.MonospaceFont;
+        TerminalControl terminal = new()
+        {
+            Name = "ConsoleTerminal",
+            FontFamily = settings.Font is null ? AvaloniaFontSettings.GetMonospaceFontFamily(font.Name) : new FontFamily(font.Name),
+            FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size),
+            FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal,
+            FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal,
+            AllowWindowOps = false,
+        };
+        using EmbeddedConsoleMessages messages = EmbeddedConsoleMessages.GetTranslated();
+        AutomationProperties.SetName(terminal, messages.Name);
+        Apply(terminal, settings.Theme);
+        return terminal;
+    }
+
+    private static void Apply(TerminalControl terminal, string? name)
     {
         bool hasExplicitPalette = name is not null && _palettes.ContainsKey(name);
         (string foreground, string background, string indexed) = _palettes[hasExplicitPalette ? name! : "<xterm>"];

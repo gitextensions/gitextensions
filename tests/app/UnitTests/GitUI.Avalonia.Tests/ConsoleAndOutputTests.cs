@@ -721,6 +721,7 @@ public sealed class ConsoleAndOutputTests
     [AvaloniaTest]
     public void Plain_text_command_output_should_use_the_monospace_font_without_a_console_override()
     {
+        AppSettings.UseConsoleEmulatorForCommands.Value = false;
         AppSettings.ConEmuConsoleFont = null;
         AppSettings.MonospaceFont = new WinFormsShims.Font(
             "Courier New",
@@ -743,6 +744,7 @@ public sealed class ConsoleAndOutputTests
     [TestCase(true)]
     public void Plain_text_command_output_should_send_link_activations_to_the_application_shell(bool launchThrows)
     {
+        AppSettings.ConsoleEmulatorName.Value = "PlainText";
         System.Reflection.FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField(
             "_osShell", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
         System.Reflection.FieldInfo messageBoxField = typeof(WinFormsShims.ShimHost).GetField(
