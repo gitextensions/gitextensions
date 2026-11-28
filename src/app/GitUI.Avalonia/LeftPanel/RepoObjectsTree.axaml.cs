@@ -191,10 +191,44 @@ public sealed partial class RepoObjectsTree : GitModuleControl
             return search;
 
             IEnumerable<string> SearchForBranch(string arg)
-                => _rootNodes
-                    .SelectMany(tree => tree.DescendantsAndSelf())
-                    .Select(node => node.SearchText)
-                    .Where(path => path.Contains(arg, StringComparison.OrdinalIgnoreCase));
+            {
+                return CollectFilterCandidates()
+                    .Where(r => r.Contains(arg, StringComparison.OrdinalIgnoreCase));
+            }
+
+            IEnumerable<string> CollectFilterCandidates()
+            {
+                foreach (TreeViewItem rootNode in treeMain.Items.Cast<TreeViewItem>())
+                {
+                    foreach (string candidate in CollectFromNodes(rootNode.Items.Cast<TreeViewItem>()))
+                    {
+                        yield return candidate;
+                    }
+                }
+
+                static IEnumerable<string> CollectFromNodes(IEnumerable<TreeViewItem> nodes)
+                {
+                    foreach (TreeViewItem node in nodes)
+                    {
+                        if (node.Tag is BaseRevisionNode branch)
+                        {
+                            if (!branch.HasChildren)
+                            {
+                                yield return branch.FullPath;
+                            }
+                        }
+                        else
+                        {
+                            yield return node.GetText();
+                        }
+
+                        foreach (string candidate in CollectFromNodes(node.Items.Cast<TreeViewItem>()))
+                        {
+                            yield return candidate;
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -404,6 +438,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
 
         // WinForms visibility updates leave existing roots attached. Resetting an
         // identical Avalonia ItemsSource would instead invalidate the restored caret.
+        // SearchControl enumerates these attached items after switching back to the UI thread.
         if (!treeMain.Items.Cast<TreeViewItem>().SequenceEqual(visibleRoots))
         {
             treeMain.ItemsSource = visibleRoots;
@@ -533,6 +568,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
     // Avalonia releases control-owned resources through this override.
     protected override void DisposeCustomResources()
     {
+        ((IDisposable)_txtBranchCriterion).Dispose();
         _selectionCancellationTokenSequence.Dispose();
         _bisectCancellationTokenSequence.Dispose();
         _bisectTree?.Dispose();
