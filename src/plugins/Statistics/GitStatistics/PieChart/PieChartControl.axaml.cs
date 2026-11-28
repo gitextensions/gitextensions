@@ -17,6 +17,7 @@ public partial class PieChartControl : UserControl
 {
     private double _bottomMargin;
     private Color[] _colors = PieChart3D.DefaultColors;
+    private int _defaultToolTipAutoPopDelay;
     private EdgeColorType _edgeColorType = EdgeColorType.SystemColor;
     private double _edgeLineWidth = 1;
     private bool _fitChart;
@@ -29,7 +30,7 @@ public partial class PieChartControl : UserControl
     private ShadowStyle _shadowStyle = ShadowStyle.GradualShadow;
     private double _sliceRelativeHeight;
     private object[]? _tags;
-    private readonly DispatcherTimer _toolTipAutoPopTimer = new() { Interval = TimeSpan.FromMilliseconds(short.MaxValue) };
+    private readonly DispatcherTimer _toolTipAutoPopTimer = new();
     private double _topMargin;
     private decimal[] _values = [];
 
@@ -42,7 +43,10 @@ public partial class PieChartControl : UserControl
         SizeChanged += (_, args) => OnResize(args);
 
         // Avalonia has a shorter default initial delay and no AutoPopDelay.
-        AvaloniaToolTip.SetShowDelay(this, 500);
+        const int initialDelay = 500;
+        AvaloniaToolTip.SetShowDelay(this, initialDelay);
+        _defaultToolTipAutoPopDelay = 10 * initialDelay;
+        _toolTipAutoPopTimer.Interval = TimeSpan.FromMilliseconds(_defaultToolTipAutoPopDelay);
         _toolTipAutoPopTimer.Tick += (_, _) => AvaloniaToolTip.SetIsOpen(this, false);
         PropertyChanged += (_, args) =>
         {
@@ -51,7 +55,11 @@ public partial class PieChartControl : UserControl
                 _toolTipAutoPopTimer.IsEnabled = AvaloniaToolTip.GetIsOpen(this);
             }
         };
-        DetachedFromVisualTree += (_, _) => _toolTipAutoPopTimer.Stop();
+        DetachedFromVisualTree += (_, _) =>
+        {
+            _toolTipAutoPopTimer.Stop();
+            _toolTipAutoPopTimer.Interval = TimeSpan.FromMilliseconds(_defaultToolTipAutoPopDelay);
+        };
     }
 
     /// <summary>
@@ -241,6 +249,17 @@ public partial class PieChartControl : UserControl
         return _values.Any(value => value != 0);
     }
 
+    // Avalonia receives pointer entry and applies the original hover delay to its owner-local timer.
+    protected override void OnPointerEntered(PointerEventArgs e)
+        => OnMouseEnter(e);
+
+    protected void OnMouseEnter(PointerEventArgs e)
+    {
+        base.OnPointerEntered(e);
+        _defaultToolTipAutoPopDelay = (int)_toolTipAutoPopTimer.Interval.TotalMilliseconds;
+        _toolTipAutoPopTimer.Interval = TimeSpan.FromMilliseconds(short.MaxValue);
+    }
+
     protected override void OnPointerExited(PointerEventArgs e)
         => OnMouseLeave(e);
 
@@ -249,6 +268,7 @@ public partial class PieChartControl : UserControl
         base.OnPointerExited(e);
         AvaloniaToolTip.SetIsOpen(this, false);
         AvaloniaToolTip.SetTip(this, null);
+        _toolTipAutoPopTimer.Interval = TimeSpan.FromMilliseconds(_defaultToolTipAutoPopDelay);
         if (_highlightedIndex != -1)
         {
             _highlightedIndex = -1;
