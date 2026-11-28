@@ -1,4 +1,4 @@
-using GitCommands;
+﻿using GitCommands;
 using GitCommands.Utils;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
@@ -76,8 +76,8 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
         _NO_TRANSLATE_DaysToCacheImages.Value = AppSettings.AvatarImageCacheDays;
         ShowAuthorAvatarInCommitInfo.Checked = AppSettings.ShowAuthorAvatarInCommitInfo;
         ShowAuthorAvatarInCommitGraph.Checked = AppSettings.ShowAuthorAvatarColumn;
-        AvatarProvider.SelectedValue = AppSettings.AvatarProvider;
-        _NO_TRANSLATE_NoImageService.SelectedValue = AppSettings.AvatarFallbackType;
+        AvatarProvider.SelectedValue = AppSettings.AvatarProvider.Value;
+        _NO_TRANSLATE_NoImageService.SelectedValue = AppSettings.AvatarFallbackType.Value;
         txtCustomAvatarTemplate.Text = AppSettings.CustomAvatarTemplate;
         ManageAvatarOptionsDisplay();
 
