@@ -1764,14 +1764,18 @@ public sealed class GitUICommands : IGitUICommands
             case BlameHistoryCommand:
             case FileHistoryCommand:
                 // filename [revision [--filter-by-revision]]
-                string modulePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Module.WorkingDir));
-                string requestedPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(args[2]));
-                StringComparison pathComparison = OperatingSystem.IsWindows()
-                    ? StringComparison.OrdinalIgnoreCase
-                    : StringComparison.Ordinal;
-                if (string.Equals(modulePath, requestedPath, pathComparison) && Module.SuperprojectModule is not null)
+                // A portable module without a repository has an empty path that Path.GetFullPath rejects.
+                if (!string.IsNullOrWhiteSpace(args[2]) && Module.SuperprojectModule is IGitModule superproject)
                 {
-                    Module = Module.SuperprojectModule;
+                    string modulePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Module.WorkingDir));
+                    string requestedPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(args[2]));
+                    StringComparison pathComparison = OperatingSystem.IsWindows()
+                        ? StringComparison.OrdinalIgnoreCase
+                        : StringComparison.Ordinal;
+                    if (string.Equals(modulePath, requestedPath, pathComparison))
+                    {
+                        Module = superproject;
+                    }
                 }
 
                 return RunFileHistoryCommand(args, showBlame: command == BlameHistoryCommand);
@@ -2070,26 +2074,28 @@ public sealed class GitUICommands : IGitUICommands
         }
 
         // Similar to StartFileHistoryDialog()
-        if (AppSettings.UseBrowseForFileHistory)
+        DoActionOnRepo(owner: null, action: () =>
         {
-            // NOTE: fileHistoryFileName doesn't need to be quoted, as it the filter will get quoted
-            // when the filter gets set.
-            return StartBrowseDialog(owner: null, new BrowseArguments
+            if (AppSettings.UseBrowseForFileHistory)
             {
-                RevFilter = filterByRevision ? revision?.ObjectId.ToString() : null,
-                PathFilter = fileName,
-                SelectedId = revision?.ObjectId ?? default,
-                IsFileHistoryMode = true
-            });
-        }
+                // NOTE: fileHistoryFileName doesn't need to be quoted, as it the filter will get quoted
+                // when the filter gets set.
+                return StartBrowseDialog(owner: null, new BrowseArguments
+                {
+                    RevFilter = filterByRevision ? revision?.ObjectId.ToString() : null,
+                    PathFilter = fileName,
+                    SelectedId = revision?.ObjectId ?? default,
+                    IsFileHistoryMode = true
+                });
+            }
 
-        return DoActionOnRepo(owner: null, action: () =>
-        {
             // NOTE: fileHistoryFileName must be quoted.
             FormFileHistory form = new(this, fileName.QuoteNE(), revision, filterByRevision, showBlame);
             ShowModelessWindow(form, owner: null);
             return true;
         }, changesRepo: false);
+
+        return true;
     }
 
     private bool RunCloneCommand(IReadOnlyList<string> args)
