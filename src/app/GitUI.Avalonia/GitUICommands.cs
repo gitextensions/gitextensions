@@ -373,9 +373,6 @@ public sealed class GitUICommands : IGitUICommands
         });
     }
 
-    private static NotImplementedException NotPorted(string member)
-        => new($"{member} is not ported to the Avalonia UI yet.");
-
     public bool WorktreeSwitch(IWin32Window? owner, string worktreePath)
     {
         if (!MessageBoxes.ConfirmSuppressible(owner, string.Format(TranslatedStrings.SwitchWorktreeConfirmation, worktreePath), TranslatedStrings.SwitchWorktreeCaption, AppSettings.DontConfirmSwitchWorktree))
@@ -455,7 +452,36 @@ public sealed class GitUICommands : IGitUICommands
         return null;
     }
 
-    public void ShowModelessForm(IWin32Window? owner, bool requiresValidWorkingDir, EventHandler<GitUIEventArgs>? preEvent, EventHandler<GitUIPostActionEventArgs>? postEvent, Func<Form> provideForm) => throw NotPorted(nameof(ShowModelessForm));
+    public void ShowModelessForm(IWin32Window? owner, bool requiresValidWorkingDir,
+        EventHandler<GitUIEventArgs>? preEvent, EventHandler<GitUIPostActionEventArgs>? postEvent, Func<Form> provideForm)
+    {
+        if (requiresValidWorkingDir && !RequiresValidWorkingDir(owner))
+        {
+            return;
+        }
+
+        if (!InvokeEvent(owner, preEvent))
+        {
+            return;
+        }
+
+        // The shared plugin interface still returns a shim Form on the portable target.
+        Window form = provideForm() is ModelessForm native
+            ? native.Window
+            : throw new ArgumentException("The form factory must supply a ModelessForm.", nameof(provideForm));
+
+        void FormClosed(object? sender, EventArgs e)
+        {
+            form.Closed -= FormClosed;
+            InvokePostEvent(owner, true, postEvent);
+        }
+
+        form.Closed += FormClosed;
+        form.ShowInTaskbar = true;
+
+        // The first native window adopts the desktop lifetime instead of blocking the startup dispatcher.
+        ShowModelessWindow(form, owner: null);
+    }
 
     private async Task AddUpstreamRemoteAsync(
         IWin32Window? owner,
@@ -2087,26 +2113,27 @@ public sealed class GitUICommands : IGitUICommands
         }
 
         // Similar to StartFileHistoryDialog()
-        DoActionOnRepo(owner: null, action: () =>
+        if (AppSettings.UseBrowseForFileHistory)
         {
-            if (AppSettings.UseBrowseForFileHistory)
-            {
-                // NOTE: fileHistoryFileName doesn't need to be quoted, as it the filter will get quoted
-                // when the filter gets set.
-                return StartBrowseDialog(owner: null, new BrowseArguments
+            // NOTE: fileHistoryFileName doesn't need to be quoted, as it the filter will get quoted
+            // when the filter gets set.
+
+            ShowModelessForm(owner: null, requiresValidWorkingDir: true, preEvent: null, postEvent: null,
+                () => new ModelessForm(new FormBrowse(commands: this, new BrowseArguments
                 {
                     RevFilter = filterByRevision ? revision?.ObjectId.ToString() : null,
                     PathFilter = fileName,
                     SelectedId = revision?.ObjectId ?? default,
                     IsFileHistoryMode = true
-                });
-            }
-
+                })));
+        }
+        else
+        {
             // NOTE: fileHistoryFileName must be quoted.
-            FormFileHistory form = new(this, fileName.QuoteNE(), revision, filterByRevision, showBlame);
-            ShowModelessWindow(form, owner: null);
-            return true;
-        }, changesRepo: false);
+
+            ShowModelessForm(owner: null, requiresValidWorkingDir: true, preEvent: null, postEvent: null,
+                () => new ModelessForm(new FormFileHistory(this, fileName.QuoteNE(), revision, filterByRevision, showBlame)));
+        }
 
         return true;
     }
