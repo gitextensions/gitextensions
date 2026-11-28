@@ -239,9 +239,11 @@ cannot start, the tab uses the redirected plain-text shell with a line input. Th
 uses ConPTY, which requires Windows 10 version 1809 or later.
 
 Flatpak starts the shell inside the sandbox by default. To use the host, enable **Use the host shell
-in the Console tab** under **Console style**, then restart Git Extensions. The host relay requires
-Python 3.9 or later on the host and access to the Flatpak host-command service. If the relay cannot
-start, Console shows a message and starts the sandbox shell.
+in the Console tab** under **Console style**, then restart Git Extensions. Console opens the
+selected host shell through the Flatpak host-command service and passes it the terminal
+descriptors. If the service is unavailable or access is denied, Console shows a message and starts
+the sandbox shell. On hosts with a separate sandbox device mount, use `tty -s` to check the
+terminal descriptor. Bare `tty` can fail to find its pathname from the host.
 
 ### Maintainer testing builds
 
