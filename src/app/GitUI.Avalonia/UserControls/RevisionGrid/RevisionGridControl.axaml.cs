@@ -2586,15 +2586,12 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         IReadOnlyList<GitRevision> selectedRevisions = GetSelectedRevisions();
         if (selectedRevisions.Count > 0 && !selectedRevisions[0].IsArtificial)
         {
-            FormCommitDiff form = new(UICommands, selectedRevisions[0].ObjectId);
-            if (TopLevel.GetTopLevel(this) is Window owner && owner.IsVisible)
+            WinFormsShims.Form ProvideForm()
             {
-                form.Show(owner);
+                return new ModelessForm(new FormCommitDiff(UICommands, selectedRevisions[0].ObjectId));
             }
-            else
-            {
-                form.Show();
-            }
+
+            UICommands.ShowModelessForm(GetOwner(), false, null, null, ProvideForm);
         }
         else if (selectedRevisions.Count == 0)
         {
