@@ -59,9 +59,11 @@ public class CheckSettingsLogic
         string[] derivedCandidates =
         [
             gitCommand.Replace(@"\cmd\git.exe", @"\usr\bin\", StringComparison.OrdinalIgnoreCase)
-                .Replace(@"\cmd\git.cmd", @"\usr\bin\", StringComparison.OrdinalIgnoreCase),
+                .Replace(@"\cmd\git.cmd", @"\usr\bin\", StringComparison.OrdinalIgnoreCase)
+                .Replace(@"\bin\git.exe", @"\usr\bin\", StringComparison.OrdinalIgnoreCase),
             gitCommand.Replace(@"\cmd\git.exe", @"\bin\", StringComparison.OrdinalIgnoreCase)
-                .Replace(@"\cmd\git.cmd", @"\bin\", StringComparison.OrdinalIgnoreCase),
+                .Replace(@"\cmd\git.cmd", @"\bin\", StringComparison.OrdinalIgnoreCase)
+                .Replace(@"\bin\git.exe", @"\bin\", StringComparison.OrdinalIgnoreCase),
         ];
         string? detected = derivedCandidates.FirstOrDefault(ContainsShell);
         if (detected is not null)
