@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
@@ -1586,13 +1585,13 @@ public partial class FormResolveConflicts : GitModuleForm
             }
 
             // Publish the completed Git export with a same-directory rename, including through the Linux document portal.
-            string stagedPath = Path.Join(Path.GetDirectoryName(savePath), $".gitextensions-{Guid.NewGuid():N}.tmp");
+            using StagedFile stagedFile = new(savePath);
             string exportError;
             try
             {
-                if (Module.HandleConflictsSaveSide(conflictData.Filename, stagedPath, side))
+                if (Module.HandleConflictsSaveSide(conflictData.Filename, stagedFile.FileName, side))
                 {
-                    File.Move(stagedPath, savePath, overwrite: true);
+                    stagedFile.Publish();
                     return;
                 }
 
@@ -1601,20 +1600,6 @@ public partial class FormResolveConflicts : GitModuleForm
             catch (Exception ex) when (ex is ExternalOperationException or IOException or UnauthorizedAccessException)
             {
                 exportError = $"{_failureWhileSaveFile.Text}{Environment.NewLine}{Environment.NewLine}{ex.Message}";
-            }
-            finally
-            {
-                if (File.Exists(stagedPath))
-                {
-                    try
-                    {
-                        File.Delete(stagedPath);
-                    }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                    {
-                        Trace.TraceWarning($"Could not remove staged conflict export {stagedPath}: {ex.Message}");
-                    }
-                }
             }
 
             MessageBoxes.Show(this, exportError, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
