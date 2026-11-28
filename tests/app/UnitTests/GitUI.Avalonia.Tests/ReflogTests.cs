@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
+using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
@@ -15,6 +16,7 @@ using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.HelperDialogs;
+using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -87,27 +89,101 @@ public sealed class ReflogTests
     }
 
     [AvaloniaTest]
-    public void FormReflog_should_route_create_branch_for_the_selected_entry()
+    [NonParallelizable]
+    public async Task FormReflog_should_create_a_branch_at_the_selected_entry_without_checking_it_out()
     {
-        ObjectId first = ObjectId.Parse("1111111111111111111111111111111111111111");
-        ObjectId second = ObjectId.Parse("2222222222222222222222222222222222222222");
-        IGitModule module = Substitute.For<IGitModule>();
-        IGitUICommands commands = Substitute.For<IGitUICommands>();
-        commands.Module.Returns(module);
-        FormReflog form = new(commands);
-        FormReflogTestSupport.Accessor accessor = form.GetTestAccessor();
-        RefLine[] rows =
-        [
-            new(first, "HEAD@{0}", "commit: second"),
-            new(second, "HEAD@{1}", "commit: initial"),
-        ];
-        accessor.SetRefLines(rows, rows[1]);
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        _serviceContainer.AddService<IRepositoryDescriptionProvider>(
+            new RepositoryDescriptionProvider(_serviceContainer.GetRequiredService<IGitDirectoryResolver>()));
+        GitUI.ServiceContainerRegistry.RegisterServices(_serviceContainer);
+        GitModule module = CreateRepositoryWithTwoCommits();
+        ObjectId originalHead = module.GetCurrentCheckout();
+        ObjectId source = module.GetRevision(originalHead, shortFormat: true, loadRefs: false).FirstParentId;
+        string originalBranch = module.GetSelectedBranch();
+        const string newBranch = "restored-from-reflog";
+        using FormReflog form = new(new GitUICommands(_serviceContainer, module));
+        (bool? Checkout, bool ChooseRevision, bool CreateOrphan, ObjectId Revision)? displayedOptions = null;
+        Exception? dialogFailure = null;
+        FormCreateBranch? branchDialog = null;
+        FormProcess? processDialog = null;
+        DispatcherTimer deadline = new() { Interval = TimeSpan.FromSeconds(20) };
+        deadline.Tick += (_, _) =>
+        {
+            deadline.Stop();
+            dialogFailure = new TimeoutException(processDialog?.GetOutputString() ?? "The branch dialog did not finish.");
+            if (processDialog?.FindControl<Button>("Abort") is { IsEnabled: true } abort)
+            {
+                abort.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
 
-        accessor.CreateBranch.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            processDialog?.Close();
+            branchDialog?.Close();
+        };
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormProcess process)
+            {
+                processDialog = process;
+            }
 
-        accessor.Copy.IsEnabled.Should().BeTrue();
-        accessor.CreateBranch.IsEnabled.Should().BeTrue();
-        commands.Received(1).StartCreateBranchDialog(form, second, null);
+            if (window is FormCreateBranch branch)
+            {
+                branchDialog = branch;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    try
+                    {
+                        CommitPickerSmallControl picker = branch.FindControl<CommitPickerSmallControl>("commitPicker")!;
+                        displayedOptions = (
+                            branch.FindControl<CheckBox>("chkCheckoutAfterCreate")!.IsChecked,
+                            picker.IsEnabled,
+                            branch.FindControl<Control>("grpOrphan")!.IsEnabled,
+                            picker.SelectedObjectId);
+                        branch.FindControl<TextBox>("BranchNameTextBox")!.Text = newBranch;
+                        branch.FindControl<Button>("cmdOk")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    }
+                    catch (Exception exception)
+                    {
+                        dialogFailure = exception;
+                    }
+                    finally
+                    {
+                        branch.Close();
+                    }
+                });
+            }
+        });
+
+        try
+        {
+            form.Show();
+            FormReflogTestSupport.Accessor accessor = form.GetTestAccessor();
+            await WaitUntilAsync(() => accessor.RefLines.Any(row => row.Sha == source));
+            accessor.Reflog.SelectedItem = accessor.RefLines.First(row => row.Sha == source);
+            accessor.Copy.IsEnabled.Should().BeTrue();
+            accessor.CreateBranch.IsEnabled.Should().BeTrue();
+
+            deadline.Start();
+            accessor.CreateBranch.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+            dialogFailure.Should().BeNull();
+            (bool? Checkout, bool ChooseRevision, bool CreateOrphan, ObjectId Revision) options =
+                displayedOptions ?? throw new AssertionException("The selected reflog entry should open Create Branch.");
+            module.RevParse($"refs/heads/{newBranch}").Should().Be(source);
+            module.GetSelectedBranch().Should().Be(originalBranch);
+            module.GetCurrentCheckout().Should().Be(originalHead);
+            File.ReadAllText(Path.Combine(_workingDirectory, "tracked.txt")).Should().Be("firstsecond");
+            options.Checkout.Should().BeFalse();
+            options.ChooseRevision.Should().BeFalse();
+            options.CreateOrphan.Should().BeFalse();
+            options.Revision.Should().Be(source);
+        }
+        finally
+        {
+            deadline.Stop();
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
@@ -151,6 +227,40 @@ public sealed class ReflogTests
 
         accessor.SetRepositoryState(isDirtyDir: false, DetachedHeadParser.DetachedBranch);
         accessor.Reset.IsEnabled.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    [TestCase(MouseButton.Left)]
+    [TestCase(MouseButton.Middle)]
+    [TestCase(MouseButton.Right)]
+    public void FormReflog_should_open_the_commit_menu_on_a_grid_click(MouseButton button)
+    {
+        RefLine first = new(ObjectId.Parse("1111111111111111111111111111111111111111"), "HEAD@{0}", "second");
+        RefLine second = new(ObjectId.Parse("2222222222222222222222222222222222222222"), "HEAD@{1}", "initial");
+        using FormReflog form = new();
+        FormReflogTestSupport.Accessor accessor = form.GetTestAccessor();
+        accessor.SetRefLines([first, second], first);
+        form.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            Control row = accessor.Reflog.ContainerFromIndex(1)!;
+            Point position = row.TranslatePoint(new Rect(row.Bounds.Size).Center, form)!.Value;
+            form.MouseMove(position);
+            form.MouseDown(position, button);
+            form.MouseUp(position, button);
+            Dispatcher.UIThread.RunJobs();
+
+            accessor.Reflog.ContextMenu!.IsOpen.Should().BeTrue();
+            accessor.Reflog.SelectedItem.Should().BeSameAs(second);
+            accessor.CreateBranch.IsEffectivelyEnabled.Should().BeTrue();
+        }
+        finally
+        {
+            accessor.Reflog.ContextMenu!.Close();
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
