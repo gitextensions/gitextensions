@@ -879,6 +879,127 @@ public sealed class FileStatusListTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    public async Task FileStatusList_should_preserve_exports_when_a_selected_revision_has_no_blob(bool multiple, bool existing)
+    {
+        using AppSettingsTestScope settings = new();
+        using JoinableTaskContextTestScope context = new();
+        using GitModuleTestHelper repository = new(nameof(FileStatusListTests));
+        const string deletedName = "deleted.txt";
+        const string keptName = "nested space/empty [1].txt";
+        repository.CreateRepoFile("", deletedName, "before deletion");
+        repository.CreateRepoFile("nested space", "empty [1].txt", "");
+        repository.Module.GitExecutable.RunCommand("add -- .").Should().BeTrue();
+        repository.Module.GitExecutable.RunCommand("commit --quiet -m original").Should().BeTrue();
+        GitRevision first = new(repository.Module.GetCurrentCheckout());
+        repository.Module.GitExecutable.RunCommand("rm -- deleted.txt").Should().BeTrue();
+        repository.Module.GitExecutable.RunCommand("commit --quiet -m delete-file").Should().BeTrue();
+        GitRevision second = new(repository.Module.GetCurrentCheckout());
+
+        string destination = Path.Combine(repository.Module.WorkingDir, "export");
+        Directory.CreateDirectory(destination);
+        string deletedOutput = Path.Combine(destination, deletedName);
+        if (existing)
+        {
+            File.WriteAllText(deletedOutput, "prior export");
+        }
+
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        IStorageFolder outputFolder = Substitute.For<IStorageFolder>();
+        outputFolder.Path.Returns(new Uri(destination));
+        storage.TryGetFolderFromPathAsync(Arg.Is<Uri>(uri =>
+            Path.TrimEndingDirectorySeparator(uri.LocalPath) == destination)).Returns(outputFolder);
+        storage.OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>())
+            .Returns(Task.FromResult<IReadOnlyList<IStorageFolder>>([outputFolder]));
+        IStorageFile outputFile = Substitute.For<IStorageFile>();
+        outputFile.Path.Returns(new Uri(deletedOutput));
+        storage.SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>()).Returns(outputFile);
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        portal.ShowFileChooserAsync(Arg.Is<XdgFileChooserRequest>(request => request.Directory == multiple && request.Save != multiple))
+            .Returns(new XdgFileChooserResult(0, [new Uri(multiple ? destination : deletedOutput)]));
+        services.RemoveService(typeof(IXdgDesktopPortal));
+        services.AddService(typeof(IXdgDesktopPortal), portal);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(new GitUICommands(services, repository.Module));
+        using FileStatusList control = new() { UICommandsSource = source, SelectionMode = SelectionMode.Multiple };
+        GitItemStatus deleted = new(deletedName) { IsTracked = true, IsDeleted = true };
+        GitItemStatus kept = new(keptName) { IsTracked = true, IsChanged = true };
+        control.SetDiffs(first, second, multiple ? [deleted, kept] : [deleted]);
+        Window window = new() { Width = 640, Height = 360, Content = control };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            if (multiple)
+            {
+                control.SetSelectionFilter(@"\.txt$").Should().Be(2);
+            }
+            else
+            {
+                control.SelectedGitItem = deleted;
+            }
+
+            ContextMenu menu = control.FindControl<ContextMenu>("ItemContextMenu")!;
+            control.FindControl<TreeView>("tvDiffFiles")!.RaiseEvent(new ContextRequestedEventArgs());
+            menu.IsOpen.Should().BeTrue();
+            MenuItem save = control.FindControl<MenuItem>("tsmiSaveAs")!;
+            save.IsVisible.Should().BeTrue();
+            save.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+
+            if (OperatingSystem.IsLinux())
+            {
+                await portal.Received(1).ShowFileChooserAsync(Arg.Is<XdgFileChooserRequest>(
+                    request => request.Directory == multiple && request.Save != multiple));
+
+                if (multiple)
+                {
+                    await storage.Received(1).TryGetFolderFromPathAsync(Arg.Is<Uri>(uri =>
+                        Path.TrimEndingDirectorySeparator(uri.LocalPath) == destination));
+                }
+            }
+            else if (multiple)
+            {
+                await storage.Received(1).OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>());
+            }
+            else
+            {
+                await storage.Received(1).SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>());
+            }
+
+            if (existing)
+            {
+                File.ReadAllText(deletedOutput).Should().Be("prior export");
+            }
+            else
+            {
+                File.Exists(deletedOutput).Should().BeFalse();
+            }
+
+            if (multiple)
+            {
+                File.ReadAllBytes(Path.Combine(destination, keptName)).Should().BeEmpty();
+            }
+        }
+        finally
+        {
+            control.FindControl<ContextMenu>("ItemContextMenu")!.Close();
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [Platform(Include = "Win")]
     [TestCase(false, true)]
     [TestCase(true, true)]
