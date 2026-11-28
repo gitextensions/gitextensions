@@ -49,7 +49,7 @@ public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
 
         if (FlatpakShellSettings.IsFlatpak())
         {
-            // The host relay is a Flatpak-only option. Insert it after the original Console settings.
+            // The host shell is a Flatpak-only option. Insert it after the original Console settings.
             using EmbeddedConsoleMessages messages = EmbeddedConsoleMessages.GetTranslated();
             _hostShell = new CheckBox { Name = "_NO_TRANSLATE_chkHostShell", Content = messages.UseHostShell, Margin = new Thickness(3, 0) };
             Grid grid = (Grid)cboConsoleEmulator.Parent!;
