@@ -208,6 +208,11 @@
     <PackageReference Include="Avalonia.Controls.ColorPicker" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageVersion Include="Iciclecreek.Avalonia.Terminal" Version="4.1.4" />
+    <PackageVersion Include="Porta.Pty" Version="2.2.4" />
+    <EmbeddedResource Include="ConsoleEmulation/Embedded/HostPtyRelay.py" />
+    <PackageReference Include="Iciclecreek.Avalonia.Terminal" />
+    <PackageReference Include="Porta.Pty" />
     <PackageReference Include="ExCSS" />
     <PackageReference Include="EnvDTE" />
     <PackageReference Include="JetBrains.Annotations" />
