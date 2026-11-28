@@ -1,10 +1,15 @@
 using System.ComponentModel.Design;
 using System.Diagnostics;
+using System.Reflection;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
@@ -21,6 +26,7 @@ using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 using ResourceManager;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -62,6 +68,8 @@ public sealed class FileHistoryTests
         _serviceContainer.AddService<System.IO.Abstractions.IFileSystem>(fileSystem);
         _serviceContainer.AddService<IGitDirectoryResolver>(gitDirectoryResolver);
         _serviceContainer.AddService<IRepositoryDescriptionProvider>(repositoryDescriptionProvider);
+        _serviceContainer.AddService<IAppTitleGenerator>(new AppTitleGenerator(repositoryDescriptionProvider));
+        _serviceContainer.AddService<ILinkFactory>(new LinkFactory());
         GitCommands.ServiceContainerRegistry.RegisterServices(_serviceContainer);
         GitUI.ServiceContainerRegistry.RegisterServices(_serviceContainer);
 
@@ -114,6 +122,105 @@ public sealed class FileHistoryTests
         AppSettings.SimplifyMergesInFileHistory = _simplifyMerges;
         _serviceContainer.Dispose();
         TestDirectory.Delete(_workingDirectory);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("filehistory", false, true)]
+    [TestCase("filehistory", true, true)]
+    [TestCase("blamehistory", false, true)]
+    [TestCase("blamehistory", true, true)]
+    [TestCase("filehistory", false, false)]
+    [TestCase("filehistory", true, false)]
+    [TestCase("blamehistory", false, false)]
+    [TestCase("blamehistory", true, false)]
+    public void File_history_command_should_report_a_missing_repository_before_opening_a_window(string command, bool useBrowse, bool emptyDirectory)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.UseBrowseForFileHistory.Value = useBrowse;
+        using TranslationTestScope translation = new("");
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), emptyDirectory ? string.Empty : _workingDirectory);
+        string.IsNullOrEmpty(module.WorkingDir).Should().Be(emptyDirectory);
+        module.IsValidGitWorkingDir().Should().BeFalse();
+        GitUICommands commands = new(_serviceContainer, module);
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        FieldInfo host = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)
+            ?? throw new AssertionException("The shim message host is required for the real command error route.");
+        object? originalHost = host.GetValue(null);
+        List<Window> windows = [];
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) => windows.Add(window));
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+
+            commands.RunCommand(["GitExtensions.Avalonia", command, "tracked.txt"]).Should().BeTrue();
+
+            messages.ReceivedWithAnyArgs(1).Show(default, default, default, default, default, default);
+            messages.ReceivedCalls().Single().GetArguments()[1].Should().Be("The current directory is not a valid git repository.");
+            windows.Should().BeEmpty();
+        }
+        finally
+        {
+            try
+            {
+                foreach (Window window in windows)
+                {
+                    window.Close();
+                }
+
+                Dispatcher.UIThread.RunJobs();
+            }
+            finally
+            {
+                host.SetValue(null, originalHost);
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task File_history_command_should_route_a_submodule_directory_to_the_superproject(bool useBrowse)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.UseBrowseForFileHistory.Value = useBrowse;
+        AppSettings.LoadFileHistoryOnShow = false;
+        AppSettings.LoadBlameOnShow = false;
+        using GitModuleTestHelper sourceRepository = new("history-source");
+        using GitModuleTestHelper superproject = new("history-superproject");
+        sourceRepository.Module.GitExecutable.RunCommand("commit --allow-empty -m submodule").Should().BeTrue();
+        superproject.Module.GitExecutable.RunCommand(
+            $"-c protocol.file.allow=always submodule add {sourceRepository.Module.WorkingDir.RemoveTrailingPathSeparator().Quote()} nested")
+            .Should().BeTrue();
+        superproject.Module.GitExecutable.RunCommand("commit -m superproject").Should().BeTrue();
+
+        IGitModule submodule = superproject.Module.GetSubmodule("nested");
+        GitUICommands commands = new(_serviceContainer, submodule);
+        List<Window> openedWindows = [];
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) => openedWindows.Add(window));
+        try
+        {
+            commands.RunCommand(["GitExtensions.Avalonia", "filehistory", string.Empty]).Should().BeFalse();
+            openedWindows.Should().BeEmpty();
+            commands.Module.Should().BeSameAs(submodule);
+
+            commands.RunCommand(["GitExtensions.Avalonia", "filehistory", submodule.WorkingDir]).Should().BeTrue();
+
+            commands.Module.WorkingDir.Should().Be(superproject.Module.WorkingDir);
+            openedWindows.Should().ContainSingle().Which.Should().BeOfType(useBrowse ? typeof(FormBrowse) : typeof(FormFileHistory));
+        }
+        finally
+        {
+            foreach (Window window in openedWindows)
+            {
+                window.Close();
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+        }
     }
 
     [AvaloniaTest]
@@ -329,6 +436,128 @@ public sealed class FileHistoryTests
         finally
         {
             form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(null, null)]
+    [TestCase("", null)]
+    [TestCase("replacement\n", null)]
+    [TestCase("staged content\n", "Index")]
+    [TestCase("working content\n", "Workspace")]
+    [TestCase("working content\n", "Workspace disappears")]
+    public async Task Save_history_should_export_the_selected_file_and_preserve_the_destination_when_it_is_missing(string? content, string? artificialRow)
+    {
+        GitModule module = CreateRepositoryWithFileHistory();
+        module.SetSetting("core.autocrlf", "false");
+        string original = Path.Combine(_workingDirectory, "tracked.txt");
+        bool workspaceDisappears = artificialRow == "Workspace disappears";
+        ObjectId revision;
+        if (artificialRow is not null)
+        {
+            AppSettings.RevisionGraphShowArtificialCommits = true;
+            File.WriteAllText(original, artificialRow == "Index" ? content! : "the stage");
+            module.GitExecutable.RunCommand("add -- tracked.txt").Should().BeTrue();
+            File.WriteAllText(original, artificialRow == "Index" ? "the working tree" : content!);
+            revision = artificialRow == "Index" ? ObjectId.IndexId : ObjectId.WorkTreeId;
+        }
+        else
+        {
+            if (content is null)
+            {
+                module.GitExecutable.RunCommand("rm -- tracked.txt").Should().BeTrue();
+            }
+            else
+            {
+                File.WriteAllText(original, content);
+                module.GitExecutable.RunCommand("add -- tracked.txt").Should().BeTrue();
+            }
+
+            module.GitExecutable.RunCommand("commit --quiet -m export-revision").Should().BeTrue();
+            revision = module.GetCurrentCheckout();
+        }
+
+        string destination = Path.Combine(_workingDirectory, "existing-export.txt");
+        const string previousExport = "an earlier export\n";
+        File.WriteAllText(destination, previousExport);
+        Uri destinationUri = new(destination);
+
+        int openedPickers = 0;
+        IStorageProvider provider = Substitute.For<IStorageProvider>();
+        IStorageFile result = Substitute.For<IStorageFile>();
+        result.Path.Returns(destinationUri);
+        provider.SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>()).Returns(call =>
+        {
+            call.Arg<FilePickerSaveOptions>().SuggestedFileName.Should().Be("tracked.txt");
+            OnPickerAccepted();
+            return result;
+        });
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(call =>
+        {
+            call.Arg<XdgFileChooserRequest>().SuggestedFileName.Should().Be("tracked.txt");
+            OnPickerAccepted();
+            return new XdgFileChooserResult(0, [destinationUri]);
+        });
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(provider);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+        IGitUICommands commands = CreateCommands(module);
+        commands.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
+
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        FieldInfo host = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousHost = host.GetValue(null);
+        using FormFileHistory form = new(commands, "tracked.txt");
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            form.Show();
+            RevisionGridControl revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")!;
+            if (artificialRow is not null)
+            {
+                await WaitUntilAsync(() => revisionGrid.GetRevision(revision) is not null);
+                revisionGrid.SelectRevision(revision);
+            }
+
+            await WaitUntilAsync(() => revisionGrid.SelectedRevision?.ObjectId == revision);
+
+            MenuItem save = form.FindControl<MenuItem>("saveAsToolStripMenuItem")!;
+            ContextMenu menu = form.FindControl<ContextMenu>("FileHistoryContextMenu")!;
+            revisionGrid.FindControl<ListBox>("_gridView")!.RaiseEvent(new ContextRequestedEventArgs());
+            menu.IsOpen.Should().BeTrue();
+            bool wasEnabled = save.IsEnabled;
+            menu.Close();
+            save.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+
+            File.ReadAllText(destination).Should().Be(workspaceDisappears ? previousExport : content ?? previousExport);
+            openedPickers.Should().Be(content is null ? 0 : 1);
+            wasEnabled.Should().Be(content is not null);
+            if (workspaceDisappears)
+            {
+                messages.Received(1).Show(form, Arg.Is<string>(message => message.Contains("tracked.txt")), GitUI.TranslatedStrings.Error,
+                    WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error, WinFormsShims.MessageBoxDefaultButton.Button1);
+            }
+
+            Directory.EnumerateFiles(_workingDirectory, ".gitextensions-*.tmp").Should().BeEmpty();
+        }
+        finally
+        {
+            host.SetValue(null, previousHost);
+            form.Close();
+        }
+
+        void OnPickerAccepted()
+        {
+            openedPickers++;
+            if (workspaceDisappears)
+            {
+                File.Delete(original);
+            }
         }
     }
 

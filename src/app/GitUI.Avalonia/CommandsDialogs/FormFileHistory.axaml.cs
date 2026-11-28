@@ -13,7 +13,9 @@ using GitUI.Compat;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using Microsoft;
+using Microsoft.VisualStudio.Threading;
 using ResourceManager;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.CommandsDialogs;
 
@@ -363,20 +365,30 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         }
 
         string historicalFileName = GetFileNameForRevision(selectedRevision) ?? FileName;
+
         string? fullName = _fullPathResolver.Resolve(historicalFileName)?.ToNativePath();
         if (string.IsNullOrWhiteSpace(fullName))
         {
             return;
         }
 
-        string? initialDirectory = Path.GetDirectoryName(fullName);
-        string extension = Path.GetExtension(fullName);
-        if (!await PortalPickerGuard.IsAvailableAsync())
+        // Artificial workspace rows refer to disk. The shared blob reader can return an empty stream for a missing Git object.
+        bool isWorkTree = selectedRevision.ObjectId == ObjectId.WorkTreeId;
+        ObjectId blob = isWorkTree ? default : Module.GetFileBlobHash(historicalFileName, selectedRevision.ObjectId);
+        if (isWorkTree ? !File.Exists(fullName) : blob.IsZero)
         {
             return;
         }
 
-        IStorageFile? file = await PortalPickerGuard.SaveFilePickerAsync(StorageProvider, new FilePickerSaveOptions
+        string? initialDirectory = Path.GetDirectoryName(fullName);
+        string extension = Path.GetExtension(fullName);
+        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
+        if (!await PortalPickerGuard.IsAvailableAsync(portal))
+        {
+            return;
+        }
+
+        string? targetPath = await PortalPickerGuard.SaveFilePathAsync(StorageProvider, new FilePickerSaveOptions
         {
             SuggestedFileName = Path.GetFileName(fullName),
             SuggestedStartLocation = initialDirectory is null ? null : await StorageProvider.TryGetFolderFromPathAsync(initialDirectory),
@@ -386,11 +398,29 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
                 new FilePickerFileType($"Current format (*{extension})") { Patterns = [$"*{extension}"] },
                 new FilePickerFileType("All files (*.*)") { Patterns = ["*.*"] },
             ],
-        });
-        string? targetPath = file?.TryGetLocalPath();
-        if (targetPath is not null)
+        }, portal, OperatingSystem.IsLinux);
+        if (targetPath is null)
         {
-            await Module.SaveBlobAsAsync(targetPath, $"{selectedRevision.Guid}:\"{historicalFileName}\"");
+            return;
+        }
+
+        if (!isWorkTree)
+        {
+            await Module.SaveBlobAsAsync(targetPath, blob.ToString());
+            return;
+        }
+
+        using StagedFile stagedFile = new(targetPath);
+        try
+        {
+            await TaskScheduler.Default;
+            File.Copy(fullName, stagedFile.FileName);
+            stagedFile.Publish();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+            MessageBoxes.Show(this, ex.Message, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
         }
     }
 
@@ -464,7 +494,17 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
             && File.Exists(_fullPathResolver.Resolve(FileName));
         manipulateCommitToolStripMenuItem.IsEnabled =
             selectedRevisions.Count == 1 && !selectedRevisions[0].IsArtificial;
-        saveAsToolStripMenuItem.IsEnabled = selectedRevisions.Count == 1;
+        bool canSaveFile = false;
+        if (selectedRevisions is [GitRevision selectedRevision])
+        {
+            // Avalonia can open the menu before the file viewers publish the current selection.
+            string fileName = GetFileNameForRevision(selectedRevision) ?? FileName;
+            canSaveFile = selectedRevision.ObjectId == ObjectId.WorkTreeId
+                ? File.Exists(_fullPathResolver.Resolve(fileName))
+                : !Module.GetFileBlobHash(fileName, selectedRevision.ObjectId).IsZero;
+        }
+
+        saveAsToolStripMenuItem.IsEnabled = canSaveFile;
         copyToClipboardToolStripMenuItem.IsEnabled =
             selectedRevisions.Count >= 1 && !selectedRevisions[0].IsArtificial;
     }
