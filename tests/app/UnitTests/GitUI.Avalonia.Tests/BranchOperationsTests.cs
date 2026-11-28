@@ -1,13 +1,19 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
+using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.ConsoleEmulation;
 using GitUI.HelperDialogs;
+using GitUI.ScriptsEngine;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
@@ -101,6 +107,149 @@ public sealed class BranchOperationsTests
         accessor.DeleteLocalTrackingBranch.IsEnabled.Should().BeTrue();
         accessor.TrackingCandidateText.Should().Be(
             "Local tracking branche(s) candidate to deletion:" + Environment.NewLine + " - tracking-delete");
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(true, 1)]
+    [TestCase(false, 1)]
+    [TestCase(true, 0)]
+    [TestCase(true, null)]
+    public void FormDeleteRemoteBranch_should_offer_local_tracking_only_for_successful_remote_groups(bool firstHasTracking, int? secondExitCode)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        IGitRef firstRemote = RemoteRef("a-good");
+        IGitRef secondRemote = RemoteRef("z-other");
+        IGitRef firstLocal = TrackingRef("first-tracking", firstRemote);
+        IGitRef secondLocal = TrackingRef("second-tracking", secondRemote);
+
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(Path.GetTempPath());
+        string[] mergedBranches = [firstRemote.CompleteName, secondRemote.CompleteName];
+        module.GetMergedRemoteBranches().Returns(mergedBranches);
+        module.GetRefs(RefsFilter.Remotes).Returns([firstRemote, secondRemote]);
+        module.GetRefs(RefsFilter.Heads).Returns(firstHasTracking ? [firstLocal, secondLocal] : [secondLocal]);
+
+        List<FormRemoteProcess> processes = [];
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormRemoteProcess process)
+            {
+                processes.Add(process);
+            }
+        });
+        List<string> gitCommands = [];
+        bool escapeClosed = false;
+        IConsoleEmulatorsRegistry registry = Substitute.For<IConsoleEmulatorsRegistry>();
+        IConsoleCommandRunner firstRunner = CreateRunner(0);
+        IConsoleCommandRunner secondRunner = CreateRunner(secondExitCode);
+        registry.CreateCommandController().Returns(firstRunner, secondRunner);
+        IScriptsRunner scripts = Substitute.For<IScriptsRunner>();
+        scripts.RunEventScripts(Arg.Any<ScriptEvent>(), Arg.Any<FormDeleteRemoteBranch>()).Returns(true);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(registry);
+        commands.GetService(typeof(IScriptsRunner)).Returns(scripts);
+        List<string[]> offered = [];
+        commands.StartDeleteBranchDialog(Arg.Any<GitExtensions.Shims.WinForms.IWin32Window>(), Arg.Do<IEnumerable<string>>(names => offered.Add([.. names])))
+            .Returns(true);
+
+        using FormDeleteRemoteBranch form = new(commands, string.Empty);
+        BranchWorkflowTestSupport.DeleteRemoteAccessor accessor = form.GetTestAccessor();
+        try
+        {
+            form.Show();
+            accessor.Branches.SetSelectedText($"{firstRemote.Name} {secondRemote.Name}");
+            accessor.Branches.GetSelectedBranches().Should().Equal(firstRemote, secondRemote);
+            accessor.DeleteRemote.IsChecked = true;
+            accessor.DeleteLocalTrackingBranch.IsEnabled.Should().BeTrue();
+            accessor.DeleteLocalTrackingBranch.IsChecked = true;
+
+            accessor.Delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            if (secondExitCode is null)
+            {
+                escapeClosed.Should().BeTrue("Escape should close the active remote process before it exits");
+            }
+
+            gitCommands.Should().HaveCount(2);
+            gitCommands[0].Should().StartWith("push ").And.Contain("a-good");
+            gitCommands[1].Should().StartWith("push ").And.Contain("z-other");
+            List<string[]> expected = [];
+            if (firstHasTracking)
+            {
+                expected.Add([firstLocal.LocalName]);
+            }
+
+            if (secondExitCode == 0)
+            {
+                expected.Add([secondLocal.LocalName]);
+            }
+
+            offered.Should().BeEquivalentTo(expected, options => options.WithStrictOrdering());
+            scripts.Received(secondExitCode == 0 ? 2 : 1).RunEventScripts(ScriptEvent.AfterPush, form);
+        }
+        finally
+        {
+            foreach (FormRemoteProcess process in processes)
+            {
+                process.Close();
+            }
+
+            form.Close();
+        }
+
+        IConsoleCommandRunner CreateRunner(int? exitCode)
+        {
+            IConsoleCommandRunner runner = Substitute.For<IConsoleCommandRunner>();
+            runner.Control.Returns(new UserControl());
+            runner.WhenForAnyArgs(console => console.StartCommand(default!, default!, default!, default!)).Do(call =>
+            {
+                gitCommands.Add(call.ArgAt<string>(1));
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (exitCode is not int completedExitCode)
+                    {
+                        FormRemoteProcess process = processes.Last();
+                        process.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+                        escapeClosed = !process.IsVisible;
+                        if (!escapeClosed)
+                        {
+                            process.Close();
+                        }
+
+                        return;
+                    }
+
+                    runner.CommandProcessExited += Raise.EventWith(runner, new ConsoleProcessExitEventArgs(completedExitCode));
+                    if (completedExitCode != 0)
+                    {
+                        Dispatcher.UIThread.Post(() => processes.Last().Close(), DispatcherPriority.ApplicationIdle);
+                    }
+                });
+            });
+            return runner;
+        }
+
+        static IGitRef RemoteRef(string remote)
+        {
+            IGitRef reference = Substitute.For<IGitRef>();
+            reference.Name.Returns($"{remote}/feature");
+            reference.CompleteName.Returns($"refs/remotes/{remote}/feature");
+            reference.LocalName.Returns("feature");
+            reference.Remote.Returns(remote);
+            reference.IsRemote.Returns(true);
+            return reference;
+        }
+
+        static IGitRef TrackingRef(string name, IGitRef remote)
+        {
+            IGitRef reference = Substitute.For<IGitRef>();
+            reference.LocalName.Returns(name);
+            reference.IsTrackingRemote(remote).Returns(true);
+            return reference;
+        }
     }
 
     [AvaloniaTest]
