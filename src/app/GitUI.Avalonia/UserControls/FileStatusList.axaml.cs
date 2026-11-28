@@ -44,8 +44,6 @@ namespace GitUI;
 public partial class FileStatusList : GitModuleControl
 {
     private static readonly TimeSpan FilterThrottleDuration = TimeSpan.FromMilliseconds(250);
-    private readonly DispatcherTimer _filterTimer = new() { Interval = FilterThrottleDuration };
-    private readonly DispatcherTimer _selectedIndexChangeTimer = new() { Interval = SelectedIndexChangeThrottleDuration };
     private IReadOnlyList<FileStatusItem> _allTreeItems = [];
     private IReadOnlyList<GitItemStatus> _gitItemFilteredStatuses = [];
     private IReadOnlyList<GitItemStatus> _gitItemStatuses = [];
@@ -73,6 +71,9 @@ public partial class FileStatusList : GitModuleControl
     private bool _isFileTreeMode;
     private bool _mouseEntered;
     private Rectangle _dragBoxFromMouseDown;
+
+    // Avalonia's dispatcher timer owns the original selection notification throttle.
+    private readonly DispatcherTimer _selectedIndexChangeSubscription = new() { Interval = SelectedIndexChangeThrottleDuration };
     private IDisposable? _diffListSortSubscription;
     private FormFindInCommitFilesGitGrep? _formFindInCommitFilesGitGrep;
     private bool _showDiffGroups;
@@ -183,7 +184,7 @@ public partial class FileStatusList : GitModuleControl
         DeleteSearchButton.Click += DeleteSearchButton_Click;
 
         InitialiseFiltering();
-        _selectedIndexChangeTimer.Tick += SelectedIndexChangeTimer_Tick;
+        _selectedIndexChangeSubscription.Tick += SelectedIndexChangeTimer_Tick;
         KeyDown += (_, e) =>
         {
             if (ProcessCmdKey(KeysMapper.ToKeys(e)))
@@ -1208,13 +1209,13 @@ public partial class FileStatusList : GitModuleControl
 
     protected override void DisposeCustomResources()
     {
-        _selectedIndexChangeTimer.Stop();
+        _selectedIndexChangeSubscription.Stop();
         _diffListSortSubscription?.Dispose();
         _diffListSortSubscription = null;
 
         // Stop the throttled filtering: a pending callback would otherwise run after the form was
         // closed and access the detached list view.
-        _filterTimer.Stop();
+        _filterSubscription.Stop();
         CancelLoadCustomDifftools();
         UnbindCommands();
     }
@@ -2120,6 +2121,9 @@ public partial class FileStatusList : GitModuleControl
     }
 
     private string _toolTipText = "";
+
+    // Avalonia debounces input on its dispatcher through this timer.
+    private readonly DispatcherTimer _filterSubscription = new() { Interval = FilterThrottleDuration };
     private Regex? _filter;
 
     /// <summary>
@@ -2157,7 +2161,7 @@ public partial class FileStatusList : GitModuleControl
             SetFilterText(value);
         }
 
-        _filterTimer.Stop();
+        _filterSubscription.Stop();
         StoreFilter(value);
 
         // Feed back the current list of files
@@ -2203,12 +2207,12 @@ public partial class FileStatusList : GitModuleControl
     private void InitialiseFiltering()
     {
         // TODO this code is very similar to code in FormCommit
-        _filterTimer.Tick += FilterTimer_Tick;
+        _filterSubscription.Tick += FilterTimer_Tick;
         return;
 
         void FilterTimer_Tick(object? sender, EventArgs e)
         {
-            _filterTimer.Stop();
+            _filterSubscription.Stop();
             TaskManager.HandleExceptions(() =>
             {
                 _toolTipText = "";
@@ -2301,8 +2305,8 @@ public partial class FileStatusList : GitModuleControl
             }, DispatcherPriority.Input);
         }
 
-        _filterTimer.Stop();
-        _filterTimer.Start();
+        _filterSubscription.Stop();
+        _filterSubscription.Start();
     }
 
     private void FilterComboBox_MouseEnter(object? sender, EventArgs e)
@@ -2599,14 +2603,14 @@ public partial class FileStatusList : GitModuleControl
     {
         if (_enableSelectedIndexChangeEvent)
         {
-            _selectedIndexChangeTimer.Stop();
-            _selectedIndexChangeTimer.Start();
+            _selectedIndexChangeSubscription.Stop();
+            _selectedIndexChangeSubscription.Start();
         }
     }
 
     private void SelectedIndexChangeTimer_Tick(object? sender, EventArgs e)
     {
-        _selectedIndexChangeTimer.Stop();
+        _selectedIndexChangeSubscription.Stop();
         TaskManager.HandleExceptions(FileStatusListView_SelectedIndexChanged, WinFormsShims.Application.OnThreadException);
     }
 

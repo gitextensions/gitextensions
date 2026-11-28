@@ -27,7 +27,7 @@ partial class FileStatusList
                 image.Source = Images.File;
                 if (_missingFileIconsByExtension.TryGetValue(extension, out MissingIcon? missingIcon))
                 {
-                    missingIcon.Images.Add(image);
+                    missingIcon.Nodes.Add(image);
                     continue;
                 }
 
@@ -45,7 +45,7 @@ partial class FileStatusList
                     {
                         _fileIconsByExtension[extension] = resolved;
                         _missingFileIconsByExtension.Remove(extension);
-                        foreach (Image pendingImage in missingIcon.Images)
+                        foreach (Image pendingImage in missingIcon.Nodes)
                         {
                             pendingImage.Source = resolved;
                         }
