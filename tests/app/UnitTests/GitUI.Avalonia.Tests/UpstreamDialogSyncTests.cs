@@ -172,12 +172,18 @@ public sealed class UpstreamDialogSyncTests
         AppSettings.CloseProcessDialog = true;
         using ServiceContainer services = new();
         TestConsoleCommandRecorder console = TestConsoleCommandRecorder.Install(services);
-        string worktreePath = Path.Combine(Path.GetTempPath(), $"GitExtensions.Avalonia.RemoveWorktree-{Guid.NewGuid():N}");
+        using GitModuleTestHelper repository = new(nameof(UpstreamDialogSyncTests));
+        repository.Module.GitExecutable.RunCommand("commit --allow-empty --quiet -m remove-worktree-fixture").Should().BeTrue();
+        string worktreePath = Path.Combine(repository.TemporaryPath, "linked");
+        repository.Module.GitExecutable.RunCommand(new GitArgumentBuilder("worktree") { "add", "--quiet", "-b", "linked", worktreePath.Quote() })
+            .Should().BeTrue();
         const string gitPath = "converted path/worktree";
         const string removeArguments = "worktree remove --force \"converted path/worktree\"";
         const string pruneArguments = "worktree prune";
         IGitModule module = Substitute.For<IGitModule>();
-        module.WorkingDir.Returns(Path.GetTempPath());
+        module.WorkingDir.Returns(repository.Module.WorkingDir);
+        module.WorkingDirGitDir.Returns(repository.Module.WorkingDirGitDir);
+        module.GitCommonDirectory.Returns(repository.Module.GitCommonDirectory);
         module.IsValidGitWorkingDir().Returns(true);
         module.GetPathForGitExecution(worktreePath).Returns(gitPath);
         MockExecutable executable = new();

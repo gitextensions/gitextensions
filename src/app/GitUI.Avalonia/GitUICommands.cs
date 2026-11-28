@@ -326,8 +326,14 @@ public sealed class GitUICommands : IGitUICommands
             return false;
         }
 
+        if (WorktreePath.IsCurrent(Module, worktreePath))
+        {
+            return false;
+        }
+
         return DoActionOnRepo(owner, action: () =>
         {
+            string? gitDirectory = WorktreePath.GetLinkedGitDirectory(worktreePath);
             TaskDialogButton result = TaskDialog.ShowDialog(owner!, new TaskDialogPage
             {
                 Text = string.Format(TranslatedStrings.DeleteWorktreeConfirmation, worktreePath),
@@ -343,7 +349,14 @@ public sealed class GitUICommands : IGitUICommands
                 return false;
             }
 
-            if (!Module.TryRemoveWorktree(worktreePath, out string? errorMessage))
+            // The shared fallback deletes the directory directly. Recheck its registered Git directory after confirmation.
+            bool isRegisteredCheckout = gitDirectory is not null
+                && WorktreePath.AreEqual(gitDirectory, WorktreePath.GetLinkedGitDirectory(worktreePath))
+                && WorktreePath.AreEqual(
+                    Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(gitDirectory)),
+                    Path.Combine(Module.GitCommonDirectory, "worktrees"));
+            string? errorMessage = null;
+            if (!isRegisteredCheckout || !Module.TryRemoveWorktree(worktreePath, out errorMessage))
             {
                 TaskDialog.ShowDialog(owner!, new TaskDialogPage
                 {
