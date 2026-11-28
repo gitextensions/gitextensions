@@ -1,11 +1,13 @@
 ﻿using System.ComponentModel;
 using System.ComponentModel.Design;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
@@ -120,6 +122,54 @@ public sealed class ScriptsEngineTests
         finally
         {
             prompt.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [Platform(Include = "Win")]
+    [TestCase(true)]
+    [TestCase(false)]
+    public void File_prompt_should_browse_from_the_current_directory_and_preserve_quoted_file_arguments(bool select)
+    {
+        using JoinableTaskContextTestScope threading = new();
+        string currentPath = Environment.CurrentDirectory;
+        string firstPath = Path.Combine(Path.GetTempPath(), "first script file.txt");
+        string secondPath = Path.Combine(Path.GetTempPath(), "second script file.txt");
+        IStorageFolder currentDirectory = Substitute.For<IStorageFolder>();
+        currentDirectory.Path.Returns(new Uri(currentPath));
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        storage.TryGetFolderFromPathAsync(Arg.Is<Uri>(path =>
+            string.Equals(Path.TrimEndingDirectorySeparator(path.LocalPath), currentPath, StringComparison.OrdinalIgnoreCase)))
+            .Returns(currentDirectory);
+        IStorageFile firstFile = Substitute.For<IStorageFile>();
+        firstFile.Path.Returns(new Uri(firstPath));
+        IStorageFile secondFile = Substitute.For<IStorageFile>();
+        secondFile.Path.Returns(new Uri(secondPath));
+        FilePickerOpenOptions? request = null;
+        storage.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(options => request = options))
+            .Returns(Task.FromResult<IReadOnlyList<IStorageFile>>(select ? [firstFile, secondFile] : []));
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+        using FormFilePrompt form = new();
+        TextBox pathInput = form.FindControl<TextBox>("txtFilePath")!;
+        const string previousInput = "previous-selection.txt";
+        pathInput.Text = previousInput;
+        try
+        {
+            form.Show();
+            form.FindControl<Button>("btnBrowse")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+
+            request.Should().NotBeNull();
+            request!.SuggestedStartLocation.Should().BeSameAs(currentDirectory);
+            request.AllowMultiple.Should().BeTrue();
+            form.FindControl<Button>("btnOk")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.UserInput.Should().Be(select ? $"\"{firstPath}\" \"{secondPath}\"" : previousInput);
+        }
+        finally
+        {
+            form.Close();
         }
     }
 

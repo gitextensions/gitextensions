@@ -46,7 +46,7 @@ internal sealed partial class FormFilePrompt : GitExtensionsForm, IUserInputProm
         {
             AllowMultiple = true,
             Title = Text,
-            SuggestedStartLocation = await topLevel.StorageProvider.TryGetFolderFromPathAsync("."),
+            SuggestedStartLocation = await topLevel.StorageProvider.TryGetFolderFromPathAsync(Environment.CurrentDirectory),
         };
         if (!await PortalPickerGuard.IsAvailableAsync())
         {

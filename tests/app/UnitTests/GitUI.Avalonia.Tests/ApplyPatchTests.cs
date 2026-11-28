@@ -1,8 +1,10 @@
 using System.ComponentModel.Design;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
@@ -64,6 +66,49 @@ public sealed class ApplyPatchTests
         AppSettings.CloseProcessDialog = _closeProcessDialog;
         _serviceContainer.Dispose();
         TestDirectory.Delete(_workingDirectory);
+    }
+
+    [AvaloniaTest]
+    [Platform(Include = "Win")]
+    [TestCase(true)]
+    [TestCase(false)]
+    public void FormApplyPatch_should_browse_from_the_current_directory_and_keep_the_existing_path_on_cancel(bool select)
+    {
+        GitModule module = CreateRepository();
+        string previousPath = Path.Combine(_workingDirectory, "previous.patch");
+        string selectedPath = Path.Combine(_workingDirectory, "selected.patch");
+        string currentPath = Environment.CurrentDirectory;
+        IStorageFolder currentDirectory = Substitute.For<IStorageFolder>();
+        currentDirectory.Path.Returns(new Uri(currentPath));
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        storage.TryGetFolderFromPathAsync(Arg.Is<Uri>(path =>
+            string.Equals(Path.TrimEndingDirectorySeparator(path.LocalPath), currentPath, StringComparison.OrdinalIgnoreCase)))
+            .Returns(currentDirectory);
+        IStorageFile selectedFile = Substitute.For<IStorageFile>();
+        selectedFile.Path.Returns(new Uri(selectedPath));
+        FilePickerOpenOptions? request = null;
+        storage.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(options => request = options))
+            .Returns(Task.FromResult<IReadOnlyList<IStorageFile>>(select ? [selectedFile] : []));
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+        using FormApplyPatch form = new(new GitUICommands(_serviceContainer, module));
+        form.SetPatchFile(previousPath);
+        try
+        {
+            form.Show();
+            form.FindControl<Button>("BrowsePatch")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+
+            request.Should().NotBeNull();
+            request!.SuggestedStartLocation.Should().BeSameAs(currentDirectory);
+            request.FileTypeFilter!.Single().Patterns.Should().Equal("*.patch");
+            form.FindControl<TextBox>("PatchFile")!.Text.Should().Be(select ? selectedPath : previousPath);
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]

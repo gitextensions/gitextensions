@@ -72,6 +72,9 @@ public sealed class PortalShellTests
     public async Task Linux_open_file_picker_should_materialize_portal_selection()
     {
         IStorageProvider storageProvider = Substitute.For<IStorageProvider>();
+        IStorageFolder directory = Substitute.For<IStorageFolder>();
+        string currentDirectory = Environment.CurrentDirectory;
+        directory.Path.Returns(new Uri(currentDirectory));
         IStorageFile file = Substitute.For<IStorageFile>();
         storageProvider.TryGetFileFromPathAsync("/tmp/selected.txt").Returns(file);
         IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
@@ -84,6 +87,7 @@ public sealed class PortalShellTests
             {
                 AllowMultiple = true,
                 FileTypeFilter = [new FilePickerFileType("Text") { Patterns = ["*.txt"] }],
+                SuggestedStartLocation = directory,
                 Title = "Choose a file",
             },
             portal,
@@ -95,6 +99,7 @@ public sealed class PortalShellTests
             && request.Multiple
             && !request.Directory
             && !request.Save
+            && request.CurrentFolder == currentDirectory
             && request.Filters.Single().Patterns.SequenceEqual(new[] { "*.txt" })));
     }
 
