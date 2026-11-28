@@ -3,11 +3,13 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommonTestUtils;
@@ -622,6 +624,130 @@ public sealed class ResolveConflictsTests
             {
                 File.Delete(exportPath);
             }
+        }
+
+        void Git(string arguments) => module.GitExecutable.RunCommand(arguments).Should().BeTrue(arguments);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("New")]
+    [TestCase("Overwrite")]
+    [TestCase("Cancel")]
+    [TestCase("Stage gone")]
+    [TestCase("Stage gone with new path")]
+    [TestCase("Blocked")]
+    public void Save_conflict_side_should_publish_only_a_successful_export(string action)
+    {
+        using TranslationTestScope translation = new("");
+        using ReferenceRepository repository = new();
+        GitModule module = repository.Module;
+        module.SetSetting("core.autocrlf", "false");
+        const string fileName = "conflict-source.txt";
+        const string localContent = "current side\n";
+        const string previousExport = "an earlier export\n";
+        repository.CreateCommit("base", "base side\n", fileName);
+        Git("checkout -qb other");
+        repository.CreateCommit("other", "other side\n", fileName);
+        Git("checkout -q -");
+        repository.CreateCommit("current", localContent, fileName);
+        module.GitExecutable.RunCommand("merge other", throwOnErrorExit: false).Should().BeFalse();
+        module.GitExecutable.GetOutput("ls-files -u").Should().Contain(fileName);
+
+        DirectoryInfo exportDirectory = Directory.CreateTempSubdirectory("GitExtensions.ConflictSave-");
+        string destination = Path.Combine(exportDirectory.FullName, fileName);
+        bool hasExistingFile = action is "Overwrite" or "Cancel" or "Stage gone";
+        bool successful = action is "New" or "Overwrite";
+        if (hasExistingFile)
+        {
+            File.WriteAllText(destination, previousExport);
+        }
+
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        IStorageFile file = Substitute.For<IStorageFile>();
+        Uri destinationUri = new(destination);
+        file.Path.Returns(destinationUri);
+        storage.TryGetFileFromPathAsync(destinationUri).Returns(file);
+        storage.SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>()).Returns(call =>
+        {
+            call.Arg<FilePickerSaveOptions>().SuggestedFileName.Should().Be(fileName);
+            return Task.FromResult(ChooseDestination() ? file : null);
+        });
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(call =>
+        {
+            XdgFileChooserRequest request = call.Arg<XdgFileChooserRequest>();
+            request.Save.Should().BeTrue();
+            request.SuggestedFileName.Should().Be(fileName);
+            return ChooseDestination() ? new XdgFileChooserResult(0, [destinationUri]) : new XdgFileChooserResult(1, []);
+        });
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
+        string previousDirectory = Environment.CurrentDirectory;
+        using FormResolveConflicts form = new(commands, offerCommit: false);
+        try
+        {
+            form.Show();
+            form.ConflictedFiles.ItemCount.Should().Be(1);
+            form.ContextSaveLocalAs.IsEnabled.Should().BeTrue();
+
+            form.ContextSaveLocalAs.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+
+            if (action == "Blocked")
+            {
+                Directory.Exists(destination).Should().BeTrue();
+            }
+            else if (successful || hasExistingFile)
+            {
+                File.ReadAllText(destination).Should().Be(successful ? localContent : previousExport);
+            }
+            else
+            {
+                File.Exists(destination).Should().BeFalse();
+            }
+
+            Directory.EnumerateFileSystemEntries(exportDirectory.FullName).Should().Equal(
+                successful || hasExistingFile || action == "Blocked" ? new[] { destination } : []);
+            string[] errors = _messageBoxes.Messages
+                .Where(message => message.StartsWith("Save file failed.", StringComparison.Ordinal)).ToArray();
+            errors.Should().HaveCount(successful || action == "Cancel" ? 0 : 1);
+            if (action is "Stage gone" or "Stage gone with new path")
+            {
+                errors.Should().ContainSingle().Which.Should().Contain(fileName);
+            }
+            else
+            {
+                module.GitExecutable.GetOutput("ls-files -u").Should().Contain(fileName);
+            }
+        }
+        finally
+        {
+            form.Close();
+            Environment.CurrentDirectory = previousDirectory;
+            TestDirectory.Delete(exportDirectory.FullName);
+        }
+
+        bool ChooseDestination()
+        {
+            if (action is "Stage gone" or "Stage gone with new path")
+            {
+                File.WriteAllText(Path.Combine(module.WorkingDir, fileName), "resolved\n");
+                Git($"add -- {fileName}");
+                module.GitExecutable.GetOutput("ls-files -u").Should().BeEmpty();
+            }
+
+            if (action == "Blocked")
+            {
+                Directory.CreateDirectory(destination);
+            }
+
+            return action != "Cancel";
         }
 
         void Git(string arguments) => module.GitExecutable.RunCommand(arguments).Should().BeTrue(arguments);
