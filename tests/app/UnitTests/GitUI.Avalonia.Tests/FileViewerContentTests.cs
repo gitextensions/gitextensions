@@ -2763,6 +2763,58 @@ public sealed class FileViewerContentTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public async Task FileViewer_should_patch_the_historical_change_under_an_unselected_caret(bool reverse, bool contextLine)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
+        _module.SetSetting("core.autocrlf", "false");
+        const string name = "caret-history.txt";
+        const string original = "one\nkept\nlast\n";
+        const string historical = "one\napply this\nkept\nother addition\nlast\n";
+        string path = Path.Combine(_workingDirectory, name);
+        File.WriteAllText(path, original);
+        _module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", name }).Should().BeTrue();
+        _module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "caret-base" }).Should().BeTrue();
+        ObjectId first = _module.GetCurrentCheckout();
+        File.WriteAllText(path, historical);
+        _module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "caret-history" }).Should().BeTrue();
+        ObjectId second = _module.GetCurrentCheckout();
+        if (!reverse)
+        {
+            _module.GitExecutable.RunCommand(new GitArgumentBuilder("switch") { "--quiet", "--detach", first.ToString() }).Should().BeTrue();
+        }
+
+        FileStatusItem item = new(new GitRevision(first), new GitRevision(second) { ParentIds = [first] },
+            new GitItemStatus(name) { IsTracked = true, IsChanged = true, Staged = StagedStatus.None });
+        using FileViewer viewer = CreateViewer();
+        int applied = 0;
+        viewer.PatchApplied += (_, _) => applied++;
+        await viewer.ViewChangesAsync(item, CancellationToken.None);
+        viewer.SupportLinePatching.Should().BeTrue();
+
+        string text = viewer.GetText();
+        int line = text.IndexOf(contextLine ? "\n kept" : "\n+apply this", StringComparison.Ordinal);
+        line.Should().BeGreaterThanOrEqualTo(0);
+        viewer.TextEditor.Select(line + 4, 0);
+        viewer.GetSelectionPosition().Should().Be(line + 4);
+        viewer.GetSelectionLength().Should().Be(0);
+        MenuItem action = viewer.FindControl<MenuItem>(reverse
+            ? "resetSelectedLinesToolStripMenuItem"
+            : "stageSelectedLinesToolStripMenuItem")!;
+        action.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+        string expected = contextLine ? original : reverse ? "one\nkept\nother addition\nlast\n" : "one\napply this\nkept\nlast\n";
+        File.ReadAllText(path).Replace("\r\n", "\n", StringComparison.Ordinal).Should().Be(expected);
+        _module.GitExecutable.GetOutput(new GitArgumentBuilder("show") { $":{name}" })
+            .Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n').Should().Be(expected.TrimEnd('\n'));
+        applied.Should().Be(contextLine ? 0 : 1);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public async Task Selected_lines_should_stage_and_unstage_through_the_shared_patch_manager()
     {
         DiffDisplayAppearance originalAppearance = AppSettings.DiffDisplayAppearance.Value;
