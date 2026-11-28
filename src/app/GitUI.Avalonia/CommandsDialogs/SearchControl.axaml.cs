@@ -33,6 +33,7 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
     private readonly Action<AvaloniaSize> _onSizeChanged;
     private readonly AsyncLoader _backgroundLoader = new();
     private bool _isUpdatingTextFromCode;
+    private bool _disposed;
     private DrawingColor _searchBoxBorderDefaultColor = System.Drawing.SystemColors.WindowFrame;
     private DrawingColor _searchBoxBorderHoveredColor = System.Drawing.SystemColors.Highlight;
     private DrawingColor _searchBoxBorderFocusedColor = System.Drawing.SystemColors.HotTrack;
@@ -42,6 +43,9 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
     public event Action? OnCancelled;
 
     public event EventHandler? TextChanged;
+
+    // parity-scaffolding: lets tests await the exact candidate request after dismissing the suggestions.
+    internal Task PendingSearch { get; private set; } = Task.CompletedTask;
 
     [AllowNull]
     public string Text
@@ -98,6 +102,13 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
 
     public void CloseDropdown()
     {
+        // A focus notification posted by Avalonia can arrive after the owning control closes.
+        if (_disposed)
+        {
+            return;
+        }
+
+        _backgroundLoader.Cancel();
         listBoxSearchResult.IsVisible = false;
     }
 
@@ -220,6 +231,8 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
 
     void IDisposable.Dispose()
     {
+        _disposed = true;
+        txtSearchBox.TextChanging -= txtSearchBox_TextChange;
         _backgroundLoader.Dispose();
         GC.SuppressFinalize(this);
     }
@@ -227,15 +240,14 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
     private void txtSearchBox_TextChange(object? sender, EventArgs e)
     {
         TextChanged?.Invoke(this, e);
-        if (_isUpdatingTextFromCode)
+        if (_isUpdatingTextFromCode || _disposed)
         {
-            _isUpdatingTextFromCode = false;
             return;
         }
 
         string selectedText = txtSearchBox.Text ?? string.Empty;
 
-        _backgroundLoader.LoadAsync(() => _getCandidates(selectedText), SearchForCandidates);
+        PendingSearch = _backgroundLoader.LoadAsync(() => _getCandidates(selectedText), SearchForCandidates);
     }
 
     private void txtSearchBox_KeyUp(object? sender, KeyEventArgs e)
@@ -248,7 +260,7 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
         else if (e.Key == Key.Escape)
         {
             listBoxSearchResult.SelectedItem = null;
-            listBoxSearchResult.IsVisible = false;
+            CloseDropdown();
             e.Handled = true;
             OnCancelled?.Invoke();
         }
@@ -256,13 +268,20 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
 
     private void ItemSelectedFromList()
     {
-        _isUpdatingTextFromCode = true;
         if (listBoxSearchResult.SelectedItem is not null)
         {
-            txtSearchBox.Text = listBoxSearchResult.SelectedItem.ToString();
+            _isUpdatingTextFromCode = true;
+            try
+            {
+                txtSearchBox.Text = listBoxSearchResult.SelectedItem.ToString();
+            }
+            finally
+            {
+                _isUpdatingTextFromCode = false;
+            }
         }
 
-        listBoxSearchResult.IsVisible = false;
+        CloseDropdown();
         OnTextEntered?.Invoke();
     }
 
