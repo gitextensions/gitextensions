@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
+using GitCommands;
 using GitCommands.Git;
 using GitCommands.Git.Tag;
 using GitExtensions.Extensibility;
@@ -836,7 +837,8 @@ public partial class FormVerify : GitModuleForm
             return;
         }
 
-        if (!PortalPickerGuard.IsAvailable())
+        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
+        if (!PortalPickerGuard.IsAvailable(portal))
         {
             return;
         }
@@ -855,16 +857,24 @@ public partial class FormVerify : GitModuleForm
         IStorageFolder? startLocation = Directory.Exists(module.WorkingDir)
             ? DispatcherPump.Wait(() => storageProvider.TryGetFolderFromPathAsync(module.WorkingDir))
             : null;
-        IStorageFile? file = DispatcherPump.Wait(() => PortalPickerGuard.SaveFilePickerAsync(storageProvider, new FilePickerSaveOptions
+        string? targetPath = DispatcherPump.Wait(() => PortalPickerGuard.SaveFilePathAsync(storageProvider, new FilePickerSaveOptions
         {
             SuggestedStartLocation = startLocation,
             SuggestedFileName = fileName,
             DefaultExtension = extension,
             FileTypeChoices = fileTypes,
-        }));
-        string? targetPath = file?.TryGetLocalPath();
+        }, portal, OperatingSystem.IsLinux));
         if (!string.IsNullOrWhiteSpace(targetPath))
         {
+            // The object may have been pruned while the native picker was open.
+            ExecutionResult available = module.GitExecutable.Execute(
+                new GitArgumentBuilder("cat-file") { "-e", $"{lostObject.ObjectId}^{{blob}}" }, throwOnErrorExit: false);
+            if (!available.ExitedSuccessfully)
+            {
+                MessageBoxes.Show(this, _lostObjectUnreadable.Text, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+                return;
+            }
+
             ThreadHelper.JoinableTaskFactory.Run(
                 () => module.SaveBlobAsAsync(targetPath, lostObject.ObjectId.ToString(), CancellationToken.None));
         }

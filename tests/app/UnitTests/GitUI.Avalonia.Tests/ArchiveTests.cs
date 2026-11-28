@@ -2,9 +2,12 @@ using System.ComponentModel.Design;
 using System.IO.Compression;
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
@@ -13,6 +16,8 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
+using GitUI.HelperDialogs;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -46,6 +51,112 @@ public sealed class ArchiveTests
     {
         _serviceContainer.Dispose();
         TestDirectory.Delete(_workingDirectory);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("Success")]
+    [TestCase("Missing revision")]
+    [TestCase("Cancel")]
+    public async Task FormArchive_should_preserve_an_existing_destination_until_Git_succeeds(string action)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        GitModule module = CreateRepositoryWithTwoCommits();
+        ObjectId targetRevision = action == "Missing revision"
+            ? ObjectId.Parse("deadbeefdeadbeefdeadbeefdeadbeefdeadbeef")
+            : module.GetCurrentCheckout();
+        string destination = Path.Combine(_workingDirectory, "existing.zip");
+        const string previousArchive = "an earlier archive";
+        File.WriteAllText(destination, previousArchive);
+        Uri destinationUri = new(destination);
+        int pickerCalls = 0;
+
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        IStorageFile output = Substitute.For<IStorageFile>();
+        output.Path.Returns(destinationUri);
+        storage.SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>()).Returns(_ =>
+        {
+            pickerCalls++;
+            return Task.FromResult(action == "Cancel" ? null : output);
+        });
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(_ =>
+        {
+            pickerCalls++;
+            return action == "Cancel" ? new XdgFileChooserResult(1, []) : new XdgFileChooserResult(0, [destinationUri]);
+        });
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+        using ServiceContainer application = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(application);
+        using ServiceContainer services = new(application);
+        services.AddService<IXdgDesktopPortal>(portal);
+
+        List<FormProcess> operations = [];
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormProcess process)
+            {
+                operations.Add(process);
+                Button ok = process.FindControl<Button>("Ok")!;
+                ok.PropertyChanged += (_, e) =>
+                {
+                    if (e.Property == Button.IsEnabledProperty && ok.IsEnabled && process.ErrorOccurred())
+                    {
+                        Dispatcher.UIThread.Post(process.Close);
+                    }
+                };
+                if (ok.IsEnabled && process.ErrorOccurred())
+                {
+                    Dispatcher.UIThread.Post(process.Close);
+                }
+            }
+        });
+        using FormArchive form = new(new GitUICommands(services, module)) { SelectedRevision = new GitRevision(targetRevision) };
+        try
+        {
+            form.Show();
+            new ArchiveControls(form).Archive.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token).WaitAsync(deadline.Token);
+
+            pickerCalls.Should().Be(1);
+            if (action == "Success")
+            {
+                using ZipArchive archive = ZipFile.OpenRead(destination);
+                ZipArchiveEntry entry = archive.GetEntry("tracked.txt")
+                    ?? throw new AssertionException("The archive did not contain tracked.txt.");
+                using StreamReader reader = new(entry.Open());
+                (await reader.ReadToEndAsync()).Should().Be("second");
+                operations.Should().ContainSingle().Which.ErrorOccurred().Should().BeFalse();
+            }
+            else
+            {
+                File.ReadAllText(destination).Should().Be(previousArchive);
+                if (action == "Cancel")
+                {
+                    operations.Should().BeEmpty();
+                }
+                else
+                {
+                    operations.Should().ContainSingle().Which.ErrorOccurred().Should().BeTrue();
+                }
+            }
+
+            Directory.EnumerateFiles(_workingDirectory, ".gitextensions-*.tmp").Should().BeEmpty();
+        }
+        finally
+        {
+            foreach (FormProcess process in operations)
+            {
+                process.Close();
+            }
+
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
