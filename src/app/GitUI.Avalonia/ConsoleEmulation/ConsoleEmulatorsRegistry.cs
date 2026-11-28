@@ -7,6 +7,7 @@ namespace GitUI.ConsoleEmulation;
 
 internal sealed class ConsoleEmulatorsRegistry(
     IConsoleEmulator[] consoleEmulators,
+    ISetting<bool> useConsoleEmulation,
     ISetting<string> consoleEmulatorName,
     ISetting<string> consoleEmulatorTheme,
     Func<WinFormsShims.Font?> consoleFont)
@@ -16,10 +17,25 @@ internal sealed class ConsoleEmulatorsRegistry(
         consoleEmulators.Where(x => x.IsSupportedInCurrentEnvironment).ToArray();
 
     /// <summary>
-    ///  Creates a console process controller for the plain-text fallback.
+    ///  Creates a console process controller for the configured emulator.
     /// </summary>
     public IConsoleCommandRunner CreateCommandController()
     {
+        if (!useConsoleEmulation.Value)
+        {
+            return PlainTextConsoleEmulatorsRegistry.Instance.CreateCommandController();
+        }
+
+        if (TryGetConfiguredConsoleEmulator() is { } configuredEmulator)
+        {
+            return configuredEmulator.CreateCommandRunner(ResolveSettings(configuredEmulator));
+        }
+
+        if (TryGetFallbackConsoleEmulator() is { } fallbackConsoleEmulator)
+        {
+            return fallbackConsoleEmulator.CreateCommandRunner(ResolveSettings(fallbackConsoleEmulator));
+        }
+
         // Fallback to no console emulation
         return PlainTextConsoleEmulatorsRegistry.Instance.CreateCommandController();
     }

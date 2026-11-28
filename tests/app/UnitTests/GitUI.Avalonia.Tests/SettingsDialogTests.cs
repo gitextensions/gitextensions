@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -2223,7 +2223,7 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
-    public void Advanced_settings_should_roundtrip_live_values_and_preserve_hidden_consumer_values()
+    public void Advanced_settings_should_roundtrip_live_values()
     {
         bool originalAlwaysShowCheckout = AppSettings.AlwaysShowCheckoutBranchDlg;
         bool originalUseLocalChanges = AppSettings.UseDefaultCheckoutBranchAction;
@@ -2271,8 +2271,9 @@ public sealed class SettingsDialogTests
             autoNormaliseSymbol.IsEnabled.Should().BeFalse();
             autoNormaliseSymbol.SelectedItem!.ToString().Should().Be("-");
             updatesGroup.IsVisible.Should().BeTrue();
-            consoleEmulatorRow.IsVisible.Should().BeFalse();
-            consoleEmulator.IsVisible.Should().BeFalse();
+            consoleEmulatorRow.IsVisible.Should().BeTrue();
+            consoleEmulator.IsVisible.Should().BeTrue();
+            consoleEmulator.IsChecked.Should().BeTrue();
             checkForUpdates.IsVisible.Should().BeTrue();
             checkForReleaseCandidates.IsVisible.Should().BeTrue();
 
@@ -2285,6 +2286,7 @@ public sealed class SettingsDialogTests
             autoNormaliseSymbol.SelectedItem = autoNormaliseSymbol.Items
                 .Cast<object>()
                 .Single(item => item.ToString() == "(none)");
+            consoleEmulator.IsChecked = false;
             commitAndPushForcedWhenAmend.IsChecked = true;
             page.SaveSettings();
 
@@ -2297,7 +2299,7 @@ public sealed class SettingsDialogTests
             AppSettings.CommitAndPushForcedWhenAmend.Should().BeTrue();
             AppSettings.CheckForUpdates.Should().BeTrue();
             AppSettings.CheckForReleaseCandidates.Should().BeFalse();
-            AppSettings.UseConsoleEmulatorForCommands.Value.Should().BeTrue();
+            AppSettings.UseConsoleEmulatorForCommands.Value.Should().BeFalse();
         }
         finally
         {
