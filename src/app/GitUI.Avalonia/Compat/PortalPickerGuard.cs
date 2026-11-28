@@ -18,10 +18,13 @@ public static class PortalPickerGuard
         => IsAvailable(new XdgDesktopPortal());
 
     internal static bool IsAvailable(IXdgDesktopPortal portal)
-        => DispatcherPump.Wait(() => IsAvailableAsync(portal, OperatingSystem.IsLinux, ReportUnavailable));
+        => DispatcherPump.Wait(() => IsAvailableAsync(portal));
 
     public static Task<bool> IsAvailableAsync()
-        => IsAvailableAsync(new XdgDesktopPortal(), OperatingSystem.IsLinux, ReportUnavailable);
+        => IsAvailableAsync(new XdgDesktopPortal());
+
+    internal static Task<bool> IsAvailableAsync(IXdgDesktopPortal portal)
+        => IsAvailableAsync(portal, OperatingSystem.IsLinux, ReportUnavailable);
 
     // Framework constraint: Avalonia 12.1's portal provider assumes a cancelled response contains "uris" and can hang.
     public static Task<IReadOnlyList<IStorageFile>> OpenFilePickerAsync(
