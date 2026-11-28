@@ -68,6 +68,9 @@ param(
     # Permit changes to the read-only original sources. They must also enter the permanent delta.
     [switch]$AllowProtected,
 
+    # Preserve existing run logs, results, test deployments, and the previous reviewed inventory.
+    [switch]$KeepEvidence,
+
     # Remove the Windows test and application build outputs, then exit.
     [switch]$CleanOutputs
 )
@@ -331,7 +334,21 @@ bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' run dotnet test '$pro
             Invoke-WindowsTests 'inventory-tests' $inventoryProject 'FullyQualifiedName~GitExtensions.ParityInventory.Tests'
         }
         $latest = Join-Path $gateRoot 'latest-inventory'
-        if (Test-Path -LiteralPath $latest) { Remove-Item -LiteralPath $latest -Recurse }
+        if (Test-Path -LiteralPath $latest) {
+            if ($KeepEvidence) {
+                $inventoryDirectory = Get-Item -LiteralPath $latest
+                $currentRunDirectory = Get-Item -LiteralPath $runDirectory
+                $previousInventory = Join-Path $currentRunDirectory.FullName 'previous-inventory'
+                if ($inventoryDirectory.Parent.FullName -ne $gateRoot -or
+                    $currentRunDirectory.Parent.FullName -ne $gateRoot -or
+                    (Test-Path -LiteralPath $previousInventory)) {
+                    throw "cannot preserve the previous inventory at $previousInventory"
+                }
+                Move-Item -LiteralPath $inventoryDirectory.FullName -Destination $previousInventory
+            } else {
+                Remove-Item -LiteralPath $latest -Recurse
+            }
+        }
         $null = New-Item -ItemType Directory -Path $latest
         $output = Join-Path $latest 'current-inventory.json'
         $exitCode = Invoke-Dotnet (Join-Path $runDirectory 'inventory-sweep.log') @(
@@ -627,7 +644,9 @@ if ((Get-WorkTree) -ne $tree) {
 } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $runDirectory 'receipt.json') -Encoding utf8
 
 # Receipts and retained evidence stay forever; prune old successful logs/results.
-Remove-ExpiredGateLogs $gateRoot $keepPassingLogs
+if (!$KeepEvidence) {
+    Remove-ExpiredGateLogs $gateRoot $keepPassingLogs
+}
 
 $total = [math]::Round(((Get-Date) - $started).TotalMinutes, 1)
 "$($status.ToUpperInvariant()) $Level tree $tree in $total min, $(Get-FreeGb) GB free; receipt: eng/avalonia/parity-evidence/gates/$id/receipt.json"

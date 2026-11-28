@@ -146,6 +146,7 @@ public sealed partial class FormCommit : GitModuleForm
     private bool _commitInProgress;
     private bool _indexOperationInProgress;
     private FileStatusList? _indexOperationFilesList;
+    private FileStatusList? _rescanFocusSource;
     private FileStatusList _currentFilesList = null!;
     private bool _skipUpdate;
     private FileStatusItem? _currentItem;
@@ -363,6 +364,24 @@ public sealed partial class FormCommit : GitModuleForm
         }
 
         base.OnApplicationActivated();
+
+        if (_rescanFocusSource is FileStatusList source)
+        {
+            _rescanFocusSource = null;
+            FileStatusList destination = source == Staged ? Unstaged : Staged;
+            IReadOnlyList<GitItemStatus> selection = destination.SelectedGitItems;
+
+            // Avalonia restores the window's focus scope after raising Activated. If it restores
+            // focus to the pane emptied by the rescan, finish the same handoff as an active rescan.
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (IsVisible && source.IsEmpty && source.IsKeyboardFocusWithin && !destination.IsEmpty)
+                {
+                    destination.SelectedGitItems = selection;
+                    destination.Focus();
+                }
+            });
+        }
     }
 
     protected override void OnFormClosed(EventArgs e)
@@ -944,6 +963,7 @@ public sealed partial class FormCommit : GitModuleForm
         // Replacing Avalonia's item source can detach the focused row before selection is restored.
         bool stagedHadFocus = Staged.IsKeyboardFocusWithin;
         bool unstagedHadFocus = Unstaged.IsKeyboardFocusWithin;
+        FileStatusList? inactivePane = !IsKeyboardFocusWithin && !_currentFilesList.IsEmpty ? _currentFilesList : null;
         _changingSelection = true;
         Unstaged.SetDiffs(indexRev, workTreeRev, unstagedFiles);
         Staged.SetDiffs(headRev, indexRev, stagedFiles);
@@ -970,6 +990,11 @@ public sealed partial class FormCommit : GitModuleForm
         bool focusUnstaged = Staged.IsEmpty && (stagedHadFocus || _indexOperationFilesList == Staged);
         bool focusStaged = _indexOperationFilesList is null && !Staged.IsEmpty && Unstaged.IsEmpty && unstagedHadFocus;
         RestoreSelectedFiles(unstagedFiles, stagedFiles, lastSelection);
+        if (inactivePane is { IsEmpty: true } && !_currentFilesList.IsEmpty)
+        {
+            _rescanFocusSource = inactivePane;
+        }
+
         if (focusUnstaged)
         {
             Unstaged.Focus();
