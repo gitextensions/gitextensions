@@ -79,7 +79,7 @@ public sealed partial class FormReflog : GitModuleForm
     {
         gridReflog.ItemTemplate = new FuncDataTemplate<RefLine>(CreateRefLineRow, supportsRecycling: false);
         gridReflog.SelectionChanged += (_, _) => UpdateActionState();
-        gridReflog.AddHandler(PointerPressedEvent, gridReflog_MouseClick, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        gridReflog.AddHandler(PointerReleasedEvent, gridReflog_MouseClick, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         gridReflog.PointerMoved += gridReflog_MouseMove;
         Branches.SelectionChanged += Branches_SelectedIndexChanged;
         linkCurrentBranch.Click += linkCurrentBranch_LinkClicked;
@@ -276,10 +276,19 @@ public sealed partial class FormReflog : GitModuleForm
     private void createABranchOnThisCommitToolStripMenuItem_Click(object? sender, EventArgs e)
     {
         ObjectId objectId = GetShaOfRefLine();
-        if (!objectId.IsZero)
+        if (objectId.IsZero)
         {
-            UICommands.StartCreateBranchDialog(this, objectId);
+            return;
         }
+
+        UICommands.DoActionOnRepo(() =>
+        {
+            using FormCreateBranch form = new(UICommands, objectId);
+            form.CheckoutAfterCreation = false;
+            form.UserAbleToChangeRevision = false;
+            form.CouldBeOrphan = false;
+            return form.ShowDialog(this) == WinFormsShims.DialogResult.OK;
+        });
     }
 
     private ObjectId GetShaOfRefLine()
@@ -362,18 +371,27 @@ public sealed partial class FormReflog : GitModuleForm
 
     private RefLine? GetSelectedRefLine() => gridReflog.SelectedItem as RefLine;
 
-    private void gridReflog_MouseClick(object? sender, PointerPressedEventArgs e)
+    private void gridReflog_MouseClick(object? sender, PointerReleasedEventArgs e)
     {
-        PointerPoint point = e.GetCurrentPoint(gridReflog);
-        if (!point.Properties.IsRightButtonPressed)
+        if (e.Pointer.Type != PointerType.Mouse
+            || e.Source is not Avalonia.Visual source
+            || !new Avalonia.Rect(gridReflog.Bounds.Size).Contains(e.GetPosition(gridReflog))
+            || source.FindAncestorOfType<Avalonia.Controls.Primitives.ScrollBar>(includeSelf: true) is not null)
         {
             return;
         }
 
-        ListBoxItem? item = (e.Source as Avalonia.Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true);
+        // Select the row before Avalonia raises the native right-click ContextRequested event.
+        ListBoxItem? item = source.FindAncestorOfType<ListBoxItem>(includeSelf: true);
         if (item?.DataContext is RefLine refLine)
         {
             gridReflog.SelectedItem = refLine;
+        }
+
+        // WinForms opens the same menu for the rest of the grid's mouse clicks.
+        if (e.InitialPressMouseButton != MouseButton.Right)
+        {
+            contextMenuStripReflog.Open(gridReflog);
         }
     }
 

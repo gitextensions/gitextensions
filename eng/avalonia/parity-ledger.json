@@ -10405,7 +10405,7 @@
           ],
           "platforms": [],
           "findingCount": 167,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Headless pointer tests cover primary-button sort direction, secondary-button no-op and retained selection. Desktop presentation remains separate."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Headless pointer tests cover primary-button sort direction, secondary-button no-op and retained selection. Desktop presentation remains separate. Headless row-menu clicks and a real Git branch recovery verify original commit selection, unchanged checkout, and the three dialog options. Bounded evidence: eng/avalonia/parity-evidence/run-20261129/report.md#reflog-recovery-actions."
         },
         "visual": {
           "status": "unverified",
