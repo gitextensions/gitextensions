@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
@@ -6,6 +7,7 @@ using GitCommands;
 using GitExtensions.Extensibility.Settings;
 using GitUI.Compat;
 using GitUI.ConsoleEmulation;
+using GitUI.ConsoleEmulation.Embedded;
 using GitUI.ConsoleEmulation.PlainText;
 using ResourceManager;
 using ToolTip = GitUI.Compat.Components.ToolTip;
@@ -22,6 +24,7 @@ public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
     private readonly TranslationString _consoleDefaultFontText = new("Console Default");
 
     private WinFormsShims.Font? _consoleFont;
+    private readonly CheckBox? _hostShell;
 #pragma warning restore SX1309
 
     public ConsoleStyleSettingsPage()
@@ -44,6 +47,19 @@ public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
             cboConsoleEmulator.Items.Add(emulator);
         }
 
+        if (FlatpakShellSettings.IsFlatpak())
+        {
+            // The host relay is a Flatpak-only option. Insert it after the original Console settings.
+            using EmbeddedConsoleMessages messages = EmbeddedConsoleMessages.GetTranslated();
+            _hostShell = new CheckBox { Name = "_NO_TRANSLATE_chkHostShell", Content = messages.UseHostShell, Margin = new Thickness(3, 0) };
+            Grid grid = (Grid)cboConsoleEmulator.Parent!;
+            Grid.SetRow(_hostShell, grid.RowDefinitions.Count);
+            Grid.SetColumnSpan(_hostShell, grid.ColumnDefinitions.Count);
+            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            grid.Children.Add(_hostShell);
+            InputAccessibility.Apply(_hostShell);
+        }
+
         WireEvents();
         consoleFontToolTip.SetToolTip(consoleFontResetButton, "Reset to default");
         InitializeComplete();
@@ -64,6 +80,10 @@ public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
 
         RefreshThemeDropdown();
         SetCurrentConsoleFont(AppSettings.ConEmuConsoleFont);
+        if (_hostShell is not null)
+        {
+            _hostShell.IsChecked = FlatpakShellSettings.UseHostShell.Value;
+        }
 
         base.SettingsToPage();
     }
@@ -74,6 +94,10 @@ public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
         AppSettings.ConEmuStyle.Value = _NO_TRANSLATE_cboStyle.SelectedItem as string
             ?? _defaultThemeDisplayName.Text;
         AppSettings.ConEmuConsoleFont = _consoleFont;
+        if (_hostShell is not null)
+        {
+            FlatpakShellSettings.UseHostShell.Value = _hostShell.IsChecked == true;
+        }
 
         base.PageToSettings();
     }
@@ -91,7 +115,7 @@ public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
     private void RefreshThemeDropdown()
     {
         _NO_TRANSLATE_cboStyle.Items.Clear();
-
+        _hostShell?.SetCurrentValue(IsEnabledProperty, cboConsoleEmulator.SelectedItem is EmbeddedConsoleEmulator);
         if (cboConsoleEmulator.SelectedItem is not IConsoleEmulator emulator)
         {
             _NO_TRANSLATE_cboStyle.IsEnabled = false;
