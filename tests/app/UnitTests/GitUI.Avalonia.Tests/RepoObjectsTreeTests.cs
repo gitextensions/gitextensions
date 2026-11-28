@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -61,6 +62,209 @@ public sealed class RepoObjectsTreeTests
         {
             ThreadHelper.JoinableTaskContext = _previousContext!;
             _context.Dispose();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("Escape")]
+    [TestCase("Outside focus")]
+    [TestCase("Owner closes")]
+    [TestCase("Disposed")]
+    public async Task Branch_search_dismissal_should_cancel_the_pending_suggestions(string dismiss)
+    {
+        SettingsSnapshot settings = SettingsSnapshot.Capture();
+        settings.EnableAllTrees();
+        using RepoObjectsTree control = new();
+        Button outside = new() { Content = "Outside the branch search" };
+        DockPanel.SetDock(outside, Dock.Bottom);
+        Window window = new() { Content = new DockPanel { Children = { outside, control } } };
+        using ManualResetEventSlim release = new();
+        TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TimeSpan timeout = TimeSpan.FromSeconds(10);
+        Task? pending = null;
+        try
+        {
+            window.Show();
+            control.SetRefs([CreateRef("refs/heads/held-branch"), CreateRef("refs/heads/fresh-branch")]);
+            SearchControl<string> search = control.GetVisualDescendants().OfType<SearchControl<string>>().Single();
+            TextBox textBox = search.FindControl<TextBox>("txtSearchBox")!;
+            ListBox results = search.FindControl<ListBox>("listBoxSearchResult")!;
+            FieldInfo candidates = typeof(SearchControl<string>).GetField("_getCandidates", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            Func<string, IEnumerable<string>> actual = (Func<string, IEnumerable<string>>)candidates.GetValue(search)!;
+            candidates.SetValue(search, (Func<string, IEnumerable<string>>)(query =>
+            {
+                if (query == "held")
+                {
+                    started.SetResult();
+                    if (!release.Wait(timeout))
+                    {
+                        throw new TimeoutException("The test did not release the real File tree suggestion request.");
+                    }
+                }
+
+                return actual(query);
+            }));
+
+            textBox.Focus().Should().BeTrue();
+            textBox.Text = "held";
+            pending = search.PendingSearch;
+            await started.Task.WaitAsync(timeout);
+
+            switch (dismiss)
+            {
+                case "Escape":
+                    window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+                    window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+                    break;
+                case "Outside focus":
+                    outside.Focus().Should().BeTrue();
+                    Dispatcher.UIThread.RunJobs();
+                    break;
+                case "Owner closes":
+                    control.FindControl<Button>("btnSearch")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    break;
+                case "Disposed":
+                    outside.Focus().Should().BeTrue();
+                    ((IDisposable)control).Dispose();
+                    Dispatcher.UIThread.RunJobs();
+                    break;
+            }
+
+            release.Set();
+            await pending.WaitAsync(timeout);
+            results.IsVisible.Should().BeFalse();
+            results.ItemCount.Should().Be(0);
+
+            if (dismiss != "Disposed")
+            {
+                textBox.Focus().Should().BeTrue();
+                textBox.Text = "fresh";
+                await search.PendingSearch.WaitAsync(timeout);
+                results.IsVisible.Should().BeTrue();
+                results.Items.Should().Equal("fresh-branch");
+            }
+        }
+        finally
+        {
+            release.Set();
+            try
+            {
+                if (pending is not null)
+                {
+                    await pending.WaitAsync(timeout);
+                }
+            }
+            finally
+            {
+                window.Close();
+                settings.Restore();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Branch_search_should_suggest_a_real_paste_after_Enter(bool selectedTextAlreadyMatches)
+    {
+        SettingsSnapshot settings = SettingsSnapshot.Capture();
+        settings.EnableAllTrees();
+        using RepoObjectsTree control = new();
+        Window window = new() { Content = control };
+        TimeSpan timeout = TimeSpan.FromSeconds(10);
+        IClipboard? clipboard = null;
+        string? previousClipboardText = null;
+        try
+        {
+            window.Show();
+            control.SetRefs([CreateRef("refs/heads/same"), CreateRef("refs/heads/fresh-branch")]);
+            SearchControl<string> search = control.GetVisualDescendants().OfType<SearchControl<string>>().Single();
+            TextBox textBox = search.FindControl<TextBox>("txtSearchBox")!;
+            ListBox results = search.FindControl<ListBox>("listBoxSearchResult")!;
+            textBox.Focus().Should().BeTrue();
+            textBox.Text = selectedTextAlreadyMatches ? "same" : "unmatched";
+            await search.PendingSearch.WaitAsync(timeout);
+            results.SelectedItem.Should().Be(selectedTextAlreadyMatches ? "same" : null);
+
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+
+            TaskCompletionSource pasted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            search.TextChanged += (_, _) =>
+            {
+                if (search.Text == "fresh")
+                {
+                    pasted.TrySetResult();
+                }
+            };
+            clipboard = window.Clipboard!;
+            previousClipboardText = await clipboard.TryGetTextAsync();
+            await clipboard.SetTextAsync("fresh");
+            textBox.Focus().Should().BeTrue();
+            textBox.SelectAll();
+            RawInputModifiers pasteModifier = OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
+            window.KeyPress(Key.V, pasteModifier, PhysicalKey.V, keySymbol: "v");
+            window.KeyRelease(Key.V, pasteModifier, PhysicalKey.V, keySymbol: "v");
+            await pasted.Task.WaitAsync(timeout);
+            await search.PendingSearch.WaitAsync(timeout);
+
+            results.IsVisible.Should().BeTrue();
+            results.Items.Should().Equal("fresh-branch");
+        }
+        finally
+        {
+            try
+            {
+                if (clipboard is not null)
+                {
+                    await clipboard.SetTextAsync(previousClipboardText);
+                }
+            }
+            finally
+            {
+                window.Close();
+                settings.Restore();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Branch_search_should_use_visible_root_children_and_exclude_revision_namespaces()
+    {
+        using TranslationTestScope translation = new("");
+        SettingsSnapshot settings = SettingsSnapshot.Capture();
+        settings.EnableAllTrees();
+        AppSettings.RepoObjectsTreeShowTags = false;
+        using RepoObjectsTree control = new();
+        Window window = new() { Content = control };
+        try
+        {
+            window.Show();
+            control.SetRefs(
+            [
+                CreateRef("refs/heads/Branches/visible-z"),
+                CreateRef("refs/heads/Branches/visible"),
+                CreateRef("refs/tags/Branches-hidden"),
+            ]);
+            SearchControl<string> search = control.GetVisualDescendants().OfType<SearchControl<string>>().Single();
+            search.FindControl<TextBox>("txtSearchBox")!.Text = "Branches";
+            await search.PendingSearch.WaitAsync(TimeSpan.FromSeconds(10));
+
+            ListBox results = search.FindControl<ListBox>("listBoxSearchResult")!;
+            results.IsVisible.Should().BeTrue();
+            TreeViewItem branchRoot = control.GetTestAccessor().TreeView.Items.OfType<TreeViewItem>()
+                .Single(item => item.Tag is LocalBranchTree);
+            TreeViewItem branchNamespace = branchRoot.Items.OfType<TreeViewItem>().Single();
+            string[] displayedBranches = branchNamespace.Items.OfType<TreeViewItem>()
+                .Select(item => ((BaseRevisionNode)item.Tag!).FullPath)
+                .ToArray();
+            displayedBranches.Should().BeEquivalentTo(["Branches/visible", "Branches/visible-z"]);
+            results.Items.Should().Equal(displayedBranches);
+        }
+        finally
+        {
+            window.Close();
+            settings.Restore();
         }
     }
 
