@@ -69,9 +69,7 @@ public sealed class CustomDiffMergeToolRefreshTests
                 try
                 {
                     // Exercise the real cancellation boundary without persisting window settings.
-                    MethodInfo closed = typeof(FormBrowse).GetMethod("OnFormClosed", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
-                        ?? throw new AssertionException("The Browse close handler must exist.");
-                    closed.Invoke(_browse, [EventArgs.Empty]);
+                    ((IDisposable)_browse).Dispose();
                 }
                 catch (Exception exception)
                 {
@@ -119,6 +117,7 @@ public sealed class CustomDiffMergeToolRefreshTests
         }
         finally
         {
+            _browse = null;
             try
             {
                 using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(20));
@@ -132,12 +131,6 @@ public sealed class CustomDiffMergeToolRefreshTests
             }
             finally
             {
-                if (_browse is not null)
-                {
-                    ((IDisposable)_browse).Dispose();
-                    _browse = null;
-                }
-
                 ToolsField.SetValue(CustomDiffMergeToolCache.DiffToolCache, _previousDiffTools);
                 ToolsField.SetValue(CustomDiffMergeToolCache.MergeToolCache, _previousMergeTools);
                 AppSettings.SetString("difftools.showavailable", _showAvailableDiffTools!);

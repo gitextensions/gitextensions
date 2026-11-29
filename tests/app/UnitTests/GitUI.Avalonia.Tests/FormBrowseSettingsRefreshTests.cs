@@ -309,9 +309,7 @@ public sealed class FormBrowseSettingsRefreshTests
             try
             {
                 // Cancel and join Browse-owned loads without persisting window settings.
-                MethodInfo closed = typeof(FormBrowse).GetMethod("OnFormClosed", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
-                    ?? throw new AssertionException("The Browse close handler must exist.");
-                closed.Invoke(Form, [EventArgs.Empty]);
+                ((IDisposable)Form).Dispose();
             }
             catch (Exception exception)
             {
@@ -346,10 +344,6 @@ public sealed class FormBrowseSettingsRefreshTests
                 {
                     TestContext.Error.WriteLine(cleanupException);
                 }
-            }
-            finally
-            {
-                ((IDisposable)Form).Dispose();
             }
 
             failure?.Throw();
