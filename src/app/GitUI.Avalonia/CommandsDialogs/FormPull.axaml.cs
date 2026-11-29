@@ -143,6 +143,7 @@ public sealed partial class FormPull : GitExtensionsDialog
         InitializeComponent();
         InitializeLayout();
         WireControls();
+        InitializeComplete();
 
         _remotesManager = new ConfigFileRemoteSettingsManager(() => Module);
         _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
@@ -165,7 +166,6 @@ public sealed partial class FormPull : GitExtensionsDialog
         // Detect by presence of the shallow file, not 100% sure it's the best way, but it's created upon shallow cloning and removed upon unshallowing
         Unshallow.IsVisible = File.Exists(commands.Module.ResolveGitInternalPath("shallow"));
 
-        InitializeComplete();
         UpdateFormTitleAndButton();
     }
 
@@ -215,15 +215,16 @@ public sealed partial class FormPull : GitExtensionsDialog
             : Module.GetSetting(string.Format(SettingKeyString.BranchRemote, _branch));
         string selected = _NO_TRANSLATE_Remotes.Items
             .OfType<string>()
-            .FirstOrDefault(remote => StringComparer.OrdinalIgnoreCase.Equals(remote, selectedRemoteName))
+            .FirstOrDefault(remote => remote == selectedRemoteName)
             ?? _NO_TRANSLATE_Remotes.Items.OfType<string>().FirstOrDefault(remote => remote != AllRemotes)
             ?? AllRemotes;
 
         // we couldn't find the default assigned remote for the selected branch
         // it is usually gets mapped via FormRemotes -> "default pull behavior" tab
         // so pick the default user remote
-        _NO_TRANSLATE_Remotes.SelectedItem = selected;
+        // Avalonia's editable text lookup can select another item with different casing.
         _NO_TRANSLATE_Remotes.Text = selected;
+        _NO_TRANSLATE_Remotes.SelectedItem = selected;
         _bInternalUpdate = false;
         RemotesValidating(_NO_TRANSLATE_Remotes, new CancelEventArgs());
     }
@@ -292,6 +293,9 @@ public sealed partial class FormPull : GitExtensionsDialog
         {
             LoadPuttyKey();
 
+            // A remote name can contain slashes, so use its full configured ref prefix.
+            string remoteRefPrefix = $"{GitRefName.RefsRemotesPrefix}{remote}/";
+            bool pullFromUrl = PullFromUrl.IsChecked == true;
             if (_heads is null)
             {
                 // The line below is the most reliable way to get a list containing
@@ -302,17 +306,20 @@ public sealed partial class FormPull : GitExtensionsDialog
                 // It only returns the heads that are already known to the repository. This
                 // doesn't return heads that are new on the server. This can be updated using
                 // update branch info in the manage remotes dialog.
-                _heads = PullFromUrl.IsChecked == true
+                _heads = pullFromUrl
                     ? [.. Module.GetRefs(RefsFilter.Heads)]
                     : [.. Module.GetRefs(RefsFilter.Remotes)
-                        .Where(head => head.Remote.Equals(remote, StringComparison.OrdinalIgnoreCase))];
+                        .Where(head => head.CompleteName.StartsWith(remoteRefPrefix, StringComparison.Ordinal))];
             }
 
             string selected = Branches.Text ?? string.Empty;
             Branches.Items.Clear();
             ////_heads.Insert(0, GitHead.AllHeads); --> disable this because it is only for expert users
             Branches.Items.Add(string.Empty);
-            foreach (string head in _heads.Select(head => head.LocalName).Distinct(StringComparer.Ordinal).OrderBy(head => head, StringComparer.Ordinal))
+            IEnumerable<string> branchNames = pullFromUrl
+                ? _heads.Select(head => head.LocalName)
+                : _heads.Select(head => head.CompleteName[remoteRefPrefix.Length..]);
+            foreach (string head in branchNames.Distinct(StringComparer.Ordinal).OrderBy(head => head, StringComparer.Ordinal))
             {
                 Branches.Items.Add(head);
             }
@@ -1073,8 +1080,8 @@ public sealed partial class FormPull : GitExtensionsDialog
     private void SelectRemote(string remote)
     {
         _bInternalUpdate = true;
-        _NO_TRANSLATE_Remotes.SelectedItem = _NO_TRANSLATE_Remotes.Items.OfType<string>().FirstOrDefault(item => item == remote);
         _NO_TRANSLATE_Remotes.Text = remote;
+        _NO_TRANSLATE_Remotes.SelectedItem = _NO_TRANSLATE_Remotes.Items.OfType<string>().FirstOrDefault(item => item == remote);
         _bInternalUpdate = false;
         RemotesValidating(_NO_TRANSLATE_Remotes, new CancelEventArgs());
     }
@@ -1088,6 +1095,13 @@ public sealed partial class FormPull : GitExtensionsDialog
     {
         if (!_bInternalUpdate)
         {
+            // Restore the exact item after Avalonia matches the edited text without case.
+            string? remote = _NO_TRANSLATE_Remotes.Items.OfType<string>().FirstOrDefault(item => item == _NO_TRANSLATE_Remotes.Text);
+            if (remote is not null)
+            {
+                _NO_TRANSLATE_Remotes.SelectedItem = remote;
+            }
+
             RemotesValidating(this, new CancelEventArgs());
         }
     }

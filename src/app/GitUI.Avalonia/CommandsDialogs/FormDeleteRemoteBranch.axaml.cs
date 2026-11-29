@@ -58,7 +58,25 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
     {
         base.OnRuntimeLoad(e);
 
-        Branches.BranchesToSelect = Module.GetRefs(RefsFilter.Remotes).ToList();
+        IReadOnlyList<string> remotes = Module.GetRemoteNames();
+        IReadOnlyList<IGitRef> remoteBranches = Module.GetRefs(RefsFilter.Remotes);
+
+        // The shared parser stops at the first slash. Resolve namespaced Git remotes before displaying tracking candidates.
+        Branches.BranchesToSelect = remotes.Any(remote => remote.Contains('/'))
+            ? [.. remoteBranches.Select(branch =>
+            {
+                string[] owners = remotes
+                    .Where(remote => branch.CompleteName.StartsWith($"{GitRefName.RefsRemotesPrefix}{remote}/", StringComparison.Ordinal))
+                    .Take(2)
+                    .ToArray();
+                return owners.Length switch
+                {
+                    1 when owners[0] != branch.Remote => new GitRef(Module, branch.ObjectId, branch.CompleteName, owners[0]),
+                    2 => new GitRef(Module, branch.ObjectId, branch.CompleteName),
+                    _ => branch,
+                };
+            })]
+            : [.. remoteBranches];
 
         if (_defaultRemoteBranch is not null)
         {
@@ -126,6 +144,17 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
         }
 
         List<IGitRef> selectedBranches = GetSelectedRemotRefs();
+
+        // Overlapping configured namespaces can name two different branches with the same local ref.
+        if (selectedBranches.FirstOrDefault(branch => string.IsNullOrEmpty(branch.Remote)) is { } ambiguousBranch)
+        {
+            MessageBoxes.Show(this,
+                              $"Git cannot identify a single remote for '{ambiguousBranch.Name}'.",
+                              _deleteRemoteBranchesCaption.Text,
+                              WinFormsShims.MessageBoxButtons.OK,
+                              WinFormsShims.MessageBoxIcon.Error);
+            return;
+        }
 
         // wait for _mergedBranches to be filled
         _taskManager.JoinPendingOperations();

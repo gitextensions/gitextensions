@@ -1,23 +1,31 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
+using CommonTestUtils;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.ConsoleEmulation;
+using GitUI.ConsoleEmulation.PlainText;
 using GitUI.HelperDialogs;
 using GitUI.ScriptsEngine;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -250,6 +258,138 @@ public sealed class BranchOperationsTests
             reference.IsTrackingRemote(remote).Returns(true);
             return reference;
         }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormDeleteRemoteBranch_should_only_delete_from_an_unambiguous_namespaced_remote(bool overlapping)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        using GitModuleTestHelper repository = new("delete-namespaced-remote");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();
+        module.GitExecutable.RunCommand("branch feature").Should().BeTrue();
+        if (overlapping)
+        {
+            module.GitExecutable.RunCommand("branch review/feature").Should().BeTrue();
+        }
+
+        const string selectedRemote = "team/review";
+        string otherRemote = overlapping ? "team" : "team/reviewer";
+        string otherBranch = overlapping ? "review/feature" : "feature";
+        string selectedDirectory = Path.Combine(repository.TemporaryPath, "selected.git");
+        string otherDirectory = Path.Combine(repository.TemporaryPath, "other.git");
+        AddRemote(selectedRemote, selectedDirectory);
+        AddRemote(otherRemote, otherDirectory, configureDirectly: overlapping);
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("fetch") { "--quiet", selectedRemote }).Should().BeTrue();
+        module.GitExecutable.RunCommand("branch local-feature").Should().BeTrue();
+        module.SetSetting("branch.local-feature.remote", selectedRemote);
+        module.SetSetting("branch.local-feature.merge", "refs/heads/feature");
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(PlainTextConsoleEmulatorsRegistry.Instance);
+        IScriptsRunner scripts = Substitute.For<IScriptsRunner>();
+        scripts.RunEventScripts(Arg.Any<ScriptEvent>(), Arg.Any<FormDeleteRemoteBranch>()).Returns(true);
+        commands.GetService(typeof(IScriptsRunner)).Returns(scripts);
+        using FormDeleteRemoteBranch form = new(commands, $"{selectedRemote}/feature");
+        FormRemoteProcess? process = null;
+        List<string?> messages = [];
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormRemoteProcess remoteProcess)
+            {
+                process = remoteProcess;
+            }
+            else if (window.Classes.Contains("gitextensions-message-box"))
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    messages.Add(window.GetVisualDescendants().OfType<SelectableTextBlock>().FirstOrDefault()?.Text);
+                    window.Close();
+                });
+            }
+        });
+        DateTime timeout = DateTime.UtcNow.AddSeconds(30);
+        using IDisposable closeProcess = DispatcherTimer.Run(() =>
+        {
+            if (process is { IsVisible: true })
+            {
+                if (process.GetOkButton().IsEnabled)
+                {
+                    process.GetOkButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                else if (DateTime.UtcNow >= timeout)
+                {
+                    process.GetAbortButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+            }
+
+            return true;
+        }, TimeSpan.FromMilliseconds(20));
+
+        FieldInfo messageBoxHostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousMessageBoxHost = messageBoxHostField.GetValue(null);
+        WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
+        try
+        {
+            form.Show();
+            BranchWorkflowTestSupport.DeleteRemoteAccessor accessor = form.GetTestAccessor();
+            accessor.Branches.GetSelectedBranches().Should().ContainSingle()
+                .Which.CompleteName.Should().Be($"refs/remotes/{selectedRemote}/feature");
+            accessor.DeleteRemote.IsChecked = true;
+            bool localTrackingAvailable = accessor.DeleteLocalTrackingBranch.IsEnabled;
+            if (localTrackingAvailable)
+            {
+                accessor.DeleteLocalTrackingBranch.IsChecked = true;
+            }
+
+            accessor.Delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            using AwesomeAssertions.Execution.AssertionScope assertions = new();
+            BranchExists(otherDirectory, otherBranch).Should().BeTrue("the other remote branch was never selected");
+            BranchExists(selectedDirectory, "feature").Should().Be(overlapping);
+            localTrackingAvailable.Should().Be(!overlapping);
+            commands.Received(overlapping ? 0 : 1).StartDeleteBranchDialog(
+                form, Arg.Is<IEnumerable<string>>(branches => branches.SequenceEqual(new[] { "local-feature" })));
+            if (overlapping)
+            {
+                messages.Should().ContainSingle().Which.Should().Contain($"{selectedRemote}/feature");
+                process.Should().BeNull();
+                form.IsVisible.Should().BeTrue();
+            }
+            else
+            {
+                messages.Should().BeEmpty();
+                process.Should().NotBeNull();
+                process!.ErrorOccurred().Should().BeFalse("the Git output was {0}", process.GetOutputString());
+            }
+        }
+        finally
+        {
+            messageBoxHostField.SetValue(null, previousMessageBoxHost);
+            form.Close();
+        }
+
+        void AddRemote(string name, string directory, bool configureDirectly = false)
+        {
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("clone") { "--quiet", "--bare", "--", module.WorkingDir, directory }).Should().BeTrue();
+            if (configureDirectly)
+            {
+                // git remote add rejects overlapping names. A repository can still load both names from its config.
+                module.GitExecutable.RunCommand(new GitArgumentBuilder("config") { "--local", $"remote.{name}.url", directory }).Should().BeTrue();
+                module.GitExecutable.RunCommand(new GitArgumentBuilder("config") { "--local", $"remote.{name}.fetch", $"+refs/heads/*:refs/remotes/{name}/*" }).Should().BeTrue();
+            }
+            else
+            {
+                module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", name, directory }).Should().BeTrue();
+            }
+        }
+
+        bool BranchExists(string directory, string branch)
+            => module.GitExecutable.RunCommand($"--git-dir {directory.Quote()} show-ref --quiet --verify refs/heads/{branch}", throwOnErrorExit: false);
     }
 
     [AvaloniaTest]
