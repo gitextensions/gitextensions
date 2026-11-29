@@ -3,8 +3,10 @@ using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
@@ -248,7 +250,65 @@ public sealed class DeleteTagTests
         }
     }
 
-    private static IConsoleCommandRunner ConfigureRemoteDeleteProcess(IGitUICommands commands, int exitCode)
+    [AvaloniaTest]
+    [TestCase(false, null)]
+    [TestCase(true, null)]
+    [TestCase(true, 0)]
+    [TestCase(true, 1)]
+    public void Tag_workflows_should_wait_for_a_successful_push_before_running_after_push_scripts(bool createTag, int? exitCode)
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new("tag-cancelled-push");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();
+        const string tag = "release";
+        if (!createTag)
+        {
+            module.GitExecutable.RunCommand($"tag {tag}").Should().BeTrue();
+        }
+
+        string remoteDirectory = Path.Join(repository.TemporaryPath, "unused.git");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "origin", remoteDirectory }).Should().BeTrue();
+        module.SetSetting($"branch.{module.GetSelectedBranch()}.remote", "origin");
+        (IGitUICommands commands, _) = CreateCommands(tag);
+        commands.Module.Returns(module);
+        commands.StartCommandLineProcessDialog(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<IGitCommand>())
+            .Returns(call => module.GitExecutable.RunCommand(call.ArgAt<IGitCommand>(1).Arguments));
+        TestScriptEventRecorder scripts = (TestScriptEventRecorder)commands.GetRequiredService<IScriptsRunner>();
+        bool closedByEscape = false;
+        IConsoleCommandRunner runner = ConfigureRemoteDeleteProcess(commands, exitCode, escaped => closedByEscape = escaped);
+
+        using GitModuleForm form = createTag ? new FormCreateTag(commands, module.GetCurrentCheckout()) : new FormDeleteTag(commands, tag);
+        form.Show();
+        try
+        {
+            if (createTag)
+            {
+                form.FindControl<TextBox>("textBoxTagName")!.Text = tag;
+                form.FindControl<CheckBox>("pushTag")!.IsChecked = true;
+            }
+            else
+            {
+                form.FindControl<CheckBox>("deleteTag")!.IsChecked = true;
+            }
+
+            form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            using AwesomeAssertions.Execution.AssertionScope assertions = new();
+            closedByEscape.Should().Be(exitCode is null);
+            runner.Received(1).StartCommand(Arg.Any<string>(), Arg.Is<string>(args => args.StartsWith("push ", StringComparison.Ordinal)),
+                module.WorkingDir, Arg.Any<Dictionary<string, string>>());
+            module.GetRefs(RefsFilter.Tags).Any(reference => reference.Name == tag).Should().Be(createTag);
+            ScriptEvent[] expected = exitCode == 0 ? [ScriptEvent.BeforePush, ScriptEvent.AfterPush] : [ScriptEvent.BeforePush];
+            scripts.Events.Should().Equal(expected);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    private static IConsoleCommandRunner ConfigureRemoteDeleteProcess(IGitUICommands commands, int? exitCode, Action<bool>? captureEscapeClosed = null)
     {
         IConsoleCommandRunner runner = Substitute.For<IConsoleCommandRunner>();
         Border console = new();
@@ -260,7 +320,16 @@ public sealed class DeleteTagTests
             .Do(_ => Dispatcher.UIThread.Post(() =>
             {
                 FormRemoteProcess process = (FormRemoteProcess)TopLevel.GetTopLevel(console)!;
-                runner.CommandProcessExited += Raise.EventWith(runner, new ConsoleProcessExitEventArgs(exitCode));
+                if (exitCode is int completedExitCode)
+                {
+                    runner.CommandProcessExited += Raise.EventWith(runner, new ConsoleProcessExitEventArgs(completedExitCode));
+                }
+                else
+                {
+                    process.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+                    captureEscapeClosed?.Invoke(!process.IsVisible);
+                }
+
                 if (process.IsVisible)
                 {
                     process.Close();

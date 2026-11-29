@@ -52,7 +52,9 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
         cbxBranches.KeyUp += cbxBranches_KeyUp;
         rbCheckoutExistingBranch.IsCheckedChanged += UpdateWorktreePathAndValidateWorktreeOptions;
         rbCreateNewBranch.IsCheckedChanged += UpdateWorktreePathAndValidateWorktreeOptions;
-        txtNewBranchName.TextChanged += UpdateWorktreePathAndValidateWorktreeOptions;
+
+        // Avalonia defers TextChanged. Update the automatic path before Create reads the normalized name.
+        txtNewBranchName.TextChanging += UpdateWorktreePathAndValidateWorktreeOptions;
         txtNewBranchName.LostFocus += txtNewBranchName_Leave;
         txtWorktreeDirectory.TextChanged += txtWorktreeDirectory_TextChanged;
     }
@@ -157,9 +159,17 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
             NormaliseNewBranchName();
         }
 
-        string relativePath = Path.GetRelativePath(Module.WorkingDir, WorktreeDirectory).ToPosixPath().Quote();
+        string relativePath = Path.GetRelativePath(Module.WorkingDir, WorktreeDirectory).ToPosixPath();
+
+        // A valid relative directory can start with a dash, which Git treats as an option.
+        if (relativePath.StartsWith('-'))
+        {
+            relativePath = $"./{relativePath}";
+        }
+
+        // Git must validate the whole branch name when automatic normalization is disabled.
         string? newBranchOption = rbCreateNewBranch.IsChecked == true
-            ? $"-b {txtNewBranchName.Text}"
+            ? $"-b {(txtNewBranchName.Text ?? string.Empty).Quote()}"
             : (cbxBranches.SelectedItem as IGitRef)?.Name;
 
         if (string.IsNullOrWhiteSpace(newBranchOption))
@@ -167,7 +177,7 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
             return;
         }
 
-        DialogResult = UICommands.StartGitCommandProcessDialog(this, CreateWorktreeCommand(Module, relativePath, newBranchOption))
+        DialogResult = UICommands.StartGitCommandProcessDialog(this, CreateWorktreeCommand(Module, relativePath.Quote(), newBranchOption))
             ? WinFormsShims.DialogResult.OK
             : WinFormsShims.DialogResult.None;
     }

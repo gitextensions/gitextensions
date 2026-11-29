@@ -7554,7 +7554,7 @@
           ],
           "platforms": [],
           "findingCount": 186,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The original Errors, _controls and ApplyLayout names retain native inline validation and the fixed source row sizes. Avalonia cancellable LosingFocus validates on a real departure from the combo, excluding the original nonvalidating branch-kind radios."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The original Errors, _controls and ApplyLayout names retain native inline validation and the fixed source row sizes. Avalonia cancellable LosingFocus validates on a real departure from the combo, excluding the original nonvalidating branch-kind radios. The remote-checkout warning compares the exact Git ref identities. The native editable branch selector restores the exact selected name as its text changes."
         },
         "visual": {
           "status": "unverified",
@@ -8399,7 +8399,7 @@
           ],
           "platforms": [],
           "findingCount": 94,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Actual tag actions verify that closing the native process on Escape before Git exits leaves the AfterPush hook unsent. Successful and nonzero exit paths are covered."
         },
         "visual": {
           "status": "unverified",
@@ -8467,7 +8467,7 @@
           ],
           "platforms": [],
           "findingCount": 44,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Worktree classification uses the existing host path comparison so a distinct Unix checkout with case-different spelling still reaches the original linked-worktree confirmation."
         },
         "visual": {
           "status": "unverified",
@@ -8541,7 +8541,7 @@
           ],
           "platforms": [],
           "findingCount": 71,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The original load handler refreshes the named remote control during native runtime load. The remote selection reaches the original process and script hooks without a test constructor. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Actual tag actions verify that closing the native process on Escape before Git exits leaves the AfterPush hook unsent. Successful and nonzero exit paths are covered. The original load handler refreshes the named remote control during native runtime load. The remote selection reaches the original process and script hooks without a test constructor. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes."
         },
         "visual": {
           "status": "unverified",
@@ -20936,7 +20936,7 @@
           ],
           "platforms": [],
           "findingCount": 109,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream-sync gate prerequisite: The upstream-sync translation regression gate requires the source CRLF in the branch-name validation label; the AXAML preserves those characters explicitly. No new original-source edit or full state-parity claim. Receipts: eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json Historical counts remain historical until complete per-component remeasurement; this axis is not closed. Runtime loading uses the source AsyncLoader and keeps all local branches for duplicate validation. The checkout selector still excludes the current branch. The native close boundary retires queued loader publication."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream-sync gate prerequisite: The upstream-sync translation regression gate requires the source CRLF in the branch-name validation label; the AXAML preserves those characters explicitly. No new original-source edit or full state-parity claim. Receipts: eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json Historical counts remain historical until complete per-component remeasurement; this axis is not closed. Runtime loading uses the source AsyncLoader and keeps all local branches for duplicate validation. The checkout selector still excludes the current branch. The native close boundary retires queued loader publication. Leading-dash relative directories use an explicit current-directory prefix so Git sees a path operand. New branch names are passed to Git as one argument even when automatic normalization is disabled. Real Git cases verify new and existing branches, preserved target directories, and rejection of an invalid literal branch name. The native branch editor uses its synchronous text notification when populating the generated directory. Create reads the updated directory in the same action that normalizes the branch name, matching the original TextChanged order."
         },
         "visual": {
           "status": "unverified",

@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -145,6 +145,100 @@ public sealed class WorktreeDialogTests
         accessor.CreateNew.IsChecked.Should().BeTrue();
         accessor.NewBranchName.IsEnabled.Should().BeTrue();
         accessor.Create.IsEnabled.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    [TestCase(null, "--linked", true)]
+    [TestCase("created", "--linked", true)]
+    [TestCase("created existing", "ordinary-path", false)]
+    public void FormCreateWorktree_should_pass_the_directory_and_branch_as_literal_arguments(string? newBranch, string directoryName, bool shouldSucceed)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.AutoNormaliseBranchName.Value = false;
+        using GitModuleTestHelper repository = new(nameof(WorktreeDialogTests));
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --allow-empty -m initial").Should().BeTrue();
+        module.GitExecutable.RunCommand("branch existing").Should().BeTrue();
+        IGitRef existing = module.GetRefs(RefsFilter.Heads).Single(reference => reference.LocalName == "existing");
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IGitBranchNameNormaliser)).Returns(Substitute.For<IGitBranchNameNormaliser>());
+        ExecutionResult? result = null;
+        commands.StartGitCommandProcessDialog(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<ArgumentString>())
+            .Returns(call =>
+            {
+                ExecutionResult commandResult = module.GitExecutable.Execute(call.ArgAt<ArgumentString>(1), throwOnErrorExit: false);
+                result = commandResult;
+                return commandResult.ExitCode == 0;
+            });
+
+        using FormCreateWorktree form = new(commands, module.WorkingDir);
+        WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
+        accessor.SetBranches([existing]);
+        if (newBranch is not null)
+        {
+            accessor.SelectNewBranch(newBranch);
+        }
+
+        Dispatcher.UIThread.RunJobs();
+        string path = Path.Combine(module.WorkingDir, directoryName);
+        accessor.WorktreeDirectory.Text = path;
+        Dispatcher.UIThread.RunJobs();
+
+        accessor.Create.IsEnabled.Should().BeTrue();
+        accessor.Create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        ExecutionResult completed = result ?? throw new AssertionException("The dialog did not run Git.");
+        if (!shouldSucceed)
+        {
+            completed.ExitCode.Should().NotBe(0, "Git must reject the entire invalid branch name");
+            completed.AllOutput.Should().Contain(newBranch!);
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
+            Directory.Exists(path).Should().BeFalse();
+            module.GetRefs(RefsFilter.Heads).Should().NotContain(reference => reference.LocalName == "created");
+            return;
+        }
+
+        completed.ExitCode.Should().Be(0, "Git should create the literal destination: {0}", completed.AllOutput);
+        form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+        Directory.Exists(path).Should().BeTrue();
+        module.GetWorktrees().Single(worktree => Path.GetFullPath(worktree.Path) == Path.GetFullPath(path))
+            .Branch.Should().Be(newBranch ?? "existing");
+    }
+
+    [AvaloniaTest]
+    public void FormCreateWorktree_should_use_the_normalized_automatic_directory_when_creating_a_branch()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.AutoNormaliseBranchName.Value = true;
+        using GitModuleTestHelper repository = new(nameof(WorktreeDialogTests));
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --allow-empty -m initial").Should().BeTrue();
+        IGitBranchNameNormaliser normaliser = Substitute.For<IGitBranchNameNormaliser>();
+        normaliser.Normalise("new branch", Arg.Any<GitBranchNameOptions>()).Returns("new-branch");
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IGitBranchNameNormaliser)).Returns(normaliser);
+        commands.StartGitCommandProcessDialog(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<ArgumentString>())
+            .Returns(call => module.GitExecutable.RunCommand(call.ArgAt<ArgumentString>(1)));
+
+        string initialDirectory = Path.Combine(repository.TemporaryPath, "checkout");
+        using FormCreateWorktree form = new(commands, initialDirectory);
+        WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
+        accessor.SetBranches([]);
+        accessor.SelectNewBranch("new branch");
+        Dispatcher.UIThread.RunJobs();
+
+        accessor.WorktreeDirectory.Text.Should().Be(initialDirectory + "_new branch");
+        accessor.Create.IsEnabled.Should().BeTrue();
+        accessor.Create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+        accessor.WorktreeDirectory.Text.Should().Be(initialDirectory + "_new-branch");
+        Directory.Exists(initialDirectory + "_new-branch").Should().BeTrue();
+        Directory.Exists(initialDirectory + "_new branch").Should().BeFalse();
+        GitWorktree worktree = module.GetWorktrees().Single(worktree => worktree.Branch == "new-branch");
+        Path.GetFullPath(worktree.Path).Should().Be(initialDirectory + "_new-branch");
     }
 
     [AvaloniaTest]
