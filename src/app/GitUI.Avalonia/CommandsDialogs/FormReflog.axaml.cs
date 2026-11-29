@@ -299,6 +299,18 @@ public sealed partial class FormReflog : GitModuleForm
 
     private void resetCurrentBranchOnThisCommitToolStripMenuItem_Click(object? sender, EventArgs e)
     {
+        if (GetSelectedRefLine() is not RefLine refLine)
+        {
+            return;
+        }
+
+        // Another Git process can change the working directory or checkout while this dialog is open.
+        SetRepositoryState(Module.IsDirtyDir(), Module.GetSelectedBranch());
+        if (!_isBranchCheckedOut)
+        {
+            return;
+        }
+
         if (_isDirtyDir
             && MessageBoxes.Show(
                 this,
@@ -307,11 +319,6 @@ public sealed partial class FormReflog : GitModuleForm
                 WinFormsShims.MessageBoxButtons.YesNo,
                 WinFormsShims.MessageBoxIcon.Warning,
                 WinFormsShims.MessageBoxDefaultButton.Button2) == WinFormsShims.DialogResult.No)
-        {
-            return;
-        }
-
-        if (GetSelectedRefLine() is not RefLine refLine)
         {
             return;
         }
