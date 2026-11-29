@@ -499,6 +499,9 @@ public sealed class FormPushTests
         try
         {
             GitModule module = CreateRepositoryAndRemote();
+
+            // Complete the fixture's merge without opening the user's Git editor.
+            module.SetSetting("core.editor", ":");
             string branch = module.GetSelectedBranch();
             module.GitExecutable.RunCommand(new GitArgumentBuilder("push") { "-u", "origin", $"{branch}:{branch}" });
 
