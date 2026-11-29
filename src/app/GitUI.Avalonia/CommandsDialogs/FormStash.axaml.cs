@@ -33,6 +33,7 @@ public sealed partial class FormStash : GitModuleForm
     private readonly AsyncLoader _asyncLoader = new();
     private Dictionary<GitStash, ObjectId> _stashObjectIds = [];
     private int _lastSelectedStashIndex = -1;
+    private ObjectId _initialStashId;
 
     public bool ManageStashes { get; set; }
     private GitStash? _currentWorkingDirStashItem;
@@ -70,7 +71,7 @@ public sealed partial class FormStash : GitModuleForm
         Clear.Click += ClearClick;
         Apply.Click += ApplyClick;
 
-        if (initialStash is not null)
+        if (initialStash is not null && !ObjectId.TryParse(initialStash, out _initialStashId))
         {
             string initialIndex = initialStash.SubstringAfter('{').SubstringUntil('}');
             if (int.TryParse(initialIndex, out int result))
@@ -208,7 +209,14 @@ public sealed partial class FormStash : GitModuleForm
         Stashes.SelectedItem = null;
         Stashes.ItemsSource = stashedItems;
 
-        if (_lastSelectedStashIndex > 0)
+        if (!_initialStashId.IsZero)
+        {
+            // The tree supplies the Git object because its displayed reflog ordinal can move.
+            int index = stashes.FindIndex(item => item.Id == _initialStashId) + 1;
+            _initialStashId = default;
+            Stashes.SelectedIndex = index;
+        }
+        else if (_lastSelectedStashIndex > 0)
         {
             // Last operation was a drop, select next index
             if (_lastSelectedStashIndex >= stashedItems.Count)
