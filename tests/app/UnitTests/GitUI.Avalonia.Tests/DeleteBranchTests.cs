@@ -305,6 +305,43 @@ public sealed class DeleteBranchTests
         }
     }
 
+    [AvaloniaTest]
+    [Platform("Linux")]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Delete_click_should_handle_a_linked_worktree_whose_path_differs_only_in_case(bool accept)
+    {
+        using TranslationTestScope translation = new("");
+        AppSettings.DontConfirmDeleteUnmergedBranch.Value = true;
+        using GitModuleTestHelper repository = new("checkout");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --allow-empty --quiet -m initial").Should().BeTrue();
+        string startBranch = module.GetSelectedBranch();
+        string linked = Path.Combine(repository.TemporaryPath, "CHECKOUT");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("worktree") { "add", "--quiet", "-b", "linked", linked.Quote() })
+            .Should().BeTrue();
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.StartCommandLineProcessDialog(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<IGitCommand>())
+            .Returns(call => module.GitExecutable.RunCommand(call.ArgAt<IGitCommand>(1).Arguments));
+
+        using FormDeleteBranch form = new(commands, ["linked"]);
+        using UpstreamTaskDialogObserver dialogs = new(window => UpstreamTaskDialogObserver.Click(window, accept ? "Yes" : "No"));
+
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        form.FindControl<Button>("Delete")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        dialogs.Failure.Should().BeNull();
+        dialogs.Count.Should().Be(1);
+        Directory.Exists(linked).Should().Be(!accept);
+        module.GetRefs(RefsFilter.Heads).Any(branch => branch.Name == "linked").Should().Be(!accept);
+        Directory.Exists(Path.Combine(module.WorkingDir, ".git")).Should().BeTrue();
+        module.GetSelectedBranch().Should().Be(startBranch);
+        _messageBoxes.Messages.Should().BeEmpty();
+    }
+
     [Test]
     public void ClassifyWorktreeBranches_should_classify_main_linked_and_deleted_worktrees()
     {
