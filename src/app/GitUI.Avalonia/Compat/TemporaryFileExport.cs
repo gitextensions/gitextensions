@@ -7,9 +7,11 @@ internal sealed class TemporaryFileExport : IDisposable
     private readonly DirectoryInfo _directory;
     private bool _retained;
 
-    public TemporaryFileExport(string fileName)
+    public TemporaryFileExport(string fileName, string? parentDirectory = null)
     {
-        _directory = Directory.CreateTempSubdirectory("gitextensions-open-");
+        _directory = parentDirectory is null
+            ? Directory.CreateTempSubdirectory("gitextensions-open-")
+            : Directory.CreateDirectory(Path.Join(parentDirectory, $".gitextensions-{Guid.NewGuid():N}"));
         FileName = Path.Join(_directory.FullName, fileName);
     }
 
