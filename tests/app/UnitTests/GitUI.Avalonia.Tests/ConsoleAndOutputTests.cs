@@ -19,6 +19,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.ParityCapture;
 using GitExtUtils;
+using GitExtUtils.GitUI.Theming;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;
@@ -34,6 +35,7 @@ using NSubstitute.ExceptionExtensions;
 using Porta.Pty;
 using ResourceManager;
 using XTerm.Common;
+using XTerm.Options;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
@@ -149,6 +151,137 @@ public sealed class ConsoleAndOutputTests
             await WaitUntilAsync(() => output.Text?.Contains("gitextensions-console-ready", StringComparison.Ordinal) is true);
             shell.IsShellRunning.Should().BeTrue();
             input.Text.Should().BeEmpty();
+        }
+        finally
+        {
+            host.Close();
+            (shell as IDisposable)?.Dispose();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("", false)]
+    [TestCase("", true)]
+    [TestCase("<Solarized Light>", false)]
+    public async Task StartShell_should_draw_a_blinking_palette_cursor_and_follow_the_app_theme(string palette, bool darkAtStartup)
+    {
+        ThemeId originalTheme = AppSettings.ThemeId;
+        string[] originalVariations = AppSettings.ThemeVariations;
+        AppSettings.ConsoleEmulatorName.Value = "EmbeddedTerminal";
+        AppSettings.ConEmuStyle.Value = palette;
+        AppSettings.ConEmuTerminal.Value = "bash";
+        using ServiceContainer serviceContainer = CreateServiceContainer();
+        IConsoleShellRunner shell = serviceContainer.GetRequiredService<IConsoleEmulatorsRegistry>().CreateShellRunner()
+            ?? throw new InvalidOperationException("The platform shell was not available.");
+        Window host = new() { Content = shell.Control, Width = 680, Height = 260 };
+        try
+        {
+            AppSettings.ThemeVariations = [];
+            AppSettings.ThemeId = darkAtStartup ? ThemeId.DefaultDark : ThemeId.DefaultLight;
+            AvaloniaThemeSettings.ApplyAppSettings();
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            TerminalControl terminal = FindTerminal(shell.Control);
+            shell.StartShell(Path.GetTempPath());
+            await WaitForPromptAsync(terminal);
+            int pid = terminal.Pid;
+            TerminalView view = terminal.GetVisualDescendants().OfType<TerminalView>().Single();
+            await WaitUntilAsync(() => view.IsFocused);
+
+            await AssertPaletteAsync(darkAtStartup);
+            await WaitUntilAsync(() => !DrawsCursor(view, terminal.CursorColor));
+
+            AppSettings.ThemeId = darkAtStartup ? ThemeId.DefaultLight : ThemeId.DefaultDark;
+            AvaloniaThemeSettings.ApplyAppSettings();
+            terminal.Pid.Should().Be(pid);
+            host.KeyTextInput("echo typed");
+            await WaitUntilAsync(() => terminal.CurrentLineText.EndsWith("echo typed", StringComparison.Ordinal));
+            await AssertPaletteAsync(!darkAtStartup);
+
+            using Process child = Process.GetProcessById(pid);
+            await terminal.SendInputAsync("\rexit\r");
+            await WaitUntilAsync(() => !shell.IsShellRunning);
+            await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+
+            async Task AssertPaletteAsync(bool dark)
+            {
+                (string foreground, string background, string red) = (palette.Length == 0, dark) switch
+                {
+                    (true, true) => ("#C5C8C6", "#1D1F21", "#663333"),
+                    (true, false) => ("#4D4D4C", "#FFFFFF", "#641414"),
+                    _ => ("#073642", "#EEE8D5", "#CB4B16"),
+                };
+                ((ISolidColorBrush)terminal.Foreground!).Color.Should().Be(Color.Parse(foreground));
+                ((ISolidColorBrush)terminal.Background!).Color.Should().Be(Color.Parse(background));
+                terminal.CursorColor.Should().Be(Color.Parse(foreground));
+                terminal.CursorColor.Should().NotBe(Color.Parse(background));
+                terminal.CursorBlink.Should().BeTrue();
+                terminal.Terminal.Options.Theme.Cursor.Should().Be(foreground);
+                terminal.Terminal.Options.Theme.CursorAccent.Should().Be(background);
+                terminal.Terminal.Options.Theme.Red.Should().Be(red);
+                await WaitUntilAsync(() => DrawsCursor(view, terminal.CursorColor),
+                    () => $"the blinking cursor should be drawn at the prompt in {TerminalScreen(terminal)}");
+            }
+        }
+        finally
+        {
+            host.Close();
+            (shell as IDisposable)?.Dispose();
+            AppSettings.ThemeId = originalTheme;
+            AppSettings.ThemeVariations = originalVariations;
+            AvaloniaThemeSettings.ApplyAppSettings();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task StartShell_should_render_no_visual_bell_for_bel_or_repeated_empty_backspace()
+    {
+        File.AppendAllText(Path.Combine(_shellHome.FullName, ".bashrc"), "bind 'set bell-style visible'\n");
+        AppSettings.ConsoleEmulatorName.Value = "EmbeddedTerminal";
+        AppSettings.ConEmuTerminal.Value = "bash";
+        using ServiceContainer serviceContainer = CreateServiceContainer();
+        IConsoleShellRunner shell = serviceContainer.GetRequiredService<IConsoleEmulatorsRegistry>().CreateShellRunner()
+            ?? throw new InvalidOperationException("The platform shell was not available.");
+        Window host = new() { Content = shell.Control, Width = 680, Height = 260 };
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            TerminalControl terminal = FindTerminal(shell.Control);
+            shell.StartShell(Path.GetTempPath());
+            await WaitForPromptAsync(terminal);
+            TerminalView view = terminal.GetVisualDescendants().OfType<TerminalView>().Single();
+            await WaitUntilAsync(() => view.IsFocused);
+
+            int bells = 0;
+            Color background = ((ISolidColorBrush)terminal.Background!).Color;
+            List<Color> bellBackgrounds = [];
+            TerminalView.AddBellRangHandler(terminal, (_, _) =>
+            {
+                bells++;
+                bellBackgrounds.Add(GetTerminalDrawings(view)
+                    .Select(drawing => drawing.Brush)
+                    .OfType<ISolidColorBrush>()
+                    .First().Color);
+            });
+
+            await terminal.SendInputAsync("printf '\\a\\a\\a'\r");
+            await WaitUntilAsync(() => bells >= 3 && terminal.ShellState == ShellState.Input);
+            int commandBells = bells;
+            for (int i = 0; i < 4; i++)
+            {
+                host.KeyPress(Key.Back, RawInputModifiers.None, PhysicalKey.Backspace, keySymbol: null);
+                await WaitUntilAsync(() => bells > commandBells + i,
+                    () => $"Backspace should ring the ordinary bell without flashing. {TerminalScreen(terminal)}");
+            }
+
+            terminal.Terminal.Options.BellStyle.Should().Be(BellStyle.None);
+            terminal.Terminal.ReverseVideo.Should().BeFalse();
+            bellBackgrounds.Should().OnlyContain(color => color == background);
+            using Process child = Process.GetProcessById(terminal.Pid);
+            await terminal.SendInputAsync("exit\r");
+            await WaitUntilAsync(() => !shell.IsShellRunning);
+            await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
         }
         finally
         {
@@ -1118,6 +1251,26 @@ public sealed class ConsoleAndOutputTests
 
     private static TerminalControl FindTerminal(Control host)
         => host.GetVisualDescendants().OfType<TerminalControl>().Single();
+
+    private static bool DrawsCursor(TerminalView view, Color cursorColor)
+    {
+        int column = view.Terminal.Buffer.X;
+        int row = view.Terminal.Buffer.YBase + view.Terminal.Buffer.Y - view.ViewportY;
+        Point caret = new((column * view.CharWidth) + 1, (row + 0.5) * view.CharHeight);
+        return GetTerminalDrawings(view).Any(drawing => drawing.Brush is ISolidColorBrush brush && brush.Color == cursorColor
+            && drawing.Geometry?.Bounds is { Width: 2 } bounds && bounds.Contains(caret));
+    }
+
+    private static IEnumerable<GeometryDrawing> GetTerminalDrawings(TerminalView view)
+    {
+        DrawingGroup drawing = new();
+        using (DrawingContext context = drawing.Open())
+        {
+            view.Render(context);
+        }
+
+        return drawing.Children.OfType<GeometryDrawing>();
+    }
 
     private static bool HasTerminalLine(TerminalControl terminal, string expected, bool partial = false)
         => Enumerable.Range(0, terminal.Terminal.Buffer.Length)

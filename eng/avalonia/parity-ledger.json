@@ -21913,7 +21913,7 @@
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "The registry resolves the original console style and font. The portable terminal applies the named palette or application theme resources. Native color review remains open."
+          "note": "The registry resolves the original console style and font. The portable terminal applies the explicit palette or the original Tomorrow and Tomorrow Night defaults, including when the application theme changes during a live shell. Windows and Linux headless PTY tests exercise the blinking cursor paint and palette. Native color review remains open."
         },
         "behavioralState": {
           "status": "partial",
