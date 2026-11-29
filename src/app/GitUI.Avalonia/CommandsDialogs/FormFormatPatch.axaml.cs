@@ -1,5 +1,6 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using GitCommands;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Shims.WinForms;
 using GitUIPluginInterfaces;
@@ -81,31 +82,46 @@ public partial class FormFormatPatch : GitModuleForm
             return;
         }
 
-        if (revisions.Count == 1)
+        try
         {
-            IReadOnlyList<ObjectId>? parents = revisions[0].ParentIds;
-            rev1 = parents?.Count > 0 ? parents[0].ToString() : "";
-            rev2 = revisions[0].Guid;
-            result = Module.FormatPatch(rev1, rev2, OutputPath.Text);
-        }
-        else if (revisions.Count == 2)
-        {
-            IReadOnlyList<ObjectId>? parents = revisions[0].ParentIds;
-            rev1 = parents?.Count > 0 ? parents[0].ToString() : "";
-            rev2 = revisions[1].Guid;
-            result = Module.FormatPatch(rev1, rev2, OutputPath.Text);
-        }
-        else
-        {
-            int n = 0;
-            foreach (GitRevision revision in revisions)
+            if (revisions.Count == 1)
             {
-                n++;
-                IReadOnlyList<ObjectId>? parents = revision.ParentIds;
+                IReadOnlyList<ObjectId>? parents = revisions[0].ParentIds;
                 rev1 = parents?.Count > 0 ? parents[0].ToString() : "";
-                rev2 = revision.Guid;
-                result += Module.FormatPatch(rev1, rev2, OutputPath.Text, n);
+                rev2 = revisions[0].Guid;
+                result = Module.FormatPatch(rev1, rev2, OutputPath.Text);
             }
+            else if (revisions.Count == 2)
+            {
+                IReadOnlyList<ObjectId>? parents = revisions[0].ParentIds;
+                rev1 = parents?.Count > 0 ? parents[0].ToString() : "";
+                rev2 = revisions[1].Guid;
+                result = Module.FormatPatch(rev1, rev2, OutputPath.Text);
+            }
+            else
+            {
+                int n = 0;
+                foreach (GitRevision revision in revisions)
+                {
+                    n++;
+                    IReadOnlyList<ObjectId>? parents = revision.ParentIds;
+                    rev1 = parents?.Count > 0 ? parents[0].ToString() : "";
+                    rev2 = revision.Guid;
+                    result += Module.FormatPatch(rev1, rev2, OutputPath.Text, n);
+                }
+            }
+        }
+        catch (ExternalOperationException ex)
+        {
+            // Report Git's native error while keeping the output path and selected revisions available.
+            string error = $"{_failCreatePatch.Text}{Environment.NewLine}{ex.Message}";
+            if (!string.IsNullOrEmpty(result))
+            {
+                error += Environment.NewLine + result;
+            }
+
+            MessageBoxes.Show(this, error, _revisionsNeededCaption.Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
         }
 
         if (string.IsNullOrEmpty(result))
