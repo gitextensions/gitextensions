@@ -1427,7 +1427,7 @@ partial class FileStatusList
         }
 
         IGitModule module = Module;
-        string commonDirectory = selected.Select(item => item.Item.Path).Aggregate(StatusSorter.GetCommonPath).Value;
+        string commonDirectory = StatusSorter.GetCommonDirectory(selected.Select(item => item.Item.Path)).Value;
         string? sourceDirectory = _fullPathResolver.Resolve(commonDirectory.Length == 0 ? "." : commonDirectory);
         IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
         if (!await PortalPickerGuard.IsAvailableAsync(portal))
