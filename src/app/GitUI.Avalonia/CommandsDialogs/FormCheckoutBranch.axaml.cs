@@ -1,4 +1,4 @@
-﻿using Avalonia.VisualTree;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
@@ -358,7 +358,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             localChanges = LocalChangesAction.DontChange;
         }
 
-        bool stash = false;
+        ObjectId stash = default;
         if (localChanges == LocalChangesAction.Stash)
         {
             if (_isDirtyDir is null && IsVisible)
@@ -366,10 +366,10 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
                 _isDirtyDir = Module.IsDirtyDir();
             }
 
-            stash = _isDirtyDir == true;
-            if (stash)
+            if (_isDirtyDir == true)
             {
-                UICommands.StashSave(owner, AppSettings.IncludeUntrackedFilesInAutoStash);
+                // A successful stash request can leave the reflog unchanged.
+                stash = StashSelection.SaveForAutomaticRestore(UICommands, owner, AppSettings.IncludeUntrackedFilesInAutoStash);
             }
         }
 
@@ -383,7 +383,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
         if (UICommands.StartCommandLineProcessDialog(owner, Commands.CheckoutBranch(branchName, isRemote, localChanges, newBranchMode, newBranchName)))
         {
-            if (stash)
+            if (!stash.IsZero)
             {
                 bool? messageBoxResult = AppSettings.AutoPopStashAfterCheckoutBranch;
                 if (messageBoxResult is null)
@@ -414,7 +414,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
                 if (messageBoxResult is true)
                 {
-                    UICommands.StashPop(this);
+                    StashSelection.PopAutomaticallySaved(UICommands, this, stash);
                 }
             }
 

@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using Avalonia.Controls;
 using GitCommands;
 using GitCommands.Config;
@@ -389,7 +389,7 @@ public sealed partial class FormPull : GitExtensionsDialog
             return WinFormsShims.DialogResult.No;
         }
 
-        bool stashed = CalculateStashedValue(owner);
+        ObjectId stashed = CalculateStashedValue(owner);
         using FormProcess form = CreateFormProcess(source, curLocalBranch, curRemoteBranch);
         if (!IsPullAll())
         {
@@ -424,9 +424,9 @@ public sealed partial class FormPull : GitExtensionsDialog
         }
         finally
         {
-            if (stashed)
+            if (!stashed.IsZero)
             {
-                PopStash(owner);
+                PopStash(owner, stashed);
             }
 
             if (executeScripts)
@@ -538,7 +538,7 @@ public sealed partial class FormPull : GitExtensionsDialog
         return Module.InTheMiddleOfAction() && MergeConflictHandler.HandleMergeConflicts(UICommands, owner);
     }
 
-    private void PopStash(WinFormsShims.IWin32Window? owner)
+    private void PopStash(WinFormsShims.IWin32Window? owner, ObjectId stashId)
     {
         if (ErrorOccurred || Module.InTheMiddleOfAction())
         {
@@ -570,7 +570,7 @@ public sealed partial class FormPull : GitExtensionsDialog
 
         if (popStash == true)
         {
-            UICommands.StashPop(owner);
+            StashSelection.PopAutomaticallySaved(UICommands, owner, stashId);
         }
     }
 
@@ -603,18 +603,18 @@ public sealed partial class FormPull : GitExtensionsDialog
         return WinFormsShims.DialogResult.Yes;
     }
 
-    private bool CalculateStashedValue(WinFormsShims.IWin32Window? owner)
+    private ObjectId CalculateStashedValue(WinFormsShims.IWin32Window? owner)
     {
         if (Fetch.IsChecked != true
             && AutoStash.IsChecked == true
             && !Module.IsBareRepository()
             && Module.GitStatus(UntrackedFilesMode.No, IgnoreSubmodulesMode.All).Count > 0)
         {
-            UICommands.StashSave(owner, AppSettings.IncludeUntrackedFilesInAutoStash);
-            return true;
+            // A successful stash request can leave the reflog unchanged.
+            return StashSelection.SaveForAutomaticRestore(UICommands, owner, AppSettings.IncludeUntrackedFilesInAutoStash);
         }
 
-        return false;
+        return default;
     }
 
     private FormProcess CreateFormProcess(string source, string? curLocalBranch, string? curRemoteBranch)

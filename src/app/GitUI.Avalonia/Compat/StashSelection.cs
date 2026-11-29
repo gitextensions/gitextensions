@@ -1,5 +1,6 @@
 using GitCommands;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Shims.WinForms;
 using GitUIPluginInterfaces;
 
 namespace GitUI.Compat;
@@ -23,6 +24,36 @@ internal static class StashSelection
         }
 
         return stashes;
+    }
+
+    internal static ObjectId SaveForAutomaticRestore(IGitUICommands commands, IWin32Window? owner, bool includeUntrackedFiles)
+    {
+        IGitModule module = commands.Module;
+        List<(GitStash Stash, ObjectId Id)> before = Read(module);
+        if (!commands.StashSave(owner, includeUntrackedFiles))
+        {
+            return default;
+        }
+
+        List<(GitStash Stash, ObjectId Id)> after = Read(module);
+        if (after.Count != before.Count + 1
+            || !before.Select(item => item.Id).SequenceEqual(after.Skip(1).Select(item => item.Id)))
+        {
+            return default;
+        }
+
+        ObjectId saved = after[0].Id;
+        return before.Any(item => item.Id == saved) ? default : saved;
+    }
+
+    internal static void PopAutomaticallySaved(IGitUICommands commands, IWin32Window? owner, ObjectId savedId)
+    {
+        IGitModule module = commands.Module;
+        GitStash[] matches = [.. Read(module).Where(item => item.Id == savedId).Select(item => item.Stash).Take(2)];
+        if (matches is [GitStash stash] && IsCurrent(module, stash.Name, savedId))
+        {
+            commands.StashPop(owner, stash.Name);
+        }
     }
 
     internal static bool IsCurrent(IGitModule module, string selector, ObjectId id)
