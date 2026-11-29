@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
@@ -298,6 +299,57 @@ public sealed class DeleteBranchTests
             {
                 _messageBoxes.Messages.Should().BeEmpty();
             }
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, true, true)]
+    [TestCase(true, false, false)]
+    [TestCase(true, true, true)]
+    public void Delete_click_should_confirm_an_unmerged_branch_before_removing_its_worktree(bool unmerged, bool allowUnmerged, bool deletesWorktree)
+    {
+        using TranslationTestScope translation = new("");
+        AppSettings.DontConfirmDeleteUnmergedBranch.Value = false;
+        using GitModuleTestHelper repository = new(nameof(DeleteBranchTests));
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();
+        string linked = Path.Combine(repository.TemporaryPath, "linked checkout");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("worktree") { "add", "--quiet", "-b", "linked", linked.Quote() })
+            .Should().BeTrue();
+        if (unmerged)
+        {
+            module.GitExecutable.RunCommand($"-C {linked.Quote()} commit --quiet --allow-empty -m unmerged").Should().BeTrue();
+        }
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.StartCommandLineProcessDialog(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<IGitCommand>())
+            .Returns(call => module.GitExecutable.RunCommand(call.ArgAt<IGitCommand>(1).Arguments));
+        using FormDeleteBranch form = new(commands, ["linked"]);
+        List<bool> worktreeQuestions = [];
+        using UpstreamTaskDialogObserver dialogs = new(window =>
+        {
+            bool worktreeQuestion = window.GetVisualDescendants().OfType<SelectableTextBlock>()
+                .Any(text => text.Text?.Contains("checked out in worktrees", StringComparison.Ordinal) == true);
+            worktreeQuestions.Add(worktreeQuestion);
+            UpstreamTaskDialogObserver.Click(window, worktreeQuestion || allowUnmerged ? "Yes" : "No");
+        });
+
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            form.FindControl<Button>("Delete")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            dialogs.Failure.Should().BeNull();
+            Directory.Exists(linked).Should().Be(!deletesWorktree);
+            module.GetRefs(RefsFilter.Heads).Any(branch => branch.Name == "linked").Should().Be(!deletesWorktree);
+            bool[] expectedQuestions = unmerged ? allowUnmerged ? [false, true] : [false] : [true];
+            worktreeQuestions.Should().Equal(expectedQuestions);
         }
         finally
         {
