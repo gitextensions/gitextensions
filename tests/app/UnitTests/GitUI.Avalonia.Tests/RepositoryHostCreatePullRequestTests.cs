@@ -270,6 +270,31 @@ public sealed class RepositoryHostCreatePullRequestTests
     }
 
     [AvaloniaTest]
+    public async Task CreatePullRequestForm_should_suggest_the_remote_branch_title_when_a_tag_has_the_same_name()
+    {
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
+        module.GitExecutable.RunCommand("init --quiet -b main").Should().BeTrue();
+        module.SetSetting("user.name", "Avalonia Test");
+        module.SetSetting("user.email", "avalonia@example.com");
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m tag-title").Should().BeTrue();
+        module.GitExecutable.RunCommand("tag origin/feature").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m remote-branch-title").Should().BeTrue();
+        module.GitExecutable.RunCommand("update-ref refs/remotes/origin/feature HEAD").Should().BeTrue();
+
+        PullRequestFixture fixture = CreateFixture();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using CreatePullRequestForm form = new(commands, fixture.Host, "upstream", "feature");
+        CreatePullRequestFormTestSupport.Accessor accessor = form.GetTestAccessor();
+
+        await accessor.InitializeAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        await accessor.JoinOperationsAsync().WaitAsync(TimeSpan.FromSeconds(5));
+
+        accessor.SourceBranches.SelectedItem.Should().Be("feature");
+        accessor.Title.Should().Be("remote-branch-title");
+    }
+
+    [AvaloniaTest]
     public async Task CreatePullRequestForm_should_suggest_a_title_after_a_branch_without_commit_messages()
     {
         PullRequestFixture fixture = CreateFixture();
@@ -297,6 +322,51 @@ public sealed class RepositoryHostCreatePullRequestTests
         {
             form.Close();
         }
+    }
+
+    [AvaloniaTest]
+    public async Task CreatePullRequestForm_should_discard_a_title_suggestion_when_the_source_branch_is_cleared()
+    {
+        using ManualResetEventSlim releaseSuggestion = new();
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+        TaskCompletionSource suggestionStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(_workingDirectory);
+        module.IsValidGitWorkingDir().Returns(true);
+        module.GetSelectedBranch().Returns("main");
+        module.GetPreviousCommitMessages(1,
+                Arg.Is<string>(revision => revision.EndsWith("origin/feature", StringComparison.Ordinal)), string.Empty)
+            .Returns(_ =>
+            {
+                suggestionStarted.TrySetResult();
+                releaseSuggestion.Wait(deadline.Token);
+                return ["stale title"];
+            });
+
+        PullRequestFixture fixture = CreateFixture();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using CreatePullRequestForm form = new(commands, fixture.Host, "upstream", "main");
+        CreatePullRequestFormTestSupport.Accessor accessor = form.GetTestAccessor();
+
+        await accessor.InitializeAsync().WaitAsync(deadline.Token);
+        await accessor.JoinOperationsAsync().WaitAsync(deadline.Token);
+        accessor.Title.Should().BeNullOrEmpty();
+        accessor.SourceBranches.SelectedItem = "feature";
+        try
+        {
+            await suggestionStarted.Task.WaitAsync(deadline.Token);
+            accessor.SourceBranches.SelectedItem = null;
+        }
+        finally
+        {
+            releaseSuggestion.Set();
+        }
+
+        await accessor.JoinOperationsAsync().WaitAsync(deadline.Token);
+
+        accessor.Title.Should().BeNullOrEmpty();
+        accessor.CreateEnabled.Should().BeFalse();
     }
 
     [AvaloniaTest]
@@ -641,7 +711,7 @@ public sealed class RepositoryHostCreatePullRequestTests
         module.GetSelectedBranch().Returns("main");
         module.GetPreviousCommitMessages(
                 count: 1,
-                revision: "origin/feature",
+                revision: "refs/remotes/origin/feature",
                 authorPattern: string.Empty)
             .Returns(["Suggested title\nDetails"]);
         IGitUICommands commands = Substitute.For<IGitUICommands>();
