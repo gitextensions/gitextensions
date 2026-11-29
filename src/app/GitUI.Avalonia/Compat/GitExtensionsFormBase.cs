@@ -1,12 +1,15 @@
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Extensibility.Translations.Xliff;
 using GitExtUtils;
 using GitUI.Compat;
 using GitUI.Properties;
@@ -29,6 +32,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     private bool _isShownModally;
     private bool _runtimeLoadRaised;
     private bool _closed;
+    private bool _disposed;
     private Button? _acceptButton;
     private Button? _cancelButton;
     private IReadOnlyList<HotkeyCommand> _hotkeys = [];
@@ -407,12 +411,53 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
 
     void IDisposable.Dispose()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        TranslatedControl[] controls = this.GetLogicalDescendants().OfType<TranslatedControl>().ToArray();
+        foreach (GitExtensionsFormBase child in OwnedWindows.Reverse().OfType<GitExtensionsFormBase>())
+        {
+            ((IDisposable)child).Dispose();
+        }
+
+        CloseInternal(this);
+        foreach (TranslatedControl control in controls)
+        {
+            ((IDisposable)control).Dispose();
+        }
+
         GC.SuppressFinalize(this);
     }
+
+    // Avalonia's public Close raises cancellable Closing. Explicit disposal uses the native teardown directly.
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "CloseInternal")]
+    private static extern void CloseInternal(Window window);
 
     public virtual void TranslateItems(ITranslation translation)
     {
         AvaloniaTranslationUtils.TranslateItemsFromFields(GetType().Name, this, translation);
+    }
+
+    protected void TranslateItem(string itemName, object item)
+    {
+        IDictionary<string, TranslationFile> translation = Translator.GetTranslation(AppSettings.CurrentTranslation);
+
+        if (translation.Count == 0)
+        {
+            return;
+        }
+
+        // Avalonia may leave the Window name unset when the view is created from its class.
+        string category = Name ?? GetType().Name;
+        (string itemName, object item)[] itemsToTranslate = [(itemName, item)];
+
+        foreach (KeyValuePair<string, TranslationFile> pair in translation)
+        {
+            AvaloniaTranslationUtils.TranslateItemsFromList(category, pair.Value, itemsToTranslate);
+        }
     }
 
     /// <summary>
