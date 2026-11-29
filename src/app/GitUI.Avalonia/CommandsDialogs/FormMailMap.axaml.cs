@@ -76,12 +76,16 @@ public partial class FormMailMap : GitModuleForm
 
     private void SaveClick(object sender, EventArgs e)
     {
-        SaveFile();
-        Close();
+        // Keep the native editor open after a failed write so its draft can be retried.
+        if (SaveFile())
+        {
+            Close();
+        }
     }
 
     private bool SaveFile()
     {
+        string editorText = _NO_TRANSLATE_MailMapText.GetText();
         try
         {
             string? fileName = _fullPathResolver.Resolve(".mailmap");
@@ -91,15 +95,16 @@ public partial class FormMailMap : GitModuleForm
                     fileName!, // catch NRE below
                     x =>
                     {
-                        MailMapFile = _NO_TRANSLATE_MailMapText.GetText();
-                        if (!MailMapFile.EndsWith(Environment.NewLine))
+                        string fileContent = editorText;
+                        if (!fileContent.EndsWith(Environment.NewLine))
                         {
-                            MailMapFile += Environment.NewLine;
+                            fileContent += Environment.NewLine;
                         }
 
-                        File.WriteAllBytes(x, GitModule.SystemEncoding.GetBytes(MailMapFile));
+                        File.WriteAllBytes(x, GitModule.SystemEncoding.GetBytes(fileContent));
                     });
 
+            MailMapFile = editorText;
             UICommands.RepoChangedNotifier.Notify();
 
             return true;

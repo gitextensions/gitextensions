@@ -176,19 +176,42 @@ public class FormSparseWorkingCopyViewModel : INotifyPropertyChanged
         SaveChangesTurningOffSparseSpecialCase();
 
         // Enabled state for the repo
-        if (IsSparseCheckoutEnabled != _isSparseCheckoutEnabledAsSaved)
+        bool enabledStateChanged = IsSparseCheckoutEnabled != _isSparseCheckoutEnabledAsSaved;
+        bool rulesChanged = IsRulesTextChanged;
+        string? previousLocalSetting = enabledStateChanged && rulesChanged
+            ? _gitCommands.Module.GetSettings(SettingCoreSparseCheckout).LastOrDefault()
+            : null;
+        if (enabledStateChanged)
         {
             _gitCommands.Module.SetSetting(SettingCoreSparseCheckout, IsSparseCheckoutEnabled.ToString().ToLowerInvariant());
-            _isSparseCheckoutEnabledAsSaved = IsSparseCheckoutEnabled;
         }
 
         // Rules set
-        if (IsRulesTextChanged)
+        try
         {
-            string newText = RulesText ?? "";
-            File.WriteAllBytes(GetPathToSparseCheckoutFile().FullName, GitModule.SystemEncoding.GetBytes(newText));
-            SetRulesTextAsOnDisk(newText); // Update if OK
+            if (rulesChanged)
+            {
+                string newText = RulesText ?? "";
+                File.WriteAllBytes(GetPathToSparseCheckoutFile().FullName, GitModule.SystemEncoding.GetBytes(newText));
+                SetRulesTextAsOnDisk(newText); // Update if OK
+            }
         }
+        catch (Exception ex) when (enabledStateChanged && (ex is IOException or UnauthorizedAccessException))
+        {
+            // A failed rule write leaves the original Git setting in place for the retry.
+            if (previousLocalSetting is null)
+            {
+                _gitCommands.Module.UnsetSetting(SettingCoreSparseCheckout);
+            }
+            else
+            {
+                _gitCommands.Module.SetSetting(SettingCoreSparseCheckout, previousLocalSetting);
+            }
+
+            throw;
+        }
+
+        _isSparseCheckoutEnabledAsSaved = IsSparseCheckoutEnabled;
 
         // Refresh WC (if chose to Save, run this regardless of the modifications)
         if (IsRefreshWorkingCopyOnSave)

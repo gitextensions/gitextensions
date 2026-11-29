@@ -5508,7 +5508,7 @@
             "windows"
           ],
           "findingCount": 33,
-          "note": "Focused tests cover the restored editor/load/close contracts and translation behavior, but the source inventory and unexercised file-write, prompt, and link paths keep functional parity open."
+          "note": "Focused tests cover the restored editor/load/close contracts and translation behavior, but the source inventory and unexercised file-write, prompt, and link paths keep functional parity open. A failed append keeps the native pattern editor open for retry. The editor snapshots patterns before the background Git preview and releases the native TextChanged subscription before disposing the loader, so a queued notification after close cannot reach the disposed loader."
         },
         "visual": {
           "status": "gap",
@@ -9271,7 +9271,7 @@
             "windows"
           ],
           "findingCount": 14,
-          "note": "Focused tests cover the restored editor/load/close contracts and translation behavior, but the source inventory and unexercised file-write, prompt, and link paths keep functional parity open. The test assembly reads the original named editor, save control and help text."
+          "note": "Focused tests cover the restored editor/load/close contracts and translation behavior, but the source inventory and unexercised file-write, prompt, and link paths keep functional parity open. The test assembly reads the original named editor, save control and help text. The native Save action retains the draft and its dirty state when writing fails. A successful retry saves with the original newline convention and closes without a second confirmation."
         },
         "visual": {
           "status": "gap",
@@ -9460,7 +9460,7 @@
             "windows"
           ],
           "findingCount": 36,
-          "note": "Focused tests cover the restored editor/load/close contracts and translation behavior, but the source inventory and unexercised file-write, prompt, and link paths keep functional parity open. The native tunnel dispatches ProcessCmdKey before the focused editor consumes Escape. The original Cancel result comes from the dialog key path."
+          "note": "Focused tests cover the restored editor/load/close contracts and translation behavior, but the source inventory and unexercised file-write, prompt, and link paths keep functional parity open. The native tunnel dispatches ProcessCmdKey before the focused editor consumes Escape. The original Cancel result comes from the dialog key path. Save and Add Pattern retain the current native draft after a rejected file write. Successful retries save with the original newline convention and only then close the editor or open the add-pattern dialog."
         },
         "visual": {
           "status": "gap",
@@ -9898,7 +9898,7 @@
             "windows"
           ],
           "findingCount": 15,
-          "note": "Focused tests cover the restored editor/load/close contracts and translation behavior, but the source inventory and unexercised file-write, prompt, and link paths keep functional parity open. The test assembly reads the original named editor, save control and help text."
+          "note": "Focused tests cover the restored editor/load/close contracts and translation behavior, but the source inventory and unexercised file-write, prompt, and link paths keep functional parity open. The test assembly reads the original named editor, save control and help text. The native Save action retains the draft and its dirty state when writing fails. A successful retry saves with the original newline convention, notifies the repository and closes without a second confirmation."
         },
         "visual": {
           "status": "gap",
@@ -48672,7 +48672,7 @@
             "linux"
           ],
           "findingCount": 18,
-          "note": "Focused Windows and Linux tests cover construction, native-96 layout, capture hosting, and the exercised commands or sparse-rule persistence; remaining inventory findings and unexercised live error/cancellation routes keep functional parity open. The source theme resource references are assigned at the original layout sites. The test assembly reads the editor and separator from the actual view. Headless pointer tests cover the 100 ms first opening configuration, 20 ms re-entry configuration and one-second stationary expiry. Native popup presentation remains open."
+          "note": "Focused Windows and Linux tests cover construction, native-96 layout, capture hosting, and the exercised commands or sparse-rule persistence; remaining inventory findings and unexercised live error/cancellation routes keep functional parity open. The source theme resource references are assigned at the original layout sites. The test assembly reads the editor and separator from the actual view. Headless pointer tests cover the 100 ms first opening configuration, 20 ms re-entry configuration and one-second stationary expiry. Native popup presentation remains open. Real Git tests cover a failed Save button or Ctrl+Enter, retention of the rules draft and successful retry."
         },
         "visual": {
           "status": "gap",
@@ -48769,7 +48769,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Focused Windows and Linux tests cover rule adjustment, save, setting persistence, dirty-state reset, and active-window confirmation ownership; live refresh subprocess, cancellation, and failure paths remain open."
+          "note": "Focused tests cover rule adjustment, save, setting persistence, dirty-state reset, active-window confirmation ownership and recovery after a blocked rules path or Git configuration lock. Native refresh subprocess and remaining cancellation paths stay open."
         },
         "visual": {
           "status": "notApplicable",

@@ -78,6 +78,9 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
             }
             catch (Exception ex)
             {
+                // Avalonia's modal result requests closure immediately; preserve the draft for retry.
+                args.Cancel = true;
+                SetDialogResultOnClose(WinFormsShims.DialogResult.None);
                 MessageBoxes.Show(this, Globalized.Strings.CouldNotSave.Text + "\n\n" + ex.Message, Globalized.Strings.SparseWorkingCopy.Text + " – " + Globalized.Strings.SaveFile.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
             }
         };
@@ -155,8 +158,14 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
         {
             if (args.Key == Key.Enter && args.KeyModifiers == KeyModifiers.Control)
             {
+                args.Handled = true;
                 DialogResult = WinFormsShims.DialogResult.OK;
-                Close();
+
+                // The modal result already requests closure, including the cancellable save handler.
+                if (!Modal)
+                {
+                    Close();
+                }
             }
         }, RoutingStrategies.Tunnel);
     }
