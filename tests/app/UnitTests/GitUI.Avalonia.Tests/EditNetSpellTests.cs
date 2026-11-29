@@ -52,6 +52,63 @@ public sealed class EditNetSpellTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    [NonParallelizable]
+    public void EditNetSpell_should_load_a_dictionary_with_an_extensionless_apphost(bool installedDictionaryExists)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("The extensionless apphost is used on Unix.");
+        }
+
+        using AppSettingsTestScope settings = new();
+        AppSettings.Dictionary = "en-US";
+        string deployedDictionaries = Path.Combine(AppContext.BaseDirectory, "Dictionaries");
+        string installDirectory = Path.Combine(Path.GetTempPath(), $"GitExtensions.EditNetSpellAppHost-{Guid.NewGuid():N}");
+        string installedDictionaries = Path.Combine(installDirectory, "Dictionaries");
+        const string failFast = "GITEXTENSIONS_DEBUG_FAIL_FAST";
+        string? previousFailFast = Environment.GetEnvironmentVariable(failFast);
+        AppSettings.TestAccessor settingsAccessor = AppSettings.GetTestAccessor();
+        string previousExecutablePath = settingsAccessor.ApplicationExecutablePath;
+        try
+        {
+            if (installedDictionaryExists)
+            {
+                Directory.CreateDirectory(installedDictionaries);
+                foreach (string source in Directory.GetFiles(deployedDictionaries, "en-US.*"))
+                {
+                    File.Copy(source, Path.Combine(installedDictionaries, Path.GetFileName(source)));
+                }
+            }
+
+            AppSettings.SetInstallDir(installDirectory);
+            settingsAccessor.ApplicationExecutablePath = Path.Combine(TestContext.CurrentContext.WorkDirectory, "GitExtensions.Avalonia");
+            Environment.SetEnvironmentVariable(failFast, "1");
+            EditNetSpell control = new() { Text = "This sentnce has an error." };
+            EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
+            Window window = new() { Content = control };
+            try
+            {
+                window.Show();
+                control.CheckSpelling();
+                accessor.DictionaryPath.Should().Be(installedDictionaryExists ? installedDictionaries : deployedDictionaries);
+                accessor.MisspelledWords.Select(range => control.Text[range.Start..range.End]).Should().Contain("sentnce");
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(failFast, previousFailFast);
+            settingsAccessor.ApplicationExecutablePath = previousExecutablePath;
+            TestDirectory.Delete(installDirectory);
+        }
+    }
+
+    [AvaloniaTest]
     public void EditNetSpell_should_use_the_deployed_dictionary_and_offer_corrections()
     {
         EditNetSpell control = new();
@@ -194,6 +251,8 @@ public sealed class EditNetSpellTests
     [AvaloniaTest]
     public void EditNetSpell_should_add_a_word_only_to_an_isolated_dictionary_copy()
     {
+        using AppSettingsTestScope settings = new();
+        AppSettings.Dictionary = "en-US";
         string originalDictionaryDirectory = Path.Combine(AppContext.BaseDirectory, "Dictionaries");
         string temporaryRoot = Path.Combine(
             Path.GetTempPath(),
@@ -203,6 +262,11 @@ public sealed class EditNetSpellTests
         foreach (string source in Directory.GetFiles(originalDictionaryDirectory, "en-US.*"))
         {
             File.Copy(source, Path.Combine(temporaryDictionaryDirectory, Path.GetFileName(source)));
+        }
+
+        if (!OperatingSystem.IsWindows())
+        {
+            AppSettings.SetInstallDir(temporaryRoot);
         }
 
         AppSettings.GetTestAccessor().ApplicationExecutablePath = Path.Combine(temporaryRoot, "GitExtensions.Avalonia.exe");
@@ -216,6 +280,7 @@ public sealed class EditNetSpellTests
         try
         {
             control.CheckSpelling();
+            accessor.DictionaryPath.Should().Be(temporaryDictionaryDirectory);
             accessor.MisspelledWords.Should().ContainSingle();
             control.CaretIndex = 2;
             accessor.OpenContextMenu();
