@@ -121,7 +121,8 @@ public partial class FormResetAnotherBranch : GitModuleForm
             return;
         }
 
-        ArgumentString command = Commands.UpdateRef(gitRefToReset.CompleteName, _revision.ObjectId);
+        // Git checks the displayed old object when acquiring the reference lock.
+        ArgumentString command = $"{Commands.UpdateRef(gitRefToReset.CompleteName, _revision.ObjectId)} {gitRefToReset.ObjectId}";
         bool success = FormProcess.ShowDialog(this, UICommands, arguments: command, Module.WorkingDir, input: null, useDialogSettings: true);
         if (success)
         {
@@ -131,12 +132,16 @@ public partial class FormResetAnotherBranch : GitModuleForm
             }
 
             UICommands.RepoChangedNotifier.Notify();
+
+            // The revision grid checks the explicit modal result against OK.
+            DialogResult = WinFormsShims.DialogResult.OK;
             Close();
         }
     }
 
     private void Cancel_Click(object? sender, EventArgs e)
     {
+        DialogResult = WinFormsShims.DialogResult.Cancel;
         Close();
     }
 

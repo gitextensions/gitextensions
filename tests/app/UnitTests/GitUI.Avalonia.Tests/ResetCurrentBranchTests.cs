@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
@@ -12,6 +13,8 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
+using GitUI.ConsoleEmulation;
+using GitUI.ConsoleEmulation.PlainText;
 using GitUI.HelperDialogs;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
@@ -158,6 +161,209 @@ public sealed class ResetCurrentBranchTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormResetCurrentBranch_should_only_report_success_and_update_submodules_after_a_successful_reset(bool hasLocalChanges)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.UpdateSubmodulesOnCheckout = true;
+        (GitModule module, GitRevision target) = CreateRepositoryWithResetTarget();
+        ObjectId originalCheckout = module.GetCurrentCheckout();
+        string filePath = Path.Combine(module.WorkingDir, "content.txt");
+        if (!hasLocalChanges)
+        {
+            File.WriteAllText(filePath, "after");
+        }
+
+        File.WriteAllText(Path.Combine(module.WorkingDir, ".gitmodules"), "[submodule \"test\"]\n\tpath = test\n\turl = ../test\n");
+        module.HasSubmodules().Should().BeTrue();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(PlainTextConsoleEmulatorsRegistry.Instance);
+        using FormResetCurrentBranch form = FormResetCurrentBranch.Create(commands, target, FormResetCurrentBranch.ResetType.Keep);
+        FormProcess? process = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (ReferenceEquals(window, form))
+            {
+                Dispatcher.UIThread.Post(() => form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+            }
+            else if (window is FormProcess openedProcess)
+            {
+                process = openedProcess;
+            }
+        });
+
+        using IDisposable closeResult = CloseResetResultWhenReady(() => process);
+
+        WinFormsShims.DialogResult result = form.ShowDialog(owner: null);
+
+        process.Should().NotBeNull();
+        process!.GetOkButton().IsEnabled.Should().BeTrue("Git completed before dismissal");
+        process.ErrorOccurred().Should().Be(hasLocalChanges);
+        if (hasLocalChanges)
+        {
+            process.GetOutputString().Should().Contain("content.txt");
+        }
+
+        module.GetCurrentCheckout().Should().Be(hasLocalChanges ? originalCheckout : target.ObjectId);
+        File.ReadAllText(filePath).Should().Be(hasLocalChanges ? "dirty" : "before");
+        commands.RepoChangedNotifier.Received(1).Notify();
+        using AwesomeAssertions.Execution.AssertionScope assertions = new();
+        result.Should().Be(hasLocalChanges ? WinFormsShims.DialogResult.Cancel : WinFormsShims.DialogResult.OK);
+        commands.Received(hasLocalChanges ? 0 : 1).StartUpdateSubmodulesDialog(form);
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormResetCurrentBranch_should_require_acceptance_of_the_branch_it_will_reset(bool switchDuringConfirmation)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.UpdateSubmodulesOnCheckout = false;
+        (GitModule module, GitRevision target) = CreateRepositoryWithResetTarget();
+        ObjectId originalCheckout = module.GetCurrentCheckout();
+        const string otherBranch = "other";
+        module.GitExecutable.RunCommand($"branch {otherBranch}").Should().BeTrue();
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(PlainTextConsoleEmulatorsRegistry.Instance);
+        using FormResetCurrentBranch form = FormResetCurrentBranch.Create(commands, target, FormResetCurrentBranch.ResetType.Hard);
+        FormProcess? process = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormProcess openedProcess)
+            {
+                process = openedProcess;
+            }
+        });
+        using IDisposable closeResult = CloseResetResultWhenReady(() => process);
+
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            FormResetCurrentBranchTestSupport.Accessor accessor = form.GetTestAccessor();
+            accessor.BranchInfo.Should().Contain("'main'");
+            if (!switchDuringConfirmation)
+            {
+                SwitchBranch();
+            }
+
+            _messageBoxes.Respond = () =>
+            {
+                if (switchDuringConfirmation)
+                {
+                    SwitchBranch();
+                }
+
+                return WinFormsShims.DialogResult.Yes;
+            };
+            accessor.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            module.RevParse("refs/heads/main").Should().Be(originalCheckout);
+            module.RevParse($"refs/heads/{otherBranch}").Should().Be(originalCheckout);
+            File.ReadAllText(Path.Combine(module.WorkingDir, "content.txt")).Should().Be("dirty");
+            process.Should().BeNull();
+            form.IsVisible.Should().BeTrue();
+            accessor.BranchInfo.Should().Contain($"'{otherBranch}'");
+            _messageBoxes.Messages.Should().HaveCount(switchDuringConfirmation ? 1 : 0);
+
+            _messageBoxes.Respond = () => WinFormsShims.DialogResult.Yes;
+            accessor.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            process.Should().NotBeNull();
+            process!.ErrorOccurred().Should().BeFalse();
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+            module.RevParse("refs/heads/main").Should().Be(originalCheckout);
+            module.RevParse($"refs/heads/{otherBranch}").Should().Be(target.ObjectId);
+            File.ReadAllText(Path.Combine(module.WorkingDir, "content.txt")).Should().Be("before");
+        }
+        finally
+        {
+            if (form.IsVisible)
+            {
+                form.Close();
+            }
+        }
+
+        void SwitchBranch()
+            => module.GitExecutable.RunCommand($"checkout --quiet {otherBranch}").Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormResetAnotherBranch_should_keep_a_branch_that_moved_after_loading(bool refMoved)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.CheckoutOtherBranchAfterReset.Value = true;
+        (GitModule module, GitRevision target) = CreateRepositoryWithResetTarget();
+        const string branch = "kept";
+        const string branchRef = "refs/heads/" + branch;
+        ObjectId originalCheckout = module.GetCurrentCheckout();
+        string tree = module.GitExecutable.GetOutput("rev-parse HEAD^{tree}").Trim();
+        ObjectId newerCommit = ObjectId.Parse(module.GitExecutable.GetOutput($"commit-tree {tree} -p {originalCheckout} -m new-tip").Trim());
+        module.GitExecutable.RunCommand($"branch {branch}").Should().BeTrue();
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(PlainTextConsoleEmulatorsRegistry.Instance);
+        using FormResetAnotherBranch form = FormResetAnotherBranch.Create(commands, target);
+        FormProcess? process = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormProcess openedProcess)
+            {
+                process = openedProcess;
+            }
+        });
+        using IDisposable closeResult = CloseResetResultWhenReady(() => process);
+
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            ResetAnotherBranchTestSupport.Accessor accessor = form.GetTestAccessor();
+            accessor.Branches.Text = branch;
+            accessor.ForceReset.IsChecked = true;
+            accessor.Ok.IsEnabled.Should().BeTrue();
+            if (refMoved)
+            {
+                module.GitExecutable.RunCommand($"update-ref {branchRef} {newerCommit} {originalCheckout}").Should().BeTrue();
+            }
+
+            accessor.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            process.Should().NotBeNull();
+            process!.GetOkButton().IsEnabled.Should().BeTrue("Git completed before dismissal");
+            module.GetCurrentCheckout().Should().Be(originalCheckout);
+            module.RevParse(branchRef).Should().Be(refMoved ? newerCommit : target.ObjectId);
+            process.ErrorOccurred().Should().Be(refMoved);
+            commands.Received(refMoved ? 0 : 1).StartCheckoutBranch(form, branch);
+            commands.RepoChangedNotifier.Received(refMoved ? 0 : 1).Notify();
+            form.DialogResult.Should().Be(refMoved ? WinFormsShims.DialogResult.None : WinFormsShims.DialogResult.OK);
+            if (refMoved)
+            {
+                form.IsVisible.Should().BeTrue();
+                form.FindControl<Button>("Cancel")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                form.DialogResult.Should().Be(WinFormsShims.DialogResult.Cancel);
+            }
+        }
+        finally
+        {
+            if (form.IsVisible)
+            {
+                form.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
     public void GitUICommands_should_report_an_unresolved_reset_target()
     {
         IGitModule module = Substitute.For<IGitModule>();
@@ -252,12 +458,35 @@ public sealed class ResetCurrentBranchTests
         return (module, module.GetRevision(targetId, shortFormat: true, loadRefs: false));
     }
 
+    private static IDisposable CloseResetResultWhenReady(Func<FormProcess?> currentProcess)
+    {
+        DateTime timeout = DateTime.UtcNow.AddSeconds(30);
+        return DispatcherTimer.Run(() =>
+        {
+            if (currentProcess() is { IsVisible: true } process)
+            {
+                if (process.GetOkButton().IsEnabled)
+                {
+                    process.GetOkButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                else if (DateTime.UtcNow >= timeout)
+                {
+                    process.GetAbortButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+            }
+
+            return true;
+        }, TimeSpan.FromMilliseconds(20));
+    }
+
     private static Color GetColor(IBrush? brush)
         => brush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color;
 
     private sealed class StubMessageBoxHost : WinFormsShims.IMessageBoxHost
     {
         public List<string> Messages { get; } = [];
+
+        public Func<WinFormsShims.DialogResult>? Respond { get; set; }
 
         public WinFormsShims.DialogResult Show(
             WinFormsShims.IWin32Window? owner,
@@ -268,7 +497,7 @@ public sealed class ResetCurrentBranchTests
             WinFormsShims.MessageBoxDefaultButton defaultButton)
         {
             Messages.Add(text ?? string.Empty);
-            return WinFormsShims.DialogResult.OK;
+            return Respond?.Invoke() ?? WinFormsShims.DialogResult.OK;
         }
     }
 }

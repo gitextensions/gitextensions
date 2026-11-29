@@ -17,6 +17,8 @@ public partial class FormResetCurrentBranch : GitModuleForm
     private readonly TranslationString _resetHardWarning = new("You are about to discard ALL local changes, are you sure?");
     private readonly TranslationString _resetCaption = new("Reset branch");
 
+    private string? _displayedBranch;
+
     public enum ResetType
     {
         Soft,
@@ -71,23 +73,31 @@ public partial class FormResetCurrentBranch : GitModuleForm
 
     private void FormResetCurrentBranch_Load(object sender, EventArgs e)
     {
-        _NO_TRANSLATE_BranchInfo.Text = string.Format(_branchInfo.Text, Module.GetSelectedBranch());
+        UpdateDisplayedBranchIfChanged();
         commitSummaryUserControl1.Revision = Revision;
     }
 
     private void Ok_Click(object? sender, EventArgs e)
     {
+        // Reconfirm if the checkout changed after the dialog displayed its branch.
+        if (UpdateDisplayedBranchIfChanged())
+        {
+            return;
+        }
+
         bool updateSubmodules = AppSettings.UpdateSubmodulesOnCheckout is true
             && Module.HasSubmodules()
             && Revision.ObjectId != Module.GetCurrentCheckout();
 
+        bool success = false;
+
         if (Soft.IsChecked == true)
         {
-            FormProcess.ShowDialog(this, UICommands, arguments: Commands.Reset(ResetMode.Soft, Revision.Guid, quiet: false), Module.WorkingDir, input: null, useDialogSettings: true);
+            success = FormProcess.ShowDialog(this, UICommands, arguments: Commands.Reset(ResetMode.Soft, Revision.Guid, quiet: false), Module.WorkingDir, input: null, useDialogSettings: true);
         }
         else if (Mixed.IsChecked == true)
         {
-            FormProcess.ShowDialog(this, UICommands, arguments: Commands.Reset(ResetMode.Mixed, Revision.Guid, quiet: false), Module.WorkingDir, input: null, useDialogSettings: true);
+            success = FormProcess.ShowDialog(this, UICommands, arguments: Commands.Reset(ResetMode.Mixed, Revision.Guid, quiet: false), Module.WorkingDir, input: null, useDialogSettings: true);
         }
         else if (Hard.IsChecked == true)
         {
@@ -98,8 +108,13 @@ public partial class FormResetCurrentBranch : GitModuleForm
                     WinFormsShims.MessageBoxButtons.YesNo,
                     WinFormsShims.MessageBoxIcon.Exclamation) == WinFormsShims.DialogResult.Yes)
             {
+                if (UpdateDisplayedBranchIfChanged())
+                {
+                    return;
+                }
+
                 ObjectId currentCheckout = Module.GetCurrentCheckout();
-                bool success = FormProcess.ShowDialog(this, UICommands, arguments: Commands.Reset(ResetMode.Hard, Revision.Guid, quiet: false), Module.WorkingDir, input: null, useDialogSettings: true);
+                success = FormProcess.ShowDialog(this, UICommands, arguments: Commands.Reset(ResetMode.Hard, Revision.Guid, quiet: false), Module.WorkingDir, input: null, useDialogSettings: true);
                 if (success && currentCheckout != Revision.ObjectId)
                 {
                     UICommands.UpdateSubmodules(this);
@@ -112,20 +127,21 @@ public partial class FormResetCurrentBranch : GitModuleForm
         }
         else if (Merge.IsChecked == true)
         {
-            FormProcess.ShowDialog(this, UICommands, arguments: Commands.Reset(ResetMode.Merge, Revision.Guid, quiet: false), Module.WorkingDir, input: null, useDialogSettings: true);
+            success = FormProcess.ShowDialog(this, UICommands, arguments: Commands.Reset(ResetMode.Merge, Revision.Guid, quiet: false), Module.WorkingDir, input: null, useDialogSettings: true);
         }
         else if (Keep.IsChecked == true)
         {
-            FormProcess.ShowDialog(this, UICommands, arguments: Commands.Reset(ResetMode.Keep, Revision.Guid, quiet: false), Module.WorkingDir, input: null, useDialogSettings: true);
+            success = FormProcess.ShowDialog(this, UICommands, arguments: Commands.Reset(ResetMode.Keep, Revision.Guid, quiet: false), Module.WorkingDir, input: null, useDialogSettings: true);
         }
 
-        if (updateSubmodules)
+        // Only a completed reset makes it safe to update submodules to the target checkout.
+        if (success && updateSubmodules)
         {
             UICommands.StartUpdateSubmodulesDialog(this);
         }
 
         UICommands.RepoChangedNotifier.Notify();
-        DialogResult = WinFormsShims.DialogResult.OK;
+        DialogResult = success ? WinFormsShims.DialogResult.OK : WinFormsShims.DialogResult.Cancel;
         Close();
     }
 
@@ -133,6 +149,19 @@ public partial class FormResetCurrentBranch : GitModuleForm
     {
         DialogResult = WinFormsShims.DialogResult.Cancel;
         Close();
+    }
+
+    private bool UpdateDisplayedBranchIfChanged()
+    {
+        string branch = Module.GetSelectedBranch();
+        if (_displayedBranch == branch)
+        {
+            return false;
+        }
+
+        _displayedBranch = branch;
+        _NO_TRANSLATE_BranchInfo.Text = string.Format(_branchInfo.Text, branch);
+        return true;
     }
 
     private void FormResetCurrentBranch_HelpButtonClicked(object? sender, EventArgs e)
