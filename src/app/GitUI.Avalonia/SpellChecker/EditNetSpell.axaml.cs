@@ -316,8 +316,19 @@ public partial class EditNetSpell : GitModuleControl
     {
         get
         {
-            string configuredDirectory = AppSettings.GetDictionaryDir();
-            if (Directory.Exists(configuredDirectory))
+            string? configuredDirectory;
+            if (OperatingSystem.IsWindows())
+            {
+                configuredDirectory = AppSettings.GetDictionaryDir();
+            }
+            else
+            {
+                // The shared resource lookup asserts a Windows executable name in Debug.
+                string? installDirectory = AppSettings.IsPortable() ? null : AppSettings.GetString("InstallDir", null);
+                configuredDirectory = string.IsNullOrEmpty(installDirectory) ? null : Path.Join(installDirectory, "Dictionaries");
+            }
+
+            if (configuredDirectory is not null && Directory.Exists(configuredDirectory))
             {
                 return configuredDirectory;
             }

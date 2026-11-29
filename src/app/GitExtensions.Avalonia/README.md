@@ -230,6 +230,9 @@ Windows Forms application additionally requires the submodules
 dotnet run --project src/app/GitExtensions.Avalonia -- browse /path/to/repository
 ```
 
+On Linux and macOS, spellcheck uses the existing Dictionaries folder from a configured installation
+directory when available. The bundled dictionaries beside the application are the fallback.
+
 ### Embedded Console
 
 The Browse Console tab runs the configured shell in a pseudoterminal. Type in the terminal and use
