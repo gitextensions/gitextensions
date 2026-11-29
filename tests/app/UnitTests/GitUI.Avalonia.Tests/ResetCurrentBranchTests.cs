@@ -168,13 +168,9 @@ public sealed class ResetCurrentBranchTests
         using AppSettingsTestScope settings = new();
         AppSettings.CloseProcessDialog = true;
         AppSettings.UpdateSubmodulesOnCheckout = true;
-        (GitModule module, GitRevision target) = CreateRepositoryWithResetTarget();
+        (GitModule module, GitRevision target) = CreateRepositoryWithResetTarget(hasLocalChanges);
         ObjectId originalCheckout = module.GetCurrentCheckout();
         string filePath = Path.Combine(module.WorkingDir, "content.txt");
-        if (!hasLocalChanges)
-        {
-            File.WriteAllText(filePath, "after");
-        }
 
         File.WriteAllText(Path.Combine(module.WorkingDir, ".gitmodules"), "[submodule \"test\"]\n\tpath = test\n\turl = ../test\n");
         module.HasSubmodules().Should().BeTrue();
@@ -201,7 +197,7 @@ public sealed class ResetCurrentBranchTests
 
         process.Should().NotBeNull();
         process!.GetOkButton().IsEnabled.Should().BeTrue("Git completed before dismissal");
-        process.ErrorOccurred().Should().Be(hasLocalChanges);
+        process.ErrorOccurred().Should().Be(hasLocalChanges, "the Git output was {0}", process.GetOutputString());
         if (hasLocalChanges)
         {
             process.GetOutputString().Should().Contain("content.txt");
@@ -441,7 +437,7 @@ public sealed class ResetCurrentBranchTests
                 .Replace("_", string.Empty, StringComparison.Ordinal);
     }
 
-    private (GitModule Module, GitRevision Target) CreateRepositoryWithResetTarget()
+    private (GitModule Module, GitRevision Target) CreateRepositoryWithResetTarget(bool hasLocalChanges = true)
     {
         GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "-b", "main" }).Should().BeTrue();
@@ -454,7 +450,11 @@ public sealed class ResetCurrentBranchTests
         ObjectId targetId = module.GetCurrentCheckout();
         File.WriteAllText(filePath, "after");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "change" }).Should().BeTrue();
-        File.WriteAllText(filePath, "dirty");
+        if (hasLocalChanges)
+        {
+            File.WriteAllText(filePath, "dirty");
+        }
+
         return (module, module.GetRevision(targetId, shortFormat: true, loadRefs: false));
     }
 
