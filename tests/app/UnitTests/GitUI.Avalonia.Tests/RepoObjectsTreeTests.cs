@@ -1886,7 +1886,7 @@ public sealed class RepoObjectsTreeTests
             Click(control.mnubtnPopStash);
             Click(control.mnubtnDropStash);
 
-            commands.Received(1).StartStashDialog(control, manageStashes: true, "refs/stash@{0}");
+            commands.Received(1).StartStashDialog(control, manageStashes: true, StashId.ToString());
             commands.Received(1).StashApply(control, StashId.ToString());
             commands.Received(stale ? 0 : 1).StashPop(control, "refs/stash@{0}");
             commands.Received(stale ? 0 : 1).StashDrop(control, "refs/stash@{0}");
