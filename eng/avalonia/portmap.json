@@ -4314,7 +4314,7 @@
     "twin": "src/app/GitUI.Avalonia/UserControls/WaitSpinner.cs",
     "status": "functional",
     "basedOn": "136d2f5e7b6876b0f334d17d89b36ef40eeaaf0a",
-    "notes": "Preserves the 11-dot, 30-fps animation and resolved ControlDarkDark color with native Avalonia rendering. P8.6g.1 proves the timer advances only while enabled and stops through the product property boundary; exact rendered geometry/color/state closure remains P8.6g.3."
+    "notes": "Preserves the 11-dot, 30-fps animation and resolved ControlDarkDark color with native Avalonia rendering. P8.6g.1 proves the timer advances only while enabled and stops through the product property boundary; exact rendered geometry/color/state closure remains P8.6g.3. Restores the original per-control brush ramp with immutable Avalonia brushes. A change to the resolved ControlDarkDark resource replaces the ramp before rendering the next frame."
   },
   "src/app/GitUI/UserControls/WatermarkComboBox.cs": {
     "twin": "src/app/GitUI.Avalonia/UserControls/WatermarkComboBox.cs",

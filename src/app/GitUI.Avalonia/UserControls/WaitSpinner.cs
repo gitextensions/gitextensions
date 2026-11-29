@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Threading;
 using MediaColor = Avalonia.Media.Color;
 using MediaPoint = Avalonia.Point;
@@ -13,7 +14,9 @@ public sealed class WaitSpinner : Control
     private readonly double _dotRadius = 8;
     private readonly double _circleRadius = 18;
 
+    private MediaColor _color;
     private readonly DispatcherTimer _timer;
+    private IReadOnlyList<IBrush>? _brushes;
     private readonly (double sin, double cos)[] _angles;
 
     private bool _isAnimating;
@@ -85,27 +88,44 @@ public sealed class WaitSpinner : Control
     {
         base.Render(context);
 
+        // Avalonia resources resolve in the active theme, so retain the ramp only for the current color.
         MediaColor color = ResolveColor();
+        if (_brushes is null || _color != color)
+        {
+            _color = color;
+            _brushes = GetBrushes();
+        }
+
         MediaPoint centre = new(Bounds.Width / 2, (Bounds.Height / 2) - 1);
-        int alphaDelta = (byte.MaxValue / 2) / _dotCount;
-        int alpha = 0;
         int p = _progress;
         for (int i = 0; i < _dotCount; i++)
         {
             p %= _dotCount;
             (double sin, double cos) angle = _angles[p];
-            byte currentAlpha = (byte)Math.Min(byte.MaxValue, alpha);
-            SolidColorBrush brush = new(MediaColor.FromArgb(currentAlpha, color.R, color.G, color.B));
             context.DrawEllipse(
-                brush,
+                _brushes[i],
                 null,
                 new MediaPoint(
                     centre.X + (_circleRadius * angle.cos),
                     centre.Y + (_circleRadius * angle.sin)),
                 _dotRadius / 2,
                 _dotRadius / 2);
-            alpha += alphaDelta;
             p++;
+        }
+
+        IReadOnlyList<IBrush> GetBrushes()
+        {
+            int alphaDelta = (byte.MaxValue / 2) / _dotCount;
+            IBrush[] brushes = new IBrush[_dotCount];
+            int alpha = 0;
+            for (int i = 0; i < _dotCount; i++)
+            {
+                byte currentAlpha = (byte)Math.Min(byte.MaxValue, alpha);
+                brushes[i] = new ImmutableSolidColorBrush(MediaColor.FromArgb(currentAlpha, _color.R, _color.G, _color.B));
+                alpha += alphaDelta;
+            }
+
+            return brushes;
         }
     }
 
