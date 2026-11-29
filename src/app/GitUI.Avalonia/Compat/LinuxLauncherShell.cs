@@ -114,8 +114,8 @@ internal sealed class LinuxLauncherShell : ITaskbarShell
     public void AddToRecent(string path)
     {
         // The repository file holds the working directory; the launcher opens that directory with Browse.
-        string workingDir = File.ReadAllText(path).Trim();
-        if (!Directory.Exists(workingDir))
+        string? workingDir = RecentRepositoryFile.ReadWorkingDirectory(path);
+        if (workingDir is null)
         {
             return;
         }
@@ -327,9 +327,21 @@ internal sealed class LinuxLauncherShell : ITaskbarShell
     }
 
     private static string GetOpenCommand()
-        => Environment.GetEnvironmentVariable("FLATPAK_ID") is { } flatpakId
-            ? $"flatpak run {flatpakId} browse %f"
-            : $"\"{Environment.ProcessPath}\" browse %f";
+    {
+        if (Environment.GetEnvironmentVariable("FLATPAK_ID") is { } flatpakId)
+        {
+            return $"flatpak run {flatpakId} browse %f";
+        }
+
+        string? executable = Environment.ProcessPath;
+        if (Path.GetFileNameWithoutExtension(executable) == "dotnet")
+        {
+            // The framework-dependent application is the first argument of the current host.
+            return $"\"{executable}\" \"{Environment.GetCommandLineArgs()[0]}\" browse %f";
+        }
+
+        return $"\"{executable}\" browse %f";
+    }
 
     private static void OnUIThread(Action action)
     {

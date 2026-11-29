@@ -40,7 +40,12 @@ internal static class RecentlyUsedBookmarks
             ? xbel
             : throw new XmlException($"'{file}' is not a desktop bookmark file.");
 
-        string href = new Uri(Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory))).AbsoluteUri;
+        string fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
+
+        // Uri trims terminal whitespace unless the implicit file path ends in a separator.
+        string href = char.IsWhiteSpace(fullPath[^1])
+            ? new Uri(fullPath + Path.DirectorySeparatorChar).AbsoluteUri[..^1]
+            : new Uri(fullPath).AbsoluteUri;
         string stamp = now.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'", CultureInfo.InvariantCulture);
 
         XElement? bookmark = root.Elements("bookmark").FirstOrDefault(element => (string?)element.Attribute("href") == href);

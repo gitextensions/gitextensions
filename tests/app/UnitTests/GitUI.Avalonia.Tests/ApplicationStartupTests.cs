@@ -63,6 +63,40 @@ public sealed class ApplicationStartupTests
     }
 
     [Test]
+    public void GetWorkingDir_should_apply_the_trailing_quote_workaround_only_on_windows()
+    {
+        bool windows = OperatingSystem.IsWindows();
+        using GitModuleTestHelper repository = new(windows ? "quoted-argument" : "quoted-argument\"");
+        string workingDirectory = Path.TrimEndingDirectorySeparator(repository.Module.WorkingDir);
+        string argument = windows ? workingDirectory + '"' : workingDirectory;
+
+        string? resolved = GetWorkingDir(["ge", "browse", argument]);
+        resolved.Should().NotBeNull();
+        Path.TrimEndingDirectorySeparator(resolved!).Should().Be(workingDirectory);
+    }
+
+    [Platform("Linux")]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void GetWorkingDir_should_preserve_a_literal_repository_path_with_trailing_whitespace(bool restoreRecent)
+    {
+        using GitModuleTestHelper root = new("startup-path-root");
+        root.Module.GitExecutable.RunCommand("init --quiet candidate").Should().BeTrue();
+        root.Module.GitExecutable.RunCommand("init --quiet \"candidate \"").Should().BeTrue();
+        string literal = Path.Combine(root.Module.WorkingDir, "candidate ");
+        Directory.Exists(Path.Combine(literal, ".git")).Should().BeTrue();
+        using AppSettingsTestScope settings = new();
+        AppSettings.StartWithRecentWorkingDir = true;
+        AppSettings.RecentWorkingDir = literal;
+
+        string? resolved = GetWorkingDir(restoreRecent ? ["ge"] : ["ge", "browse", literal]);
+
+        resolved.Should().NotBeNull();
+        Path.TrimEndingDirectorySeparator(resolved!).Should().Be(literal);
+        Path.EndsInDirectorySeparator(resolved!).Should().BeTrue();
+    }
+
+    [Test]
     public void GetGitExtensionsFullPath_should_accept_the_Avalonia_entry_point()
     {
         AppSettings.TestAccessor accessor = AppSettings.GetTestAccessor();

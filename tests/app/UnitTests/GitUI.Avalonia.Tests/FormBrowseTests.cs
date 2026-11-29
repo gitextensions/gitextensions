@@ -67,6 +67,61 @@ public sealed class FormBrowseTests
     private bool _revisionGraphShowArtificialCommits;
 
     [AvaloniaTest]
+    [Platform("Linux")]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Open_repository_command_should_prefer_the_literal_repository_file_path(bool literalPathExists)
+    {
+        IGitExecutorProvider executors = _serviceContainer.GetRequiredService<IGitExecutorProvider>();
+        string trimmedPath = Path.Combine(_workingDirectory, "repository");
+        string literalPath = trimmedPath + " ";
+        InitializeRepository(trimmedPath);
+        if (literalPathExists)
+        {
+            InitializeRepository(literalPath);
+        }
+
+        string repositoryFile = Path.Combine(_workingDirectory, "recent.gitext");
+        File.WriteAllText(repositoryFile, literalPathExists ? literalPath : $"  {trimmedPath}\nLegacy metadata");
+        GitUICommands commands = new(_serviceContainer, new GitModule(executors, _workingDirectory));
+        FormBrowse? opened = null;
+        using IDisposable windowOpened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormBrowse browse)
+            {
+                opened = browse;
+            }
+        });
+
+        try
+        {
+            commands.RunCommand(["gitextensions", "openrepo", repositoryFile]).Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+
+            FormBrowse browse = opened.Should().BeOfType<FormBrowse>().Subject;
+            Path.TrimEndingDirectorySeparator(browse.UICommands.Module.WorkingDir)
+                .Should().Be(literalPathExists ? literalPath : trimmedPath);
+        }
+        finally
+        {
+            if (opened is { IsVisible: true })
+            {
+                opened.Close();
+            }
+
+            (opened as IDisposable)?.Dispose();
+        }
+
+        void InitializeRepository(string directory)
+        {
+            Directory.CreateDirectory(directory);
+            GitModule module = new(executors, directory.EnsureTrailingPathSeparator());
+            module.GitExecutable.RunCommand("init --quiet").Should().BeTrue();
+            Directory.Exists(Path.Combine(directory, ".git")).Should().BeTrue();
+        }
+    }
+
+    [AvaloniaTest]
     public void RefreshButton_should_use_the_current_index_state_when_the_watcher_notification_reaches_the_dispatcher()
     {
         AppSettings.ShowGitStatusInBrowseToolbar = true;

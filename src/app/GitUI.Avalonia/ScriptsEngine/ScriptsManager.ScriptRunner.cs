@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
 using GitCommands;
 using GitExtensions.Extensibility;
@@ -173,6 +174,20 @@ partial class ScriptsManager
             }
 
             string command = ExpandCommandVariables(OverrideCommandWhenNecessary(originalCommand), uiCommands.Module);
+
+            // A DLL launch uses dotnet as the executable and needs the entry assembly before the script arguments.
+            if (IsGitExtensionsCommand(originalCommand)
+                && string.Equals(Path.GetFileNameWithoutExtension(command), "dotnet", StringComparison.OrdinalIgnoreCase))
+            {
+                string? entry = Assembly.GetEntryAssembly()?.Location;
+                if (string.IsNullOrEmpty(entry))
+                {
+                    throw new ExternalOperationException(originalCommand, string.Empty, AppContext.BaseDirectory);
+                }
+
+                argument = string.IsNullOrEmpty(argument) ? entry.Quote() : $"{entry.Quote()} {argument}";
+            }
+
             if (script.IsPowerShell)
             {
                 PowerShellHelper.RunPowerShell(command, argument, uiCommands.Module.WorkingDir, script.RunInBackground);
@@ -260,10 +275,7 @@ partial class ScriptsManager
                 return AppSettings.GitCommand;
             }
 
-            if (originalCommand.Equals("gitextensions", StringComparison.CurrentCultureIgnoreCase)
-                || originalCommand.Equals("{gitextensions}", StringComparison.CurrentCultureIgnoreCase)
-                || originalCommand.Equals("gitex", StringComparison.CurrentCultureIgnoreCase)
-                || originalCommand.Equals("{gitex}", StringComparison.CurrentCultureIgnoreCase))
+            if (IsGitExtensionsCommand(originalCommand))
             {
                 return Environment.ProcessPath
                     ?? throw new ExternalOperationException(originalCommand, string.Empty, AppContext.BaseDirectory);
@@ -275,5 +287,12 @@ partial class ScriptsManager
                 ? $"{PluginPrefix}{match.Groups["name"].Value.ToLower()}"
                 : originalCommand;
         }
+
+        // Use the original command names for both native executable and managed entry point launches.
+        private static bool IsGitExtensionsCommand(string originalCommand)
+            => originalCommand.Equals("gitextensions", StringComparison.CurrentCultureIgnoreCase)
+                || originalCommand.Equals("{gitextensions}", StringComparison.CurrentCultureIgnoreCase)
+                || originalCommand.Equals("gitex", StringComparison.CurrentCultureIgnoreCase)
+                || originalCommand.Equals("{gitex}", StringComparison.CurrentCultureIgnoreCase);
     }
 }
