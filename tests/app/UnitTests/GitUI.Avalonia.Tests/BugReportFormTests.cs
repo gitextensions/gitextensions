@@ -51,6 +51,19 @@ public sealed class BugReportFormTests
     }
 
     [AvaloniaTest]
+    public void TranslateItem_should_apply_the_reporter_catalog_to_a_native_button()
+    {
+        using AppSettingsTestScope settings = new();
+        using TranslationTestScope translation = new("German");
+        using SingleItemBugReportForm form = new();
+        Button button = new() { Content = "_Copy" };
+
+        form.TranslateCreatedItem("btnCopy", button);
+
+        button.Content.Should().Be("_Kopieren");
+    }
+
+    [AvaloniaTest]
     [TestCase("send", false)]
     [TestCase("quit", false)]
     [TestCase("ignore", false)]
@@ -301,6 +314,11 @@ public sealed class BugReportFormTests
                 });
             }
         }
+    }
+
+    private sealed class SingleItemBugReportForm : BugReportForm
+    {
+        public void TranslateCreatedItem(string itemName, object item) => TranslateItem(itemName, item);
     }
 
     private static bool RequestNativeClose(Window window)

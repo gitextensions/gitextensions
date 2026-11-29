@@ -45359,7 +45359,7 @@
           ],
           "platforms": ["windows", "linux"],
           "findingCount": 43,
-          "note": "Modifier-only and unsupported key events are rejected as Keys.None before the common form command table is searched, while assigned form shortcuts still execute. Broader source and interaction parity remains open. Native key input delegates to the original ProcessCmdKey identity. The form shares the source-named initializer with translated controls. WinForms message and DPI APIs remain measured. Avalonia Opened subscribers may close the form before runtime Load or Shown. The native close boundary suppresses subsequent callbacks after terminal closure and preserves the visible form lifecycle."
+          "note": "Modifier-only and unsupported key events are rejected as Keys.None before the common form command table is searched, while assigned form shortcuts still execute. Broader source and interaction parity remains open. Native key input delegates to the original ProcessCmdKey identity. The form shares the source-named initializer with translated controls. WinForms message and DPI APIs remain measured. Avalonia Opened subscribers may close the form before runtime Load or Shown. The native close boundary suppresses subsequent callbacks after terminal closure and preserves the visible form lifecycle. Explicit disposal tears down unopened or shown windows and owned modals, and disposes the translated children after closure. Single-item translation uses the configured catalog and the original name while preserving the native control property mapping."
         },
         "visual": {
           "status": "notApplicable",
