@@ -129,6 +129,8 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
                     Branches.ItemsSource = branchNames;
                 }
 
+                // Set text first so the native editable lookup cannot replace the exact selected Git ref.
+                Branches.Text = branch;
                 Branches.SelectedItem = branch;
             }
 
@@ -432,14 +434,15 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
         return DialogResult.None;
 
+        // Git's reset warning requires the exact local and remote ref identities.
         IGitRef? GetLocalBranchRef(string name)
         {
-            return GetLocalBranches().FirstOrDefault(head => head.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            return GetLocalBranches().FirstOrDefault(head => head.Name == name);
         }
 
         IGitRef? GetRemoteBranchRef(string name)
         {
-            return GetRemoteBranches().FirstOrDefault(head => head.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            return GetRemoteBranches().FirstOrDefault(head => head.Name == name);
         }
     }
 
@@ -608,6 +611,13 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         if (e is Avalonia.AvaloniaPropertyChangedEventArgs args && args.Property == Avalonia.Controls.ComboBox.TextProperty)
         {
             Errors.SetError(Branches, "");
+
+            // Avalonia matches editable text without case. Preserve an available branch's exact identity.
+            string? branch = Branches.Text;
+            if (branch is not null && (Branches.SelectedItem as string) != branch && Branches.Items.Contains(branch))
+            {
+                Branches.SelectedItem = branch;
+            }
         }
     }
 }
