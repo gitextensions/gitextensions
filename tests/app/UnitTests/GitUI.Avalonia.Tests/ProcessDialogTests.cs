@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.Reflection;
@@ -10,6 +11,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
 using GitCommands;
+using GitCommands.Logging;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -20,6 +22,7 @@ using GitUI;
 using GitUI.Compat;
 using GitUI.ConsoleEmulation;
 using GitUI.ConsoleEmulation.Embedded;
+using GitUI.ConsoleEmulation.PlainText;
 using GitUI.HelperDialogs;
 using GitUI.UserControls;
 using Iciclecreek.Terminal;
@@ -388,6 +391,96 @@ public sealed class ProcessDialogTests
             timer.Stop();
             openedProcess?.Close();
             owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormProcess_ShowDialog_should_not_report_a_running_terminal_command_as_successful_after_Escape(bool remote)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.UseConsoleEmulatorForCommands.Value = true;
+        AppSettings.ConsoleEmulatorName.Value = "ConEmu";
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("gitextensions-process-result-");
+        using InitializedTestForm owner = new();
+        FormProcess? openedProcess = null;
+        int? commandPid = null;
+        try
+        {
+            string executable;
+            ArgumentString arguments;
+            if (remote)
+            {
+                executable = AppSettings.GitCommand;
+                const string script = "printf 'modal-close-ready\\n'\nread -r pending\n";
+                File.WriteAllText(Path.Join(directory.FullName, "wait-for-input.sh"), script);
+                arguments = $"-c {"alias.ge-modal-wait=!sh wait-for-input.sh".Quote()} ge-modal-wait";
+            }
+            else if (OperatingSystem.IsWindows())
+            {
+                executable = Path.Join(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+                const string script = "[Console]::WriteLine('modal-close-ready'); Start-Sleep -Seconds 90";
+                string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script));
+                arguments = $"-NoLogo -NoProfile -NonInteractive -EncodedCommand {encoded}";
+            }
+            else
+            {
+                executable = "/bin/sh";
+                arguments = """-c "echo modal-close-ready; exec sleep 90" """;
+            }
+
+            using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+            {
+                if (window is FormProcess process)
+                {
+                    openedProcess = process;
+                }
+            });
+            DateTime timeout = DateTime.UtcNow.AddSeconds(15);
+            using IDisposable closeProcess = DispatcherTimer.Run(() =>
+            {
+                if (openedProcess is { IsVisible: true } process)
+                {
+                    if (process.GetOutputString().Contains("modal-close-ready", StringComparison.Ordinal))
+                    {
+                        commandPid = process.GetOutputPanel().GetVisualDescendants().OfType<TerminalControl>().SingleOrDefault()?.Pid;
+                        process.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+                    }
+                    else if (DateTime.UtcNow >= timeout)
+                    {
+                        process.Close();
+                    }
+                }
+
+                return true;
+            }, TimeSpan.FromMilliseconds(20));
+            owner.Show();
+            GitUICommands commands = CreateCommands(directory.FullName);
+            string? output;
+            bool success;
+            if (remote)
+            {
+                success = FormRemoteProcess.ShowDialog(owner, commands, arguments);
+                output = openedProcess?.GetOutputString();
+            }
+            else
+            {
+                success = FormProcess.ShowDialog(
+                    owner, commands, arguments, directory.FullName,
+                    input: null, useDialogSettings: false, out output, process: executable);
+            }
+
+            commandPid.Should().BeGreaterThan(0);
+            await WaitForCommandDialogAsync(() => ProcessTestHelper.HasExited(commandPid!.Value));
+            output.Should().Contain("modal-close-ready");
+            success.Should().BeFalse();
+        }
+        finally
+        {
+            openedProcess?.Close();
+            owner.Close();
+            TestDirectory.Delete(directory.FullName);
         }
     }
 
@@ -924,6 +1017,72 @@ public sealed class ProcessDialogTests
         {
             TestDirectory.Delete(directory.FullName);
         }
+    }
+
+    [AvaloniaTest]
+    public async Task Redirected_runner_should_keep_a_replacement_command_after_an_earlier_process_exits()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.ShowGitCommandLine = false;
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("gitextensions-redirected-replace-");
+        using PlainTextConsoleCommandRunner runner = new();
+        ConcurrentQueue<int> exits = new();
+        ConcurrentQueue<string> output = new();
+        runner.CommandProcessExited += (_, args) => exits.Enqueue(args.ExitCode);
+        runner.CommandOutputReceived += (_, args) => output.Enqueue(args.Text);
+        const string script = """
+            wait_for_file () {
+                attempts=0
+                until test -f "$1" || test "$attempts" -ge 300; do
+                    attempts=$((attempts + 1))
+                    sleep 0.02
+                done
+            }
+            if test "$1" = first; then
+                (
+                    : > first-ready
+                    wait_for_file first-release
+                    printf 'old-output-after-replace\n'
+                    : > first-done
+                ) &
+                exit 7
+            fi
+            : > second-ready
+            wait_for_file second-release
+            printf 'replacement-output\n'
+            exit 19
+            """;
+        File.WriteAllText(Path.Join(directory.FullName, "retained-output.sh"), script.ReplaceLineEndings("\n"));
+        string firstArguments = $"-c {"alias.geprocess=!sh retained-output.sh first".Quote()} geprocess";
+        string secondArguments = $"-c {"alias.geprocess=!sh retained-output.sh second".Quote()} geprocess";
+        try
+        {
+            runner.StartCommand(AppSettings.GitCommand, firstArguments, directory.FullName, []);
+            int firstPid = CommandLog.Commands.Single(entry => entry.Arguments == firstArguments).ProcessId!.Value;
+            await WaitForCommandDialogAsync(() => MarkerExists("first-ready") && ProcessTestHelper.HasExited(firstPid));
+            runner.StartCommand(AppSettings.GitCommand, secondArguments, directory.FullName, []);
+            int secondPid = CommandLog.Commands.Single(entry => entry.Arguments == secondArguments).ProcessId!.Value;
+            await WaitForCommandDialogAsync(() => MarkerExists("second-ready"));
+            Release("first-release");
+            await WaitForCommandDialogAsync(() => MarkerExists("first-done"));
+            Release("second-release");
+            await WaitForCommandDialogAsync(() => ProcessTestHelper.HasExited(secondPid) && exits.Count >= 2);
+
+            using AwesomeAssertions.Execution.AssertionScope assertions = new();
+            exits.Should().Equal(-1, 19);
+            output.Should().Contain(line => line.Contains("replacement-output", StringComparison.Ordinal));
+            output.Should().NotContain(line => line.Contains("old-output-after-replace", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Release("first-release");
+            Release("second-release");
+            runner.KillCommandProcess();
+            TestDirectory.Delete(directory.FullName);
+        }
+
+        bool MarkerExists(string name) => File.Exists(Path.Join(directory.FullName, name));
+        void Release(string name) => File.WriteAllText(Path.Join(directory.FullName, name), string.Empty);
     }
 
     private static async Task WaitForCommandDialogAsync(Func<bool> condition)
