@@ -143,7 +143,7 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
             return selectedBranches;
         }
 
-        string currentWorkingDir = Path.GetFullPath(Module.WorkingDir).TrimEnd(Path.DirectorySeparatorChar);
+        string currentWorkingDir = Module.WorkingDir;
         WorktreeBranchClassification classification = ClassifyWorktreeBranches(
             selectedBranches,
             worktrees,
@@ -271,8 +271,8 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
                 continue;
             }
 
-            string worktreeDir = Path.GetFullPath(worktree.Path).TrimEnd(Path.DirectorySeparatorChar);
-            if (string.Equals(worktreeDir, currentWorkingDir, StringComparison.OrdinalIgnoreCase))
+            // Compare with the host path rules before treating another worktree as the current checkout.
+            if (WorktreePath.AreEqual(worktree.Path, currentWorkingDir))
             {
                 continue;
             }

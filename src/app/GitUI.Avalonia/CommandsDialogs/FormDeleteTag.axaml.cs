@@ -97,15 +97,23 @@ public sealed partial class FormDeleteTag : GitModuleForm
             return;
         }
 
+        bool remotePushSucceeded = false;
         using FormRemoteProcess form = new(UICommands, pushCommand)
         {
             Remote = remote,
+
+            // The Avalonia progress dialog can close before the command reports its exit status.
+            HandleOnExitCallback = (ref bool isError, FormProcess _) =>
+            {
+                remotePushSucceeded = !isError;
+                return false;
+            }
         };
         ////Remote = currentRemote,
         ////Text = string.Format(_deleteFromCaption.Text, currentRemote),
         form.ShowDialog(this);
 
-        if (!Module.InTheMiddleOfAction() && !form.ErrorOccurred())
+        if (remotePushSucceeded && !Module.InTheMiddleOfAction() && !form.ErrorOccurred())
         {
             ScriptsRunner.RunEventScripts(ScriptEvent.AfterPush, this);
         }
