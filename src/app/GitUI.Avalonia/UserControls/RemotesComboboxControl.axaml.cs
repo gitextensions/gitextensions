@@ -22,10 +22,17 @@ public sealed partial class RemotesComboboxControl : GitModuleControl
         get => comboBoxRemotes.Text ?? string.Empty;
         set
         {
-            comboBoxRemotes.SelectedItem = comboBoxRemotes.Items
-                .OfType<string>()
-                .FirstOrDefault(remote => StringComparer.OrdinalIgnoreCase.Equals(remote, value));
+            string? selected = comboBoxRemotes.Items.OfType<string>().FirstOrDefault(remote => remote == value);
+            if (selected is null)
+            {
+                comboBoxRemotes.SelectedItem = null;
+                comboBoxRemotes.Text = value;
+                return;
+            }
+
+            // The editable text lookup can select a differently cased item.
             comboBoxRemotes.Text = value;
+            comboBoxRemotes.SelectedItem = selected;
         }
     }
 
