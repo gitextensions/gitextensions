@@ -1001,11 +1001,16 @@ public sealed class GitUICommands : IGitUICommands
     /// <returns><see langword="false"/> if cancelled or if no items match.</returns>
     private bool StartResetChangesDialog(string[] names)
     {
-        ImmutableHashSet<string> relativeFilePaths = [.. names.Select(fileName => Path.GetRelativePath(Module.WorkingDir, fileName).ToPosixPath())];
+        ImmutableHashSet<string> relativeFilePaths = [.. names.Select(fileName =>
+            Path.TrimEndingDirectorySeparator(Path.GetRelativePath(Module.WorkingDir, fileName)).ToPosixPath())];
         ImmutableHashSet<string> relativeFolderPaths = [.. relativeFilePaths.Where(name => Directory.Exists(Path.Join(Module.WorkingDir, name)))];
         bool allItems = relativeFolderPaths.Contains(".");
+
+        // A selected directory is either the item's directory or a complete Git path segment.
         GitItemStatus[] selectedItems = [.. Module.GetAllChangedFilesWithSubmodulesStatus(cancellationToken: default)
-            .Where(item => allItems || relativeFilePaths.Contains(item.Name) || relativeFolderPaths.Any(folder => item.Path.Value.StartsWith(folder)))];
+            .Where(item => allItems || relativeFilePaths.Contains(item.Name)
+                || relativeFolderPaths.Any(folder => item.Path.Value.StartsWith(folder, StringComparison.Ordinal)
+                    && (item.Path.Value.Length == folder.Length || item.Path.Value[folder.Length] == '/')))];
 
         // Show a form asking the user if they want to reset the changes.
         FormResetChanges.ActionEnum resetType = FormResetChanges.ShowResetDialog(
