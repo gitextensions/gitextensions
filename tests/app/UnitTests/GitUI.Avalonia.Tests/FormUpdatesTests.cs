@@ -1,5 +1,8 @@
 using System.ComponentModel.Design;
+using System.Diagnostics;
+using System.Net;
 using System.Reflection;
+using System.Text;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
@@ -104,6 +107,73 @@ public sealed class FormUpdatesTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Installer_handoff_should_close_the_download_and_honor_cancellation(bool cancelAfterDownload)
+    {
+        string fileName = $"GitExtensions-test-{Guid.NewGuid():N}.msi";
+        Uri updateUri = new($"https://updates.example.invalid/{fileName}");
+        string legacyPath = Path.Combine(Path.GetTempPath(), fileName);
+        const string payload = "completed test installer";
+        const string previousDownload = "an earlier download";
+        File.WriteAllText(legacyPath, previousDownload);
+
+        using CancellationTokenSource cancellation = new();
+        byte[] content = Encoding.UTF8.GetBytes(payload);
+        using MemoryStream source = cancelAfterDownload ? new CancelWhenClosedStream(content, cancellation) : new MemoryStream(content);
+        using HttpClient client = new(new InstallerResponseHandler(source));
+        string? openedPath = null;
+        try
+        {
+            Func<Task> install = () => FormUpdates.DownloadAndInstallUpdateAsync(client, updateUri, StartInstaller, cancellation.Token);
+            if (cancelAfterDownload)
+            {
+                await install.Should().ThrowAsync<OperationCanceledException>();
+                openedPath.Should().BeNull();
+            }
+            else
+            {
+                await install();
+                openedPath.Should().NotBeNull();
+            }
+
+            File.ReadAllText(legacyPath).Should().Be(previousDownload);
+            if (cancelAfterDownload)
+            {
+                Directory.EnumerateDirectories(Path.GetTempPath(), "gitextensions-open-*")
+                    .Should().NotContain(directory => File.Exists(Path.Join(directory, fileName)));
+            }
+        }
+        finally
+        {
+            File.Delete(legacyPath);
+            if (openedPath is not null)
+            {
+                File.Delete(openedPath);
+                if (Path.GetDirectoryName(openedPath) is string directory
+                    && Path.GetFileName(directory).StartsWith("gitextensions-open-", StringComparison.Ordinal))
+                {
+                    Directory.Delete(directory);
+                }
+            }
+        }
+
+        void StartInstaller(ProcessStartInfo startInfo)
+        {
+            Path.GetFileName(startInfo.FileName).Should().Be("msiexec.exe");
+            openedPath = startInfo.ArgumentList[1];
+            startInfo.ArgumentList.Should().Equal("/i", openedPath, "/qb", "LAUNCH=1");
+            Path.GetFileName(openedPath).Should().Be(fileName);
+            if (!cancelAfterDownload)
+            {
+                using FileStream installer = File.OpenRead(openedPath);
+                using StreamReader reader = new(installer);
+                reader.ReadToEnd().Should().Be(payload);
+            }
+        }
+    }
+
+    [AvaloniaTest]
     public void Browse_should_expose_manual_and_weekly_update_checks_through_the_same_service()
     {
         AvaloniaSynchronizationContext.InstallIfNeeded();
@@ -183,5 +253,34 @@ public sealed class FormUpdatesTests
         GitCommands.ServiceContainerRegistry.RegisterServices(services);
         GitUI.ServiceContainerRegistry.RegisterServices(services);
         return services;
+    }
+
+    private sealed class InstallerResponseHandler(Stream installer) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new InstallerContent(installer) });
+    }
+
+    private sealed class InstallerContent : StreamContent
+    {
+        private readonly Stream _installer;
+
+        public InstallerContent(Stream installer)
+            : base(installer)
+        {
+            _installer = installer;
+        }
+
+        protected override Task<Stream> CreateContentReadStreamAsync(CancellationToken cancellationToken)
+            => Task.FromResult(_installer);
+    }
+
+    private sealed class CancelWhenClosedStream(byte[] content, CancellationTokenSource cancellation) : MemoryStream(content)
+    {
+        public override async ValueTask DisposeAsync()
+        {
+            await cancellation.CancelAsync();
+            await base.DisposeAsync();
+        }
     }
 }

@@ -9,14 +9,17 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.Compat;
+using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -187,6 +190,84 @@ public sealed class OpenWithIntegrationTests
             }
 
             TestDirectory.Delete(directory);
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, "second snapshot\n")]
+    [TestCase(true, "")]
+    public async Task Opening_a_second_revision_should_keep_the_first_temporary_export(bool chooseApplication, string secondContent)
+    {
+        AvaloniaSynchronizationContext.InstallIfNeeded();
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        using AppSettingsTestScope settings = new();
+        using ReferenceRepository repository = new();
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        GitModule module = repository.Module;
+        module.SetSetting("core.autocrlf", "false");
+        string fileName = $"history export {Guid.NewGuid():N}.txt";
+        const string firstContent = "first snapshot\n";
+        repository.CreateCommit("first version", firstContent, fileName);
+        ObjectId first = module.GetCurrentCheckout();
+        repository.CreateCommit("second version", secondContent, fileName);
+        ObjectId second = module.GetCurrentCheckout();
+
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(new GitUICommands(services, module));
+        using FileStatusList list = new() { UICommandsSource = source };
+        Window host = new() { Content = list };
+        WinFormsShims.OsShellLaunchKind kind = chooseApplication ? WinFormsShims.OsShellLaunchKind.OpenAs : WinFormsShims.OsShellLaunchKind.Open;
+        List<string> opened = [];
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(Arg.Any<string>(), kind).Returns(call =>
+        {
+            opened.Add(call.Arg<string>());
+            return true;
+        });
+        FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField("_osShell", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousShell = shellField.GetValue(null);
+        IExecutable? previousExecutable = OsShellUtil.TestAccessor.MockExecutable;
+        try
+        {
+            WinFormsShims.ShimHost.OsShell = shell;
+            OsShellUtil.TestAccessor.MockExecutable = null;
+            host.Show();
+            MenuItem open = list.FindControl<MenuItem>(chooseApplication ? "tsmiOpenRevisionFileWith" : "tsmiOpenRevisionFile")!;
+            Select(first);
+            open.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            await WaitUntilAsync(() => opened.Count == 1);
+            File.ReadAllText(opened[0]).Should().Be(firstContent);
+
+            Select(second);
+            open.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            await WaitUntilAsync(() => opened.Count == 2);
+            File.ReadAllText(opened[0]).Should().Be(firstContent);
+            File.ReadAllText(opened[1]).Should().Be(secondContent);
+            opened.Distinct().Should().HaveCount(2);
+            opened.Select(Path.GetFileName).Should().Equal(fileName, fileName);
+        }
+        finally
+        {
+            host.Close();
+            OsShellUtil.TestAccessor.MockExecutable = previousExecutable;
+            shellField.SetValue(null, previousShell);
+            foreach (string path in opened.Distinct())
+            {
+                File.Delete(path);
+                if (Path.GetDirectoryName(path) is string directory
+                    && Path.GetFileName(directory).StartsWith("gitextensions-open-", StringComparison.Ordinal))
+                {
+                    Directory.Delete(directory);
+                }
+            }
+        }
+
+        void Select(ObjectId revision)
+        {
+            GitItemStatus file = new(fileName) { IsChanged = true, IsTracked = true };
+            list.SetDiffs(null, new GitRevision(revision), [file]);
+            list.SelectedGitItem = file;
         }
     }
 
