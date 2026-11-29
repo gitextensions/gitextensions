@@ -52,8 +52,9 @@ public sealed partial class FormEditor : GitModuleForm
         get => _hasChanges;
         set
         {
-            _hasChanges = value;
-            toolStripSaveButton.IsEnabled = value;
+            // Avalonia can receive text input while its deferred file view shows the unnamed placeholder.
+            _hasChanges = value && fileViewer.HasFileName;
+            toolStripSaveButton.IsEnabled = _hasChanges;
         }
     }
 
@@ -178,7 +179,7 @@ public sealed partial class FormEditor : GitModuleForm
 
     private void SaveChanges()
     {
-        if (!string.IsNullOrEmpty(_fileName))
+        if (HasChanges && !string.IsNullOrEmpty(_fileName))
         {
             if (fileViewer.FilePreamble is null || Module.FilesEncoding.GetPreamble().SequenceEqual(fileViewer.FilePreamble))
             {
