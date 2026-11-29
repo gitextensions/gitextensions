@@ -271,6 +271,112 @@ public sealed class RemotesTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormRemotes_should_keep_the_remote_and_its_refs_when_config_is_already_locked(bool useLinkedWorktree)
+    {
+        GitModule module = CreateRepositoryWithCommit();
+        module.GitExecutable.RunCommand("remote add origin https://example.invalid/origin.git").Should().BeTrue();
+        module.GitExecutable.RunCommand("remote add upstream https://example.invalid/upstream.git").Should().BeTrue();
+        module.GitExecutable.RunCommand("update-ref refs/remotes/origin/main HEAD").Should().BeTrue();
+        string lockPath = Path.Combine(_workingDirectory, ".git", "config.lock");
+        GitModule dialogModule = module;
+        if (useLinkedWorktree)
+        {
+            string worktreePath = Path.Combine(_workingDirectory, "linked worktree");
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("worktree") { "add", "--detach", worktreePath.Quote() }).Should().BeTrue();
+            dialogModule = new GitModule(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), worktreePath);
+        }
+
+        using FormRemotes form = new(CreateCommands(dialogModule));
+        form.Show();
+        try
+        {
+            FormRemotesTestSupport.Accessor accessor = form.GetRemoteTestAccessor();
+            accessor.RemoteName.Text.Should().Be("origin");
+            File.WriteAllText(lockPath, string.Empty);
+
+            Action delete = () => accessor.Delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            delete.Should().NotThrow();
+
+            accessor.RemoteName.Text.Should().Be("origin");
+            accessor.Delete.IsEnabled.Should().BeTrue();
+            module.GetRemoteNames().Should().BeEquivalentTo("origin", "upstream");
+            module.GitExecutable.GetOutput("show-ref --verify refs/remotes/origin/main").Should().Contain("refs/remotes/origin/main");
+            _messageBoxes.Messages.Should().Contain(message => message.Contains(lockPath, StringComparison.OrdinalIgnoreCase));
+
+            File.Delete(lockPath);
+            delete();
+
+            module.GetRemoteNames().Should().Equal("upstream");
+            accessor.RemoteName.Text.Should().Be("upstream");
+            module.GitExecutable.RunCommand("show-ref --verify --quiet refs/remotes/origin/main", throwOnErrorExit: false).Should().BeFalse();
+        }
+        finally
+        {
+            File.Delete(lockPath);
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormRemotes_should_show_Git_errors_when_a_confirmed_remote_was_removed_externally()
+    {
+        GitModule module = CreateRepositoryWithCommit();
+        module.GitExecutable.RunCommand("remote add origin https://example.invalid/origin.git").Should().BeTrue();
+        module.GitExecutable.RunCommand("remote add upstream https://example.invalid/upstream.git").Should().BeTrue();
+        using FormRemotes form = new(CreateCommands(module));
+        form.Show();
+        try
+        {
+            FormRemotesTestSupport.Accessor accessor = form.GetRemoteTestAccessor();
+            accessor.RemoteName.Text.Should().Be("origin");
+            _messageBoxes.BeforeYesNo = () => module.GitExecutable.RunCommand("remote remove origin").Should().BeTrue();
+
+            Action delete = () => accessor.Delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            delete.Should().NotThrow();
+
+            module.GetRemoteNames().Should().Equal("upstream");
+            accessor.RemoteName.Text.Should().Be("origin");
+            _messageBoxes.Messages.Should().Contain(message => message.Contains("No such remote", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormRemotes_should_delete_the_remote_selected_before_confirmation()
+    {
+        GitModule module = CreateRepositoryWithCommit();
+        module.GitExecutable.RunCommand("remote add origin https://example.invalid/origin.git").Should().BeTrue();
+        module.GitExecutable.RunCommand("remote add upstream https://example.invalid/upstream.git").Should().BeTrue();
+        using FormRemotes form = new(CreateCommands(module));
+        form.Show();
+        try
+        {
+            FormRemotesTestSupport.Accessor accessor = form.GetRemoteTestAccessor();
+            accessor.RemoteName.Text.Should().Be("origin");
+            ListBox remotes = form.FindControl<ListBox>("Remotes")!;
+            _messageBoxes.BeforeYesNo = () =>
+            {
+                remotes.SelectedIndex = remotes.ItemCount - 1;
+                accessor.RemoteName.Text.Should().Be("upstream");
+            };
+
+            accessor.Delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            module.GetRemoteNames().Should().Equal("upstream");
+            accessor.RemoteName.Text.Should().Be("upstream");
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase("Project.git", true)]
     [TestCase("project.git", false)]
     [TestCase("", false)]
@@ -737,6 +843,8 @@ public sealed class RemotesTests
 
         public WinFormsShims.DialogResult NextYesNoResult { get; set; } = WinFormsShims.DialogResult.Yes;
 
+        public Action? BeforeYesNo { get; set; }
+
         public WinFormsShims.DialogResult Show(
             WinFormsShims.IWin32Window? owner,
             string? text,
@@ -746,6 +854,11 @@ public sealed class RemotesTests
             WinFormsShims.MessageBoxDefaultButton defaultButton)
         {
             Messages.Add(text ?? string.Empty);
+            if (buttons is WinFormsShims.MessageBoxButtons.YesNo or WinFormsShims.MessageBoxButtons.YesNoCancel)
+            {
+                BeforeYesNo?.Invoke();
+            }
+
             return buttons switch
             {
                 WinFormsShims.MessageBoxButtons.YesNo or WinFormsShims.MessageBoxButtons.YesNoCancel => NextYesNoResult,

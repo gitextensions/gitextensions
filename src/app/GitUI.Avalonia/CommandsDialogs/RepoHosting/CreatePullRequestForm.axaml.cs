@@ -1,6 +1,7 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Threading;
+using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
@@ -332,14 +333,16 @@ public partial class CreatePullRequestForm : GitModuleForm
     private void _yourBranchCB_SelectedIndexChanged(object sender, EventArgs e)
     {
         UpdateCreateButton();
+        string branch = GetComboText(_yourBranchesCB);
         if (!string.Equals(_prevTitle, _titleTB.Text ?? string.Empty, StringComparison.Ordinal)
-            || string.IsNullOrWhiteSpace(GetComboText(_yourBranchesCB))
+            || string.IsNullOrWhiteSpace(branch)
             || MyRemote?.Name is not { } remoteName)
         {
+            // Clearing the native selection invalidates any outstanding title suggestion.
+            _titleSequence.CancelCurrent();
             return;
         }
 
-        string branch = GetComboText(_yourBranchesCB);
         string expectedTitle = _titleTB.Text ?? string.Empty;
         CancellationToken cancellationToken = _titleSequence.Next();
         _remoteLoader.FileAndForget(
@@ -358,7 +361,8 @@ public partial class CreatePullRequestForm : GitModuleForm
     {
         try
         {
-            string revision = remoteName.Combine("/", branch)!;
+            // Qualify the tracking ref because a tag can have the same short name.
+            string revision = $"{GitRefName.RefsRemotesPrefix}{remoteName}/{branch}";
             string? title = await Task.Run(
                 () => Module
                     .GetPreviousCommitMessages(count: 1, revision, authorPattern: string.Empty)
@@ -469,6 +473,7 @@ public partial class CreatePullRequestForm : GitModuleForm
             && !string.IsNullOrWhiteSpace(GetComboText(_remoteBranchesCB));
     }
 
+    // These native ComboBoxes display the selected branch.
     private static string GetComboText(ComboBox comboBox)
-        => comboBox.SelectedItem as string ?? comboBox.Text ?? string.Empty;
+        => comboBox.SelectedItem as string ?? string.Empty;
 }
