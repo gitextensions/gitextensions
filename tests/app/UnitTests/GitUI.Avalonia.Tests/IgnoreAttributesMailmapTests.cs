@@ -1,9 +1,11 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using CommonTestUtils;
 using GitExtensions.Extensibility.Git;
@@ -11,9 +13,11 @@ using GitExtensions.Extensibility.Translations;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.GitIgnoreDialog;
+using GitUI.Editor;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -42,6 +46,112 @@ public sealed class IgnoreAttributesMailmapTests
 
         form.UpdateIgnorePreview([]);
         noMatchPanel.IsVisible.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormAddToGitIgnore_should_keep_patterns_after_an_append_failure(bool localExclude)
+    {
+        const string original = "# existing pattern";
+        using GitModuleTestHelper repository = new(nameof(IgnoreAttributesMailmapTests));
+        string relativePath = localExclude ? Path.Combine(".git", "info", "exclude") : ".gitignore";
+        string path = Path.Combine(repository.Module.WorkingDir, relativePath);
+        string backup = path + ".original";
+        File.WriteAllText(path, original);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(repository.Module);
+        using FormAddToGitIgnore form = new(commands, localExclude, "*.dll", "/temp/");
+        TextBox editor = form.FindControl<TextBox>("FilePattern")!;
+        Button add = form.FindControl<Button>("AddToIgnore")!;
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousHost = hostField.GetValue(null);
+        string patterns = string.Join(Environment.NewLine, "*.dll", "/temp/");
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            editor.Text.Should().Be(patterns);
+            File.Move(path, backup);
+            Directory.CreateDirectory(path);
+
+            add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            messages.Received(1).Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.OK,
+                WinFormsShims.MessageBoxIcon.Error, WinFormsShims.MessageBoxDefaultButton.Button1);
+            form.IsVisible.Should().BeTrue();
+            editor.Text.Should().Be(patterns);
+            File.ReadAllText(backup).Should().Be(original);
+
+            Directory.Delete(path);
+            File.Move(backup, path);
+            add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            File.ReadAllText(path).Should().Be(original + Environment.NewLine + patterns + Environment.NewLine);
+            form.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            form.Close();
+            hostField.SetValue(null, previousHost);
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormAddToGitIgnore_should_accept_closing_before_initial_preview_dispatch()
+    {
+        using GitModuleTestHelper repository = new(nameof(IgnoreAttributesMailmapTests));
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(repository.Module);
+        using FormAddToGitIgnore form = new(commands, localExclude: false, "*.dll");
+
+        form.Show();
+        form.Close();
+        Dispatcher.UIThread.RunJobs();
+
+        form.IsVisible.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    public async Task FormAddToGitIgnore_should_preview_the_current_patterns_with_real_git()
+    {
+        using GitModuleTestHelper repository = new(nameof(IgnoreAttributesMailmapTests));
+        repository.CreateRepoFile("a.dll", string.Empty);
+        repository.CreateRepoFile("a.log", string.Empty);
+        repository.CreateRepoFile("a.txt", string.Empty);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(repository.Module);
+        using FormAddToGitIgnore form = new(commands, localExclude: false, "*.dll");
+        ListBox preview = form.FindControl<ListBox>("_NO_TRANSLATE_Preview")!;
+        TextBox editor = form.FindControl<TextBox>("FilePattern")!;
+        try
+        {
+            form.Show();
+            await WaitForMatchAsync("a.dll");
+            editor.Text = "*.txt";
+            editor.Text = "*.log";
+            await WaitForMatchAsync("a.log");
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        return;
+
+        async Task WaitForMatchAsync(string expected)
+        {
+            DateTime timeout = DateTime.UtcNow.AddSeconds(8);
+            while (DateTime.UtcNow < timeout && (!preview.IsEnabled || !preview.Items.OfType<string>().SequenceEqual([expected])))
+            {
+                await Task.Delay(20);
+            }
+
+            preview.IsEnabled.Should().BeTrue();
+            preview.Items.OfType<string>().Should().Equal(expected);
+        }
     }
 
     [AvaloniaTest]
@@ -116,6 +226,107 @@ public sealed class IgnoreAttributesMailmapTests
             if (viewer.GetText() == content)
             {
                 textLoaded.TrySetResult();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(".gitignore", false)]
+    [TestCase(".gitignore", true)]
+    [TestCase(".gitattributes", false)]
+    [TestCase(".mailmap", false)]
+    public async Task Repository_editor_should_keep_its_draft_after_a_write_failure(string fileName, bool addPattern)
+    {
+        const string original = "# repository file";
+        string draft = "# edited file" + Environment.NewLine;
+        using GitModuleTestHelper repository = new(nameof(IgnoreAttributesMailmapTests));
+        string path = Path.Combine(repository.Module.WorkingDir, fileName);
+        string backup = path + ".original";
+        File.WriteAllText(path, original);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(repository.Module);
+        using GitModuleForm form = fileName switch
+        {
+            ".gitignore" => new FormGitIgnore(commands, localExclude: false),
+            ".gitattributes" => new FormGitAttributes(commands),
+            ".mailmap" => new FormMailMap(commands),
+            _ => throw new ArgumentOutOfRangeException(nameof(fileName)),
+        };
+
+        (FileViewer viewer, Button button) = form switch
+        {
+            FormGitIgnore ignore => (ignore.GetTestAccessor().Editor, addPattern ? ignore.GetTestAccessor().AddPattern : ignore.GetTestAccessor().Save),
+            FormGitAttributes attributes => (attributes.GetTestAccessor().Editor, attributes.GetTestAccessor().Save),
+            FormMailMap mailmap => (mailmap.GetTestAccessor().Editor, mailmap.GetTestAccessor().Save),
+            _ => throw new InvalidOperationException(),
+        };
+
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        messages.Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.YesNoCancel,
+                WinFormsShims.MessageBoxIcon.Question, WinFormsShims.MessageBoxDefaultButton.Button1)
+            .Returns(WinFormsShims.DialogResult.No);
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousHost = hostField.GetValue(null);
+        TaskCompletionSource textLoaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource normalizedLoaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        viewer.TextLoaded += OnTextLoaded;
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            form.Show();
+            if (viewer.GetText() != original)
+            {
+                await textLoaded.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+
+            viewer.TextEditor.Document.Text = draft;
+            File.Move(path, backup);
+            Directory.CreateDirectory(path);
+
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            messages.Received(1).Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.OK,
+                WinFormsShims.MessageBoxIcon.Error, WinFormsShims.MessageBoxDefaultButton.Button1);
+            form.IsVisible.Should().BeTrue();
+            viewer.GetText().Should().Be(draft);
+            File.ReadAllText(backup).Should().Be(original);
+            commands.DidNotReceive().StartAddToGitIgnoreDialog(form, false, "*.dll");
+            messages.DidNotReceive().Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.YesNoCancel,
+                WinFormsShims.MessageBoxIcon.Question, WinFormsShims.MessageBoxDefaultButton.Button1);
+
+            Directory.Delete(path);
+            File.Move(backup, path);
+            viewer.TextEditor.Document.Text = draft.TrimEnd('\r', '\n');
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            File.ReadAllText(path).Should().Be(draft);
+            form.IsVisible.Should().Be(addPattern);
+            messages.DidNotReceive().Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.YesNoCancel,
+                WinFormsShims.MessageBoxIcon.Question, WinFormsShims.MessageBoxDefaultButton.Button1);
+            if (addPattern)
+            {
+                commands.Received(1).StartAddToGitIgnoreDialog(form, false, "*.dll");
+                await normalizedLoaded.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+        }
+        finally
+        {
+            viewer.TextLoaded -= OnTextLoaded;
+            form.Close();
+            hostField.SetValue(null, previousHost);
+        }
+
+        return;
+
+        void OnTextLoaded(object? sender, EventArgs e)
+        {
+            if (viewer.GetText() == original)
+            {
+                textLoaded.TrySetResult();
+            }
+            else if (viewer.GetText() == draft)
+            {
+                normalizedLoaded.TrySetResult();
             }
         }
     }
