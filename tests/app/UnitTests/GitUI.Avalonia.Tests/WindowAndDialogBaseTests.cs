@@ -47,6 +47,38 @@ public sealed class WindowAndDialogBaseTests
     }
 
     [AvaloniaTest]
+    public async Task Dispose_should_release_an_owned_modal_even_if_closing_would_be_cancelled()
+    {
+        ShellTestWindow owner = new();
+        ShellTestWindow dialog = new();
+        try
+        {
+            int closingCalls = 0;
+            dialog.Closing += (_, e) =>
+            {
+                closingCalls++;
+                e.Cancel = true;
+            };
+            owner.Show();
+            Task<int> result = dialog.ShowDialog<int>(owner);
+
+            ((IDisposable)owner).Dispose();
+
+            owner.PlatformImpl.Should().BeNull();
+            dialog.PlatformImpl.Should().BeNull();
+            dialog.Owner.Should().BeNull();
+            dialog.IsDialog.Should().BeFalse();
+            closingCalls.Should().Be(0);
+            (await result.WaitAsync(TimeSpan.FromSeconds(5))).Should().Be(0);
+        }
+        finally
+        {
+            dialog.PlatformImpl?.Dispose();
+            owner.PlatformImpl?.Dispose();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormBrowse_preview_activation_should_not_require_repository_commands()
     {
         using AppSettingsTestScope settings = new();
@@ -103,6 +135,24 @@ public sealed class WindowAndDialogBaseTests
             designFlag.SetValue(null, previousDesignFlag);
             GitModuleForm.IsUnitTestActive = previousUnitTestFlag;
         }
+    }
+
+    [AvaloniaTest]
+    [TestCase("", "_Create branch")]
+    [TestCase("German", "Branch _erstellen")]
+    public void TranslateItem_should_apply_the_current_catalog_to_the_requested_native_control(string language, string expected)
+    {
+        const string source = "_Create branch";
+        using TranslationTestScope translationScope = new(language);
+        using SingleItemTranslationForm form = new();
+        Button translated = new() { Content = source };
+        Button untouched = new() { Content = source };
+        form.Content = new StackPanel { Children = { translated, untouched } };
+
+        form.TranslateCreatedItem("cmdOk", translated);
+
+        translated.Content.Should().Be(expected);
+        untouched.Content.Should().Be(source);
     }
 
     [AvaloniaTest]
@@ -675,6 +725,17 @@ public sealed class WindowAndDialogBaseTests
             base.OnRuntimeLoad();
             Events.Add("Runtime load");
         }
+    }
+
+    private sealed class SingleItemTranslationForm : GitExtensionsFormBase
+    {
+        public SingleItemTranslationForm()
+        {
+            Name = nameof(FormCreateBranch);
+            InitializeComplete();
+        }
+
+        public void TranslateCreatedItem(string itemName, object item) => TranslateItem(itemName, item);
     }
 
     private sealed class ModalForm : GitExtensionsFormBase

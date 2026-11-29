@@ -44,6 +44,50 @@ public sealed class DiffPatchDialogTests
     }
 
     [AvaloniaTest]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task FormDiff_Dispose_should_release_the_editor_and_native_window(bool shown, bool closed)
+    {
+        (IGitUICommands commands, _) = CreateCommands();
+        ObjectId head = ObjectId.Parse(new string('a', 40));
+        FormDiff form = new(commands, head, head, "BASE", "Compare");
+        FileViewer viewer = form.FindControl<FileViewer>("DiffText")!;
+        try
+        {
+            if (shown)
+            {
+                form.Show();
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            if (closed)
+            {
+                form.Close();
+            }
+
+            int closingCalls = 0;
+            form.Closing += (_, e) =>
+            {
+                closingCalls++;
+                e.Cancel = true;
+            };
+            IDisposable owned = form;
+            owned.Dispose();
+            owned.Dispose();
+
+            Func<Task> view = () => viewer.ViewTextAsync("file.txt", "post-disposal");
+            await view.Should().ThrowAsync<ObjectDisposedException>();
+            form.PlatformImpl.Should().BeNull();
+            closingCalls.Should().Be(0);
+        }
+        finally
+        {
+            form.PlatformImpl?.Dispose();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormDiff_should_emit_the_original_file_tree_menu_translation()
     {
         using TranslationTestScope translationScope = new("");

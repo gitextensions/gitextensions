@@ -122,8 +122,13 @@ internal static class AvaloniaTranslationUtils
             return;
         }
 
+        TranslateItemsFromList(category, translation, TranslationUtils.GetObjFields(host, "$this"));
+    }
+
+    internal static void TranslateItemsFromList(string category, ITranslation translation, IEnumerable<(string Name, object Item)> items)
+    {
         List<(string Name, object Item)> sharedItems = [];
-        foreach ((string name, object item) in TranslationUtils.GetObjFields(host, "$this"))
+        foreach ((string name, object item) in items)
         {
             // If a user control is being translated through its host control (e.g. FilterToolBar is hosted on FormBrowse,
             // and its translations are recorded under 'FormBrowse' node) then the host's "$this.Text" will be applied to

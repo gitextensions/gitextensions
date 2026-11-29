@@ -236,7 +236,8 @@ Send report?");
         AvaloniaTranslationUtils.TranslateItemsFromFields(nameof(BugReportForm), this, translation);
     }
 
-    protected void TranslateItem(string itemName, object item)
+    // Avalonia's reporter inherits the native form base and keeps its own translation category.
+    protected new void TranslateItem(string itemName, object item)
     {
         IDictionary<string, TranslationFile> translation = Translator.GetTranslation(AppSettings.CurrentTranslation);
 
@@ -249,7 +250,7 @@ Send report?");
 
         foreach (KeyValuePair<string, TranslationFile> pair in translation)
         {
-            TranslationUtils.TranslateItemsFromList(nameof(BugReportForm), pair.Value, itemsToTranslate);
+            AvaloniaTranslationUtils.TranslateItemsFromList(nameof(BugReportForm), pair.Value, itemsToTranslate);
         }
     }
 
