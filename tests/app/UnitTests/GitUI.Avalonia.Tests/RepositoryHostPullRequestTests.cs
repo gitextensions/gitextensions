@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
@@ -7,6 +7,8 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using AwesomeAssertions.Execution;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
@@ -559,6 +561,35 @@ public sealed class RepositoryHostPullRequestTests
     }
 
     [AvaloniaTest]
+    public async Task ViewPullRequestsForm_should_use_the_exact_current_remote_and_clone_protocol()
+    {
+        using GitModuleTestHelper repository = new("hosted-case");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --allow-empty -m initial").Should().BeTrue();
+        module.GitExecutable.RunCommand("remote add Origin git@example.invalid:upper/repo.git").Should().BeTrue();
+        module.GitExecutable.RunCommand("remote add origin https://example.invalid/lower/repo.git").Should().BeTrue();
+        module.SetSetting($"branch.{module.GetSelectedBranch()}.remote", "origin");
+
+        IPullRequestInformation upperRequest = CreatePullRequest();
+        IPullRequestInformation currentRequest = CreatePullRequest();
+        IHostedRemote upper = CreateRemote("Origin", CreateRepository(upperRequest));
+        IHostedRemote current = CreateRemote("origin", CreateRepository(currentRequest));
+        IRepositoryHostPlugin host = Substitute.For<IRepositoryHostPlugin>();
+        host.GetHostedRemotesForModule().Returns([upper, current]);
+
+        using ViewPullRequestsForm form = CreateForm(host, module);
+        ViewPullRequestsFormTestSupport.Accessor accessor = form.GetTestAccessor();
+        await accessor.InitializeAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        await accessor.JoinOperationsAsync().WaitAsync(TimeSpan.FromSeconds(5));
+
+        IPullRequestInformation displayed = accessor.HostedRepositories.SelectedIndex == 0 ? upperRequest : currentRequest;
+        using AssertionScope scope = new();
+        accessor.HostedRepositories.SelectedIndex.Should().Be(1);
+        displayed.HeadRepo.CloneProtocol.Should().Be(GitProtocol.Https);
+        accessor.PullRequests.ItemCount.Should().Be(1);
+    }
+
+    [AvaloniaTest]
     public async Task ViewPullRequestsForm_should_transfer_focus_when_loading_disables_the_repository_selector()
     {
         IHostedRemote remote = CreateRemote("origin", CreateRepository(CreatePullRequest()));
@@ -795,6 +826,33 @@ public sealed class RepositoryHostPullRequestTests
         accessor.Discussion.ItemCount.Should().Be(1);
         discussion.DidNotReceive().ForceReload();
         pullRequest.HeadRepo.Received().CloneProtocol = GitProtocol.Https;
+    }
+
+    [AvaloniaTest]
+    public async Task ViewPullRequestsForm_should_display_escaped_discussion_text_as_plain_text()
+    {
+        IPullRequestInformation pullRequest = CreatePullRequest();
+        IPullRequestDiscussion discussion = pullRequest.GetDiscussion();
+        ICommitDiscussionEntry commit = Substitute.For<ICommitDiscussionEntry>();
+        commit.Author.Returns("Contributor &lt;author@example.test&gt;");
+        commit.Body.Returns("Build &amp; review\n&lt;details&gt;");
+        commit.Sha.Returns(HeadSha);
+        discussion.Entries.Returns([commit]);
+        using ViewPullRequestsForm form = CreateForm(
+            Substitute.For<IRepositoryHostPlugin>(),
+            Substitute.For<IGitModule>());
+        form.Show();
+        ViewPullRequestsFormTestSupport.Accessor accessor = form.GetTestAccessor();
+        accessor.SelectPullRequest(pullRequest);
+        await accessor.JoinOperationsAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        form.FindControl<TabControl>("tabControl1")!.SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+
+        ListBoxItem item = accessor.Discussion.ContainerFromIndex(0)
+            .Should().BeOfType<ListBoxItem>().Which;
+        string?[] labels = item.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text).ToArray();
+        labels.Should().Contain("Contributor <author@example.test>");
+        labels.Should().Contain("Build & review\n<details>");
     }
 
     [AvaloniaTest]
