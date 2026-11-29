@@ -55,9 +55,12 @@ internal static class EmbeddedConsoleTheme
     internal static TerminalControl CreateTerminal(ConsoleEmulatorSettings settings)
     {
         WinFormsShims.Font font = settings.Font ?? AppSettings.MonospaceFont;
+
+        // The embedded runners own PTY startup and attach the requested session.
         TerminalControl terminal = new()
         {
             Name = "ConsoleTerminal",
+            Process = string.Empty,
             FontFamily = settings.Font is null ? AvaloniaFontSettings.GetMonospaceFontFamily(font.Name) : new FontFamily(font.Name),
             FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size),
             FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal,
