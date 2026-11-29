@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -621,7 +621,10 @@ Inactive remote is completely invisible to git.");
         string remoteUrl = (Url.Text ?? string.Empty).Trim();
         string remotePushUrl = (comboBoxPushUrl.Text ?? string.Empty).Trim();
         bool creatingNew = _selectedRemote is null;
+        string? selectedRemoteName = _selectedRemote?.Name;
+        bool renaming = selectedRemoteName is not null && selectedRemoteName != remote;
         string remotePrefix = txtRemotePrefix.Text ?? string.Empty;
+        string preselectRemote = selectedRemoteName ?? remote;
 
         string? color = _remoteColor is MediaColor remoteColor
             ? $"#{remoteColor.R:X2}{remoteColor.G:X2}{remoteColor.B:X2}"
@@ -637,7 +640,7 @@ Inactive remote is completely invisible to git.");
                 checkBoxSepPushUrl.IsChecked = false;
             }
 
-            if (creatingNew && !ValidateRemoteDoesNotExist(remote))
+            if ((creatingNew || renaming) && !ValidateRemoteDoesNotExist(remote))
             {
                 return;
             }
@@ -645,13 +648,22 @@ Inactive remote is completely invisible to git.");
             Validates.NotNull(_remotesManager);
 
             // update all other remote properties
-            ConfigFileRemoteSaveResult result = _remotesManager.SaveRemote(_selectedRemote,
-                                                   remote,
-                                                   remoteUrl,
-                                                   checkBoxSepPushUrl.IsChecked == true ? remotePushUrl : null,
-                                                   PuttySshKey.Text ?? string.Empty,
-                                                   color,
-                                                   remotePrefix);
+            ConfigFileRemoteSaveResult result;
+            try
+            {
+                result = _remotesManager.SaveRemote(_selectedRemote,
+                    remote,
+                    remoteUrl,
+                    checkBoxSepPushUrl.IsChecked == true ? remotePushUrl : null,
+                    PuttySshKey.Text ?? string.Empty,
+                    color,
+                    remotePrefix);
+            }
+            catch (ExternalOperationException exception) when (renaming)
+            {
+                // Git command failures throw from the shared save path. Show the error in the original dialog and retain its selected remote.
+                result = new ConfigFileRemoteSaveResult(exception.Message, false);
+            }
 
             if (!string.IsNullOrEmpty(result.UserMessage))
             {
@@ -660,6 +672,8 @@ Inactive remote is completely invisible to git.");
             }
             else
             {
+                preselectRemote = remote;
+
                 // This will cause the module's remotes colors to reload
                 Module.ResetRemoteColors();
 
@@ -689,14 +703,15 @@ Inactive remote is completely invisible to git.");
         {
             // re-enable the control and re-initialize
             tabControl1.IsEnabled = true;
-            Initialize(remote);
+            Initialize(preselectRemote);
         }
     }
 
+    // Repository paths can differ by case, including when the client runs on Windows.
     private bool ShouldUseFetchUrlForPush(string remoteUrl, string remotePushUrl)
         => (string.IsNullOrEmpty(remotePushUrl) && checkBoxSepPushUrl.IsChecked == true)
             || (!string.IsNullOrEmpty(remotePushUrl)
-                && remotePushUrl.Equals(remoteUrl, StringComparison.OrdinalIgnoreCase));
+                && remotePushUrl.Equals(remoteUrl, StringComparison.Ordinal));
 
     private void NewClick(object sender, EventArgs e)
     {
@@ -792,7 +807,9 @@ Inactive remote is completely invisible to git.");
         try
         {
             LocalBranchNameEdit.Text = head.Name;
-            RemoteRepositoryCombo.SelectedItem = UserGitRemotes!.FirstOrDefault(x => StringComparer.OrdinalIgnoreCase.Equals(x.Name, head.TrackingRemote))?.Name;
+
+            // Git config can contain remotes that differ only in case.
+            RemoteRepositoryCombo.SelectedItem = UserGitRemotes!.FirstOrDefault(x => string.Equals(x.Name, head.TrackingRemote, StringComparison.Ordinal))?.Name;
             if (RemoteRepositoryCombo.SelectedItem is null)
             {
                 RemoteRepositoryCombo.SelectedIndex = 0;
@@ -825,11 +842,13 @@ Inactive remote is completely invisible to git.");
             string remoteUrl = Module.GetSetting(string.Format(SettingKeyString.RemoteUrl, currentSelectedRemote));
             if (!string.IsNullOrEmpty(remoteUrl))
             {
+                // A remote name can contain slashes, so use its full configured ref prefix.
+                string remoteRefPrefix = $"{GitRefName.RefsRemotesPrefix}{currentSelectedRemote}/";
                 foreach (IGitRef remoteHead in Module.GetRefs(RefsFilter.Remotes))
                 {
-                    if (remoteHead.Name.ToLower().Contains(currentSelectedRemote.ToLower()))
+                    if (remoteHead.CompleteName.StartsWith(remoteRefPrefix, StringComparison.Ordinal))
                     {
-                        items.Add(remoteHead.LocalName);
+                        items.Add(remoteHead.CompleteName[remoteRefPrefix.Length..]);
                     }
                 }
             }
