@@ -1488,16 +1488,22 @@ public partial class FormResolveConflicts : GitModuleForm
             string fileName = conflictData.Filename;
             fileName = PathUtil.GetFileName(fileName);
 
-            fileName = Path.GetTempPath() + fileName;
-
-            string? exportError;
+            string? exportPath = null;
+            string? exportError = null;
             try
             {
-                exportError = Module.HandleConflictsSaveSide(conflictData.Filename, fileName, side)
-                    ? null
-                    : _failureWhileOpenFile.Text;
+                // Each opened side needs its own copy because the external editor can reopen it later.
+                using TemporaryFileExport export = new(fileName);
+                if (Module.HandleConflictsSaveSide(conflictData.Filename, export.FileName, side))
+                {
+                    exportPath = export.Retain();
+                }
+                else
+                {
+                    exportError = _failureWhileOpenFile.Text;
+                }
             }
-            catch (ExternalOperationException ex)
+            catch (Exception ex) when (ex is ExternalOperationException or IOException or UnauthorizedAccessException)
             {
                 // The index stage may have disappeared since the dialog loaded the conflict.
                 exportError = $"{_failureWhileOpenFile.Text}{Environment.NewLine}{Environment.NewLine}{ex.Message}";
@@ -1507,14 +1513,14 @@ public partial class FormResolveConflicts : GitModuleForm
             ConflictedFilesContextMenu.Close();
             Dispatcher.Post(() =>
             {
-                // A failed export can leave an earlier file at the temporary path.
                 if (exportError is not null)
                 {
                     MessageBoxes.Show(this, exportError, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
                     return;
                 }
 
-                OsShellUtil.OpenAs(fileName);
+                Validates.NotNull(exportPath);
+                OsShellUtil.OpenAs(exportPath);
             });
         }
     }

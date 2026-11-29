@@ -539,6 +539,77 @@ public sealed class ResolveConflictsTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public void Opening_a_second_conflict_side_should_keep_the_first_copy()
+    {
+        using ReferenceRepository repository = new();
+        GitModule module = repository.Module;
+        module.SetSetting("core.autocrlf", "false");
+        string fileName = $"conflict-side-{Guid.NewGuid():N}.txt";
+        const string baseContent = "base side\n";
+        const string localContent = "current side\n";
+        repository.CreateCommit("base", baseContent, fileName);
+        Git("checkout -qb other");
+        repository.CreateCommit("other", "other side\n", fileName);
+        Git("checkout -q -");
+        repository.CreateCommit("current", localContent, fileName);
+        module.GitExecutable.RunCommand("merge other", throwOnErrorExit: false).Should().BeFalse();
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        List<string> opened = [];
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(Arg.Any<string>(), WinFormsShims.OsShellLaunchKind.OpenAs).Returns(call =>
+        {
+            opened.Add(call.Arg<string>());
+            return true;
+        });
+        FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField("_osShell", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousShell = shellField.GetValue(null);
+        IExecutable? previousExecutable = OsShellUtil.TestAccessor.MockExecutable;
+        string previousDirectory = Environment.CurrentDirectory;
+        using FormResolveConflicts form = new(commands, offerCommit: false);
+        try
+        {
+            WinFormsShims.ShimHost.OsShell = shell;
+            OsShellUtil.TestAccessor.MockExecutable = null;
+            form.Show();
+            form.ConflictedFiles.ItemCount.Should().Be(1);
+
+            form.ContextOpenBaseWith.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            opened.Should().ContainSingle();
+            File.ReadAllText(opened[0]).Should().Be(baseContent);
+
+            form.ContextOpenLocalWith.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            opened.Should().HaveCount(2);
+            File.ReadAllText(opened[0]).Should().Be(baseContent, "the first viewer may read its export again after another side is opened");
+            File.ReadAllText(opened[1]).Should().Be(localContent);
+            opened.Distinct().Should().HaveCount(2);
+            opened.Select(Path.GetFileName).Should().Equal(fileName, fileName);
+        }
+        finally
+        {
+            form.Close();
+            OsShellUtil.TestAccessor.MockExecutable = previousExecutable;
+            shellField.SetValue(null, previousShell);
+            Environment.CurrentDirectory = previousDirectory;
+            foreach (string path in opened.Distinct())
+            {
+                File.Delete(path);
+                if (Path.GetDirectoryName(path) is string directory
+                    && Path.GetFileName(directory).StartsWith("gitextensions-open-", StringComparison.Ordinal))
+                {
+                    Directory.Delete(directory);
+                }
+            }
+        }
+
+        void Git(string arguments) => module.GitExecutable.RunCommand(arguments).Should().BeTrue(arguments);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     [TestCase(true, false)]
     [TestCase(false, false)]
     [TestCase(true, true)]
@@ -561,8 +632,13 @@ public sealed class ResolveConflictsTests
         module.GitExecutable.GetOutput("ls-files -u").Should().Contain(fileName);
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
+        List<string> opened = [];
         WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
-        shell.TryLaunch(exportPath, WinFormsShims.OsShellLaunchKind.OpenAs).Returns(true);
+        shell.TryLaunch(Arg.Any<string>(), WinFormsShims.OsShellLaunchKind.OpenAs).Returns(call =>
+        {
+            opened.Add(call.Arg<string>());
+            return true;
+        });
         FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField("_osShell", BindingFlags.Static | BindingFlags.NonPublic)!;
         object? previousShell = shellField.GetValue(null);
         IExecutable? previousExecutable = OsShellUtil.TestAccessor.MockExecutable;
@@ -595,20 +671,28 @@ public sealed class ResolveConflictsTests
             {
                 Directory.Exists(exportPath).Should().BeTrue();
             }
+            else if (!hasConflict)
+            {
+                File.ReadAllText(exportPath).Should().Be(previousExport);
+            }
             else
             {
-                File.ReadAllText(exportPath).Should().Be(hasConflict ? localContent : previousExport);
+                File.Exists(exportPath).Should().BeFalse();
             }
 
-            bool exported = hasConflict && !destinationBlocked;
             string[] errors = _messageBoxes.Messages.Where(message => message.StartsWith("Open temporary file failed.", StringComparison.Ordinal)).ToArray();
-            errors.Should().HaveCount(exported ? 0 : 1);
+            errors.Should().HaveCount(hasConflict ? 0 : 1);
             if (!hasConflict)
             {
                 errors.Should().ContainSingle().Which.Should().Contain(fileName);
             }
 
-            shell.Received(exported ? 1 : 0).TryLaunch(exportPath, WinFormsShims.OsShellLaunchKind.OpenAs);
+            opened.Should().HaveCount(hasConflict ? 1 : 0);
+            if (hasConflict)
+            {
+                Path.GetFileName(opened[0]).Should().Be(fileName);
+                File.ReadAllText(opened[0]).Should().Be(localContent);
+            }
         }
         finally
         {
@@ -616,6 +700,16 @@ public sealed class ResolveConflictsTests
             OsShellUtil.TestAccessor.MockExecutable = previousExecutable;
             shellField.SetValue(null, previousShell);
             Environment.CurrentDirectory = previousDirectory;
+            foreach (string path in opened)
+            {
+                File.Delete(path);
+                string directory = Path.GetDirectoryName(path)!;
+                if (Path.GetFileName(directory).StartsWith("gitextensions-open-", StringComparison.Ordinal))
+                {
+                    Directory.Delete(directory);
+                }
+            }
+
             if (Directory.Exists(exportPath))
             {
                 Directory.Delete(exportPath);
