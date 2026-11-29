@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Selection;
 using Avalonia.Controls.Templates;
@@ -31,6 +31,7 @@ public sealed partial class FormStash : GitModuleForm
 
     private readonly CancellationTokenSequence _viewChangesSequence = new();
     private readonly AsyncLoader _asyncLoader = new();
+    private Dictionary<GitStash, ObjectId> _stashObjectIds = [];
     private int _lastSelectedStashIndex = -1;
 
     public bool ManageStashes { get; set; }
@@ -195,7 +196,10 @@ public sealed partial class FormStash : GitModuleForm
 
     private void Initialize()
     {
-        List<GitStash> stashedItems = [.. Module.GetStashes(noLocks: false)];
+        // Capture the displayed stash objects before their reflog selectors can move.
+        List<(GitStash Stash, ObjectId Id)> stashes = StashSelection.Read(Module);
+        _stashObjectIds = stashes.ToDictionary(stash => stash.Stash, stash => stash.Id);
+        List<GitStash> stashedItems = [.. stashes.Select(stash => stash.Stash)];
 
         _currentWorkingDirStashItem = new GitStash(-1, _currentWorkingDirChanges.Text);
         stashedItems.Insert(0, _currentWorkingDirStashItem);
@@ -251,9 +255,9 @@ public sealed partial class FormStash : GitModuleForm
             // disallow Apply (of current working directory)
             Apply.IsEnabled = false;
         }
-        else if (gitStash is not null)
+        else if (gitStash is not null && _stashObjectIds.TryGetValue(gitStash, out ObjectId stashId))
         {
-            _ = _asyncLoader.LoadAsync(() => Module.GetStashDiffFiles(gitStash.Name), LoadGitItemStatuses);
+            _ = _asyncLoader.LoadAsync(() => Module.GetStashDiffFiles(stashId.ToString()), LoadGitItemStatuses);
 
             // allow Drop
             Clear.IsEnabled = true;
@@ -347,10 +351,10 @@ public sealed partial class FormStash : GitModuleForm
         }
         else
         {
-            ObjectId firstId = Module.RevParse(gitStash.Name + "^");
+            ObjectId selectedId = _stashObjectIds.GetValueOrDefault(gitStash);
+            ObjectId firstId = Module.RevParse($"{selectedId}^");
             GitRevision? firstRev = firstId.IsZero ? null : new GitRevision(firstId);
 
-            ObjectId selectedId = Module.RevParse(gitStash.Name);
             if (selectedId.IsZero)
             {
                 throw new InvalidOperationException("selectedId must not be zero");
@@ -422,12 +426,23 @@ public sealed partial class FormStash : GitModuleForm
 
     private void ClearClick(object? sender, EventArgs e)
     {
+        if (Stashes.SelectedItem is not GitStash stash || !_stashObjectIds.TryGetValue(stash, out ObjectId stashId))
+        {
+            return;
+        }
+
+        string stashName = GetStashName();
+        int selectedIndex = Stashes.SelectedIndex;
         using (WaitCursorScope.Enter())
         {
             if (MessageBoxes.ConfirmSuppressible(this, TranslatedStrings.AreYouSure, TranslatedStrings.StashDropConfirmTitle, AppSettings.DontConfirmStashDrop, heading: TranslatedStrings.CannotBeUndone, icon: TaskDialogIcon.Information))
             {
-                _lastSelectedStashIndex = Stashes.SelectedIndex;
-                UICommands.StashDrop(this, GetStashName());
+                if (StashSelection.IsCurrent(Module, stashName, stashId))
+                {
+                    _lastSelectedStashIndex = selectedIndex;
+                    UICommands.StashDrop(this, stashName);
+                }
+
                 Initialize();
             }
         }
@@ -437,8 +452,11 @@ public sealed partial class FormStash : GitModuleForm
 
     private void ApplyClick(object? sender, EventArgs e)
     {
-        UICommands.StashApply(this, GetStashName());
-        Initialize();
+        if (Stashes.SelectedItem is GitStash stash && _stashObjectIds.TryGetValue(stash, out ObjectId stashId))
+        {
+            UICommands.StashApply(this, stashId.ToString());
+            Initialize();
+        }
     }
 
     private void StashesSelectedIndexChanged(object? sender, EventArgs e)

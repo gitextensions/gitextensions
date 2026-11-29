@@ -1835,7 +1835,9 @@ public sealed class RepoObjectsTreeTests
     }
 
     [AvaloniaTest]
-    public void Stash_context_actions_should_route_to_the_existing_commands()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Stash_context_actions_should_route_to_the_existing_commands(bool stale)
     {
         bool originalShowStashes = AppSettings.RepoObjectsTreeShowStashes;
         bool originalDontConfirmDrop = AppSettings.DontConfirmStashDrop.Value;
@@ -1845,6 +1847,7 @@ public sealed class RepoObjectsTreeTests
             AppSettings.DontConfirmStashDrop.Value = true;
             IGitModule module = Substitute.For<IGitModule>();
             module.IsBareRepository().Returns(false);
+            module.RevParse("refs/stash@{0}").Returns(stale ? default(ObjectId) : StashId);
             IGitUICommands commands = Substitute.For<IGitUICommands>();
             commands.Module.Returns(module);
             IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
@@ -1884,9 +1887,9 @@ public sealed class RepoObjectsTreeTests
             Click(control.mnubtnDropStash);
 
             commands.Received(1).StartStashDialog(control, manageStashes: true, "refs/stash@{0}");
-            commands.Received(1).StashApply(control, "refs/stash@{0}");
-            commands.Received(1).StashPop(control, "refs/stash@{0}");
-            commands.Received(1).StashDrop(control, "refs/stash@{0}");
+            commands.Received(1).StashApply(control, StashId.ToString());
+            commands.Received(stale ? 0 : 1).StashPop(control, "refs/stash@{0}");
+            commands.Received(stale ? 0 : 1).StashDrop(control, "refs/stash@{0}");
         }
         finally
         {
