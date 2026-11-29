@@ -42,12 +42,15 @@ internal sealed class StashNode : BaseRevisionNode
 
     public void ApplyStash(IWin32Window owner)
     {
-        UICommands.StashApply(owner, ReflogSelector);
+        UICommands.StashApply(owner, ObjectId.ToString());
     }
 
     public void PopStash(IWin32Window owner)
     {
-        UICommands.StashPop(owner, ReflogSelector);
+        if (StashSelection.IsCurrent(UICommands.Module, ReflogSelector, ObjectId))
+        {
+            UICommands.StashPop(owner, ReflogSelector);
+        }
     }
 
     public void DropStash(IWin32Window owner)
@@ -83,7 +86,7 @@ internal sealed class StashNode : BaseRevisionNode
                 }
             }
 
-            if (result == TaskDialogButton.Yes)
+            if (result == TaskDialogButton.Yes && StashSelection.IsCurrent(UICommands.Module, ReflogSelector, ObjectId))
             {
                 UICommands.StashDrop(owner, ReflogSelector);
             }

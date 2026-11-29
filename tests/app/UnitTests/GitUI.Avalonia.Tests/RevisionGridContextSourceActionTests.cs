@@ -118,6 +118,26 @@ public sealed class RevisionGridContextSourceActionTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Stash_context_pop_and_drop_should_require_the_displayed_object(bool stale)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.DontConfirmStashDrop.Value = true;
+        using GridFixture fixture = new(bare: false, kind: "stash");
+        GitRevision stash = fixture.Revisions[0];
+        string selector = stash.ReflogSelector!;
+        fixture.Module.RevParse(selector).Returns(stale ? default(ObjectId) : stash.ObjectId);
+        fixture.OpenContextMenu();
+
+        fixture.Item("popStashToolStripMenuItem").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        fixture.Item("dropStashToolStripMenuItem").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+        fixture.Commands.Received(stale ? 0 : 1).StashPop(Arg.Any<WinFormsShims.IWin32Window>(), selector);
+        fixture.Commands.Received(stale ? 0 : 1).StashDrop(Arg.Any<WinFormsShims.IWin32Window>(), selector);
+    }
+
+    [AvaloniaTest]
     [TestCase("current", false)]
     [TestCase("local", false)]
     [TestCase("remote", false)]
