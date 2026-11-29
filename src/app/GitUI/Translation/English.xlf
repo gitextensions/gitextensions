@@ -2052,6 +2052,10 @@ Suitable for some config files modified locally.</source>
         <source>&amp;Replace...</source>
         <target />
       </trans-unit>
+      <trans-unit id="resetHunkToolStripMenuItem.Text">
+        <source>Reset hunk</source>
+        <target />
+      </trans-unit>
       <trans-unit id="resetSelectedLinesToolStripMenuItem.Text">
         <source>Reset selected line(s)</source>
         <target />
@@ -10689,6 +10693,14 @@ Remote: {1}</source>
       </trans-unit>
       <trans-unit id="_resetChangesCaption.Text">
         <source>Reset changes</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_resetHunk.Text">
+        <source>Reset hunk</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_resetHunkConfirmation.Text">
+        <source>Are you sure you want to reset the changes in the hunk?</source>
         <target />
       </trans-unit>
       <trans-unit id="_resetSelectedLines.Text">

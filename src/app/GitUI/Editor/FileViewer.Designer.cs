@@ -26,6 +26,7 @@ partial class FileViewer
         stageHunkToolStripMenuItem = new ToolStripMenuItem();
         unstageHunkToolStripMenuItem = new ToolStripMenuItem();
         resetSelectedLinesToolStripMenuItem = new ToolStripMenuItem();
+        resetHunkToolStripMenuItem = new ToolStripMenuItem();
         copyPatchToolStripMenuItem = new ToolStripMenuItem();
         copyNewVersionToolStripMenuItem = new ToolStripMenuItem();
         copyOldVersionToolStripMenuItem = new ToolStripMenuItem();
@@ -79,6 +80,7 @@ partial class FileViewer
         stageHunkToolStripMenuItem,
         unstageHunkToolStripMenuItem,
         resetSelectedLinesToolStripMenuItem,
+        resetHunkToolStripMenuItem,
         copyToolStripMenuItem,
         copyPatchToolStripMenuItem,
         copyNewVersionToolStripMenuItem,
@@ -141,7 +143,15 @@ partial class FileViewer
         resetSelectedLinesToolStripMenuItem.Size = new Size(243, 22);
         resetSelectedLinesToolStripMenuItem.Text = TranslatedStrings.ResetSelectedLines;
         resetSelectedLinesToolStripMenuItem.Click += resetSelectedLinesToolStripMenuItem_Click;
-        // 
+        //
+        // resetHunkToolStripMenuItem
+        //
+        resetHunkToolStripMenuItem.Image = Properties.Images.ResetWorkingDirChanges;
+        resetHunkToolStripMenuItem.Name = "resetHunkToolStripMenuItem";
+        resetHunkToolStripMenuItem.Size = new Size(243, 22);
+        resetHunkToolStripMenuItem.Text = TranslatedStrings.ResetHunk;
+        resetHunkToolStripMenuItem.Click += resetHunkToolStripMenuItem_Click;
+        //
         // copyToolStripMenuItem
         // 
         copyToolStripMenuItem.Name = "copyToolStripMenuItem";
@@ -567,6 +577,7 @@ partial class FileViewer
     private ToolStripMenuItem unstageSelectedLinesToolStripMenuItem;
     private ToolStripMenuItem stageHunkToolStripMenuItem;
     private ToolStripMenuItem unstageHunkToolStripMenuItem;
+    private ToolStripMenuItem resetHunkToolStripMenuItem;
     private ToolStripMenuItem resetSelectedLinesToolStripMenuItem;
     private ToolStripButton ignoreAllWhitespaces;
     private ToolStripMenuItem ignoreAllWhitespaceChangesToolStripMenuItem;

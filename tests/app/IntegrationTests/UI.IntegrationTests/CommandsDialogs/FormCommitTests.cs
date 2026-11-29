@@ -10,6 +10,7 @@ using GitUI.CommandsDialogs;
 using GitUI.Editor;
 using GitUI.ScriptsEngine;
 using GitUI.UserControls;
+using GitUIPluginInterfaces;
 using ICSharpCode.TextEditor;
 using NSubstitute;
 
@@ -917,6 +918,79 @@ public class FormCommitTests
             unstagedDiff.Should().Contain("+" + _firstChangeMessage);
             unstagedDiff.Should().NotContain("+" + _secondChangeMessage);
         });
+    }
+
+    [Test]
+    public void StageHunk_should_apply_only_the_hunk_at_caret_from_a_commit()
+    {
+        RunFormTest(async form =>
+        {
+            // A commit with two changes far enough apart to be in separate hunks, then go back to its parent
+            string contents = string.Concat(Enumerable.Range(1, 20).Select(i => $"line{i}\n"));
+            _referenceRepository.CreateCommit("base", contents, "commit.txt");
+            string commitId = _referenceRepository.CreateCommit("changes", contents.Replace("line2\n", "first change\n").Replace("line18\n", "second change\n"), "commit.txt");
+            _referenceRepository.Module.GitExecutable.GetOutput("reset --hard HEAD~1");
+
+            FileViewer.TestAccessor diff = await ViewCommitDiffWithCaretAtAsync(form, commitId, "commit.txt", "+second change");
+
+            diff.ExecuteCommand(FileViewer.Command.StageHunk).Should().BeTrue();
+            AsyncTestHelper.JoinPendingOperations();
+
+            string stagedDiff = _referenceRepository.Module.GitExecutable.GetOutput("diff --cached -- commit.txt");
+            stagedDiff.Should().Contain("+second change");
+            stagedDiff.Should().NotContain("first change");
+
+            string fileContents = File.ReadAllText(Path.Combine(_referenceRepository.Module.WorkingDir, "commit.txt")).ReplaceLineEndings("\n");
+            fileContents.Should().Contain("second change").And.Contain("line2\n").And.NotContain("first change");
+        });
+    }
+
+    [Test]
+    public void ResetHunk_should_revert_only_the_hunk_at_caret_from_a_commit()
+    {
+        RunFormTest(async form =>
+        {
+            string contents = string.Concat(Enumerable.Range(1, 20).Select(i => $"line{i}\n"));
+            _referenceRepository.CreateCommit("base", contents, "commit.txt");
+            string commitId = _referenceRepository.CreateCommit("changes", contents.Replace("line2\n", "first change\n").Replace("line18\n", "second change\n"), "commit.txt");
+
+            FileViewer.TestAccessor diff = await ViewCommitDiffWithCaretAtAsync(form, commitId, "commit.txt", "+second change");
+
+            diff.ExecuteCommand(FileViewer.Command.ResetHunk).Should().BeTrue();
+            AsyncTestHelper.JoinPendingOperations();
+
+            string stagedDiff = _referenceRepository.Module.GitExecutable.GetOutput("diff --cached -- commit.txt");
+            stagedDiff.Should().Contain("-second change").And.Contain("+line18");
+            stagedDiff.Should().NotContain("first change");
+
+            string fileContents = File.ReadAllText(Path.Combine(_referenceRepository.Module.WorkingDir, "commit.txt")).ReplaceLineEndings("\n");
+            fileContents.Should().Contain("first change").And.Contain("line18\n").And.NotContain("second change");
+        });
+    }
+
+    /// <summary>
+    /// Shows the diff of <paramref name="fileName"/> in <paramref name="commitId"/> in the commit form's diff viewer,
+    /// with the caret (and no selection) on the line starting with <paramref name="caretLine"/>.
+    /// </summary>
+    private async Task<FileViewer.TestAccessor> ViewCommitDiffWithCaretAtAsync(FormCommit form, string commitId, string fileName, string caretLine)
+    {
+        FileViewer fileViewer = form.GetTestAccessor().SelectedDiff;
+        GitModule module = _referenceRepository.Module;
+        GitRevision revision = module.GetRevision(ObjectId.Parse(commitId));
+        GitRevision parent = module.GetRevision(revision.FirstParentId);
+        GitItemStatus item = module.GetDiffFilesWithSubmodulesStatus(parent.ObjectId, revision.ObjectId, parent.ObjectId, excludeSkipWorktreeFiles: false, UntrackedFilesMode.No, CancellationToken.None)
+            .Single(i => i.Name == fileName);
+
+        await fileViewer.ViewChangesAsync(new FileStatusItem(parent, revision, item), CancellationToken.None);
+        AsyncTestHelper.JoinPendingOperations();
+
+        FileViewer.TestAccessor accessor = fileViewer.GetTestAccessor();
+        TextAreaControl textArea = accessor.FileViewerInternal.GetTestAccessor().TextEditor.ActiveTextAreaControl;
+        int offset = textArea.Document.TextContent.IndexOf(caretLine, StringComparison.Ordinal);
+        offset.Should().BeGreaterThanOrEqualTo(0);
+        textArea.SelectionManager.ClearSelection();
+        textArea.Caret.Position = new TextLocation(1, textArea.Document.GetLineNumberForOffset(offset));
+        return accessor;
     }
 
     private void RunGeometryMemoryTest(Func<FormCommit, Rectangle> boundsAccessor, Action<Rectangle, Rectangle> testDriver)

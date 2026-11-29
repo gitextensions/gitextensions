@@ -107,6 +107,8 @@ the last selected commit.");
     private readonly TranslationString _unstageHunk = new("Unstage hunk");
     private readonly TranslationString _resetSelectedLines = new("Reset selected line(s)");
     private readonly TranslationString _resetSelectedLinesConfirmation = new("Are you sure you want to reset the changes to the selected lines?");
+    private readonly TranslationString _resetHunk = new("Reset hunk");
+    private readonly TranslationString _resetHunkConfirmation = new("Are you sure you want to reset the changes in the hunk?");
     private readonly TranslationString _resetChangesCaption = new("Reset changes");
 
     private readonly TranslationString _rotInactive = new("[ Inactive ]");
@@ -317,6 +319,8 @@ Copy error details to clipboard?");
     public static string UnstageHunk => _instance.Value._unstageHunk.Text;
     public static string ResetSelectedLines => _instance.Value._resetSelectedLines.Text;
     public static string ResetSelectedLinesConfirmation => _instance.Value._resetSelectedLinesConfirmation.Text;
+    public static string ResetHunk => _instance.Value._resetHunk.Text;
+    public static string ResetHunkConfirmation => _instance.Value._resetHunkConfirmation.Text;
     public static string ResetChangesCaption => _instance.Value._resetChangesCaption.Text;
 
     public static string Inactive => _instance.Value._rotInactive.Text;

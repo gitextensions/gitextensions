@@ -340,6 +340,7 @@ internal sealed class HotkeySettingsManager : IHotkeySettingsManager
                 Hk(FileViewer.Command.StageHunk, Keys.Shift | Keys.S),
                 Hk(FileViewer.Command.UnstageHunk, Keys.Shift | Keys.U),
                 Hk(FileViewer.Command.ResetLines, Keys.R),
+                Hk(FileViewer.Command.ResetHunk, Keys.Shift | Keys.R),
                 Hk(FileViewer.Command.IgnoreAllWhitespace, Keys.Control | Keys.Shift | Keys.W)),
             new HotkeySettings(
                 FormResolveConflicts.HotkeySettingsName,
