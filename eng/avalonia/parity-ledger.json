@@ -22031,7 +22031,7 @@
           ],
           "platforms": [],
           "findingCount": 39,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The application monospace preference is the fallback for the native output editor. The source link handler uses the platform shell and presents the original launch error. Linux portal runtime verification remains open."
+          "note": "Real redirected Git tests leave the first process output pipe open after exit, start a replacement and verify that its own output and exit code survive. The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The application monospace preference is the fallback for the native output editor. The source link handler uses the platform shell and presents the original launch error. Linux portal runtime verification remains open."
         },
         "visual": {
           "status": "notApplicable",
@@ -26119,7 +26119,7 @@
           ],
           "platforms": [],
           "findingCount": 74,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The native AXAML exposes the original six protected fields. Tests read the named controls and exercise the existing process, retry and recovery routes. The native close path marks console shutdown before disposing the runner. Closing during Opened or a reentrant console reset prevents the original process callback, and an already closed status cannot retry."
+          "note": "Real terminal tests cover Escape closing a pending operation through both FormProcess and FormRemoteProcess. Each returns false and the child exits. Completed success and failure retain their existing results. The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The native AXAML exposes the original six protected fields. Tests read the named controls and exercise the existing process, retry and recovery routes. The native close path marks console shutdown before disposing the runner. Closing during Opened or a reentrant console reset prevents the original process callback, and an already closed status cannot retry."
         },
         "visual": {
           "status": "unverified",
