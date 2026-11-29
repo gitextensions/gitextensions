@@ -178,6 +178,8 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
 
         if (classification.LinkedWorktreeBranches.Count > 0)
         {
+            Dictionary<string, string?> gitDirectories = classification.LinkedWorktreeBranches.ToDictionary(
+                item => item.Worktree.Path, item => WorktreePath.GetLinkedGitDirectory(item.Worktree.Path));
             string branchList = string.Join(
                 "\n",
                 classification.LinkedWorktreeBranches.Select(item => $"\u2022 {item.Branch.Name}  \u2192  {item.Worktree.Path}"));
@@ -196,14 +198,22 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
 
             if (TaskDialog.ShowDialog(this, page) == TaskDialogButton.Yes)
             {
-                bool anyDeleted = false;
                 foreach ((IGitRef branch, GitWorktree worktree) in classification.LinkedWorktreeBranches)
                 {
-                    if (worktree.Path.TryDeleteDirectory(out string? errorMessage))
-                    {
-                        anyDeleted = true;
-                    }
-                    else
+                    string? gitDirectory = gitDirectories[worktree.Path];
+
+                    // Recheck the confirmed checkout before Git's directory deletion fallback can run.
+                    bool isRegisteredCheckout = gitDirectory is not null
+                        && WorktreePath.AreEqual(
+                            Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(gitDirectory)),
+                            Path.Combine(Module.GitCommonDirectory, "worktrees"))
+                        && Module.GetWorktrees().Any(current => !current.IsDeleted
+                            && current.Branch == branch.Name
+                            && WorktreePath.AreEqual(current.Path, worktree.Path))
+                        && !WorktreePath.IsCurrent(Module, worktree.Path)
+                        && WorktreePath.AreEqual(gitDirectory, WorktreePath.GetLinkedGitDirectory(worktree.Path));
+                    string? errorMessage = null;
+                    if (!isRegisteredCheckout || !Module.TryRemoveWorktree(worktree.Path, out errorMessage))
                     {
                         MessageBoxes.Show(
                             this,
@@ -213,11 +223,6 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
                             WinFormsShims.MessageBoxIcon.Error);
                         excludedBranches.Add(branch.Name);
                     }
-                }
-
-                if (anyDeleted)
-                {
-                    UICommands.StartCommandLineProcessDialog(this, command: null, "worktree prune");
                 }
             }
             else
