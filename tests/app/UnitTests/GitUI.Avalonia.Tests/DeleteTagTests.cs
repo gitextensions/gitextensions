@@ -1,4 +1,5 @@
 using System.ComponentModel.Design;
+using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -276,14 +277,7 @@ public sealed class DeleteTagTests
         try
         {
             using ServiceContainer services = CreateServiceContainer();
-            GitModule module = new(services.GetRequiredService<IGitExecutorProvider>(), workingDirectory);
-            module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" }).Should().BeTrue();
-            module.SetSetting("user.name", "Avalonia Test");
-            module.SetSetting("user.email", "avalonia@example.com");
-            File.WriteAllText(Path.Combine(workingDirectory, "tracked.txt"), "content");
-            module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "tracked.txt" }).Should().BeTrue();
-            module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "initial" }).Should().BeTrue();
-            module.GitExecutable.RunCommand(new GitArgumentBuilder("tag") { "avalonia-delete" }).Should().BeTrue();
+            GitModule module = CreateRepositoryWithTag(services, workingDirectory, "avalonia-delete");
 
             IGitUICommands commands = Substitute.For<IGitUICommands>();
             commands.Module.Returns(module);
@@ -302,6 +296,70 @@ public sealed class DeleteTagTests
         {
             TestDirectory.Delete(workingDirectory);
         }
+    }
+
+    [AvaloniaTest]
+    public void Delete_click_should_report_a_tag_removed_after_the_dialog_opened()
+    {
+        const string tag = "avalonia-stale-tag";
+        string workingDirectory = Path.Combine(Path.GetTempPath(), $"GitExtensions.Avalonia.DeleteTag-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(workingDirectory);
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        WinFormsShims.IMessageBoxHost? previousHost = (WinFormsShims.IMessageBoxHost?)hostField.GetValue(null);
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        try
+        {
+            using ServiceContainer services = CreateServiceContainer();
+            GitModule module = CreateRepositoryWithTag(services, workingDirectory, tag);
+            IGitUICommands commands = Substitute.For<IGitUICommands>();
+            commands.Module.Returns(module);
+            TestScriptEventRecorder scriptEvents = new();
+            commands.GetService(typeof(IScriptsRunner)).Returns(scriptEvents);
+            using FormDeleteTag form = new(commands, tag);
+            try
+            {
+                form.Show();
+                Dispatcher.UIThread.RunJobs();
+                form.FindControl<ComboBox>("Tags")!.Text.Should().Be(tag);
+                form.FindControl<CheckBox>("deleteTag")!.IsChecked = true;
+                module.GitExecutable.RunCommand(new GitArgumentBuilder("tag") { "-d", tag }).Should().BeTrue();
+
+                form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+                form.IsVisible.Should().BeTrue();
+                form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
+                scriptEvents.Events.Should().BeEmpty("the local Git failure prevents the remote push");
+                messages.Received(1).Show(form, Arg.Is<string>(message => message.Contains(tag)),
+                    GitUI.TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error,
+                    Arg.Any<WinFormsShims.MessageBoxDefaultButton>());
+            }
+            finally
+            {
+                if (form.IsVisible)
+                {
+                    form.Close();
+                }
+            }
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = previousHost!;
+            TestDirectory.Delete(workingDirectory);
+        }
+    }
+
+    private static GitModule CreateRepositoryWithTag(ServiceContainer services, string workingDirectory, string tag)
+    {
+        GitModule module = new(services.GetRequiredService<IGitExecutorProvider>(), workingDirectory);
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" }).Should().BeTrue();
+        module.SetSetting("user.name", "Avalonia Test");
+        module.SetSetting("user.email", "avalonia@example.com");
+        File.WriteAllText(Path.Combine(workingDirectory, "tracked.txt"), "content");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "tracked.txt" }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "initial" }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("tag") { tag }).Should().BeTrue();
+        return module;
     }
 
     private static (IGitUICommands Commands, IGitModule Module) CreateCommands(string tagName)
