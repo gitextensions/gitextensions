@@ -2,6 +2,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -228,6 +229,12 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
     private string? GetFileNameForRevision(GitRevision rev)
     {
+        // Git's name-only history lists files inside a directory. Keep the requested directory as the history target.
+        if (FileName.EndsWith('/'))
+        {
+            return null;
+        }
+
         ObjectId objectId = rev.IsArtificial ? RevisionGrid.CurrentCheckout : rev.ObjectId;
         return RevisionGrid.GetRevisionFileName(FileName, objectId);
     }
@@ -262,7 +269,9 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         IReadOnlyList<ObjectId> children = RevisionGrid.GetRevisionChildren(revision.ObjectId);
         string fileName = GetFileNameForRevision(revision) ?? FileName;
         bool isFolder = fileName.EndsWith('/');
-        bool fileAvailable = !isFolder && (revision.IsArtificial
+
+        // The working-tree row reads disk. An index revision can still contain a file deleted from the working tree.
+        bool fileAvailable = !isFolder && (revision.ObjectId == ObjectId.WorkTreeId
             ? File.Exists(_fullPathResolver.Resolve(fileName))
             : !Module.GetFileBlobHash(fileName, revision.ObjectId).IsZero);
 
@@ -271,17 +280,54 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         CommitInfoTabPage.Header = _commitInfoTabPageText
             + (isFolder || fileAvailable ? string.Empty : string.Format(_fileNotFound.Text, fileName.Quote()));
 
-        CommitInfoTabPage.IsVisible = !revision.IsArtificial;
+        object? selectedTab = tabControl1.SelectedItem;
 
-        // Note that artificial commits for object type tree (folder) will be handled here too,
-        // i.e. no tab at all is visible
-        DiffTab.IsVisible = fileAvailable;
-        ViewTab.IsVisible = !revision.IsArtificial && fileAvailable;
-        BlameTab.IsVisible = !revision.IsArtificial && fileAvailable && toolStripBlameOptions.IsVisible;
-
-        if (tabControl1.SelectedItem is TabItem selectedTab && !selectedTab.IsVisible)
+        // Avalonia updates selection as each tab is detached or inserted. Refresh the viewer for the final selection.
+        tabControl1.SelectionChanged -= TabControl1SelectedIndexChanged;
+        try
         {
-            tabControl1.SelectedItem = DiffTab.IsVisible ? DiffTab : CommitInfoTabPage;
+            if (revision.IsArtificial)
+            {
+                tabControl1.RemoveIfExists(CommitInfoTabPage);
+            }
+            else
+            {
+                tabControl1.InsertIfNotExists(0, CommitInfoTabPage);
+            }
+
+            if (!fileAvailable)
+            {
+                // Note that artificial commits for object type tree (folder) will be handled here too,
+                // i.e. no tab at all is visible
+                tabControl1.RemoveIfExists(DiffTab);
+            }
+            else
+            {
+                tabControl1.InsertIfNotExists(tabControl1.Items.IndexOf(CommitInfoTabPage) + 1, DiffTab);
+            }
+
+            if (revision.IsArtificial || !fileAvailable)
+            {
+                tabControl1.RemoveIfExists(ViewTab);
+                tabControl1.RemoveIfExists(BlameTab);
+            }
+            else
+            {
+                tabControl1.InsertIfNotExists(tabControl1.Items.IndexOf(DiffTab) + 1, ViewTab);
+                if (toolStripBlameOptions.IsVisible)
+                {
+                    tabControl1.InsertIfNotExists(tabControl1.Items.IndexOf(ViewTab) + 1, BlameTab);
+                }
+            }
+
+            TabItem? preferredTab = revision.IsArtificial
+                ? (fileAvailable ? DiffTab : null)
+                : CommitInfoTabPage;
+            tabControl1.SelectedItem = selectedTab is not null && tabControl1.Items.Contains(selectedTab) ? selectedTab : preferredTab;
+        }
+        finally
+        {
+            tabControl1.SelectionChanged += TabControl1SelectedIndexChanged;
         }
 
         Encoding encoding = Diff.Encoding ?? Module.FilesEncoding;
@@ -314,7 +360,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
                 firstRev: selectedRevisions.Count > 1 ? selectedRevisions[^1] : null,
                 secondRev: revision,
                 file);
-            TrackViewTask(Diff.ViewChangesAsync(item, _viewChangesSequence.Next()));
+            TrackViewTask(Diff.ViewChangesAsync(item, _viewChangesSequence.Next(), defaultText: TranslatedStrings.NoChanges));
         }
         else if (ReferenceEquals(tabControl1.SelectedItem, CommitInfoTabPage))
         {
@@ -332,7 +378,16 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
     {
         if (ReferenceEquals(e.Source, tabControl1))
         {
-            UpdateSelectedFileViewers();
+            object? selectedTab = tabControl1.SelectedItem;
+
+            // Apply dynamic tab membership after Avalonia finishes changing the selected item.
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (IsVisible && ReferenceEquals(selectedTab, tabControl1.SelectedItem))
+                {
+                    UpdateSelectedFileViewers();
+                }
+            });
         }
     }
 
