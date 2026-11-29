@@ -82,9 +82,9 @@
             <Border Padding="3,2"
                     BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
                     BorderThickness="0,0,1,1">
-              <CheckBox x:Name="columnIsLostObjectSelected"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center" />
+              <compat:SelectAllCheckBox x:Name="columnIsLostObjectSelected"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
             </Border>
             <Border Classes="gitextensions-list-header-cell" x:Name="columnDate"
                     Grid.Column="1"
