@@ -207,6 +207,84 @@ public sealed class WorktreeDialogTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void FormCreateWorktree_should_never_substitute_a_tag_for_the_selected_branch(bool branchDisappears, bool casingChanges)
+    {
+        using GitModuleTestHelper repository = new("worktree-selected-branch");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m original").Should().BeTrue();
+        module.GitExecutable.RunCommand("branch topic").Should().BeTrue();
+        IGitRef topic = module.GetRefs(RefsFilter.Heads).Single(reference => reference.Name == "topic");
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m tag-tip").Should().BeTrue();
+        module.GitExecutable.RunCommand("tag --no-sign topic").Should().BeTrue();
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IGitBranchNameNormaliser)).Returns(Substitute.For<IGitBranchNameNormaliser>());
+        commands.StartGitCommandProcessDialog(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<ArgumentString>())
+            .Returns(call => module.GitExecutable.RunCommand(call.ArgAt<ArgumentString>(1)));
+        using FormCreateWorktree form = new(commands, module.WorkingDir);
+        WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
+        accessor.SetBranches([topic]);
+        Dispatcher.UIThread.RunJobs();
+        string target = Path.Combine(repository.TemporaryPath, "selected checkout");
+        accessor.WorktreeDirectory.Text = target;
+        Dispatcher.UIThread.RunJobs();
+        accessor.Create.IsEnabled.Should().BeTrue();
+
+        if (branchDisappears)
+        {
+            module.GitExecutable.RunCommand("branch --delete topic").Should().BeTrue();
+            if (casingChanges)
+            {
+                module.GitExecutable.RunCommand($"branch TOPIC {topic.ObjectId}").Should().BeTrue();
+                module.GetRefs(RefsFilter.Heads).Should().Contain(reference => reference.CompleteName == "refs/heads/TOPIC");
+            }
+        }
+
+        WinFormsShims.IMessageBoxHost? previousHost;
+        try
+        {
+            previousHost = WinFormsShims.ShimHost.MessageBoxHost;
+        }
+        catch (InvalidOperationException)
+        {
+            previousHost = null;
+        }
+
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        try
+        {
+            accessor.Create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            if (branchDisappears)
+            {
+                Directory.Exists(target).Should().BeFalse();
+                form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
+                commands.DidNotReceive().StartGitCommandProcessDialog(form, Arg.Any<ArgumentString>());
+                messages.Received(1).Show(form, Arg.Is<string>(text => text.Contains("refs/heads/topic")), Arg.Any<string>(),
+                    WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error, Arg.Any<WinFormsShims.MessageBoxDefaultButton>());
+            }
+            else
+            {
+                Directory.Exists(target).Should().BeTrue();
+                form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+                GitWorktree checkout = module.GetWorktrees().Single(worktree => Path.GetFullPath(worktree.Path) == Path.GetFullPath(target));
+                checkout.Branch.Should().Be("topic");
+                checkout.Sha1.Should().Be(topic.ObjectId.ToString());
+            }
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = previousHost!;
+        }
+    }
+
+    [AvaloniaTest]
     public void FormCreateWorktree_should_use_the_normalized_automatic_directory_when_creating_a_branch()
     {
         using AppSettingsTestScope settings = new();

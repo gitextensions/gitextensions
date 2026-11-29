@@ -63,12 +63,16 @@ public partial class FormCheckoutRevision : GitExtensionsDialog
 
             string command = Commands.Checkout(selectedObjectId.ToString(), Force.IsChecked == true ? LocalChangesAction.Reset : 0);
             success = FormProcess.ShowDialog(this, UICommands, arguments: command, Module.WorkingDir, input: null, useDialogSettings: true);
-            if (success)
+
+            // Preserve the selected revision when the native Git process rejects the checkout.
+            if (!success)
             {
-                if (selectedObjectId != checkedOutObjectId)
-                {
-                    UICommands.UpdateSubmodules(this);
-                }
+                return;
+            }
+
+            if (selectedObjectId != checkedOutObjectId)
+            {
+                UICommands.UpdateSubmodules(this);
             }
 
             ScriptsRunner.RunEventScripts(ScriptEvent.AfterCheckout, this);
