@@ -312,6 +312,98 @@ public sealed class GitUICommands : IGitUICommands
         });
     }
 
+    public bool WorktreeDeleteAll(IWin32Window? owner, IReadOnlyList<string> worktreePaths, IReadOnlyList<string> keptWorktrees)
+    {
+        // Never delete a main worktree, see WorktreeDelete.
+        List<string> toDelete = [];
+        List<string> kept = [.. keptWorktrees];
+        foreach (string worktreePath in worktreePaths)
+        {
+            if (Directory.Exists(Path.Combine(worktreePath, ".git")))
+            {
+                kept.Add(string.Format(TranslatedStrings.WorktreeKeptMain, worktreePath));
+            }
+            else
+            {
+                toDelete.Add(worktreePath);
+            }
+        }
+
+        if (toDelete.Count == 0)
+        {
+            return false;
+        }
+
+        return DoActionOnRepo(owner, action: () =>
+        {
+            string text = string.Format(TranslatedStrings.DeleteWorktreesConfirmation, toDelete.Count, FormatWorktreeList(toDelete, MaxListedWorktrees, "\n"));
+            if (kept.Count > 0)
+            {
+                text += $"\n\n{string.Format(TranslatedStrings.DeleteWorktreesKept, FormatWorktreeList(kept, MaxListedWorktrees, "\n"))}";
+            }
+
+            TaskDialogButton result = TaskDialog.ShowDialog(owner!, new TaskDialogPage
+            {
+                Text = text,
+                Caption = TranslatedStrings.DeleteWorktreesCaption,
+                Heading = TranslatedStrings.CannotBeUndone,
+                Buttons = { TaskDialogButton.Yes, TaskDialogButton.No },
+                Icon = TaskDialogIcon.Warning,
+                SizeToContent = true
+            });
+
+            if (result != TaskDialogButton.Yes)
+            {
+                return false;
+            }
+
+            List<string> failures = [];
+            using (WaitCursorScope.Enter())
+            {
+                foreach (string worktreePath in toDelete)
+                {
+                    if (!Module.TryRemoveWorktree(worktreePath, out string? errorMessage))
+                    {
+                        failures.Add($"{string.Format(TranslatedStrings.DeleteWorktreeFailed, worktreePath)}\n{errorMessage}");
+                    }
+                }
+            }
+
+            if (failures.Count > 0)
+            {
+                TaskDialog.ShowDialog(owner!, new TaskDialogPage
+                {
+                    Text = FormatWorktreeList(failures, MaxListedFailures, "\n\n"),
+                    Caption = TranslatedStrings.Error,
+                    Icon = TaskDialogIcon.Error,
+                    SizeToContent = true
+                });
+            }
+
+            return true;
+        });
+    }
+
+    // A task dialog neither scrolls nor grows past the screen, so long lists are cut short.
+    private const int MaxListedWorktrees = 10;
+    private const int MaxListedFailures = 5;
+
+    /// <summary>
+    ///  Joins <paramref name="items"/> with <paramref name="separator"/>. When there are more than
+    ///  <paramref name="maxItems"/>, the last line counts the ones left out, so that no more than
+    ///  <paramref name="maxItems"/> lines are shown.
+    /// </summary>
+    internal static string FormatWorktreeList(IReadOnlyList<string> items, int maxItems, string separator)
+    {
+        if (items.Count <= maxItems)
+        {
+            return string.Join(separator, items);
+        }
+
+        int shown = maxItems - 1;
+        return string.Join(separator, items.Take(shown).Append(string.Format(TranslatedStrings.WorktreesMore, items.Count - shown)));
+    }
+
     public bool WorktreeSwitch(IWin32Window? owner, string worktreePath)
     {
         if (!MessageBoxes.ConfirmSuppressible(owner, string.Format(TranslatedStrings.SwitchWorktreeConfirmation, worktreePath), TranslatedStrings.SwitchWorktreeCaption, AppSettings.DontConfirmSwitchWorktree))
