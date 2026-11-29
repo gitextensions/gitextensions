@@ -961,6 +961,121 @@ public sealed class FileStatusListTests
     }
 
     [AvaloniaTest]
+    public void FileStatusList_should_leave_the_single_file_unchanged_when_there_is_no_caret()
+    {
+        using FileStatusList control = new() { SelectionMode = SelectionMode.Multiple };
+        GitItemStatus file = new("only.cs") { IsTracked = true, IsChanged = true };
+        control.SetDiffs(null, new GitRevision(ObjectId.Random()), [file]);
+        control.ClearSelected();
+
+        control.AllItems.Should().ContainSingle();
+        control.SelectedItem.Should().BeNull();
+        control.SelectNextItem(backwards: true, loop: true).Should().BeNull();
+        control.SelectedGitItems.Should().BeEmpty();
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, false, false, "second/two.cs")]
+    [TestCase(true, true, false, null)]
+    [TestCase(true, true, true, "second/two.cs")]
+    [TestCase(true, false, false, "first/one.cs")]
+    public void FileStatusList_should_navigate_from_the_selected_revision_group(bool backwards, bool firstGroup, bool wrap, string? expected)
+    {
+        using FileStatusList control = new() { SelectionMode = SelectionMode.Multiple };
+        GitRevision revision = new(ObjectId.Random());
+        control.SetDiffs(
+            [
+                new FileStatusWithDescription(null, revision, "First", [new GitItemStatus("first/one.cs") { IsTracked = true }]),
+                new FileStatusWithDescription(null, revision, "Second", [new GitItemStatus("second/two.cs") { IsTracked = true }]),
+            ],
+            isFileTreeMode: false);
+        TreeView tree = control.FindControl<TreeView>("tvDiffFiles")!;
+        object? group = tree.Items[firstGroup ? 0 : 1];
+        tree.SelectedItem = group;
+
+        FileStatusItem? selected = control.SelectNextItem(backwards, wrap);
+
+        (selected?.Item.Name).Should().Be(expected);
+        if (expected is null)
+        {
+            tree.SelectedItem.Should().BeSameAs(group);
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void FileStatusList_should_move_from_the_real_caret_even_when_the_selected_file_is_elsewhere(bool flat, bool leaveFilePane)
+    {
+        using FileStatusList control = new() { SelectionMode = SelectionMode.Multiple };
+        TextBox editor = new();
+        DockPanel.SetDock(editor, Dock.Bottom);
+        DockPanel panel = new() { Children = { editor, control } };
+        Window window = new() { Width = 660, Height = 380, Content = panel };
+        TreeView tree = control.FindControl<TreeView>("tvDiffFiles")!;
+        ListBox list = control.FindControl<ListBox>("lstFiles")!;
+        ItemsControl view = flat ? list : tree;
+        GitRevision revision = new(ObjectId.Random());
+        GitItemStatus firstFile = new("first.cs") { IsTracked = true };
+        GitItemStatus secondFile = new("second.cs") { IsTracked = true };
+        GitItemStatus thirdFile = new("third.cs") { IsTracked = true };
+        DiffListSortType previousSort = DiffListSortService.Instance.DiffListSorting;
+
+        try
+        {
+            DiffListSortService.Instance.DiffListSorting = flat ? DiffListSortType.FilePathFlat : DiffListSortType.FilePath;
+            window.Show();
+            if (flat)
+            {
+                control.SetDiffs(null, revision, [firstFile, secondFile, thirdFile]);
+            }
+            else
+            {
+                control.SetDiffs(
+                    [
+                        new FileStatusWithDescription(null, revision, "First", [firstFile]),
+                        new FileStatusWithDescription(null, revision, "Second", [secondFile]),
+                        new FileStatusWithDescription(null, revision, "Third", [thirdFile]),
+                    ],
+                    isFileTreeMode: false);
+            }
+
+            control.SelectFileOrFolder(RelativePath.From(firstFile.Name)).Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Control third = view.ContainerFromIndex(2).Should().BeAssignableTo<Control>().Which;
+            third.Focus().Should().BeTrue();
+            (control.SelectedItem?.Item.Name).Should().Be(firstFile.Name);
+            if (leaveFilePane)
+            {
+                editor.Focus().Should().BeTrue();
+                view.IsKeyboardFocusWithin.Should().BeFalse();
+            }
+
+            (control.SelectNextItem(backwards: true, loop: false)?.Item.Name).Should().Be(secondFile.Name);
+            Dispatcher.UIThread.RunJobs();
+            if (leaveFilePane)
+            {
+                editor.IsFocused.Should().BeTrue();
+            }
+            else
+            {
+                Control? current = flat ? list.ContainerFromItem(list.SelectedItem!) : tree.TreeContainerFromItem(tree.SelectedItem!);
+                current.Should().BeAssignableTo<Control>().Which.IsFocused.Should().BeTrue();
+            }
+
+            (control.SelectNextItem(backwards: false, loop: false)?.Item.Name).Should().Be(thirdFile.Name);
+        }
+        finally
+        {
+            window.Close();
+            DiffListSortService.Instance.DiffListSorting = previousSort;
+        }
+    }
+
+    [AvaloniaTest]
     public void FileStatusList_should_expose_multi_selection_and_invoke_only_bound_context_actions()
     {
         FileStatusList control = new() { SelectionMode = SelectionMode.Multiple };

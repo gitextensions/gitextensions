@@ -90,7 +90,7 @@ partial class FileStatusList
             if (tvFiles.Items.Contains(root))
             {
                 tvFiles.SelectedItem = root;
-                FocusTreeNode(tvFiles, root);
+                FocusFileStatusRow(tvFiles, root);
             }
         }
 
@@ -109,7 +109,7 @@ partial class FileStatusList
             ExpandAll(node);
         }
 
-        FocusTreeNode(tree, selectedNodes.LastOrDefault());
+        FocusFileStatusRow(tree, selectedNodes.LastOrDefault());
     }
 
     private void SelectAll_Click(object? sender, EventArgs e)
@@ -132,7 +132,7 @@ partial class FileStatusList
             tree.SelectedItems?.Add(item);
         }
 
-        FocusTreeNode(tree, selectedNodes.LastOrDefault());
+        FocusFileStatusRow(tree, selectedNodes.LastOrDefault());
     }
 
     private IEnumerable<object> GetSelectedTreeNodes()
