@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using Avalonia;
@@ -731,6 +731,7 @@ public sealed class ResolveConflictsTests
     [TestCase("Stage gone")]
     [TestCase("Stage gone with new path")]
     [TestCase("Blocked")]
+    [TestCase("Blocked with different name")]
     public void Save_conflict_side_should_publish_only_a_successful_export(string action)
     {
         using TranslationTestScope translation = new("");
@@ -749,7 +750,9 @@ public sealed class ResolveConflictsTests
         module.GitExecutable.GetOutput("ls-files -u").Should().Contain(fileName);
 
         DirectoryInfo exportDirectory = Directory.CreateTempSubdirectory("GitExtensions.ConflictSave-");
-        string destination = Path.Combine(exportDirectory.FullName, fileName);
+        bool destinationBlocked = action is "Blocked" or "Blocked with different name";
+        string destinationName = action == "Blocked with different name" ? "chosen-file.txt" : fileName;
+        string destination = Path.Combine(exportDirectory.FullName, destinationName);
         bool hasExistingFile = action is "Overwrite" or "Cancel" or "Stage gone";
         bool successful = action is "New" or "Overwrite";
         if (hasExistingFile)
@@ -793,7 +796,7 @@ public sealed class ResolveConflictsTests
 
             form.ContextSaveLocalAs.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
 
-            if (action == "Blocked")
+            if (destinationBlocked)
             {
                 Directory.Exists(destination).Should().BeTrue();
             }
@@ -807,7 +810,7 @@ public sealed class ResolveConflictsTests
             }
 
             Directory.EnumerateFileSystemEntries(exportDirectory.FullName).Should().Equal(
-                successful || hasExistingFile || action == "Blocked" ? new[] { destination } : []);
+                successful || hasExistingFile || destinationBlocked ? new[] { destination } : []);
             string[] errors = _messageBoxes.Messages
                 .Where(message => message.StartsWith("Save file failed.", StringComparison.Ordinal)).ToArray();
             errors.Should().HaveCount(successful || action == "Cancel" ? 0 : 1);
@@ -818,6 +821,11 @@ public sealed class ResolveConflictsTests
             else
             {
                 module.GitExecutable.GetOutput("ls-files -u").Should().Contain(fileName);
+            }
+
+            if (action == "Blocked with different name")
+            {
+                errors.Should().ContainSingle().Which.Should().Contain(fileName).And.Contain(destinationName);
             }
         }
         finally
@@ -836,7 +844,7 @@ public sealed class ResolveConflictsTests
                 module.GitExecutable.GetOutput("ls-files -u").Should().BeEmpty();
             }
 
-            if (action == "Blocked")
+            if (destinationBlocked)
             {
                 Directory.CreateDirectory(destination);
             }
