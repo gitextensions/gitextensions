@@ -235,13 +235,13 @@ directory when available. The bundled dictionaries beside the application are th
 
 ### Embedded Console
 
-The Browse Console tab runs the configured shell in a pseudoterminal. Type in the terminal and use
-Ctrl+C to interrupt a command. The default console style uses Tomorrow in light mode and Tomorrow
-Night in dark mode. It follows application theme changes while the shell is running. An explicitly
-selected ConEmu palette stays active across theme changes. The cursor blinks in the palette's
-foreground color, and the terminal does not flash on a bell. Console style settings also retain
-font selection. If a pseudoterminal
-cannot start, the tab uses the redirected plain-text shell with a line input. The Windows backend
+The Browse Console tab starts the configured shell in the repository's working directory using a
+pseudoterminal. Type in the terminal and use Ctrl+C to interrupt a command. The default console style
+uses Tomorrow in light mode and Tomorrow Night in dark mode. It follows application theme changes
+while the shell is running. An explicitly selected ConEmu palette stays active across theme
+changes. The cursor blinks in the palette's foreground color. A bell leaves the terminal's colors
+steady. Console style settings also retain font selection. If a pseudoterminal cannot start, the tab
+uses the redirected plain-text shell with a line input. The Windows backend
 uses ConPTY, which requires Windows 10 version 1809 or later.
 
 Flatpak starts the shell inside the sandbox by default. To use the host, enable **Use the host shell

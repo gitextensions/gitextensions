@@ -310,10 +310,14 @@ public sealed class ConsoleAndOutputTests
             host.Show();
             Dispatcher.UIThread.RunJobs();
             TerminalControl terminal = FindTerminal(shell.Control);
+            terminal.Process.Should().BeEmpty("the runner owns the PTY and starts it in the requested repository");
+            terminal.SessionId.Should().Be(0);
             shell.StartShell(directory.FullName);
             await WaitForPromptAsync(terminal);
             string prompt = terminal.CurrentLineText;
             prompt.Trim().Should().NotBeEmpty();
+            prompt.TrimEnd().Should().BeOneOf($"{directory.Name} $", $"{directory.Name} #");
+            terminal.SessionId.Should().Be(1);
             await terminal.SendInputAsync("ls -1\r");
             await WaitUntilAsync(() => HasTerminalLine(terminal, "listing-entry-49.txt") && terminal.ViewportY > 0);
 

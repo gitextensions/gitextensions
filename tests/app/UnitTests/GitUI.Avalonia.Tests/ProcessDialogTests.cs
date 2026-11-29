@@ -749,7 +749,9 @@ public sealed class ProcessDialogTests
                 TerminalControl terminal = form.GetOutputPanel().GetVisualDescendants().OfType<TerminalControl>().Should().ContainSingle().Subject;
                 ProcessExitedEventArgs? exit = null;
                 terminal.ProcessExited += (_, args) => exit = args;
+                terminal.Process.Should().BeEmpty("the process dialog owns its terminal connection");
                 await WaitForCommandDialogAsync(() => terminal.IsLive && form.GetOutputString().Contains("process-dialog-ready", StringComparison.Ordinal));
+                terminal.SessionId.Should().Be(1);
                 terminal.IsKeyboardFocusWithin.Should().BeTrue();
                 form.KeyTextInput("dialog reply");
                 form.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
