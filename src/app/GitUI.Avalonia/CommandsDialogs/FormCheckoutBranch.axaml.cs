@@ -383,7 +383,9 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             return DialogResult.Cancel;
         }
 
-        if (UICommands.StartCommandLineProcessDialog(owner, Commands.CheckoutBranch(branchName, isRemote, localChanges, newBranchMode, newBranchName)))
+        // The short remote display name can also name a tag or a local branch.
+        string checkoutBranch = isRemote ? GitRefName.RefsRemotesPrefix + branchName : branchName;
+        if (UICommands.StartCommandLineProcessDialog(owner, Commands.CheckoutBranch(checkoutBranch, isRemote, localChanges, newBranchMode, newBranchName)))
         {
             if (!stash.IsZero)
             {
@@ -434,15 +436,15 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
         return DialogResult.None;
 
-        // Git's reset warning requires the exact local and remote ref identities.
+        // Git's reset warning needs the latest exact refs because either tip can move while the dialog is open.
         IGitRef? GetLocalBranchRef(string name)
         {
-            return GetLocalBranches().FirstOrDefault(head => head.Name == name);
+            return Module.GetRefs(RefsFilter.Heads).FirstOrDefault(head => head.Name == name);
         }
 
         IGitRef? GetRemoteBranchRef(string name)
         {
-            return GetRemoteBranches().FirstOrDefault(head => head.Name == name);
+            return Module.GetRefs(RefsFilter.Remotes).FirstOrDefault(head => head.Name == name);
         }
     }
 
