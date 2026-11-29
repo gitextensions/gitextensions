@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Text.RegularExpressions;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
@@ -17,6 +18,7 @@ using Microsoft;
 using Microsoft.VisualStudio.Threading;
 using ResourceManager;
 using MessageBoxes = GitUI.MessageBoxes;
+using TextBox = Avalonia.Controls.TextBox;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensions.Plugins.DeleteUnusedBranches;
@@ -96,10 +98,10 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         buttonSettings.Click += buttonSettings_Click;
         RefreshBtn.Click += Refresh_Click;
         IncludeRemoteBranches.IsCheckedChanged += ClearResults;
-        _NO_TRANSLATE_Remote.TextChanged += ClearResults;
+        _NO_TRANSLATE_Remote.PropertyChanged += ClearResults;
         useRegexFilter.IsCheckedChanged += ClearResults;
-        regexFilter.TextChanged += ClearResults;
-        mergedIntoBranch.TextChanged += ClearResults;
+        regexFilter.PropertyChanged += ClearResults;
+        mergedIntoBranch.PropertyChanged += ClearResults;
         olderThanDays.ValueChanged += ClearResults;
         includeUnmergedBranches.IsCheckedChanged += includeUnmergedBranches_CheckedChanged;
         useRegexCaseInsensitive.IsCheckedChanged += ClearResults;
@@ -186,11 +188,13 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         {
             context.CancellationToken.ThrowIfCancellationRequested();
 
+            // Git resolves an unqualified branch name to a tag when both names exist.
+            string branchRef = (context.RemoteBranches ? GitRefName.RefsRemotesPrefix : GitRefName.RefsHeadsPrefix) + branchName;
             GitArgumentBuilder args = new("log")
             {
                 "--pretty=\"format:%ci\n%an\n%s\"",
                 "--max-count=1",
-                branchName.Quote(),
+                branchRef.Quote(),
                 "--",
             };
 
@@ -226,11 +230,20 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             throw new InvalidOperationException($"git {args}{Environment.NewLine}{result.AllOutput}");
         }
 
+        // Overlapping remote names in existing configuration can share a tracking ref.
+        string remotePrefix = context.RemoteRepositoryName + "/";
+        string[] otherRemotePrefixes = context.RemoteBranches
+            ? [.. context.Commands.GetRemoteNames()
+                .Where(remote => remote != context.RemoteRepositoryName)
+                .Select(remote => remote + "/")]
+            : [];
+
         bool withoutRegexFilter = string.IsNullOrEmpty(context.RegexFilter);
         return _commandOutputParser.GetBranchNames(result.StandardOutput, context.RemoteBranches)
             .Where(branchName => branchName != curBranch && branchName != context.ReferenceBranch)
-            .Where(branchName => (!context.RemoteBranches || branchName.StartsWith(context.RemoteRepositoryName + "/"))
-                && (withoutRegexFilter || Regex.IsMatch(branchName, context.RegexFilter!, options) == regexMustMatch));
+            .Where(branchName => !context.RemoteBranches || (branchName.StartsWith(remotePrefix, StringComparison.Ordinal)
+                && !otherRemotePrefixes.Any(prefix => branchName.StartsWith(prefix, StringComparison.Ordinal))))
+            .Where(branchName => withoutRegexFilter || Regex.IsMatch(branchName, context.RegexFilter!, options) == regexMustMatch);
     }
 
     private void Delete_Click(object? sender, EventArgs e)
@@ -264,7 +277,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         string remoteName = _NO_TRANSLATE_Remote.Text ?? string.Empty;
         string remoteBranchPrefix = remoteName + "/";
         List<Branch> remoteBranches = IncludeRemoteBranches.IsChecked == true
-            ? [.. selectedBranches.Where(branch => branch.Name.StartsWith(remoteBranchPrefix))]
+            ? [.. selectedBranches.Where(branch => branch.Name.StartsWith(remoteBranchPrefix, StringComparison.Ordinal))]
             : [];
 
         if (remoteBranches.Count > 0
@@ -293,10 +306,12 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             foreach (Branch remoteBranch in remoteBranches)
             {
                 int remoteBranchNameOffset = remoteBranchPrefix.Length;
+
+                // A short deletion refspec can resolve to a tag when the remote branch has disappeared.
                 GitArgumentBuilder args = new("push")
                 {
                     remoteName,
-                    $":{remoteBranch.Name[remoteBranchNameOffset..]}",
+                    $":{GitRefName.RefsHeadsPrefix}{remoteBranch.Name[remoteBranchNameOffset..]}",
                 };
                 gitCommands.GitExecutable.GetOutput(args);
             }
@@ -363,6 +378,19 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
 
     private void ClearResults(object? sender, EventArgs e)
     {
+        // Avalonia posts TextChanged after assignment, so observe Text before a scan captures it.
+        if (e is AvaloniaPropertyChangedEventArgs change && change.Property != TextBox.TextProperty)
+        {
+            return;
+        }
+
+        // An asynchronous scan can still be running with the previous filter settings.
+        if (_refreshCancellation is { } cancellation)
+        {
+            cancellation.Cancel();
+            IsRefreshing = false;
+        }
+
         instructionLabel.Text = string.Format(_chooseBranchesToDelete.Text, mergedIntoBranch.Text);
         _branches.Clear();
         RefreshRows();
