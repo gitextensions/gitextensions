@@ -471,7 +471,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             _gitStatusMonitor?.Dispose();
             _windowsJumpListManager?.Dispose();
             _gpgInfoSequence.Dispose();
-            _workTreeListProvider.Dispose();
+            _workTreeListProvider?.Dispose();
         }
 
         base.Dispose(disposing);
