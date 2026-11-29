@@ -24,6 +24,7 @@ using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;
 using GitUI.Editor;
+using GitUI.HelperDialogs;
 using GitUI.ScriptsEngine;
 using GitUI.SpellChecker;
 using GitUI.UserControls;
@@ -521,6 +522,140 @@ public sealed class FormCommitTests
             updates.Should().OnlyContain(update => update.OnUIThread);
             progress.Maximum.Should().Be(4);
             progress.Value.Should().Be(4);
+        }
+        finally
+        {
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Stage_button_should_complete_after_an_index_lock_failure_and_allow_retry(bool showErrors)
+    {
+        AppSettings.ShowErrorsWhenStagingFiles = showErrors;
+        GitModule module = CreateRepositoryWithTwoUnstagedChanges();
+        string lockPath = Path.Combine(_workingDirectory, ".git", "index.lock");
+        FormCommit form = new(new GitUICommands(_serviceContainer, module));
+        try
+        {
+            form.Show();
+            FileStatusList unstaged = form.FindControl<FileStatusList>("Unstaged")!;
+            FileStatusList staged = form.FindControl<FileStatusList>("Staged")!;
+            await WaitForCountsAsync(unstaged, 2, staged, 0);
+            unstaged.SelectAll();
+            Button stage = form.FindControl<Button>("toolStageItem")!;
+            ProgressBar progress = form.FindControl<ProgressBar>("toolStripProgressBar1")!;
+            FormStatus? error = null;
+            string? output = null;
+            double? progressWhileModal = null;
+            DateTime deadline = DateTime.UtcNow.AddSeconds(15);
+            using IDisposable closeError = DispatcherTimer.Run(() =>
+            {
+                if (form.OwnedWindows.OfType<FormStatus>().FirstOrDefault() is not { IsVisible: true } status)
+                {
+                    return true;
+                }
+
+                error = status;
+                progressWhileModal = progress.IsVisible ? progress.Value : null;
+                output = status.GetVisualDescendants().OfType<TextEditor>()
+                    .FirstOrDefault(editor => editor.Name == "ConsoleOutput")?.Text;
+                if (output?.Contains("index.lock", StringComparison.Ordinal) == true)
+                {
+                    status.FindControl<Button>("Ok")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                }
+                else if (DateTime.UtcNow >= deadline)
+                {
+                    status.Close();
+                }
+
+                return true;
+            }, TimeSpan.FromMilliseconds(20));
+
+            File.WriteAllText(lockPath, string.Empty);
+            stage.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            while ((progress.IsVisible || !stage.IsEnabled) && DateTime.UtcNow < deadline.AddSeconds(5))
+            {
+                await Task.Delay(10);
+            }
+
+            progress.IsVisible.Should().BeFalse();
+            stage.IsEnabled.Should().BeTrue();
+
+            if (showErrors)
+            {
+                error.Should().NotBeNull();
+                progressWhileModal.Should().Be(2);
+                output.Should().Contain("Stage 2 files").And.Contain("index.lock");
+            }
+            else
+            {
+                error.Should().BeNull();
+            }
+
+            await WaitForCountsAsync(unstaged, 2, staged, 0);
+            module.GitExecutable.GetOutput(new GitArgumentBuilder("diff") { "--cached", "--name-only" }).Should().BeEmpty();
+            double progressAfterFailure = progress.Value;
+            double maximumAfterFailure = progress.Maximum;
+
+            File.Delete(lockPath);
+            unstaged.SelectAll();
+            stage.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            await WaitForCountsAsync(unstaged, 0, staged, 2);
+
+            maximumAfterFailure.Should().Be(4);
+            progressAfterFailure.Should().Be(maximumAfterFailure);
+        }
+        finally
+        {
+            File.Delete(lockPath);
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task Stage_commands_should_focus_the_source_destination_after_reload(bool stageAll, bool filtered)
+    {
+        FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()));
+        try
+        {
+            form.Show();
+            FileStatusList unstaged = form.FindControl<FileStatusList>("Unstaged")!;
+            FileStatusList staged = form.FindControl<FileStatusList>("Staged")!;
+            EditNetSpell message = form.GetTestAccessor().Message;
+            await WaitForCountsAsync(unstaged, 2, staged, 0);
+            ClickFileRow(form, unstaged);
+            if (filtered)
+            {
+                unstaged.SetFilter("^tracked");
+                unstaged.GitItemFilteredStatuses.Select(item => item.Name).Should().Equal("tracked.txt");
+            }
+            else if (!stageAll)
+            {
+                unstaged.SelectAll();
+            }
+
+            Button stage = form.FindControl<Button>(stageAll ? "toolStageAllItem" : "toolStageItem")!;
+            stage.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            await WaitForCountsAsync(unstaged, filtered ? 1 : 0, staged, filtered ? 1 : 2);
+
+            unstaged.IsFilterActive.Should().BeFalse();
+            if (filtered)
+            {
+                staged.IsKeyboardFocusWithin.Should().BeTrue("Stage All with files still unstaged focuses the Staged list");
+                staged.GitItemStatuses.Select(item => item.Name).Should().Equal("tracked.txt");
+            }
+            else
+            {
+                message.IsKeyboardFocusWithin.Should().BeTrue("the Commit message gets focus when staging empties Unstaged");
+            }
         }
         finally
         {
