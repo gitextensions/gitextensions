@@ -120,6 +120,71 @@ public sealed class VerifyTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormVerify_should_select_all_from_mixed_and_clear_a_checked_header(bool keyboard)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.UseConsoleEmulatorForCommands.Value = false;
+        GitModule module = CreateRepositoryWithUnreachableCommit();
+        File.WriteAllText(Path.Combine(_workingDirectory, "content.txt"), "another unreachable change");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "another lost change".Quote() }).Should().BeTrue();
+        module.GitExecutable.RunCommand("reset --hard HEAD~1").Should().BeTrue();
+
+        using FormVerify form = new(new GitUICommands(_serviceContainer, module));
+        FormVerifyTestSupport.Accessor accessor = form.GetTestAccessor();
+        ListBox warnings = accessor.Warnings;
+        CheckBox header = form.FindControl<CheckBox>("columnIsLostObjectSelected")!;
+
+        form.Show();
+        try
+        {
+            await WaitForWarningsAsync(warnings);
+            warnings.ItemCount.Should().Be(2);
+            ListBoxItem firstRow = warnings.ContainerFromIndex(0).Should().BeOfType<ListBoxItem>().Subject;
+            CheckBox rowCheckBox = firstRow.GetVisualDescendants().OfType<CheckBox>().Single();
+            Click(rowCheckBox);
+            accessor.SelectedCount.Should().Be(1);
+            header.IsChecked.Should().BeNull();
+
+            ActivateHeader();
+            accessor.SelectedCount.Should().Be(2);
+            header.IsChecked.Should().BeTrue();
+
+            ActivateHeader();
+            accessor.SelectedCount.Should().Be(0);
+            header.IsChecked.Should().BeFalse();
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        void ActivateHeader()
+        {
+            if (keyboard)
+            {
+                header.Focus().Should().BeTrue();
+                form.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, keySymbol: " ");
+                form.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, keySymbol: " ");
+            }
+            else
+            {
+                Click(header);
+            }
+        }
+
+        void Click(Control target)
+        {
+            form.UpdateLayout();
+            Point point = target.TranslatePoint(new Rect(target.Bounds.Size).Center, form)!.Value;
+            form.MouseDown(point, MouseButton.Left);
+            form.MouseUp(point, MouseButton.Left);
+        }
+    }
+
+    [AvaloniaTest]
     public void FormVerify_should_open_the_selected_object_in_the_read_only_FormEdit_twin()
     {
         IGitModule module = Substitute.For<IGitModule>();
