@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
+using CommonTestUtils;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -263,7 +264,8 @@ public sealed class StartupCoordinatorTests
     [Test]
     public void Working_directory_selection_should_distinguish_dashboard_recent_and_explicit_launches()
     {
-        string repository = FindRepositoryRoot();
+        using GitModuleTestHelper fixture = new("startup-working-directory");
+        string repository = fixture.Module.WorkingDir;
 
         AppSettings.StartWithRecentWorkingDir = false;
         ApplicationStartupTests.GetWorkingDir(["app"]).Should().BeNull();
@@ -323,18 +325,6 @@ public sealed class StartupCoordinatorTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         return commands;
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        DirectoryInfo? directory = new(TestContext.CurrentContext.TestDirectory);
-        while (directory is not null && !Directory.Exists(Path.Join(directory.FullName, ".git")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName
-            ?? throw new InvalidOperationException("The test checkout root was not found.");
     }
 
     private static string NormalizePath(string path)

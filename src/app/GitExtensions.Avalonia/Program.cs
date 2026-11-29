@@ -248,7 +248,8 @@ internal static class Program
             // there is bug in .net
             // while parsing command line arguments, it unescapes " incorrectly
             // https://github.com/gitextensions/gitextensions/issues/3489
-            string dirArg = args[2].TrimEnd('"');
+            // On Unix a trailing quote in argv belongs to the repository path.
+            string dirArg = OperatingSystem.IsWindows() ? args[2].TrimEnd('"') : args[2];
             if (!string.IsNullOrWhiteSpace(dirArg))
             {
                 if (!Directory.Exists(dirArg))
@@ -256,7 +257,7 @@ internal static class Program
                     dirArg = Path.GetDirectoryName(dirArg)!;
                 }
 
-                workingDir = GitModule.TryFindGitWorkingDir(dirArg);
+                workingDir = FindWorkingDirectory(dirArg);
 
                 if (Directory.Exists(workingDir))
                 {
@@ -283,10 +284,21 @@ internal static class Program
             // If no working dir is yet found, try to find one relative to the current working directory.
             // This allows the `fileeditor` command to discover repository configuration which is
             // required for core.commentchar support.
-            workingDir = GitModule.TryFindGitWorkingDir(Environment.CurrentDirectory);
+            workingDir = FindWorkingDirectory(Environment.CurrentDirectory);
         }
 
-        return workingDir;
+        return OperatingSystem.IsWindows() ? workingDir : workingDir.EnsureTrailingPathSeparator();
+
+        static string? FindWorkingDirectory(string? path)
+        {
+            // The shared Windows-oriented Git lookup trims a terminal space on Unix.
+            if (!OperatingSystem.IsWindows() && Directory.Exists(path))
+            {
+                path = Path.GetFullPath(path).EnsureTrailingPathSeparator();
+            }
+
+            return GitModule.TryFindGitWorkingDir(path);
+        }
     }
 
     private static bool LocateMissingGit(Func<bool> solveGitCommand)

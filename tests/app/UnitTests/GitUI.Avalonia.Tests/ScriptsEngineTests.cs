@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using System.ComponentModel.Design;
+using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Headless;
@@ -15,6 +16,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.ConsoleEmulation;
 using GitUI.Hotkey;
 using GitUI.ScriptsEngine;
 using GitUI.UserControls.RevisionGrid;
@@ -28,6 +30,48 @@ namespace GitExtensionsTests;
 [TestFixture]
 public sealed class ScriptsEngineTests
 {
+    [AvaloniaTest]
+    [TestCase("{gitextensions}", "browse -- \"path with spaces\"")]
+    [TestCase("GitEx", "")]
+    public void Application_script_command_should_keep_the_managed_entry_assembly_when_needed(string command, string arguments)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        string executable = Environment.ProcessPath ?? throw new InvalidOperationException("The test process path is missing.");
+        string expectedArguments = arguments;
+        if (string.Equals(Path.GetFileNameWithoutExtension(executable), "dotnet", StringComparison.OrdinalIgnoreCase))
+        {
+            string entry = Assembly.GetEntryAssembly()!.Location.Quote();
+            expectedArguments = arguments.Length == 0 ? entry : $"{entry} {arguments}";
+        }
+
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(Path.GetTempPath());
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IConsoleEmulatorsRegistry registry = Substitute.For<IConsoleEmulatorsRegistry>();
+        IConsoleCommandRunner runner = Substitute.For<IConsoleCommandRunner>();
+        runner.Control.Returns(new Border());
+        runner.WhenForAnyArgs(value => value.StartCommand(default!, default!, default!, default!))
+            .Do(_ => Dispatcher.UIThread.Post(() => runner.CommandProcessExited += Raise.EventWith(runner, new ConsoleProcessExitEventArgs(0))));
+        registry.CreateCommandController().Returns(runner);
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(registry);
+
+        using InitializedTestForm owner = new();
+        owner.Show();
+        try
+        {
+            ScriptInfo script = new() { Name = "Restart Git Extensions", Command = command, Arguments = arguments };
+            ScriptsManager.ScriptRunner.RunScript(script, owner, commands, ScriptOptionsProviderBase.Default).Should().BeTrue();
+
+            runner.Received(1).StartCommand(executable, expectedArguments, module.WorkingDir, Arg.Any<Dictionary<string, string>>());
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
     [Test]
     public void Service_registry_should_share_one_manager_with_the_runner()
     {
