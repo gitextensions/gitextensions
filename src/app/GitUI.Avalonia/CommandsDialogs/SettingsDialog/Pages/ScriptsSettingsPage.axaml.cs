@@ -419,6 +419,14 @@ Diff selection:
         }
 
         ApplyEditorToSelectedScript();
+
+        // The original property grid rebuilds the list only for the fields the list displays.
+        if (sender == chkAskConfirmation || sender == chkRunInBackground
+            || sender == chkIsPowerShell || sender == chkAddToRevisionGridContextMenu)
+        {
+            return;
+        }
+
         BindScripts(_scripts, SelectedScript);
     }
 

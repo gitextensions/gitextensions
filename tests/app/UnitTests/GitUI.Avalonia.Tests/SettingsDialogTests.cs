@@ -1902,6 +1902,66 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    public void Scripts_settings_should_keep_rows_when_only_execution_behavior_changes()
+    {
+        System.ComponentModel.BindingList<ScriptInfo> scripts =
+        [
+            new() { Name = "Commit check", Command = "git", Arguments = "status" },
+            new() { Name = "Push check", Command = "git", Arguments = "log" },
+            new() { Name = "Update notes", Command = "git", Arguments = "notes list" },
+        ];
+        IScriptsManager manager = Substitute.For<IScriptsManager>();
+        manager.GetScripts().Returns(scripts);
+        manager.SerializeIntoXml().Returns("<serialized-scripts />");
+        IServiceProvider services = Substitute.For<IServiceProvider>();
+        services.GetService(typeof(IScriptsManager)).Returns(manager);
+        ScriptsSettingsPage page = new(services);
+        string? originalOwnScripts = AppSettings.OwnScripts;
+        Window window = new() { Content = page, Width = 820, Height = 550 };
+        try
+        {
+            window.Show();
+            page.LoadSettings();
+            ListBox list = page.FindControl<ListBox>("lvScripts")!;
+            list.SelectedIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+
+            ListBoxItem[] initialRows = [.. list.Items.OfType<ListBoxItem>()];
+            ListBoxItem selectedRow = (ListBoxItem)list.SelectedItem!;
+            List<ListBoxItem> observedRows = [.. initialRows];
+            foreach (string name in new[] { "chkAskConfirmation", "chkRunInBackground", "chkIsPowerShell", "chkAddToRevisionGridContextMenu" })
+            {
+                page.FindControl<CheckBox>(name)!.IsChecked = true;
+                Dispatcher.UIThread.RunJobs();
+                observedRows.AddRange(list.Items.OfType<ListBoxItem>());
+            }
+
+            observedRows.Distinct(ReferenceEqualityComparer.Instance).Should().HaveCount(initialRows.Length,
+                "editing behavior absent from the scripts list should retain its existing rows");
+            list.SelectedItem.Should().BeSameAs(selectedRow);
+            page.SaveSettings();
+
+            scripts[0].AskConfirmation.Should().BeFalse();
+            scripts[1].AskConfirmation.Should().BeTrue();
+            scripts[1].RunInBackground.Should().BeTrue();
+            scripts[1].IsPowerShell.Should().BeTrue();
+            scripts[1].AddToRevisionGridContextMenu.Should().BeTrue();
+            scripts[2].RunInBackground.Should().BeFalse();
+
+            page.FindControl<CheckBox>("chkEnabled")!.IsChecked = false;
+            Dispatcher.UIThread.RunJobs();
+            Grid row = ((ListBoxItem)list.SelectedItem!).Content.Should().BeOfType<Grid>().Subject;
+            row.Children.OfType<CheckBox>().Single().IsChecked.Should().BeFalse(
+                "editing Enabled must still update the list because each row displays it");
+        }
+        finally
+        {
+            window.Close();
+            AppSettings.OwnScripts = originalOwnScripts;
+        }
+    }
+
+    [AvaloniaTest]
     public void Scripts_settings_should_roundtrip_every_serialized_field()
     {
         ScriptInfo original = new()
