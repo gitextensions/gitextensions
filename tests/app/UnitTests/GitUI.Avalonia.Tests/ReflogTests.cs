@@ -223,16 +223,7 @@ public sealed class ReflogTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         StubMessageBoxHost messageBoxes = new() { Result = WinFormsShims.DialogResult.No };
-        WinFormsShims.IMessageBoxHost? previousHost;
-        try
-        {
-            previousHost = WinFormsShims.ShimHost.MessageBoxHost;
-        }
-        catch (InvalidOperationException)
-        {
-            previousHost = null;
-        }
-
+        WinFormsShims.IMessageBoxHost? previousHost = GetMessageBoxHost();
         WinFormsShims.ShimHost.MessageBoxHost = messageBoxes;
         using FormReflog form = new(commands);
         try
@@ -435,6 +426,125 @@ public sealed class ReflogTests
         finally
         {
             form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormReflog_should_load_the_selected_local_or_remote_ref_with_the_same_display_name()
+    {
+        GitModule module = CreateRepositoryWithTwoCommits();
+        ObjectId localTip = module.GetCurrentCheckout();
+        ObjectId remoteTip = module.GetRevision(localTip, shortFormat: true, loadRefs: false).FirstParentId;
+        const string branchName = "origin/topic";
+        const string localRef = $"refs/heads/{branchName}";
+        const string remoteRef = $"refs/remotes/{branchName}";
+        module.GitExecutable.RunCommand("remote add origin .").Should().BeTrue();
+        module.GitExecutable.RunCommand($"update-ref --create-reflog -m local-update {localRef} {localTip}").Should().BeTrue();
+        module.GitExecutable.RunCommand($"update-ref --create-reflog -m remote-update {remoteRef} {remoteTip}").Should().BeTrue();
+        module.GitExecutable.RunCommand($"switch --quiet {branchName}").Should().BeTrue();
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormReflog form = new(commands);
+        form.Show();
+        FormReflogTestSupport.Accessor accessor = form.GetTestAccessor();
+        await WaitUntilAsync(() => accessor.Branches.IsEnabled && accessor.RefLines.Count >= 2);
+
+        string[] choices = accessor.Branches.Items.Cast<string>().ToArray();
+        int[] matches = Enumerable.Range(0, choices.Length)
+            .Where(index => choices[index].EndsWith(branchName, StringComparison.Ordinal)).ToArray();
+        matches.Should().HaveCount(2);
+        accessor.Branches.SelectedIndex = matches[1];
+        await WaitUntilAsync(() => accessor.Branches.IsEnabled);
+        accessor.RefLines.Should().ContainSingle().Which.Sha.Should().Be(remoteTip);
+
+        form.FindControl<HyperlinkButton>("linkCurrentBranch")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await WaitUntilAsync(() => accessor.Branches.IsEnabled);
+        accessor.RefLines.Should().ContainSingle().Which.Sha.Should().Be(localTip);
+        accessor.Branches.SelectedIndex.Should().Be(matches[0]);
+        choices[matches[0]].Should().Be(localRef);
+        choices[matches[1]].Should().Be(remoteRef);
+    }
+
+    [AvaloniaTest]
+    public async Task FormReflog_should_show_an_actual_entry_without_an_action_message()
+    {
+        GitModule module = CreateRepositoryWithTwoCommits();
+        ObjectId tip = module.GetCurrentCheckout();
+        const string branchName = "branch-without-a-message";
+        module.GitExecutable.RunCommand($"update-ref --create-reflog refs/heads/{branchName} {tip}").Should().BeTrue();
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormReflog form = new(commands);
+        form.Show();
+        FormReflogTestSupport.Accessor accessor = form.GetTestAccessor();
+        await WaitUntilAsync(() => accessor.Branches.IsEnabled && accessor.RefLines.Count >= 2);
+
+        accessor.Branches.SelectedItem = branchName;
+        await WaitUntilAsync(() => accessor.Branches.IsEnabled);
+        RefLine entry = accessor.RefLines.Should().ContainSingle().Which;
+        entry.Sha.Should().Be(tip);
+        entry.Ref.Should().Be($"{branchName}@{{0}}");
+        entry.Action.Should().BeEmpty();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task FormReflog_should_recover_when_a_listed_branch_disappears()
+    {
+        GitModule module = CreateRepositoryWithTwoCommits();
+        ObjectId tip = module.GetCurrentCheckout();
+        const string branchName = "removed-after-open";
+        const string reference = $"refs/heads/{branchName}";
+        module.GitExecutable.RunCommand($"update-ref --create-reflog -m branch-update {reference} {tip}").Should().BeTrue();
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormReflog form = new(commands);
+        StubMessageBoxHost messages = new();
+        WinFormsShims.IMessageBoxHost? previousHost = GetMessageBoxHost();
+        Exception? unhandled = null;
+        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        WinFormsShims.Application.ThreadException += Report;
+        try
+        {
+            form.Show();
+            FormReflogTestSupport.Accessor accessor = form.GetTestAccessor();
+            await WaitUntilAsync(() => accessor.Branches.IsEnabled && accessor.RefLines.Count >= 2);
+
+            module.GitExecutable.RunCommand($"update-ref -d {reference}").Should().BeTrue();
+            accessor.Branches.SelectedItem = branchName;
+            await WaitUntilAsync(() => unhandled is not null || messages.Messages.Count != 0);
+
+            accessor.Branches.IsEnabled.Should().BeTrue();
+            accessor.RefLines.Should().BeEmpty();
+            unhandled.Should().BeNull();
+            messages.Messages.Should().ContainSingle().Which.Should().Contain(reference);
+
+            accessor.Branches.SelectedItem = "HEAD";
+            await WaitUntilAsync(() => accessor.Branches.IsEnabled && accessor.RefLines.Count >= 2);
+            accessor.RefLines[0].Sha.Should().Be(tip);
+        }
+        finally
+        {
+            WinFormsShims.Application.ThreadException -= Report;
+            WinFormsShims.ShimHost.MessageBoxHost = previousHost!;
+        }
+
+        void Report(object? sender, System.Threading.ThreadExceptionEventArgs args)
+            => unhandled = args.Exception;
+    }
+
+    private static WinFormsShims.IMessageBoxHost? GetMessageBoxHost()
+    {
+        try
+        {
+            return WinFormsShims.ShimHost.MessageBoxHost;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
         }
     }
 
