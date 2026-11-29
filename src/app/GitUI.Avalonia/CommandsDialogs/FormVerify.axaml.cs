@@ -500,7 +500,8 @@ public partial class FormVerify : GitModuleForm
     {
         using (WaitCursorScope.Enter())
         {
-            string cmdOutput = FormProcess.ReadDialog(this, UICommands, $"fsck-objects{GetOptions()}", Module.WorkingDir, input: null, useDialogSettings: true);
+            // The embedded terminal merges Git's progress with the object records this view parses.
+            string cmdOutput = FormProcess.ReadDialog(this, UICommands, $"fsck-objects --no-progress{GetOptions()}", Module.WorkingDir, input: null, useDialogSettings: true);
             if (FormProcess.IsOperationAborted(cmdOutput))
             {
                 DialogResult = WinFormsShims.DialogResult.Abort;
