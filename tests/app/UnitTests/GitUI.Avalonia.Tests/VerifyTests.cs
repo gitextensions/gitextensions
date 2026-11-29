@@ -166,8 +166,14 @@ public sealed class VerifyTests
     }
 
     [AvaloniaTest]
-    public async Task FormVerify_should_view_objects_only_when_double_clicking_a_data_column()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormVerify_should_view_objects_only_when_double_clicking_a_data_column(bool useEmbeddedTerminal)
     {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.UseConsoleEmulatorForCommands.Value = useEmbeddedTerminal;
+        AppSettings.ConsoleEmulatorName.Value = "EmbeddedTerminal";
         GitModule module = CreateRepositoryWithUnreachableCommit();
         using FormVerify form = new(new GitUICommands(_serviceContainer, module));
         ListBox warnings = form.GetTestAccessor().Warnings;
