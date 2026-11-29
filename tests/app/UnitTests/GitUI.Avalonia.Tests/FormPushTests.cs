@@ -418,6 +418,43 @@ public sealed class FormPushTests
     }
 
     [AvaloniaTest]
+    public void FormPush_should_push_only_to_the_selected_case_distinct_remote([Values] bool selectExplicitly)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.DontConfirmPushNewBranch.Value = true;
+        AppSettings.DontConfirmAddTrackingRef.Value = true;
+        GitModule module = CreateRepositoryAndRemote();
+        string destination = Path.Combine(_workingDirectory, ".git", "upper-remote.git");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "--bare", destination.Quote() }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "Origin", destination.Quote() }).Should().BeTrue();
+        string branch = module.GetSelectedBranch();
+        module.SetSetting($"branch.{branch}.remote", selectExplicitly ? "origin" : "Origin");
+        module.SetSetting($"branch.{branch}.merge", selectExplicitly ? "refs/heads/original-target" : $"refs/heads/{branch}");
+
+        using FormPush form = new(new GitUICommands(_serviceContainer, module));
+        form.Show();
+        ComboBox remotes = form.FindControl<ComboBox>("_NO_TRANSLATE_Remotes")!;
+        if (selectExplicitly)
+        {
+            remotes.SelectedItem = remotes.Items.Cast<string>().Single(remote => remote == "Origin");
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        string? selected = remotes.SelectedItem as string;
+        string? displayedDestination = form.FindControl<ComboBox>("PushDestination")!.Text;
+        form.FindControl<Button>("Push")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        IGitExecutorProvider executorProvider = _serviceContainer.GetRequiredService<IGitExecutorProvider>();
+        GitModule selectedRemote = new(executorProvider, destination);
+        GitModule otherRemote = new(executorProvider, _bareRemoteDirectory);
+        selectedRemote.RevParse($"refs/heads/{branch}").Should().Be(module.GetCurrentCheckout());
+        otherRemote.RevParse($"refs/heads/{branch}").IsZero.Should().BeTrue();
+        selected.Should().Be("Origin");
+        displayedDestination.Should().Be(destination);
+    }
+
+    [AvaloniaTest]
     public void FormPush_should_push_to_a_portable_local_path_without_a_configured_remote()
     {
         bool closeProcessDialog = AppSettings.CloseProcessDialog;
@@ -822,6 +859,37 @@ public sealed class FormPushTests
         finally
         {
             form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormPush_should_use_the_full_configured_remote_prefix_for_cached_branches([Values] bool multipleBranches)
+    {
+        using AppSettingsTestScope settings = new();
+        GitModule module = CreateRepositoryAndRemote();
+        string localBranch = module.GetSelectedBranch();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "team/review", _bareRemoteDirectory.Quote() }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "team/reviewer", _bareRemoteDirectory.Quote() }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("update-ref") { "refs/remotes/team/review/topic/first", "HEAD" }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("update-ref") { "refs/remotes/team/reviewer/other", "HEAD" }).Should().BeTrue();
+        module.SetSetting($"branch.{localBranch}.remote", "team/review");
+        module.SetSetting($"branch.{localBranch}.merge", $"refs/heads/{localBranch}");
+
+        using FormPush form = new(new GitUICommands(_serviceContainer, module));
+        form.Show();
+        form.FindControl<ComboBox>("_NO_TRANSLATE_Remotes")!.SelectedItem.Should().Be("team/review");
+        if (multipleBranches)
+        {
+            form.FindControl<TabControl>("TabControlTagBranch")!.SelectedItem = form.FindControl<TabItem>("MultipleBranchTab");
+            form.UpdateLayout();
+            SourceDataGridView grid = form.FindControl<SourceDataGridView>("BranchGrid")!;
+            grid.GetVisualDescendants().OfType<TextBox>()
+                .Where(textBox => Grid.GetColumn(textBox) == 1 && !string.IsNullOrEmpty(textBox.Text))
+                .Select(textBox => textBox.Text).Should().ContainSingle().Which.Should().Be("topic/first");
+        }
+        else
+        {
+            form.FindControl<ComboBox>("RemoteBranch")!.Items.Cast<string>().Should().Equal(localBranch, "topic/first");
         }
     }
 
