@@ -49,13 +49,25 @@ public partial class FormSelectMultipleBranches : GitExtensionsForm
 
     public void SelectBranch(string name)
     {
+        int shortNameIndex = -1;
         for (int index = 0; index < _branchesToSelect.Count; index++)
         {
-            if (_branchesToSelect[index].Name == name)
+            IGitRef branch = _branchesToSelect[index];
+            if (branch.CompleteName == name)
             {
                 SetItemChecked(index, value: true);
                 return;
             }
+
+            if (shortNameIndex < 0 && branch.Name == name)
+            {
+                shortNameIndex = index;
+            }
+        }
+
+        if (shortNameIndex >= 0)
+        {
+            SetItemChecked(shortNameIndex, value: true);
         }
     }
 

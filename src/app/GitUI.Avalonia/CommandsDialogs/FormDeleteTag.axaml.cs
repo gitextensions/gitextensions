@@ -1,6 +1,4 @@
 ﻿using System.Diagnostics;
-using Avalonia.Controls;
-using Avalonia.Controls.Templates;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -43,7 +41,8 @@ public sealed partial class FormDeleteTag : GitModuleForm
     // The portable form exposes its runtime load through an override.
     private void FormDeleteTagLoad(object sender, EventArgs e)
     {
-        Tags.ItemsSource = Module.GetRefs(RefsFilter.Tags);
+        // Avalonia uses each item for the editable text, so provide the source DisplayMember value directly.
+        Tags.ItemsSource = Module.GetRefs(RefsFilter.Tags).Select(tag => tag.LocalName).ToArray();
         Tags.Text = Tag as string;
         remotesComboboxControl1.SelectedRemote = Module.GetCurrentRemote();
         EnableOrDisableRemotesCombobox();
@@ -51,9 +50,6 @@ public sealed partial class FormDeleteTag : GitModuleForm
 
     private void WireControls()
     {
-        Tags.ItemTemplate = new FuncDataTemplate<IGitRef>(
-            (tag, _) => new TextBlock { Text = tag?.LocalName ?? string.Empty },
-            supportsRecycling: false);
         Ok.Click += OkClick;
         deleteTag.IsCheckedChanged += deleteTag_CheckedChanged;
     }

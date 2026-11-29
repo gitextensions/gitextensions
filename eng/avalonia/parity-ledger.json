@@ -8541,7 +8541,7 @@
           ],
           "platforms": [],
           "findingCount": 71,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Actual tag actions verify that closing the native process on Escape before Git exits leaves the AfterPush hook unsent. Successful and nonzero exit paths are covered. The original load handler refreshes the named remote control during native runtime load. The remote selection reaches the original process and script hooks without a test constructor. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Actual tag actions verify that closing the native process on Escape before Git exits leaves the AfterPush hook unsent. Successful and nonzero exit paths are covered. The original load handler refreshes the named remote control during native runtime load. The remote selection reaches the original process and script hooks without a test constructor. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes.  Real lightweight and annotated selections delete only the displayed tag and preserve another tag whose short name matches that tag's full ref. Native desktop presentation remains open."
         },
         "visual": {
           "status": "unverified",
@@ -9992,7 +9992,7 @@
           ],
           "platforms": [],
           "findingCount": 174,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Runtime load invokes the original FormMergeBranchLoad handler. The native asynchronous process route remains local to OkClick with the original squash-commit comments."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Runtime load invokes the original FormMergeBranchLoad handler. The native asynchronous process route remains local to OkClick with the original squash-commit comments.  Real headless Git cases verify the upstream ref, chooser round trip, missing upstream with a colliding tag, the preserved draft after index-lock rejection, the committed new message on retry, and staged-file cleanup. Native dialogs and installed Flatpak remain unreviewed."
         },
         "visual": {
           "status": "unverified",
@@ -26051,7 +26051,7 @@
           ],
           "platforms": [],
           "findingCount": 28,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The real branch picker headless tests exercise native click and Space checks, focus-only arrow navigation, list-order results, and scrolling a prechecked branch into view on both sides of the source column threshold."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The real branch picker headless tests exercise native click and Space checks, focus-only arrow navigation, list-order results, and scrolling a prechecked branch into view on both sides of the source column threshold.  A headless Merge dialog test exercises exact preselection with a same-named tag and confirms that the remote-tracking ref is merged."
         },
         "visual": {
           "status": "unverified",
@@ -35484,7 +35484,7 @@
             "linux"
           ],
           "findingCount": 28,
-          "note": "Focused tests cover selection and the embedded geometry; the refreshed comment/event/member findings and unexercised live multi-select interaction keep functional parity open."
+          "note": "Focused headless tests cover selection, the embedded geometry and a real checked-branch chooser round trip with duplicate short names. Remaining inventory differences and native presentation keep functional parity open."
         },
         "visual": {
           "status": "gap",
@@ -40580,7 +40580,7 @@
           ],
           "platforms": [],
           "findingCount": 33,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native visual attachment reaches the original load handler using the real shared remote settings manager. It preserves sorted configured names and filters blank names. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native visual attachment reaches the original load handler using the real shared remote settings manager. It preserves sorted configured names and filters blank names. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes.  Both exact remote case variants preserve their own tag-deletion destination in actual local bare repositories."
         },
         "visual": {
           "status": "unverified",

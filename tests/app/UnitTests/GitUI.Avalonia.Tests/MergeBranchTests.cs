@@ -497,6 +497,174 @@ public sealed class MergeBranchTests
     }
 
     [AvaloniaTest]
+    [TestCase("refs/heads/feature")]
+    [TestCase("refs/tags/feature")]
+    public async Task FormMergeBranch_should_merge_the_selected_row_when_a_branch_and_tag_share_a_name(string selectedRef)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.DontCommitMerge = false;
+        TestScriptEventRecorder scriptEvents = TestScriptEventRecorder.Install(_serviceContainer);
+        GitModule module = CreateRepositoryWithFeatureBranch(out ObjectId featureId);
+        ObjectId originalHead = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("tag feature").Should().BeTrue();
+        ObjectId expected = selectedRef == "refs/heads/feature" ? featureId : originalHead;
+        using FormMergeBranch form = new(new GitUICommands(_serviceContainer, module), defaultBranch: null);
+        try
+        {
+            form.Show();
+            ComboBox branches = form.Branches.FindControl<ComboBox>("branches")!;
+            branches.SelectedItem = branches.Items.Cast<IGitRef>().Single(reference => reference.CompleteName == selectedRef);
+            await WaitUntilAsync(() => form.Branches.GetSelectedText() == selectedRef);
+
+            form.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await WaitUntilAsync(() => !form.IsVisible);
+
+            module.GetCurrentCheckout().Should().Be(expected);
+            module.RevParse("refs/tags/feature").Should().Be(originalHead);
+            scriptEvents.Events.Should().Equal(ScriptEvent.BeforeMerge, ScriptEvent.AfterMerge);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormMergeBranch_should_merge_the_configured_upstream_when_a_tag_shares_its_short_name()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.DontCommitMerge = false;
+        TestScriptEventRecorder scriptEvents = TestScriptEventRecorder.Install(_serviceContainer);
+        GitModule module = CreateRepositoryWithFeatureBranch(out ObjectId featureId);
+        ObjectId originalHead = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("config --local core.editor true").Should().BeTrue();
+        module.GitExecutable.GetOutput("var GIT_EDITOR").Trim().Should().Be("true");
+        module.GitExecutable.RunCommand("remote add origin .").Should().BeTrue();
+        module.GitExecutable.RunCommand($"update-ref refs/remotes/origin/feature {featureId}").Should().BeTrue();
+        module.GitExecutable.RunCommand("tag origin/feature").Should().BeTrue();
+        module.SetSetting("branch.main.remote", "origin");
+        module.SetSetting("branch.main.merge", "refs/heads/feature");
+        module.GitExecutable.GetOutput("rev-parse --symbolic-full-name @{upstream}").Trim()
+            .Should().Be("refs/remotes/origin/feature");
+
+        using FormMergeBranch form = new(new GitUICommands(_serviceContainer, module), defaultBranch: null);
+        form.Show();
+        form.Branches.BranchesToSelect!.Where(reference => reference.Name == "origin/feature").Should().HaveCount(2);
+        form.Branches.GetSelectedText().Should().Be("refs/remotes/origin/feature");
+        int checkedChoices = 0;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormSelectMultipleBranches chooser)
+            {
+                chooser.GetSelectedBranches().Should().ContainSingle().Which.CompleteName.Should().Be("refs/remotes/origin/feature");
+                checkedChoices++;
+                Dispatcher.UIThread.Post(() => chooser.FindControl<Button>("okButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+            }
+        });
+        form.Branches.FindControl<Button>("selectMultipleBranchesButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        checkedChoices.Should().Be(1);
+        form.Branches.GetSelectedText().Should().Be("refs/remotes/origin/feature");
+
+        form.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await WaitUntilAsync(() => !form.IsVisible);
+
+        module.GetCurrentCheckout().Should().Be(featureId);
+        module.RevParse("refs/tags/origin/feature").Should().Be(originalHead);
+        scriptEvents.Events.Should().Equal(ScriptEvent.BeforeMerge, ScriptEvent.AfterMerge);
+    }
+
+    [AvaloniaTest]
+    public async Task FormMergeBranch_should_keep_a_missing_upstream_from_selecting_a_tag()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.DontCommitMerge = false;
+        TestScriptEventRecorder scriptEvents = TestScriptEventRecorder.Install(_serviceContainer);
+        GitModule module = CreateRepositoryWithFeatureBranch(out ObjectId featureId);
+        ObjectId originalHead = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("config --local core.editor true").Should().BeTrue();
+        module.GitExecutable.GetOutput("var GIT_EDITOR").Trim().Should().Be("true");
+        module.GitExecutable.RunCommand("remote add origin .").Should().BeTrue();
+        module.GitExecutable.RunCommand($"tag origin/feature {featureId}").Should().BeTrue();
+        module.SetSetting("branch.main.remote", "origin");
+        module.SetSetting("branch.main.merge", "refs/heads/feature");
+
+        using FormMergeBranch form = new(new GitUICommands(_serviceContainer, module), defaultBranch: null);
+        List<FormProcess> processes = [];
+        using IDisposable opened = CaptureProcessDialogs(processes);
+
+        form.Show();
+        form.Branches.GetSelectedText().Should().Be("refs/remotes/origin/feature");
+        form.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await WaitUntilAsync(() => processes.Count == 1 && form.Ok.IsEnabled);
+
+        processes[0].ErrorOccurred().Should().BeTrue();
+        module.GetCurrentCheckout().Should().Be(originalHead);
+        form.IsVisible.Should().BeTrue();
+        scriptEvents.Events.Should().Equal(ScriptEvent.BeforeMerge);
+    }
+
+    [AvaloniaTest]
+    public async Task FormMergeBranch_should_keep_the_existing_merge_message_after_a_rejected_command()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.DontCommitMerge = false;
+        TestScriptEventRecorder scriptEvents = TestScriptEventRecorder.Install(_serviceContainer);
+        CreateRepositoryWithFeatureBranch(out ObjectId featureId);
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
+        module.GitExecutable.RunCommand("config --local core.editor true").Should().BeTrue();
+        module.GitExecutable.GetOutput("var GIT_EDITOR").Trim().Should().Be("true");
+        ObjectId originalHead = module.GetCurrentCheckout();
+        string messagePath = Path.Combine(module.WorkingDirGitDir, "MERGE_MSG");
+        string lockPath = Path.Combine(module.WorkingDirGitDir, "index.lock");
+        File.Exists(Path.Combine(module.WorkingDirGitDir, "index")).Should().BeTrue();
+        const string previousMessage = "The existing draft";
+        const string newMessage = "The message from this merge";
+        File.WriteAllText(messagePath, previousMessage);
+
+        List<FormProcess> processes = [];
+        using IDisposable opened = CaptureProcessDialogs(processes);
+
+        using FormMergeBranch form = new(new GitUICommands(_serviceContainer, module), "feature");
+        try
+        {
+            form.Show();
+            form.FindControl<RadioButton>("noFastForward")!.IsChecked = true;
+            form.FindControl<CheckBox>("addMergeMessage")!.IsChecked = true;
+            TextBox message = form.FindControl<TextBox>("mergeMessage")!;
+            message.Text = newMessage;
+            File.WriteAllText(lockPath, string.Empty);
+            form.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await WaitUntilAsync(() => processes.Count == 1 && form.Ok.IsEnabled);
+
+            processes[0].ErrorOccurred().Should().BeTrue();
+            processes[0].GetOutputString().Should().Contain("index.lock");
+            File.ReadAllText(messagePath).Should().Be(previousMessage);
+            Directory.EnumerateDirectories(module.WorkingDirGitDir, ".gitextensions-*").Should().BeEmpty();
+            message.Text.Should().Be(newMessage);
+            module.GetCurrentCheckout().Should().Be(originalHead);
+            form.IsVisible.Should().BeTrue();
+            scriptEvents.Events.Should().Equal(ScriptEvent.BeforeMerge);
+
+            File.Delete(lockPath);
+            form.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await WaitUntilAsync(() => !form.IsVisible);
+            module.GetCurrentCheckout().Should().NotBe(originalHead).And.NotBe(featureId);
+            module.GitExecutable.GetOutput("log -1 --format=%s").Trim().Should().Be(newMessage);
+            Directory.EnumerateDirectories(module.WorkingDirGitDir, ".gitextensions-*").Should().BeEmpty();
+            scriptEvents.Events.Should().Equal(ScriptEvent.BeforeMerge, ScriptEvent.BeforeMerge, ScriptEvent.AfterMerge);
+        }
+        finally
+        {
+            File.Delete(lockPath);
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormMergeBranch_should_fast_forward_a_real_repository()
     {
         AppSettings.CloseProcessDialog = true;
@@ -678,6 +846,27 @@ public sealed class MergeBranchTests
         gitRef.Name.Returns(name);
         return gitRef;
     }
+
+    private static IDisposable CaptureProcessDialogs(List<FormProcess> processes)
+        => Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormProcess process)
+            {
+                processes.Add(process);
+                Button ok = process.FindControl<Button>("Ok")!;
+                ok.PropertyChanged += (_, e) =>
+                {
+                    if (e.Property == Button.IsEnabledProperty && ok.IsEnabled && process.ErrorOccurred())
+                    {
+                        Dispatcher.UIThread.Post(process.Close);
+                    }
+                };
+                if (ok.IsEnabled && process.ErrorOccurred())
+                {
+                    Dispatcher.UIThread.Post(process.Close);
+                }
+            }
+        });
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {

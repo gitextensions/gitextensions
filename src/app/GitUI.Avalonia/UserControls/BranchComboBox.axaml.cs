@@ -65,7 +65,8 @@ public partial class BranchComboBox : GitExtensionsControl
 
         foreach (string branch in GetSelectedText().LazySplit(' ', StringSplitOptions.RemoveEmptyEntries))
         {
-            IGitRef? gitHead = _branchesToSelect.FirstOrDefault(gitRef => gitRef.Name == branch);
+            IGitRef? gitHead = _branchesToSelect.FirstOrDefault(gitRef => gitRef.CompleteName == branch)
+                ?? _branchesToSelect.FirstOrDefault(gitRef => gitRef.Name == branch);
             if (gitHead is null)
             {
                 MessageBoxes.Show(
@@ -98,7 +99,8 @@ public partial class BranchComboBox : GitExtensionsControl
         _settingSelectedText = true;
         try
         {
-            branches.SelectedItem = _branchesToSelect?.FirstOrDefault(branch => branch.Name == text);
+            branches.SelectedItem = _branchesToSelect?.FirstOrDefault(branch => branch.CompleteName == text)
+                ?? _branchesToSelect?.FirstOrDefault(branch => branch.Name == text);
             branches.Text = text;
         }
         finally
@@ -121,13 +123,19 @@ public partial class BranchComboBox : GitExtensionsControl
         using FormSelectMultipleBranches formSelectMultipleBranches = new(_branchesToSelect);
         foreach (IGitRef branch in GetSelectedBranches())
         {
-            formSelectMultipleBranches.SelectBranch(branch.Name);
+            formSelectMultipleBranches.SelectBranch(branch.CompleteName ?? branch.Name);
         }
 
         WinFormsShims.IWin32Window? owner = TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window;
         formSelectMultipleBranches.ShowDialog(owner);
         branches.SelectedItem = null;
-        branches.Text = string.Join(' ', formSelectMultipleBranches.GetSelectedBranches().Select(branch => branch.Name));
+
+        // Preserve the selected Git ref when its short name identifies more than one available choice.
+        HashSet<string> ambiguousNames = _branchesToSelect.GroupBy(branch => branch.Name, StringComparer.Ordinal)
+            .Where(group => group.Skip(1).Any()).Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
+        HashSet<string> fullNames = _branchesToSelect.Select(branch => branch.CompleteName).ToHashSet(StringComparer.Ordinal);
+        branches.Text = string.Join(' ', formSelectMultipleBranches.GetSelectedBranches().Select(branch =>
+            ambiguousNames.Contains(branch.Name) || fullNames.Contains(branch.Name) ? branch.CompleteName : branch.Name));
         OnSelectedValueChanged();
     }
 
