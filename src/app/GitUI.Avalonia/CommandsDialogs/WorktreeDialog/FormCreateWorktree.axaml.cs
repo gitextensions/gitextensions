@@ -168,13 +168,30 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
         }
 
         // Git must validate the whole branch name when automatic normalization is disabled.
-        string? newBranchOption = rbCreateNewBranch.IsChecked == true
+        bool createNewBranch = rbCreateNewBranch.IsChecked == true;
+        IGitRef? selectedBranch = cbxBranches.SelectedItem as IGitRef;
+        string? newBranchOption = createNewBranch
             ? $"-b {(txtNewBranchName.Text ?? string.Empty).Quote()}"
-            : (cbxBranches.SelectedItem as IGitRef)?.Name;
+            : selectedBranch?.Name;
 
         if (string.IsNullOrWhiteSpace(newBranchOption))
         {
             return;
+        }
+
+        // Git needs the short operand to attach HEAD, so verify the exact listed ref before dispatch.
+        if (!createNewBranch && selectedBranch is not null)
+        {
+            GitArgumentBuilder branchQuery = new("for-each-ref") { "--format=%(refname)", selectedBranch.CompleteName.Quote() };
+            ExecutionResult result = Module.GitExecutable.Execute(branchQuery, throwOnErrorExit: false);
+            if (!result.ExitedSuccessfully || !result.StandardOutput.Split('\n', StringSplitOptions.TrimEntries)
+                    .Contains(selectedBranch.CompleteName, StringComparer.Ordinal))
+            {
+                string message = $"Could not verify the selected local branch '{selectedBranch.CompleteName}'.";
+                string error = result.StandardError.Trim();
+                MessageBoxes.ShowError(this, error.Length == 0 ? message : $"{message}{Environment.NewLine}{error}", TranslatedStrings.Error);
+                return;
+            }
         }
 
         DialogResult = UICommands.StartGitCommandProcessDialog(this, CreateWorktreeCommand(Module, relativePath.Quote(), newBranchOption))

@@ -235,6 +235,9 @@ dotnet run --project src/app/GitExtensions.Avalonia -- browse /path/to/repositor
 On Linux and macOS, spellcheck uses the existing Dictionaries folder from a configured installation
 directory when available. The bundled dictionaries beside the application are the fallback.
 
+The command-line `reset` and `revert` commands accept file and directory paths.
+A directory argument selects files in that directory and its descendants.
+
 ### Embedded Console
 
 The Browse Console tab starts the configured shell in the repository's working directory using a
