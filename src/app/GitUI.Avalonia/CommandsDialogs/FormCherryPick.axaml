@@ -41,7 +41,7 @@
             Background="{DynamicResource GitExtensionsPanelBackgroundBrush}">
       <wf:TableLayoutPanel x:Name="tlPnlMain"
             TabIndex="0"
-            Height="267"
+            MinHeight="267"
             RowDefinitions="15,169,32,Auto,25,25">
         <TextBlock x:Name="lblBranchInfo"
                    Margin="3,0"
