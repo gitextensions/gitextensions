@@ -170,14 +170,10 @@ public sealed partial class FormClone : GitExtensionsDialog
                 {
                     IReadOnlyList<string> remotes = Module.GetRemoteNames();
 
-                    if (remotes.Any(s => s.Equals("origin", StringComparison.InvariantCultureIgnoreCase)))
-                    {
-                        currentBranchRemote = "origin";
-                    }
-                    else
-                    {
-                        currentBranchRemote = remotes.Count > 0 ? remotes[0] : null;
-                    }
+                    // Git uses the configured remote name exactly when reading its URL.
+                    currentBranchRemote = remotes.FirstOrDefault(name => name == "origin")
+                        ?? remotes.FirstOrDefault(name => name.Equals("origin", StringComparison.OrdinalIgnoreCase))
+                        ?? (remotes.Count > 0 ? remotes[0] : null);
                 }
 
                 string pushUrl = Module.GetSetting(string.Format(SettingKeyString.RemotePushUrl, currentBranchRemote));

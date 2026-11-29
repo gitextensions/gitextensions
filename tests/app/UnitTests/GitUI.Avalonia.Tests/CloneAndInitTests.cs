@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.Design;
 using System.Diagnostics;
+using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
@@ -340,6 +341,39 @@ public sealed class CloneAndInitTests
         finally
         {
             AppSettings.CurrentTranslation = currentTranslation;
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormClone_should_prefill_the_actual_origin_remote_name(bool hasLowercaseOrigin)
+    {
+        string sourcePath = CreateSourceRepository();
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), sourcePath);
+        module.GitExecutable.RunCommand("remote add Origin https://example.invalid/upper.git").Should().BeTrue();
+        module.GitExecutable.RunCommand("remote set-url --push Origin https://example.invalid/upper-push.git").Should().BeTrue();
+        module.GitExecutable.RunCommand("remote add alternate https://example.invalid/alternate.git").Should().BeTrue();
+        if (hasLowercaseOrigin)
+        {
+            module.GitExecutable.RunCommand("remote add origin https://example.invalid/lower.git").Should().BeTrue();
+        }
+
+        FieldInfo clipboardField = typeof(WinFormsShims.ShimHost).GetField("_clipboard", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousClipboard = clipboardField.GetValue(null);
+        try
+        {
+            WinFormsShims.ShimHost.Clipboard = Substitute.For<WinFormsShims.IClipboard>();
+            using FormClone form = new(new GitUICommands(_serviceContainer, module), url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+            form.Show();
+
+            form.GetCloneTestAccessor().Source.Text.Should().Be(hasLowercaseOrigin
+                ? "https://example.invalid/lower.git"
+                : "https://example.invalid/upper-push.git");
+        }
+        finally
+        {
+            clipboardField.SetValue(null, previousClipboard);
         }
     }
 
