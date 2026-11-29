@@ -2035,8 +2035,9 @@ public sealed class GitUICommands : IGitUICommands
         IGitUICommands commands = this;
         if (args.Count > 2 && File.Exists(args[2]))
         {
-            string? path = File.ReadAllText(args[2]).Trim().LazySplit('\n').FirstOrDefault();
-            if (Directory.Exists(path))
+            // A portable repository file can name an existing directory with literal whitespace.
+            string? path = RecentRepositoryFile.ReadWorkingDirectory(args[2]);
+            if (path is not null)
             {
                 commands = WithWorkingDirectory(path);
             }
@@ -2265,7 +2266,16 @@ public sealed class GitUICommands : IGitUICommands
     /// <param name="workingDirectory">The git repository working directory.</param>
     /// <returns>A new instance of <see cref="IGitUICommands"/>.</returns>
     public IGitUICommands WithWorkingDirectory(string? workingDirectory)
-        => new GitUICommands(_serviceProvider, new GitModule(this.GetRequiredService<IGitExecutorProvider>(), workingDirectory));
+    {
+        // The shared path normalizer uses a URI, which trims terminal whitespace before decoding a Unix path.
+        if (!OperatingSystem.IsWindows() && workingDirectory is { Length: > 0 }
+            && char.IsWhiteSpace(workingDirectory[^1]) && Directory.Exists(workingDirectory))
+        {
+            workingDirectory = Path.GetFullPath(workingDirectory).EnsureTrailingPathSeparator();
+        }
+
+        return new GitUICommands(_serviceProvider, new GitModule(this.GetRequiredService<IGitExecutorProvider>(), workingDirectory));
+    }
 
     #region Nested class: GitRemoteCommand
 

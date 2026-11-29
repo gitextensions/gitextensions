@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Reflection;
 using System.Xml.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -198,6 +199,78 @@ public sealed class LinuxLauncherShellTests
         ((string?)application.Attribute("count")).Should().Be("2");
         ((string?)bookmark.Attribute("added")).Should().MatchRegex(@"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z$");
         Directory.EnumerateFiles(Path.GetDirectoryName(_bookmarkFile)!).Should().ContainSingle("the temporary file is replaced into place");
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Recent_repository_from_the_default_launcher_should_preserve_the_current_application_host(bool confined)
+    {
+        string? previousDataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+        string? previousHostDataHome = Environment.GetEnvironmentVariable("HOST_XDG_DATA_HOME");
+        string? previousFlatpakId = Environment.GetEnvironmentVariable("FLATPAK_ID");
+        string dataHome = Path.Join(_directory, "standalone-data");
+        string hostDataHome = Path.Join(_directory, "host-data");
+        Environment.SetEnvironmentVariable("XDG_DATA_HOME", dataHome);
+        Environment.SetEnvironmentVariable("HOST_XDG_DATA_HOME", hostDataHome);
+        Environment.SetEnvironmentVariable("FLATPAK_ID", confined ? DesktopId : null);
+        try
+        {
+            string repository = Path.Join(_directory, "recent repository");
+            Directory.CreateDirectory(repository);
+            string repositoryFile = Path.Join(_directory, "recent.gitext");
+            File.WriteAllText(repositoryFile, repository);
+
+            LinuxLauncherShell launcher = new();
+            launcher.AddToRecent(repositoryFile);
+
+            string bookmarkPath = Path.Join(confined ? hostDataHome : dataHome, "recently-used.xbel");
+            XElement application = XDocument.Load(bookmarkPath).Descendants(Bookmark + "application").Should().ContainSingle().Subject;
+            string executable = Environment.ProcessPath ?? throw new InvalidOperationException("The test executable path is missing.");
+            string expected = $"\"{executable}\" browse %f";
+            if (confined)
+            {
+                expected = $"flatpak run {DesktopId} browse %f";
+            }
+            else if (string.Equals(Path.GetFileNameWithoutExtension(executable), "dotnet", StringComparison.OrdinalIgnoreCase))
+            {
+                string entry = Assembly.GetEntryAssembly()!.Location;
+                expected = $"\"{executable}\" \"{entry}\" browse %f";
+            }
+
+            ((string?)application.Attribute("exec")).Should().Be($"'{expected}'");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("XDG_DATA_HOME", previousDataHome);
+            Environment.SetEnvironmentVariable("HOST_XDG_DATA_HOME", previousHostDataHome);
+            Environment.SetEnvironmentVariable("FLATPAK_ID", previousFlatpakId);
+        }
+    }
+
+    [AvaloniaTest]
+    [Platform("Linux")]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Recent_repository_should_preserve_an_existing_directory_with_a_trailing_space(bool literalExists)
+    {
+        string plainPath = Path.Join(_directory, "recent");
+        string literalPath = plainPath + " ";
+        Directory.CreateDirectory(plainPath);
+        if (literalExists)
+        {
+            Directory.CreateDirectory(literalPath);
+        }
+
+        string repositoryFile = Path.Join(_directory, "literal.gitext");
+        File.WriteAllText(repositoryFile, literalPath);
+
+        _shell.AddToRecent(repositoryFile);
+
+        string expected = new Uri(plainPath).AbsoluteUri + (literalExists ? "%20" : string.Empty);
+        XDocument.Load(_bookmarkFile).Root!.Elements("bookmark")
+            .Select(bookmark => (string?)bookmark.Attribute("href"))
+            .Should().Equal(expected);
     }
 
     [AvaloniaTest]
