@@ -393,6 +393,99 @@ public sealed class BranchOperationsTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormDeleteRemoteBranch_should_delete_only_the_tip_displayed_by_the_selector(bool remoteAdvanced)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        using GitModuleTestHelper repository = new("delete-remote-reviewed-tip");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();
+        string remoteDirectory = Path.Combine(repository.TemporaryPath, "remote.git");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "--bare", remoteDirectory.Quote() }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "origin", remoteDirectory.Quote() }).Should().BeTrue();
+        module.GitExecutable.RunCommand("push --quiet origin HEAD:refs/heads/topic").Should().BeTrue();
+        ObjectId reviewedTip = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("branch local-topic").Should().BeTrue();
+        module.SetSetting("branch.local-topic.remote", "origin");
+        module.SetSetting("branch.local-topic.merge", "refs/heads/topic");
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(PlainTextConsoleEmulatorsRegistry.Instance);
+        IScriptsRunner scripts = Substitute.For<IScriptsRunner>();
+        scripts.RunEventScripts(Arg.Any<ScriptEvent>(), Arg.Any<FormDeleteRemoteBranch>()).Returns(true);
+        commands.GetService(typeof(IScriptsRunner)).Returns(scripts);
+        using FormDeleteRemoteBranch form = new(commands, "origin/topic");
+        FormRemoteProcess? process = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormRemoteProcess remoteProcess)
+            {
+                process = remoteProcess;
+            }
+        });
+        DateTime timeout = DateTime.UtcNow.AddSeconds(30);
+        using IDisposable closeProcess = DispatcherTimer.Run(() =>
+        {
+            if (process is { IsVisible: true })
+            {
+                if (process.GetOkButton().IsEnabled)
+                {
+                    process.GetOkButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                else if (DateTime.UtcNow >= timeout)
+                {
+                    process.GetAbortButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+            }
+
+            return true;
+        }, TimeSpan.FromMilliseconds(20));
+
+        try
+        {
+            form.Show();
+            BranchWorkflowTestSupport.DeleteRemoteAccessor accessor = form.GetTestAccessor();
+            accessor.Branches.GetSelectedBranches().Should().ContainSingle().Which.ObjectId.Should().Be(reviewedTip);
+            if (remoteAdvanced)
+            {
+                module.GitExecutable.RunCommand("commit --quiet --allow-empty -m advanced").Should().BeTrue();
+                module.GitExecutable.RunCommand("push --quiet origin HEAD:refs/heads/topic").Should().BeTrue();
+                module.RevParse("refs/remotes/origin/topic").Should().Be(module.GetCurrentCheckout());
+            }
+
+            accessor.DeleteRemote.IsChecked = true;
+            accessor.DeleteLocalTrackingBranch.IsEnabled.Should().BeTrue();
+            accessor.DeleteLocalTrackingBranch.IsChecked = true;
+            accessor.Delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            process.Should().NotBeNull();
+            string remoteBranch = module.GitExecutable.GetOutput("ls-remote --refs origin refs/heads/topic");
+            if (remoteAdvanced)
+            {
+                remoteBranch.Should().Contain(module.GetCurrentCheckout().ToString());
+                process!.ErrorOccurred().Should().BeTrue();
+                scripts.DidNotReceive().RunEventScripts(ScriptEvent.AfterPush, form);
+                commands.DidNotReceive().StartDeleteBranchDialog(form, Arg.Any<IEnumerable<string>>());
+            }
+            else
+            {
+                remoteBranch.Should().BeNullOrWhiteSpace();
+                process!.ErrorOccurred().Should().BeFalse();
+                scripts.Received(1).RunEventScripts(ScriptEvent.AfterPush, form);
+                commands.Received(1).StartDeleteBranchDialog(form, Arg.Is<IEnumerable<string>>(names => names.SequenceEqual(new[] { "local-topic" })));
+            }
+        }
+        finally
+        {
+            process?.Close();
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormDeleteRemoteBranch_should_use_the_native_96_dpi_runtime_layout()
     {
         IGitModule module = Substitute.For<IGitModule>();
