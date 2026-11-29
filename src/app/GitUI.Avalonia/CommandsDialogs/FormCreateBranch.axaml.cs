@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using Avalonia.Controls;
 using GitCommands;
 using GitCommands.Git;
@@ -177,12 +177,13 @@ public sealed partial class FormCreateBranch : GitExtensionsDialog
                 ? Commands.CreateOrphan(branchName, objectId)
                 : Commands.Branch(branchName, objectId, chkCheckoutAfterCreate.IsChecked == true);
 
-            bool success = UICommands.StartGitCommandProcessDialog(this, command);
-            if (chkCreateOrphan.IsChecked == true && success && chkClearOrphan.IsChecked == true)
+            if (chkCreateOrphan.IsChecked == true && chkClearOrphan.IsChecked == true)
             {
-                // orphan AND orphan creation success AND clear
-                UICommands.StartGitCommandProcessDialog(this, Commands.Remove());
+                // orphan AND clear, letting Git check the removal before switching branches
+                command = new GitArgumentBuilder("switch") { "--orphan", branchName };
             }
+
+            bool success = UICommands.StartGitCommandProcessDialog(this, command);
 
             if (success && chkCheckoutAfterCreate.IsChecked == true && objectId != originalHash)
             {

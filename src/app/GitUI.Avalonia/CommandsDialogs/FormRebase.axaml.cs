@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Media;
 using GitCommands;
@@ -6,6 +6,7 @@ using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtUtils;
 using GitUI.Compat;
 using GitUI.HelperDialogs;
 using GitUIPluginInterfaces;
@@ -478,6 +479,13 @@ public partial class FormRebase : GitExtensionsDialog
                 && !string.IsNullOrWhiteSpace(to))
             {
                 // Rebase onto
+                if (cboTo.SelectedItem is IGitRef branch && to == branch.CompleteName
+                    && Module.GitExecutable.Execute(new GitArgumentBuilder("show-ref") { "--quiet", "--verify", to }, throwOnErrorExit: false).ExitCode == 0)
+                {
+                    // Git checks out a short local branch name, while a complete ref detaches HEAD.
+                    to = branch.Name;
+                }
+
                 rebaseOptions.OnTo = onto;
                 rebaseOptions.From = from;
                 rebaseOptions.BranchName = to;
@@ -488,13 +496,16 @@ public partial class FormRebase : GitExtensionsDialog
             }
 
             string command = Commands.Rebase(rebaseOptions);
-            string commandOutput = FormProcess.ReadDialog(
+
+            // The native process dialog exposes the Git result while retaining the original output.
+            bool success = FormProcess.ShowDialog(
                 this,
                 UICommands,
                 arguments: command,
                 Module.WorkingDir,
                 input: null,
-                useDialogSettings: true);
+                useDialogSettings: true,
+                out string commandOutput);
             if (commandOutput.Trim() == "Current branch a is up to date.")
             {
                 MessageBoxes.Show(
@@ -505,7 +516,7 @@ public partial class FormRebase : GitExtensionsDialog
                     WinFormsShims.MessageBoxIcon.Information);
             }
 
-            if (!Module.InTheMiddleOfAction() && !Module.InTheMiddleOfPatch())
+            if (success && !Module.InTheMiddleOfAction() && !Module.InTheMiddleOfPatch())
             {
                 UICommands.RepoChangedNotifier.Notify();
                 Close();
