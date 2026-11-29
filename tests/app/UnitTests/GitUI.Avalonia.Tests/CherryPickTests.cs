@@ -1,6 +1,10 @@
 using System.ComponentModel.Design;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
@@ -101,6 +105,75 @@ public sealed class CherryPickTests
 
         command.Should().Be(Commands.CherryPick(revision.ObjectId, commit: false, "-x"));
         accessor.ParentsVisible.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Merge_parent_dialog_should_size_for_and_allow_selecting_six_real_parents(bool revert)
+    {
+        (GitModule module, GitRevision regularRevision) = CreateRepositoryWithCherryPickSource();
+        ObjectId baseCommit = module.GetCurrentCheckout();
+        string tree = module.GitExecutable.GetOutput("rev-parse HEAD^{tree}").Trim();
+        ObjectId[] parents = [.. Enumerable.Range(1, 6).Select(index =>
+            ObjectId.Parse(module.GitExecutable.GetOutput(
+                $"commit-tree {tree} -p {baseCommit} -m \"Parent {index}\"").Trim()))];
+        string parentArguments = string.Join(' ', parents.Select(parent => $"-p {parent}"));
+        ObjectId merge = ObjectId.Parse(module.GitExecutable.GetOutput(
+            $"commit-tree {tree} {parentArguments} -m \"Six-parent merge\"").Trim());
+        GitRevision mergeRevision = module.GetRevision(merge, shortFormat: true, loadRefs: false);
+        module.GetParentRevisions(merge).Select(parent => parent.ObjectId).Should().Equal(parents);
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        double regularMinimum;
+        double regularHeight;
+        using (GitExtensionsDialog regularDialog = CreateDialog(regularRevision))
+        {
+            regularDialog.Show();
+            Dispatcher.UIThread.RunJobs();
+            regularDialog.UpdateLayout();
+            regularMinimum = regularDialog.MinHeight;
+            regularHeight = regularDialog.ClientSize.Height;
+            regularDialog.FindControl<ListBox>("lvParentsList")!.IsEffectivelyVisible.Should().BeFalse();
+            regularDialog.Close();
+        }
+
+        using GitExtensionsDialog mergeDialog = CreateDialog(mergeRevision);
+        try
+        {
+            mergeDialog.Show();
+            Dispatcher.UIThread.RunJobs();
+            mergeDialog.UpdateLayout();
+            ListBox list = mergeDialog.FindControl<ListBox>("lvParentsList")!;
+            Control option = mergeDialog.FindControl<Control>(revert ? "AutoCommit" : "cbxAutoCommit")!;
+            Button accept = mergeDialog.FindControl<Button>(revert ? "Revert" : "btnPick")!;
+            list.ItemCount.Should().Be(6);
+            list.SelectedIndex.Should().Be(0);
+            mergeDialog.ClientSize.Height.Should().BeGreaterThan(regularHeight);
+            mergeDialog.MinHeight.Should().BeGreaterThan(regularMinimum);
+
+            ListBoxItem last = list.ContainerFromIndex(5).Should().BeOfType<ListBoxItem>().Which;
+            Point lastCenter = last.TranslatePoint(new Point(last.Bounds.Width / 2, last.Bounds.Height / 2), mergeDialog)!.Value;
+            Point optionTop = option.TranslatePoint(default, mergeDialog)!.Value;
+            Point optionBottom = option.TranslatePoint(new Point(0, option.Bounds.Height), mergeDialog)!.Value;
+            Point acceptTop = accept.TranslatePoint(default, mergeDialog)!.Value;
+            Point acceptBottom = accept.TranslatePoint(new Point(0, accept.Bounds.Height), mergeDialog)!.Value;
+            lastCenter.Y.Should().BeLessThan(optionTop.Y);
+            optionBottom.Y.Should().BeLessThanOrEqualTo(acceptTop.Y);
+            acceptBottom.Y.Should().BeLessThanOrEqualTo(mergeDialog.ClientSize.Height);
+
+            mergeDialog.MouseDown(lastCenter, MouseButton.Left);
+            mergeDialog.MouseUp(lastCenter, MouseButton.Left);
+            list.SelectedIndex.Should().Be(5);
+        }
+        finally
+        {
+            mergeDialog.Close();
+        }
+
+        GitExtensionsDialog CreateDialog(GitRevision revision)
+            => revert ? new FormRevertCommit(commands, revision) : new FormCherryPick(commands, revision);
     }
 
     [AvaloniaTest]
