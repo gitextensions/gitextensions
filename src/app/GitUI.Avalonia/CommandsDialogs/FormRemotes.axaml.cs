@@ -721,7 +721,8 @@ Inactive remote is completely invisible to git.");
 
     private void DeleteClick(object sender, EventArgs e)
     {
-        if (_selectedRemote is null)
+        // The native modal confirmation can process queued selection changes.
+        if (_selectedRemote is not { } selectedRemote)
         {
             return;
         }
@@ -735,7 +736,26 @@ Inactive remote is completely invisible to git.");
         {
             Validates.NotNull(_remotesManager);
 
-            string output = _remotesManager.RemoveRemote(_selectedRemote);
+            // Git may remove tracking refs before it discovers an existing config lock.
+            string configLock = Path.Combine(Module.GitCommonDirectory, "config.lock");
+            if (Path.Exists(configLock))
+            {
+                MessageBoxes.ShowError(this, $"Git configuration is locked: {configLock}", TranslatedStrings.Error);
+                return;
+            }
+
+            string output;
+            try
+            {
+                output = _remotesManager.RemoveRemote(selectedRemote);
+            }
+            catch (ExternalOperationException exception)
+            {
+                // Report a rejected Git operation within its owning dialog.
+                MessageBoxes.ShowError(this, exception.Message, TranslatedStrings.Error);
+                return;
+            }
+
             if (!string.IsNullOrEmpty(output))
             {
                 MessageBoxes.Show(this, output, _gitMessage.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Information);
