@@ -16,6 +16,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.HelperDialogs;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -247,6 +248,64 @@ public sealed class ApplyPatchTests
         File.ReadAllText(trackedFile).Should().Be("patched line\n");
         module.GitExecutable.GetOutput(new GitArgumentBuilder("diff")).Should().Contain("+patched line");
         form.IsVisible.Should().BeFalse("a completed patch application closes the dialog like WinForms");
+    }
+
+    [AvaloniaTest]
+    public void FormApplyPatch_should_keep_a_rejected_file_open_for_retry()
+    {
+        GitModule module = CreateRepository();
+        string trackedFile = Path.Combine(_workingDirectory, "tracked.txt");
+        File.WriteAllText(trackedFile, "patched line\n");
+        string patch = module.GitExecutable.GetOutput(new GitArgumentBuilder("diff"));
+        string patchFile = Path.Combine(_workingDirectory, "change.patch");
+        File.WriteAllText(patchFile, patch);
+        File.WriteAllText(trackedFile, "incompatible line\n");
+
+        GitUICommands commands = new(_serviceContainer, module);
+        using FormApplyPatch form = new(commands);
+        form.SetPatchFile(patchFile);
+        form.Show();
+
+        string? failure = null;
+        DateTime timeout = DateTime.UtcNow.AddSeconds(30);
+        using (DispatcherTimer.Run(() =>
+        {
+            if (form.OwnedWindows.OfType<FormProcess>().SingleOrDefault() is not { } process)
+            {
+                return true;
+            }
+
+            if (process.FindControl<Button>("Ok") is { IsEnabled: true } ok)
+            {
+                failure = process.ErrorOccurred() ? process.GetOutputString() : null;
+                ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                return false;
+            }
+
+            if (DateTime.UtcNow >= timeout)
+            {
+                process.FindControl<Button>("Abort")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                return false;
+            }
+
+            return true;
+        }, TimeSpan.FromMilliseconds(20)))
+        {
+            form.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+
+        failure.Should().Contain("tracked.txt");
+        form.IsVisible.Should().BeTrue();
+        form.Apply.IsEnabled.Should().BeTrue();
+        form.FindControl<TextBox>("PatchFile")!.Text.Should().Be(patchFile);
+        File.ReadAllText(trackedFile).Should().Be("incompatible line\n");
+        module.InTheMiddleOfPatch().Should().BeFalse();
+
+        File.WriteAllText(trackedFile, "initial line\n");
+        form.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        File.ReadAllText(trackedFile).Should().Be("patched line\n");
+        form.IsVisible.Should().BeFalse();
     }
 
     [AvaloniaTest]
