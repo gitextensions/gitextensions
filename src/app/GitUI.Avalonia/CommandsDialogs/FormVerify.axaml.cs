@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
@@ -46,6 +46,7 @@ public partial class FormVerify : GitModuleForm
     // Avalonia's designer constructs views before the application initializes ThreadHelper.
     private readonly TaskManager _loadOperations = GitUI.Compat.DesignTimeTaskManager.Create();
     private readonly SortableLostObjectsList _filteredLostObjects = [];
+    private readonly SelectAllCheckBox _selectedItemsHeader;
     private readonly IGitTagController? _gitTagController;
 
     private LostObject? _previewedItem;
@@ -108,6 +109,7 @@ public partial class FormVerify : GitModuleForm
     public FormVerify()
     {
         InitializeComponent();
+        _selectedItemsHeader = columnIsLostObjectSelected;
         WireControls();
         InitializeComplete();
     }
@@ -129,6 +131,9 @@ public partial class FormVerify : GitModuleForm
         : base(commands, enablePositionRestore: false)
     {
         InitializeComponent();
+
+        // Avalonia uses one control for the checkbox column header and its select-all action.
+        _selectedItemsHeader = columnIsLostObjectSelected;
         WireControls();
         fileViewer.UICommandsSource = this;
         _gitTagController = new GitTagController(commands);
@@ -162,7 +167,7 @@ public partial class FormVerify : GitModuleForm
         NoReflogs.IsCheckedChanged += NoReflogsCheckedChanged;
         FullCheck.IsCheckedChanged += FullCheckCheckedChanged;
         Unreachable.IsCheckedChanged += UnreachableCheckedChanged;
-        columnIsLostObjectSelected.IsCheckedChanged += SelectionHeader_CheckedChanged;
+        _selectedItemsHeader.IsCheckedChanged += SelectionHeader_CheckedChanged;
         columnDate.PointerReleased += (_, e) => SortBy(nameof(LostObject.Date), e);
         columnType.PointerReleased += (_, e) => SortBy(nameof(LostObject.RawType), e);
         columnSubject.PointerReleased += (_, e) => SortBy(nameof(LostObject.Subject), e);
@@ -243,7 +248,7 @@ public partial class FormVerify : GitModuleForm
 
     private void SelectionHeader_CheckedChanged(object? sender, EventArgs e)
     {
-        if (_updatingSelectionHeader || columnIsLostObjectSelected.IsChecked is not bool selected)
+        if (_updatingSelectionHeader || _selectedItemsHeader.IsChecked is not bool selected)
         {
             return;
         }
@@ -264,7 +269,7 @@ public partial class FormVerify : GitModuleForm
     {
         _updatingSelectionHeader = true;
         int selectedCount = _filteredLostObjects.Count(item => _selectedObjectIds.Contains(item.ObjectId));
-        columnIsLostObjectSelected.IsChecked = selectedCount == 0
+        _selectedItemsHeader.IsChecked = selectedCount == 0
             ? false
             : selectedCount == _filteredLostObjects.Count
                 ? true
