@@ -10474,7 +10474,7 @@
           ],
           "platforms": ["windows", "linux"],
           "findingCount": 32,
-          "note": "The 30-test affected remote-dialog cohort passes on Windows and Linux, including content-width preservation and debounced viewport resize. The inventory retains 30 actionable plus two dependent functional-contract differences, so the axis remains a gap. Headless tests exercise management rebind, translated label width, and pull-behavior column ordering and selection. Native frame coalescing and themed appearance remain separate."
+          "note": "The 30-test affected remote-dialog cohort passes on Windows and Linux, including content-width preservation and debounced viewport resize. The inventory retains 30 actionable plus two dependent functional-contract differences, so the axis remains a gap. Headless tests exercise management rebind, translated label width, and pull-behavior column ordering and selection. Native frame coalescing and themed appearance remain separate. Real Git tests cover case-distinct push paths, matching and empty paths, a valid rename with tracking updates, an occupied name and a locked config. The failure cases preserve both remotes and keep the original selection. Default Pull selects the exact configured remote name, preserving distinct case-sensitive identities. Merge suggestions use the selected complete remote-tracking ref prefix and show the branch path after it, including namespaced remotes."
         },
         "visual": {
           "status": "gap",
@@ -13626,7 +13626,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "The 96-test Windows/Linux gate covers provider traversal, loading/failure, diff/discussion selection, direct source LoadingError and DocumentCompleted routes, fetch/checkout actions, and cancellation. Refresh and post remain unwired exactly as in the source; exhaustive live interaction remains open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open."
+          "note": "The 96-test Windows/Linux gate covers provider traversal, loading/failure, diff/discussion selection, direct source LoadingError and DocumentCompleted routes, fetch/checkout actions, and cancellation. Refresh and post remain unwired exactly as in the source; exhaustive live interaction remains open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. The hosted repository and clone protocol use the exact Git remote selected by the current branch."
         },
         "visual": {
           "status": "partial",
@@ -13747,7 +13747,7 @@
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "The exact original source is compiled into the twin through an MSBuild Link."
+          "note": "The exact original source is compiled into the twin through an MSBuild Link. Escaped provider authors and body values are decoded once before creating the native text rows. A real Comments tab fixture verifies the decoded author and multiline body text, including escaped angle brackets shown as literal text."
         },
         "functional": {
           "status": "verified",
