@@ -703,6 +703,173 @@ public sealed class FileHistoryTests
     }
 
     [AvaloniaTest]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task FormFileHistory_should_replace_file_tabs_for_artificial_revisions_and_restore_their_order(bool index, bool missingFromWorkTree)
+    {
+        AppSettings.RevisionGraphShowArtificialCommits = true;
+        GitModule module = CreateRepositoryWithFileHistory();
+        ObjectId head = module.GetCurrentCheckout();
+        string path = Path.Combine(_workingDirectory, "tracked.txt");
+        File.AppendAllText(path, "the staged line\n");
+        module.GitExecutable.RunCommand("add -- tracked.txt").Should().BeTrue();
+        if (missingFromWorkTree)
+        {
+            File.Delete(path);
+        }
+        else
+        {
+            File.AppendAllText(path, "the workspace line\n");
+        }
+
+        ObjectId artificial = index ? ObjectId.IndexId : ObjectId.WorkTreeId;
+        using FormFileHistory form = new(CreateCommands(module), "tracked.txt");
+        try
+        {
+            form.Show();
+            RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")!;
+            TabControl tabs = form.FindControl<TabControl>("tabControl1")!;
+            TabItem viewTab = form.FindControl<TabItem>("ViewTab")!;
+            TabItem diffTab = form.FindControl<TabItem>("DiffTab")!;
+            FileViewer view = form.FindControl<FileViewer>("View")!;
+            FileViewer diff = form.FindControl<FileViewer>("Diff")!;
+            await WaitUntilAsync(() => grid.GetRevision(artificial) is not null && grid.GetRevision(head) is not null);
+            grid.SetSelectedRevision(head).Should().BeTrue();
+            await WaitUntilAsync(() => grid.SelectedRevision?.ObjectId == head);
+            tabs.SelectedItem = viewTab;
+            await WaitUntilAsync(() => view.TextEditor.Text.Contains("second line", StringComparison.Ordinal));
+
+            grid.SetSelectedRevision(artificial).Should().BeTrue();
+            await WaitUntilAsync(() => diff.TextEditor.Text.Contains(index ? "the staged line" : "the workspace line", StringComparison.Ordinal));
+            tabs.Items.OfType<TabItem>().Select(item => item.Name).Should().Equal("DiffTab");
+            tabs.SelectedItem.Should().BeSameAs(diffTab);
+
+            grid.SetSelectedRevision(head).Should().BeTrue();
+            await WaitUntilAsync(() => grid.SelectedRevision?.ObjectId == head && tabs.Items.Count == 4);
+            tabs.Items.OfType<TabItem>().Select(item => item.Name).Should().Equal("CommitInfoTabPage", "DiffTab", "ViewTab", "BlameTab");
+            tabs.SelectedItem.Should().BeSameAs(diffTab);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormFileHistory_should_remove_unavailable_tabs_at_a_deleted_revision()
+    {
+        GitModule module = CreateRepositoryWithFileHistory();
+        ObjectId head = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("rm -- tracked.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m deleted-file").Should().BeTrue();
+        ObjectId deleted = module.GetCurrentCheckout();
+        using FormFileHistory form = new(CreateCommands(module), "tracked.txt");
+        try
+        {
+            form.Show();
+            RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")!;
+            TabControl tabs = form.FindControl<TabControl>("tabControl1")!;
+            TabItem commitTab = form.FindControl<TabItem>("CommitInfoTabPage")!;
+            TabItem viewTab = form.FindControl<TabItem>("ViewTab")!;
+            GitUI.UserControls.CommitDiff commit = form.FindControl<GitUI.UserControls.CommitDiff>("CommitDiff")!;
+            await WaitUntilAsync(() => grid.GetRevision(head) is not null && grid.GetRevision(deleted) is not null);
+            grid.SetSelectedRevision(head).Should().BeTrue();
+            await WaitUntilAsync(() => grid.SelectedRevision?.ObjectId == head);
+            tabs.SelectedItem = viewTab;
+
+            grid.SetSelectedRevision(deleted).Should().BeTrue();
+            await WaitUntilAsync(() => commit.CommitInformation.Revision?.ObjectId == deleted);
+            tabs.Items.OfType<TabItem>().Select(item => item.Name).Should().Equal("CommitInfoTabPage");
+            tabs.SelectedItem.Should().BeSameAs(commitTab);
+            commitTab.Header.Should().BeOfType<string>().Which.Should().Contain("Git could not identify the file");
+
+            grid.SetSelectedRevision(head).Should().BeTrue();
+            await WaitUntilAsync(() => commit.CommitInformation.Revision?.ObjectId == head);
+            tabs.Items.OfType<TabItem>().Select(item => item.Name).Should().Equal("CommitInfoTabPage", "DiffTab", "ViewTab", "BlameTab");
+            tabs.SelectedItem.Should().BeSameAs(commitTab);
+            commitTab.Header.Should().Be("Commit");
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormFileHistory_should_remove_unavailable_tabs_at_an_artificial_folder()
+    {
+        AppSettings.RevisionGraphShowArtificialCommits = true;
+        GitModule module = CreateRepositoryWithFileHistory();
+        string folder = Path.Combine(_workingDirectory, "folder");
+        Directory.CreateDirectory(folder);
+        string file = Path.Combine(folder, "tracked.txt");
+        File.WriteAllText(file, "first line\n");
+        module.GitExecutable.RunCommand("add -- folder/tracked.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m folder-history").Should().BeTrue();
+        ObjectId head = module.GetCurrentCheckout();
+        File.AppendAllText(file, "the workspace line\n");
+        using FormFileHistory form = new(CreateCommands(module), "folder/");
+        try
+        {
+            form.Show();
+            RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")!;
+            TabControl tabs = form.FindControl<TabControl>("tabControl1")!;
+            GitUI.UserControls.CommitDiff commit = form.FindControl<GitUI.UserControls.CommitDiff>("CommitDiff")!;
+            await WaitUntilAsync(() => grid.GetRevision(head) is not null && grid.GetRevision(ObjectId.WorkTreeId) is not null);
+            grid.SetSelectedRevision(head).Should().BeTrue();
+            await WaitUntilAsync(() => commit.CommitInformation.Revision?.ObjectId == head);
+            tabs.Items.OfType<TabItem>().Select(item => item.Name).Should().Equal("CommitInfoTabPage");
+            form.Text.Should().StartWith("File History - folder/ - ");
+
+            bool workspaceSelectionPublished = false;
+            grid.SelectionChanged += (_, _) => workspaceSelectionPublished |= grid.SelectedRevision?.ObjectId == ObjectId.WorkTreeId;
+            grid.SetSelectedRevision(ObjectId.WorkTreeId).Should().BeTrue();
+            await WaitUntilAsync(() => workspaceSelectionPublished);
+
+            tabs.Items.OfType<TabItem>().Select(item => item.Name).Should().BeEmpty();
+            tabs.SelectedItem.Should().BeNull();
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormFileHistory_should_display_no_changes_when_selected_blobs_match()
+    {
+        GitModule module = CreateRepositoryWithFileHistory();
+        File.WriteAllText(Path.Combine(_workingDirectory, "tracked.txt"), "initial line\n");
+        module.GitExecutable.RunCommand("commit --quiet -am same-file-contents").Should().BeTrue();
+        using FormFileHistory form = new(CreateCommands(module), "tracked.txt");
+        try
+        {
+            form.Show();
+            RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")!;
+            TextBlock loadingStatus = grid.FindControl<TextBlock>("lblLoadingStatus")!;
+            ListBox rows = grid.FindControl<ListBox>("_gridView")!;
+            FileViewer diff = form.FindControl<FileViewer>("Diff")!;
+            await WaitUntilAsync(() => loadingStatus.Text == "3 revisions");
+            GitRevision first = rows.ItemsSource!.OfType<GitRevision>().Single(revision => revision.Subject == "initial");
+            GitRevision last = rows.ItemsSource!.OfType<GitRevision>().Single(revision => revision.Subject == "same-file-contents");
+            await WaitUntilAsync(() => diff.TextEditor.Text.Contains("second line", StringComparison.Ordinal));
+
+            rows.SelectedItems!.Clear();
+            rows.SelectedItems.Add(first);
+            rows.SelectedItems.Add(last);
+            grid.GetSelectedRevisions().Select(revision => revision.ObjectId).Should().Equal(last.ObjectId, first.ObjectId);
+            await WaitUntilAsync(() => diff.TextEditor.Text == GitUI.TranslatedStrings.NoChanges);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormFileHistory_should_allow_two_revisions_for_comparison()
     {
         GitModule module = CreateRepositoryWithFileHistory();
