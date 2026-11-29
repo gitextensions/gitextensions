@@ -76,6 +76,9 @@ public sealed partial class FormDeleteTag : GitModuleForm
         catch (Exception ex)
         {
             Trace.WriteLine(ex.Message);
+
+            // Use the same modal error presentation as the native Create Tag dialog.
+            MessageBoxes.Show(this, ex.Message, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
         }
     }
 
