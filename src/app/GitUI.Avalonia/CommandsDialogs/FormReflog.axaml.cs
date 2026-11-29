@@ -50,8 +50,9 @@ public sealed partial class FormReflog : GitModuleForm
     private readonly TaskManager _loadOperations = GitUI.Compat.DesignTimeTaskManager.Create();
 
     private IReadOnlyList<RefLine> _refLines = [];
+    private List<string> _branchRefs = [];
 
-    [GeneratedRegex(@"^(?<sha>[^ ]+) (?<ref>[^:]+): (?<action>.+)$", RegexOptions.ExplicitCapture)]
+    [GeneratedRegex(@"^(?<sha>[^ ]+) (?<ref>[^:]+): (?<action>[^\r\n]*)\r?$", RegexOptions.ExplicitCapture)]
     private static partial Regex ReflogRegex { get; }
     private string? _currentBranch;
     private bool _isBranchCheckedOut;
@@ -110,12 +111,19 @@ public sealed partial class FormReflog : GitModuleForm
         SetRepositoryState(Module.IsDirtyDir(), Module.GetSelectedBranch());
         _lastHitRowIndex = 0;
 
+        List<IGitRef> refs =
+        [
+            .. Module.GetRefs(RefsFilter.Heads).OrderBy(gitRef => gitRef.Name),
+            .. Module.GetRemoteBranches().OrderBy(gitRef => gitRef.Name),
+        ];
+        HashSet<string> ambiguousNames = refs.GroupBy(gitRef => gitRef.Name, StringComparer.Ordinal)
+            .Where(group => group.Skip(1).Any()).Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
         List<string> branches =
         [
             "HEAD",
-            .. Module.GetRefs(RefsFilter.Heads).Select(gitRef => gitRef.Name).OrderBy(name => name),
-            .. Module.GetRemoteBranches().Select(gitRef => gitRef.Name).OrderBy(name => name),
+            .. refs.Select(gitRef => ambiguousNames.Contains(gitRef.Name) ? gitRef.CompleteName : gitRef.Name),
         ];
+        _branchRefs = ["HEAD", .. refs.Select(gitRef => gitRef.CompleteName)];
         Branches.ItemsSource = branches;
         Branches.SelectedIndex = 0;
     }
@@ -173,12 +181,13 @@ public sealed partial class FormReflog : GitModuleForm
 
     private void Branches_SelectedIndexChanged(object? sender, EventArgs e)
     {
-        if (Branches.SelectedItem is not string item || !TryGetUICommands(out _))
+        int index = Branches.SelectedIndex;
+        if (index < 0 || index >= _branchRefs.Count || !TryGetUICommands(out _))
         {
             return;
         }
 
-        DisplayRefLog(item);
+        DisplayRefLog(_branchRefs[index]);
     }
 
     private void DisplayRefLog(string item)
@@ -191,16 +200,20 @@ public sealed partial class FormReflog : GitModuleForm
         {
             try
             {
-                IReadOnlyList<RefLine> refLines = await Task.Run(() =>
+                (IReadOnlyList<RefLine> refLines, string? error) = await Task.Run(() =>
                 {
+                    // Git reads the complete ref and supplies the short name for the visible rows.
                     GitArgumentBuilder arguments = new("reflog")
                     {
                         "--no-abbrev",
+                        "--format=%H %gd: %gs".Quote(),
                         item,
+                        "--",
                     };
-                    string output = Module.GitExecutable.GetOutput(arguments);
+                    ExecutionResult result = Module.GitExecutable.Execute(arguments, throwOnErrorExit: false, cancellationToken: cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
-                    return ParseReflogOutput(output);
+                    IReadOnlyList<RefLine> rows = result.ExitedSuccessfully ? ParseReflogOutput(result.StandardOutput) : [];
+                    return (rows, result.ExitedSuccessfully ? null : result.AllOutput.Trim());
                 }, cancellationToken);
 
                 await _loadOperations.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
@@ -216,6 +229,12 @@ public sealed partial class FormReflog : GitModuleForm
                 SortableRefLineList refLinesList = new();
                 refLinesList.AddRange(refLines);
                 SetRefLines(refLinesList, selectedRefLine: null);
+                if (error is not null)
+                {
+                    MessageBoxes.Show(this, $"{item}{Environment.NewLine}{error}".TrimEnd(), TranslatedStrings.Error,
+                        WinFormsShims.MessageBoxButtons.OK,
+                        WinFormsShims.MessageBoxIcon.Error);
+                }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -343,7 +362,7 @@ public sealed partial class FormReflog : GitModuleForm
 
     private void linkCurrentBranch_LinkClicked(object? sender, EventArgs e)
     {
-        Branches.SelectedItem = _currentBranch;
+        Branches.SelectedIndex = _branchRefs.IndexOf(GitRefName.RefsHeadsPrefix + _currentBranch);
     }
 
     private void linkHead_Click(object? sender, EventArgs e)
