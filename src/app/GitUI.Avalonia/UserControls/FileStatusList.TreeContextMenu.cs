@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using GitUI.Compat;
 using GitUI.Properties;
 using ToolStripItemCollection = System.Collections.IList;
@@ -12,6 +13,7 @@ partial class FileStatusList
     private MenuItem _expandAll = CreateMenuItem("E_xpand all", Images.ExpandAll);
     private MenuItem _selectAll = CreateMenuItem("S_elect all", Images.FileTree);
     private Separator _treeContextMenuSeparator = new() { Name = nameof(_treeContextMenuSeparator) };
+    private FileTreeNode? _fileTreeContextCaret;
 
     private void CreateTreeContextMenuItems()
     {
@@ -19,6 +21,7 @@ partial class FileStatusList
         _collapseAll.Click += CollapseAll_Click;
         _expandAll.Click += ExpandAll_Click;
         _collapseRootFolders.Click += CollapseRootFolders_Click;
+        ItemContextMenu.Closed += (_, _) => _fileTreeContextCaret = null;
     }
 
     private void InsertTreeContextMenuItems(ToolStripItemCollection items, int index)
@@ -58,6 +61,12 @@ partial class FileStatusList
         _treeContextMenuSeparator.IsVisible = hasSubnodes;
 
         _collapseRootFolders.IsVisible = _isFileTreeMode && tvFiles.Items.Cast<FileTreeNode>().Any(node => node.IsExpanded);
+
+        // Avalonia transfers focus to the context menu after Opening, so keep the tree's actual caret.
+        Control? focused = _isFileTreeMode && tvFiles.IsKeyboardFocusWithin
+            ? TopLevel.GetTopLevel(tvFiles)?.FindFocusedControl()
+            : null;
+        _fileTreeContextCaret = focused?.FindAncestorOfType<TreeViewItem>(includeSelf: true)?.DataContext as FileTreeNode;
     }
 
     private void CollapseAll_Click(object? sender, EventArgs e)
@@ -70,14 +79,19 @@ partial class FileStatusList
 
     private void CollapseRootFolders_Click(object? sender, EventArgs e)
     {
-        if (tvFiles.SelectedItem is FileTreeNode selected)
+        FileTreeNode? caret = _fileTreeContextCaret ?? tvFiles.SelectedItem as FileTreeNode;
+        if (caret?.Parent is FileTreeNode root)
         {
-            while (selected.Parent is not null)
+            while (root.Parent is not null)
             {
-                selected = selected.Parent;
+                root = root.Parent;
             }
 
-            tvFiles.SelectedItem = selected;
+            if (tvFiles.Items.Contains(root))
+            {
+                tvFiles.SelectedItem = root;
+                FocusTreeNode(tvFiles, root);
+            }
         }
 
         foreach (FileTreeNode node in tvFiles.Items.Cast<FileTreeNode>())
@@ -88,10 +102,14 @@ partial class FileStatusList
 
     private void ExpandAll_Click(object? sender, EventArgs e)
     {
-        foreach (object node in GetSelectedTreeNodes())
+        TreeView tree = _isFileTreeMode ? tvFiles : tvDiffFiles;
+        object[] selectedNodes = [.. GetSelectedTreeNodes()];
+        foreach (object node in selectedNodes)
         {
             ExpandAll(node);
         }
+
+        FocusTreeNode(tree, selectedNodes.LastOrDefault());
     }
 
     private void SelectAll_Click(object? sender, EventArgs e)
@@ -113,6 +131,8 @@ partial class FileStatusList
         {
             tree.SelectedItems?.Add(item);
         }
+
+        FocusTreeNode(tree, selectedNodes.LastOrDefault());
     }
 
     private IEnumerable<object> GetSelectedTreeNodes()
