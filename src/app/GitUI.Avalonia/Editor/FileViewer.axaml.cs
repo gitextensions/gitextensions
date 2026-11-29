@@ -413,6 +413,8 @@ public partial class FileViewer : GitModuleControl
     /// </summary>
     public byte[]? FilePreamble { get; private set; }
 
+    internal bool HasFileName => !string.IsNullOrEmpty(_fileName);
+
     public WinFormsShims.Font Font
     {
         get => internalFileViewer.Font;
