@@ -375,6 +375,89 @@ public sealed class CreateBranchTests
         }
     }
 
+    [AvaloniaTest]
+    [TestCase(false, null)]
+    [TestCase(true, null)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void CreateClick_should_clear_an_orphan_branch_only_when_the_tracked_files_can_be_removed(bool clear, bool? stageLocalChange)
+    {
+        string workingDirectory = Path.Combine(Path.GetTempPath(), $"GitExtensions.Avalonia.CreateBranch-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(workingDirectory);
+        try
+        {
+            using ServiceContainer services = new();
+            GitExtUtils.ServiceContainerRegistry.RegisterServices(services);
+            System.IO.Abstractions.FileSystem fileSystem = new();
+            GitDirectoryResolver gitDirectoryResolver = new(fileSystem);
+            services.AddService<System.IO.Abstractions.IFileSystem>(fileSystem);
+            services.AddService<IGitDirectoryResolver>(gitDirectoryResolver);
+            GitCommands.ServiceContainerRegistry.RegisterServices(services);
+
+            IGitExecutorProvider provider = services.GetRequiredService<IGitExecutorProvider>();
+            GitModule module = new(provider, workingDirectory);
+            module.GitExecutable.RunCommand("init --quiet --template=").Should().BeTrue();
+            module = new GitModule(provider, workingDirectory);
+            module.SetSetting("user.name", "Avalonia Test");
+            module.SetSetting("user.email", "avalonia@example.com");
+            string trackedFile = Path.Combine(workingDirectory, "nested", "tracked.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(trackedFile)!);
+            File.WriteAllText(trackedFile, "original");
+            module.GitExecutable.RunCommand("add -- nested/tracked.txt").Should().BeTrue();
+            module.GitExecutable.RunCommand("commit --quiet -m initial").Should().BeTrue();
+            ObjectId initial = module.GetCurrentCheckout();
+            string initialBranch = module.GitExecutable.GetOutput("symbolic-ref --short HEAD").Trim();
+
+            if (stageLocalChange.HasValue)
+            {
+                File.WriteAllText(trackedFile, "local edit");
+                if (stageLocalChange.Value)
+                {
+                    module.GitExecutable.RunCommand("add -- nested/tracked.txt").Should().BeTrue();
+                }
+            }
+
+            string untrackedFile = Path.Combine(workingDirectory, "untracked.txt");
+            File.WriteAllText(untrackedFile, "keep me");
+            string initialStatus = module.GitExecutable.GetOutput("status --porcelain --untracked-files=no");
+
+            IGitUICommands commands = Substitute.For<IGitUICommands>();
+            commands.Module.Returns(module);
+            commands.GetService(Arg.Any<Type>()).Returns(call => services.GetService(call.Arg<Type>()));
+            commands.StartGitCommandProcessDialog(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<ArgumentString>())
+                .Returns(call => module.GitExecutable.RunCommand(call.ArgAt<ArgumentString>(1)));
+
+            using FormCreateBranch form = new(commands, initial);
+            form.Show();
+            form.FindControl<TextBox>("BranchNameTextBox")!.Text = "new-root";
+            form.FindControl<CheckBox>("chkCreateOrphan")!.IsChecked = true;
+            form.FindControl<CheckBox>("chkClearOrphan")!.IsChecked = clear;
+            form.FindControl<Button>("cmdOk")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            File.ReadAllText(untrackedFile).Should().Be("keep me");
+            if (stageLocalChange.HasValue)
+            {
+                File.Exists(trackedFile).Should().BeTrue("the clear option must preserve unpublished edits");
+                File.ReadAllText(trackedFile).Should().Be("local edit");
+                form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
+                form.IsVisible.Should().BeTrue();
+                module.GetCurrentCheckout().Should().Be(initial);
+                module.GitExecutable.GetOutput("symbolic-ref --short HEAD").Trim().Should().Be(initialBranch);
+                module.GitExecutable.GetOutput("status --porcelain --untracked-files=no").Should().Be(initialStatus);
+                return;
+            }
+
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+            module.GitExecutable.GetOutput("symbolic-ref --short HEAD").Trim().Should().Be("new-root");
+            File.Exists(trackedFile).Should().Be(!clear);
+            module.GitExecutable.GetOutput("ls-files -- nested/tracked.txt").Trim().Should().Be(clear ? string.Empty : "nested/tracked.txt");
+        }
+        finally
+        {
+            TestDirectory.Delete(workingDirectory);
+        }
+    }
+
     [Test]
     public void StartCreateBranchDialog_should_reject_bare_repository()
     {

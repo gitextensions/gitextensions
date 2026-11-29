@@ -311,6 +311,117 @@ public sealed class RebaseTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormRebase_should_use_the_selected_ref_when_a_branch_and_tag_share_a_name(bool selectTag)
+    {
+        AppSettings.CloseProcessDialog = true;
+        GitModule module = CreateDivergedRepository(out ObjectId mainId, out ObjectId featureId);
+        module.SetSetting("core.editor", "true");
+        module.GitExecutable.GetOutput("var GIT_EDITOR").Trim().Should().Be("true");
+        module.GitExecutable.RunCommand("tag main HEAD~").Should().BeTrue();
+        using FormRebase form = new(new GitUICommands(_serviceContainer, module), defaultBranch: null);
+        form.Show();
+
+        string selectedName = selectTag ? "refs/tags/main" : "refs/heads/main";
+        IGitRef selected = ((IEnumerable<IGitRef>)form.cboBranches.ItemsSource!).Single(gitRef => gitRef.CompleteName == selectedName);
+        form.cboBranches.SelectedItem = selected;
+        await WaitUntilAsync(() => ReferenceEquals(form.cboBranches.SelectedItem, selected));
+        form.btnRebase.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await WaitUntilAsync(() => !form.IsVisible);
+
+        module.GetSelectedBranch().Should().Be("feature");
+        ObjectId currentHead = module.GetCurrentCheckout();
+        if (selectTag)
+        {
+            currentHead.Should().Be(featureId);
+        }
+        else
+        {
+            currentHead.Should().NotBe(featureId);
+            module.GetRevision(currentHead, shortFormat: true, loadRefs: false).FirstParentId.Should().Be(mainId);
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormRebase_should_keep_the_dialog_open_after_a_rejected_command()
+    {
+        AppSettings.CloseProcessDialog = true;
+        GitModule module = CreateDivergedRepository(out ObjectId mainId, out ObjectId featureId);
+        module.SetSetting("core.editor", "true");
+        module.GitExecutable.GetOutput("var GIT_EDITOR").Trim().Should().Be("true");
+        using FormRebase form = new(new GitUICommands(_serviceContainer, module), "deleted-target");
+        FormProcess? rejectedProcess = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormProcess process && rejectedProcess is null)
+            {
+                rejectedProcess = process;
+                Button ok = process.FindControl<Button>("Ok")!;
+                ok.PropertyChanged += (_, e) =>
+                {
+                    if (e.Property == Button.IsEnabledProperty && ok.IsEnabled && process.ErrorOccurred())
+                    {
+                        Dispatcher.UIThread.Post(process.Close);
+                    }
+                };
+                if (ok.IsEnabled && process.ErrorOccurred())
+                {
+                    Dispatcher.UIThread.Post(process.Close);
+                }
+            }
+        });
+
+        form.Show();
+        await WaitUntilAsync(() => form.cboBranches.Text == "deleted-target");
+        form.btnRebase.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        rejectedProcess.Should().NotBeNull();
+        rejectedProcess!.ErrorOccurred().Should().BeTrue();
+        rejectedProcess.GetOutputString().Should().Contain("deleted-target");
+        module.GetCurrentCheckout().Should().Be(featureId);
+        form.IsVisible.Should().BeTrue();
+        form.cboBranches.Text.Should().Be("deleted-target");
+
+        form.cboBranches.Text = "main";
+        form.btnRebase.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await WaitUntilAsync(() => !form.IsVisible);
+
+        module.GetRevision(module.GetCurrentCheckout(), shortFormat: true, loadRefs: false).FirstParentId.Should().Be(mainId);
+    }
+
+    [AvaloniaTest]
+    public async Task FormRebase_should_update_the_selected_range_branch_and_keep_it_checked_out()
+    {
+        AppSettings.CloseProcessDialog = true;
+        GitModule module = CreateDivergedRepository(out ObjectId mainId, out ObjectId featureId);
+        module.SetSetting("core.editor", "true");
+        module.GitExecutable.GetOutput("var GIT_EDITOR").Trim().Should().Be("true");
+        ObjectId firstParent = module.GetRevision(featureId, shortFormat: true, loadRefs: false).FirstParentId;
+        module.GitExecutable.RunCommand("switch main").Should().BeTrue();
+        using FormRebase form = new(
+            new GitUICommands(_serviceContainer, module),
+            from: firstParent.ToString(),
+            to: null,
+            defaultBranch: "main",
+            startRebaseImmediately: false);
+        form.Show();
+        await WaitUntilAsync(() => form.cboBranches.Text == "main");
+
+        IGitRef feature = ((IEnumerable<IGitRef>)form.cboTo.ItemsSource!).Single(gitRef => gitRef.CompleteName == "refs/heads/feature");
+        form.cboTo.SelectedItem = feature;
+        await WaitUntilAsync(() => ReferenceEquals(form.cboTo.SelectedItem, feature));
+        form.btnRebase.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await WaitUntilAsync(() => !form.IsVisible);
+
+        module.GetSelectedBranch().Should().Be("feature");
+        ObjectId updatedFeature = module.RevParse("refs/heads/feature");
+        updatedFeature.Should().Be(module.GetCurrentCheckout()).And.NotBe(featureId);
+        module.GetRevision(updatedFeature, shortFormat: true, loadRefs: false).FirstParentId.Should().Be(mainId);
+        module.RevParse("refs/heads/main").Should().Be(mainId);
+    }
+
+    [AvaloniaTest]
     public async Task FormRebase_should_run_a_real_interactive_rebase()
     {
         AppSettings.CloseProcessDialog = true;
