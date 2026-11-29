@@ -9,6 +9,7 @@ using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
@@ -17,6 +18,10 @@ using GitExtensions.ParityCapture;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
+using GitUI.ConsoleEmulation;
+using GitUI.ConsoleEmulation.PlainText;
+using GitUI.HelperDialogs;
+using GitUI.ScriptsEngine;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 using DrawingColor = System.Drawing.Color;
@@ -597,6 +602,100 @@ public sealed class NavigationDialogTests
         }
         finally
         {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void FormCheckoutRevision_should_keep_the_dialog_open_and_retry_a_rejected_checkout()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        using GitModuleTestHelper repository = new("checkout-revision-locked-index");
+        GitModule module = repository.Module;
+        string trackedFile = Path.Combine(module.WorkingDir, "tracked.txt");
+        File.WriteAllText(trackedFile, "first revision");
+        module.GitExecutable.RunCommand("add -- tracked.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m first").Should().BeTrue();
+        ObjectId selected = module.GetCurrentCheckout();
+        File.WriteAllText(trackedFile, "current revision");
+        module.GitExecutable.RunCommand("commit --quiet -am current").Should().BeTrue();
+        ObjectId current = module.GetCurrentCheckout();
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(PlainTextConsoleEmulatorsRegistry.Instance);
+        IScriptsRunner scripts = Substitute.For<IScriptsRunner>();
+        scripts.RunEventScripts(Arg.Any<ScriptEvent>(), Arg.Any<FormCheckoutRevision>()).Returns(true);
+        commands.GetService(typeof(IScriptsRunner)).Returns(scripts);
+        using FormCheckoutRevision form = new(commands);
+        FormProcess? process = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormProcess checkoutProgress)
+            {
+                process = checkoutProgress;
+            }
+        });
+        DateTime timeout = DateTime.UtcNow.AddSeconds(30);
+        using IDisposable closeProcess = DispatcherTimer.Run(() =>
+        {
+            if (process is { IsVisible: true })
+            {
+                if (process.GetOkButton().IsEnabled)
+                {
+                    process.GetOkButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                else if (DateTime.UtcNow >= timeout)
+                {
+                    process.GetAbortButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+            }
+
+            return true;
+        }, TimeSpan.FromMilliseconds(20));
+
+        string indexLock = module.ResolveGitInternalPath("index.lock");
+        try
+        {
+            form.Show();
+            form.FindControl<GitUI.UserControls.CommitPickerSmallControl>("commitPickerSmallControl1")!
+                .SetSelectedCommitHash(selected.ToString());
+            Button checkout = form.FindControl<Button>("OkCheckout")!;
+            File.WriteAllText(indexLock, string.Empty);
+
+            checkout.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            process.Should().NotBeNull();
+            process!.ErrorOccurred().Should().BeTrue();
+            process.GetOutputString().Should().Contain("index.lock");
+            module.GetCurrentCheckout().Should().Be(current);
+            File.ReadAllText(trackedFile).Should().Be("current revision");
+            scripts.Received(1).RunEventScripts(ScriptEvent.BeforeCheckout, form);
+            scripts.DidNotReceive().RunEventScripts(ScriptEvent.AfterCheckout, form);
+            commands.DidNotReceive().UpdateSubmodules(form);
+            form.IsVisible.Should().BeTrue();
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
+
+            File.Delete(indexLock);
+            process = null;
+            checkout.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            process.Should().NotBeNull();
+            process!.ErrorOccurred().Should().BeFalse();
+            module.GetCurrentCheckout().Should().Be(selected);
+            File.ReadAllText(trackedFile).Should().Be("first revision");
+            scripts.Received(2).RunEventScripts(ScriptEvent.BeforeCheckout, form);
+            scripts.Received(1).RunEventScripts(ScriptEvent.AfterCheckout, form);
+            commands.Received(1).UpdateSubmodules(form);
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+            form.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            File.Delete(indexLock);
+            process?.Close();
             form.Close();
         }
     }

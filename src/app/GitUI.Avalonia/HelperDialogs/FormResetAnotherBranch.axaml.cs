@@ -121,6 +121,24 @@ public partial class FormResetAnotherBranch : GitModuleForm
             return;
         }
 
+        // Git update-ref bypasses the checkout protection of git branch.
+        GitWorktree? checkout;
+        try
+        {
+            checkout = Module.GetWorktrees().FirstOrDefault(worktree => worktree.Branch == gitRefToReset.LocalName);
+        }
+        catch (Exception ex)
+        {
+            MessageBoxes.ShowError(this, ex.Message, TranslatedStrings.Error);
+            return;
+        }
+
+        if (checkout is not null)
+        {
+            MessageBoxes.ShowError(this, $"Branch '{gitRefToReset.LocalName}' is checked out in '{checkout.Path}'.", TranslatedStrings.Error);
+            return;
+        }
+
         // Git checks the displayed old object when acquiring the reference lock.
         ArgumentString command = $"{Commands.UpdateRef(gitRefToReset.CompleteName, _revision.ObjectId)} {gitRefToReset.ObjectId}";
         bool success = FormProcess.ShowDialog(this, UICommands, arguments: command, Module.WorkingDir, input: null, useDialogSettings: true);
