@@ -37,7 +37,7 @@ internal sealed class StashNode : BaseRevisionNode
 
     internal bool OpenStash(IWin32Window owner)
     {
-        return UICommands.StartStashDialog(owner, manageStashes: true, ReflogSelector);
+        return UICommands.StartStashDialog(owner, manageStashes: true, ObjectId.ToString());
     }
 
     public void ApplyStash(IWin32Window owner)
