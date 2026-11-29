@@ -110,7 +110,9 @@ public sealed partial class FormAddToGitIgnore : GitModuleForm
         }
         catch (Exception ex)
         {
+            // Keep the native editor open so the same patterns can be retried.
             MessageBoxes.Show(this, ex.ToString(), TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+            return;
         }
 
         Close();
@@ -143,11 +145,15 @@ public sealed partial class FormAddToGitIgnore : GitModuleForm
             _NO_TRANSLATE_Preview.IsEnabled = false;
         }
 
-        _ignoredFilesLoader.LoadAsync(() => Module.GetIgnoredFiles(GetCurrentPatterns()), UpdatePreviewPanel);
+        // Read the Avalonia text property on the UI thread before starting the Git query.
+        string[] patterns = [.. GetCurrentPatterns()];
+        _ignoredFilesLoader.LoadAsync(() => Module.GetIgnoredFiles(patterns), UpdatePreviewPanel);
     }
 
     protected override void OnClosed(EventArgs e)
     {
+        // Avalonia can publish a queued TextChanged event after the native window closes.
+        FilePattern.TextChanged -= FilePattern_TextChanged;
         _ignoredFilesLoader.Dispose();
         base.OnClosed(e);
     }
