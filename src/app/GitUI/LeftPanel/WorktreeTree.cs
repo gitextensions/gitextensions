@@ -231,7 +231,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
 
         foreach (string variable in KnownFolderVariables)
         {
-            string folder = Environment.GetEnvironmentVariable(variable)?.TrimEnd(Path.DirectorySeparatorChar) ?? "";
+            string folder = GetFullFolderPath(Environment.GetEnvironmentVariable(variable));
             if (folder.Length > bestLength
                 && path.Length > folder.Length
                 && path[folder.Length] == Path.DirectorySeparatorChar
@@ -243,6 +243,26 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         }
 
         return bestVariable is null ? path : $"%{bestVariable}%{path[bestLength..]}";
+    }
+
+    /// <summary>
+    ///  Normalizes a folder like the worktree path, e.g. expands a short 8.3 name such as "C:\Users\RUNNER~1".
+    /// </summary>
+    private static string GetFullFolderPath(string? folder)
+    {
+        if (string.IsNullOrEmpty(folder))
+        {
+            return "";
+        }
+
+        try
+        {
+            return Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar);
+        }
+        catch
+        {
+            return "";
+        }
     }
 
     /// <summary>
