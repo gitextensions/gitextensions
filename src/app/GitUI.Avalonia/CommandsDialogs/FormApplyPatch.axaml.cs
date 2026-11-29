@@ -243,6 +243,7 @@ public partial class FormApplyPatch : GitModuleForm
         using (WaitCursorScope.Enter())
         {
             Skipped.Clear();
+            bool applied = true;
 
             if (fileMode)
             {
@@ -250,7 +251,7 @@ public partial class FormApplyPatch : GitModuleForm
                     ? Commands.ApplyDiffPatch(ignoreWhitespace, patchFile, Module.GetPathForGitExecution)
                     : Commands.ApplyMailboxPatch(signOff, ignoreWhitespace, patchFile, Module.GetPathForGitExecution);
 
-                FormProcess.ShowDialog(this, UICommands, arguments, Module.WorkingDir, input: null, useDialogSettings: true);
+                applied = FormProcess.ShowDialog(this, UICommands, arguments, Module.WorkingDir, input: null, useDialogSettings: true);
             }
             else
             {
@@ -262,7 +263,8 @@ public partial class FormApplyPatch : GitModuleForm
             UICommands.RepoChangedNotifier.Notify();
             EnableButtons();
 
-            if (!Module.InTheMiddleOfAction() && !Module.InTheMiddleOfPatch())
+            // Keep the native file selection available when Git rejects the selected patch.
+            if (applied && !Module.InTheMiddleOfAction() && !Module.InTheMiddleOfPatch())
             {
                 Close();
             }
