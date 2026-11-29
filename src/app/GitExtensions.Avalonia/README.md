@@ -51,8 +51,10 @@ all windows, which closes the windows of that instance only; the Dock icon shows
 and the status dot. On Linux, launchers that read the `com.canonical.Unity.LauncherEntry` signal
 (Ubuntu Dock, Dash to Dock, Dash to Panel, KDE Plasma, Plank) show the progress of running
 commands and request attention while the working directory has changes; opened repositories are
-added to the shared recently-used list that KDE's task manager offers. Stock GNOME Shell and COSMIC
-show neither yet. The desktop entry also offers Commit, Push, Pull and Close all windows: the first
+added to the shared recently-used list that KDE's task manager offers. These entries reopen the
+repository in the current application launch mode, including framework-dependent .NET runs and
+Flatpak. Repository shortcuts preserve directory names with trailing spaces where the filesystem supports them.
+Stock GNOME Shell and COSMIC show neither yet. The desktop entry also offers Commit, Push, Pull and Close all windows: the first
 three act in the most recently used Browse window (or start Git Extensions when none is running),
 and Close all windows closes every running instance.
 Dialogs that originally expose context help provide a Help icon in their footer and the F1 key.
@@ -297,7 +299,8 @@ so the shorter commands above remain the default. The Flatpak build selects its 
 explicitly as part of publishing.
 
 The first command-line argument names the command, for example `browse`. Commands that take a
-repository path accept it after the command. Use `compare HEAD~1 HEAD` to open a diff between
+repository path accept it after the command. Pass the path as one shell argument. On Linux and
+macOS, quotes that are part of a path are preserved. Use `compare HEAD~1 HEAD` to open a diff between
 the two revisions in the repository discovered from the current directory. Without arguments
 the application starts without an opened repository. The standalone `--` separates `dotnet run`
 options from application arguments; `--browse` is not a command. If the explicit MSBuild
@@ -333,6 +336,9 @@ arguments. The equivalent executable launched by the debugger is:
 ```console
 dotnet artifacts/Debug/bin/GitExtensions.Avalonia/net10.0/GitExtensions.Avalonia.dll browse .
 ```
+
+Script commands using `{gitextensions}` or `{gitex}` follow the current launch mode. When the
+application runs from a DLL, the script passes that DLL to `dotnet` before its own arguments.
 
 On Linux, a session with `WAYLAND_DISPLAY` set uses Avalonia's native Wayland backend.
 An X11-only session, or an explicit launch with `WAYLAND_DISPLAY` unset, uses the X11
