@@ -261,7 +261,9 @@ public sealed partial class FormPush : GitModuleForm
         selectedRemoteName ??= string.IsNullOrWhiteSpace(_currentBranchName)
             ? null
             : Module.GetSetting(string.Format(SettingKeyString.BranchRemote, _currentBranchName));
-        _currentBranchRemote = UserGitRemotes?.FirstOrDefault(remote => StringComparer.OrdinalIgnoreCase.Equals(remote.Name, selectedRemoteName));
+
+        // Git tracks config subsections by exact remote name.
+        _currentBranchRemote = UserGitRemotes?.FirstOrDefault(remote => remote.Name == selectedRemoteName);
         string? selected = _currentBranchRemote?.Name
             ?? UserGitRemotes?.FirstOrDefault(remote => StringComparer.OrdinalIgnoreCase.Equals(remote.Name, "origin"))?.Name
             ?? UserGitRemotes?.FirstOrDefault()?.Name;
@@ -307,7 +309,7 @@ public sealed partial class FormPush : GitModuleForm
                 return false;
             }
 
-            _selectedRemote = UserGitRemotes?.FirstOrDefault(item => StringComparer.OrdinalIgnoreCase.Equals(item.Name, selectedRemoteName));
+            _selectedRemote = UserGitRemotes?.FirstOrDefault(item => item.Name == selectedRemoteName);
             if (_selectedRemote?.Name is null)
             {
                 ErrorOccurred = true;
@@ -745,7 +747,23 @@ public sealed partial class FormPush : GitModuleForm
     private IEnumerable<IGitRef> GetLocalBranches() => _gitRefs.Where(reference => reference.IsHead);
 
     private IEnumerable<IGitRef> GetRemoteBranches(string? remoteName)
-        => _gitRefs.Where(reference => reference.IsRemote && reference.Remote == remoteName);
+        => GetRemoteBranches(remoteName, _gitRefs);
+
+    private static IEnumerable<IGitRef> GetRemoteBranches(string? remoteName, IEnumerable<IGitRef> references)
+    {
+        if (string.IsNullOrEmpty(remoteName))
+        {
+            return [];
+        }
+
+        // Git's parsed short remote field ends at its first slash. Use the selected full ref prefix.
+        string remoteRefPrefix = $"{GitRefName.RefsRemotesPrefix}{remoteName}/";
+        return references.Where(reference => reference.IsRemote
+                && reference.CompleteName.StartsWith(remoteRefPrefix, StringComparison.Ordinal))
+            .Select(reference => reference.Remote == remoteName
+                ? reference
+                : new GitRef(reference.Module, reference.ObjectId, reference.CompleteName, remoteName));
+    }
 
     private void PullClick(object? sender, EventArgs e)
         => UICommands.StartPullDialog(this);
@@ -797,7 +815,7 @@ public sealed partial class FormPush : GitModuleForm
                     return;
                 }
 
-                if (selectedBranch.TrackingRemote.Equals(_selectedRemote.Name, StringComparison.OrdinalIgnoreCase)
+                if (selectedBranch.TrackingRemote == _selectedRemote.Name
                     && !string.IsNullOrEmpty(selectedBranch.MergeWith))
                 {
                     RemoteBranch.Text = selectedBranch.MergeWith;
@@ -865,7 +883,7 @@ public sealed partial class FormPush : GitModuleForm
     private void RemotesUpdated(object? sender, EventArgs e)
     {
         string? selectedName = _NO_TRANSLATE_Remotes.SelectedItem as string;
-        _selectedRemote = UserGitRemotes?.FirstOrDefault(remote => StringComparer.OrdinalIgnoreCase.Equals(remote.Name, selectedName));
+        _selectedRemote = UserGitRemotes?.FirstOrDefault(remote => remote.Name == selectedName);
         EnableLoadSshButton();
         if (_selectedRemote is null)
         {
@@ -1003,7 +1021,7 @@ public sealed partial class FormPush : GitModuleForm
             else
             {
                 // use remote branches from git's local database if there were problems with receiving branches from the remote server
-                remoteHeads = [.. Module.GetRemoteBranches().Where(r => r.Remote == remote)];
+                remoteHeads = [.. GetRemoteBranches(remote, Module.GetRemoteBranches())];
             }
 
             ProcessHeads(remoteHeads);

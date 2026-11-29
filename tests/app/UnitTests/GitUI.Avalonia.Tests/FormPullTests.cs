@@ -16,6 +16,7 @@ using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Extensibility.Translations.Xliff;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
@@ -166,6 +167,26 @@ public sealed class FormPullTests
     }
 
     [AvaloniaTest]
+    public void FormPull_should_register_its_authored_title_before_the_repository_caption()
+    {
+        GitModule module = CreateRepositoryWithNewRemoteCommit(out _);
+        const string language = "Pull-caption-source-order";
+        using TranslationTestScope translationScope = new(language);
+        TranslationFile catalog = new("en", "test");
+        typeof(Translator).GetField("_translation", BindingFlags.Static | BindingFlags.NonPublic)!
+            .SetValue(null, new Dictionary<string, TranslationFile> { [string.Empty] = catalog });
+        typeof(Translator).GetField("_name", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, language);
+
+        using FormPull runtime = new(new GitUICommands(_serviceContainer, module), defaultRemoteBranch: null, defaultRemote: null, GitPullAction.Merge);
+        runtime.Title.Should().StartWith("Pull (");
+
+        using FormPull sourceDefaults = new();
+        ITranslation emitted = Substitute.For<ITranslation>();
+        sourceDefaults.AddTranslationItems(emitted);
+        emitted.Received(1).AddTranslationItem(nameof(FormPull), "$this", "Text", "Pull");
+    }
+
+    [AvaloniaTest]
     public void FormPull_should_show_remote_branches_and_fetch_mode()
     {
         GitModule module = CreateRepositoryWithNewRemoteCommit(out _);
@@ -251,6 +272,43 @@ public sealed class FormPullTests
         string text = checkBox.Content as string ?? string.Empty;
         text = AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(text);
         return Math.Ceiling(WinFormsTextMeasurer.MeasureSize(checkBox, text).Width + 26);
+    }
+
+    [AvaloniaTest]
+    public void FormPull_should_use_the_exact_configured_or_selected_remote([Values] bool selectExplicitly)
+    {
+        GitModule module = CreateRepositoryWithNewRemoteCommit(out _);
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "Origin", _bareRemoteDirectory.Quote() }).Should().BeTrue();
+        module.SetSetting($"branch.{module.GetSelectedBranch()}.remote", selectExplicitly ? "origin" : "Origin");
+
+        using FormPull form = new(new GitUICommands(_serviceContainer, module), defaultRemoteBranch: null, defaultRemote: null, GitPullAction.Fetch);
+        form.Show();
+        ComboBox remotes = form.FindControl<ComboBox>("_NO_TRANSLATE_Remotes")!;
+        if (selectExplicitly)
+        {
+            remotes.SelectedItem = remotes.Items.Cast<string>().Single(remote => remote == "Origin");
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        remotes.Text.Should().Be("Origin");
+        remotes.SelectedItem.Should().Be("Origin");
+    }
+
+    [AvaloniaTest]
+    public void FormPull_should_offer_only_branches_of_the_selected_remote()
+    {
+        GitModule module = CreateRepositoryWithNewRemoteCommit(out _);
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "team/review", _bareRemoteDirectory.Quote() }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "team/reviewer", _bareRemoteDirectory.Quote() }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("update-ref") { "refs/remotes/team/review/topic/first", "HEAD" }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("update-ref") { "refs/remotes/team/reviewer/other", "HEAD" }).Should().BeTrue();
+
+        using FormPull form = new(new GitUICommands(_serviceContainer, module), defaultRemoteBranch: null, defaultRemote: "team/review", GitPullAction.Fetch);
+        form.Show();
+        ComboBox branch = form.FindControl<ComboBox>("Branches")!;
+        branch.IsDropDownOpen = true;
+
+        branch.Items.Cast<string>().Should().Equal(string.Empty, "topic/first");
     }
 
     [AvaloniaTest]
