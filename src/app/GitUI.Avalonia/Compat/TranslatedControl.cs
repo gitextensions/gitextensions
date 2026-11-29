@@ -12,6 +12,7 @@ public class TranslatedControl : UserControl, ITranslate
 {
     private readonly GitExtensionsControlInitialiser _initialiser;
     private bool _runtimeLoadRaised;
+    private bool _disposed;
 
     // Compiled AXAML preview constructs this root from another assembly.
     public TranslatedControl()
@@ -69,6 +70,12 @@ public class TranslatedControl : UserControl, ITranslate
 
     void IDisposable.Dispose()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
         Dispose(disposing: true);
         GC.SuppressFinalize(this);
     }
