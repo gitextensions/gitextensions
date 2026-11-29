@@ -16,6 +16,9 @@ namespace GitUI.CommandsDialogs.BrowseDialog;
 
 public sealed partial class FormGitCommandLog : GitExtensionsForm
 {
+    // parity-scaffolding: substitutes only the chooser process boundary in export tests.
+    internal IXdgDesktopPortal DesktopPortal { get; init; } = new XdgDesktopPortal();
+
     // parity-scaffolding: Avalonia's view inventory and designer require a public parameterless constructor.
     public FormGitCommandLog()
         : base(enablePositionRestore: true)
@@ -215,12 +218,13 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
 
     private async Task SaveToFileAsync()
     {
-        if (!await PortalPickerGuard.IsAvailableAsync())
+        if (!await PortalPickerGuard.IsAvailableAsync(DesktopPortal))
         {
             return;
         }
 
-        IStorageFile? file = await PortalPickerGuard.SaveFilePickerAsync(StorageProvider, new FilePickerSaveOptions
+        // The Linux portal can return a new output path before a storage file exists.
+        string? targetPath = await PortalPickerGuard.SaveFilePathAsync(StorageProvider, new FilePickerSaveOptions
         {
             Title = Name,
             DefaultExtension = "txt",
@@ -230,15 +234,14 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
                 new FilePickerFileType("CSV files (*.csv)") { Patterns = ["*.csv"] },
                 new FilePickerFileType("All files *.*") { Patterns = ["*.*"] },
             ],
-        });
+        }, DesktopPortal, OperatingSystem.IsLinux);
 
-        string? targetPath = file?.TryGetLocalPath();
         if (string.IsNullOrEmpty(targetPath))
         {
             return;
         }
 
-        string separator = targetPath.EndsWith("csv") ?
+        string separator = Path.GetExtension(targetPath).Equals(".csv", StringComparison.OrdinalIgnoreCase) ?
             System.Globalization.CultureInfo.CurrentCulture.TextInfo.ListSeparator :
             "\t";
         File.WriteAllLines(

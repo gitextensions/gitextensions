@@ -1091,17 +1091,22 @@ partial class FileStatusList
             return;
         }
 
+        IGitModule module = Module;
         ThreadHelper.FileAndForget(async () =>
         {
-            ObjectId blob = Module.GetFileBlobHash(item.Item.Name, item.SecondRevision.ObjectId);
+            ObjectId blob = module.GetFileBlobHash(item.Item.Name, item.SecondRevision.ObjectId);
             if (blob.IsZero)
             {
                 return;
             }
 
-            string fileName = Path.Combine(Path.GetTempPath(), PathUtil.GetFileName(item.Item.Name)).ToNativePath();
-            await Module.SaveBlobAsAsync(fileName, blob.ToString());
-            onSaved(fileName);
+            // External applications can reopen the original snapshot after a later command opens the same basename.
+            using TemporaryFileExport export = new(PathUtil.GetFileName(item.Item.Name));
+            await module.SaveBlobAsAsync(export.FileName, blob.ToString());
+            if (File.Exists(export.FileName))
+            {
+                onSaved(export.Retain());
+            }
         });
     }
 
