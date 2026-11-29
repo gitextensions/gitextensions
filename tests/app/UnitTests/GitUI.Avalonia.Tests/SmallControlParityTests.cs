@@ -1,6 +1,7 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
@@ -382,6 +383,53 @@ public sealed class SmallControlParityTests
         finally
         {
             window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void WaitSpinner_should_reuse_the_brush_ramp_until_the_active_color_changes()
+    {
+        const string resource = "GitExtensionsKnownColorControlDarkDarkBrush";
+        Color firstColor = Color.FromRgb(48, 72, 96);
+        Color secondColor = Color.FromRgb(112, 136, 160);
+        WaitSpinner control = new() { Width = 48, Height = 48, IsAnimating = false };
+        Window window = new() { Content = control };
+        try
+        {
+            DrawFrame().Should().HaveCount(11);
+            control.Resources[resource] = new SolidColorBrush(firstColor);
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            ISolidColorBrush[] first = DrawFrame();
+            control.SetProgressForCapture(7);
+            ISolidColorBrush[] second = DrawFrame();
+            first.Should().HaveCount(11);
+            second.Should().HaveCount(11);
+            first.Concat(second).Distinct(ReferenceEqualityComparer.Instance).Should().HaveCount(
+                11, "successive frames use the same brush ramp for the current theme color");
+
+            control.Resources[resource] = new SolidColorBrush(secondColor);
+            ISolidColorBrush[] afterThemeChange = DrawFrame();
+            afterThemeChange.Select(brush => brush.Color).Should().Equal(first.Select(brush =>
+                Color.FromArgb(brush.Color.A, secondColor.R, secondColor.G, secondColor.B)));
+            first.Should().OnlyContain(brush => brush.Color.R == firstColor.R
+                && brush.Color.G == firstColor.G && brush.Color.B == firstColor.B);
+            afterThemeChange.Concat(DrawFrame()).Distinct(ReferenceEqualityComparer.Instance).Should().HaveCount(11);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        ISolidColorBrush[] DrawFrame()
+        {
+            DrawingGroup drawing = new();
+            using (DrawingContext context = drawing.Open())
+            {
+                control.Render(context);
+            }
+
+            return [.. drawing.Children.OfType<GeometryDrawing>().Select(item => (ISolidColorBrush)item.Brush!)];
         }
     }
 
