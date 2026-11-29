@@ -417,6 +417,9 @@ public sealed class StashTests
     [TestCase("apply after another stash is added")]
     [TestCase("drop after another stash is added")]
     [TestCase("drop while the selected stash is still current")]
+    [TestCase("open after another stash is added")]
+    [TestCase("open after the selected stash is removed")]
+    [TestCase("open through the current ordinal")]
     public async Task FormStash_should_use_the_object_that_was_displayed(string action)
     {
         using AppSettingsTestScope settings = new();
@@ -434,6 +437,17 @@ public sealed class StashTests
         ObjectId selected = Push("selected change");
         ObjectId newest = default;
 
+        bool opensSelectedStash = action.StartsWith("open", StringComparison.Ordinal);
+        bool selectedStashWasRemoved = action == "open after the selected stash is removed";
+        if (opensSelectedStash)
+        {
+            newest = Push("newer change");
+            if (selectedStashWasRemoved)
+            {
+                module.GitExecutable.RunCommand("stash drop stash@{1}").Should().BeTrue();
+            }
+        }
+
         using UpstreamTaskDialogObserver confirmation = new(window =>
         {
             if (action == "drop after another stash is added")
@@ -443,10 +457,37 @@ public sealed class StashTests
 
             UpstreamTaskDialogObserver.Click(window, "Yes");
         });
-        using FormStash form = new(new GitUICommands(_serviceContainer, module)) { ManageStashes = true };
+        string? initialStash = action switch
+        {
+            "open through the current ordinal" => "refs/stash@{1}",
+            _ when opensSelectedStash => selected.ToString(),
+            _ => null,
+        };
+        using FormStash form = new(new GitUICommands(_serviceContainer, module), initialStash)
+        {
+            ManageStashes = true,
+        };
         try
         {
             form.Show();
+            if (opensSelectedStash)
+            {
+                await WaitUntilAsync(() => !form.Loading.IsVisible && form.Stashes.SelectedIndex >= 0);
+                form.Stashes.SelectedIndex.Should().Be(selectedStashWasRemoved ? 0 : 2);
+                if (selectedStashWasRemoved)
+                {
+                    form.Apply.IsEnabled.Should().BeFalse();
+                    form.Clear.IsEnabled.Should().BeFalse();
+                }
+                else
+                {
+                    form.StashMessage.Text.Should().Contain("selected change");
+                }
+
+                module.RevParse("refs/stash@{0}").Should().Be(newest);
+                return;
+            }
+
             await WaitUntilAsync(() => !form.Loading.IsVisible && form.Stashes.SelectedIndex == 1);
             form.StashMessage.Text.Should().Contain("selected change");
 
