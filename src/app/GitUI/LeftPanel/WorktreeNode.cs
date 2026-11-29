@@ -62,7 +62,10 @@ internal sealed class WorktreeNode(Tree tree, GitWorktree worktree, bool isCurre
             TreeViewNode.ForeColor = SystemColors.GrayText;
         }
 
-        TreeViewNode.ImageKey = TreeViewNode.SelectedImageKey = nameof(Images.WorkTree);
+        // A locked worktree may be missing on purpose (e.g. on a removable drive), so the lock wins.
+        TreeViewNode.ImageKey = TreeViewNode.SelectedImageKey = Worktree.IsLocked ? nameof(Images.WorkTreeLocked)
+            : Worktree.IsDeleted || Worktree.IsPrunable ? nameof(Images.WorkTreeDeleted)
+            : nameof(Images.WorkTree);
         TreeViewNode.ToolTipText = GetToolTipText();
 
         return;

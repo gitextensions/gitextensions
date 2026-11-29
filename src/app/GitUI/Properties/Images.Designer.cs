@@ -2709,4 +2709,24 @@ public class Images {
             return ((System.Drawing.Bitmap)(obj));
         }
     }
+
+    /// <summary>
+    ///   Looks up a localized resource of type System.Drawing.Bitmap.
+    /// </summary>
+    public static System.Drawing.Bitmap WorkTreeDeleted {
+        get {
+            object obj = ResourceManager.GetObject("WorkTreeDeleted", resourceCulture);
+            return ((System.Drawing.Bitmap)(obj));
+        }
+    }
+
+    /// <summary>
+    ///   Looks up a localized resource of type System.Drawing.Bitmap.
+    /// </summary>
+    public static System.Drawing.Bitmap WorkTreeLocked {
+        get {
+            object obj = ResourceManager.GetObject("WorkTreeLocked", resourceCulture);
+            return ((System.Drawing.Bitmap)(obj));
+        }
+    }
 }

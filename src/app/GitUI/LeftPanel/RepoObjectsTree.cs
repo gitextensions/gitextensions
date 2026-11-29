@@ -138,6 +138,8 @@ public sealed partial class RepoObjectsTree : GitModuleControl
                     { nameof(Images.TagHorizontal), Pad(Images.TagHorizontal) },
                     { nameof(Images.VisualStudioTeamServices), Pad(Images.VisualStudioTeamServices) },
                     { nameof(Images.WorkTree), Pad(Images.WorkTree) },
+                    { nameof(Images.WorkTreeDeleted), Pad(Images.WorkTreeDeleted) },
+                    { nameof(Images.WorkTreeLocked), Pad(Images.WorkTreeLocked) },
                 }
             };
             treeMain.SelectedImageKey = treeMain.ImageKey;
