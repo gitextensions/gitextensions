@@ -27,6 +27,8 @@ public partial class FormCherryPick : GitExtensionsDialog
 
     private const int _parentsListItemHeight = 18;
 
+    private double _minimumHeightWithoutParents;
+
     public GitRevision? Revision { get; set; }
 
     public FormCherryPick()
@@ -93,6 +95,7 @@ public partial class FormCherryPick : GitExtensionsDialog
     {
         _lblParentsControlHeight = Math.Max(_lblParentsControlHeight, (int)Math.Round(lblParents.Bounds.Height));
         _lvParentsListControlHeight = Math.Max(_lvParentsListControlHeight, (int)Math.Round(lvParentsList.Bounds.Height));
+        _minimumHeightWithoutParents = MinHeight;
         LoadSettings();
         OnRevisionChanged();
     }
@@ -133,21 +136,28 @@ public partial class FormCherryPick : GitExtensionsDialog
         _isMerge = Revision is not null && Module.IsMerge(Revision.ObjectId);
 
         // We need to hide these optional components first to get a correct base value of PreferredMinimumHeight
-        parentsPanel.IsVisible = _isMerge;
+        parentsPanel.IsVisible = false;
         lvParentsList.ItemsSource = null;
+        double preferredMinimumHeight = Math.Max(_minimumHeightWithoutParents, PreferredMinimumHeight);
 
-        if (!_isMerge || Revision is null)
+        if (_isMerge && Revision is not null)
         {
-            return;
+            IReadOnlyList<GitRevision> parents = Module.GetParentRevisions(Revision.ObjectId);
+            CherryPickParentRow[] rows = parents
+                .Select((parent, index) => new CherryPickParentRow(index + 1, parent))
+                .ToArray();
+            lvParentsList.Height = _lvParentsListControlHeight + (_parentsListItemHeight * rows.Length);
+            lvParentsList.ItemsSource = rows;
+            lvParentsList.SelectedIndex = rows.Length == 0 ? -1 : 0;
+            parentsPanel.IsVisible = true;
+
+            // Avalonia measures the updated content including the native list header and rows.
+            tlPnlMain.InvalidateMeasure();
+            MainPanel.InvalidateMeasure();
+            preferredMinimumHeight = Math.Max(preferredMinimumHeight, PreferredMinimumHeight);
         }
 
-        IReadOnlyList<GitRevision> parents = Module.GetParentRevisions(Revision.ObjectId);
-        CherryPickParentRow[] rows = parents
-            .Select((parent, index) => new CherryPickParentRow(index + 1, parent))
-            .ToArray();
-        lvParentsList.Height = _lvParentsListControlHeight + (_parentsListItemHeight * rows.Length);
-        lvParentsList.ItemsSource = rows;
-        lvParentsList.SelectedIndex = rows.Length == 0 ? -1 : 0;
+        MinHeight = preferredMinimumHeight;
     }
 
     private Control CreateParentRow(CherryPickParentRow? parentRow, INameScope? nameScope)
