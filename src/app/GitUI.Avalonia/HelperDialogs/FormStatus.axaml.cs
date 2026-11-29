@@ -27,7 +27,9 @@ public partial class FormStatus : GitExtensionsDialog
         });
 
     private readonly bool _useDialogSettings;
-    private bool _errorOccurred;
+
+    // Avalonia can close the dialog while a command is still waiting for its exit callback.
+    private bool? _errorOccurred;
     private bool _consoleClosed;
 
     private protected Action<FormStatus>? ProcessCallback;
@@ -108,7 +110,7 @@ public partial class FormStatus : GitExtensionsDialog
 
     public bool ErrorOccurred()
     {
-        return _errorOccurred;
+        return _errorOccurred == true;
     }
 
     public string GetOutputString()
@@ -159,6 +161,7 @@ public partial class FormStatus : GitExtensionsDialog
     {
         // Avalonia funnels native window closure through the original form hook.
         _consoleClosed = true;
+        _errorOccurred ??= true;
         TaskbarProgress.Clear();
         Dispose();
         base.OnFormClosed(e);
@@ -183,7 +186,7 @@ public partial class FormStatus : GitExtensionsDialog
 
         // If the dialog was invoked via ShowErrorDialog, there is no operation to invoke
         // it has already failed (i.e. completed).
-        if (!_errorOccurred)
+        if (!ErrorOccurred())
         {
             Start();
         }
@@ -191,6 +194,11 @@ public partial class FormStatus : GitExtensionsDialog
 
     private protected void Done(bool isSuccess)
     {
+        if (_consoleClosed)
+        {
+            return;
+        }
+
         _errorOccurred = !isSuccess;
 
         try
@@ -223,6 +231,7 @@ public partial class FormStatus : GitExtensionsDialog
     private protected void Reset()
     {
         SetIcon(Images.StatusBadgeWaiting);
+        _errorOccurred = null;
         ConsoleCommandRunner.ResetConsole();
         OutputLog.Clear();
         ShowPassword.IsVisible = true;
@@ -300,7 +309,7 @@ public partial class FormStatus : GitExtensionsDialog
 
         // Maintain the invariant: if changing to "don't keep" and conditions are such that the dialog would have closed in dont-keep mode, then close it
         // Not checking for UseDialogSettings because checkbox is only visible with True
-        if ((KeepDialogOpen.IsChecked != true /* keep off */) && Ok.IsEnabled /* done */ && (!_errorOccurred /* and successful */))
+        if ((KeepDialogOpen.IsChecked != true /* keep off */) && Ok.IsEnabled /* done */ && (_errorOccurred == false /* and successful */))
         {
             Close();
         }
