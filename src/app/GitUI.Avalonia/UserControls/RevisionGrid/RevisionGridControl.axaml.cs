@@ -3314,18 +3314,24 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     private void PopStashToolStripMenuItemClick(object sender, EventArgs e)
     {
-        string? stashName = LatestSelectedRevision?.ReflogSelector;
-        if (!string.IsNullOrEmpty(stashName))
+        GitRevision? revision = LatestSelectedRevision;
+        string? stashName = revision?.ReflogSelector;
+        if (revision is not null && !string.IsNullOrEmpty(stashName))
         {
-            UICommands.StashPop(GetOwner(), stashName);
+            if (StashSelection.IsCurrent(Module, stashName, revision.ObjectId))
+            {
+                UICommands.StashPop(GetOwner(), stashName);
+            }
+
             ReloadCurrentView();
         }
     }
 
     private void DropStashToolStripMenuItemClick(object sender, EventArgs e)
     {
-        string? stashName = LatestSelectedRevision?.ReflogSelector;
-        if (string.IsNullOrEmpty(stashName))
+        GitRevision? revision = LatestSelectedRevision;
+        string? stashName = revision?.ReflogSelector;
+        if (revision is null || string.IsNullOrEmpty(stashName))
         {
             return;
         }
@@ -3354,7 +3360,11 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             }
         }
 
-        UICommands.StashDrop(GetOwner(), stashName);
+        if (StashSelection.IsCurrent(Module, stashName, revision.ObjectId))
+        {
+            UICommands.StashDrop(GetOwner(), stashName);
+        }
+
         ReloadCurrentView();
     }
 
