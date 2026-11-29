@@ -1,4 +1,5 @@
 using System.ComponentModel.Design;
+using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
@@ -492,6 +493,75 @@ public sealed class CheckoutBranchTests
         {
             AppSettings.CloseProcessDialog = closeProcessDialog;
             TestDirectory.Delete(root);
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(true, false)]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    public void Remote_checkout_should_warn_before_resetting_the_exact_branch(bool caseDistinctLocal, bool selectExplicitly)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        using GitModuleTestHelper repository = new("checkout-case");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --allow-empty -m base").Should().BeTrue();
+        string startBranch = module.GetSelectedBranch();
+        ObjectId baseCommit = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("commit --allow-empty -m advanced").Should().BeTrue();
+        ObjectId advancedCommit = module.GetCurrentCheckout();
+        string alternateRef = caseDistinctLocal ? "refs/heads/Topic" : "refs/remotes/origin/Topic";
+        ObjectId alternateCommit = caseDistinctLocal ? baseCommit : advancedCommit;
+        module.GitExecutable.RunCommand($"update-ref {alternateRef} {alternateCommit}").Should().BeTrue();
+        module.GitExecutable.RunCommand("pack-refs --all --prune").Should().BeTrue();
+        module.GitExecutable.RunCommand($"update-ref refs/heads/topic {advancedCommit}").Should().BeTrue();
+        module.GitExecutable.RunCommand($"update-ref refs/remotes/origin/topic {baseCommit}").Should().BeTrue();
+        module.SetSetting("remote.origin.url", module.WorkingDir);
+        module.SetSetting("branch.topic.remote", "origin");
+        module.SetSetting("branch.topic.merge", "refs/heads/topic");
+
+        IGitRef[] caseDistinctRefs = module.GetRefs(caseDistinctLocal ? RefsFilter.Heads : RefsFilter.Remotes)
+            .Where(reference => reference.CompleteName.Equals(alternateRef, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        caseDistinctRefs.Select(reference => reference.ObjectId).Should().Equal(
+            alternateCommit, caseDistinctLocal ? advancedCommit : baseCommit);
+
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previous = hostField.GetValue(null);
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        messages.Show(Arg.Any<WinFormsShims.IWin32Window?>(), Arg.Any<string?>(), Arg.Any<string?>(),
+            WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Exclamation,
+            Arg.Any<WinFormsShims.MessageBoxDefaultButton>()).Returns(WinFormsShims.DialogResult.No);
+        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        try
+        {
+            using ServiceContainer services = CreateServiceContainer();
+            string initialSelection = selectExplicitly ? "origin/Topic" : "origin/topic";
+            using FormCheckoutBranch form = new(new GitUICommands(services, module), initialSelection, remote: true);
+            form.Show();
+            ComboBox branches = form.FindControl<ComboBox>("Branches")!;
+            if (selectExplicitly)
+            {
+                branches.SelectedItem = branches.ItemsSource!.Cast<string>().Single(branch => branch == "origin/topic");
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            branches.Text.Should().Be("origin/topic");
+            branches.SelectedItem.Should().Be("origin/topic");
+            form.FindControl<RadioButton>("rbResetBranch")!.IsChecked = true;
+            form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            messages.Received(1).Show(Arg.Any<WinFormsShims.IWin32Window?>(),
+                Arg.Is<string?>(message => message != null && message.Contains("topic", StringComparison.Ordinal)),
+                Arg.Any<string?>(), WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Exclamation,
+                Arg.Any<WinFormsShims.MessageBoxDefaultButton>());
+            module.RevParse("refs/heads/topic").Should().Be(advancedCommit);
+            module.GetSelectedBranch().Should().Be(startBranch);
+        }
+        finally
+        {
+            hostField.SetValue(null, previous);
         }
     }
 
