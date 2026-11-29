@@ -193,6 +193,8 @@ public sealed class ReflogTests
         WinFormsShims.ShimHost.MessageBoxHost = messageBoxes;
         ObjectId objectId = ObjectId.Parse("1111111111111111111111111111111111111111");
         IGitModule module = Substitute.For<IGitModule>();
+        module.IsDirtyDir().Returns(true);
+        module.GetSelectedBranch().Returns("main");
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         FormReflog form = new(commands);
@@ -209,6 +211,76 @@ public sealed class ReflogTests
         messageBoxes.Messages.Should().ContainSingle().Which.Should().Be(
             "You have changes in your working directory that could be lost.\n\nDo you want to continue?");
         commands.DidNotReceive().DoActionOnRepo(Arg.Any<Func<bool>>());
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormReflog_should_recheck_the_working_copy_before_offering_a_reset(bool detach)
+    {
+        GitModule module = CreateRepositoryWithTwoCommits();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        StubMessageBoxHost messageBoxes = new() { Result = WinFormsShims.DialogResult.No };
+        WinFormsShims.IMessageBoxHost? previousHost;
+        try
+        {
+            previousHost = WinFormsShims.ShimHost.MessageBoxHost;
+        }
+        catch (InvalidOperationException)
+        {
+            previousHost = null;
+        }
+
+        WinFormsShims.ShimHost.MessageBoxHost = messageBoxes;
+        using FormReflog form = new(commands);
+        try
+        {
+            form.Show();
+            FormReflogTestSupport.Accessor accessor = form.GetTestAccessor();
+            await WaitUntilAsync(() => accessor.RefLines.Count >= 2);
+            accessor.Reflog.SelectedItem = accessor.RefLines[1];
+            accessor.Reset.IsEnabled.Should().BeTrue();
+            accessor.DirtyWorkingDirectory.IsVisible.Should().BeFalse();
+            accessor.ResetType.Should().Be(FormResetCurrentBranch.ResetType.Hard);
+
+            ObjectId originalHead = module.GetCurrentCheckout();
+            string path = Path.Combine(_workingDirectory, "tracked.txt");
+            if (detach)
+            {
+                module.GitExecutable.RunCommand("checkout --quiet --detach").Should().BeTrue();
+                module.GetSelectedBranch().Should().Be(DetachedHeadParser.DetachedBranch);
+            }
+            else
+            {
+                File.AppendAllText(path, "unsaved");
+                module.IsDirtyDir().Should().BeTrue();
+            }
+
+            accessor.Reset.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+            if (detach)
+            {
+                accessor.Reset.IsEnabled.Should().BeFalse();
+                messageBoxes.Messages.Should().BeEmpty();
+            }
+            else
+            {
+                accessor.DirtyWorkingDirectory.IsVisible.Should().BeTrue();
+                accessor.ResetType.Should().Be(FormResetCurrentBranch.ResetType.Soft);
+                messageBoxes.Messages.Should().ContainSingle().Which.Should().Contain("could be lost");
+                File.ReadAllText(path).Should().Be("firstsecondunsaved");
+            }
+
+            commands.DidNotReceive().DoActionOnRepo(Arg.Any<Func<bool>>());
+            module.GetCurrentCheckout().Should().Be(originalHead);
+        }
+        finally
+        {
+            form.Close();
+            WinFormsShims.ShimHost.MessageBoxHost = previousHost!;
+        }
     }
 
     [AvaloniaTest]

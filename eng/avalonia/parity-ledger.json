@@ -8331,7 +8331,7 @@
           ],
           "platforms": [],
           "findingCount": 99,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The real orphan-branch fixtures verify clean clear, keep, staged and unstaged changes. Git leaves the original working tree, index and branch intact on rejection. Native dialogs remain open for review."
         },
         "visual": {
           "status": "unverified",
@@ -10328,7 +10328,7 @@
           ],
           "platforms": [],
           "findingCount": 314,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The runtime constructor reads AlwaysShowAdvOpt at the source initialization boundary. The original toolTip1 and checkbox accessor expose the live native controls."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The runtime constructor reads AlwaysShowAdvOpt at the source initialization boundary. The original toolTip1 and checkbox accessor expose the live native controls.  Real Git tests cover branch and tag targets with the same name, a selected range branch that remains checked out after rewriting, and a successful retry after a rejected upstream."
         },
         "visual": {
           "status": "unverified",
@@ -10405,7 +10405,7 @@
           ],
           "platforms": [],
           "findingCount": 167,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Headless pointer tests cover primary-button sort direction, secondary-button no-op and retained selection. Desktop presentation remains separate. Headless row-menu clicks and a real Git branch recovery verify original commit selection, unchanged checkout, and the three dialog options. Bounded evidence: eng/avalonia/parity-evidence/run-20261129/report.md#reflog-recovery-actions."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Headless pointer tests cover primary-button sort direction, secondary-button no-op and retained selection. Desktop presentation remains separate. Headless row-menu clicks and a real Git branch recovery verify original commit selection, unchanged checkout, and the three dialog options. Bounded evidence: eng/avalonia/parity-evidence/run-20261129/report.md#reflog-recovery-actions.  Real repositories opened clean and then changed confirm that new edits trigger the original warning and soft reset default, and a newly detached checkout disables Reset. Native presentation remains open."
         },
         "visual": {
           "status": "unverified",
