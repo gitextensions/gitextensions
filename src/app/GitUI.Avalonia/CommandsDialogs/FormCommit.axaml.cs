@@ -1186,10 +1186,16 @@ public sealed partial class FormCommit : GitModuleForm
         }
     }
 
-    private void RunIndexOperation(IReadOnlyList<GitItemStatus> items, bool stage)
+    private void RunIndexOperation(IReadOnlyList<GitItemStatus> items, bool stage, Action? afterReload = null)
     {
-        if (_indexOperationInProgress || items.Count == 0 || Module.IsBareRepository())
+        if (_indexOperationInProgress || Module.IsBareRepository())
         {
+            return;
+        }
+
+        if (items.Count == 0)
+        {
+            afterReload?.Invoke();
             return;
         }
 
@@ -1282,16 +1288,34 @@ public sealed partial class FormCommit : GitModuleForm
                 }
             }
 
-            if (success)
+            if (stage || success)
             {
                 toolStripProgressBar1.Value = toolStripProgressBar1.Maximum;
+            }
 
+            if (success)
+            {
                 // Avalonia refreshes the file lists asynchronously, so retain the source until the selection can be restored.
                 _indexOperationFilesList = stage ? Unstaged : Staged;
             }
 
             toolStripProgressBar1.IsVisible = false;
+            if (afterReload is not null)
+            {
+                // Avalonia reloads asynchronously, so complete keyboard focus routing once the file lists are published.
+                OnStageAreaLoaded += StageAreaLoaded;
+            }
+
             ReloadChanges();
+
+            void StageAreaLoaded()
+            {
+                OnStageAreaLoaded -= StageAreaLoaded;
+                if (IsVisible)
+                {
+                    afterReload?.Invoke();
+                }
+            }
         });
     }
 
@@ -1493,7 +1517,17 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void StageAllAccordingToFilter()
     {
-        Stage([.. Unstaged.GitItemFilteredStatuses.Where(CanStage)]);
+        RunIndexOperation([.. Unstaged.GitItemFilteredStatuses.Where(CanStage)], stage: true, afterReload: () =>
+        {
+            if (Unstaged.IsEmpty)
+            {
+                Message.Focus();
+            }
+            else
+            {
+                Staged.Focus();
+            }
+        });
         Unstaged.SetFilter(string.Empty);
     }
 
@@ -1635,7 +1669,13 @@ public sealed partial class FormCommit : GitModuleForm
     }
 
     private void Stage(IReadOnlyList<GitItemStatus> items)
-        => RunIndexOperation(items, stage: true);
+        => RunIndexOperation(items, stage: true, afterReload: () =>
+        {
+            if (Unstaged.IsEmpty)
+            {
+                Message.Focus();
+            }
+        });
 
     private void ResetSoftClick(object? sender, EventArgs e)
     {
