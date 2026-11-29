@@ -20,7 +20,7 @@ public partial class FormMergeBranch : GitModuleForm
 {
     private readonly TranslationString _formMergeBranchHoverShowImageLabelText = new("Hover to see scenario when fast forward is possible.");
     private readonly string? _defaultBranch;
-    private readonly ICommitMessageManager _commitMessageManager = null!;
+    private ICommitMessageManager _commitMessageManager = null!;
     private readonly WinFormsShims.Control _commitMessageManagerOwner = null!;
 
     public FormMergeBranch()
@@ -49,10 +49,6 @@ public partial class FormMergeBranch : GitModuleForm
         nbMessages.ValueChanged += nbMessages_ValueChanged;
 
         _commitMessageManagerOwner = new WinFormsShims.Control();
-        _commitMessageManager = new CommitMessageManager(
-            _commitMessageManagerOwner,
-            Module.WorkingDirGitDir,
-            Module.CommitEncoding);
 
         noCommit.IsChecked = AppSettings.DontCommitMerge;
         helpImageDisplayUserControl1.IsVisible = !AppSettings.DontShowHelpImages;
@@ -100,7 +96,17 @@ public partial class FormMergeBranch : GitModuleForm
             string merge = Module.GetRemoteBranch(selectedHead);
             if (!string.IsNullOrEmpty(merge))
             {
-                Branches.SetSelectedText(merge);
+                // Git resolves the actual tracking ref, including custom fetch refspecs.
+                ExecutionResult upstream = Module.GitExecutable.Execute("rev-parse --symbolic-full-name --verify @{upstream}", throwOnErrorExit: false);
+                string mergeRef = upstream.StandardOutput.Trim();
+                if (string.IsNullOrEmpty(mergeRef))
+                {
+                    mergeRef = merge.StartsWith("./", StringComparison.Ordinal)
+                        ? GitRefName.RefsHeadsPrefix + merge[2..]
+                        : GitRefName.RefsRemotesPrefix + merge;
+                }
+
+                Branches.SetSelectedText(mergeRef);
             }
         }
 
@@ -137,6 +143,7 @@ public partial class FormMergeBranch : GitModuleForm
         async Task PerformMergeAsync()
         {
             Ok.IsEnabled = false;
+            TemporaryFileExport? preparedMessage = null;
             try
             {
                 IDetachedSettings detachedSettings = Module.GetEffectiveSettings().Detached();
@@ -153,12 +160,22 @@ public partial class FormMergeBranch : GitModuleForm
                 if (addMergeMessage.IsChecked == true)
                 {
                     // [!] Do not reset the last commit message stored in AppSettings.LastCommitMessage
+                    // Use a Git-directory sibling so configured host Git can read the staged message from Flatpak.
+                    preparedMessage = new TemporaryFileExport("MERGE_MSG", Module.WorkingDirGitDir);
+                    _commitMessageManager = new CommitMessageManager(
+                        _commitMessageManagerOwner,
+                        Path.GetDirectoryName(preparedMessage.FileName)!,
+                        Module.CommitEncoding);
                     await _commitMessageManager.WriteCommitMessageToFileAsync(
                         mergeMessage.Text ?? string.Empty,
                         CommitMessageType.Merge,
                         usingCommitTemplate: false,
                         ensureCommitMessageSecondLineEmpty: false);
                     mergeMessagePath = _commitMessageManager.MergeMessagePath;
+                    if (!IsVisible || !File.Exists(mergeMessagePath))
+                    {
+                        return;
+                    }
                 }
 
                 ArgumentString command = Commands.MergeBranch(
@@ -204,8 +221,13 @@ public partial class FormMergeBranch : GitModuleForm
                     Close();
                 }
             }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                MessageBoxes.ShowError(this, ex.Message, TranslatedStrings.Error);
+            }
             finally
             {
+                preparedMessage?.Dispose();
                 if (IsVisible)
                 {
                     Ok.IsEnabled = true;

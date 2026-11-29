@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
+using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
@@ -364,6 +365,141 @@ public sealed class DeleteTagTests
         finally
         {
             TestDirectory.Delete(workingDirectory);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Delete_click_should_delete_the_tag_named_in_the_selected_row(bool annotated)
+    {
+        using GitModuleTestHelper repository = new("delete-tag-selected-row");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();
+
+        const string selectedName = "releases/selected";
+        const string otherName = $"refs/tags/{selectedName}";
+        GitArgumentBuilder tag = new("tag") { "--no-sign" };
+        if (annotated)
+        {
+            tag.Add("-a");
+            tag.Add("-m");
+            tag.Add("Annotated");
+        }
+
+        tag.Add(selectedName);
+        module.GitExecutable.RunCommand(tag).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("tag") { "--no-sign", otherName }).Should().BeTrue();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormDeleteTag form = new(commands, tag: null);
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        ComboBox tags = form.FindControl<ComboBox>("Tags")!;
+        tags.SelectedItem = tags.Items.Cast<object>().Single(item => item switch
+        {
+            IGitRef reference => reference.LocalName == selectedName,
+            string name => name == selectedName,
+            _ => false,
+        });
+
+        Dispatcher.UIThread.RunJobs();
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        WinFormsShims.IMessageBoxHost? previousHost = (WinFormsShims.IMessageBoxHost?)hostField.GetValue(null);
+        WinFormsShims.ShimHost.MessageBoxHost = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        try
+        {
+            form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            module.GetRefs(RefsFilter.Tags).Select(reference => reference.LocalName)
+                .Should().ContainSingle().Which.Should().Be(otherName);
+            tags.Text.Should().Be(selectedName);
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = previousHost!;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("Origin")]
+    [TestCase("origin")]
+    public void Delete_click_should_use_the_exact_configured_remote(string remoteName)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        using GitModuleTestHelper repository = new("delete-tag-exact-remote");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();
+        const string tag = "release";
+        module.GitExecutable.RunCommand($"tag --no-sign {tag}").Should().BeTrue();
+
+        string upperRemote = Path.Combine(repository.TemporaryPath, "upper.git");
+        string lowerRemote = Path.Combine(repository.TemporaryPath, "lower.git");
+        AddRemote("Origin", upperRemote);
+        AddRemote("origin", lowerRemote);
+        module.SetSetting($"branch.{module.GetSelectedBranch()}.remote", remoteName);
+        module.GetCurrentRemote().Should().Be(remoteName);
+
+        using ServiceContainer services = CreateServiceContainer();
+        services.AddService<IRepositoryDescriptionProvider>(
+            new RepositoryDescriptionProvider(services.GetRequiredService<IGitDirectoryResolver>()));
+        GitUI.ServiceContainerRegistry.RegisterServices(services);
+        TestScriptEventRecorder scripts = TestScriptEventRecorder.Install(services);
+        using FormDeleteTag form = new(new GitUICommands(services, module), tag);
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        RemotesComboboxControl remotes = form.FindControl<RemotesComboboxControl>("remotesComboboxControl1")!;
+        ComboBox combo = remotes.FindControl<ComboBox>("comboBoxRemotes")!;
+        combo.Items.Cast<string>().Should().Contain(["Origin", "origin"]);
+        combo.SelectedItem.Should().Be(remoteName);
+        remotes.SelectedRemote.Should().Be(remoteName);
+
+        const string customRemote = "https://example.invalid/other.git";
+        remotes.SelectedRemote = customRemote;
+        combo.SelectedItem.Should().BeNull();
+        remotes.SelectedRemote.Should().Be(customRemote);
+        remotes.SelectedRemote = remoteName;
+        combo.SelectedItem.Should().Be(remoteName);
+
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormRemoteProcess process)
+            {
+                Button ok = process.FindControl<Button>("Ok")!;
+                ok.PropertyChanged += (_, e) =>
+                {
+                    if (e.Property == Button.IsEnabledProperty && ok.IsEnabled && process.ErrorOccurred())
+                    {
+                        Dispatcher.UIThread.Post(process.Close);
+                    }
+                };
+                if (ok.IsEnabled && process.ErrorOccurred())
+                {
+                    Dispatcher.UIThread.Post(process.Close);
+                }
+            }
+        });
+        form.FindControl<CheckBox>("deleteTag")!.IsChecked = true;
+        form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        module.GetRefs(RefsFilter.Tags).Should().BeEmpty();
+        string removed = remoteName == "Origin" ? upperRemote : lowerRemote;
+        string preserved = remoteName == "Origin" ? lowerRemote : upperRemote;
+        module.GitExecutable.GetOutput($"-C {removed.Quote()} tag --list").Should().BeEmpty();
+        module.GitExecutable.GetOutput($"-C {preserved.Quote()} tag --list").Trim().Should().Be(tag);
+        scripts.Events.Should().Equal(ScriptEvent.BeforePush, ScriptEvent.AfterPush);
+
+        void AddRemote(string name, string path)
+        {
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "--bare", path.Quote() }).Should().BeTrue();
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", name, path.Quote() }).Should().BeTrue();
+            module.GitExecutable.RunCommand($"push --quiet {name} refs/tags/{tag}").Should().BeTrue();
         }
     }
 
