@@ -50,6 +50,7 @@ public partial class FileStatusList : GitModuleControl
     private Action? _refreshAction;
     private IGitUICommands? _boundCommands;
     private bool _hasKeyboardFocus;
+    private (object Row, object? Selection)? _lastFileStatusCaret;
     private PointerPressedEventArgs? _dragPointerPressedEventArgs;
     public static readonly TimeSpan SelectedIndexChangeThrottleDuration = TimeSpan.FromMilliseconds(50);
 
@@ -870,26 +871,67 @@ public partial class FileStatusList : GitModuleControl
 
     public FileStatusItem? SelectNextItem(bool backwards, bool loop, bool notify = true)
     {
-        FileStatusItem[] items = [.. AllItems.Where(item => !item.Item.IsStatusOnly && !item.Item.IsRangeDiff)];
-        if (items.Length == 0)
+        ItemsControl view = _isFileTreeMode ? tvFiles : ShowDiffTree ? tvDiffFiles : lstFiles;
+        IEnumerable<object> items = _isFileTreeMode
+            ? tvFiles.Items.Cast<FileTreeNode>().SelectMany(DescendantsAndSelf)
+            : ShowDiffTree
+                ? tvDiffFiles.Items.Cast<DiffTreeNode>().SelectMany(DescendantsAndSelf)
+                : lstFiles.Items.Cast<object>();
+
+        // Avalonia separates the realized keyboard caret from the selected data row.
+        Control? focused = view.IsKeyboardFocusWithin ? TopLevel.GetTopLevel(view)?.FindFocusedControl() : null;
+        object? selected = GetSelectedFileStatusRow();
+        object? remembered = _lastFileStatusCaret is { } caret && (selected is null || ReferenceEquals(selected, caret.Selection))
+            ? caret.Row
+            : null;
+        object? currentItem = GetFocusedFileStatusRow(focused) ?? remembered ?? selected;
+        if (currentItem is null)
         {
             return null;
         }
 
-        int currentIndex = Array.FindIndex(items, item => ReferenceEquals(item.Item, SelectedFileStatusItem?.Item));
-        int nextIndex = currentIndex + (backwards ? -1 : 1);
-        if (loop)
+        object[] nodes = [.. items];
+        int currentIndex = Array.FindIndex(nodes, node => ReferenceEquals(node, currentItem));
+        if (currentIndex < 0 && selected is not null)
         {
-            nextIndex = (nextIndex + items.Length) % items.Length;
-        }
-        else
-        {
-            nextIndex = Math.Clamp(nextIndex, 0, items.Length - 1);
+            currentIndex = Array.FindIndex(nodes, node => ReferenceEquals(node, selected));
         }
 
-        SelectFileStatusItem(items[nextIndex], notify);
-        return SelectedFileStatusItem;
+        if (currentIndex < 0)
+        {
+            return null;
+        }
+
+        currentItem = nodes[currentIndex];
+        object nextItem = backwards
+            ? FindPrevItem() ?? (loop ? GetLastItem() ?? currentItem : currentItem)
+            : FindNextItem() ?? (loop ? GetFirstItem() ?? currentItem : currentItem);
+        SetSelectedItem(nextItem, notify);
+        if (focused is not null)
+        {
+            FocusFileStatusRow(view, nextItem);
+        }
+
+        return SelectedItem;
+
+        object? FindPrevItem() => nodes.Take(currentIndex).LastOrDefault(IsSearchableItem);
+
+        object? FindNextItem() => nodes.Skip(currentIndex + 1).FirstOrDefault(IsSearchableItem);
+
+        object? GetFirstItem() => nodes.FirstOrDefault(IsSearchableItem);
+
+        object? GetLastItem() => nodes.LastOrDefault(IsSearchableItem);
+
+        static bool IsSearchableItem(object item)
+            => GetFileStatusItem(item)?.Item is { IsStatusOnly: false, IsRangeDiff: false };
     }
+
+    private object? GetSelectedFileStatusRow()
+        => _isFileTreeMode ? tvFiles.SelectedItem : ShowDiffTree ? tvDiffFiles.SelectedItem : lstFiles.SelectedItem;
+
+    private static object? GetFocusedFileStatusRow(Control? focused)
+        => focused?.FindAncestorOfType<TreeViewItem>(includeSelf: true)?.DataContext
+           ?? focused?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext;
 
     /// <summary>
     ///  Selects all visible files.
@@ -947,7 +989,7 @@ public partial class FileStatusList : GitModuleControl
 
         if (tree is { IsKeyboardFocusWithin: true } && tree.Items.Count > 0)
         {
-            FocusTreeNode(tree, tree.Items[0]);
+            FocusFileStatusRow(tree, tree.Items[0]);
         }
 
         // The original selection path stores the first file as the fallback when every row is selected.
@@ -1156,6 +1198,11 @@ public partial class FileStatusList : GitModuleControl
                     lstFiles.SelectedItem = node;
                     break;
             }
+
+            if (_lastFileStatusCaret is not null)
+            {
+                _lastFileStatusCaret = (node, GetSelectedFileStatusRow());
+            }
         }
         finally
         {
@@ -1317,6 +1364,7 @@ public partial class FileStatusList : GitModuleControl
 
         NoFiles.IsVisible = false;
         LoadingFiles.IsVisible = true;
+        _lastFileStatusCaret = null;
         ClearSelected();
         lstFiles.ItemsSource = null;
         tvDiffFiles.ItemsSource = null;
@@ -1326,6 +1374,7 @@ public partial class FileStatusList : GitModuleControl
     private void UpdateFileStatusListView(IReadOnlyList<FileStatusWithDescription> items, bool updateCausedByFilter = false, GitGrepState gitGrepState = GitGrepState.Unknown, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        _lastFileStatusCaret = null;
         HashSet<GitItemStatus>? previouslySelectedItems = null;
         if (updateCausedByFilter)
         {
@@ -2117,6 +2166,13 @@ public partial class FileStatusList : GitModuleControl
     // Avalonia reports the activation's input origin on the routed focus event.
     private void FileStatusList_Enter(object? sender, FocusChangedEventArgs e)
     {
+        // The editor can take native focus while file navigation still starts at the previous caret.
+        object? row = GetFocusedFileStatusRow(e.Source as Control);
+        if (row is FileTreeNode or DiffTreeNode or FileStatusItem)
+        {
+            _lastFileStatusCaret = (row, GetSelectedFileStatusRow());
+        }
+
         if (_hasKeyboardFocus)
         {
             return;
@@ -2663,6 +2719,10 @@ public partial class FileStatusList : GitModuleControl
         if (e.Property == IsKeyboardFocusWithinProperty && !IsKeyboardFocusWithin)
         {
             _hasKeyboardFocus = false;
+            if (_lastFileStatusCaret is { } caret)
+            {
+                _lastFileStatusCaret = (caret.Row, GetSelectedFileStatusRow());
+            }
         }
     }
 
