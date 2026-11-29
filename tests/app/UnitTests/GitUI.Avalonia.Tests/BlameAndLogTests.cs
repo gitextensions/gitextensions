@@ -1,9 +1,12 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Controls.Templates;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommonTestUtils;
 using GitCommands;
@@ -16,6 +19,7 @@ using GitUI.Blame;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.CommandsDialogs.Menus;
+using GitUI.Compat;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -330,6 +334,56 @@ public sealed class BlameAndLogTests
             CommandLog.Commands.Single(entry => entry.Arguments == arguments).Duration.Should().NotBeNull();
             runningCommandRendered.Should().Be(logTabSelected, "the compositor must show the running command in its selected tab before Git exits");
             unrelatedWorkRan.Should().BeFalse("painting the command list must leave unrelated dispatcher work queued");
+        }
+        finally
+        {
+            form.Close();
+            CommandLog.Clear();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("git-log.CSV", true, false)]
+    [TestCase("git-log-csv", false, false)]
+    [TestCase("git-log.csv", true, false)]
+    [TestCase("git-log.txt", false, true)]
+    public async Task Save_to_file_should_export_the_selected_path_and_format(string fileName, bool csv, bool portalPathOnly)
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new("command-log-export");
+        string destination = Path.Combine(repository.TemporaryPath, fileName);
+        Uri destinationUri = new(destination);
+        IStorageFile file = Substitute.For<IStorageFile>();
+        file.Path.Returns(destinationUri);
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        storage.SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>()).Returns(file);
+        storage.TryGetFileFromPathAsync(destinationUri).Returns(portalPathOnly ? null : file);
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(new XdgFileChooserResult(0, [destinationUri]));
+        using FormGitCommandLog form = new() { DesktopPortal = portal };
+        CommandLog.Clear();
+        try
+        {
+            const string arguments = "status --short";
+            repository.Module.GitExecutable.RunCommand(arguments).Should().BeTrue();
+            CommandLogEntry entry = CommandLog.Commands.Single(item => item.Arguments == arguments);
+            form.Show();
+            TabItem logTab = (TabItem)form.TabControl.Items[0]!;
+            MenuItem save = logTab.ContextMenu!.Items.OfType<MenuItem>().Single(item => item.Name == "mnuSaveToFile");
+            save.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(6));
+            while (!File.Exists(destination))
+            {
+                await Task.Delay(20, timeout.Token);
+            }
+
+            string separator = csv ? System.Globalization.CultureInfo.CurrentCulture.TextInfo.ListSeparator : "\t";
+            File.ReadAllLines(destination).Should().Contain(entry.FullLine(separator));
         }
         finally
         {
