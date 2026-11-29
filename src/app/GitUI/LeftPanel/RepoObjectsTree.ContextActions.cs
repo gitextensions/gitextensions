@@ -102,16 +102,19 @@ partial class RepoObjectsTree : IMenuItemFactory
         bool isSingleWorktreeSelected = hasSingleSelection && selectedNode is WorktreeNode;
         WorktreeNode? worktreeNode = selectedNode as WorktreeNode;
         bool canActOnWorktree = isSingleWorktreeSelected && worktreeNode is { IsCurrent: false, Worktree.IsDeleted: false };
-        bool worktreePathExists = isSingleWorktreeSelected && worktreeNode is not null && Directory.Exists(worktreeNode.Worktree.Path);
+        WorktreeFolderNode? folderNode = hasSingleSelection ? selectedNode as WorktreeFolderNode : null;
+        string? path = isSingleWorktreeSelected ? worktreeNode?.Worktree.Path : folderNode?.Directory;
 
         // Always show menu items for any worktree node, but disable for current/deleted
         mnubtnOpenWorktree.Enable(isSingleWorktreeSelected);
         mnubtnOpenWorktree.Enabled = canActOnWorktree;
         mnubtnDeleteWorktree.Enable(isSingleWorktreeSelected);
         mnubtnDeleteWorktree.Enabled = canActOnWorktree && worktreeNode is { Worktree.IsMain: false };
-        mnubtnCopyWorktreePath.Enable(isSingleWorktreeSelected);
-        mnubtnShowWorktreeInFolder.Enable(isSingleWorktreeSelected);
-        mnubtnShowWorktreeInFolder.Enabled = worktreePathExists;
+        mnubtnDeleteFolderWorktrees.Enable(folderNode is not null);
+        mnubtnDeleteFolderWorktrees.Enabled = folderNode?.HasWorktreesToDelete() is true;
+        mnubtnCopyWorktreePath.Enable(path is not null);
+        mnubtnShowWorktreeInFolder.Enable(path is not null);
+        mnubtnShowWorktreeInFolder.Enabled = path is not null && Directory.Exists(path);
     }
 
     private void EnableStashContextMenu(bool hasSingleSelection, NodeBase? selectedNode)
@@ -221,6 +224,9 @@ partial class RepoObjectsTree : IMenuItemFactory
         RegisterClick<WorktreeNode>(mnubtnDeleteWorktree, node => node.DeleteWorktree());
         RegisterClick<WorktreeNode>(mnubtnCopyWorktreePath, node => ClipboardUtil.TrySetText(node.Worktree.Path));
         RegisterClick<WorktreeNode>(mnubtnShowWorktreeInFolder, node => OsShellUtil.OpenWithFileExplorer(node.Worktree.Path));
+        RegisterClick<WorktreeFolderNode>(mnubtnDeleteFolderWorktrees, folder => folder.DeleteWorktrees());
+        RegisterClick<WorktreeFolderNode>(mnubtnCopyWorktreePath, folder => ClipboardUtil.TrySetText(folder.Directory));
+        RegisterClick<WorktreeFolderNode>(mnubtnShowWorktreeInFolder, folder => OsShellUtil.OpenWithFileExplorer(folder.Directory));
 
         // Expand / Collapse
         RegisterClick(mnubtnCollapse, () => GetSelectedNodes().HavingChildren().Collapsible().ForEach(node => node.TreeViewNode.Collapse()));
