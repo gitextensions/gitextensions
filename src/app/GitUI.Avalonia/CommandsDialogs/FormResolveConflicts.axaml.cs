@@ -1490,6 +1490,7 @@ public partial class FormResolveConflicts : GitModuleForm
 
             string? exportPath = null;
             string? exportError = null;
+            string failureMessage = $"{_failureWhileOpenFile.Text}{Environment.NewLine}{Environment.NewLine}{conflictData.Filename}";
             try
             {
                 // Each opened side needs its own copy because the external editor can reopen it later.
@@ -1500,13 +1501,13 @@ public partial class FormResolveConflicts : GitModuleForm
                 }
                 else
                 {
-                    exportError = _failureWhileOpenFile.Text;
+                    exportError = failureMessage;
                 }
             }
             catch (Exception ex) when (ex is ExternalOperationException or IOException or UnauthorizedAccessException)
             {
                 // The index stage may have disappeared since the dialog loaded the conflict.
-                exportError = $"{_failureWhileOpenFile.Text}{Environment.NewLine}{Environment.NewLine}{ex.Message}";
+                exportError = $"{failureMessage}{Environment.NewLine}{ex.Message}";
             }
 
             // Framework constraint: finish closing the popup before showing the error or opening the modal chooser.
@@ -1592,7 +1593,7 @@ public partial class FormResolveConflicts : GitModuleForm
 
             // Publish the completed Git export with a same-directory rename, including through the Linux document portal.
             using StagedFile stagedFile = new(savePath);
-            string exportError;
+            string exportError = $"{_failureWhileSaveFile.Text}{Environment.NewLine}{Environment.NewLine}{conflictData.Filename}{Environment.NewLine}{savePath}";
             try
             {
                 if (Module.HandleConflictsSaveSide(conflictData.Filename, stagedFile.FileName, side))
@@ -1600,12 +1601,10 @@ public partial class FormResolveConflicts : GitModuleForm
                     stagedFile.Publish();
                     return;
                 }
-
-                exportError = _failureWhileSaveFile.Text;
             }
             catch (Exception ex) when (ex is ExternalOperationException or IOException or UnauthorizedAccessException)
             {
-                exportError = $"{_failureWhileSaveFile.Text}{Environment.NewLine}{Environment.NewLine}{ex.Message}";
+                exportError += $"{Environment.NewLine}{ex.Message}";
             }
 
             MessageBoxes.Show(this, exportError, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
