@@ -14,6 +14,7 @@ using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;
+using GitUI.HelperDialogs;
 using GitUI.ScriptsEngine;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -184,7 +185,7 @@ public sealed class CheckoutBranchTests
             ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             checkoutCommand.Should().NotBeNull();
-            checkoutCommand!.Arguments.ToString().Should().Be("checkout -b \"origin_feature\" --track \"origin/feature\"");
+            checkoutCommand!.Arguments.ToString().Should().Be("checkout -b \"origin_feature\" --track \"refs/remotes/origin/feature\"");
             form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
         }
         finally
@@ -217,7 +218,7 @@ public sealed class CheckoutBranchTests
             ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             checkoutCommand.Should().NotBeNull();
-            checkoutCommand!.Arguments.ToString().Should().Be("checkout \"origin/feature\"");
+            checkoutCommand!.Arguments.ToString().Should().Be("checkout \"refs/remotes/origin/feature\"");
             form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
         }
         finally
@@ -562,6 +563,117 @@ public sealed class CheckoutBranchTests
         finally
         {
             hostField.SetValue(null, previous);
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Remote_checkout_should_check_refs_again_before_resetting_a_branch(bool remoteChanged)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        using GitModuleTestHelper repository = new("checkout-refresh");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --allow-empty -m base").Should().BeTrue();
+        string startBranch = module.GetSelectedBranch();
+        ObjectId baseCommit = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("commit --allow-empty -m advanced").Should().BeTrue();
+        ObjectId advancedCommit = module.GetCurrentCheckout();
+        ObjectId initialTip = remoteChanged ? advancedCommit : baseCommit;
+        module.GitExecutable.RunCommand($"update-ref refs/heads/topic {initialTip}").Should().BeTrue();
+        module.GitExecutable.RunCommand($"update-ref refs/remotes/origin/topic {initialTip}").Should().BeTrue();
+        module.SetSetting("remote.origin.url", module.WorkingDir);
+        module.SetSetting("branch.topic.remote", "origin");
+        module.SetSetting("branch.topic.merge", "refs/heads/topic");
+
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previous = hostField.GetValue(null);
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        messages.Show(Arg.Any<WinFormsShims.IWin32Window?>(), Arg.Any<string?>(), Arg.Any<string?>(),
+            WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Exclamation,
+            Arg.Any<WinFormsShims.MessageBoxDefaultButton>()).Returns(WinFormsShims.DialogResult.No);
+        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        try
+        {
+            using ServiceContainer services = CreateServiceContainer();
+            using FormCheckoutBranch form = new(new GitUICommands(services, module), "origin/topic", remote: true);
+            form.Show();
+            form.FindControl<ComboBox>("Branches")!.SelectedItem.Should().Be("origin/topic");
+            form.FindControl<RadioButton>("rbResetBranch")!.IsChecked = true;
+
+            string changedRef = remoteChanged ? "refs/remotes/origin/topic" : "refs/heads/topic";
+            ObjectId changedTip = remoteChanged ? baseCommit : advancedCommit;
+            module.GitExecutable.RunCommand($"update-ref {changedRef} {changedTip} {initialTip}").Should().BeTrue();
+
+            form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            module.RevParse("refs/heads/topic").Should().Be(advancedCommit);
+            module.GetSelectedBranch().Should().Be(startBranch);
+            messages.Received(1).Show(Arg.Any<WinFormsShims.IWin32Window?>(),
+                Arg.Is<string?>(message => message != null && message.Contains("topic", StringComparison.Ordinal)),
+                Arg.Any<string?>(), WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Exclamation,
+                Arg.Any<WinFormsShims.MessageBoxDefaultButton>());
+        }
+        finally
+        {
+            hostField.SetValue(null, previous);
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("rbDontCreate", "")]
+    [TestCase("rbCreateBranchWithCustomName", "origin_topic")]
+    [TestCase("rbResetBranch", "topic")]
+    public void Remote_checkout_should_use_the_selected_ref_when_a_tag_has_the_same_name(string optionName, string expectedBranch)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        using GitModuleTestHelper repository = new("checkout-remote");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --allow-empty -m base").Should().BeTrue();
+        ObjectId baseCommit = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("branch topic").Should().BeTrue();
+        module.GitExecutable.RunCommand("tag origin/topic").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --allow-empty -m advanced").Should().BeTrue();
+        ObjectId remoteCommit = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "origin", module.WorkingDir.Quote() }).Should().BeTrue();
+        module.GitExecutable.RunCommand($"update-ref refs/remotes/origin/topic {remoteCommit}").Should().BeTrue();
+        module.RevParse("refs/tags/origin/topic").Should().Be(baseCommit);
+        module.RevParse("refs/remotes/origin/topic").Should().Be(remoteCommit);
+
+        using IDisposable processOpened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormProcess process)
+            {
+                Button ok = process.FindControl<Button>("Ok")!;
+                ok.PropertyChanged += (_, e) =>
+                {
+                    if (e.Property == Button.IsEnabledProperty && ok.IsEnabled && process.ErrorOccurred())
+                    {
+                        Dispatcher.UIThread.Post(process.Close);
+                    }
+                };
+                if (ok.IsEnabled && process.ErrorOccurred())
+                {
+                    Dispatcher.UIThread.Post(process.Close);
+                }
+            }
+        });
+        using ServiceContainer services = CreateServiceContainer();
+        using FormCheckoutBranch form = new(new GitUICommands(services, module), "origin/topic", remote: true);
+        form.Show();
+        form.FindControl<RadioButton>(optionName)!.IsChecked = true;
+
+        form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        module.GetCurrentCheckout().Should().Be(remoteCommit);
+        module.GetSelectedBranch(emptyIfDetached: true).Should().Be(expectedBranch);
+        module.RevParse("refs/tags/origin/topic").Should().Be(baseCommit);
+        if (optionName == "rbCreateBranchWithCustomName")
+        {
+            module.GetSetting("branch.origin_topic.remote").Should().Be("origin");
+            module.GetSetting("branch.origin_topic.merge").Should().Be("refs/heads/topic");
         }
     }
 
