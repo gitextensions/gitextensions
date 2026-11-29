@@ -349,7 +349,7 @@ public partial class ViewPullRequestsForm : GitModuleForm
         // So there will always be at least 1 remote when this dialog is open
         Remote? selectedRemote = _moduleRemotes.FirstOrDefault(
             remote => string.IsNullOrEmpty(currentRemote)
-                || string.Equals(remote.Name, currentRemote, StringComparison.OrdinalIgnoreCase));
+                || string.Equals(remote.Name, currentRemote, StringComparison.Ordinal));
         _cloneGitProtocol = selectedRemote is Remote currentGitRemote
             && !string.IsNullOrEmpty(currentGitRemote.FetchUrl)
             && currentGitRemote.FetchUrl.IsUrlUsingHttp()
@@ -357,7 +357,7 @@ public partial class ViewPullRequestsForm : GitModuleForm
             : GitProtocol.Ssh;
 
         HostedRemoteRow? hostedRemote = _hostedRemoteRows.FirstOrDefault(
-            remote => string.Equals(remote.Name, currentRemote, StringComparison.OrdinalIgnoreCase));
+            remote => string.Equals(remote.Name, currentRemote, StringComparison.Ordinal));
         _selectHostedRepoCB.SelectedItem = hostedRemote ?? _hostedRemoteRows.FirstOrDefault();
     }
 

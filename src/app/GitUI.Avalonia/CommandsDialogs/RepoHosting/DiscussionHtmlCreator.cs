@@ -1,4 +1,5 @@
-﻿using GitExtensions.Extensibility.Plugins;
+using System.Net;
+using GitExtensions.Extensibility.Plugins;
 
 namespace GitUI.CommandsDialogs.RepoHosting;
 
@@ -21,6 +22,7 @@ internal static class DiscussionHtmlCreator
                 commitEntry is null ? null : Format(commitEntry.Sha));
         }
 
-        static string Format(object? value) => value?.ToString() ?? "[UNKNOWN]";
+        // The provider still sends escaped values from the original HTML path. Render their decoded text natively.
+        static string Format(object? value) => WebUtility.HtmlDecode(value?.ToString()) ?? "[UNKNOWN]";
     }
 }
