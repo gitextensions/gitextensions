@@ -68,7 +68,8 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
                 }
                 else
                 {
-                    _mergedBranches.Add(branch.Trim());
+                    // Git prefixes a merged branch checked out in another worktree with "+ ".
+                    _mergedBranches.Add(branch.StartsWith("+ ", StringComparison.Ordinal) ? branch[2..].Trim() : branch.Trim());
                 }
             }
         }
@@ -100,12 +101,6 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
             return;
         }
 
-        selectedBranches = HandleWorktreeBranches(selectedBranches);
-        if (selectedBranches.Length == 0)
-        {
-            return;
-        }
-
         if (!AppSettings.DontConfirmDeleteUnmergedBranch)
         {
             HashSet<string> mergedBranches = _mergedBranches
@@ -120,6 +115,13 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
             {
                 return;
             }
+        }
+
+        // Collect the unmerged-branch decision before any linked checkout can be removed.
+        selectedBranches = HandleWorktreeBranches(selectedBranches);
+        if (selectedBranches.Length == 0)
+        {
+            return;
         }
 
         IGitCommand command = Commands.DeleteBranch(selectedBranches, force: true);

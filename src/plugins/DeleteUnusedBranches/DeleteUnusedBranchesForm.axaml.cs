@@ -40,6 +40,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
     private readonly DeleteUnusedBranchesFormSettings _settings;
 
     private readonly SortableBranchesList _branches = [];
+    private Dictionary<string, string> _branchTips = [];
     private readonly IGitModule? _gitCommands;
     private readonly IGitUICommands? _gitUiCommands;
     private readonly IGitPlugin? _gitPlugin;
@@ -188,13 +189,12 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         {
             context.CancellationToken.ThrowIfCancellationRequested();
 
-            // Git resolves an unqualified branch name to a tag when both names exist.
-            string branchRef = (context.RemoteBranches ? GitRefName.RefsRemotesPrefix : GitRefName.RefsHeadsPrefix) + branchName;
+            // Read metadata from the same Git object that qualified the branch for deletion.
             GitArgumentBuilder args = new("log")
             {
                 "--pretty=\"format:%ci\n%an\n%s\"",
                 "--max-count=1",
-                branchRef.Quote(),
+                context.BranchTips[branchName],
                 "--",
             };
 
@@ -217,11 +217,24 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         RegexOptions options = context.RegexIgnoreCase ? RegexOptions.IgnoreCase : RegexOptions.None;
         bool regexMustMatch = !context.RegexDoesNotMatch;
 
+        // A short merge reference can name a branch and a tag.
+        string reference = context.ReferenceBranch;
+        if (reference.Length > 0 && reference != "HEAD" && !reference.StartsWith("refs/", StringComparison.Ordinal))
+        {
+            IReadOnlyList<IGitRef> refs = context.Commands.GetRefs(RefsFilter.Heads | RefsFilter.Remotes);
+            reference = refs.FirstOrDefault(branch => branch.IsHead && branch.Name == reference)?.CompleteName
+                ?? refs.FirstOrDefault(branch => branch.IsRemote && branch.Name == reference)?.CompleteName
+                ?? reference;
+        }
+
+        string refPrefix = context.RemoteBranches ? GitRefName.RefsRemotesPrefix : GitRefName.RefsHeadsPrefix;
+        string referenceName = reference.StartsWith(refPrefix, StringComparison.Ordinal) ? reference[refPrefix.Length..] : reference;
         GitArgumentBuilder args = new("branch")
         {
             "--list",
+            "--format=\"  %(refname:strip=2) %(objectname)\"",
             { context.RemoteBranches, "-r" },
-            { !context.IncludeUnmerged, $"--merged {context.ReferenceBranch}" },
+            { !context.IncludeUnmerged, reference.Length == 0 ? "--merged" : $"--merged={reference.Quote()}" },
         };
 
         ExecutionResult result = context.Commands.GitExecutable.Execute(args, throwOnErrorExit: false);
@@ -239,11 +252,20 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             : [];
 
         bool withoutRegexFilter = string.IsNullOrEmpty(context.RegexFilter);
-        return _commandOutputParser.GetBranchNames(result.StandardOutput, context.RemoteBranches)
-            .Where(branchName => branchName != curBranch && branchName != context.ReferenceBranch)
-            .Where(branchName => !context.RemoteBranches || (branchName.StartsWith(remotePrefix, StringComparison.Ordinal)
-                && !otherRemotePrefixes.Any(prefix => branchName.StartsWith(prefix, StringComparison.Ordinal))))
-            .Where(branchName => withoutRegexFilter || Regex.IsMatch(branchName, context.RegexFilter!, options) == regexMustMatch);
+        foreach (string line in result.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string? branchName = _commandOutputParser.GetBranchNames(line, context.RemoteBranches).FirstOrDefault();
+            if (branchName is null || branchName == curBranch || branchName == referenceName
+                || (context.RemoteBranches && (!branchName.StartsWith(remotePrefix, StringComparison.Ordinal)
+                    || otherRemotePrefixes.Any(prefix => branchName.StartsWith(prefix, StringComparison.Ordinal))))
+                || (!withoutRegexFilter && Regex.IsMatch(branchName, context.RegexFilter!, options) != regexMustMatch))
+            {
+                continue;
+            }
+
+            context.BranchTips.Add(branchName, line[(line.LastIndexOf(' ') + 1)..].TrimEnd());
+            yield return branchName;
+        }
     }
 
     private void Delete_Click(object? sender, EventArgs e)
@@ -251,6 +273,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         _operations.FileAndForget(DeleteSelectedBranchesAsync);
     }
 
+    // Avalonia pumps pending filter changes during modal confirmation, so retain the reviewed rows and filters.
     private async Task DeleteSelectedBranchesAsync()
     {
         List<Branch> selectedBranches = [.. _branches.Where(branch => branch.Delete)];
@@ -264,6 +287,14 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             return;
         }
 
+        string remoteName = _NO_TRANSLATE_Remote.Text ?? string.Empty;
+        string remoteBranchPrefix = remoteName + "/";
+        List<Branch> remoteBranches = IncludeRemoteBranches.IsChecked == true
+            ? [.. selectedBranches.Where(branch => branch.Name.StartsWith(remoteBranchPrefix, StringComparison.Ordinal))]
+            : [];
+        Dictionary<string, string> branchTips = _branchTips;
+        bool includeUnmerged = includeUnmergedBranches.IsChecked == true;
+
         if (MessageBoxes.Show(
                 this,
                 string.Format(_areYouSureToDelete.Text, selectedBranches.Count),
@@ -273,12 +304,6 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         {
             return;
         }
-
-        string remoteName = _NO_TRANSLATE_Remote.Text ?? string.Empty;
-        string remoteBranchPrefix = remoteName + "/";
-        List<Branch> remoteBranches = IncludeRemoteBranches.IsChecked == true
-            ? [.. selectedBranches.Where(branch => branch.Name.StartsWith(remoteBranchPrefix, StringComparison.Ordinal))]
-            : [];
 
         if (remoteBranches.Count > 0
             && MessageBoxes.Show(
@@ -293,8 +318,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
 
         Validates.NotNull(_gitCommands);
         IGitModule gitCommands = _gitCommands;
-        bool includeUnmerged = includeUnmergedBranches.IsChecked == true;
-        HasDeletedBranch = true;
+        bool deleted = false;
         List<Branch> localBranches = [.. selectedBranches.Except(remoteBranches)];
         SetWorkingState(isWorking: true);
         lblStatus.Text = _deletingBranches.Text;
@@ -305,15 +329,21 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             // Delete branches one by one, because it is possible one fails
             foreach (Branch remoteBranch in remoteBranches)
             {
-                int remoteBranchNameOffset = remoteBranchPrefix.Length;
-
                 // A short deletion refspec can resolve to a tag when the remote branch has disappeared.
+                string remoteRef = GitRefName.RefsHeadsPrefix + remoteBranch.Name[remoteBranchPrefix.Length..];
                 GitArgumentBuilder args = new("push")
                 {
+                    $"--force-with-lease={remoteRef}:{branchTips[remoteBranch.Name]}",
                     remoteName,
-                    $":{GitRefName.RefsHeadsPrefix}{remoteBranch.Name[remoteBranchNameOffset..]}",
+                    $":{remoteRef}",
                 };
-                gitCommands.GitExecutable.GetOutput(args);
+                ExecutionResult result = gitCommands.GitExecutable.Execute(args, throwOnErrorExit: false);
+                if (!result.ExitedSuccessfully)
+                {
+                    throw new InvalidOperationException($"git {args}{Environment.NewLine}{result.AllOutput}");
+                }
+
+                deleted = true;
             }
 
             // Delete branches one by one, because it is possible one fails
@@ -324,7 +354,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
                     includeUnmerged ? "-D" : "-d",
                     localBranch.Name,
                 };
-                gitCommands.GitExecutable.GetOutput(args);
+                deleted |= gitCommands.GitExecutable.RunCommand(args);
             }
         }
         catch (Exception ex)
@@ -333,10 +363,14 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             MessageBoxes.ShowError(this, ex.Message);
         }
 
-        Validates.NotNull(_gitUiCommands);
-        _gitUiCommands.RepoChangedNotifier.Notify();
+        if (deleted)
+        {
+            Validates.NotNull(_gitUiCommands);
+            _gitUiCommands.RepoChangedNotifier.Notify();
+        }
 
         await _operations.JoinableTaskFactory.SwitchToMainThreadAsync();
+        HasDeletedBranch |= deleted;
         SetWorkingState(isWorking: false);
         await RefreshObsoleteBranchesAsync();
     }
@@ -393,6 +427,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
 
         instructionLabel.Text = string.Format(_chooseBranchesToDelete.Text, mergedIntoBranch.Text);
         _branches.Clear();
+        _branchTips = [];
         RefreshRows();
         lblStatus.Text = string.Format(_pressToSearch.Text, RefreshBtn.Content);
     }
@@ -510,6 +545,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
 
         _branches.Clear();
         _branches.AddRange(branches);
+        _branchTips = context.BranchTips;
         _sortColumn = null;
         _sortAscending = true;
         SetHeaderChecked(_branches.All(branch => branch.Delete));
@@ -615,6 +651,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         }
 
         public IGitModule Commands { get; }
+        public Dictionary<string, string> BranchTips { get; } = [];
         public bool RemoteBranches { get; }
         public bool IncludeUnmerged { get; }
         public string ReferenceBranch { get; }
