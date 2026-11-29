@@ -3,6 +3,7 @@ using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using GitUI.HelperDialogs;
 using GitUI.Infrastructure;
 using GitUI.ScriptsEngine;
@@ -185,9 +186,15 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
                 return;
             }
 
-            IGitCommand cmd = Commands.DeleteRemoteBranches(remote, branches.Select(x => x.LocalName));
+            // The selected tracking tip remains the expected remote tip even after a fetch.
+            GitArgumentBuilder args = new("push")
+            {
+                branches.Select(branch => $"--force-with-lease={GitRefName.RefsHeadsPrefix}{branch.LocalName}:{branch.ObjectId}"),
+                remote.Quote(),
+                branches.Select(branch => $":{GitRefName.RefsHeadsPrefix}{branch.LocalName}"),
+            };
             bool remoteDeletionSucceeded = false;
-            using FormRemoteProcess form = new(UICommands, cmd.Arguments)
+            using FormRemoteProcess form = new(UICommands, args)
             {
                 Remote = remote,
 
