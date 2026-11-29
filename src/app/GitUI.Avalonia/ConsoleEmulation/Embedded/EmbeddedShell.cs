@@ -23,6 +23,10 @@ internal sealed class EmbeddedShell(string shell, DirectoryInfo? startupDirector
         elif [[ -r ~/.bashrc ]]; then
           . ~/.bashrc
         fi
+        # Readline's visible bell sends reverse-video sequences. Let the embedded terminal handle BEL instead.
+        if [[ $(bind -v) == *'set bell-style visible'* ]]; then
+          bind 'set bell-style audible'
+        fi
         # Put the terminal markers after the user's prompt hooks, which may replace PS1.
         __gitextensions_prompt_markers() {
           local previous_status=$?

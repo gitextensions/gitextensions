@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
+using Avalonia.Styling;
 using GitCommands;
 using GitUI.Compat;
 using Iciclecreek.Terminal;
@@ -15,6 +16,9 @@ namespace GitUI.ConsoleEmulation.Embedded;
 
 internal static class EmbeddedConsoleTheme
 {
+    private const string DarkThemeFallback = "<Tomorrow Night>";
+    private const string LightThemeFallback = "<Tomorrow>";
+
     // ConEmu Options.cpp DefColors, converted from Win32 COLORREF order to ANSI RGB order.
     private static readonly Dictionary<string, (string Foreground, string Background, string Indexed)> _palettes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -35,8 +39,8 @@ internal static class EmbeddedConsoleTheme
         ["<Standard VGA>"] = ("#AAAAAA", "#000000", "000000 AA0000 00AA00 AA5500 0000AA AA00AA 00AAAA AAAAAA 555555 FF5555 55FF55 FFFF55 5555FF FF55FF 55FFFF FFFFFF"),
         ["<tc-maxx>"] = ("#2896B1", "#000000", "000000 6A071C 008000 808000 0B1B3B 800080 005A87 2896B1 808080 BE0717 00FF00 FFFF00 0000FF FF00FF 00D7F3 FFFFFF"),
         ["<Terminal.app>"] = ("#CBCCCD", "#000000", "000000 C23621 25BC24 ADAD27 492EE1 D338D3 33BBC8 CBCCCD 818383 FC391F 31E722 EAEC23 5833FF F935F8 14F0F0 E9EBEB"),
-        ["<Tomorrow>"] = ("#4D4D4C", "#FFFFFF", "FFFFFF 641414 384600 755B00 213857 442C54 1F4C4F 4D4D4C 8E908C C82829 718C00 EAB700 4271AE 8959A8 3E999F 000000"),
-        ["<Tomorrow Night>"] = ("#C5C8C6", "#1D1F21", "1D1F21 663333 5A5E34 78633A 40515F 594A5D 455D5B C5C8C6 969896 CC6666 B5BD68 F0C674 81A2BE B294BB 8ABAB7 FFFFFF"),
+        [LightThemeFallback] = ("#4D4D4C", "#FFFFFF", "FFFFFF 641414 384600 755B00 213857 442C54 1F4C4F 4D4D4C 8E908C C82829 718C00 EAB700 4271AE 8959A8 3E999F 000000"),
+        [DarkThemeFallback] = ("#C5C8C6", "#1D1F21", "1D1F21 663333 5A5E34 78633A 40515F 594A5D 455D5B C5C8C6 969896 CC6666 B5BD68 F0C674 81A2BE B294BB 8ABAB7 FFFFFF"),
         ["<Tomorrow Night Blue>"] = ("#FFFFFF", "#002451", "002451 804E52 687854 807756 5D6D80 755D80 1A8080 FFFFFF 7285B7 FF9DA4 D1F1A9 FFEEAD BBDAFF EBBBFF 35FFFF FFFFFF"),
         ["<Tomorrow Night Bright>"] = ("#EAEAEA", "#000000", "000000 6A2729 5C6525 736223 3D536D 614B6C 386058 EAEAEA 969896 D54E53 B9CA4A E7C547 7AA6DA C397D8 70C0B1 FFFFFF"),
         ["<Tomorrow Night Eighties>"] = ("#CCCCCC", "#2D2D2D", "2D2D2D 793638 386638 80664C 334C66 664C66 336666 CCCCCC 999999 F2777A 99CC99 FFCC99 6699CC CC99CC 66CCCC FFFFFF"),
@@ -59,52 +63,64 @@ internal static class EmbeddedConsoleTheme
             FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal,
             FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal,
             AllowWindowOps = false,
+            CursorBlink = true,
+            Options = new TerminalOptions
+            {
+                ClipboardReadEnabled = false,
+                ClipboardWriteEnabled = false,
+                BellStyle = BellStyle.None,
+            },
         };
         using EmbeddedConsoleMessages messages = EmbeddedConsoleMessages.GetTranslated();
         AutomationProperties.SetName(terminal, messages.Name);
-        Apply(terminal, settings.Theme);
+        terminal[!TerminalControl.SelectionBrushProperty] = new DynamicResourceExtension("GitExtensionsHighlightBackgroundBrush");
+        if (settings.Theme is { } name && _palettes.ContainsKey(name))
+        {
+            Apply(terminal, name);
+        }
+        else
+        {
+            Apply(terminal, ResolveTheme(terminal));
+            terminal.ActualThemeVariantChanged += (_, _) => Apply(terminal, ResolveTheme(terminal));
+        }
+
         return terminal;
     }
 
-    private static void Apply(TerminalControl terminal, string? name)
+    private static string ResolveTheme(TerminalControl terminal)
+        => terminal.ActualThemeVariant == ThemeVariant.Dark ? DarkThemeFallback : LightThemeFallback;
+
+    private static void Apply(TerminalControl terminal, string name)
     {
-        bool hasExplicitPalette = name is not null && _palettes.ContainsKey(name);
-        (string foreground, string background, string indexed) = _palettes[hasExplicitPalette ? name! : "<xterm>"];
+        (string foreground, string background, string indexed) = _palettes[name];
         string[] colors = indexed.Split(' ');
-        terminal.Options = new TerminalOptions
+        terminal.Foreground = new SolidColorBrush(MediaColor.Parse(foreground));
+        terminal.Background = new SolidColorBrush(MediaColor.Parse(background));
+        terminal.CursorColor = MediaColor.Parse(foreground);
+
+        // Once templated, Options refers to the live emulator. Replace its palette without restarting the PTY.
+        terminal.Options!.Theme = new ThemeOptions
         {
-            ClipboardReadEnabled = false,
-            ClipboardWriteEnabled = false,
-            Theme = new ThemeOptions
-            {
-                Black = "#" + colors[0],
-                Red = "#" + colors[1],
-                Green = "#" + colors[2],
-                Yellow = "#" + colors[3],
-                Blue = "#" + colors[4],
-                Magenta = "#" + colors[5],
-                Cyan = "#" + colors[6],
-                White = "#" + colors[7],
-                BrightBlack = "#" + colors[8],
-                BrightRed = "#" + colors[9],
-                BrightGreen = "#" + colors[10],
-                BrightYellow = "#" + colors[11],
-                BrightBlue = "#" + colors[12],
-                BrightMagenta = "#" + colors[13],
-                BrightCyan = "#" + colors[14],
-                BrightWhite = "#" + colors[15],
-            },
+            Foreground = foreground,
+            Background = background,
+            Cursor = foreground,
+            CursorAccent = background,
+            Black = "#" + colors[0],
+            Red = "#" + colors[1],
+            Green = "#" + colors[2],
+            Yellow = "#" + colors[3],
+            Blue = "#" + colors[4],
+            Magenta = "#" + colors[5],
+            Cyan = "#" + colors[6],
+            White = "#" + colors[7],
+            BrightBlack = "#" + colors[8],
+            BrightRed = "#" + colors[9],
+            BrightGreen = "#" + colors[10],
+            BrightYellow = "#" + colors[11],
+            BrightBlue = "#" + colors[12],
+            BrightMagenta = "#" + colors[13],
+            BrightCyan = "#" + colors[14],
+            BrightWhite = "#" + colors[15],
         };
-
-        terminal[!TerminalControl.SelectionBrushProperty] = new DynamicResourceExtension("GitExtensionsHighlightBackgroundBrush");
-        if (hasExplicitPalette)
-        {
-            terminal.Foreground = new SolidColorBrush(MediaColor.Parse(foreground));
-            terminal.Background = new SolidColorBrush(MediaColor.Parse(background));
-            return;
-        }
-
-        terminal[!TerminalControl.ForegroundProperty] = new DynamicResourceExtension("GitExtensionsWindowTextBrush");
-        terminal[!TerminalControl.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsWindowBackgroundBrush");
     }
 }

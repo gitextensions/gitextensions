@@ -3318,7 +3318,7 @@
   "src/app/GitUI/ConsoleEmulation/ConEmu/ConEmuConsoleEmulator.cs": {
     "status": "windowsOnly",
     "justification": "The original registry and ConEmu or Mintty hosts embed Windows terminal HWNDs and depend on Windows process APIs.",
-    "substitute": "EmbeddedConsoleEmulator supplies the portable PTY and the existing palettes.",
+    "substitute": "EmbeddedConsoleEmulator supplies the portable PTY and the existing palettes. Default follows the original Tomorrow and Tomorrow Night fallback on live Avalonia theme changes. The terminal view uses a blinking cursor colored from the active palette.",
     "notes": "2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
   },
   "src/app/GitUI/ConsoleEmulation/ConEmu/ConEmuConsoleShellRunner.cs": {
