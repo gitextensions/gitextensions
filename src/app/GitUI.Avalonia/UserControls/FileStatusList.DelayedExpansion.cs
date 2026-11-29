@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Threading;
 
 namespace GitUI;
 
@@ -14,5 +15,23 @@ partial class FileStatusList
 
         SetExpansion(node, expanded: true);
         focusedRow?.BringIntoView();
+    }
+
+    // Avalonia realizes the native row and restores popup focus on the dispatcher.
+    private static void FocusTreeNode(TreeView tree, object? node)
+    {
+        if (node is null)
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (tree.TreeContainerFromItem(node) is TreeViewItem { IsEffectivelyVisible: true } row)
+            {
+                row.BringIntoView();
+                row.Focus();
+            }
+        }, DispatcherPriority.Input);
     }
 }

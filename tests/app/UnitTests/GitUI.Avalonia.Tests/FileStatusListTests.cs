@@ -833,6 +833,134 @@ public sealed class FileStatusListTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FileStatusList_should_focus_the_last_expanded_group_after_a_tree_menu_action(bool selectFiles)
+    {
+        using AppSettingsTestScope settings = new();
+        using FileStatusList control = new() { SelectionMode = SelectionMode.Multiple };
+        Window window = new() { Width = 660, Height = 380, Content = control };
+        TreeView tree = control.FindControl<TreeView>("tvDiffFiles")!;
+        ContextMenu menu = tree.ContextMenu!;
+        GitRevision revision = new(ObjectId.Random());
+        GitItemStatus firstFile = new("first/one.cs") { IsTracked = true, IsChanged = true };
+        GitItemStatus secondFile = new("second/two.cs") { IsTracked = true, IsChanged = true };
+
+        try
+        {
+            window.Show();
+            control.SetDiffs(
+                [
+                    new FileStatusWithDescription(null, revision, "First", [firstFile]),
+                    new FileStatusWithDescription(null, revision, "Second", [secondFile]),
+                ],
+                isFileTreeMode: false);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            TreeViewItem first = tree.ContainerFromIndex(0).Should().BeOfType<TreeViewItem>().Which;
+            TreeViewItem second = tree.ContainerFromIndex(1).Should().BeOfType<TreeViewItem>().Which;
+            tree.SelectedItems!.Clear();
+            tree.SelectedItems.Add(first.DataContext!);
+            tree.SelectedItems.Add(second.DataContext!);
+            first.Focus().Should().BeTrue();
+
+            Control header = first.GetVisualDescendants().OfType<Control>()
+                .Single(item => item.Name == "PART_HeaderPresenter" && item.FindAncestorOfType<TreeViewItem>() == first);
+            Point point = header.TranslatePoint(new Point(header.Bounds.Width / 2, header.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(point, RawInputModifiers.None);
+            window.MouseDown(point, MouseButton.Right, RawInputModifiers.None);
+            window.MouseUp(point, MouseButton.Right, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+
+            menu.IsOpen.Should().BeTrue();
+            tree.SelectedItems!.Cast<object>().Should().Equal(first.DataContext!, second.DataContext!);
+            string caption = selectFiles ? "S_elect all" : "E_xpand all";
+            MenuItem action = menu.Items.OfType<MenuItem>().Single(item => item.Header as string == caption);
+            action.IsVisible.Should().BeTrue();
+            action.Focus().Should().BeTrue();
+            TopLevel menuWindow = TopLevel.GetTopLevel(action).Should().BeAssignableTo<TopLevel>().Which;
+            menuWindow.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            Dispatcher.UIThread.RunJobs();
+            menu.IsOpen.Should().BeFalse();
+
+            first.IsExpanded.Should().BeTrue();
+            second.IsExpanded.Should().BeTrue();
+            if (selectFiles)
+            {
+                control.SelectedGitItems.Should().BeEquivalentTo([firstFile, secondFile]);
+            }
+            else
+            {
+                tree.SelectedItems!.Cast<object>().Should().Equal(first.DataContext!, second.DataContext!);
+            }
+
+            second.IsFocused.Should().BeTrue("the original tree moves its caret to the last expanded group");
+        }
+        finally
+        {
+            menu.Close();
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FileStatusList_should_collapse_root_folders_from_the_keyboard_caret()
+    {
+        using AppSettingsTestScope settings = new();
+        using FileStatusList control = new() { SelectionMode = SelectionMode.Multiple };
+        Window window = new() { Width = 660, Height = 380, Content = control };
+        TreeView tree = control.FindControl<TreeView>("tvFiles")!;
+        ContextMenu menu = tree.ContextMenu!;
+        GitRevision revision = new(ObjectId.Random());
+        GitItemStatus firstFile = new("first/one.cs") { IsTracked = true, IsChanged = true };
+        GitItemStatus secondFile = new("second/two.cs") { IsTracked = true, IsChanged = true };
+        AppSettings.FileStatusMergeSingleItemWithFolder.Value = false;
+
+        try
+        {
+            window.Show();
+            control.SetDiffs(
+                [new FileStatusWithDescription(null, revision, "Files", [firstFile, secondFile])],
+                isFileTreeMode: true);
+            FileTreeNode first = tree.Items.Cast<FileTreeNode>().Single(node => node.Name == "first");
+            FileTreeNode second = tree.Items.Cast<FileTreeNode>().Single(node => node.Name == "second");
+            first.IsExpanded = second.IsExpanded = true;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            FileTreeNode firstLeaf = first.Children.Should().ContainSingle().Which;
+            FileTreeNode secondLeaf = second.Children.Should().ContainSingle().Which;
+            tree.SelectedItem = firstLeaf;
+            TreeViewItem caret = tree.TreeContainerFromItem(secondLeaf).Should().BeOfType<TreeViewItem>().Which;
+            caret.Focus().Should().BeTrue();
+            tree.SelectedItem.Should().BeSameAs(firstLeaf);
+
+            window.KeyPress(Key.Apps, RawInputModifiers.None, PhysicalKey.ContextMenu, keySymbol: null);
+            window.KeyRelease(Key.Apps, RawInputModifiers.None, PhysicalKey.ContextMenu, keySymbol: null);
+            Dispatcher.UIThread.RunJobs();
+            menu.IsOpen.Should().BeTrue();
+            MenuItem action = menu.Items.OfType<MenuItem>().Single(item => item.Header as string == "Collap_se root folders");
+            action.IsVisible.Should().BeTrue();
+            action.Focus().Should().BeTrue();
+            TopLevel menuWindow = TopLevel.GetTopLevel(action).Should().BeAssignableTo<TopLevel>().Which;
+            menuWindow.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            Dispatcher.UIThread.RunJobs();
+            menu.IsOpen.Should().BeFalse();
+
+            first.IsExpanded.Should().BeFalse();
+            second.IsExpanded.Should().BeFalse();
+            tree.SelectedItem.Should().BeSameAs(second);
+            tree.TreeContainerFromItem(second).Should().BeOfType<TreeViewItem>().Which.IsFocused.Should().BeTrue();
+        }
+        finally
+        {
+            menu.Close();
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FileStatusList_should_expose_multi_selection_and_invoke_only_bound_context_actions()
     {
         FileStatusList control = new() { SelectionMode = SelectionMode.Multiple };

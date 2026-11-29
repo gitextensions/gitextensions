@@ -914,7 +914,7 @@ public partial class FileStatusList : GitModuleControl
                 }
 
                 tvFiles.SelectedItems?.Clear();
-                foreach (FileTreeNode node in tvFiles.Items.Cast<FileTreeNode>().SelectMany(DescendantsAndSelf).Where(node => node.Item is not null))
+                foreach (FileTreeNode node in tvFiles.Items.Cast<FileTreeNode>().SelectMany(DescendantsAndSelf))
                 {
                     tvFiles.SelectedItems?.Add(node);
                 }
@@ -927,7 +927,7 @@ public partial class FileStatusList : GitModuleControl
                 }
 
                 tvDiffFiles.SelectedItems?.Clear();
-                foreach (DiffTreeNode node in tvDiffFiles.Items.Cast<DiffTreeNode>().SelectMany(DescendantsAndSelf).Where(node => node.Item is not null))
+                foreach (DiffTreeNode node in tvDiffFiles.Items.Cast<DiffTreeNode>().SelectMany(DescendantsAndSelf))
                 {
                     tvDiffFiles.SelectedItems?.Add(node);
                 }
@@ -944,6 +944,14 @@ public partial class FileStatusList : GitModuleControl
                 tree.AutoScrollToSelectedItem = autoScroll;
             }
         }
+
+        if (tree is { IsKeyboardFocusWithin: true } && tree.Items.Count > 0)
+        {
+            FocusTreeNode(tree, tree.Items[0]);
+        }
+
+        // The original selection path stores the first file as the fallback when every row is selected.
+        _nextItemToSelect = AllItems.FirstOrDefault()?.Item;
     }
 
     /// <summary>
@@ -2007,7 +2015,7 @@ public partial class FileStatusList : GitModuleControl
 
     private void FileStatusListView_KeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.A)
+        if (KeysMapper.ToKeys(e) == (WinFormsShims.Keys.Control | WinFormsShims.Keys.A))
         {
             SelectAll();
             e.Handled = true;

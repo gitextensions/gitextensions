@@ -18,6 +18,53 @@ namespace GitExtensionsTests;
 public sealed class FileStatusSelectAllTests
 {
     [AvaloniaTest]
+    [TestCase(false, RawInputModifiers.Control)]
+    [TestCase(true, RawInputModifiers.Control)]
+    [TestCase(false, RawInputModifiers.Meta)]
+    [TestCase(true, RawInputModifiers.Meta)]
+    public void SelectAll_should_select_tree_folders_and_focus_the_first_row(bool fileTree, RawInputModifiers modifiers)
+    {
+        using AppSettingsTestScope settings = new();
+        using FileStatusList control = new() { SelectionMode = SelectionMode.Multiple };
+        AppSettings.FileStatusMergeSingleItemWithFolder.Value = false;
+        GitRevision revision = new(ObjectId.Random());
+        GitItemStatus firstFile = new("first/one.cs") { IsTracked = true, IsChanged = true };
+        GitItemStatus secondFile = new("second/two.cs") { IsTracked = true, IsChanged = true };
+        control.SetDiffs(
+            [
+                new FileStatusWithDescription(null, revision, "First", [firstFile]),
+                new FileStatusWithDescription(null, revision, "Second", [secondFile]),
+            ],
+            isFileTreeMode: fileTree);
+        Window window = new() { Content = control, Width = 660, Height = 380 };
+        TreeView tree = control.FindControl<TreeView>(fileTree ? "tvFiles" : "tvDiffFiles")!;
+
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            TreeViewItem first = tree.ContainerFromIndex(0).Should().BeOfType<TreeViewItem>().Which;
+            TreeViewItem second = tree.ContainerFromIndex(1).Should().BeOfType<TreeViewItem>().Which;
+            second.Focus().Should().BeTrue();
+            tree.IsKeyboardFocusWithin.Should().BeTrue();
+
+            window.KeyPress(Key.A, modifiers, PhysicalKey.A, keySymbol: "a");
+            window.KeyRelease(Key.A, modifiers, PhysicalKey.A, keySymbol: "a");
+            Dispatcher.UIThread.RunJobs();
+
+            control.SelectedGitItems.Should().BeEquivalentTo([firstFile, secondFile]);
+            first.IsSelected.Should().BeTrue();
+            second.IsSelected.Should().BeTrue();
+            first.IsFocused.Should().BeTrue();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public void SelectAll_should_expand_nested_folders_and_keep_the_viewport(bool fileTree)
