@@ -4,6 +4,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
@@ -11,6 +12,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.ScriptsEngine;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -231,6 +233,7 @@ public sealed class CheckoutBranchTests
     {
         (IGitUICommands commands, IGitModule module) = CreateCommands("main", "feature");
         module.IsDirtyDir().Returns(true);
+        ConfigureAutoStash(commands, module);
         commands.StartCommandLineProcessDialog(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<IGitCommand>()).Returns(true);
 
         bool? original = AppSettings.AutoPopStashAfterCheckoutBranch;
@@ -279,6 +282,7 @@ public sealed class CheckoutBranchTests
     {
         (IGitUICommands commands, IGitModule module) = CreateCommands("main", "feature");
         module.IsDirtyDir().Returns(true);
+        ConfigureAutoStash(commands, module);
         commands.StartCommandLineProcessDialog(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<IGitCommand>()).Returns(true);
         bool? original = AppSettings.AutoPopStashAfterCheckoutBranch;
         AppSettings.AutoPopStashAfterCheckoutBranch = null;
@@ -318,6 +322,87 @@ public sealed class CheckoutBranchTests
         {
             form.Close();
             AppSettings.AutoPopStashAfterCheckoutBranch = original;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void OkClick_should_only_restore_the_stash_created_by_that_checkout(bool createsStash)
+    {
+        using AppSettingsTestScope settings = new();
+        using TranslationTestScope translation = new("");
+        AppSettings.AutoPopStashAfterCheckoutBranch = null;
+        using GitModuleTestHelper repository = new("checkout-autostash");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("symbolic-ref HEAD refs/heads/main").Should().BeTrue();
+        string file = Path.Join(module.WorkingDir, "tracked.txt");
+        File.WriteAllText(file, "baseline\n");
+        module.GitExecutable.RunCommand("add -- tracked.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit -m initial").Should().BeTrue();
+        module.GitExecutable.RunCommand("branch feature").Should().BeTrue();
+        ObjectId original = PushStash("older stash");
+        File.WriteAllText(file, "changes from checkout\n");
+
+        (IGitUICommands commands, _) = CreateCommands("main", "feature");
+        commands.Module.Returns(module);
+        commands.StartCommandLineProcessDialog(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<IGitCommand>())
+            .Returns(call => module.GitExecutable.RunCommand(call.ArgAt<IGitCommand>(1).Arguments));
+        commands.StashSave(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<string>(), Arg.Any<IReadOnlyList<string>>())
+            .Returns(call =>
+            {
+                if (!createsStash)
+                {
+                    module.GitExecutable.RunCommand("restore -- tracked.txt").Should().BeTrue();
+                }
+
+                return module.GitExecutable.RunCommand(
+                    Commands.StashSave(call.ArgAt<bool>(1), call.ArgAt<bool>(2), call.ArgAt<string>(3), call.ArgAt<IReadOnlyList<string>?>(4)));
+            });
+        commands.StashPop(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<string>()).Returns(
+            call => module.GitExecutable.RunCommand($"stash pop {call.ArgAt<string>(1).QuoteNE()}"));
+
+        ObjectId newer = default;
+        using UpstreamTaskDialogObserver observer = new(window =>
+        {
+            if (createsStash)
+            {
+                newer = PushStash("newer stash");
+            }
+
+            UpstreamTaskDialogObserver.Click(window, "Yes");
+        });
+        using FormCheckoutBranch form = new(commands, branch: string.Empty, remote: false);
+        try
+        {
+            form.Show();
+            form.FindControl<ComboBox>("Branches")!.SelectedItem = "feature";
+            form.FindControl<RadioButton>("rbStash")!.IsChecked = true;
+            form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+            observer.Failure.Should().BeNull();
+            observer.Count.Should().Be(createsStash ? 1 : 0);
+            File.ReadAllText(file).TrimEnd().Should().Be(createsStash ? "changes from checkout" : "baseline");
+            module.GetStashes().Should().HaveCount(createsStash ? 2 : 1);
+            if (createsStash)
+            {
+                module.RevParse("refs/stash@{0}").Should().Be(newer);
+            }
+
+            module.RevParse(createsStash ? "refs/stash@{1}" : "refs/stash@{0}").Should().Be(original);
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        ObjectId PushStash(string content)
+        {
+            File.WriteAllText(file, content + "\n");
+            module.GitExecutable.RunCommand($"stash push -m {content.Quote()}").Should().BeTrue();
+            return module.RevParse("refs/stash");
         }
     }
 
@@ -464,6 +549,26 @@ public sealed class CheckoutBranchTests
             branch.Name.Returns(name);
             return branch;
         }
+    }
+
+    private static void ConfigureAutoStash(IGitUICommands commands, IGitModule module)
+    {
+        ObjectId id = ObjectId.Parse("3333333333333333333333333333333333333333");
+        bool saved = false;
+        module.GitExecutable.Returns(_ =>
+        {
+            MockExecutable git = new();
+            string output = saved ? $"stash@{{0}}\0{id}\0saved changes" : "";
+            git.StageOutput(StashSelection.ListArguments, output);
+            return git;
+        });
+        module.RevParse("stash@{0}").Returns(id);
+        commands.StashSave(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<string>(), Arg.Any<IReadOnlyList<string>>())
+            .Returns(_ =>
+            {
+                saved = true;
+                return true;
+            });
     }
 
     private static ServiceContainer CreateServiceContainer()

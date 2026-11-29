@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
@@ -483,6 +483,44 @@ public sealed class FormPullTests
     }
 
     [AvaloniaTest]
+    public void FormPull_should_restore_its_own_stash_when_a_newer_one_appears_during_confirmation()
+    {
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.AutoPopStashAfterPull = null;
+        using TranslationTestScope translation = new("");
+        GitModule module = CreateRepositoryWithNewRemoteCommit(out ObjectId remoteCommit);
+        string localFile = Path.Combine(_workingDirectory, "local.txt");
+        File.WriteAllText(localFile, "changes from pull\n");
+        ObjectId newer = default;
+        using UpstreamTaskDialogObserver confirmation = new(window =>
+        {
+            File.WriteAllText(localFile, "newer stash\n");
+            module.GitExecutable.RunCommand("stash push -m newer-stash").Should().BeTrue();
+            newer = module.RevParse("refs/stash");
+            UpstreamTaskDialogObserver.Click(window, "Yes");
+        });
+        using FormPull form = new(new GitUICommands(_serviceContainer, module), module.GetSelectedBranch(), "origin", GitPullAction.Merge);
+        try
+        {
+            form.GetTestAccessor().AutoStash.IsChecked = true;
+
+            form.PullChanges(form).Should().Be(WinFormsShims.DialogResult.OK);
+
+            form.ErrorOccurred.Should().BeFalse();
+            confirmation.Count.Should().Be(1);
+            confirmation.Failure.Should().BeNull();
+            module.GetCurrentCheckout().Should().Be(remoteCommit);
+            File.ReadAllLines(localFile).Should().Equal("changes from pull");
+            module.GetStashes().Should().ContainSingle();
+            module.RevParse("refs/stash").Should().Be(newer);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase("cancel")]
     [TestCase("No")]
     public void FormPull_should_not_persist_a_dismissed_verified_auto_pop_stash_prompt(string answer)
@@ -506,7 +544,7 @@ public sealed class FormPullTests
             });
             MethodInfo popStash = typeof(FormPull).GetMethod("PopStash", BindingFlags.Instance | BindingFlags.NonPublic)
                 ?? throw new InvalidOperationException("The source auto-pop stash route is absent.");
-            popStash.Invoke(form, [form]);
+            popStash.Invoke(form, [form, default(ObjectId)]);
 
             observer.Count.Should().Be(1);
             observer.Failure.Should().BeNull();
