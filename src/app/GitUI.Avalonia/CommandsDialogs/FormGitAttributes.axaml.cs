@@ -76,12 +76,16 @@ public partial class FormGitAttributes : GitModuleForm
 
     private void SaveClick(object sender, EventArgs e)
     {
-        SaveFile();
-        Close();
+        // Keep the native editor open after a failed write so its draft can be retried.
+        if (SaveFile())
+        {
+            Close();
+        }
     }
 
     private bool SaveFile()
     {
+        string editorText = _NO_TRANSLATE_GitAttributesText.GetText();
         try
         {
             FileInfoExtensions
@@ -89,15 +93,16 @@ public partial class FormGitAttributes : GitModuleForm
                     _fullPathResolver.Resolve(".gitattributes")!, // catch NRE below
                     x =>
                     {
-                        GitAttributesFile = _NO_TRANSLATE_GitAttributesText.GetText();
-                        if (!GitAttributesFile.EndsWith(Environment.NewLine))
+                        string fileContent = editorText;
+                        if (!fileContent.EndsWith(Environment.NewLine))
                         {
-                            GitAttributesFile += Environment.NewLine;
+                            fileContent += Environment.NewLine;
                         }
 
-                        File.WriteAllBytes(x, GitModule.SystemEncoding.GetBytes(GitAttributesFile));
+                        File.WriteAllBytes(x, GitModule.SystemEncoding.GetBytes(fileContent));
                     });
 
+            GitAttributesFile = editorText;
             return true;
         }
         catch (Exception ex)

@@ -157,8 +157,11 @@ public sealed partial class FormGitIgnore : GitModuleForm
 
     private void SaveClick(object sender, EventArgs e)
     {
-        SaveGitIgnore();
-        Close();
+        // Keep the native editor open after a failed write so its draft can be retried.
+        if (!HasUnsavedChanges() || SaveGitIgnore())
+        {
+            Close();
+        }
     }
 
     private bool SaveGitIgnore()
@@ -168,6 +171,7 @@ public sealed partial class FormGitIgnore : GitModuleForm
             return false;
         }
 
+        string editorText = _NO_TRANSLATE_GitIgnoreEdit.GetText();
         try
         {
             FileInfoExtensions
@@ -175,7 +179,7 @@ public sealed partial class FormGitIgnore : GitModuleForm
                     ExcludeFile,
                     x =>
                     {
-                        string fileContent = _NO_TRANSLATE_GitIgnoreEdit.GetText();
+                        string fileContent = editorText;
                         if (!fileContent.EndsWith(Environment.NewLine))
                         {
                             fileContent += Environment.NewLine;
@@ -183,8 +187,8 @@ public sealed partial class FormGitIgnore : GitModuleForm
 
                         Directory.CreateDirectory(Path.GetDirectoryName(x)!);
                         File.WriteAllBytes(x, GitModule.SystemEncoding.GetBytes(fileContent));
-                        _originalGitIgnoreFileContent = fileContent;
                     });
+            _originalGitIgnoreFileContent = editorText;
             return true;
         }
         catch (Exception ex)
@@ -259,7 +263,12 @@ public sealed partial class FormGitIgnore : GitModuleForm
 
     private void AddPattern_Click(object sender, EventArgs e)
     {
-        SaveGitIgnore();
+        // The native presenter can only reload the draft after the draft has been saved.
+        if (HasUnsavedChanges() && !SaveGitIgnore())
+        {
+            return;
+        }
+
         UICommands.StartAddToGitIgnoreDialog(this, _localExclude, "*.dll");
         LoadGitIgnore();
     }
