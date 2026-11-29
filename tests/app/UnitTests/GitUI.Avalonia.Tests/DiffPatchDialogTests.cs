@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -9,11 +9,13 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AwesomeAssertions.Execution;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.Editor;
@@ -713,6 +715,120 @@ public sealed class DiffPatchDialogTests
         _messageBoxes.Messages.Should().ContainSingle().Which.Should().Be("Unable to create patch file(s)");
         _messageBoxes.Requests.Should().ContainSingle().Which.Should().Match<MessageRequest>(
             request => request.Caption == "Patch error" && request.Icon == WinFormsShims.MessageBoxIcon.Error);
+    }
+
+    [AvaloniaTest]
+    public void Format_patch_should_keep_the_dialog_open_when_git_cannot_write_to_the_selected_path()
+    {
+        using GitModuleTestHelper repository = new(nameof(DiffPatchDialogTests));
+        GitModule module = repository.Module;
+        repository.CreateRepoFile("work.txt", "first\n");
+        module.GitExecutable.RunCommand("add -- work.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit -m first").Should().BeTrue();
+        ObjectId parent = module.GetCurrentCheckout();
+        repository.CreateRepoFile("work.txt", "second\n");
+        module.GitExecutable.RunCommand("commit -am second").Should().BeTrue();
+        ObjectId head = module.GetCurrentCheckout();
+        string blockedPath = repository.CreateRepoFile("blocked", "previous contents");
+        (IGitUICommands commands, _) = CreateCommands();
+        commands.Module.Returns(module);
+        using FormFormatPatch form = new(commands);
+        DialogTestSupport.FormatPatchAccessor accessor = form.GetTestAccessor();
+        GitRevision revision = new(head) { ParentIds = [parent] };
+        try
+        {
+            form.Show();
+            accessor.OutputPath.Text = blockedPath;
+            accessor.RevisionGrid.GetNativeTestAccessor().SetRevisions([revision]);
+            accessor.RevisionGrid._gridView.SelectedItem = revision;
+            accessor.FormatPatch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            _messageBoxes.Requests.Should().ContainSingle().Which.Should().Match<MessageRequest>(
+                request => ReferenceEquals(request.Owner, form)
+                           && request.Caption == "Patch error"
+                           && request.Icon == WinFormsShims.MessageBoxIcon.Error);
+            _messageBoxes.Messages.Single().Should().Contain("Unable to create patch file(s)").And.Contain("blocked");
+            form.IsVisible.Should().BeTrue();
+            accessor.OutputPath.Text.Should().Be(blockedPath);
+            File.ReadAllText(blockedPath).Should().Be("previous contents");
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Format_patch_should_report_each_real_output_file_on_its_own_line(bool blockSecond)
+    {
+        using GitModuleTestHelper repository = new(nameof(DiffPatchDialogTests));
+        GitModule module = repository.Module;
+        repository.CreateRepoFile("work.txt", "base\n");
+        module.GitExecutable.RunCommand("add -- work.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit -m base").Should().BeTrue();
+        ObjectId parent = module.GetCurrentCheckout();
+        List<GitRevision> revisions = [];
+        foreach (string subject in new[] { "first", "second", "third" })
+        {
+            repository.CreateRepoFile("work.txt", subject + "\n");
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "-am", subject }).Should().BeTrue();
+            ObjectId head = module.GetCurrentCheckout();
+            revisions.Insert(0, new GitRevision(head) { ParentIds = [parent], Subject = subject });
+            parent = head;
+        }
+
+        string outputPath = Path.Combine(repository.Module.WorkingDir, "patches");
+        string secondPatch = Path.Combine(outputPath, "0002-second.patch");
+        if (blockSecond)
+        {
+            Directory.CreateDirectory(secondPatch);
+        }
+
+        (IGitUICommands commands, _) = CreateCommands();
+        commands.Module.Returns(module);
+        using FormFormatPatch form = new(commands);
+        DialogTestSupport.FormatPatchAccessor accessor = form.GetTestAccessor();
+        try
+        {
+            form.Show();
+            accessor.OutputPath.Text = outputPath;
+            accessor.RevisionGrid.GetNativeTestAccessor().SetRevisions(revisions);
+            foreach (GitRevision revision in revisions)
+            {
+                accessor.RevisionGrid._gridView.SelectedItems!.Add(revision);
+            }
+
+            if (blockSecond)
+            {
+                accessor.FormatPatch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+                _messageBoxes.Requests.Should().ContainSingle().Which.Icon.Should().Be(WinFormsShims.MessageBoxIcon.Error);
+                _messageBoxes.Messages.Single().Should().Contain("0001-first.patch").And.Contain("0002-second.patch");
+                form.IsVisible.Should().BeTrue();
+                File.Exists(Path.Combine(outputPath, "0001-first.patch")).Should().BeTrue();
+                File.Exists(Path.Combine(outputPath, "0003-third.patch")).Should().BeFalse();
+
+                Directory.Delete(secondPatch);
+                _messageBoxes.Messages.Clear();
+                _messageBoxes.Requests.Clear();
+            }
+
+            accessor.FormatPatch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            string[] reportedPaths = _messageBoxes.Messages.Single().Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+            reportedPaths.Should().HaveCount(3);
+            reportedPaths.Select(Path.GetFullPath).Should().Equal(
+                Path.Combine(outputPath, "0001-first.patch"),
+                Path.Combine(outputPath, "0002-second.patch"),
+                Path.Combine(outputPath, "0003-third.patch"));
+            Directory.EnumerateFiles(outputPath, "*.patch").Should().HaveCount(3);
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
