@@ -1,4 +1,6 @@
-﻿using System.Text;
+﻿using System.Collections.Concurrent;
+using System.Linq;
+using System.Text;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 
@@ -33,10 +35,13 @@ internal sealed class GitExecutor : IGitExecutor
             // "nomatch" behaviour then aborts the whole command with a non-zero exit and no output when the pattern matches nothing,
             // which silently empties revision/diff output for any repo whose distro defaults to zsh (or any shell) with that setting.
             //
-            // The `bash -c` wrapper sources the user's `~/.bashrc` before running git, so that shell-level configuration
-            // (e.g. an auto-launched ssh-agent) is available to the git process. The git command and its arguments are passed
-            // as separate argv entries ($0 and $@) rather than as a shell string, so they are not re-parsed or glob-expanded.
-            GitExecutable = new Executable(() => AppSettings.WslCommand, WorkingDir, $"-d {WslDistro} --cd {WorkingDir.RemoveTrailingPathSeparator().Quote()} --exec bash -c \"source ~/.bashrc 2>/dev/null; exec \\\"$0\\\" \\\"$@\\\"\" {AppSettings.WslGitCommand} ");
+            // The `-c` wrapper sources the user's shell rc file before running git, so that shell-level configuration
+            // (e.g. an auto-launched ssh-agent) is available to the git process. The shell is the distro's default
+            // (detected once per distro, e.g. zsh for zsh users) rather than a hardcoded bash, so users of other shells
+            // get their own rc file sourced. The git command and its arguments are passed as separate argv entries ($0 and
+            // $@) rather than as a shell string, so they are not re-parsed or glob-expanded.
+            (string shell, string configFile) = GetWslShellAndConfigFile(WslDistro);
+            GitExecutable = new Executable(() => AppSettings.WslCommand, WorkingDir, $"-d {WslDistro} --cd {WorkingDir.RemoveTrailingPathSeparator().Quote()} --exec {shell} -c \"source {configFile} 2>/dev/null; exec \\\"$0\\\" \\\"$@\\\"\" {AppSettings.WslGitCommand} ");
             GitCommandRunner = new GitCommandRunner(GitExecutable, () => SystemEncoding);
         }
         else
@@ -96,6 +101,62 @@ internal sealed class GitExecutor : IGitExecutor
     internal string GetGitDirectory(string repositoryPath)
     {
         return _gitDirectoryResolverInstance.Resolve(repositoryPath);
+    }
+
+    // The default shell (and its rc file) is a stable per-distro property, so it is probed once and cached.
+    private static readonly ConcurrentDictionary<string, (string Shell, string ConfigFile)> _wslShellCache = new(StringComparer.OrdinalIgnoreCase);
+
+    private static (string Shell, string ConfigFile) GetWslShellAndConfigFile(string distro)
+        => _wslShellCache.GetOrAdd(distro, distro =>
+        {
+            string shell = ProbeDefaultShell(distro);
+            return (shell, GetConfigFile(shell));
+        });
+
+    // Resolves the distro's default login shell (field 7 of the user's /etc/passwd entry). Falls back to bash when the
+    // probe is not possible (e.g. no WSL on the host) so the command line degrades to the previous behaviour.
+    private static string ProbeDefaultShell(string distro)
+    {
+        try
+        {
+            var probe = new Executable(() => AppSettings.WslCommand, "", $"-d {distro} --exec sh -c \"getent passwd $(id -un) | cut -d: -f7\"");
+            using var process = probe.Start(redirectOutput: true, outputEncoding: Encoding.UTF8, throwOnErrorExit: false);
+            string shell = process.StandardOutput.ReadToEnd().Trim();
+            int exitCode = process.WaitForExit();
+
+            // wsl.exe writes its diagnostics (e.g. "no distribution with the supplied name") to stdout, sometimes in UTF-16,
+            // and may still exit 0. The output is only trusted when it looks like a single shell name or path: no whitespace
+            // and no null bytes (a UTF-16 diagnostic decoded as UTF-8 leaves a null byte after every character).
+            return exitCode == 0 && IsValidShellName(shell) ? shell : "bash";
+        }
+        catch
+        {
+            return "bash";
+        }
+    }
+
+    private static bool IsValidShellName(string shell)
+        => !string.IsNullOrWhiteSpace(shell) && !shell.Any(static c => char.IsWhiteSpace(c) || c == '\0');
+
+    // Maps a shell to the rc file that holds the user's shell-level configuration. Unknown shells fall back to ~/.profile;
+    // a missing file is a no-op because the `source` is guarded with `2>/dev/null`.
+    private static string GetConfigFile(string shell)
+    {
+        string name = shell;
+        int slash = Math.Max(name.LastIndexOf('/'), name.LastIndexOf('\\'));
+        if (slash >= 0)
+        {
+            name = name[(slash + 1)..];
+        }
+
+        return name.ToLowerInvariant() switch
+        {
+            "bash" => "~/.bashrc",
+            "zsh" => "~/.zshrc",
+            "ksh" or "ksh93" => "~/.kshrc",
+            "fish" => "~/.config/fish/config.fish",
+            _ => "~/.profile"
+        };
     }
 
     internal TestAccessor GetTestAccessor() => new(this);
