@@ -2,12 +2,14 @@ using System.Text;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommonTestUtils;
@@ -18,6 +20,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
 using GitExtUtils.GitUI.Theming;
+using GitUI;
 using GitUI.Avatars;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.SettingsDialog;
@@ -234,9 +237,33 @@ public sealed class SettingsDialogTests
         WinFormsShims.IMessageBoxHost? originalMessageBoxHost = TryGetMessageBoxHost();
         StubMessageBoxHost messageBoxes = new();
         WinFormsShims.ShimHost.MessageBoxHost = messageBoxes;
+        using FormSettings form = new();
+        string? caption = null;
+        string?[] messages = [];
+        int dialogCount = 0;
+        bool escapeDismissed = false;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (!window.Classes.Contains("gitextensions-task-dialog"))
+            {
+                return;
+            }
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                dialogCount++;
+                caption = window.Title;
+                messages = [.. window.GetVisualDescendants().OfType<SelectableTextBlock>().Select(control => control.Text)];
+                window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+                escapeDismissed = !window.IsVisible;
+                if (!escapeDismissed)
+                {
+                    window.Close();
+                }
+            });
+        });
         try
         {
-            FormSettings form = new();
             FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
             TestPage page = new("Validation")
             {
@@ -245,8 +272,11 @@ public sealed class SettingsDialogTests
             accessor.SettingsTreeView.AddSettingsPage(page, parentPageReference: null, icon: null);
 
             accessor.SaveSettings().Should().BeFalse();
-            messageBoxes.Messages.Should().ContainSingle()
-                .Which.Should().Be(("Failed to save all settings", "Invalid page value"));
+            dialogCount.Should().Be(1);
+            caption.Should().Be(GitUI.TranslatedStrings.Error);
+            messages.Should().Equal("Failed to save all settings", "Invalid page value");
+            escapeDismissed.Should().BeTrue();
+            messageBoxes.Messages.Should().BeEmpty();
 
             page.SaveException = new InvalidOperationException("Unexpected page failure");
             Action save = () => accessor.SaveSettings();
@@ -1865,6 +1895,106 @@ public sealed class SettingsDialogTests
         finally
         {
             AppSettings.OwnScripts = originalOwnScripts;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false, "same script")]
+    [TestCase(false, "selection changed")]
+    [TestCase(false, "path edited")]
+    [TestCase(false, "page detached")]
+    [TestCase(true, "same script")]
+    [TestCase(true, "selection changed")]
+    [TestCase(true, "path edited")]
+    [TestCase(true, "page detached")]
+    public async Task Scripts_settings_picker_should_keep_the_original_editor_context(bool icon, string change)
+    {
+        using AppSettingsTestScope settings = new();
+        using JoinableTaskContextTestScope threading = new();
+        string originalPath = Path.Combine(Path.GetTempPath(), "original script path.txt");
+        string otherPath = Path.Combine(Path.GetTempPath(), "another script path.txt");
+        string pickedPath = Path.Combine(Path.GetTempPath(), "picked script path.txt");
+        string editedPath = Path.Combine(Path.GetTempPath(), "typed script path.txt");
+        System.ComponentModel.BindingList<ScriptInfo> scripts =
+        [
+            new() { Name = "First script", Command = originalPath, IconFilePath = originalPath },
+            new() { Name = "Second script", Command = otherPath, IconFilePath = otherPath },
+        ];
+        IScriptsManager manager = Substitute.For<IScriptsManager>();
+        manager.GetScripts().Returns(scripts);
+        manager.SerializeIntoXml().Returns("<serialized-scripts />");
+        IServiceProvider services = Substitute.For<IServiceProvider>();
+        services.GetService(typeof(IScriptsManager)).Returns(manager);
+
+        TaskCompletionSource pickerOpened = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<IReadOnlyList<IStorageFile>> selection = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<XdgFileChooserResult> portalSelection = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        portal.ShowFileChooserAsync(Arg.Do<XdgFileChooserRequest>(_ => pickerOpened.SetResult()))
+            .Returns(portalSelection.Task);
+        services.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
+        IStorageProvider provider = Substitute.For<IStorageProvider>();
+        provider.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(_ => pickerOpened.SetResult()))
+            .Returns(selection.Task);
+        IStorageFile file = Substitute.For<IStorageFile>();
+        Uri pickedUri = new(pickedPath);
+        file.Path.Returns(pickedUri);
+        provider.TryGetFileFromPathAsync(pickedUri).Returns(file);
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(provider);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+
+        ScriptsSettingsPage page = new(services);
+        Window window = new() { Content = page, Width = 820, Height = 550 };
+        try
+        {
+            window.Show();
+            page.LoadSettings();
+            ListBox list = page.FindControl<ListBox>("lvScripts")!;
+            TextBox pathEditor = page.FindControl<TextBox>(icon ? "txtIconFilePath" : "txtCommand")!;
+            Button browse = page.FindControl<Button>(icon ? "btnBrowseIcon" : "btnBrowseCommand")!;
+            list.SelectedIndex.Should().Be(0);
+            pathEditor.Text.Should().Be(originalPath);
+
+            browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await pickerOpened.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            if (change == "selection changed")
+            {
+                list.SelectedIndex = 1;
+            }
+            else if (change == "path edited")
+            {
+                pathEditor.Text = editedPath;
+                Dispatcher.UIThread.RunJobs();
+            }
+            else if (change == "page detached")
+            {
+                window.Content = null;
+            }
+
+            selection.SetResult([file]);
+            portalSelection.SetResult(new XdgFileChooserResult(0, [pickedUri]));
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+            Dispatcher.UIThread.RunJobs();
+            page.SaveSettings();
+
+            string expectedFirstPath = change switch
+            {
+                "same script" => pickedPath,
+                "path edited" => editedPath,
+                _ => originalPath,
+            };
+            (icon ? scripts[0].IconFilePath : scripts[0].Command).Should().Be(expectedFirstPath);
+            (icon ? scripts[1].IconFilePath : scripts[1].Command).Should().Be(otherPath);
+        }
+        finally
+        {
+            selection.TrySetResult([]);
+            portalSelection.TrySetResult(new XdgFileChooserResult(1, []));
+            window.Close();
         }
     }
 
