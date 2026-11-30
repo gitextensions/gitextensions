@@ -914,6 +914,8 @@ public sealed class FormPushTests
             CheckBox[] actions = [.. row.Children.OfType<CheckBox>().Where(checkBox => checkBox.IsEffectivelyVisible)];
             actions.Select(Grid.GetColumn).Should().Equal(5);
             actions.Single().IsEnabled.Should().BeTrue();
+            CheckBox[] lockedActions = [.. row.Children.OfType<CheckBox>().Where(checkBox => Grid.GetColumn(checkBox) is 3 or 4)];
+            lockedActions.Should().HaveCount(2).And.OnlyContain(checkBox => !checkBox.IsEnabled);
 
             ContextMenu menu = grid.Columns.Single(column => column.Name == "PushColumn").ContextMenu!;
             menu.Items.OfType<MenuItem>().Single(item => item.Name == "selectAllToolStripMenuItem")

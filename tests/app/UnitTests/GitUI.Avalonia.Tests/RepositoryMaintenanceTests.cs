@@ -445,9 +445,10 @@ public sealed class RepositoryMaintenanceTests
     }
 
     [AvaloniaTest]
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task FormSparseWorkingCopy_should_apply_the_original_tooltip_timing(bool verifyExpiry)
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task FormSparseWorkingCopy_should_apply_the_original_tooltip_timing(bool showTip, bool closeOwner)
     {
         using AppSettingsTestScope settings = new();
         string root = Path.Combine(Path.GetTempPath(), $"ge-sparse-tips-{Guid.NewGuid():N}");
@@ -471,7 +472,7 @@ public sealed class RepositoryMaintenanceTests
                     && !control.GetLogicalAncestors().Any(ancestor => ancestor is GitUI.Editor.FileViewer))
                 .ToArray();
             targets.Should().HaveCount(4);
-            if (!verifyExpiry)
+            if (!showTip)
             {
                 targets.Select(ToolTip.GetShowDelay).Should().Equal(100, 100, 100, 100);
                 return;
@@ -502,6 +503,15 @@ public sealed class RepositoryMaintenanceTests
             form.MouseMove(position);
             long opened = await opening.Task.WaitAsync(TimeSpan.FromSeconds(3));
             targets.Where(target => target != refresh).Select(ToolTip.GetShowDelay).Should().Equal(20, 20, 20);
+            if (closeOwner)
+            {
+                form.Close();
+                Dispatcher.UIThread.RunJobs();
+                form.IsVisible.Should().BeFalse();
+                ToolTip.GetIsOpen(refresh).Should().BeFalse();
+                return;
+            }
+
             Task winner = await Task.WhenAny(closing.Task, Task.Delay(TimeSpan.FromSeconds(3)));
             winner.Should().BeSameAs(closing.Task, "the original tooltip expires with the pointer stationary");
             long closed = await closing.Task;
