@@ -67,12 +67,21 @@ internal static class InventorySweepRunner
                     isTwin: false,
                     work.OriginalFiles);
                 original = ApplyMappedTwinPaths(original, work.Mappings, options.TwinRoot);
+                Dictionary<string, string> mappedDesigners = work.Mappings
+                    .Where(mapping => Path.GetFileName(mapping.Source) == $"{className}.Designer.cs")
+                    .GroupBy(mapping => Path.GetFullPath(mapping.Twin), StringComparer.Ordinal)
+                    .Where(group => group.Count() == 1)
+                    .ToDictionary(
+                        group => group.Key,
+                        group => group.Single().Source[..^".Designer.cs".Length] + ".cs",
+                        StringComparer.Ordinal);
                 SourceInventory twin = SourceInventoryReader.ReadFiles(
                     options.TwinRoot,
                     work.TypeName,
                     englishKeys,
                     isTwin: true,
-                    work.TwinFiles);
+                    work.TwinFiles,
+                    mappedDesigners);
                 InventoryComparison comparison = InventoryComparer.Compare(original, twin);
                 comparison = manifest.Apply(work.TypeName, original, twin, comparison, appliedManifestEntries);
                 comparison = DependentFindingClassifier.Classify(original, comparison);
