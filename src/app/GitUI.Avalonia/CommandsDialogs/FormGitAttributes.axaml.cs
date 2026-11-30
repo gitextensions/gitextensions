@@ -53,8 +53,8 @@ public partial class FormGitAttributes : GitModuleForm
     protected override void OnRuntimeLoad(EventArgs e)
     {
         base.OnRuntimeLoad(e);
-        LoadFile();
         _NO_TRANSLATE_GitAttributesText.TextLoaded += GitAttributesFileLoaded;
+        LoadFile();
         FormGitAttributesLoad(this, e);
     }
 
@@ -65,6 +65,9 @@ public partial class FormGitAttributes : GitModuleForm
             string? path = _fullPathResolver.Resolve(".gitattributes");
             if (File.Exists(path))
             {
+                // The native viewer can publish an unnamed preview before loading this file.
+                Save.IsEnabled = false;
+                _NO_TRANSLATE_GitAttributesText.IsReadOnly = true;
                 _ = _NO_TRANSLATE_GitAttributesText.ViewFileAsync(path);
             }
         }
@@ -85,6 +88,11 @@ public partial class FormGitAttributes : GitModuleForm
 
     private bool SaveFile()
     {
+        if (!Save.IsEnabled)
+        {
+            return false;
+        }
+
         string editorText = _NO_TRANSLATE_GitAttributesText.GetText();
         try
         {
@@ -170,5 +178,10 @@ public partial class FormGitAttributes : GitModuleForm
     private void GitAttributesFileLoaded(object? sender, EventArgs e)
     {
         GitAttributesFile = _NO_TRANSLATE_GitAttributesText.GetText();
+        if (_NO_TRANSLATE_GitAttributesText.HasFileName && File.Exists(_fullPathResolver.Resolve(".gitattributes")))
+        {
+            Save.IsEnabled = true;
+            _NO_TRANSLATE_GitAttributesText.IsReadOnly = false;
+        }
     }
 }

@@ -251,6 +251,70 @@ public sealed partial class ThemeCapabilityTests
     }
 
     [AvaloniaTest]
+    public async Task FileViewer_whitespace_markers_should_follow_the_original_theme_colors()
+    {
+        Application application = Application.Current!;
+        ThemeVariant? originalVariant = application.RequestedThemeVariant;
+        using AppSettingsTestScope settings = new();
+        GitUI.Editor.FileViewer viewer = new();
+        Window window = new() { Width = 600, Height = 220, Content = viewer };
+
+        try
+        {
+            AppSettings.ThemeVariations = ThemeVariations.None;
+            AppSettings.ThemeId = ThemeId.DefaultLight;
+            AppSettings.ShowNonPrintingChars.Value = false;
+            AvaloniaThemeSettings.ApplyAppSettings();
+            window.Show();
+            await viewer.ViewTextAsync("sample.txt", "one \ttwo\n");
+            viewer.FindControl<MenuItem>("showNonprintableCharactersToolStripMenuItem")!
+                .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+
+            AvaloniaEdit.Rendering.TextView textView = viewer.TextEditor.TextArea.TextView;
+            textView.Options.ShowSpaces.Should().BeTrue();
+            textView.Options.ShowTabs.Should().BeTrue();
+            textView.Options.ShowEndOfLine.Should().BeTrue();
+
+            using AwesomeAssertions.Execution.AssertionScope assertions = new();
+            Dispatcher.UIThread.RunJobs();
+            GetBrushColor(textView.NonPrintableCharacterBrush).Should().Be(Color.Parse("#B6B6C0"));
+
+            AppSettings.ThemeId = ThemeId.DefaultDark;
+            AvaloniaThemeSettings.ApplyAppSettings();
+            Dispatcher.UIThread.RunJobs();
+            GetBrushColor(textView.NonPrintableCharacterBrush).Should().Be(Color.Parse("#5A5A5A"));
+
+            ThemePathProvider pathProvider = new();
+            Directory.CreateDirectory(pathProvider.UserThemesDirectory!);
+            ThemeId customThemeId = new("whitespace-dark");
+            File.WriteAllText(
+                pathProvider.GetThemePath(customThemeId),
+                "@import url(\"dark.css\");" + Environment.NewLine
+                    + ".ControlDarkDark { color: #dd8833; }");
+            AppSettings.ThemeId = customThemeId;
+            ThemeModule.TestAccessor.ReloadThemeSettings(CreateRepository(pathProvider));
+            AvaloniaThemeResources.Apply(application, ThemeModule.Settings);
+            Dispatcher.UIThread.RunJobs();
+
+            AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, System.Drawing.KnownColor.ControlDarkDark)
+                .Should().Be(System.Drawing.Color.FromArgb(0xDD, 0x88, 0x33));
+            GetBrushColor(textView.NonPrintableCharacterBrush).Should().Be(Color.Parse("#5A5A5A"));
+
+            AppSettings.ThemeId = ThemeId.DefaultLight;
+            AvaloniaThemeSettings.ApplyAppSettings();
+            Dispatcher.UIThread.RunJobs();
+            GetBrushColor(textView.NonPrintableCharacterBrush).Should().Be(Color.Parse("#B6B6C0"));
+        }
+        finally
+        {
+            window.Close();
+            settings.Dispose();
+            AvaloniaThemeSettings.ApplyAppSettings();
+            application.RequestedThemeVariant = originalVariant;
+        }
+    }
+
+    [AvaloniaTest]
     public void Colors_page_should_apply_repaint_persist_and_reset_a_user_theme()
     {
         Application application = Application.Current
