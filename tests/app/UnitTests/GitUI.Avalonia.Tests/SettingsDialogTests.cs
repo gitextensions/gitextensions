@@ -14,6 +14,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommonTestUtils;
 using GitCommands;
+using GitCommands.DiffMergeTools;
 using GitCommands.ExternalLinks;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
@@ -1995,6 +1996,207 @@ public sealed class SettingsDialogTests
             selection.TrySetResult([]);
             portalSelection.TrySetResult(new XdgFileChooserResult(1, []));
             window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(true, "unchanged")]
+    [TestCase(true, "edited")]
+    [TestCase(true, "detached")]
+    [TestCase(false, "unchanged")]
+    [TestCase(false, "edited")]
+    [TestCase(false, "detached")]
+    [TestCase(false, "disabled")]
+    public async Task Executable_settings_picker_should_keep_the_current_editor_context(bool git, string change)
+    {
+        using AppSettingsTestScope settings = new();
+        using JoinableTaskContextTestScope threading = new();
+        string pickerDirectory = Path.Combine(Path.GetTempPath(), $"settings-picker-{Guid.NewGuid():N}");
+        string originalPath = Path.Combine(pickerDirectory, "original");
+        string pickedPath = Path.Combine(pickerDirectory, "picked");
+        string editedPath = Path.Combine(pickerDirectory, "edited");
+        TaskCompletionSource opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<IReadOnlyList<IStorageFile>> selection = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<XdgFileChooserResult> portalSelection = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        portal.ShowFileChooserAsync(Arg.Do<XdgFileChooserRequest>(_ => opened.SetResult())).Returns(portalSelection.Task);
+        IServiceProvider services = Substitute.For<IServiceProvider>();
+        services.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
+        IStorageProvider provider = Substitute.For<IStorageProvider>();
+        provider.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(_ => opened.SetResult())).Returns(selection.Task);
+        IStorageFile file = Substitute.For<IStorageFile>();
+        Uri pickedUri = new(pickedPath);
+        file.Path.Returns(pickedUri);
+        provider.TryGetFileFromPathAsync(pickedUri).Returns(file);
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(provider);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+
+        SettingsPageWithHeader page = git ? new GitSettingsPage(services) : new SshSettingsPage(services);
+        Window owner = new() { Content = page, Width = 820, Height = 550 };
+        try
+        {
+            owner.Show();
+            if (!git)
+            {
+                page.FindControl<RadioButton>("Other")!.IsChecked = true;
+            }
+
+            TextBox target = page.FindControl<TextBox>(git ? "GitPath" : "OtherSsh")!;
+            Button browse = page.FindControl<Button>(git ? "BrowseGitPath" : "OtherSshBrowse")!;
+            target.Text = originalPath;
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            browse.IsEffectivelyEnabled.Should().BeTrue();
+            browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await opened.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            switch (change)
+            {
+                case "edited":
+                    target.Text = editedPath;
+                    break;
+                case "detached":
+                    owner.Content = null;
+                    break;
+                case "disabled":
+                    page.FindControl<RadioButton>("OpenSSH")!.IsChecked = true;
+                    target.IsEnabled.Should().BeFalse();
+                    break;
+            }
+
+            selection.SetResult([file]);
+            portalSelection.SetResult(new XdgFileChooserResult(0, [pickedUri]));
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+            Dispatcher.UIThread.RunJobs();
+            string expected = change switch
+            {
+                "unchanged" => pickedPath,
+                "edited" => editedPath,
+                _ => originalPath,
+            };
+            target.Text.Should().Be(expected);
+        }
+        finally
+        {
+            selection.TrySetResult([]);
+            portalSelection.TrySetResult(new XdgFileChooserResult(1, []));
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(null, "unchanged")]
+    [TestCase(null, "edited")]
+    [TestCase(null, "cancel")]
+    [TestCase(null, "scope")]
+    [TestCase(DiffMergeToolType.Diff, "unchanged")]
+    [TestCase(DiffMergeToolType.Diff, "edited")]
+    [TestCase(DiffMergeToolType.Diff, "tool")]
+    [TestCase(DiffMergeToolType.Diff, "command")]
+    [TestCase(DiffMergeToolType.Diff, "scope")]
+    [TestCase(DiffMergeToolType.Merge, "unchanged")]
+    [TestCase(DiffMergeToolType.Merge, "command")]
+    [TestCase(DiffMergeToolType.Merge, "scope")]
+    public async Task Git_config_picker_should_keep_the_current_scope_and_fields(DiffMergeToolType? toolType, string change)
+    {
+        using AppSettingsTestScope settings = new();
+        using JoinableTaskContextTestScope threading = new();
+        using GitModuleTestHelper repository = new(nameof(SettingsDialogTests));
+        string directory = repository.Module.WorkingDir;
+        string originalPath = Path.Combine(directory, "original.txt");
+        string pickedPath = Path.Combine(directory, "picked.txt");
+        string editedPath = Path.Combine(directory, "edited.txt");
+        repository.Module.SetSetting("commit.template", originalPath);
+        string toolSetting = toolType == DiffMergeToolType.Merge ? "merge" : "diff";
+        repository.Module.SetSetting($"{toolSetting}.tool", "kdiff3");
+        repository.Module.SetSetting($"{toolSetting}tool.kdiff3.path", originalPath);
+        using CommonLogic logic = new(repository.Module);
+        SettingsPageHostMock host = new(new CheckSettingsLogic(logic));
+        TaskCompletionSource opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<IReadOnlyList<IStorageFile>> selection = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<XdgFileChooserResult> portalSelection = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        portal.ShowFileChooserAsync(Arg.Do<XdgFileChooserRequest>(_ => opened.SetResult())).Returns(portalSelection.Task);
+        IServiceProvider services = Substitute.For<IServiceProvider>();
+        services.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
+        GitUICommands commands = new(services, repository.Module);
+        IStorageProvider provider = Substitute.For<IStorageProvider>();
+        provider.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(_ => opened.SetResult())).Returns(selection.Task);
+        IStorageFile file = Substitute.For<IStorageFile>();
+        Uri pickedUri = new(pickedPath);
+        file.Path.Returns(pickedUri);
+        provider.TryGetFileFromPathAsync(pickedUri).Returns(file);
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(provider);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+
+        using GitConfigSettingsPage page = SettingsPageBase.Create<GitConfigSettingsPage>(host, commands);
+        SettingsPageHeader header = (SettingsPageHeader)page.GuiControl;
+        Window owner = new() { Content = header, Width = 900, Height = 640 };
+        try
+        {
+            owner.Show();
+            header.FindControl<RadioButton>("LocalRB")!.IsChecked = true;
+            page.OnPageShown();
+            string toolField = toolType == DiffMergeToolType.Merge ? "MergeTool" : "DiffTool";
+            TextBox target = page.FindControl<TextBox>(toolType is null ? "txtCommitTemplatePath" : $"txt{toolField}Path")!;
+            TextBox command = page.FindControl<TextBox>($"txt{toolField}Command")!;
+            ComboBox toolSelector = page.FindControl<ComboBox>($"_NO_TRANSLATE_cbo{toolField}")!;
+            Button browse = page.FindControl<Button>(toolType is null ? "btnCommitTemplateBrowse" : $"btn{toolField}Browse")!;
+            if (toolType is not null)
+            {
+                toolSelector.Text = "kdiff3";
+                target.Text = originalPath;
+                command.Text = "previous tool command";
+            }
+
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            page.ReadOnly.Should().BeFalse();
+            browse.IsEffectivelyEnabled.Should().BeTrue();
+            browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await opened.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            switch (change)
+            {
+                case "edited":
+                case "cancel":
+                    target.Text = editedPath;
+                    break;
+                case "scope":
+                    header.FindControl<RadioButton>("EffectiveRB")!.IsChecked = true;
+                    page.ReadOnly.Should().BeTrue();
+                    break;
+                case "tool":
+                    toolSelector.Text = "meld";
+                    break;
+                case "command":
+                    command.Text = "typed newer tool command";
+                    break;
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            string acceptedPath = toolType is null ? pickedPath : pickedPath.Replace('\\', '/');
+            string? expected = change == "unchanged" ? acceptedPath : target.Text;
+            string? expectedCommand = command.Text;
+            selection.SetResult(change == "cancel" ? [] : [file]);
+            portalSelection.SetResult(change == "cancel" ? new XdgFileChooserResult(1, []) : new XdgFileChooserResult(0, [pickedUri]));
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+            Dispatcher.UIThread.RunJobs();
+            target.Text.Should().Be(expected);
+            if (change == "command")
+            {
+                command.Text.Should().Be(expectedCommand);
+            }
+        }
+        finally
+        {
+            selection.TrySetResult([]);
+            portalSelection.TrySetResult(new XdgFileChooserResult(1, []));
+            owner.Close();
         }
     }
 
