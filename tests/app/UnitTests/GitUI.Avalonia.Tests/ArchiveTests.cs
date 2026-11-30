@@ -1,5 +1,6 @@
 using System.ComponentModel.Design;
 using System.IO.Compression;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
@@ -21,6 +22,7 @@ using GitUI.HelperDialogs;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -57,6 +59,9 @@ public sealed class ArchiveTests
     [NonParallelizable]
     [TestCase("Success")]
     [TestCase("Missing revision")]
+    [TestCase("No differential paths")]
+    [TestCase("No explicit paths")]
+    [TestCase("Blocked publication")]
     [TestCase("Cancel")]
     public async Task FormArchive_should_preserve_an_existing_destination_until_Git_succeeds(string action)
     {
@@ -68,7 +73,18 @@ public sealed class ArchiveTests
             : module.GetCurrentCheckout();
         string destination = Path.Combine(_workingDirectory, "existing.zip");
         const string previousArchive = "an earlier archive";
-        File.WriteAllText(destination, previousArchive);
+        bool blockedDestination = action == "Blocked publication";
+        string marker = Path.Combine(destination, "keep.txt");
+        if (blockedDestination)
+        {
+            Directory.CreateDirectory(destination);
+            File.WriteAllText(marker, previousArchive);
+        }
+        else
+        {
+            File.WriteAllText(destination, previousArchive);
+        }
+
         Uri destinationUri = new(destination);
         int pickerCalls = 0;
 
@@ -116,14 +132,73 @@ public sealed class ArchiveTests
             }
         });
         using FormArchive form = new(new GitUICommands(services, module)) { SelectedRevision = new GitRevision(targetRevision) };
+        ArchiveControls controls = new(form);
+        bool emptyFilter = action is "No differential paths" or "No explicit paths";
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousHost = hostField.GetValue(null);
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
         try
         {
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
             form.Show();
-            new ArchiveControls(form).Archive.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (action == "No differential paths")
+            {
+                form.SetDiffSelectedRevision(form.SelectedRevision);
+            }
+            else if (action == "No explicit paths")
+            {
+                controls.PathFilter.IsChecked = true;
+                controls.Paths.Text = "\r\n";
+            }
+
+            controls.Archive.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token).WaitAsync(deadline.Token);
 
+            if (emptyFilter)
+            {
+                File.ReadAllBytes(destination).Should().Equal(System.Text.Encoding.UTF8.GetBytes(previousArchive));
+                pickerCalls.Should().Be(0);
+                operations.Should().BeEmpty();
+                form.IsVisible.Should().BeTrue();
+                messages.Received(1).Show(
+                    form,
+                    action == "No differential paths" ? "No changes" : "Enter at least one path to archive.",
+                    "Save archive as",
+                    WinFormsShims.MessageBoxButtons.OK,
+                    WinFormsShims.MessageBoxIcon.Exclamation,
+                    Arg.Any<WinFormsShims.MessageBoxDefaultButton>());
+                controls.PathFilter.IsChecked.Should().Be(action == "No explicit paths");
+                controls.RevisionFilter.IsChecked.Should().Be(action == "No differential paths");
+                return;
+            }
+
             pickerCalls.Should().Be(1);
+            if (blockedDestination)
+            {
+                File.ReadAllText(marker).Should().Be(previousArchive);
+                operations.Should().ContainSingle().Which.ErrorOccurred().Should().BeFalse();
+                form.IsVisible.Should().BeTrue();
+                form.SelectedRevision!.ObjectId.Should().Be(targetRevision);
+                messages.Received(1).Show(
+                    form, Arg.Any<string>(), GitUI.TranslatedStrings.Error,
+                    WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error,
+                    Arg.Any<WinFormsShims.MessageBoxDefaultButton>());
+
+                File.Delete(marker);
+                Directory.Delete(destination);
+                controls.Archive.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await ThreadHelper.JoinPendingOperationsAsync(deadline.Token).WaitAsync(deadline.Token);
+                pickerCalls.Should().Be(2);
+                operations.Should().HaveCount(2);
+                operations[1].ErrorOccurred().Should().BeFalse();
+                form.IsVisible.Should().BeFalse();
+                Directory.EnumerateFiles(_workingDirectory, ".gitextensions-*.tmp").Should().BeEmpty();
+                using ZipArchive retriedArchive = ZipFile.OpenRead(destination);
+                retriedArchive.GetEntry("tracked.txt").Should().NotBeNull();
+                return;
+            }
+
             if (action == "Success")
             {
                 using ZipArchive archive = ZipFile.OpenRead(destination);
@@ -143,6 +218,17 @@ public sealed class ArchiveTests
                 else
                 {
                     operations.Should().ContainSingle().Which.ErrorOccurred().Should().BeTrue();
+                    form.IsVisible.Should().BeTrue();
+                    form.SelectedRevision!.ObjectId.Should().Be(targetRevision);
+
+                    form.SelectedRevision = new GitRevision(module.GetCurrentCheckout());
+                    controls.Archive.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await ThreadHelper.JoinPendingOperationsAsync(deadline.Token).WaitAsync(deadline.Token);
+                    pickerCalls.Should().Be(2);
+                    operations.Should().HaveCount(2);
+                    operations[1].ErrorOccurred().Should().BeFalse();
+                    using ZipArchive retriedArchive = ZipFile.OpenRead(destination);
+                    retriedArchive.GetEntry("tracked.txt").Should().NotBeNull();
                 }
             }
 
@@ -150,6 +236,7 @@ public sealed class ArchiveTests
         }
         finally
         {
+            hostField.SetValue(null, previousHost);
             foreach (FormProcess process in operations)
             {
                 process.Close();
@@ -288,6 +375,40 @@ public sealed class ArchiveTests
     }
 
     [AvaloniaTest]
+    [TestCase("-notes.txt", false)]
+    [TestCase("-notes.txt", true)]
+    [TestCase("notes[old].txt", true)]
+    public void FormArchive_should_preserve_the_selected_filename(string fileName, bool compareRevisions)
+    {
+        GitModule module = CreateRepositoryWithTwoCommits();
+        File.WriteAllText(Path.Combine(_workingDirectory, "noteso.txt"), "unselected");
+        module.GitExecutable.RunCommand("add -- noteso.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m unselected").Should().BeTrue();
+        ObjectId previous = module.GetCurrentCheckout();
+        File.WriteAllText(Path.Combine(_workingDirectory, fileName), "selected");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName }).Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m selected").Should().BeTrue();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormArchive form = new(commands) { SelectedRevision = new GitRevision(module.GetCurrentCheckout()) };
+        if (compareRevisions)
+        {
+            form.SetDiffSelectedRevision(new GitRevision(previous));
+        }
+        else
+        {
+            form.SetPathArgument(fileName);
+        }
+
+        string archivePath = Path.Combine(_workingDirectory, "filtered archive.zip");
+        string arguments = BuildArchiveArguments(form, archivePath);
+        module.GitExecutable.RunCommand(arguments, throwOnErrorExit: false).Should().BeTrue();
+
+        using ZipArchive archive = ZipFile.OpenRead(archivePath);
+        archive.Entries.Select(entry => entry.FullName).Should().Equal(fileName);
+    }
+
+    [AvaloniaTest]
     public void FormArchive_should_use_the_existing_translation_keys_once()
     {
         FormArchive form = new();
@@ -320,8 +441,18 @@ public sealed class ArchiveTests
         emittedKeys.Distinct(StringComparer.Ordinal).Count().Should().Be(emittedKeys.Length);
     }
 
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "BuildArchiveArguments")]
-    private static extern string BuildArchiveArguments(FormArchive form, string fileName);
+    private static string BuildArchiveArguments(FormArchive form, string fileName)
+        => BuildArchiveArguments(
+            null!,
+            fileName,
+            form.SelectedRevision!.Guid,
+            CreateSaveFileOptions(form).DefaultExtension!,
+            GetPathArgumentFromGui(form),
+            new ArchiveControls(form).RevisionFilter.IsChecked == true);
+
+    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "BuildArchiveArguments")]
+    private static extern string BuildArchiveArguments(
+        FormArchive form, string fileName, string revision, string format, string pathArgument, bool compareRevisions);
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "CreateSaveFileOptions")]
     private static extern FilePickerSaveOptions CreateSaveFileOptions(FormArchive form);
