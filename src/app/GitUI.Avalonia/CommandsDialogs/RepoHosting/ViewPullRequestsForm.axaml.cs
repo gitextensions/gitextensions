@@ -96,6 +96,13 @@ public partial class ViewPullRequestsForm : GitModuleForm
         _pullRequestsList.ItemTemplate = new FuncDataTemplate<PullRequestRow>(
             CreatePullRequestRow,
             supportsRecycling: false);
+
+        // The native discussion uses the system message-box font specified by the source stylesheet.
+        WinFormsShims.Font messageBoxFont = WinFormsShims.SystemFonts.MessageBoxFont!;
+        _discussionWB.FontFamily = new FontFamily(messageBoxFont.Name);
+        _discussionWB.FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(messageBoxFont.Size);
+        _discussionWB.FontStyle = FontStyle.Normal;
+        _discussionWB.FontWeight = FontWeight.Normal;
         _discussionWB.ItemTemplate = new FuncDataTemplate<DiscussionRow>(
             CreateDiscussionRow,
             supportsRecycling: false);
@@ -892,12 +899,13 @@ public partial class ViewPullRequestsForm : GitModuleForm
         {
             TextBlock author = new()
             {
-                FontWeight = FontWeight.SemiBold,
+                FontWeight = FontWeight.Bold,
                 Text = item.Author,
             };
             if (item.Commit is null)
             {
-                author[!TextBlock.ForegroundProperty] = new DynamicResourceExtension("GitExtensionsHighlightBackgroundBrush");
+                // The native discussion keeps the raw SystemColors used by the source HTML.
+                author[!TextBlock.ForegroundProperty] = new DynamicResourceExtension("GitExtensionsNativeDiscussionAuthorBrush");
             }
             else
             {
@@ -919,7 +927,7 @@ public partial class ViewPullRequestsForm : GitModuleForm
             {
                 TextBlock commit = new()
                 {
-                    FontSize = 7d * 96 / 72,
+                    FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(7F),
                     Text = $"Commit:  {item.Commit}",
                 };
                 Grid.SetColumnSpan(commit, 2);
@@ -933,8 +941,8 @@ public partial class ViewPullRequestsForm : GitModuleForm
                 BorderThickness = new Avalonia.Thickness(0, 0, 0, 1),
                 Child = headingContent,
             };
-            heading[!Border.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsKnownColorControlLightBrush");
-            heading[!Border.BorderBrushProperty] = new DynamicResourceExtension("GitExtensionsControlForegroundBrush");
+            heading[!Border.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsNativeDiscussionHeadingBrush");
+            heading[!Border.BorderBrushProperty] = new DynamicResourceExtension("GitExtensionsNativeDiscussionTextBrush");
             content.Children.Add(heading);
         }
 

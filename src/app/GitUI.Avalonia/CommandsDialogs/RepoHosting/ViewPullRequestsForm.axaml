@@ -34,7 +34,12 @@
     <Style Selector="ListBox.repository-host-discussion ListBoxItem:pointerover,
                      ListBox.repository-host-discussion ListBoxItem:selected">
       <Setter Property="Background" Value="{StaticResource GitExtensionsTransparentBrush}" />
-      <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlTextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeDiscussionTextBrush}" />
+    </Style>
+    <Style Selector="ListBox.repository-host-discussion ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     ListBox.repository-host-discussion ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource GitExtensionsTransparentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeDiscussionTextBrush}" />
     </Style>
   </Window.Styles>
   <winformsControls:SplitContainer x:Name="splitContainer2"
@@ -165,8 +170,8 @@
                    Classes="repository-host-discussion"
                    Margin="3"
                    Focusable="True"
-                   Background="{DynamicResource GitExtensionsKnownColorControlBrush}"
-                   Foreground="{DynamicResource GitExtensionsKnownColorControlTextBrush}"
+                   Background="{DynamicResource GitExtensionsNativeDiscussionSurfaceBrush}"
+                   Foreground="{DynamicResource GitExtensionsNativeDiscussionTextBrush}"
                    SelectionMode="Single" />
           <spellChecker:EditNetSpell x:Name="_postCommentText"
                                      Classes="repository-host-comment-editor"

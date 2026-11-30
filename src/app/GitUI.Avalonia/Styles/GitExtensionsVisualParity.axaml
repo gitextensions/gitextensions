@@ -388,6 +388,10 @@
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSearchBackgroundBrush" Color="#FFFFE1" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSearchForegroundBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeDefaultBackgroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDiscussionSurfaceBrush" Color="#F0F0F0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDiscussionTextBrush" Color="#000000" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDiscussionHeadingBrush" Color="#E3E3E3" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDiscussionAuthorBrush" Color="#0078D4" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledGutterBackgroundBrush" Color="#F4F7FC" />
           <SolidColorBrush x:Key="GitExtensionsNativeGrayTextBrush" Color="#6D6D6D" />
           <x:Boolean x:Key="GitExtensionsToolStripSeparatorUseSystemVisualStyle">True</x:Boolean>
@@ -601,6 +605,10 @@
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSearchBackgroundBrush" Color="#50503C" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSearchForegroundBrush" Color="#BEBEBE" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeDefaultBackgroundBrush" Color="#323232" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDiscussionSurfaceBrush" Color="#202020" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDiscussionTextBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDiscussionHeadingBrush" Color="#2E2E2E" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDiscussionAuthorBrush" Color="#2864B4" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledGutterBackgroundBrush" Color="#3C3F41" />
           <SolidColorBrush x:Key="GitExtensionsNativeGrayTextBrush" Color="#969696" />
           <x:Boolean x:Key="GitExtensionsToolStripSeparatorUseSystemVisualStyle">False</x:Boolean>
