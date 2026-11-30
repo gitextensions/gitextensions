@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:avaloniaEdit="https://github.com/avaloniaui/avaloniaedit"
+        xmlns:editorRendering="clr-namespace:AvaloniaEdit.Rendering;assembly=AvaloniaEdit"
         xmlns:compat="using:GitUI.Compat"
         xmlns:converters="using:Avalonia.Controls.Converters"
         xmlns:leftpanel="using:GitUI.LeftPanel">
@@ -1610,6 +1611,9 @@
   <Style Selector="avaloniaEdit|TextEditor.gitextensions-diff-editor avaloniaEdit|TextArea">
     <Setter Property="SelectionBrush" Value="{DynamicResource GitExtensionsSelectionBackgroundBrush}" />
     <Setter Property="SelectionForeground" Value="{DynamicResource GitExtensionsSelectionForegroundBrush}" />
+  </Style>
+  <Style Selector="editorRendering|TextView">
+    <Setter Property="NonPrintableCharacterBrush" Value="{DynamicResource GitExtensionsEditorWhitespaceBrush}" />
   </Style>
   <Style Selector="FlyoutPresenter.gitextensions-toolstrip-flyout">
     <Setter Property="MinWidth" Value="0" />

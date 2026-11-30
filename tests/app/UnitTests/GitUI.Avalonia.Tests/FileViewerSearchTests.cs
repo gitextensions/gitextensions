@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using AvaloniaEdit;
@@ -393,6 +394,49 @@ public sealed class FileViewerSearchTests
         accessor.Search.EndOffset.Should().Be(viewer.TextEditor.Text.Length);
 
         form.Close();
+    }
+
+    [AvaloniaTest]
+    [TestCase("Cat cat", 0, true, false, 0, "Cat cat", 4)]
+    [TestCase("Cat cat", 0, false, false, 0, "dog cat", 4)]
+    [TestCase("scatter cat", 1, true, true, 0, "scatter cat", 8)]
+    [TestCase("scatter cat", 1, true, false, 0, "sdogter cat", 8)]
+    [TestCase("cat cat cat", 0, true, false, 4, "cat cat cat", 4)]
+    public async Task Replace_button_should_only_change_a_selection_that_matches_the_current_search(
+        string source, int selectedOffset, bool matchCase, bool wholeWord, int searchStart, string expected, int nextOffset)
+    {
+        using FileViewer viewer = new();
+        viewer.TextEditor.IsReadOnly = false;
+        Window owner = new() { Content = viewer };
+        owner.Show();
+        try
+        {
+            await viewer.ViewTextAsync("replace.txt", source);
+            using FindAndReplaceForm form = viewer.GetAvaloniaTestAccessor().FindAndReplaceForm;
+            form.ReplaceMode = true;
+            form.Show(owner);
+            FindAndReplaceForm.TestAccessor accessor = form.GetTestAccessor();
+            accessor.SetEditor(viewer.TextEditor);
+            accessor.TxtLookFor.Text = "cat";
+            accessor.ChkMatchCase.IsChecked = matchCase;
+            accessor.ChkMatchWholeWord.IsChecked = wholeWord;
+            form.GetReplacementTextBox().Text = "dog";
+            accessor.Search.SetScanRegion(searchStart, source.Length - searchStart);
+            viewer.TextEditor.Select(selectedOffset, 3);
+            viewer.TextEditor.CaretOffset = selectedOffset + 3;
+
+            form.FindControl<Button>("btnReplace")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+
+            using AwesomeAssertions.Execution.AssertionScope assertions = new();
+            viewer.TextEditor.Text.Should().Be(expected);
+            viewer.TextEditor.SelectedText.Should().Be("cat");
+            viewer.TextEditor.SelectionStart.Should().Be(nextOffset);
+        }
+        finally
+        {
+            owner.Close();
+        }
     }
 
     [AvaloniaTest]

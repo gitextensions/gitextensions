@@ -53,8 +53,8 @@ public partial class FormMailMap : GitModuleForm
     protected override void OnRuntimeLoad(EventArgs e)
     {
         base.OnRuntimeLoad(e);
-        LoadFile();
         _NO_TRANSLATE_MailMapText.TextLoaded += MailMapFileLoaded;
+        LoadFile();
         FormMailMapLoad(this, e);
     }
 
@@ -65,6 +65,9 @@ public partial class FormMailMap : GitModuleForm
             string? path = _fullPathResolver.Resolve(".mailmap");
             if (File.Exists(path))
             {
+                // The native viewer can publish an unnamed preview before loading this file.
+                Save.IsEnabled = false;
+                _NO_TRANSLATE_MailMapText.IsReadOnly = true;
                 _ = _NO_TRANSLATE_MailMapText.ViewFileAsync(path);
             }
         }
@@ -85,6 +88,11 @@ public partial class FormMailMap : GitModuleForm
 
     private bool SaveFile()
     {
+        if (!Save.IsEnabled)
+        {
+            return false;
+        }
+
         string editorText = _NO_TRANSLATE_MailMapText.GetText();
         try
         {
@@ -174,5 +182,10 @@ public partial class FormMailMap : GitModuleForm
     private void MailMapFileLoaded(object? sender, EventArgs e)
     {
         MailMapFile = _NO_TRANSLATE_MailMapText.GetText();
+        if (_NO_TRANSLATE_MailMapText.HasFileName && File.Exists(_fullPathResolver.Resolve(".mailmap")))
+        {
+            Save.IsEnabled = true;
+            _NO_TRANSLATE_MailMapText.IsReadOnly = false;
+        }
     }
 }
