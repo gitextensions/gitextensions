@@ -1,3 +1,4 @@
+using System.Xml;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -9,6 +10,7 @@ using Avalonia.VisualTree;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Highlighting;
+using AvaloniaEdit.Highlighting.Xshd;
 using AvaloniaEdit.Rendering;
 using GitCommands;
 using GitCommands.Settings;
@@ -59,6 +61,18 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     private bool _showGutterAvatars;
 
     /// <summary>Initializes the internal editor.</summary>
+    static FileViewerInternal()
+    {
+        // AvaloniaEdit does not bundle the original ICSharpCode.TextEditor F# definition.
+        HighlightingManager.Instance.RegisterHighlighting("F#", [".fs", ".fsi", ".fsx", ".fsscript"], () =>
+        {
+            using Stream resource = typeof(FileViewerInternal).Assembly.GetManifestResourceStream("GitUI.Editor.FSharp.xshd")
+                ?? throw new InvalidOperationException("The bundled F# highlighting definition is missing.");
+            using XmlReader reader = XmlReader.Create(resource);
+            return HighlightingLoader.Load(reader, HighlightingManager.Instance);
+        });
+    }
+
     public FileViewerInternal()
     {
         InitializeComponent();
