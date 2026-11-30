@@ -61,11 +61,11 @@ public sealed class ViewConstructionTests
         FormBrowse? changedForm = null;
         try
         {
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.ShowSplitViewLayout.Value = true;
             AppSettings.ShowGpgInformation.Value = false;
             foreach (CommitInfoPosition position in Enum.GetValues<CommitInfoPosition>())
             {
-                AppSettings.CommitInfoPosition = position;
+                AppSettings.CommitInfoPosition.Value = position;
                 FormBrowse form = new();
 
                 Border expectedHost = position switch
@@ -95,7 +95,7 @@ public sealed class ViewConstructionTests
                 form.Close();
             }
 
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
             using ServiceContainer services = new();
             GitExtUtils.ServiceContainerRegistry.RegisterServices(services);
             services.AddService<IGitExecutorProvider>(Substitute.For<IGitExecutorProvider>());
@@ -141,30 +141,30 @@ public sealed class ViewConstructionTests
             grid.RowDefinitions[2].ActualHeight.Should().Be(trailing);
 
             changedForm.menuCommitInfoPosition.RaiseEvent(new RoutedEventArgs(SplitButton.ClickEvent));
-            AppSettings.CommitInfoPosition.Should().Be(CommitInfoPosition.LeftwardFromList);
+            AppSettings.CommitInfoPosition.Value.Should().Be(CommitInfoPosition.LeftwardFromList);
             changedForm.RevisionInfo.Parent.Should().BeSameAs(changedForm.commitInfoLeftHost);
             changedForm.CommitInfoTabControl.Items.Should().NotContain(changedForm.CommitInfoTabPage);
             changedForm.CommitInfoTabControl.SelectedItem.Should().BeSameAs(changedForm.DiffTabPage);
 
             changedForm.menuCommitInfoPosition.RaiseEvent(new RoutedEventArgs(SplitButton.ClickEvent));
-            AppSettings.CommitInfoPosition.Should().Be(CommitInfoPosition.RightwardFromList);
+            AppSettings.CommitInfoPosition.Value.Should().Be(CommitInfoPosition.RightwardFromList);
             changedForm.RevisionInfo.Parent.Should().BeSameAs(changedForm.commitInfoRightHost);
             changedForm.CommitInfoTabControl.Items.Should().NotContain(changedForm.CommitInfoTabPage);
 
             changedForm.menuCommitInfoPosition.RaiseEvent(new RoutedEventArgs(SplitButton.ClickEvent));
-            AppSettings.CommitInfoPosition.Should().Be(CommitInfoPosition.BelowList);
+            AppSettings.CommitInfoPosition.Value.Should().Be(CommitInfoPosition.BelowList);
             changedForm.RevisionInfo.Parent.Should().BeSameAs(changedForm.commitInfoBelowHost);
             changedForm.CommitInfoTabControl.Items[0].Should().BeSameAs(changedForm.CommitInfoTabPage);
             changedForm.CommitInfoTabControl.Items.OfType<TabItem>().Count(item => item == changedForm.CommitInfoTabPage).Should().Be(1);
             changedForm.CommitInfoTabControl.SelectedItem.Should().BeSameAs(changedForm.CommitInfoTabPage);
 
             changedForm.menuCommitInfoPosition.RaiseEvent(new RoutedEventArgs(SplitButton.ClickEvent));
-            AppSettings.CommitInfoPosition.Should().Be(CommitInfoPosition.LeftwardFromList);
+            AppSettings.CommitInfoPosition.Value.Should().Be(CommitInfoPosition.LeftwardFromList);
             changedForm.CommitInfoTabControl.Items.Should().NotContain(changedForm.CommitInfoTabPage);
             changedForm.CommitInfoTabControl.SelectedItem.Should().BeSameAs(changedForm.DiffTabPage);
 
             changedForm.toggleSplitViewLayout.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            AppSettings.ShowSplitViewLayout.Should().BeFalse();
+            AppSettings.ShowSplitViewLayout.Value.Should().BeFalse();
             changedForm.CommitInfoTabControl.IsVisible.Should().BeFalse();
             changedForm.RightSplitContainer.RowDefinitions[2].Height.Value.Should().Be(0);
             changedForm.Close();
@@ -178,8 +178,8 @@ public sealed class ViewConstructionTests
         finally
         {
             changedForm?.Close();
-            AppSettings.CommitInfoPosition = originalPosition;
-            AppSettings.ShowSplitViewLayout = originalShowSplitView;
+            AppSettings.CommitInfoPosition.Value = originalPosition;
+            AppSettings.ShowSplitViewLayout.Value = originalShowSplitView;
             AppSettings.ShowGpgInformation.Value = originalShowGpgInformation;
         }
     }

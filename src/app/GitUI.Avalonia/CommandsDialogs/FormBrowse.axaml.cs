@@ -2654,7 +2654,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         CommitInfoTabControl.SelectedItem = TreeTabPage;
 
-        AppSettings.ShowSplitViewLayout = true;
+        AppSettings.ShowSplitViewLayout.Value = true;
         RefreshSplitViewLayout();
 
         fileTree.ExecuteCommand(RevisionDiffControl.Command.FindFile);
@@ -3563,7 +3563,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     private void toggleSplitViewLayout_Click(object? sender, EventArgs e)
     {
         RememberWorkspaceDimensions();
-        AppSettings.ShowSplitViewLayout = !AppSettings.ShowSplitViewLayout;
+        AppSettings.ShowSplitViewLayout.Value = !AppSettings.ShowSplitViewLayout;
         RefreshSplitViewLayout();
     }
 
@@ -3590,7 +3590,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     private void CommitInfoPositionClick(object sender, EventArgs e)
     {
         CommitInfoPosition[] positions = Enum.GetValues<CommitInfoPosition>();
-        int next = ((int)AppSettings.CommitInfoPosition + 1) % positions.Length;
+        int next = ((int)AppSettings.CommitInfoPosition.Value + 1) % positions.Length;
         SetCommitInfoPosition((CommitInfoPosition)next);
     }
 
@@ -3606,7 +3606,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     private void SetCommitInfoPosition(CommitInfoPosition position)
     {
         RememberWorkspaceDimensions();
-        AppSettings.CommitInfoPosition = position;
+        AppSettings.CommitInfoPosition.Value = position;
         ApplyRevisionInfoLayout(refreshCommitInfoPositionToolTip: true);
     }
 
@@ -3734,7 +3734,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void RefreshCommitInfoPositionToolTip()
     {
-        MenuItem selectedItem = AppSettings.CommitInfoPosition switch
+        MenuItem selectedItem = AppSettings.CommitInfoPosition.Value switch
         {
             CommitInfoPosition.BelowList => commitInfoBelowMenuItem,
             CommitInfoPosition.LeftwardFromList => commitInfoLeftwardMenuItem,

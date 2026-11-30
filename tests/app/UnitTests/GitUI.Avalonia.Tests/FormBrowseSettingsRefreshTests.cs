@@ -300,7 +300,7 @@ public sealed class FormBrowseSettingsRefreshTests
             SetKeys(NewKey);
             MethodInfo apply = typeof(FormBrowse).GetMethod("HandleSettingsChanged", BindingFlags.Instance | BindingFlags.NonPublic)
                 ?? throw new AssertionException("The source-shaped settings refresh handler must exist.");
-            apply.Invoke(Form, [oldTranslation ?? AppSettings.Translation, AppSettings.CommitInfoPosition]);
+            apply.Invoke(Form, [oldTranslation ?? AppSettings.Translation, AppSettings.CommitInfoPosition.Value]);
         }
 
         public void Dispose()
