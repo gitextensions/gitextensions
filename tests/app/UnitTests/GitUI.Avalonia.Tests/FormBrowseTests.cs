@@ -1516,6 +1516,8 @@ public sealed class FormBrowseTests
                 "the original DataGridView BackgroundColor paints its empty viewport with SystemColors.Window");
             form.RevisionInfo.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(panelColor,
                 "FormBrowse explicitly overrides the original CommitInfo control's background");
+            form.FindControl<Panel>("LeftSplitContainer")!.Background.Should().BeAssignableTo<ISolidColorBrush>()
+                .Which.Color.Should().Be(panelColor, "the source restores the configured pane background after initial invalidation");
         }
         finally
         {
@@ -6068,6 +6070,42 @@ public sealed class FormBrowseTests
         }
         finally
         {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Revision_copy_submenu_should_keep_branch_and_tag_captions_noninteractive()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.ShowTags = true;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("tag") { "v1" }).Should().BeTrue();
+        ObjectId head = module.GetCurrentCheckout();
+        string branch = module.GetSelectedBranch();
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1000, Height = 640 };
+        form.Show();
+        RevisionGridControl grid = form.RevisionGrid;
+        ContextMenu menu = grid.FindControl<ContextMenu>("mainContextMenu")!;
+        try
+        {
+            await WaitUntilAsync(() => grid.SelectedRevision is { } revision && revision.ObjectId == head
+                && revision.Refs.Any(gitRef => gitRef.Name == branch) && revision.Refs.Any(gitRef => gitRef.Name == "v1"));
+            grid.OpenSelectedRevisionContextMenu(form);
+            CopyContextMenuItem copy = grid.FindControl<CopyContextMenuItem>("copyToClipboardToolStripMenuItem")!;
+            copy.IsSubMenuOpen = true;
+            await WaitUntilAsync(() => copy.Items.OfType<MenuItem>().Any(item => item.Classes.Contains("gitextensions-menu-caption")));
+
+            MenuItem[] items = [.. copy.Items.OfType<MenuItem>()];
+            MenuItem[] captions = [.. items.Where(item => item.Classes.Contains("gitextensions-menu-caption"))];
+            captions.Should().HaveCount(2);
+            captions.Should().OnlyContain(item => !item.IsEnabled && !item.Focusable && !item.IsHitTestVisible);
+            items.Should().Contain(item => item.IsEnabled && item.IsHitTestVisible
+                && item.Header!.ToString()!.Contains(branch, StringComparison.Ordinal));
+        }
+        finally
+        {
+            menu.Close();
             form.Close();
         }
     }

@@ -2339,6 +2339,50 @@ public sealed class RepoObjectsTreeTests
     }
 
     [AvaloniaTest]
+    public void Tag_foreground_should_follow_the_native_invisible_style_until_its_revision_is_visible()
+    {
+        SettingsSnapshot settings = SettingsSnapshot.Capture();
+        Window window = new() { Width = 400, Height = 350 };
+        try
+        {
+            settings.EnableAllTrees();
+            IGitRef gitRef = CreateRef("refs/tags/v1");
+            IGitUICommands commands = Substitute.For<IGitUICommands>();
+            commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
+            IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+            source.UICommands.Returns(commands);
+            ICheckRefs refsSource = Substitute.For<ICheckRefs>();
+            refsSource.Contains(gitRef.ObjectId).Returns(false);
+            RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create(source, refsSource: refsSource);
+            SolidColorBrush invisible = new(Colors.Coral);
+            control.Resources["GitExtensionsRepoNodeInvisibleBrush"] = invisible;
+            control.SetRefs([gitRef]);
+
+            TreeViewItem root = control.GetTestAccessor().TreeView.Items.Cast<TreeViewItem>()
+                .Single(item => HeaderText(item).StartsWith("Tags", StringComparison.Ordinal));
+            root.IsExpanded = true;
+            TreeViewItem tag = root.Items.Cast<TreeViewItem>().Single();
+            window.Content = control;
+            window.Show();
+            window.UpdateLayout();
+
+            control.RefreshRevisionsLoaded();
+            WaitForVisibilityUpdate(() => HeaderLabel(tag).Foreground is ISolidColorBrush brush && brush.Color == invisible.Color);
+            HeaderLabel(tag).Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(invisible.Color);
+
+            refsSource.Contains(gitRef.ObjectId).Returns(true);
+            control.RefreshRevisionsLoaded();
+            WaitForVisibilityUpdate(() => !tag.Classes.Contains("repo-node-invisible"));
+            HeaderLabel(tag).Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().NotBe(invisible.Color);
+        }
+        finally
+        {
+            window.Close();
+            settings.Restore();
+        }
+    }
+
+    [AvaloniaTest]
     public void Collapse_toolbar_should_copy_the_localized_menu_tooltip()
     {
         using TranslationTestScope translation = new("Dutch");
