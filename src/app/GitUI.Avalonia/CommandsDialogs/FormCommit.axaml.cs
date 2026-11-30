@@ -144,6 +144,7 @@ public sealed partial class FormCommit : GitModuleForm
     private CommitKind _commitKind;
     private bool _changingSelection;
     private bool _commitInProgress;
+    private bool _stageForCommitInProgress;
     private bool _indexOperationInProgress;
     private FileStatusList? _indexOperationFilesList;
     private FileStatusList? _rescanFocusSource;
@@ -1193,7 +1194,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void RunIndexOperation(IReadOnlyList<GitItemStatus> items, bool stage, Action? afterReload = null)
     {
-        if (_indexOperationInProgress || Module.IsBareRepository())
+        if (_indexOperationInProgress || _stageForCommitInProgress || _commitInProgress || Module.IsBareRepository())
         {
             return;
         }
@@ -1374,7 +1375,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void UpdateStageButtons()
     {
-        bool actionsEnabled = !_indexOperationInProgress && !_commitInProgress;
+        bool actionsEnabled = !_indexOperationInProgress && !_stageForCommitInProgress && !_commitInProgress;
         toolStageItem.IsEnabled = actionsEnabled;
         toolStageAllItem.IsEnabled = actionsEnabled;
         toolUnstageItem.IsEnabled = actionsEnabled;
@@ -1949,7 +1950,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     private async Task CheckForStagedAndCommitAsync(bool push)
     {
-        if (_commitInProgress)
+        if (_indexOperationInProgress || _stageForCommitInProgress || _commitInProgress)
         {
             return;
         }
@@ -1993,7 +1994,9 @@ public sealed partial class FormCommit : GitModuleForm
                 page.Buttons.Add(TaskDialogButton.Cancel);
 
                 // Option 1: there are no staged files, but there are unstaged files. Most probably user forgot to stage them.
-                if (Unstaged.GitItemFilteredStatuses.Any(CanStage))
+                // The native confirmation can dispatch status refreshes while it is open.
+                GitItemStatus[] files = [.. Unstaged.GitItemFilteredStatuses.Where(CanStage)];
+                if (files.Length != 0)
                 {
                     string stageText = Unstaged.IsFilterActive
                         ? _noFilesStagedCommitAllFilteredUnstagedOption.Text
@@ -2012,13 +2015,34 @@ public sealed partial class FormCommit : GitModuleForm
 
                 if (stageAll)
                 {
-                    GitItemStatus[] files = [.. Unstaged.GitItemFilteredStatuses.Where(CanStage)];
-                    (bool success, string output) = await Task.Run(() =>
+                    // Avalonia keeps the window responsive while Git stages the confirmed files.
+                    _stageForCommitInProgress = true;
+                    UpdateStageButtons();
+                    bool success;
+                    string output;
+                    try
                     {
-                        bool staged = GitIndexPaths.StageFiles(Module, files, out string stageOutput);
-                        return (staged, stageOutput);
-                    });
-                    await this.SwitchToMainThreadAsync();
+                        (success, output) = await Task.Run(() =>
+                        {
+                            bool staged = GitIndexPaths.StageFiles(Module, files, out string stageOutput);
+                            return (staged, stageOutput);
+                        });
+                        await this.SwitchToMainThreadAsync();
+                    }
+                    finally
+                    {
+                        _stageForCommitInProgress = false;
+                        if (IsVisible)
+                        {
+                            UpdateStageButtons();
+                        }
+                    }
+
+                    if (!IsVisible)
+                    {
+                        return;
+                    }
+
                     if (!success)
                     {
                         FormStatus.ShowErrorDialog(this, UICommands, Text ?? string.Empty, output);
