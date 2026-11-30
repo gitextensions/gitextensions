@@ -93,8 +93,12 @@ public sealed partial class FormAddSubmodule : GitModuleForm
         using (WaitCursorScope.Enter())
         {
             ArgumentString command = Commands.AddSubmodule(directory, localPath, GetBranchText(), chkForce.IsChecked == true);
-            FormProcess.ShowDialog(this, UICommands, arguments: command, Module.WorkingDir, input: null, useDialogSettings: true);
-            Close();
+
+            // A rejected Git command leaves both entered paths available to retry.
+            if (FormProcess.ShowDialog(this, UICommands, arguments: command, Module.WorkingDir, input: null, useDialogSettings: true))
+            {
+                Close();
+            }
         }
     }
 

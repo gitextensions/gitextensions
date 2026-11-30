@@ -251,6 +251,62 @@ public sealed class ApplyPatchTests
     }
 
     [AvaloniaTest]
+    public void FormApplyPatch_should_keep_a_rejected_mailbox_directory_open_for_retry()
+    {
+        GitModule module = CreateRepository();
+        string trackedFile = Path.Combine(_workingDirectory, "tracked.txt");
+        string patchDirectory = Directory.CreateDirectory(Path.Combine(_workingDirectory, "mailbox patches")).FullName;
+        File.WriteAllText(trackedFile, "mailbox change\n");
+        module.GitExecutable.RunCommand("commit --quiet -am mailbox-change").Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("format-patch") { "-1", "-o", patchDirectory.Quote() }).Should().BeTrue();
+        string patchFile = Directory.GetFiles(patchDirectory).Should().ContainSingle().Subject;
+        byte[] originalPatch = File.ReadAllBytes(patchFile);
+        module.GitExecutable.RunCommand("switch --quiet -c apply-mailbox-base HEAD^").Should().BeTrue();
+        File.WriteAllText(patchFile, "This file does not contain a Git mailbox patch.");
+
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousHost = hostField.GetValue(null);
+        using FormApplyPatch form = new(new GitUICommands(_serviceContainer, module));
+        form.SetPatchDir(patchDirectory);
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            form.Show();
+
+            Action apply = () => form.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            apply.Should().NotThrow();
+
+            form.IsVisible.Should().BeTrue();
+            form.Apply.IsEnabled.Should().BeFalse();
+            form.Abort.IsEnabled.Should().BeTrue();
+            form.FindControl<TextBox>("PatchDir")!.Text.Should().Be(patchDirectory);
+            module.InTheMiddleOfPatch().Should().BeTrue();
+            File.ReadAllText(trackedFile).Should().Be("initial line\n");
+            messages.Received(1).Show(form, Arg.Is<string>(text => text.Contains("git am --abort", StringComparison.Ordinal)),
+                GitUI.TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error, WinFormsShims.MessageBoxDefaultButton.Button1);
+
+            form.Abort.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            module.InTheMiddleOfPatch().Should().BeFalse();
+            form.Apply.IsEnabled.Should().BeTrue();
+
+            File.WriteAllBytes(patchFile, originalPatch);
+            apply();
+
+            File.ReadAllText(trackedFile).Should().Be("mailbox change\n");
+            form.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            hostField.SetValue(null, previousHost);
+            if (form.IsVisible)
+            {
+                form.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
     public void FormApplyPatch_should_keep_a_rejected_file_open_for_retry()
     {
         GitModule module = CreateRepository();
