@@ -4729,10 +4729,91 @@ public sealed class FormBrowseTests
     }
 
     [AvaloniaTest]
-    public async Task Browse_open_repository_should_load_the_module_chosen_in_the_real_dialog()
+    [TestCase(false, Key.Apps, RawInputModifiers.None)]
+    [TestCase(true, Key.Apps, RawInputModifiers.None)]
+    [TestCase(true, Key.F10, RawInputModifiers.Shift)]
+    public async Task Recent_repository_settings_should_remove_the_focused_list_selection_by_keyboard(bool firstOpenByPointer, Key key, RawInputModifiers modifiers)
     {
+        AppSettings.MaxTopRepositories = 1;
+        AppSettings.HideTopRepositoriesFromRecentList.Value = true;
+        DirectoryInfo topPath = Directory.CreateDirectory(Path.Combine(_workingDirectory, "pinned"));
+        DirectoryInfo recentPath = Directory.CreateDirectory(Path.Combine(_workingDirectory, "recent"));
+        await RepositoryHistoryManager.Locals.SaveRecentHistoryAsync(
+        [
+            new Repository(topPath.FullName) { Anchor = Repository.RepositoryAnchor.AnchoredInTop },
+            new Repository(recentPath.FullName) { Anchor = Repository.RepositoryAnchor.AnchoredInRecent },
+        ]);
+
+        using FormRecentReposSettings form = new();
+        ListBox top = form.FindControl<ListBox>("TopLB")!;
+        ListBox recent = form.FindControl<ListBox>("RecentLB")!;
+        ContextMenu menu = top.ContextMenu!;
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            top.Items.OfType<RecentRepoInfo>().Should().ContainSingle().Which.Repo.Path.Should().Be(topPath.FullName);
+            recent.Items.OfType<RecentRepoInfo>().Should().ContainSingle().Which.Repo.Path.Should().Be(recentPath.FullName);
+            top.SelectedIndex = 0;
+            recent.SelectedIndex = 0;
+            if (firstOpenByPointer)
+            {
+                ListBoxItem topRow = (ListBoxItem)top.ContainerFromIndex(0)!;
+                Point point = topRow.TranslatePoint(new Point(topRow.Bounds.Width / 2, topRow.Bounds.Height / 2), form)!.Value;
+                form.MouseDown(point, MouseButton.Right);
+                form.MouseUp(point, MouseButton.Right);
+                Dispatcher.UIThread.RunJobs();
+                menu.IsOpen.Should().BeTrue();
+                menu.Close();
+            }
+
+            ListBoxItem recentRow = (ListBoxItem)recent.ContainerFromIndex(0)!;
+            recentRow.Focus().Should().BeTrue();
+            PhysicalKey physicalKey = key == Key.Apps ? PhysicalKey.ContextMenu : PhysicalKey.F10;
+            form.KeyPress(key, modifiers, physicalKey, keySymbol: null);
+            form.KeyRelease(key, modifiers, physicalKey, keySymbol: null);
+            Dispatcher.UIThread.RunJobs();
+            menu.IsOpen.Should().BeTrue();
+            MenuItem remove = menu.Items.OfType<MenuItem>().Single(item => item.Name == "removeRecentToolStripMenuItem");
+            remove.IsEnabled.Should().BeTrue();
+            remove.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+            (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).Select(repository => repository.Path)
+                .Should().Equal(topPath.FullName);
+        }
+        finally
+        {
+            menu.Close();
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("plain")]
+    [TestCase("padded input")]
+    [TestCase("trailing input padding")]
+    [TestCase("relative leading space")]
+    [TestCase("literal trailing space")]
+    [NonParallelizable]
+    public async Task Browse_open_repository_should_load_the_module_chosen_in_the_real_dialog(string input)
+    {
+        bool relativeLeadingSpace = input == "relative leading space";
+        bool literalTrailingSpace = input == "literal trailing space";
+        if (literalTrailingSpace && OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("Windows normalizes trailing spaces in ordinary directory names.");
+        }
+
         GitModule first = CreateRepositoryWithInitialCommit();
-        string directory = Path.Combine(Path.GetTempPath(), $"GitExtensions.BrowseSwitch-{Guid.NewGuid():N}");
+        DirectoryInfo temporary = Directory.CreateTempSubdirectory("GitExtensions.BrowseSwitch-");
+        string trimmedDirectory = Path.Combine(temporary.FullName, "repository");
+        string directory = input switch
+        {
+            "relative leading space" => Path.Combine(temporary.FullName, " repository"),
+            "literal trailing space" => trimmedDirectory + " ",
+            _ => trimmedDirectory,
+        };
+        string originalWorkingDirectory = Environment.CurrentDirectory;
         Directory.CreateDirectory(directory);
         using FormBrowse form = new(new GitUICommands(_serviceContainer, first), new BrowseArguments());
         Window? openedDialog = null;
@@ -4747,7 +4828,20 @@ public sealed class FormBrowseTests
         };
         try
         {
-            GitModule second = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), directory);
+            IGitExecutorProvider executors = _serviceContainer.GetRequiredService<IGitExecutorProvider>();
+            if (relativeLeadingSpace)
+            {
+                Environment.CurrentDirectory = temporary.FullName;
+            }
+
+            if (relativeLeadingSpace || literalTrailingSpace)
+            {
+                Directory.CreateDirectory(trimmedDirectory);
+                GitModule sibling = new(executors, trimmedDirectory);
+                sibling.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" }).Should().BeTrue();
+            }
+
+            GitModule second = new(executors, directory.EnsureTrailingPathSeparator());
             second.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" }).Should().BeTrue();
             second.SetSetting("user.name", "Avalonia Test");
             second.SetSetting("user.email", "avalonia@example.com");
@@ -4771,7 +4865,13 @@ public sealed class FormBrowseTests
                 {
                     try
                     {
-                        dialog.FindControl<ComboBox>("_NO_TRANSLATE_Directory")!.Text = directory;
+                        dialog.FindControl<ComboBox>("_NO_TRANSLATE_Directory")!.Text = input switch
+                        {
+                            "padded input" => $"  {directory}  ",
+                            "trailing input padding" => directory + "  ",
+                            "relative leading space" => " repository",
+                            _ => directory,
+                        };
                         dialog.FindControl<Button>("Load")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     }
                     catch (Exception ex)
@@ -4796,9 +4896,10 @@ public sealed class FormBrowseTests
         finally
         {
             deadline.Stop();
+            Environment.CurrentDirectory = originalWorkingDirectory;
             openedDialog?.Close();
             form.Close();
-            TestDirectory.Delete(directory);
+            TestDirectory.Delete(temporary.FullName);
         }
     }
 
