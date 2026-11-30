@@ -340,6 +340,47 @@ public sealed class RepositoryHostForkCloneTests
     }
 
     [AvaloniaTest]
+    [TestCase("local history")]
+    [TestCase("UNC history")]
+    [TestCase("configured default")]
+    public async Task ForkAndCloneForm_should_preserve_the_root_of_its_initial_destination(string source)
+    {
+        if (source == "UNC history" && !OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("This case exercises the Windows UNC root.");
+        }
+
+        using AppSettingsTestScope settings = new();
+        string parent = source == "UNC history" ? @"\\server.invalid\share\team" : Path.Combine(Path.GetTempPath(), "clones");
+        AppSettings.DefaultCloneDestinationPath = source == "configured default"
+            ? Path.Combine(Path.GetTempPath(), "configured-clones")
+            : string.Empty;
+        await RepositoryHistoryManager.Locals.SaveRecentHistoryAsync(
+            [new Repository(Path.Combine(parent, "checkout").EnsureTrailingPathSeparator())]);
+        string expected = source == "configured default" ? AppSettings.DefaultCloneDestinationPath : parent;
+
+        TaskCompletionSource initialized = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IRepositoryHostPlugin host = Substitute.For<IRepositoryHostPlugin>();
+        host.GetMyRepos().Returns(_ =>
+        {
+            initialized.TrySetResult();
+            return [];
+        });
+
+        using ForkAndCloneForm form = CreateForm(host);
+        try
+        {
+            form.Show();
+            await initialized.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            form.FindControl<TextBox>("destinationTB")!.Text.Should().Be(expected);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task ForkAndCloneForm_should_load_sort_and_select_owned_repositories()
     {
         IHostedRepository beta = CreateRepository("beta", owner: "me", isFork: false);
