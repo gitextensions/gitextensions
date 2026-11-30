@@ -7,7 +7,9 @@ namespace GitUI.CommandsDialogs;
 /// <summary>
 ///  Provides the worktree list for a repository, fetching it off the UI thread and keeping a
 ///  single fetch in flight at a time so a dead UNC path never blocks the UI (see #13059). The
-///  last completed list is shared with the toolbar dropdown so it never spawns
+///  last completed list is shared by the toolbar dropdown and the left-panel tree, so a refresh
+///  runs <c>git worktree list</c> (and its existence probes) once, independent of the left panel
+///  being visible, and the dropdown reuses the last completed value instead of spawning
 ///  <c>git worktree list</c> on the UI thread.
 /// </summary>
 /// <remarks>
@@ -93,7 +95,6 @@ internal sealed class WorktreeListProvider : IDisposable
 
     private async Task<IReadOnlyList<GitWorktree>> FetchAndPublishAsync(Task previousTask, IGitModule module, CancellationToken cancellationToken, int generation)
     {
-        // A failed or cancelled predecessor must not prevent this fetch from running.
         try
         {
             // The predecessor fetch was started on the UI thread, so awaiting it cannot deadlock.
@@ -103,13 +104,14 @@ internal sealed class WorktreeListProvider : IDisposable
         }
         catch
         {
+            // A failed or cancelled predecessor must not prevent this fetch from running.
         }
 
         // A newer fetch superseded this one while it was still queued; skip it.
         cancellationToken.ThrowIfCancellationRequested();
 
         // Fetched off the UI thread so the (potentially slow) git call never blocks the UI.
-        IReadOnlyList<GitWorktree> worktrees = await Task.Run(() => module.GetWorktrees());
+        IReadOnlyList<GitWorktree> worktrees = await Task.Run(() => module.GetWorktrees(), cancellationToken);
 
         // Publish only while this is still the newest fetch for the same repository, so an
         // older, slower fetch can't overwrite a newer list out of order (or a different

@@ -221,11 +221,11 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private BuildReportTabPageExtension? _buildReportTabPageExtension;
     private readonly IShellProvider _shellProvider;
 
-    // An asynchronously-populated worktree list, shared by the toolbar dropdown and the left-panel
-    // tree so a refresh runs `git worktree list` (and its existence probes) once, off the UI thread
-    // and independent of the left panel being visible; the dropdown reuses the last completed value
-    // (see #13059). See WorktreeListProvider for the fetch serialization and publication invariants.
-    private readonly WorktreeListProvider _workTreeListProvider;
+    private WorktreeListProvider? _workTreeListProvider;
+
+    // Created on first use so it exists for every constructor, including the generated parameterless one.
+    private WorktreeListProvider WorkTreeListProvider => _workTreeListProvider ??= new(() => Module);
+
     private IConsoleShellRunner? _terminal;
     private Dashboard? _dashboard;
     private bool _isFileHistoryMode;
@@ -258,8 +258,6 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         _commitDataManager = new CommitDataManager(() => Module);
         _commitDataManager.RevisionDetailsLoaded += (_, _) => RevisionGrid.Invalidate(invalidateChildren: true);
-
-        _workTreeListProvider = new(() => Module);
 
         _splitterManager = new(settingsSource);
 
@@ -728,7 +726,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         // Start a fresh worktree fetch off the UI thread (independent of the left panel being
         // visible), so a dead UNC path never blocks the UI. The left-panel tree consumes the
         // same fetch when the revision grid raises RevisionsLoading (see #13059).
-        _workTreeListProvider.StartFetch();
+        WorkTreeListProvider.StartFetch();
 
         bool isDashboard = string.IsNullOrEmpty(Module.WorkingDir) || (_dashboard?.Visible ?? false);
         if (isDashboard)
@@ -1350,7 +1348,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void RefreshLeftPanel(Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs, Lazy<IReadOnlyCollection<GitRevision>> getStashRevs, bool forceRefresh)
     {
-        repoObjectsTree.RefreshRevisionsLoading(getRefs, getStashRevs, _workTreeListProvider.GetWorktreesAsync(), forceRefresh);
+        repoObjectsTree.RefreshRevisionsLoading(getRefs, getStashRevs, WorkTreeListProvider.GetWorktreesAsync(), forceRefresh);
     }
 
     private void CheckoutToolStripMenuItemClick(object sender, EventArgs e)
@@ -1756,7 +1754,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         // retained only for refreshes of the same repository.
         if (!string.Equals(originalWorkingDir, Module.WorkingDir, StringComparison.Ordinal))
         {
-            _workTreeListProvider.Reset();
+            WorkTreeListProvider.Reset();
         }
 
         RevisionGrid.OnRepositoryChanged();
@@ -3019,7 +3017,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         // instead of spawning `git worktree list` on the UI thread. In-app worktree operations
         // and external changes trigger a refresh, which starts a new fetch; while it is in
         // flight this shows the previous value.
-        IReadOnlyList<GitWorktree> worktrees = _workTreeListProvider.Worktrees;
+        IReadOnlyList<GitWorktree> worktrees = WorkTreeListProvider.Worktrees;
 
         foreach (GitWorktree worktree in worktrees)
         {
