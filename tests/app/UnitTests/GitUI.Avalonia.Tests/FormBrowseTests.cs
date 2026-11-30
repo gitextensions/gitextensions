@@ -773,6 +773,40 @@ public sealed class FormBrowseTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Browse_layout_commands_should_write_the_categorized_settings()
+    {
+        using AppSettingsTestScope settings = new();
+        GitModule module = CreateRepositoryWithInitialCommit();
+        ObjectId head = module.GetCurrentCheckout();
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        form.Show();
+        try
+        {
+            await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == head);
+            Button toggle = form.FindControl<Button>("toggleSplitViewLayout")!;
+            MenuItem right = form.FindControl<MenuItem>("commitInfoRightwardMenuItem")!;
+            AppSettings.ShowSplitViewLayout.Value.Should().BeTrue();
+            AppSettings.CommitInfoPosition.Value.Should().Be(CommitInfoPosition.BelowList);
+
+            toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            AppSettings.GetBool("Detailed.ShowSplitViewLayout", true).Should().BeFalse();
+            form.CommitInfoTabControl.IsVisible.Should().BeFalse();
+
+            toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            right.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            AppSettings.GetBool("Detailed.ShowSplitViewLayout", false).Should().BeTrue();
+            AppSettings.GetEnum("Detailed.CommitInfoPosition", CommitInfoPosition.BelowList)
+                .Should().Be(CommitInfoPosition.RightwardFromList);
+            form.CommitInfoTabControl.IsVisible.Should().BeTrue();
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(CommitInfoPosition.LeftwardFromList)]
     [TestCase(CommitInfoPosition.RightwardFromList)]
     public async Task Browse_splitter_settings_should_migrate_legacy_native_distances_and_keep_the_restored_ratio(CommitInfoPosition position)
