@@ -1749,6 +1749,45 @@ public sealed class FileViewerContentTests
     }
 
     [AvaloniaTest]
+    public async Task Git_syntax_should_color_late_realized_lines_and_recolor_them_after_edits()
+    {
+        _module.SetSetting("core.commentchar", ";");
+        using FileViewer viewer = CreateViewer();
+        Window window = new() { Width = 520, Height = 260, Content = viewer };
+        try
+        {
+            string text = "Summary\n\n" + string.Join('\n', Enumerable.Repeat("ordinary body", 63)) + "\n; Git comment";
+            window.Show();
+            await viewer.ViewTextAsync("COMMIT_EDITMSG", text);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            TextEditor editor = viewer.TextEditor;
+            TextView textView = editor.TextArea.TextView;
+            Color ordinary = ForegroundAt(1);
+            DocumentLine lastLine = editor.Document.GetLineByNumber(editor.Document.LineCount);
+            textView.VisualLines.Should().NotContain(line => line.FirstDocumentLine == lastLine);
+            editor.TextArea.Caret.Line = lastLine.LineNumber;
+            editor.TextArea.Caret.BringCaretToView();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            ForegroundAt(lastLine.LineNumber).Should().NotBe(ordinary);
+
+            editor.Document.Replace(lastLine.Offset, 1, " ");
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            ForegroundAt(lastLine.LineNumber).Should().Be(ordinary);
+
+            Color ForegroundAt(int number) => textView.VisualLines.Single(line => line.FirstDocumentLine.LineNumber == number)
+                .Elements.First().TextRunProperties.ForegroundBrush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color;
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public async Task Highlighted_occurrences_should_use_the_source_contrast_foreground_over_git_syntax(bool dark)
@@ -3320,6 +3359,57 @@ public sealed class FileViewerContentTests
         finally
         {
             owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FileViewer_blame_avatar_gutter_should_keep_the_raw_window_color_beside_the_editor(bool dark)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.BlameShowAuthorAvatar = true;
+        using FileViewer viewer = CreateViewer();
+        Window window = new()
+        {
+            Width = 480,
+            Height = 260,
+            Content = viewer,
+            RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
+        };
+        try
+        {
+            window.Show();
+            await viewer.ViewTextAsync("sample.txt", "first\nsecond");
+            viewer.TextEditor.Background = new SolidColorBrush(Colors.Purple);
+            viewer.SetGitBlameGutter(
+            [
+                new GitBlameEntry { AgeBucketColor = System.Drawing.Color.Green },
+                new GitBlameEntry { AgeBucketColor = System.Drawing.Color.Green },
+            ]);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            viewer.TextEditor.TextArea.TextView.VisualLinesValid.Should().BeTrue();
+
+            using AwesomeAssertions.Execution.AssertionScope assertions = new();
+            BlameAuthorMargin margin = viewer.TextEditor.TextArea.LeftMargins.OfType<BlameAuthorMargin>().Single();
+            margin.Bounds.Width.Should().Be(margin.LineHeight + 4 + 2);
+            DrawingGroup drawing = new();
+            using (DrawingContext context = drawing.Open())
+            {
+                margin.Render(context);
+            }
+
+            Color rawWindow = AvaloniaThemeResources.ToMediaColor(
+                AvaloniaThemeResources.ResolveNativeSystemColor(dark, System.Drawing.KnownColor.Window));
+            drawing.Children.OfType<GeometryDrawing>().Should().Contain(item =>
+                item.Geometry != null && item.Geometry.Bounds.Size == margin.Bounds.Size &&
+                item.Brush is ISolidColorBrush && ((ISolidColorBrush)item.Brush).Color == rawWindow);
+            viewer.TextEditor.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Colors.Purple);
+        }
+        finally
+        {
+            window.Close();
         }
     }
 
