@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
@@ -13,6 +14,8 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
+using GitUI.HelperDialogs;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -272,6 +275,156 @@ public sealed class CherryPickTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void Cherry_pick_and_revert_should_distinguish_a_rejected_command_from_a_conflict(bool revert, bool createConflict)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        (GitModule module, GitRevision revision) = CreateRepositoryWithCherryPickSource();
+        if (revert)
+        {
+            module.GitExecutable.RunCommand("merge --ff-only pick-source").Should().BeTrue();
+        }
+
+        module = new GitModule(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
+        File.Exists(Path.Combine(module.WorkingDirGitDir, "index")).Should().BeTrue();
+        module.GitExecutable.RunCommand("config --local core.editor true").Should().BeTrue();
+        module.GitExecutable.GetOutput("var GIT_EDITOR").Trim().Should().Be("true");
+        if (createConflict)
+        {
+            File.WriteAllText(Path.Combine(_workingDirectory, "picked.txt"), "conflicting version");
+            module.GitExecutable.RunCommand("add -- picked.txt").Should().BeTrue();
+            module.GitExecutable.RunCommand("commit --quiet -m conflict").Should().BeTrue();
+        }
+
+        ObjectId originalHead = module.GetCurrentCheckout();
+        string lockPath = Path.Combine(module.WorkingDirGitDir, "index.lock");
+        string messagePath = Path.Combine(module.WorkingDirGitDir, "MERGE_MSG");
+        const string draft = "Existing commit message";
+        if (!createConflict)
+        {
+            File.WriteAllText(messagePath, draft);
+            File.WriteAllText(lockPath, string.Empty);
+        }
+
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        GitUICommands commands = new(services, module);
+        using GitModuleForm form = revert ? new FormRevertCommit(commands, revision) : new FormCherryPick(commands, revision);
+        List<FormProcess> processes = [];
+        using IDisposable opened = CaptureProcessDialogs(processes);
+
+        Func<WinFormsShims.IWin32Window?, TaskDialogPage, TaskDialogButton> previousPresenter = MessageBoxTestSupport.TaskDialogPresenter;
+        int conflictPrompts = 0;
+        try
+        {
+            AppSettings.DontConfirmResolveConflicts.Value = false;
+            MessageBoxTestSupport.TaskDialogPresenter = (owner, _) =>
+            {
+                owner.Should().BeSameAs(form);
+                conflictPrompts++;
+                return TaskDialogButton.No;
+            };
+
+            form.Show();
+            CheckBox autoCommit = form.FindControl<CheckBox>(revert ? "AutoCommit" : "cbxAutoCommit")!;
+            Button apply = form.FindControl<Button>(revert ? "Revert" : "btnPick")!;
+            autoCommit.IsChecked = true;
+
+            apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            FormProcess rejected = processes.Should().ContainSingle().Which;
+            rejected.ErrorOccurred().Should().BeTrue();
+            if (createConflict)
+            {
+                conflictPrompts.Should().Be(1);
+                module.InTheMiddleOfConflictedMerge().Should().BeTrue();
+                module.GetCurrentCheckout().Should().Be(originalHead);
+                form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+                form.IsVisible.Should().BeFalse();
+                return;
+            }
+
+            conflictPrompts.Should().Be(0);
+            rejected.GetOutputString().Should().Contain("index.lock");
+            module.GetCurrentCheckout().Should().Be(originalHead);
+            File.ReadAllText(messagePath).Should().Be(draft);
+            form.IsVisible.Should().BeTrue();
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
+            autoCommit.IsChecked.Should().BeTrue();
+
+            File.Delete(lockPath);
+            apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            processes.Should().HaveCount(2);
+            processes[1].ErrorOccurred().Should().BeFalse();
+            module.GetCurrentCheckout().Should().NotBe(originalHead);
+            File.Exists(Path.Combine(_workingDirectory, "picked.txt")).Should().Be(!revert);
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+            form.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            MessageBoxTestSupport.TaskDialogPresenter = previousPresenter;
+            File.Delete(lockPath);
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormCherryPick_should_finish_a_paused_empty_pick_with_no_unmerged_paths(bool useReftable)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        IGitExecutorProvider executors = _serviceContainer.GetRequiredService<IGitExecutorProvider>();
+        GitModule module = new(executors, _workingDirectory);
+        string refFormat = useReftable ? " --ref-format=reftable" : string.Empty;
+        ExecutionResult init = module.GitExecutable.Execute($"init --quiet -b main{refFormat}", throwOnErrorExit: false);
+        if (useReftable && !init.ExitedSuccessfully && init.StandardError.Contains("unknown option", StringComparison.OrdinalIgnoreCase))
+        {
+            Assert.Ignore("The installed Git cannot create a reftable repository.");
+        }
+
+        init.ExitedSuccessfully.Should().BeTrue(init.StandardError);
+        module = new GitModule(executors, _workingDirectory);
+        module.SetSetting("user.name", "Avalonia Test");
+        module.SetSetting("user.email", "avalonia@example.com");
+        module.GitExecutable.RunCommand("config --local core.editor true").Should().BeTrue();
+        module.GitExecutable.GetOutput("var GIT_EDITOR").Trim().Should().Be("true");
+        module.GitExecutable.RunCommand("commit --allow-empty -m base").Should().BeTrue();
+        File.WriteAllText(Path.Combine(_workingDirectory, "applied.txt"), "already applied");
+        module.GitExecutable.RunCommand("add -- applied.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m applied").Should().BeTrue();
+        ObjectId originalHead = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("branch CHERRY_PICK_HEAD").Should().BeTrue();
+        GitRevision revision = module.GetRevision(originalHead, shortFormat: true, loadRefs: false);
+
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        using FormCherryPick form = new(new GitUICommands(services, module), revision);
+        List<FormProcess> processes = [];
+        using IDisposable opened = CaptureProcessDialogs(processes);
+
+        form.Show();
+        form.FindControl<CheckBox>("cbxAutoCommit")!.IsChecked = true;
+        form.FindControl<Button>("btnPick")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        processes.Should().ContainSingle().Which.ErrorOccurred().Should().BeTrue();
+        module.InTheMiddleOfConflictedMerge().Should().BeFalse();
+        module.GetCurrentCheckout().Should().Be(originalHead);
+        module.GitExecutable.GetOutput("-c core.warnAmbiguousRefs=false rev-parse --symbolic-full-name --verify CHERRY_PICK_HEAD")
+            .Trim().Should().Be("CHERRY_PICK_HEAD");
+        form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+        form.IsVisible.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
     public void FormCherryPick_should_use_the_existing_translation_keys_once()
     {
         FormCherryPick form = new();
@@ -314,6 +467,27 @@ public sealed class CherryPickTests
         commands.Module.Returns(module);
         return new FormCherryPick(commands, revision);
     }
+
+    private static IDisposable CaptureProcessDialogs(List<FormProcess> processes)
+        => Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormProcess process)
+            {
+                processes.Add(process);
+                Button ok = process.FindControl<Button>("Ok")!;
+                ok.PropertyChanged += (_, e) =>
+                {
+                    if (e.Property == Button.IsEnabledProperty && ok.IsEnabled && process.ErrorOccurred())
+                    {
+                        Dispatcher.UIThread.Post(process.Close);
+                    }
+                };
+                if (ok.IsEnabled && process.ErrorOccurred())
+                {
+                    Dispatcher.UIThread.Post(process.Close);
+                }
+            }
+        });
 
     private (GitModule Module, GitRevision SourceRevision) CreateRepositoryWithCherryPickSource()
     {
