@@ -146,13 +146,28 @@ public sealed partial class FormArchive : GitModuleForm
             return;
         }
 
+        string revision = SelectedRevision.Guid;
+        bool compareRevisions = checkboxRevisionFilter.IsChecked == true;
+        string pathArgument = GetPathArgumentFromGui();
+        if (pathArgument.Length == 0 && (compareRevisions || checkBoxPathFilter.IsChecked == true))
+        {
+            // An empty path list makes Git archive the whole revision.
+            MessageBoxes.Show(
+                this,
+                compareRevisions ? TranslatedStrings.NoChanges : "Enter at least one path to archive.",
+                _saveFileDialogCaption.Text,
+                WinFormsShims.MessageBoxButtons.OK,
+                WinFormsShims.MessageBoxIcon.Exclamation);
+            return;
+        }
+
+        FilePickerSaveOptions options = CreateSaveFileOptions();
         IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
         if (!await PortalPickerGuard.IsAvailableAsync(portal))
         {
             return;
         }
 
-        FilePickerSaveOptions options = CreateSaveFileOptions();
         string? fileName = await PortalPickerGuard.SaveFilePathAsync(StorageProvider, options, portal, OperatingSystem.IsLinux);
         if (string.IsNullOrWhiteSpace(fileName))
         {
@@ -161,7 +176,7 @@ public sealed partial class FormArchive : GitModuleForm
 
         // Git opens its output before validating the revision. Keep the native picker destination intact until Git succeeds.
         using StagedFile stagedFile = new(fileName);
-        string arguments = BuildArchiveArguments(stagedFile.FileName);
+        string arguments = BuildArchiveArguments(stagedFile.FileName, revision, options.DefaultExtension!, pathArgument, compareRevisions);
         bool succeeded = false;
         using (FormProcess form = new(UICommands, arguments, Module.WorkingDir, input: null, useDialogSettings: true))
         {
@@ -173,16 +188,19 @@ public sealed partial class FormArchive : GitModuleForm
             form.ShowDialog(this);
         }
 
-        if (succeeded)
+        if (!succeeded)
         {
-            try
-            {
-                stagedFile.Publish();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                MessageBoxes.Show(this, ex.Message, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
-            }
+            return;
+        }
+
+        try
+        {
+            stagedFile.Publish();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBoxes.Show(this, ex.Message, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+            return;
         }
 
         Close();
@@ -223,15 +241,11 @@ public sealed partial class FormArchive : GitModuleForm
         return filenameSuggestion;
     }
 
-    private string BuildArchiveArguments(string fileName)
+    private static string BuildArchiveArguments(string fileName, string revision, string format, string pathArgument, bool compareRevisions)
     {
-        string format = GetSelectedOutputFormat() == OutputFormat.Zip ? "zip" : "tar";
-        return string.Format(
-            "archive --format=\"{0}\" {1} --output {2} {3}",
-            format,
-            SelectedRevision?.Guid,
-            fileName.Quote(),
-            GetPathArgumentFromGui());
+        // Diff paths are repository filenames. Keep explicit Git path patterns available in the typed filter.
+        string globalOptions = compareRevisions ? "--literal-pathspecs " : string.Empty;
+        return $"{globalOptions}archive --format=\"{format}\" {revision} --output {fileName.Quote()} -- {pathArgument}";
     }
 
     private string GetPathArgumentFromGui()
@@ -241,7 +255,7 @@ public sealed partial class FormArchive : GitModuleForm
             // 1. get all lines (paths) from text box
             // 2. wrap lines that are not empty with ""
             // 3. join together with space as separator
-            return string.Join(" ", GetPathLines().Select(path => path.QuoteNE()));
+            return string.Join(" ", GetPathLines().Where(path => path.Length > 0).Select(path => path.Quote()));
         }
 
         if (checkboxRevisionFilter.IsChecked == true)
