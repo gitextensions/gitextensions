@@ -1909,6 +1909,56 @@ public sealed class SettingsDialogTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Scripts_settings_should_preview_the_file_association_and_preserve_the_icon_path(bool associationAvailable)
+    {
+        using AppSettingsTestScope settings = new();
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("ge-script-association-");
+        string path = Path.Combine(directory.FullName, "fixture.data");
+        File.WriteAllText(path, "This file can supply an associated icon, but is not an image.");
+        System.ComponentModel.BindingList<ScriptInfo> scripts = [new() { Name = "Custom icon", Icon = "Push" }];
+        IScriptsManager manager = Substitute.For<IScriptsManager>();
+        manager.GetScripts().Returns(scripts);
+        manager.SerializeIntoXml().Returns("<serialized-scripts />");
+        IServiceProvider services = Substitute.For<IServiceProvider>();
+        services.GetService(typeof(IScriptsManager)).Returns(manager);
+        WinFormsShims.IIconExtractor? previous = WinFormsShims.ShimHost.IconExtractor;
+        WinFormsShims.IIconExtractor extractor = Substitute.For<WinFormsShims.IIconExtractor>();
+        IImage associated = GitUI.Properties.Images.StatusBadgeSuccess;
+        extractor.Extract(path).Returns(associationAvailable ? new WinFormsShims.Icon { PlatformIcon = associated } : null);
+        ScriptsSettingsPage page = new(services);
+        Window owner = new() { Content = page, Width = 850, Height = 560 };
+        try
+        {
+            WinFormsShims.ShimHost.IconExtractor = extractor;
+            page.LoadSettings();
+            owner.Show();
+            Dispatcher.UIThread.RunJobs();
+            ListBox list = page.FindControl<ListBox>("lvScripts")!;
+            Grid initialRow = ((ListBoxItem)list.Items[0]!).Content.Should().BeOfType<Grid>().Which;
+            initialRow.Children.OfType<Image>().Single().Source.Should().BeSameAs(GitUI.Properties.Images.Push);
+            page.FindControl<TextBox>("txtIconFilePath")!.Text = path;
+            Dispatcher.UIThread.RunJobs();
+            Grid row = ((ListBoxItem)list.Items[0]!).Content.Should().BeOfType<Grid>().Which;
+            row.Children.OfType<Image>().Single().Source.Should()
+                .BeSameAs(associationAvailable ? associated : GitUI.Properties.Images.Push);
+            extractor.Received().Extract(path);
+
+            page.SaveSettings();
+            scripts.Single().IconFilePath.Should().Be(path);
+            scripts.Single().Icon.Should().Be("Push");
+        }
+        finally
+        {
+            owner.Close();
+            WinFormsShims.ShimHost.IconExtractor = previous;
+            TestDirectory.Delete(directory.FullName);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     [TestCase(false, "same script")]
     [TestCase(false, "selection changed")]
     [TestCase(false, "path edited")]
@@ -2263,8 +2313,19 @@ public sealed class SettingsDialogTests
             window.Show();
             page.LoadSettings();
             ListBox list = page.FindControl<ListBox>("lvScripts")!;
-            list.SelectedIndex = 1;
             Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            ListBoxItem secondRow = (ListBoxItem)list.Items[1]!;
+            CheckBox enabledGlyph = ((Grid)secondRow.Content!).Children.OfType<CheckBox>().Single();
+            Point glyphPoint = enabledGlyph.TranslatePoint(new Point(enabledGlyph.Bounds.Width / 2, enabledGlyph.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(glyphPoint, MouseButton.Left);
+            window.MouseUp(glyphPoint, MouseButton.Left);
+            list.SelectedItem.Should().BeSameAs(secondRow);
+            enabledGlyph.IsChecked.Should().BeTrue();
+            page.FindControl<CheckBox>("chkEnabled")!.IsChecked.Should().BeTrue();
+
+            Grid propertyLayout = (Grid)page.FindControl<TextBox>("txtName")!.Parent!;
+            propertyLayout.ColumnDefinitions[0].ActualWidth.Should().Be(240);
 
             ListBoxItem[] initialRows = [.. list.Items.OfType<ListBoxItem>()];
             ListBoxItem selectedRow = (ListBoxItem)list.SelectedItem!;
@@ -2532,6 +2593,19 @@ public sealed class SettingsDialogTests
                     .OfType<TextBlock>()
                     .Should()
                     .Contain(textBlock => textBlock.Text == "Ctrl+F6");
+
+                TextBlock key = mappings.GetVisualDescendants().OfType<TextBlock>().First(textBlock => textBlock.Text == "Ctrl+F6");
+                Grid mappingRow = (Grid)key.Parent!;
+                Border keyHeader = (Border)control.FindControl<TextBlock>("columnKey")!.Parent!;
+                double commandWidth = mappingRow.ColumnDefinitions[0].ActualWidth;
+                double keyWidth = mappingRow.ColumnDefinitions[1].ActualWidth;
+                double headerWidth = keyHeader.Bounds.Width;
+                window.Width += 110;
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                mappingRow.ColumnDefinitions[0].ActualWidth.Should().Be(commandWidth);
+                mappingRow.ColumnDefinitions[1].ActualWidth.Should().BeApproximately(keyWidth + 110, 1);
+                keyHeader.Bounds.Width.Should().BeApproximately(headerWidth + 110, 1);
 
                 mappings.SelectedIndex = commitIndex;
                 clear.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

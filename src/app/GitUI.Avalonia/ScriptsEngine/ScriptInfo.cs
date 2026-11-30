@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using GitUI.Properties;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.ScriptsEngine;
 
@@ -89,7 +90,18 @@ public partial class ScriptInfo
             }
             catch
             {
-                // Executables and unsupported image formats have no portable associated-icon API.
+                // The native image decoder leaves non-image paths to the desktop icon service.
+            }
+
+            try
+            {
+                if (WinFormsShims.Icon.ExtractAssociatedIcon(IconFilePath)?.PlatformIcon is IImage associatedIcon)
+                {
+                    return _icon = associatedIcon;
+                }
+            }
+            catch
+            {
             }
         }
 
