@@ -28,6 +28,8 @@ public sealed class WindowPositionTestIsolation
         _originalConfigFilePathProvider = WindowPositionList.ConfigFilePathProvider;
         try
         {
+            GitTestIsolation.Install(_settingsDirectory);
+
             // The existing accessor first initializes AppSettings, which may read the test
             // host's normal profile. Never delete, reset, or save that profile for a test run.
             AppSettings.TestAccessor accessor = AppSettings.GetTestAccessor();

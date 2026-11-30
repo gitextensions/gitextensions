@@ -61,6 +61,7 @@ public sealed class ClipboardTests
         try
         {
             ShimServices.Install(desktop);
+            GitExtensions.Shims.WinForms.ShimHost.OsShell = GitTestIsolation.DesktopShell;
             desktop.MainWindow.Should().BeNull();
             GitUICommands commands = new(services, new GitModule(services.GetRequiredService<IGitExecutorProvider>(), directory));
             commands.StartBrowseDialog(owner: null).Should().BeTrue();
