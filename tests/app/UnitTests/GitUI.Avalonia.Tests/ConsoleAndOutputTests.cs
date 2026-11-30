@@ -371,8 +371,10 @@ public sealed class ConsoleAndOutputTests
 
             int previousColumns = terminal.Terminal.Cols;
             int previousRows = terminal.Terminal.Rows;
+            // Observe SIGINT directly because Bash's default decision also depends on the exit status of the current stty or sleep.
+            // Start the marker on its own line after the terminal's optional ^C echo.
             const string watchSize = """
-                bash -c 'previous=""; while :; do size=$(stty size); if [ "$size" != "$previous" ]; then echo "reported-size=$size"; previous=$size; fi; sleep 0.05; done' && echo unexpected-completion
+                bash -c 'trap "echo; echo interrupt-received; exit 130" INT; previous=""; while :; do size=$(stty size); if [ "$size" != "$previous" ]; then echo "reported-size=$size"; previous=$size; fi; sleep 0.05; done' && echo unexpected-completion
                 """;
             await terminal.SendInputAsync(watchSize + "\r");
             await WaitUntilAsync(() => HasTerminalLine(terminal, $"reported-size={previousRows} {previousColumns}"),
@@ -389,8 +391,10 @@ public sealed class ConsoleAndOutputTests
             await WaitUntilAsync(() => terminal.ShellState == ShellState.Input,
                 () => $"Ctrl+C sent [{interrupt}], {TerminalScreen(terminal)}");
             HasTerminalLine(terminal, "unexpected-completion").Should().BeFalse();
-            await terminal.SendInputAsync("echo after-interrupt\r");
+            HasTerminalLine(terminal, "interrupt-received").Should().BeTrue("{0}", TerminalScreen(terminal));
+            await terminal.SendInputAsync("echo interrupt-exit=$?; echo after-interrupt\r");
             await WaitUntilAsync(() => HasTerminalLine(terminal, "after-interrupt"));
+            HasTerminalLine(terminal, "interrupt-exit=130").Should().BeTrue();
 
             ProcessExitedEventArgs? exit = null;
             terminal.ProcessExited += (_, args) => exit = args;
