@@ -273,7 +273,7 @@ internal sealed class WorkingDirectoryToolStripSplitButton : IconSplitButton, IT
             }
 
             IList<Repository> recentRepositoryHistory = ThreadHelper.JoinableTaskFactory.Run(
-                () => RepositoryHistoryManager.Locals.AddAsMostRecentAsync(path));
+                () => LocalRepositoryHistory.Manager.AddAsMostRecentAsync(path));
 
             List<RecentRepoInfo> pinnedRepos = [];
             using GitExtensions.Shims.WinForms.Font measurementFont = new(button.FontFamily.Name, (float)(button.FontSize * 72 / 96),
@@ -286,7 +286,11 @@ internal sealed class WorkingDirectoryToolStripSplitButton : IconSplitButton, IT
 
             splitter.SplitRecentRepos(recentRepositoryHistory, pinnedRepos, pinnedRepos);
 
-            RecentRepoInfo? ri = pinnedRepos.Find(e => e.Repo.Path.Equals(path, StringComparison.InvariantCultureIgnoreCase));
+            // A case-sensitive filesystem can hold another repository with the same spelling and different case.
+            StringComparison comparison = OperatingSystem.IsWindows()
+                ? StringComparison.InvariantCultureIgnoreCase
+                : StringComparison.Ordinal;
+            RecentRepoInfo? ri = pinnedRepos.Find(e => e.Repo.Path.Equals(path, comparison));
 
             button.Content = PathUtil.GetDisplayPath(ri?.Caption ?? path);
 
