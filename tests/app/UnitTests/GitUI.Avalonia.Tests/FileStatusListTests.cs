@@ -16,6 +16,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommonTestUtils;
@@ -23,6 +24,7 @@ using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtUtils.GitUI.Theming;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;
@@ -402,8 +404,15 @@ public sealed class FileStatusListTests
     }
 
     [AvaloniaTest]
-    public async Task FileStatusList_should_filter_names_and_old_names_and_retain_results_for_invalid_regex()
+    [NonParallelizable]
+    [TestCase(false, "#C8FFC8", "#FFC8C8")]
+    [TestCase(true, "#009500", "#950000")]
+    public async Task FileStatusList_should_filter_names_and_old_names_and_retain_results_for_invalid_regex(
+        bool dark, string activeColor, string invalidColor)
     {
+        using AppSettingsTestScope settings = new();
+        Application application = Application.Current!;
+        ThemeVariant? originalVariant = application.RequestedThemeVariant;
         using FileStatusList control = new();
         GitItemStatus renamed = new("src/new-name.cs")
         {
@@ -416,9 +425,18 @@ public sealed class FileStatusListTests
         GitItemStatus rangeDiff = new("range-diff") { IsRangeDiff = true };
         control.SetDiffs(null, new GitRevision(ObjectId.IndexId), [renamed, documentation, rangeDiff]);
         ComboBox filter = control.FindControl<ComboBox>("cboFilterComboBox")!;
-        Window window = new() { Width = 720, Height = 360, Content = control };
+        Window window = new()
+        {
+            Width = 720,
+            Height = 360,
+            Content = control,
+            RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
+        };
         try
         {
+            AppSettings.ThemeId = dark ? ThemeId.DefaultDark : ThemeId.DefaultLight;
+            AppSettings.ThemeVariations = ThemeVariations.None;
+            AvaloniaThemeSettings.ApplyAppSettings();
             window.Show();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
@@ -426,6 +444,8 @@ public sealed class FileStatusListTests
             control.GitItemFilteredStatuses.Count.Should().Be(2, "the renamed file matches its old name and range-diff markers stay visible");
             control.GitItemFilteredStatuses.Should().Equal(renamed, rangeDiff);
             filter.Classes.Should().Contain("file-filter-active");
+            TextBox editor = filter.GetVisualDescendants().OfType<TextBox>().Single(part => part.Name == "PART_EditableTextBox");
+            editor.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Color.Parse(activeColor));
 
             window.MouseMove(new Point(300, 220), RawInputModifiers.None);
             await TypeInvalidFilterAsync(window, filter);
@@ -433,6 +453,7 @@ public sealed class FileStatusListTests
             control.GitItemFilteredStatuses.Count.Should().Be(2, "an invalid expression keeps the last valid result");
             control.GitItemFilteredStatuses.Should().Equal(renamed, rangeDiff);
             filter.Classes.Should().Contain("file-filter-invalid");
+            editor.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Color.Parse(invalidColor));
             ToolTip.GetTip(filter).Should().BeNull();
             TaskCompletionSource opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
             filter.PropertyChanged += (_, e) =>
@@ -463,6 +484,9 @@ public sealed class FileStatusListTests
         finally
         {
             window.Close();
+            settings.Dispose();
+            AvaloniaThemeSettings.ApplyAppSettings();
+            application.RequestedThemeVariant = originalVariant;
         }
     }
 
@@ -1009,6 +1033,72 @@ public sealed class FileStatusListTests
         {
             menu.Close();
             window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task File_tree_should_request_associated_icons_when_a_folder_is_expanded()
+    {
+        using AppSettingsTestScope settings = new();
+        using JoinableTaskContextTestScope context = new();
+        AppSettings.FileStatusMergeSingleItemWithFolder.Value = false;
+        string extension = $".parity-{Guid.NewGuid():N}";
+        GitRevision revision = new(ObjectId.Random());
+        GitItemStatus[] files = [.. Enumerable.Range(0, 12).Select(index => new GitItemStatus($"folder/file-{index:D2}{extension}") { IsTracked = true })];
+        using FileStatusList control = new();
+        Window window = new() { Width = 660, Height = 380, Content = control };
+        TreeView tree = control.FindControl<TreeView>("tvFiles")!;
+        WinFormsShims.IIconExtractor? previous = WinFormsShims.ShimHost.IconExtractor;
+        WinFormsShims.IIconExtractor extractor = Substitute.For<WinFormsShims.IIconExtractor>();
+        TaskCompletionSource<string> requested = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IImage icon = Images.StatusBadgeSuccess;
+        extractor.Extract(Arg.Any<string>()).Returns(call =>
+        {
+            string path = call.Arg<string>();
+            if (Path.GetExtension(path) != extension)
+            {
+                return previous?.Extract(path);
+            }
+
+            requested.TrySetResult(path);
+            return new WinFormsShims.Icon { PlatformIcon = icon };
+        });
+        WinFormsShims.ShimHost.IconExtractor = extractor;
+        try
+        {
+            control.SetDiffs([new FileStatusWithDescription(null, revision, "Files", files)], isFileTreeMode: true);
+            FileTreeNode folder = tree.Items.Cast<FileTreeNode>().Should().ContainSingle().Which;
+            folder.IsExpanded = false;
+            FileTreeNode file = folder.Children[0];
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            tree.TreeContainerFromItem(file).Should().BeNull();
+            requested.Task.IsCompleted.Should().BeFalse();
+            TreeViewItem owner = tree.TreeContainerFromItem(folder).Should().BeOfType<TreeViewItem>().Which;
+            owner.IsExpanded = true;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(5));
+            string requestedPath = await requested.Task.WaitAsync(timeout.Token);
+            requestedPath.Should().EndWith(extension);
+            Image[] images = [.. folder.Children.Take(2).Select(child => tree.TreeContainerFromItem(child)
+                .Should().BeOfType<TreeViewItem>().Which.GetVisualDescendants().OfType<Image>().Single())];
+            while (images.Any(image => !ReferenceEquals(image.Source, icon)))
+            {
+                await Task.Delay(10, timeout.Token);
+            }
+
+            images.Should().OnlyContain(image => ReferenceEquals(image.Source, icon));
+            extractor.Received(1).Extract(Arg.Is<string>(path => Path.GetExtension(path) == extension));
+        }
+        finally
+        {
+            window.Close();
+            WinFormsShims.ShimHost.IconExtractor = previous;
         }
     }
 
