@@ -304,24 +304,33 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
 #pragma warning disable VSTHRD200 // Preserve the original browser method name while awaiting the native picker.
     private async Task BrowseDiffMergeTool(DiffMergeToolType toolType)
     {
+        TopLevel? topLevel = TopLevel.GetTopLevel(this);
+        SettingsSource? settings = CurrentSettings;
         ComboBox toolCombo = toolType == DiffMergeToolType.Diff ? _NO_TRANSLATE_cboDiffTool : _NO_TRANSLATE_cboMergeTool;
         TextBox pathTextBox = toolType == DiffMergeToolType.Diff ? txtDiffToolPath : txtMergeToolPath;
+        TextBox commandTextBox = toolType == DiffMergeToolType.Diff ? txtDiffToolCommand : txtMergeToolCommand;
         string? toolName = toolCombo.Text;
-        if (string.IsNullOrWhiteSpace(toolName))
+        string? previousPath = pathTextBox.Text;
+        string? previousCommand = commandTextBox.Text;
+        if (topLevel is null || settings is null || ReadOnly || string.IsNullOrWhiteSpace(toolName))
         {
             return;
         }
 
         Validates.NotNull(_diffMergeToolConfigurationManager);
-        DiffMergeToolConfiguration config = PlatformToolLocator.Current.LoadDiffMergeToolConfig(_diffMergeToolConfigurationManager, toolName, null, CurrentSettings);
-        string initialDirectory = _controller.GetInitialDirectory(pathTextBox.Text ?? string.Empty, config.Path);
+        DiffMergeToolConfiguration config = PlatformToolLocator.Current.LoadDiffMergeToolConfig(_diffMergeToolConfigurationManager, toolName, null, settings);
+        string initialDirectory = _controller.GetInitialDirectory(previousPath ?? string.Empty, config.Path);
         string? selectedPath = await CommonLogic.SelectFile(
             this,
             initialDirectory,
             new FilePickerFileType(config.ExeFileName) { Patterns = [config.ExeFileName] },
             prev: null,
             title: _selectFile.Text);
-        if (selectedPath is null)
+
+        // The native picker can return after the scope, tool or command has changed.
+        if (selectedPath is null || ReadOnly || !ReferenceEquals(settings, CurrentSettings)
+            || !ReferenceEquals(topLevel, TopLevel.GetTopLevel(this)) || toolCombo.Text != toolName
+            || pathTextBox.Text != previousPath || commandTextBox.Text != previousCommand)
         {
             return;
         }
@@ -426,12 +435,27 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
     {
         this.InvokeAndForget(async () =>
         {
-            string initialDirectory = Path.GetDirectoryName(txtCommitTemplatePath.Text) ?? Module?.WorkingDir ?? ".";
-            txtCommitTemplatePath.Text = await CommonLogic.SelectFile(
+            TopLevel? topLevel = TopLevel.GetTopLevel(this);
+            SettingsSource? settings = CurrentSettings;
+            if (topLevel is null || settings is null || ReadOnly)
+            {
+                return;
+            }
+
+            string? previousPath = txtCommitTemplatePath.Text;
+            string initialDirectory = Path.GetDirectoryName(previousPath) ?? Module?.WorkingDir ?? ".";
+            string? selectedPath = await CommonLogic.SelectFile(
                 this,
                 initialDirectory,
                 new FilePickerFileType("*.txt") { Patterns = ["*.txt"] },
-                txtCommitTemplatePath.Text);
+                prev: null);
+
+            // Apply an accepted picker reply to the same native settings editor.
+            if (selectedPath is not null && !ReadOnly && ReferenceEquals(settings, CurrentSettings)
+                && ReferenceEquals(topLevel, TopLevel.GetTopLevel(this)) && txtCommitTemplatePath.Text == previousPath)
+            {
+                txtCommitTemplatePath.Text = selectedPath;
+            }
         });
     }
 

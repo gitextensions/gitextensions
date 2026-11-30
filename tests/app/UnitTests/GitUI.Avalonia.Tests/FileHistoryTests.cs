@@ -558,14 +558,18 @@ public sealed class FileHistoryTests
     [TestCase("staged content\n", "Index")]
     [TestCase("working content\n", "Workspace")]
     [TestCase("working content\n", "Workspace disappears")]
+    [TestCase("working content\n", "Dismissed workspace")]
+    [TestCase("replacement\n", "Dismissed revision")]
     public async Task Save_history_should_export_the_selected_file_and_preserve_the_destination_when_it_is_missing(string? content, string? artificialRow)
     {
         GitModule module = CreateRepositoryWithFileHistory();
         module.SetSetting("core.autocrlf", "false");
         string original = Path.Combine(_workingDirectory, "tracked.txt");
         bool workspaceDisappears = artificialRow == "Workspace disappears";
+        bool dismissed = artificialRow is "Dismissed workspace" or "Dismissed revision";
+        bool isArtificial = artificialRow is not null and not "Dismissed revision";
         ObjectId revision;
-        if (artificialRow is not null)
+        if (isArtificial)
         {
             AppSettings.RevisionGraphShowArtificialCommits = true;
             File.WriteAllText(original, artificialRow == "Index" ? content! : "the stage");
@@ -595,6 +599,7 @@ public sealed class FileHistoryTests
         Uri destinationUri = new(destination);
 
         int openedPickers = 0;
+        FormFileHistory? choosingForm = null;
         IStorageProvider provider = Substitute.For<IStorageProvider>();
         IStorageFile result = Substitute.For<IStorageFile>();
         result.Path.Returns(destinationUri);
@@ -622,12 +627,13 @@ public sealed class FileHistoryTests
         FieldInfo host = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
         object? previousHost = host.GetValue(null);
         using FormFileHistory form = new(commands, "tracked.txt");
+        choosingForm = form;
         try
         {
             WinFormsShims.ShimHost.MessageBoxHost = messages;
             form.Show();
             RevisionGridControl revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")!;
-            if (artificialRow is not null)
+            if (isArtificial)
             {
                 await WaitUntilAsync(() => revisionGrid.GetRevision(revision) is not null);
                 revisionGrid.SelectRevision(revision);
@@ -645,7 +651,7 @@ public sealed class FileHistoryTests
             using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
 
-            File.ReadAllText(destination).Should().Be(workspaceDisappears ? previousExport : content ?? previousExport);
+            File.ReadAllText(destination).Should().Be(workspaceDisappears || dismissed ? previousExport : content ?? previousExport);
             openedPickers.Should().Be(content is null ? 0 : 1);
             wasEnabled.Should().Be(content is not null);
             if (workspaceDisappears)
@@ -659,7 +665,10 @@ public sealed class FileHistoryTests
         finally
         {
             host.SetValue(null, previousHost);
-            form.Close();
+            if (form.IsVisible)
+            {
+                form.Close();
+            }
         }
 
         void OnPickerAccepted()
@@ -668,6 +677,11 @@ public sealed class FileHistoryTests
             if (workspaceDisappears)
             {
                 File.Delete(original);
+            }
+
+            if (dismissed)
+            {
+                choosingForm!.Close();
             }
         }
     }
