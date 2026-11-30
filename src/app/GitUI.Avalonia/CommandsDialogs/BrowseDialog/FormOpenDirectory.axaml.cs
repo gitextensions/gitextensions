@@ -48,7 +48,11 @@ public partial class FormOpenDirectory : GitExtensionsForm
         IList<Repository> repositoryHistory = ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Locals.LoadRecentHistoryAsync);
         _NO_TRANSLATE_Directory.ItemsSource = GetDirectories(currentModule, repositoryHistory);
 
-        _NO_TRANSLATE_Directory.Focus();
+        // The WinForms data source selects its first item. Avalonia leaves the collection unselected.
+        if (_NO_TRANSLATE_Directory.ItemCount > 0)
+        {
+            _NO_TRANSLATE_Directory.SelectedIndex = 0;
+        }
     }
 
     // Framework constraint: native XAML leaves component setup to the two constructors.
@@ -65,6 +69,7 @@ public partial class FormOpenDirectory : GitExtensionsForm
         MaxWidth = 784;
         MinHeight = 77;
         MaxHeight = 77;
+        _NO_TRANSLATE_Directory.Focus();
     }
 
     private static IReadOnlyList<string> GetDirectories(IGitModule? currentModule, IEnumerable<Repository> repositoryHistory)
@@ -113,9 +118,17 @@ public partial class FormOpenDirectory : GitExtensionsForm
 
     private void LoadClick(object? sender, EventArgs e)
     {
-        _NO_TRANSLATE_Directory.Text = (_NO_TRANSLATE_Directory.Text ?? string.Empty).Trim();
+        string path = _NO_TRANSLATE_Directory.Text ?? string.Empty;
+        string trimmedPath = path.Trim();
 
-        _chosenModule = OpenGitRepository(_executorProvider, _NO_TRANSLATE_Directory.Text, RepositoryHistoryManager.Locals);
+        // Directory names can include spaces at the start or end of the entered path.
+        if (path != trimmedPath && !Directory.Exists(path))
+        {
+            path = trimmedPath;
+        }
+
+        _NO_TRANSLATE_Directory.Text = path;
+        _chosenModule = OpenGitRepository(_executorProvider, path, RepositoryHistoryManager.Locals);
         if (_chosenModule is not null)
         {
             Close();
@@ -129,6 +142,8 @@ public partial class FormOpenDirectory : GitExtensionsForm
     {
         if (e.Key == Key.Enter)
         {
+            // Avalonia also forwards an unhandled Enter to the default Open button.
+            e.Handled = true;
             LoadClick(this, EventArgs.Empty);
         }
     }
@@ -188,7 +203,8 @@ public partial class FormOpenDirectory : GitExtensionsForm
             return null;
         }
 
-        GitModule chosenModule = new(executorProvider, path.EnsureTrailingPathSeparator());
+        // The shared executor normalizes working directories as absolute URIs.
+        GitModule chosenModule = new(executorProvider, Path.GetFullPath(path).EnsureTrailingPathSeparator());
         if (!chosenModule.IsValidGitWorkingDir())
         {
             return null;
