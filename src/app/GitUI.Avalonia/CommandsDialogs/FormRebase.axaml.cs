@@ -355,13 +355,9 @@ public partial class FormRebase : GitExtensionsDialog
         using (WaitCursorScope.Enter())
         {
             PatchFile? applyingPatch = PatchGrid.PatchFiles?.FirstOrDefault(patchFile => patchFile.IsNext);
-            if (applyingPatch is not null)
-            {
-                applyingPatch.IsSkipped = true;
-                Skipped.Add(applyingPatch);
-            }
+            ObjectId stoppedAt = Module.RevParse("REBASE_HEAD");
 
-            FormProcess.ShowDialog(
+            bool success = FormProcess.ShowDialog(
                 this,
                 UICommands,
                 arguments: Commands.SkipRebase(),
@@ -377,6 +373,14 @@ public partial class FormRebase : GitExtensionsDialog
             EnableButtons();
             if (Module.InTheMiddleOfRebase())
             {
+                // A skip may fail before advancing or stop at another conflict after advancing.
+                if (applyingPatch is not null
+                    && (success || (!stoppedAt.IsZero && Module.RevParse("REBASE_HEAD") != stoppedAt)))
+                {
+                    applyingPatch.IsSkipped = true;
+                    Skipped.Add(applyingPatch);
+                }
+
                 PatchGrid.RefreshGrid();
             }
         }

@@ -5601,7 +5601,7 @@
           ],
           "platforms": [],
           "findingCount": 184,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native runtime load invokes the original two named load handlers. The storage provider completes the same-named picker asynchronously, preserving existing text on cancellation. When git am completes or aborts, the native owner initializes a new inactive patch list. Active mailbox refreshes still use the original count diagnostic. This preserves the resulting Git state and control behavior without the upstream Debug assertion on an expected count change. The Browse action uses the process working directory for the source picker start and retains the entered patch path on cancellation. Bounded picker evidence: eng/avalonia/parity-evidence/run-20261129/report.md#current-folder-file-pickers. Routed Apply regressions verify the original missing-patch message for both selected modes when only the other field carries a value, before a Git operand is resolved or a directory is applied. Applying a rejected patch file keeps the native dialog and its selected source available for retry. The ordinary process window supplies the Git error. The existing repository notification and active-mailbox state are refreshed after the process completes."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native runtime load invokes the original two named load handlers. The storage provider completes the same-named picker asynchronously, preserving existing text on cancellation. When git am completes or aborts, the native owner initializes a new inactive patch list. Active mailbox refreshes still use the original count diagnostic. This preserves the resulting Git state and control behavior without the upstream Debug assertion on an expected count change. The Browse action uses the process working directory for the source picker start and retains the entered patch path on cancellation. Bounded picker evidence: eng/avalonia/parity-evidence/run-20261129/report.md#current-folder-file-pickers. Routed Apply regressions verify the original missing-patch message for both selected modes when only the other field carries a value, before a Git operand is resolved or a directory is applied. Applying a rejected patch file keeps the native dialog and its selected source available for retry. The ordinary process window supplies the Git error. The existing repository notification and active-mailbox state are refreshed after the process completes. The native directory application reports Git's mailbox rejection, keeps the chosen directory, and refreshes Abort, Skip, and Apply while Git is paused."
         },
         "visual": {
           "status": "unverified",
@@ -10066,7 +10066,7 @@
           ],
           "platforms": [],
           "findingCount": 98,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Real Git tests exercise a locked index with successful retry, absent local and base stages, and a bracketed submodule path whose matching neighbor stays unstaged. Native presentation remains open."
         },
         "visual": {
           "status": "unverified",
@@ -10328,7 +10328,7 @@
           ],
           "platforms": [],
           "findingCount": 314,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The runtime constructor reads AlwaysShowAdvOpt at the source initialization boundary. The original toolTip1 and checkbox accessor expose the live native controls.  Real Git tests cover branch and tag targets with the same name, a selected range branch that remains checked out after rewriting, and a successful retry after a rejected upstream."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The runtime constructor reads AlwaysShowAdvOpt at the source initialization boundary. The original toolTip1 and checkbox accessor expose the live native controls.  Real Git tests cover branch and tag targets with the same name, a selected range branch that remains checked out after rewriting, and a successful retry after a rejected upstream. Real Rebase Skip covers a locked index, a completed retry and an advanced retry stopped at the next conflict."
         },
         "visual": {
           "status": "unverified",
@@ -11382,7 +11382,7 @@
           ],
           "platforms": [],
           "findingCount": 208,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Headless tests observe early rows in the real list while the worker is still waiting for a later module. Native window and confinement behavior remain separate."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Headless tests observe early rows in the real list while the worker is still waiting for a later module. Native window and confinement behavior remain separate. A delayed submodule refresh preserves the user's newer selection and continues to restore the previous row when that selection was left unchanged."
         },
         "visual": {
           "status": "unverified",
@@ -20698,7 +20698,7 @@
           ],
           "platforms": [],
           "findingCount": 79,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Editable ComboBox text changes call the existing DirectoryTextUpdate path. The original static Git branch-loader accessor stays with the source class."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Editable ComboBox text changes call the existing DirectoryTextUpdate path. The original static Git branch-loader accessor stays with the source class. A rejected add retains both entered paths. The form closes after the original Git command succeeds on a later retry."
         },
         "visual": {
           "status": "unverified",
@@ -48377,7 +48377,7 @@
             "linux"
           ],
           "findingCount": 54,
-          "note": "Focused Windows and Linux tests cover construction, native-96 layout, capture hosting, and the exercised commands or sparse-rule persistence; remaining inventory findings and unexercised live error/cancellation routes keep functional parity open. Fixture-only accessors live in the test assembly and exercise named native controls and the existing clean and path-filter handlers."
+          "note": "Focused Windows and Linux tests cover construction, native-96 layout, capture hosting, and the exercised commands or sparse-rule persistence; remaining inventory findings and unexercised live error/cancellation routes keep functional parity open. Fixture-only accessors live in the test assembly and exercise named native controls and the existing clean and path-filter handlers. The root clean command must succeed before the native dialog starts any submodule cleanup. A rejected parent clean leaves both repositories available for retry."
         },
         "visual": {
           "status": "gap",
@@ -48573,7 +48573,7 @@
             "linux"
           ],
           "findingCount": 19,
-          "note": "Focused Windows and Linux tests cover construction, native-96 layout, capture hosting, and the exercised commands or sparse-rule persistence; remaining inventory findings and unexercised live error/cancellation routes keep functional parity open."
+          "note": "Focused Windows and Linux tests cover construction, native-96 layout, capture hosting, and the exercised commands or sparse-rule persistence; remaining inventory findings and unexercised live error/cancellation routes keep functional parity open. Real Git obstructions verify Start, Stop, Good, Bad and Skip recover through the same dialog while selected endpoints stay authoritative."
         },
         "visual": {
           "status": "gap",

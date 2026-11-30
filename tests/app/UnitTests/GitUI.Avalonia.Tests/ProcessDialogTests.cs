@@ -19,6 +19,7 @@ using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
+using GitUI.CommandsDialogs;
 using GitUI.Compat;
 using GitUI.ConsoleEmulation;
 using GitUI.ConsoleEmulation.Embedded;
@@ -480,6 +481,72 @@ public sealed class ProcessDialogTests
         {
             openedProcess?.Close();
             owner.Close();
+            TestDirectory.Delete(directory.FullName);
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Clean_working_directory_should_only_continue_to_submodules_after_a_successful_repository_preview(bool failRepositoryCommand)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.UseConsoleEmulatorForCommands.Value = false;
+        AppSettings.CloseProcessDialog = false;
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("gitextensions-cleanup-preview-");
+        try
+        {
+            GitUICommands commands = CreateCommands(directory.FullName);
+            commands.Module.GitExecutable.RunCommand("init --quiet").Should().BeTrue();
+            string untrackedFile = Path.Combine(directory.FullName, "untracked.txt");
+            File.WriteAllText(untrackedFile, "preserve this file");
+
+            using FormCleanupRepository form = new(commands);
+            form.FindControl<CheckBox>("CleanSubmodules")!.IsChecked = true;
+            form.FindControl<CheckBox>("checkBoxIncludePathFilter")!.IsChecked = true;
+            form.FindControl<TextBox>("textBoxIncludePaths")!.Text = failRepositoryCommand ? ":(invalid)untracked.txt" : "untracked.txt";
+            FormProcess? openedProcess = null;
+            int openedCount = 0;
+            int completedCount = 0;
+            using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+            {
+                if (window is FormProcess process)
+                {
+                    openedProcess = process;
+                    openedCount++;
+                }
+            });
+            Stopwatch elapsed = Stopwatch.StartNew();
+            using IDisposable closeProcess = DispatcherTimer.Run(() =>
+            {
+                if (openedProcess is { IsVisible: true } process)
+                {
+                    if (process.GetOkButton().IsEnabled)
+                    {
+                        completedCount++;
+                        process.Close();
+                    }
+                    else if (elapsed.Elapsed > TimeSpan.FromSeconds(15))
+                    {
+                        process.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+                    }
+                }
+
+                return true;
+            }, TimeSpan.FromMilliseconds(20));
+            form.Show();
+
+            form.FindControl<Button>("Preview")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            int expectedCount = failRepositoryCommand ? 1 : 2;
+            openedCount.Should().Be(expectedCount);
+            completedCount.Should().Be(expectedCount);
+            form.FindControl<TextBox>("PreviewOutput")!.Text.Should().Contain(failRepositoryCommand ? "pathspec magic" : "Would remove untracked.txt");
+            File.ReadAllText(untrackedFile).Should().Be("preserve this file");
+            form.Close();
+        }
+        finally
+        {
             TestDirectory.Delete(directory.FullName);
         }
     }
