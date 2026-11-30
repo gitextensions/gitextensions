@@ -459,6 +459,12 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsCommitSummaryBranchesForegroundBrush", commitSummaryBranches.GetTextColor());
         SetBrush(resources, "GitExtensionsDiffEditorBackgroundBrush", editor);
         SetBrush(resources, "GitExtensionsDiffTextBrush", windowText);
+
+        // AvaloniaEdit shares one native brush for spaces, tabs and line endings.
+        SetBrush(resources, "GitExtensionsEditorWhitespaceBrush", isDark
+            ? ResolveNativeSystemColor(isDark, KnownColor.ControlDarkDark)
+            : DrawingColor.FromArgb(0xB6, 0xB6, 0xC0));
+
         SetBrush(resources, "GitExtensionsDiffLineNumberBackgroundBrush", ResolveAppColor(settings, AppColor.LineNumberBackground));
         SetBrush(resources, "GitExtensionsDiffLineNumberBrush", grayText);
         SetBrush(resources, "GitExtensionsDiffLineNumberSelectedBrush", windowText);

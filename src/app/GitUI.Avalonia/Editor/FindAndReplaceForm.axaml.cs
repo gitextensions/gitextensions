@@ -366,7 +366,12 @@ public partial class FindAndReplaceForm : GitExtensionsForm
     private async Task ReplaceAsync()
     {
         TextEditor editor = _editor ?? throw new InvalidOperationException("The search window has no text editor.");
-        if (string.Equals(editor.SelectedText, LookFor, StringComparison.OrdinalIgnoreCase))
+        _search.LookFor = LookFor;
+        _search.MatchCase = chkMatchCase.IsChecked == true;
+        _search.MatchWholeWordOnly = chkMatchWholeWord.IsChecked == true;
+
+        // Apply the current search options and scan region before changing the selected text.
+        if (_search.IsSelectionMatch(editor.SelectionStart, editor.SelectionLength))
         {
             InsertText(txtReplaceWith.Text ?? string.Empty);
         }
@@ -705,6 +710,21 @@ public sealed class TextEditorSearcher : IDisposable
         }
 
         return result;
+    }
+
+    // Validate one selection with the same matcher as Find Next.
+    internal bool IsSelectionMatch(int offset, int length)
+    {
+        if (LookFor is not { Length: > 0 } lookFor
+            || lookFor.Length != length
+            || offset < BeginOffset
+            || offset > EndOffset - length)
+        {
+            return false;
+        }
+
+        _lookFor2 = MatchCase ? lookFor : lookFor.ToUpperInvariant();
+        return FindNextIn(offset, offset + length, searchBackward: false) is not null;
     }
 
     private static bool MatchFirstCh(char a, char b, bool matchCase)

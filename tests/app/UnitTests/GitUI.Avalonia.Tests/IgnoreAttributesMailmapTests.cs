@@ -332,6 +332,117 @@ public sealed class IgnoreAttributesMailmapTests
     }
 
     [AvaloniaTest]
+    [TestCase(".gitattributes", false)]
+    [TestCase(".mailmap", false)]
+    [TestCase(".gitignore", false)]
+    [TestCase(".gitignore", true)]
+    public async Task Repository_editor_should_preserve_a_file_while_its_preview_is_deferred(string fileName, bool localExclude)
+    {
+        using GitModuleTestHelper repository = new(nameof(IgnoreAttributesMailmapTests));
+        string path = localExclude
+            ? Path.Join(repository.Module.ResolveGitInternalPath("info"), "exclude")
+            : Path.Combine(repository.Module.WorkingDir, fileName);
+        byte[] contents = new byte[(5 * 1024 * 1024) + 1];
+        Array.Fill(contents, (byte)'x');
+        for (int index = 0; index < contents.Length; index += 80)
+        {
+            contents[index] = (byte)'#';
+            if (index + 79 < contents.Length)
+            {
+                contents[index + 79] = (byte)'\n';
+            }
+        }
+
+        File.WriteAllBytes(path, contents);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(repository.Module);
+        using GitModuleForm form = fileName switch
+        {
+            ".gitattributes" => new FormGitAttributes(commands),
+            ".mailmap" => new FormMailMap(commands),
+            ".gitignore" => new FormGitIgnore(commands, localExclude),
+            _ => throw new ArgumentOutOfRangeException(nameof(fileName)),
+        };
+        (FileViewer viewer, Button save) = form switch
+        {
+            FormGitAttributes attributes => (attributes.GetTestAccessor().Editor, attributes.GetTestAccessor().Save),
+            FormMailMap mailmap => (mailmap.GetTestAccessor().Editor, mailmap.GetTestAccessor().Save),
+            FormGitIgnore ignore => (ignore.GetTestAccessor().Editor, ignore.GetTestAccessor().Save),
+            _ => throw new InvalidOperationException(),
+        };
+
+        Button preview = viewer.FindControl<Button>("_NO_TRANSLATE_lblShowPreview")!;
+        TaskCompletionSource previewReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource fileReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        preview.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Control.IsVisibleProperty && preview.IsVisible)
+            {
+                previewReady.TrySetResult();
+            }
+        };
+        viewer.TextLoaded += (_, _) =>
+        {
+            if (viewer.HasFileName)
+            {
+                fileReady.TrySetResult();
+            }
+        };
+
+        form.Show();
+        if (!preview.IsVisible)
+        {
+            await previewReady.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+
+        viewer.GetText().Should().BeEmpty();
+        if (form is FormGitIgnore)
+        {
+            viewer.TextEditor.TextArea.Focus().Should().BeTrue();
+            form.KeyTextInput("typed before opening the file");
+        }
+
+        if (save.IsEffectivelyEnabled)
+        {
+            save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+
+        new FileInfo(path).Length.Should().Be(contents.Length);
+        File.ReadAllBytes(path).AsSpan().SequenceEqual(contents).Should().BeTrue();
+        form.IsVisible.Should().BeTrue();
+        save.IsEnabled.Should().BeFalse();
+        viewer.IsReadOnly.Should().BeTrue();
+        if (form is FormGitIgnore)
+        {
+            form.FindControl<Button>("AddDefault")!.IsEnabled.Should().BeFalse();
+        }
+
+        // The viewer checks the file's byte size and then the decoded text length.
+        previewReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        preview.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (await Task.WhenAny(fileReady.Task, previewReady.Task).WaitAsync(TimeSpan.FromSeconds(20)) == previewReady.Task)
+        {
+            preview.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+
+        await fileReady.Task.WaitAsync(TimeSpan.FromSeconds(20));
+
+        viewer.GetText().Length.Should().Be(contents.Length);
+        save.IsEnabled.Should().BeTrue();
+        viewer.IsReadOnly.Should().BeFalse();
+        if (form is FormGitIgnore)
+        {
+            form.FindControl<Button>("AddDefault")!.IsEnabled.Should().BeTrue();
+        }
+
+        const string draft = "# edited after opening the file";
+        viewer.TextEditor.Document.Text = draft;
+        save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        File.ReadAllText(path).Should().Be(draft + Environment.NewLine);
+        form.IsVisible.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
     public void FormGitIgnore_should_emit_its_translation_keys()
     {
         FormGitIgnore form = new();

@@ -295,35 +295,62 @@ partial class FileStatusList
     private void DeleteFile_Click(object sender, EventArgs e)
     {
         FileStatusItem[] selected = [.. SelectedItems];
-        if (selected.Length == 0
-            || MessageBoxes.Show(
+        if (selected.Length == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            IGitModule module = Module;
+            (string? Path, bool? IsDirectory)[] targets = [.. selected.Where(item => !item.Item.IsSubmodule)
+                .Select(item =>
+                {
+                    string? path = _fullPathResolver.Resolve(item.Item.Name);
+                    return (path, GetDirectoryState(path));
+                })];
+            if (MessageBoxes.Show(
                 GetOwner(),
                 _deleteSelectedFiles.Text,
                 _deleteSelectedFilesCaption.Text,
                 WinFormsShims.MessageBoxButtons.YesNo,
                 WinFormsShims.MessageBoxIcon.Warning) != WinFormsShims.DialogResult.Yes)
-        {
-            return;
-        }
-
-        StoreNextItemToSelect();
-        try
-        {
-            // If any file is staged, it must be unstaged
-            GitIndexPaths.BatchUnstageFiles(Module, selected
-                .Where(item => item.Item.Staged == StagedStatus.Index)
-                .Select(item => item.Item));
-            foreach (FileStatusItem item in selected.Where(item => !item.Item.IsSubmodule))
             {
-                string? path = _fullPathResolver.Resolve(item.Item.Name);
-                if (Directory.Exists(path))
+                return;
+            }
+
+            try
+            {
+                // The native confirmation can dispatch file changes before it returns.
+                foreach ((string? path, bool? isDirectory) in targets)
                 {
-                    Directory.Delete(path, recursive: true);
+                    if (GetDirectoryState(path) != isDirectory)
+                    {
+                        throw new IOException($"The selected path changed while the delete confirmation was open.{Environment.NewLine}{path}");
+                    }
                 }
-                else if (File.Exists(path))
+
+                StoreNextItemToSelect();
+
+                // If any file is staged, it must be unstaged
+                GitIndexPaths.BatchUnstageFiles(module, selected
+                    .Where(item => item.Item.Staged == StagedStatus.Index)
+                    .Select(item => item.Item));
+                foreach ((string? path, bool? isDirectory) in targets)
                 {
-                    File.Delete(path);
+                    if (isDirectory is true && Directory.Exists(path))
+                    {
+                        Directory.Delete(path, recursive: true);
+                    }
+                    else if (isDirectory is false && File.Exists(path))
+                    {
+                        File.Delete(path);
+                    }
                 }
+            }
+            finally
+            {
+                RequestRefresh();
             }
         }
         catch (Exception exception)
@@ -335,9 +362,17 @@ partial class FileStatusList
                 WinFormsShims.MessageBoxButtons.OK,
                 WinFormsShims.MessageBoxIcon.Error);
         }
-        finally
+
+        return;
+
+        static bool? GetDirectoryState(string? path)
         {
-            RequestRefresh();
+            if (Directory.Exists(path))
+            {
+                return true;
+            }
+
+            return File.Exists(path) ? false : null;
         }
     }
 
@@ -724,32 +759,40 @@ partial class FileStatusList
 
     private void Move_Click(object sender, EventArgs e)
     {
-        string? oldName = SelectedItem?.Item.Name ?? SelectedFolder?.Value;
-        if (oldName is null || !TryGetUICommandsDirect(out IGitUICommands? commands))
+        string? oldName = SelectedItem?.Item.Name;
+        bool isFolder = oldName is null;
+        oldName ??= SelectedFolder?.Value;
+        if (oldName is null || !TryGetUICommandsDirect(out IGitUICommands? commands)
+            || GetOwner() is not WinFormsShims.IWin32Window owner)
         {
             return;
         }
 
-        using IUserInputPrompt prompt = commands.GetRequiredService<ISimplePromptCreator>()
-            .Create(tsmiMove.Header?.ToString(), _newName.Text, oldName);
-        if (GetOwner() is not WinFormsShims.IWin32Window owner)
-        {
-            return;
-        }
+        string? title = tsmiMove.Header?.ToString();
+        ISimplePromptCreator promptCreator = commands.GetRequiredService<ISimplePromptCreator>();
+        MoveCommand moveCommand = new(commands.Module.GitExecutable);
+        string newName = oldName;
 
         // Repeat if name not different or if failed, let the user cancel explicitly
-        while (prompt.ShowDialog(owner) == WinFormsShims.DialogResult.OK)
+        while (true)
         {
-            MoveCommand.Arguments arguments = new(SelectedItem is null, oldName, prompt.UserInput);
-            MoveCommand command = new(Module.GitExecutable);
-            if (!command.Validate(arguments))
+            // A closed Avalonia window cannot be shown again, so keep the input in a new prompt.
+            using IUserInputPrompt prompt = promptCreator.Create(title, _newName.Text, newName);
+            if (prompt.ShowDialog(owner) != WinFormsShims.DialogResult.OK)
+            {
+                return;
+            }
+
+            newName = prompt.UserInput;
+            MoveCommand.Arguments arguments = new(isFolder, GetGitPath(oldName), GetGitPath(newName));
+            if (!moveCommand.Validate(arguments))
             {
                 continue;
             }
 
             try
             {
-                command.Execute(arguments);
+                moveCommand.Execute(arguments);
                 return;
             }
             catch (Exception exception)
@@ -757,7 +800,7 @@ partial class FileStatusList
                 MessageBoxes.Show(
                     GetOwner(),
                     exception.Message,
-                    tsmiMove.Header?.ToString() ?? _newName.Text,
+                    title ?? _newName.Text,
                     WinFormsShims.MessageBoxButtons.OK,
                     WinFormsShims.MessageBoxIcon.Error);
             }
@@ -766,6 +809,9 @@ partial class FileStatusList
                 RequestRefresh();
             }
         }
+
+        // The shared command accepts paths as operands, so make a leading dash relative explicitly.
+        static string GetGitPath(string path) => path.StartsWith('-') ? $"./{path}" : path;
     }
 
     private void OpenFilesWithDiffTool(RevisionDiffKind diffKind, object? sender)
