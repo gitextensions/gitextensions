@@ -30,6 +30,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
     private readonly IFullPathResolver _fullPathResolver;
     private readonly CancellationTokenSequence _customDiffToolsSequence = new();
     private readonly CancellationTokenSequence _viewChangesSequence = new();
+    private readonly SplitterManager _splitterManager = new(new AppSettingsPath("FormFileHistory"));
 
     // Avalonia's designer constructs views before the application initializes ThreadHelper.
     private readonly TaskManager _taskManager = GitUI.Compat.DesignTimeTaskManager.Create();
@@ -155,6 +156,20 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         UpdateHistoryMenuItems();
         UpdateLoadMenuItems();
         UpdateBlameMenuItems();
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        // Avalonia's x:Class does not set the window name.
+        Blame.InitSplitterManager(new NestedSplitterManager(_splitterManager, Name ?? nameof(FormFileHistory)));
+        _splitterManager.RestoreSplitters();
+        base.OnLoad(e);
+    }
+
+    protected override void OnFormClosing(WindowClosingEventArgs e)
+    {
+        _splitterManager.SaveSplitters();
+        base.OnFormClosing(e);
     }
 
     protected override void OnRuntimeLoad(EventArgs e)
