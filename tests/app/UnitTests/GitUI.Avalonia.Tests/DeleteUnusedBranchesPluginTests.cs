@@ -127,7 +127,8 @@ public sealed class DeleteUnusedBranchesPluginTests
             regexFilter: "^(zeta|alpha)$",
             regexCaseInsensitiveFlag: false,
             regexInvertedFlag: false,
-            includeUnmergedBranchesFlag: false);
+            includeUnmergedBranchesFlag: false,
+            includeSessionRefsFlag: false);
         StubMessageBoxHost messageBoxHost = new();
         WinFormsShims.IMessageBoxHost? originalMessageBoxHost = TryGetMessageBoxHost();
         WinFormsShims.ShimHost.MessageBoxHost = messageBoxHost;
@@ -195,7 +196,8 @@ public sealed class DeleteUnusedBranchesPluginTests
             regexFilter: $"^{branchName}$",
             regexCaseInsensitiveFlag: false,
             regexInvertedFlag: false,
-            includeUnmergedBranchesFlag: false);
+            includeUnmergedBranchesFlag: false,
+            includeSessionRefsFlag: false);
         using DeleteUnusedBranchesForm form = new(settings, module, commands, Substitute.For<IGitPlugin>());
         LoadSettings(form);
 
@@ -233,7 +235,8 @@ public sealed class DeleteUnusedBranchesPluginTests
             regexFilter: string.Empty,
             regexCaseInsensitiveFlag: false,
             regexInvertedFlag: false,
-            includeUnmergedBranchesFlag: false);
+            includeUnmergedBranchesFlag: false,
+            includeSessionRefsFlag: false);
         using DeleteUnusedBranchesForm form = new(settings, module, commands, Substitute.For<IGitPlugin>());
         LoadSettings(form);
 
@@ -273,7 +276,8 @@ public sealed class DeleteUnusedBranchesPluginTests
             regexFilter: string.Empty,
             regexCaseInsensitiveFlag: false,
             regexInvertedFlag: false,
-            includeUnmergedBranchesFlag: false);
+            includeUnmergedBranchesFlag: false,
+            includeSessionRefsFlag: false);
         WinFormsShims.IMessageBoxHost? originalMessageBoxHost = TryGetMessageBoxHost();
         WinFormsShims.ShimHost.MessageBoxHost = new StubMessageBoxHost();
 
@@ -320,7 +324,8 @@ public sealed class DeleteUnusedBranchesPluginTests
             regexFilter: "^(alpha|unmerged)$",
             regexCaseInsensitiveFlag: false,
             regexInvertedFlag: false,
-            includeUnmergedBranchesFlag: false);
+            includeUnmergedBranchesFlag: false,
+            includeSessionRefsFlag: false);
         using DeleteUnusedBranchesForm form = new(settings, module, commands, Substitute.For<IGitPlugin>());
         LoadSettings(form);
 
@@ -352,7 +357,8 @@ public sealed class DeleteUnusedBranchesPluginTests
             regexFilter: "^origin/topic$",
             regexCaseInsensitiveFlag: false,
             regexInvertedFlag: false,
-            includeUnmergedBranchesFlag: false);
+            includeUnmergedBranchesFlag: false,
+            includeSessionRefsFlag: false);
         using DeleteUnusedBranchesForm form = new(settings, module, commands, Substitute.For<IGitPlugin>());
         LoadSettings(form);
         await RefreshObsoleteBranchesAsync(form);
@@ -438,7 +444,8 @@ public sealed class DeleteUnusedBranchesPluginTests
             regexFilter: "^origin/topic$",
             regexCaseInsensitiveFlag: false,
             regexInvertedFlag: false,
-            includeUnmergedBranchesFlag: false);
+            includeUnmergedBranchesFlag: false,
+            includeSessionRefsFlag: false);
         using DeleteUnusedBranchesForm form = new(settings, branchQueryModule, commands, Substitute.For<IGitPlugin>());
         LoadSettings(form);
         module.RevParse("refs/remotes/origin/topic").Should().Be(reviewedTip);
@@ -493,7 +500,8 @@ public sealed class DeleteUnusedBranchesPluginTests
             regexFilter: "^(zeta|alpha)$",
             regexCaseInsensitiveFlag: false,
             regexInvertedFlag: false,
-            includeUnmergedBranchesFlag: false);
+            includeUnmergedBranchesFlag: false,
+            includeSessionRefsFlag: false);
         using DeleteUnusedBranchesForm form = new(settings, module, commands, Substitute.For<IGitPlugin>());
         form.Show();
         try
@@ -564,7 +572,8 @@ public sealed class DeleteUnusedBranchesPluginTests
             regexFilter: "^alpha$",
             regexCaseInsensitiveFlag: false,
             regexInvertedFlag: false,
-            includeUnmergedBranchesFlag: false);
+            includeUnmergedBranchesFlag: false,
+            includeSessionRefsFlag: false);
         using DeleteUnusedBranchesForm form = new(settings, branchQueryModule, commands, Substitute.For<IGitPlugin>());
         LoadSettings(form);
         ListBox grid = form.FindControl<ListBox>("BranchesGrid")!;
