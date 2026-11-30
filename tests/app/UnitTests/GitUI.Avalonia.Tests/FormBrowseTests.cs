@@ -6903,6 +6903,45 @@ public sealed class FormBrowseTests
     }
 
     [AvaloniaTest]
+    [TestCase("\"needle\"", false)]
+    [TestCase("needle", true)]
+    [TestCase("-e needle", true)]
+    [TestCase(@"path\\leaf", false)]
+    public async Task Browse_git_grep_should_preserve_quotes_and_backslashes_in_an_ordinary_pattern(string search, bool includeUnquoted)
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        File.WriteAllText(Path.Combine(_workingDirectory, "quoted.txt"), "value is \"needle\" and path\\leaf");
+        File.WriteAllText(Path.Combine(_workingDirectory, "unquoted.txt"), "value is needle");
+        module.GitExecutable.RunCommand("add -- quoted.txt unquoted.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m grep").Should().BeTrue();
+        ObjectId revision = module.GetCurrentCheckout();
+        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.ShowFindInCommitFilesGitGrep.Value = true;
+        AppSettings.GitGrepUserArguments.Value = string.Empty;
+
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1200, Height = 800 };
+        try
+        {
+            form.Show();
+            form.CommitInfoTabControl.SelectedItem = form.DiffTabPage;
+            await WaitUntilAsync(() => form.revisionDiff.DisplayedRevision?.ObjectId == revision);
+            FileStatusList files = form.revisionDiff.FileStatusList;
+            ComboBox grep = files.FindControl<ComboBox>("cboFindInCommitFilesGitGrep")!;
+            grep.IsEffectivelyVisible.Should().BeTrue();
+
+            grep.Text = search;
+            await WaitUntilAsync(() => grep.Items.OfType<string>().FirstOrDefault() == search);
+
+            files.GitItemStatuses.Count(item => item.Name == "quoted.txt").Should().Be(2);
+            files.GitItemStatuses.Count(item => item.Name == "unquoted.txt").Should().Be(includeUnquoted ? 2 : 1);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task Browse_git_grep_should_publish_results_for_the_current_revision_after_the_diff()
     {
         GitModule module = CreateRepositoryWithInitialCommit();

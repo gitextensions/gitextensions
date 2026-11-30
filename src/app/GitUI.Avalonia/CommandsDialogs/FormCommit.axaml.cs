@@ -809,12 +809,17 @@ public sealed partial class FormCommit : GitModuleForm
         {
             // Dirty submodules need to be kept in unstaged, update the status
             // if this is a submodule, update the status, may be dirty
-            return Module.GetAllChangedFilesWithSubmodulesStatus(
+            IReadOnlyList<GitItemStatus> statuses = Module.GetAllChangedFilesWithSubmodulesStatus(
                 excludeIgnoredFiles,
-                excludeAssumeUnchangedFiles,
-                excludeSkipWorktreeFiles,
+                excludeAssumeUnchangedFiles: true,
+                excludeSkipWorktreeFiles: true,
                 untrackedFilesMode,
                 cancellationToken);
+
+            // The index listing uses NUL-delimited names so shown flags point to real worktree files.
+            return excludeAssumeUnchangedFiles && excludeSkipWorktreeFiles
+                ? statuses
+                : [.. statuses, .. GitIndexPaths.ReadIndexFlags(Module, excludeAssumeUnchangedFiles, excludeSkipWorktreeFiles, cancellationToken)];
         }
 
         if (doAsync)
@@ -1240,11 +1245,11 @@ public sealed partial class FormCommit : GitModuleForm
             {
                 if (stage)
                 {
-                    success = module.StageFiles(items, out output);
+                    success = GitIndexPaths.StageFiles(module, items, out output);
                 }
                 else
                 {
-                    _ = module.BatchUnstageFiles(items, eventArgs =>
+                    GitIndexPaths.BatchUnstageFiles(module, items, eventArgs =>
                     {
                         // Framework constraint: Git runs off-thread, so each progress update must reach Avalonia's UI thread before the next batch.
                         ThreadHelper.JoinableTaskFactory.Run(async () =>
@@ -2010,7 +2015,7 @@ public sealed partial class FormCommit : GitModuleForm
                     GitItemStatus[] files = [.. Unstaged.GitItemFilteredStatuses.Where(CanStage)];
                     (bool success, string output) = await Task.Run(() =>
                     {
-                        bool staged = Module.StageFiles(files, out string stageOutput);
+                        bool staged = GitIndexPaths.StageFiles(Module, files, out string stageOutput);
                         return (staged, stageOutput);
                     });
                     await this.SwitchToMainThreadAsync();
