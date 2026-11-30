@@ -7006,6 +7006,17 @@ public sealed class FormBrowseTests
 
             files.GitItemStatuses.Count(item => item.Name == "quoted.txt").Should().Be(2);
             files.GitItemStatuses.Count(item => item.Name == "unquoted.txt").Should().Be(includeUnquoted ? 2 : 1);
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            TextBox editor = grep.GetVisualDescendants().OfType<TextBox>().Single(part => part.Name == "PART_EditableTextBox");
+            grep.TryFindResource("GitExtensionsValidFilterBackgroundBrush", grep.ActualThemeVariant, out object? brush).Should().BeTrue();
+            editor.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color
+                .Should().Be(brush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color);
+
+            grep.Text = string.Empty;
+            await WaitUntilAsync(() => !grep.Classes.Contains("file-filter-active"));
+            editor.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color
+                .Should().NotBe(((ISolidColorBrush)brush!).Color);
         }
         finally
         {
