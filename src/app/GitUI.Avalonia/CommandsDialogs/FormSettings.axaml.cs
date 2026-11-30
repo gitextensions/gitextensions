@@ -346,7 +346,20 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
         }
         catch (SaveSettingsException exception) when (exception.InnerException is not null)
         {
-            MessageBoxes.ShowError(this, exception.InnerException.Message, _cantSaveSettings.Text);
+            TaskDialogPage page = new()
+            {
+                Text = exception.InnerException.Message,
+                Heading = _cantSaveSettings.Text,
+                Caption = TranslatedStrings.Error,
+                Buttons = { TaskDialogButton.OK },
+                Icon = TaskDialogIcon.Error,
+                AllowCancel = true,
+                SizeToContent = true,
+            };
+
+            // The native task dialog accepts the owner window directly.
+            TaskDialog.ShowDialog(this, page);
+
             return false;
         }
     }
