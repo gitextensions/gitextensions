@@ -1779,6 +1779,161 @@ public sealed class FileStatusListTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FileStatusList_should_keep_a_directory_that_replaces_a_confirmed_file(bool staged)
+    {
+        using JoinableTaskContextTestScope context = new();
+        using GitModuleTestHelper repository = new(nameof(FileStatusListTests));
+        const string name = "reviewed.txt";
+        IGitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();
+        repository.CreateRepoFile("", name, "reviewed file");
+        if (staged)
+        {
+            module.GitExecutable.RunCommand("add -- reviewed.txt").Should().BeTrue();
+        }
+
+        string repositoryDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(module.WorkingDir));
+        string selectedPath = Path.GetFullPath(Path.Combine(repositoryDir, name));
+        Path.GetDirectoryName(selectedPath).Should().Be(repositoryDir);
+        string unreviewed = Path.Combine(selectedPath, "new-content.txt");
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(new GitUICommands(services, module));
+        using FileStatusList control = new() { UICommandsSource = source };
+        GitItemStatus item = new(name) { IsNew = true, Staged = staged ? StagedStatus.Index : StagedStatus.WorkTree };
+        GitRevision head = new(module.GetCurrentCheckout());
+        GitRevision index = new(ObjectId.IndexId);
+        control.SetDiffs(staged ? head : index, staged ? index : new GitRevision(ObjectId.WorkTreeId), [item]);
+        Window window = new() { Width = 360, Height = 240, Content = control };
+        FieldInfo messageHostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousHost = messageHostField.GetValue(null);
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        messages.Show(Arg.Any<WinFormsShims.IWin32Window?>(), Arg.Any<string?>(), Arg.Any<string?>(),
+                WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Warning, Arg.Any<WinFormsShims.MessageBoxDefaultButton>())
+            .Returns(_ =>
+            {
+                File.Delete(selectedPath);
+                Directory.CreateDirectory(selectedPath);
+                File.WriteAllText(unreviewed, "unreviewed contents");
+                return WinFormsShims.DialogResult.Yes;
+            });
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            control.SelectedGitItem = item;
+            control.SelectedGitItems.Should().Equal(item);
+            control.UpdateStatusOfMenuItems();
+            MenuItem action = control.FindControl<MenuItem>("tsmiDeleteFile")!;
+            action.IsVisible.Should().BeTrue();
+            action.IsEnabled.Should().BeTrue();
+            action.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+            File.Exists(unreviewed).Should().BeTrue();
+            File.ReadAllText(unreviewed).Should().Be("unreviewed contents");
+            module.GitExecutable.GetOutput("diff --cached --name-only -z")
+                .Split('\0', StringSplitOptions.RemoveEmptyEntries).Should().Equal(staged ? [name] : Array.Empty<string>());
+            messages.Received(1).Show(Arg.Any<WinFormsShims.IWin32Window?>(),
+                Arg.Is<string?>(text => text != null && text.Contains(selectedPath, StringComparison.Ordinal)),
+                Arg.Any<string?>(), WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error,
+                Arg.Any<WinFormsShims.MessageBoxDefaultButton>());
+        }
+        finally
+        {
+            messageHostField.SetValue(null, previousHost);
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("dash")]
+    [TestCase("selection")]
+    [TestCase("retry")]
+    public void FileStatusList_should_move_the_reviewed_file_through_the_native_prompt(string scenario)
+    {
+        using JoinableTaskContextTestScope context = new();
+        using GitModuleTestHelper repository = new(nameof(FileStatusListTests));
+        IGitModule module = repository.Module;
+        string oldName = scenario == "dash" ? "-old.txt" : "old.txt";
+        string newName = scenario == "dash" ? "-new.txt" : "renamed.txt";
+        const string existing = "already-there.txt";
+        module.SetSetting("core.hooksPath", Path.Combine(module.WorkingDir, "unused-hooks"));
+        repository.CreateRepoFile("", oldName, "approved file");
+        repository.CreateRepoFile("", existing, "existing destination");
+        module.GitExecutable.RunCommand("add -- .").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m initial").Should().BeTrue();
+        string sourcePath = Path.Combine(module.WorkingDir, oldName);
+        File.AppendAllText(sourcePath, " updated");
+
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(new GitUICommands(services, module));
+        using FileStatusList control = new() { UICommandsSource = source };
+        GitItemStatus item = new(oldName) { IsChanged = true, IsTracked = true, Staged = StagedStatus.WorkTree };
+        control.SetDiffs(new GitRevision(ObjectId.IndexId), new GitRevision(ObjectId.WorkTreeId), [item]);
+        using InitializedTestForm window = new() { Width = 360, Height = 240, Content = control };
+        FieldInfo host = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousHost = host.GetValue(null);
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        List<string?> prompts = [];
+        using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<GitUI.ScriptsEngine.SimplePrompt>((prompt, _) =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                TextBox text = prompt.FindControl<TextBox>("txtUserInput")!;
+                prompts.Add(text.Text);
+                if (scenario == "selection")
+                {
+                    control.SelectedGitItem = null;
+                }
+
+                if (prompts.Count > (scenario == "retry" ? 2 : 1))
+                {
+                    prompt.Close();
+                    return;
+                }
+
+                text.Text = scenario == "retry" && prompts.Count == 1 ? existing : newName;
+                prompt.FindControl<Button>("btnOk")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }));
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            control.SelectedGitItem = item;
+            control.SelectedGitItems.Should().Equal(item);
+            control.UpdateStatusOfMenuItems();
+            MenuItem action = control.FindControl<MenuItem>("tsmiMove")!;
+            action.IsVisible.Should().BeTrue();
+            action.IsEnabled.Should().BeTrue();
+            action.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+            string[] expectedPrompts = scenario == "retry" ? [oldName, existing] : [oldName];
+            prompts.Should().Equal(expectedPrompts);
+            messages.Received(scenario == "retry" ? 1 : 0).Show(Arg.Any<WinFormsShims.IWin32Window?>(),
+                Arg.Any<string?>(), Arg.Any<string?>(), WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error,
+                Arg.Any<WinFormsShims.MessageBoxDefaultButton>());
+            File.Exists(sourcePath).Should().BeFalse();
+            File.ReadAllText(Path.Combine(module.WorkingDir, newName)).Should().Be("approved file updated");
+            File.ReadAllText(Path.Combine(module.WorkingDir, existing)).Should().Be("existing destination");
+            module.GitExecutable.GetOutput("ls-files -z")
+                .Split('\0', StringSplitOptions.RemoveEmptyEntries).Should().BeEquivalentTo(existing, newName);
+        }
+        finally
+        {
+            host.SetValue(null, previousHost);
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     [TestCase(false, false)]
     [TestCase(false, true)]
     [TestCase(true, true)]

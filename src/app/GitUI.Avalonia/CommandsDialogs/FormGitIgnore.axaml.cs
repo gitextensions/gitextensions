@@ -123,8 +123,8 @@ public sealed partial class FormGitIgnore : GitModuleForm
     protected override void OnRuntimeLoad(EventArgs e)
     {
         base.OnRuntimeLoad(e);
-        LoadGitIgnore();
         _NO_TRANSLATE_GitIgnoreEdit.TextLoaded += GitIgnoreFileLoaded;
+        LoadGitIgnore();
         FormGitIgnoreLoad(this, e);
     }
 
@@ -146,6 +146,10 @@ public sealed partial class FormGitIgnore : GitModuleForm
         {
             if (File.Exists(ExcludeFile))
             {
+                // The native viewer can publish an unnamed preview before loading this file.
+                Save.IsEnabled = false;
+                AddDefault.IsEnabled = false;
+                _NO_TRANSLATE_GitIgnoreEdit.IsReadOnly = true;
                 _ = _NO_TRANSLATE_GitIgnoreEdit.ViewFileAsync(ExcludeFile!);
             }
         }
@@ -166,7 +170,8 @@ public sealed partial class FormGitIgnore : GitModuleForm
 
     private bool SaveGitIgnore()
     {
-        if (!HasUnsavedChanges() || ExcludeFile is null)
+        if (!Save.IsEnabled || !HasUnsavedChanges() || ExcludeFile is null
+            || (!_NO_TRANSLATE_GitIgnoreEdit.HasFileName && File.Exists(ExcludeFile)))
         {
             return false;
         }
@@ -240,6 +245,11 @@ public sealed partial class FormGitIgnore : GitModuleForm
 
     private void AddDefaultClick(object sender, EventArgs e)
     {
+        if (!AddDefault.IsEnabled || (!_NO_TRANSLATE_GitIgnoreEdit.HasFileName && File.Exists(ExcludeFile)))
+        {
+            return;
+        }
+
         string[] defaultIgnorePatterns = File.Exists(DefaultIgnorePatternsFile) ? File.ReadAllLines(DefaultIgnorePatternsFile) : DefaultIgnorePatterns;
 
         string currentFileContent = _NO_TRANSLATE_GitIgnoreEdit.GetText();
@@ -281,6 +291,12 @@ public sealed partial class FormGitIgnore : GitModuleForm
     private void GitIgnoreFileLoaded(object? sender, EventArgs e)
     {
         _originalGitIgnoreFileContent = _NO_TRANSLATE_GitIgnoreEdit.GetText();
+        if (_NO_TRANSLATE_GitIgnoreEdit.HasFileName && File.Exists(ExcludeFile))
+        {
+            Save.IsEnabled = true;
+            AddDefault.IsEnabled = true;
+            _NO_TRANSLATE_GitIgnoreEdit.IsReadOnly = false;
+        }
     }
 
     private void lnkGitIgnorePatterns_LinkClicked(object sender, EventArgs e)
