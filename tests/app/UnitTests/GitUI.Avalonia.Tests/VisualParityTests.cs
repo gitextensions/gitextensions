@@ -271,8 +271,8 @@ public sealed class VisualParityTests
         bool originalShowSplitView = AppSettings.ShowSplitViewLayout;
         try
         {
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+            AppSettings.ShowSplitViewLayout.Value = true;
             FormBrowse form = new()
             {
                 Width = 923,
@@ -399,8 +399,8 @@ public sealed class VisualParityTests
         }
         finally
         {
-            AppSettings.CommitInfoPosition = originalPosition;
-            AppSettings.ShowSplitViewLayout = originalShowSplitView;
+            AppSettings.CommitInfoPosition.Value = originalPosition;
+            AppSettings.ShowSplitViewLayout.Value = originalShowSplitView;
         }
     }
 

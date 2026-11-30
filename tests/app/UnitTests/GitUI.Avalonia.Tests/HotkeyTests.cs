@@ -931,9 +931,9 @@ public sealed class HotkeyTests
             module.SetSetting("user.name", "Avalonia Test");
             module.SetSetting("user.email", "avalonia@example.com");
             module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "initial" }).Should().BeTrue();
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
             AppSettings.ShowGpgInformation.Value = true;
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.ShowSplitViewLayout.Value = true;
             (FormBrowse form, _, _) = CreateBrowseForm(
             [
                 new HotkeyCommand((int)FormBrowse.Command.FocusDiff, nameof(FormBrowse.Command.FocusDiff))
@@ -994,9 +994,9 @@ public sealed class HotkeyTests
         }
         finally
         {
-            AppSettings.CommitInfoPosition = originalPosition;
+            AppSettings.CommitInfoPosition.Value = originalPosition;
             AppSettings.ShowGpgInformation.Value = originalShowGpgInformation;
-            AppSettings.ShowSplitViewLayout = originalShowSplitView;
+            AppSettings.ShowSplitViewLayout.Value = originalShowSplitView;
             TestDirectory.Delete(directory);
         }
     }
