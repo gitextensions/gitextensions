@@ -1514,13 +1514,18 @@ partial class FileStatusList
         string commonDirectory = StatusSorter.GetCommonDirectory(selected.Select(item => item.Item.Path)).Value;
         string? sourceDirectory = _fullPathResolver.Resolve(commonDirectory.Length == 0 ? "." : commonDirectory);
         IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        if (!await PortalPickerGuard.IsAvailableAsync(portal))
+        if (!await PortalPickerGuard.IsAvailableAsync(portal) || !IsPickerOwnerCurrent())
         {
             return;
         }
 
         IStorageProvider storageProvider = topLevel.StorageProvider;
         IStorageFolder? startLocation = sourceDirectory is null ? null : await storageProvider.TryGetFolderFromPathAsync(sourceDirectory);
+        if (!IsPickerOwnerCurrent())
+        {
+            return;
+        }
+
         if (selected.Length == 1)
         {
             FileStatusItem item = selected[0];
@@ -1542,7 +1547,7 @@ partial class FileStatusList
                     }
                 ]
             }, portal, OperatingSystem.IsLinux);
-            if (target is not null)
+            if (target is not null && IsPickerOwnerCurrent())
             {
                 await SaveFileAsync(item, target, createDirectory: false);
             }
@@ -1555,7 +1560,7 @@ partial class FileStatusList
             AllowMultiple = false,
             SuggestedStartLocation = startLocation,
         }, portal, OperatingSystem.IsLinux);
-        if (folders is not [IStorageFolder folder])
+        if (folders is not [IStorageFolder folder] || !IsPickerOwnerCurrent())
         {
             return;
         }
@@ -1567,6 +1572,11 @@ partial class FileStatusList
             string target = Path.Combine(folder.Path.LocalPath, item.Item.Name[relativeStart..].ToNativePath());
             await SaveFileAsync(item, target, createDirectory: true);
         }
+
+        // A native picker can reply after this control detaches or its repository changes.
+        bool IsPickerOwnerCurrent()
+            => topLevel is { IsVisible: true } && ReferenceEquals(topLevel, TopLevel.GetTopLevel(this))
+                && TryGetUICommandsDirect(out IGitUICommands? commands) && ReferenceEquals(module, commands.Module);
 
         async Task SaveFileAsync(FileStatusItem item, string target, bool createDirectory)
         {

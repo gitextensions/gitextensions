@@ -844,7 +844,7 @@ public partial class FormVerify : GitModuleForm
         }
 
         IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        if (!PortalPickerGuard.IsAvailable(portal))
+        if (!PortalPickerGuard.IsAvailable(portal) || !IsVisible)
         {
             return;
         }
@@ -870,7 +870,9 @@ public partial class FormVerify : GitModuleForm
             DefaultExtension = extension,
             FileTypeChoices = fileTypes,
         }, portal, OperatingSystem.IsLinux));
-        if (!string.IsNullOrWhiteSpace(targetPath))
+
+        // The native chooser can report a path after the recovery window closes.
+        if (IsVisible && !string.IsNullOrWhiteSpace(targetPath))
         {
             // The object may have been pruned while the native picker was open.
             ExecutionResult available = module.GitExecutable.Execute(

@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -218,7 +218,7 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
 
     private async Task SaveToFileAsync()
     {
-        if (!await PortalPickerGuard.IsAvailableAsync(DesktopPortal))
+        if (!await PortalPickerGuard.IsAvailableAsync(DesktopPortal) || !IsVisible)
         {
             return;
         }
@@ -236,7 +236,8 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
             ],
         }, DesktopPortal, OperatingSystem.IsLinux);
 
-        if (string.IsNullOrEmpty(targetPath))
+        // The asynchronous chooser can report a path after the command log closes.
+        if (!IsVisible || string.IsNullOrEmpty(targetPath))
         {
             return;
         }
