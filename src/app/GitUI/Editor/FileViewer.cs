@@ -466,7 +466,7 @@ public partial class FileViewer : GitModuleControl
         // Guess a reasonable even column number from viewer width, so scrollbar is (barely) activated.
         // At least 2*(2+linenoLength) of the width is used for difftastic lineno.
         // DFT_WIDTH is also used when parsing in GE, must be in environment.
-        int width = Math.Max(88, Math.Min(200, DpiUtil.Scale(internalFileViewer.Width) / 7)) / 2 * 2;
+        int width = DifftasticWidth.ComputeSideBySideWidth(internalFileViewer.Width, DifftasticWidth.MeasureCharWidth(internalFileViewer.Font));
         SetEnvironmentVariable("DFT_WIDTH", width.ToString());
 
         // Also export to WSL environment.
@@ -1089,7 +1089,9 @@ public partial class FileViewer : GitModuleControl
 
     private async Task ShowOrDeferAsync(long contentLength, Func<Task> showFunc)
     {
-        const long maxLength = 5 * 1024 * 1024;
+        // 0 means the file size limit is disabled
+        int maxMb = AppSettings.MaxDiffFileSizeMb;
+        long maxLength = maxMb == 0 ? long.MaxValue : maxMb * 1024 * 1024;
 
         if (contentLength > maxLength)
         {
@@ -2270,5 +2272,9 @@ public partial class FileViewer : GitModuleControl
             ThreadHelper.JoinableTaskFactory.Run(
                 () => fileViewer.ViewPatchAsync(f, text, line: null, openWithDifftool));
         }
+
+        internal Task ShowOrDeferAsync(long contentLength, Func<Task> showFunc) => _fileViewer.ShowOrDeferAsync(contentLength, showFunc);
+
+        public bool IsShowDeferred => _fileViewer._deferShowFunc is not null;
     }
 }
