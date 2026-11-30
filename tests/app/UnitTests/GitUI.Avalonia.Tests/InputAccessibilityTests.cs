@@ -73,6 +73,10 @@ public sealed class InputAccessibilityTests
         WinFormsInputMetadata.SourceByType["GitUI.CommandsDialogs.RevisionDiffControl"]
             .Single(item => item.FieldName == "LeftSplitContainer")
             .SourceType.Should().Be("SplitContainer");
+        IReadOnlyList<SourceControlMetadata> diffViewerFields =
+            WinFormsInputMetadata.SourceByType["GitUI.CommandsDialogs.SettingsDialog.Pages.DiffViewerSettingsPage"];
+        diffViewerFields.Single(item => item.FieldName == "MaxDiffFileSize").SourceType.Should().Be("NumericUpDown");
+        diffViewerFields.Single(item => item.FieldName == "label2").SourceType.Should().Be("Label");
         WinFormsInputMetadata.AutoSizeRootTypes.Should().Contain("GitUI.CommandsDialogs.FormCompareToBranch");
         WinFormsInputMetadata.DesignerDpiByType["GitUI.CommandsDialogs.FormFormatPatch"]
             .Should().Be(new DesignerDpiMetadata(120, 120));
