@@ -491,6 +491,112 @@ public sealed class FormCommitTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public Task Unstage_button_should_keep_a_wildcard_matching_neighbor_staged(bool previouslyTracked)
+        => VerifyOnlySelectedFileIsUnstagedAsync("file[1].txt", "file1.txt", previouslyTracked);
+
+    private async Task VerifyOnlySelectedFileIsUnstagedAsync(string selected, string other, bool previouslyTracked)
+    {
+        GitModule module = CreateCleanRepository();
+        string selectedPath = Path.Combine(_workingDirectory, selected);
+        string otherPath = Path.Combine(_workingDirectory, other);
+        Directory.CreateDirectory(Path.GetDirectoryName(selectedPath)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(otherPath)!);
+        GitArgumentBuilder addBoth = new("add", gitOptions: "--literal-pathspecs") { "--", selected.Quote(), other.Quote() };
+        File.WriteAllText(selectedPath, "selected file");
+        File.WriteAllText(otherPath, "other file");
+        if (previouslyTracked)
+        {
+            module.GitExecutable.RunCommand(addBoth).Should().BeTrue();
+            module.GitExecutable.RunCommand("commit --quiet -m tracked-paths").Should().BeTrue();
+            File.AppendAllText(selectedPath, " changed");
+            File.AppendAllText(otherPath, " changed");
+        }
+
+        module.GitExecutable.RunCommand(addBoth).Should().BeTrue();
+        using FormCommit form = new(new GitUICommands(_serviceContainer, module));
+        try
+        {
+            form.Show();
+            FileStatusList unstaged = form.FindControl<FileStatusList>("Unstaged")!;
+            FileStatusList staged = form.FindControl<FileStatusList>("Staged")!;
+            await WaitForCountsAsync(unstaged, 0, staged, 2);
+            staged.SelectedGitItem = staged.GitItemStatuses.Single(item => item.Name == selected);
+            await WaitUntilAsync(() => staged.SelectedGitItems.Select(item => item.Name).SequenceEqual([selected]));
+
+            Button unstage = form.FindControl<Button>("toolUnstageItem")!;
+            unstage.IsEnabled.Should().BeTrue();
+            unstage.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+
+            await WaitUntilAsync(() => staged.GitItemStatuses.Count < 2);
+            module.GitExecutable.GetOutput("diff --cached --name-only -z")
+                .Split('\0', StringSplitOptions.RemoveEmptyEntries).Should().Equal(other);
+            staged.GitItemStatuses.Select(item => item.Name).Should().Equal(other);
+        }
+        finally
+        {
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormCommit_should_display_the_literal_name_of_a_flagged_file(bool skipWorktree)
+    {
+        GitModule module = CreateCleanRepository();
+        const string fileName = "entrée.txt";
+        string file = Path.Combine(_workingDirectory, fileName);
+        File.WriteAllText(file, "baseline");
+        module.SetSetting("core.quotepath", "true");
+        module.GitExecutable.RunCommand("add -- .").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m tagged-path").Should().BeTrue();
+        string flag = skipWorktree ? "--skip-worktree" : "--assume-unchanged";
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("update-index")
+        {
+            flag, "--", fileName.Quote(),
+        }).Should().BeTrue();
+        File.WriteAllText(file, "hidden draft");
+        using FormCommit form = new(new GitUICommands(_serviceContainer, module));
+        try
+        {
+            form.Show();
+            FileStatusList unstaged = form.FindControl<FileStatusList>("Unstaged")!;
+            MenuItem show = unstaged.FindControl<MenuItem>(skipWorktree ? "tsmiShowSkipWorktreeFiles" : "tsmiShowAssumeUnchangedFiles")!;
+            show.IsChecked = true;
+            show.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            await WaitUntilAsync(() => unstaged.GitItemStatuses.Any(item => skipWorktree ? item.IsSkipWorktree : item.IsAssumeUnchanged));
+
+            GitItemStatus flagged = unstaged.GitItemStatuses.Single(item => skipWorktree ? item.IsSkipWorktree : item.IsAssumeUnchanged);
+            flagged.Name.Should().Be(fileName);
+            unstaged.SelectedGitItem = flagged;
+            await WaitUntilAsync(() => unstaged.SelectedGitItems is [GitItemStatus selected]
+                && selected.Name == fileName && (skipWorktree ? selected.IsSkipWorktree : selected.IsAssumeUnchanged));
+            unstaged.UpdateStatusOfMenuItems();
+            MenuItem clear = unstaged.FindControl<MenuItem>(skipWorktree ? "tsmiSkipWorktree" : "tsmiAssumeUnchanged")!;
+            clear.IsEnabled.Should().BeTrue();
+            clear.IsVisible.Should().BeTrue();
+            clear.IsChecked.Should().BeTrue();
+            clear.IsChecked = false;
+            clear.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+            await WaitUntilAsync(() => unstaged.GitItemStatuses.Any(item => item.Name == fileName && item.IsChanged));
+
+            module.GitExecutable.GetOutput("ls-files -v -z")
+                .Split('\0', StringSplitOptions.RemoveEmptyEntries).Should().BeEquivalentTo($"H {fileName}", "H tracked.txt");
+            File.ReadAllText(file).Should().Be("hidden draft");
+        }
+        finally
+        {
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task Stage_button_should_display_preparation_and_completion_progress_for_the_real_index()
     {
         FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()));

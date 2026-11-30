@@ -1,6 +1,7 @@
 using System.Collections;
 using System.ComponentModel;
 using System.Reactive.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Automation;
@@ -1085,7 +1086,21 @@ public partial class FileStatusList : GitModuleControl
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 _diffCalculator.SetDiff(revisions, headId, allowMultiDiff: true, showSkipWorktreeFiles, showUntrackedFiles);
-                return _diffCalculator.Calculate(prevList: [], refreshDiff: true, refreshGrep: false, cancellationToken);
+                IReadOnlyList<FileStatusWithDescription> changes = _diffCalculator.Calculate(
+                    prevList: [], refreshDiff: true, refreshGrep: false, cancellationToken);
+                if (!showSkipWorktreeFiles || !changes.Any(group => group.Statuses.Any(status => status.IsSkipWorktree)))
+                {
+                    return changes;
+                }
+
+                // Replace the shared quoted flag rows with the same Git index entries using literal names.
+                IReadOnlyList<GitItemStatus> skipWorktreeFiles = GitIndexPaths.ReadIndexFlags(
+                    Module, excludeAssumeUnchangedFiles: true, excludeSkipWorktreeFiles: false, cancellationToken);
+                return [.. changes.Select(group => group.Statuses.Any(status => status.IsSkipWorktree)
+                    ? new FileStatusWithDescription(group.FirstRev, group.SecondRev, group.Summary,
+                        [.. group.Statuses.Where(status => !status.IsSkipWorktree), .. skipWorktreeFiles],
+                        group.BaseA, group.BaseB, group.IconName)
+                    : group)];
             }, cancellationToken);
 
             await mainThreadFactory.SwitchToMainThreadAsync(cancellationToken);
@@ -2332,9 +2347,12 @@ public partial class FileStatusList : GitModuleControl
         {
             string posixWorkingDir = PathUtil.ToPosixPath(workingDir);
             string posixFilterText = PathUtil.ToPosixPath(filterText);
-            if (posixFilterText.StartsWith(posixWorkingDir, StringComparison.InvariantCultureIgnoreCase))
+
+            // Unix can have distinct directories whose names differ only by case.
+            StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            if (posixFilterText.StartsWith(posixWorkingDir, comparison))
             {
-                filterText = posixFilterText.SubstringAfter(posixWorkingDir, StringComparison.InvariantCultureIgnoreCase);
+                filterText = posixFilterText[posixWorkingDir.Length..];
                 SetFilterText(filterText);
                 strippedWorkingDirectory = true;
             }
@@ -2528,7 +2546,23 @@ public partial class FileStatusList : GitModuleControl
             return search;
         }
 
-        return $@"-e ""{search.Replace(@"\\", @"\\\\")}""";
+        // The executable's argument parser treats backslashes before a quote as escape characters.
+        StringBuilder arguments = new("-e \"");
+        int backslashes = 0;
+        foreach (char character in search)
+        {
+            if (character == '\\')
+            {
+                backslashes++;
+                continue;
+            }
+
+            int escapedBackslashes = character == '"' ? (2 * backslashes) + 1 : backslashes;
+            arguments.Append('\\', escapedBackslashes).Append(character);
+            backslashes = 0;
+        }
+
+        return arguments.Append('\\', 2 * backslashes).Append('"').ToString();
     }
 
     private void cboFindInCommitFilesGitGrep_SelectedIndexChanged(object? sender, EventArgs e)
