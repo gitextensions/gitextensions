@@ -2,7 +2,9 @@ using System.ComponentModel.Design;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
@@ -166,6 +168,84 @@ public sealed class DeleteUnusedBranchesPluginTests
         finally
         {
             WinFormsShims.ShimHost.MessageBoxHost = originalMessageBoxHost ?? new StubMessageBoxHost();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Delete_unused_branches_should_sort_real_rows_from_each_source_header()
+    {
+        GitModule module = CreateRepository();
+        string? originalCommitterDate = Environment.GetEnvironmentVariable("GIT_COMMITTER_DATE");
+        try
+        {
+            AdvanceBranch("bravo", "Zulu Author", "2006-04-05T12:00:00+00:00");
+            AdvanceBranch("zeta", "Alpha Author", "2007-04-05T12:00:00+00:00");
+            AdvanceBranch("alpha", "Bravo Author", "2008-04-05T12:00:00+00:00");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("GIT_COMMITTER_DATE", originalCommitterDate);
+        }
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        DeleteUnusedBranchesFormSettings settings = new(
+            daysOlderThan: 0,
+            mergedInBranch: "HEAD",
+            removeDeleteRemoteBranchesFromFlag: false,
+            remoteName: "origin",
+            userRegexToFilterBranchesFlag: true,
+            regexFilter: "^(alpha|bravo|zeta)$",
+            regexCaseInsensitiveFlag: false,
+            regexInvertedFlag: false,
+            includeUnmergedBranchesFlag: false,
+            includeSessionRefsFlag: false);
+        using DeleteUnusedBranchesForm form = new(settings, module, commands, Substitute.For<IGitPlugin>());
+        try
+        {
+            form.Show();
+            ListBox grid = form.FindControl<ListBox>("BranchesGrid")!;
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+            while (grid.ItemCount != 3)
+            {
+                await Task.Delay(20, timeout.Token);
+            }
+
+            grid.Items.Cast<Branch>().Select(branch => branch.Date).Distinct().Should().HaveCount(3);
+            AssertSort("nameDataGridViewTextBoxColumn", ["alpha", "bravo", "zeta"]);
+            AssertSort("dateDataGridViewTextBoxColumn", ["bravo", "zeta", "alpha"]);
+            AssertSort("Author", ["zeta", "alpha", "bravo"]);
+
+            void AssertSort(string name, string[] ascending)
+            {
+                Dispatcher.UIThread.RunJobs();
+                form.UpdateLayout();
+                Border header = form.FindControl<Border>(name)!;
+                Point target = header.TranslatePoint(new Point(header.Bounds.Width / 2, header.Bounds.Height / 2), form)!.Value;
+                form.MouseDown(target, MouseButton.Left);
+                form.MouseUp(target, MouseButton.Left);
+                grid.Items.Cast<Branch>().Select(branch => branch.Name).Should().Equal(ascending);
+
+                form.MouseDown(target, MouseButton.Right);
+                form.MouseUp(target, MouseButton.Right);
+                grid.Items.Cast<Branch>().Select(branch => branch.Name).Should().Equal(ascending);
+
+                form.MouseDown(target, MouseButton.Left);
+                form.MouseUp(target, MouseButton.Left);
+                grid.Items.Cast<Branch>().Select(branch => branch.Name).Should().Equal(ascending.Reverse());
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        void AdvanceBranch(string branch, string author, string date)
+        {
+            Environment.SetEnvironmentVariable("GIT_COMMITTER_DATE", date);
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--allow-empty", "--quiet", "--author", (author + " <author@example.test>").Quote(), "-m", branch })
+                .Should().BeTrue();
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "--force", branch, "HEAD" }).Should().BeTrue();
         }
     }
 

@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using GitCommands;
+using GitCommands.Logging;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
@@ -384,13 +385,13 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             foreach (Branch sessionRef in sessionRefs)
             {
                 // Delete session refs one by one without throwing on a non-zero exit, so a missing or protected ref does not block the remaining ones
-                ExecutionResult result = gitCommands.GitExecutable.Execute(SessionRefs.GetDeleteRefArgs(sessionRef.Name), throwOnErrorExit: false);
-                if (result is { ExitedSuccessfully: false })
+                (bool succeeded, string error) = await DeleteSessionRefAsync(gitCommands.GitExecutable, SessionRefs.GetDeleteRefArgs(sessionRef.Name));
+                if (!succeeded)
                 {
-                    failedSessionRefs.Add($"{sessionRef.Name}: {result.StandardError.Trim()}");
+                    failedSessionRefs.Add($"{sessionRef.Name}: {error}");
                 }
 
-                deleted |= result.ExitedSuccessfully;
+                deleted |= succeeded;
             }
         }
         catch (Exception ex)
@@ -413,6 +414,45 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         if (failedSessionRefs.Count > 0)
         {
             MessageBoxes.ShowError(this, string.Join(Environment.NewLine, failedSessionRefs), _deleteCaption.Text);
+        }
+
+        // The portable worker drains stderr before publishing a failed ref. The shared launcher can read it before the copy completes.
+        static async Task<(bool Succeeded, string Error)> DeleteSessionRefAsync(IExecutable executable, ArgumentString arguments)
+        {
+            EnvironmentConfiguration.SetEnvironmentVariables();
+            string args = (arguments.Arguments ?? string.Empty).Replace("$QUOTE$", "\\\"");
+            using Process process = new()
+            {
+                StartInfo = new()
+                {
+                    FileName = executable.Command,
+                    Arguments = executable.PrefixArguments + args,
+                    WorkingDirectory = executable.WorkingDir,
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    StandardErrorEncoding = GitModule.SystemEncoding,
+                },
+            };
+            ProcessOperation log = CommandLog.LogProcessStart(
+                $"{process.StartInfo.FileName} {executable.PrefixArguments}".Trim(), args, executable.WorkingDir);
+            try
+            {
+                process.Start();
+                log.SetProcessId(process.Id);
+                Task output = process.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
+                Task<string> error = process.StandardError.ReadToEndAsync();
+                await Task.WhenAll(process.WaitForExitAsync(), output, error);
+                string message = (await error).Trim();
+                log.LogProcessEnd(process.ExitCode, message);
+                return (process.ExitCode == 0, message);
+            }
+            catch (Exception ex)
+            {
+                log.LogProcessEnd(ex);
+                throw;
+            }
         }
     }
 
@@ -509,6 +549,11 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
 
     private void Header_PointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (e.InitialPressMouseButton != MouseButton.Left)
+        {
+            return;
+        }
+
         string column = ReferenceEquals(sender, nameDataGridViewTextBoxColumn)
             ? nameof(Branch.Name)
             : ReferenceEquals(sender, dateDataGridViewTextBoxColumn)
