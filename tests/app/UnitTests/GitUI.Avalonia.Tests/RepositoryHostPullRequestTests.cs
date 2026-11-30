@@ -18,14 +18,19 @@ using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.ParityCapture;
 using GitExtUtils;
+using GitExtUtils.GitUI.Theming;
 using GitUI;
 using GitUI.CommandsDialogs.RepoHosting;
+using GitUI.Compat;
+using GitUI.Theming;
 using GitUI.UserControls.RevisionGrid;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 using ResourceManager;
+using DrawingColor = System.Drawing.Color;
 using FlowLayoutPanel = GitUI.Compat.WinFormsControls.FlowLayoutPanel;
+using KnownColor = System.Drawing.KnownColor;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
@@ -853,6 +858,117 @@ public sealed class RepositoryHostPullRequestTests
         string?[] labels = item.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text).ToArray();
         labels.Should().Contain("Contributor <author@example.test>");
         labels.Should().Contain("Build & review\n<details>");
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    [NonParallelizable]
+    public async Task ViewPullRequestsForm_should_render_discussion_with_the_system_palette_and_message_box_font(bool dark)
+    {
+        Application application = Application.Current!;
+        ThemeVariant variant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        bool hadResources = application.Resources.ThemeDictionaries.TryGetValue(variant, out IThemeVariantProvider? previous);
+        ThemeSettings previousSettings = ThemeModule.Settings;
+        Theme theme = new(
+            new Dictionary<AppColor, DrawingColor> { [AppColor.PanelBackground] = dark ? DrawingColor.Black : DrawingColor.White },
+            new Dictionary<KnownColor, DrawingColor>
+            {
+                [KnownColor.Control] = DrawingColor.Lime,
+                [KnownColor.ControlText] = DrawingColor.Yellow,
+                [KnownColor.ControlLight] = DrawingColor.Magenta,
+                [KnownColor.Highlight] = DrawingColor.Cyan,
+            },
+            new ThemeId("discussion-custom-system-palette"));
+        IPullRequestInformation pullRequest = CreatePullRequest();
+        IDiscussionEntry comment = Substitute.For<IDiscussionEntry>();
+        comment.Author.Returns("Reviewer");
+        comment.Created.Returns(new DateTime(2026, 7, 27, 12, 0, 0, DateTimeKind.Utc));
+        comment.Body.Returns("Comment body");
+        ICommitDiscussionEntry commit = Substitute.For<ICommitDiscussionEntry>();
+        commit.Author.Returns("Commit author");
+        commit.Created.Returns(new DateTime(2026, 7, 27, 13, 0, 0, DateTimeKind.Utc));
+        commit.Sha.Returns(HeadSha);
+        commit.Body.Returns("Commit body");
+        pullRequest.GetDiscussion().Entries.Returns([comment, commit]);
+        using ViewPullRequestsForm form = CreateForm(Substitute.For<IRepositoryHostPlugin>(), Substitute.For<IGitModule>());
+        form.RequestedThemeVariant = variant;
+        form.Height = 720;
+        form.FontFamily = new FontFamily("Consolas");
+        form.FontSize = 18;
+        form.FontStyle = FontStyle.Italic;
+        form.FontWeight = FontWeight.Bold;
+        try
+        {
+            application.Resources.ThemeDictionaries[variant] = new ResourceDictionary();
+            AvaloniaThemeResources.Apply(application, new ThemeSettings(theme, Theme.Default, ThemeVariations.None, useSystemVisualStyle: false));
+            form.Show();
+            ViewPullRequestsFormTestSupport.Accessor accessor = form.GetTestAccessor();
+            accessor.SelectPullRequest(pullRequest);
+            await accessor.JoinOperationsAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            form.FindControl<TabControl>("tabControl1")!.SelectedIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+
+            using AssertionScope assertions = new();
+            ListBox discussion = accessor.Discussion;
+            discussion.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Native(KnownColor.Control));
+            discussion.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Native(KnownColor.ControlText));
+            discussion.Padding.Should().Be(new Thickness(0));
+            discussion.BorderThickness.Should().Be(new Thickness(0));
+            TextBlock reviewer = FindText("Reviewer");
+            reviewer.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Native(KnownColor.Highlight));
+            Border heading = reviewer.GetVisualAncestors().OfType<Border>().First();
+            heading.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Native(KnownColor.ControlLight));
+            heading.BorderBrush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Native(KnownColor.ControlText));
+            heading.BorderThickness.Should().Be(new Thickness(0, 0, 0, 1));
+            TextBlock created = FindText(comment.Created.ToString());
+            created.TextAlignment.Should().Be(TextAlignment.Right);
+            Grid.GetColumn(created).Should().Be(1);
+            TextBlock body = FindText("Comment body");
+            body.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Native(KnownColor.ControlText));
+            WinFormsShims.Font systemFont = WinFormsShims.SystemFonts.MessageBoxFont!;
+            body.FontFamily.Name.Should().Be(systemFont.Name);
+            body.FontSize.Should().Be(AvaloniaFontSettings.ToDeviceIndependentPixels(systemFont.Size));
+            body.FontStyle.Should().Be(FontStyle.Normal);
+            body.FontWeight.Should().Be(FontWeight.Normal);
+            reviewer.FontWeight.Should().Be(FontWeight.Bold);
+            discussion.ContainerFromIndex(0).Should().BeOfType<ListBoxItem>()
+                .Which.Margin.Bottom.Should().Be(body.FontSize);
+            TextBlock commitAuthor = FindText("Commit author");
+            commitAuthor.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Colors.Red);
+            commitAuthor.FontWeight.Should().Be(FontWeight.Bold);
+            TextBlock commitCaption = FindText($"Commit:  {HeadSha}");
+            commitCaption.IsEffectivelyVisible.Should().BeTrue();
+            commitCaption.FontSize.Should().Be(AvaloniaFontSettings.ToDeviceIndependentPixels(7F));
+
+            discussion.SelectedIndex = 0;
+            Dispatcher.UIThread.RunJobs();
+            FindText("Comment body").Foreground.Should().BeAssignableTo<ISolidColorBrush>()
+                .Which.Color.Should().Be(Native(KnownColor.ControlText));
+            ListBoxItem selected = discussion.ContainerFromIndex(0).Should().BeOfType<ListBoxItem>().Which;
+            ContentPresenter presenter = selected.GetVisualDescendants().OfType<ContentPresenter>()
+                .Single(control => control.Name == "PART_ContentPresenter");
+            presenter.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Colors.Transparent);
+
+            TextBlock FindText(string text) => discussion.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Text == text);
+        }
+        finally
+        {
+            form.Close();
+            if (hadResources)
+            {
+                application.Resources.ThemeDictionaries[variant] = previous!;
+            }
+            else
+            {
+                application.Resources.ThemeDictionaries.Remove(variant);
+            }
+
+            ColorHelper.ThemeSettings = previousSettings;
+        }
+
+        Color Native(KnownColor role) => AvaloniaThemeResources.ToMediaColor(AvaloniaThemeResources.ResolveNativeSystemColor(dark, role));
     }
 
     [AvaloniaTest]
