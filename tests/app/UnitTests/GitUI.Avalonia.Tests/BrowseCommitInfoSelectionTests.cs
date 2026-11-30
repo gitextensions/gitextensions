@@ -39,8 +39,8 @@ public sealed class BrowseCommitInfoSelectionTests
             GitExtensions.ServiceContainerRegistry.RegisterServices(services);
             AppSettings.CheckForUpdates = false;
             AppSettings.ShowAheadBehindData = false;
-            AppSettings.ShowSplitViewLayout = true;
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
+            AppSettings.ShowSplitViewLayout.Value = true;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
             AppSettings.RevisionGraphShowArtificialCommits = false;
             AppSettings.MaxRevisionGraphCommits = RevisionCount;
             AppSettings.CommitInfoShowContainedInBranchesLocal = true;

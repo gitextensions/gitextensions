@@ -1960,6 +1960,10 @@
     "basedOn": "1cf12ebc43bbc81a9bafe1178d38624be2024011",
     "notes": "Same-named Alt/automatic preference gate and shared navigation delay, using the pointer-event modifiers Avalonia supplies instead of WinForms' process-global Control.ModifierKeys. Text and image edge-wheel paths share this manager; Shift-wheel remains reserved for horizontal scrolling. The injectable settings and time support deterministic tests. The bool-returning modifier overloads are active native input routes, and the public event boundary retains the original contract. The original shared scroll-delay property applies to both directions. Native wheel callers use captured modifiers and the dispatch result."
   },
+  "src/app/GitUI/Editor/DifftasticWidth.cs": {
+    "status": "unported",
+    "plannedIn": "P5.9"
+  },
   "src/app/GitUI/Editor/FileViewer.cs": {
     "twin": "src/app/GitUI.Avalonia/Editor/FileViewer.axaml.cs",
     "status": "functional",
