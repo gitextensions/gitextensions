@@ -18,6 +18,7 @@ using Avalonia.VisualTree;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.Settings;
@@ -2525,6 +2526,120 @@ public sealed class FileViewerContentTests
         preview.IsVisible.Should().BeTrue();
         form.GetTestAccessor().HasChanges.Should().BeFalse();
         loadedStates.Should().Equal((string.Empty, false));
+    }
+
+    [AvaloniaTest]
+    [TestCase(1, 1024 * 1024, false)]
+    [TestCase(1, (1024 * 1024) + 1, true)]
+    [TestCase(0, (5 * 1024 * 1024) + 1, false)]
+    [NonParallelizable]
+    public async Task ViewTextAsync_should_honor_the_configured_preview_limit(int megabytes, int length, bool deferred)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.MaxDiffFileSizeMb = megabytes;
+        using FileViewer viewer = CreateViewer();
+        FileViewerTestSupport.Accessor accessor = viewer.GetAvaloniaTestAccessor();
+
+        await viewer.ViewTextAsync("large.txt", new string('x', length));
+
+        accessor.ShowPreviewLink.IsVisible.Should().Be(deferred);
+        viewer.TextEditor.Text.Length.Should().Be(deferred ? 0 : length);
+    }
+
+    [AvaloniaTest]
+    [TestCase(100, (100 * 1024L * 1024) + 1, true)]
+    [TestCase(10_000, 150 * 1024L * 1024, true)]
+    [TestCase(0, 10_000 * 1024L * 1024, false)]
+    [NonParallelizable]
+    public async Task ShowOrDeferAsync_should_apply_the_cap_and_disabled_limit(int megabytes, long length, bool deferred)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.MaxDiffFileSizeMb = megabytes;
+        using FileViewer viewer = CreateViewer();
+        FileViewer.TestAccessor accessor = viewer.GetTestAccessor();
+        bool showInvoked = false;
+
+        await accessor.ShowOrDeferAsync(length, () =>
+        {
+            showInvoked = true;
+            return Task.CompletedTask;
+        });
+
+        accessor.IsShowDeferred.Should().Be(deferred);
+        showInvoked.Should().Be(!deferred);
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ViewChangesAsync_should_show_the_gitlink_sha_when_the_submodule_and_cached_status_are_unavailable(bool precomputedNull)
+    {
+        using GitModuleTestHelper submodule = new("sub");
+        using GitModuleTestHelper repository = new("super");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --allow-empty -qm before").Should().BeTrue();
+        ObjectId before = module.GetCurrentCheckout();
+        repository.AddSubmodule(submodule, "submod");
+        ObjectId after = module.GetCurrentCheckout();
+        ObjectId sha = submodule.Module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "--detach", before.ToString() }).Should().BeTrue();
+        TestDirectory.Delete(Path.Combine(module.WorkingDir, "submod"));
+
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(new GitUICommands(_serviceContainer, module));
+        using FileViewer viewer = new() { UICommandsSource = source };
+        GitItemStatus status = new("submod") { IsSubmodule = true };
+        if (precomputedNull)
+        {
+            status.SetSubmoduleStatus(ThreadHelper.JoinableTaskFactory.RunAsync(() => Task.FromResult<GitSubmoduleStatus?>(null)));
+        }
+
+        FileStatusItem item = new(new GitRevision(before), new GitRevision(after), status);
+        await viewer.ViewChangesAsync(item, CancellationToken.None);
+
+        viewer.GetText().Should().Contain(sha.ToString());
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void GetDifftasticArguments_should_recalculate_the_even_width_when_the_editor_font_changes()
+    {
+        string[] variables = ["DFT_COLOR", "DFT_BACKGROUND", "DFT_SYNTAX_HIGHLIGHT", "DFT_CONTEXT", "DFT_STRIP_CR", "DFT_WIDTH", "WSLENV"];
+        Dictionary<string, string?> original = variables.ToDictionary(name => name, Environment.GetEnvironmentVariable);
+        using FileViewer viewer = CreateViewer();
+        Window window = new() { Width = 1200, Height = 500, Content = viewer };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            viewer.TextEditor.FontSize = 10;
+            (ArgumentString firstArgs, string firstKey) = viewer.GetDifftasticArguments();
+            string firstWidth = Environment.GetEnvironmentVariable("DFT_WIDTH")!;
+            firstArgs.ToString().Should().Contain("--tool=difftastic");
+            firstKey.Should().Contain($";DFT_WIDTH={firstWidth}");
+
+            viewer.TextEditor.FontSize = 26;
+            (ArgumentString secondArgs, string secondKey) = viewer.GetDifftasticArguments();
+            string secondWidth = Environment.GetEnvironmentVariable("DFT_WIDTH")!;
+            secondArgs.Should().Be(firstArgs);
+            secondKey.Should().Contain($";DFT_WIDTH={secondWidth}");
+
+            int firstColumns = int.Parse(firstWidth, System.Globalization.CultureInfo.InvariantCulture);
+            int secondColumns = int.Parse(secondWidth, System.Globalization.CultureInfo.InvariantCulture);
+            firstColumns.Should().BeInRange(88, 200);
+            secondColumns.Should().BeInRange(88, 200).And.BeLessThan(firstColumns);
+            (firstColumns % 2).Should().Be(0);
+            (secondColumns % 2).Should().Be(0);
+        }
+        finally
+        {
+            window.Close();
+            foreach ((string name, string? value) in original)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+        }
     }
 
     [AvaloniaTest]
