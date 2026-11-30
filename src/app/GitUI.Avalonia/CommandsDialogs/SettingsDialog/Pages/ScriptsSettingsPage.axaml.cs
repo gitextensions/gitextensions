@@ -5,7 +5,6 @@ using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using GitCommands;
 using GitExtensions.Extensibility;
@@ -321,18 +320,8 @@ Diff selection:
 
     private static IImage? GetScriptIcon(ScriptInfoProxy script)
     {
-        if (File.Exists(script.IconFilePath))
-        {
-            try
-            {
-                return new Bitmap(script.IconFilePath);
-            }
-            catch
-            {
-            }
-        }
-
-        return GetEmbeddedIcon(script.Icon);
+        ScriptInfo scriptInfo = script;
+        return scriptInfo.GetIcon();
     }
 
     private static IImage? GetEmbeddedIcon(string? key)
@@ -413,21 +402,20 @@ Diff selection:
 
     private void EditorValueChanged(object? sender, EventArgs e)
     {
-        if (_updatingEditor)
+        if (_updatingEditor || SelectedScript is not ScriptInfoProxy script)
         {
             return;
         }
 
+        // Avalonia can raise TextChanged after the selected row's editor fields have been populated.
+        var previous = (script.Name, script.Enabled, script.OnEvent, script.Command, script.Arguments, script.Icon, script.IconFilePath);
         ApplyEditorToSelectedScript();
 
         // The original property grid rebuilds the list only for the fields the list displays.
-        if (sender == chkAskConfirmation || sender == chkRunInBackground
-            || sender == chkIsPowerShell || sender == chkAddToRevisionGridContextMenu)
+        if (previous != (script.Name, script.Enabled, script.OnEvent, script.Command, script.Arguments, script.Icon, script.IconFilePath))
         {
-            return;
+            BindScripts(_scripts, script);
         }
-
-        BindScripts(_scripts, SelectedScript);
     }
 
     private void btnAdd_Click(object? sender, RoutedEventArgs e)
