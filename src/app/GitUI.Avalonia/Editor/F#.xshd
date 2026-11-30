@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+F# syntax highlighting
+Written by Ezra Altahan
+Created 05/01/2013 | Updated 16/10/2016
+Version 1.1
+
+hello@exr.be
+https://github.com/ei
+-->
+
+<SyntaxDefinition name="F#" extensions=".fs;.fsi;.fsx;.fsscript" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+    <Property name="LineComment" value="//" />
+    <Property name="BlockCommentBegin" value="(*" />
+    <Property name="BlockCommentEnd" value="*)" />
+    <RuleSet name="StringEscape">
+        <Span begin="\\" end="." />
+    </RuleSet>
+    <RuleSet name="VerbatimEscape">
+        <Span begin="&quot;&quot;" end="" />
+    </RuleSet>
+    <RuleSet>
+        <Span foreground="Teal" ruleSet="FSDoc">
+            <Begin>///(?!/)</Begin>
+        </Span>
+        <Span foreground="Green">
+            <Begin>//(?!/)</Begin>
+        </Span>
+        <Span foreground="Green">
+            <Begin>////</Begin>
+        </Span>
+        <!-- (*) is the multiplication operator, not a comment -->
+        <Span foreground="Green" multiline="true" ruleSet="CommentSet1">
+            <Begin>\(\*(?!\))</Begin>
+            <End>\*\)</End>
+        </Span>
+        <!-- #if, #r, #load, #nowarn, ... at the start of a line -->
+        <Span foreground="Sienna" ruleSet="DirectiveSet">
+            <Begin>^[ \t]*\#</Begin>
+        </Span>
+        <Span foreground="#008b8b" multiline="true" ruleSet="AttributeSet">
+            <Begin>\[&lt;</Begin>
+            <End>&gt;\]</End>
+        </Span>
+        <Span foreground="Maroon" multiline="true">
+            <Begin>"""</Begin>
+            <End>"""</End>
+        </Span>
+        <Span foreground="Maroon" multiline="true">
+            <Begin>\$"""</Begin>
+            <End>"""</End>
+        </Span>
+        <Span foreground="Maroon" multiline="true" ruleSet="StringEscape">
+            <Begin>"</Begin>
+            <End>"</End>
+        </Span>
+        <Span foreground="Maroon" multiline="true" ruleSet="StringEscape">
+            <Begin>\$"</Begin>
+            <End>"</End>
+        </Span>
+        <Span foreground="Maroon" multiline="true" ruleSet="VerbatimEscape">
+            <Begin>@"</Begin>
+            <End>"</End>
+        </Span>
+        <Span foreground="Maroon" multiline="true" ruleSet="VerbatimEscape">
+            <Begin>\$@"</Begin>
+            <End>"</End>
+        </Span>
+        <Span foreground="Maroon" multiline="true" ruleSet="VerbatimEscape">
+            <Begin>@\$"</Begin>
+            <End>"</End>
+        </Span>
+        <!-- '"' and '\n'; a ' without them is a type variable ('T) or part of a name (x') -->
+        <Span foreground="Maroon">
+            <Begin>'"</Begin>
+            <End>'</End>
+        </Span>
+        <Span foreground="Maroon">
+            <Begin>'\\</Begin>
+            <End>'(?!')</End>
+        </Span>
+        <!--Function definitions and calls-->
+        <!--Type declarations-->
+        <Rule foreground="#008b8b">(?&lt;=\btype[ \t]+)[\w][\w']*</Rule>
+        <Rule foreground="#008b8b">(?&lt;=\bexception[ \t]+)[\w][\w']*</Rule>
+        <Rule foreground="Black" fontStyle="italic">(?&lt;=\bmodule[ \t]+)[\w][\w']*</Rule>
+        <!-- https://learn.microsoft.com/en-us/dotnet/fsharp/language-reference/keyword-reference -->
+        <Keywords foreground="Blue">
+            <Word>abstract</Word>
+            <Word>and</Word>
+            <Word>as</Word>
+            <Word>asr</Word>
+            <Word>assert</Word>
+            <Word>base</Word>
+            <Word>begin</Word>
+            <Word>class</Word>
+            <Word>const</Word>
+            <Word>default</Word>
+            <Word>delegate</Word>
+            <Word>do</Word>
+            <Word>done</Word>
+            <Word>downcast</Word>
+            <Word>downto</Word>
+            <Word>elif</Word>
+            <Word>else</Word>
+            <Word>end</Word>
+            <Word>exception</Word>
+            <Word>extern</Word>
+            <Word>false</Word>
+            <Word>finally</Word>
+            <Word>fixed</Word>
+            <Word>for</Word>
+            <Word>fun</Word>
+            <Word>function</Word>
+            <Word>global</Word>
+            <Word>if</Word>
+            <Word>in</Word>
+            <Word>inherit</Word>
+            <Word>inline</Word>
+            <Word>interface</Word>
+            <Word>internal</Word>
+            <Word>land</Word>
+            <Word>lazy</Word>
+            <Word>let</Word>
+            <Word>lor</Word>
+            <Word>lsl</Word>
+            <Word>lsr</Word>
+            <Word>lxor</Word>
+            <Word>match</Word>
+            <Word>member</Word>
+            <Word>module</Word>
+            <Word>mod</Word>
+            <Word>mutable</Word>
+            <Word>namespace</Word>
+            <Word>new</Word>
+            <Word>not</Word>
+            <Word>null</Word>
+            <Word>of</Word>
+            <Word>open</Word>
+            <Word>or</Word>
+            <Word>override</Word>
+            <Word>private</Word>
+            <Word>public</Word>
+            <Word>rec</Word>
+            <Word>return</Word>
+            <Word>select</Word>
+            <Word>seq</Word>
+            <Word>sig</Word>
+            <Word>static</Word>
+            <Word>struct</Word>
+            <Word>then</Word>
+            <Word>to</Word>
+            <Word>true</Word>
+            <Word>try</Word>
+            <Word>type</Word>
+            <Word>upcast</Word>
+            <Word>use</Word>
+            <Word>val</Word>
+            <Word>void</Word>
+            <Word>when</Word>
+            <Word>where</Word>
+            <Word>while</Word>
+            <Word>with</Word>
+            <Word>yield</Word>
+        </Keywords>
+        <!-- Computation expression builders and reserved words -->
+        <Keywords foreground="DarkViolet">
+            <Word>async</Word>
+            <Word>task</Word>
+            <Word>query</Word>
+            <Word>break</Word>
+            <Word>checked</Word>
+            <Word>component</Word>
+            <Word>constraint</Word>
+            <Word>continue</Word>
+            <Word>event</Word>
+            <Word>external</Word>
+            <Word>include</Word>
+            <Word>mixin</Word>
+            <Word>parallel</Word>
+            <Word>process</Word>
+            <Word>protected</Word>
+            <Word>pure</Word>
+            <Word>sealed</Word>
+            <Word>tailcall</Word>
+            <Word>trait</Word>
+            <Word>virtual</Word>
+        </Keywords>
+        <Keywords foreground="#008b8b">
+            <Word>bigint</Word>
+            <Word>bool</Word>
+            <Word>byref</Word>
+            <Word>byte</Word>
+            <Word>char</Word>
+            <Word>decimal</Word>
+            <Word>double</Word>
+            <Word>exn</Word>
+            <Word>float</Word>
+            <Word>float32</Word>
+            <Word>int</Word>
+            <Word>int8</Word>
+            <Word>int16</Word>
+            <Word>int32</Word>
+            <Word>int64</Word>
+            <Word>list</Word>
+            <Word>nativeint</Word>
+            <Word>nativeptr</Word>
+            <Word>obj</Word>
+            <Word>option</Word>
+            <Word>sbyte</Word>
+            <Word>single</Word>
+            <Word>string</Word>
+            <Word>uint</Word>
+            <Word>uint8</Word>
+            <Word>uint16</Word>
+            <Word>uint32</Word>
+            <Word>uint64</Word>
+            <Word>unit</Word>
+            <Word>unativeint</Word>
+            <Word>voption</Word>
+            <Word>Array</Word>
+            <Word>Async</Word>
+            <Word>Char</Word>
+            <Word>DateTime</Word>
+            <Word>Decimal</Word>
+            <Word>Error</Word>
+            <Word>Guid</Word>
+            <Word>Int16</Word>
+            <Word>Int32</Word>
+            <Word>Int64</Word>
+            <Word>IntPtr</Word>
+            <Word>List</Word>
+            <Word>Map</Word>
+            <Word>None</Word>
+            <Word>Ok</Word>
+            <Word>Option</Word>
+            <Word>Result</Word>
+            <Word>Seq</Word>
+            <Word>Set</Word>
+            <Word>Some</Word>
+            <Word>String</Word>
+            <Word>Task</Word>
+            <Word>Type</Word>
+            <Word>UInt16</Word>
+            <Word>UInt32</Word>
+            <Word>UInt64</Word>
+            <Word>UIntPtr</Word>
+            <Word>Unit</Word>
+            <Word>ValueNone</Word>
+            <Word>ValueOption</Word>
+            <Word>ValueSome</Word>
+            <Word>__LINE__</Word>
+            <Word>__SOURCE_DIRECTORY__</Word>
+            <Word>__SOURCE_FILE__</Word>
+        </Keywords>
+        <!-- Operators keep the text color: "(" marks only names before it -->
+        <Keywords>
+            <Word>&amp;</Word>
+            <Word>&lt;</Word>
+            <Word>&gt;</Word>
+            <Word>~</Word>
+            <Word>!</Word>
+            <Word>%</Word>
+            <Word>^</Word>
+            <Word>*</Word>
+            <Word>(</Word>
+            <Word>)</Word>
+            <Word>-</Word>
+            <Word>+</Word>
+            <Word>=</Word>
+            <Word>|</Word>
+            <Word>\</Word>
+            <Word>/</Word>
+            <Word>{</Word>
+            <Word>}</Word>
+            <Word>[</Word>
+            <Word>]</Word>
+            <Word>:</Word>
+            <Word>;</Word>
+            <Word>,</Word>
+            <Word>.</Word>
+            <Word>?</Word>
+            <Word>'</Word>
+        </Keywords>
+        <Rule foreground="#74531f">\b[\p{L}_][\w']*(?=[ \t]*\()</Rule>
+        <Rule foreground="DarkBlue">\b0[xX][0-9a-fA-F]+|(?:\b\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?</Rule>
+    </RuleSet>
+    <RuleSet name="FSDoc">
+        <Span foreground="Gray" ruleSet="XmlDocSet">
+            <Begin>&lt;</Begin>
+            <End>&gt;</End>
+        </Span>
+    </RuleSet>
+    <RuleSet name="CommentSet1">
+        <Span foreground="Green" multiline="true" ruleSet="CommentSet1">
+            <Begin>\(\*(?!\))</Begin>
+            <End>\*\)</End>
+        </Span>
+    </RuleSet>
+    <RuleSet name="DirectiveSet">
+        <Span foreground="Green">
+            <Begin>//</Begin>
+        </Span>
+        <Span foreground="Maroon" ruleSet="StringEscape">
+            <Begin>"</Begin>
+            <End>"</End>
+        </Span>
+    </RuleSet>
+    <RuleSet name="AttributeSet">
+        <Span foreground="Maroon">
+            <Begin>"""</Begin>
+            <End>"""</End>
+        </Span>
+        <Span foreground="Maroon" ruleSet="VerbatimEscape">
+            <Begin>@"</Begin>
+            <End>"</End>
+        </Span>
+        <Span foreground="Maroon">
+            <Begin>'"</Begin>
+            <End>'</End>
+        </Span>
+        <Span foreground="Maroon">
+            <Begin>'\\</Begin>
+            <End>'(?!')</End>
+        </Span>
+        <Span foreground="Maroon" ruleSet="StringEscape">
+            <Begin>"</Begin>
+            <End>"</End>
+        </Span>
+    </RuleSet>
+    <RuleSet name="XmlDocSet">
+        <Span foreground="Silver" fontWeight="bold">
+            <Begin>"</Begin>
+            <End>"</End>
+        </Span>
+        <Keywords foreground="Gray" fontWeight="bold">
+            <Word>/</Word>
+            <Word>|</Word>
+            <Word>=</Word>
+        </Keywords>
+        <Keywords foreground="Gray" fontWeight="bold">
+            <Word>c</Word>
+            <Word>code</Word>
+            <Word>cref</Word>
+            <Word>description</Word>
+            <Word>example</Word>
+            <Word>exception</Word>
+            <Word>item</Word>
+            <Word>list</Word>
+            <Word>listheader</Word>
+            <Word>name</Word>
+            <Word>para</Word>
+            <Word>param</Word>
+            <Word>paramref</Word>
+            <Word>permission</Word>
+            <Word>remarks</Word>
+            <Word>returns</Word>
+            <Word>see</Word>
+            <Word>seealso</Word>
+            <Word>summary</Word>
+            <Word>term</Word>
+            <Word>type</Word>
+            <Word>value</Word>
+        </Keywords>
+    </RuleSet>
+</SyntaxDefinition>
