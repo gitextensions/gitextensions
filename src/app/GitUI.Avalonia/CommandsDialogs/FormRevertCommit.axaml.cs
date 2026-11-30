@@ -176,9 +176,16 @@ public partial class FormRevertCommit : GitExtensionsDialog
         string existingCommitMessage = ThreadHelper.JoinableTaskFactory.Run(
             () => commitMessageManager.GetMergeOrCommitMessageAsync());
 
-        // Don't verify whether the command is successful.
+        const string operationHead = "REVERT_HEAD";
+        bool wasPending = IsOperationPending();
+
+        // Don't require the command to succeed.
         // If it fails, likely there is a conflict that needs to be resolved.
-        FormProcess.ShowDialog(this, UICommands, arguments: command.Value, Module.WorkingDir, input: null, useDialogSettings: true);
+        bool succeeded = FormProcess.ShowDialog(this, UICommands, arguments: command.Value, Module.WorkingDir, input: null, useDialogSettings: true);
+        if (!succeeded && (wasPending || !IsOperationPending()))
+        {
+            return;
+        }
 
         if (!string.IsNullOrWhiteSpace(existingCommitMessage))
         {
@@ -205,6 +212,12 @@ public partial class FormRevertCommit : GitExtensionsDialog
         MergeConflictHandler.HandleMergeConflicts(UICommands, this, AutoCommit.IsChecked == true);
         DialogResult = WinFormsShims.DialogResult.OK;
         Close();
+
+        bool IsOperationPending()
+            => Module.InTheMiddleOfConflictedMerge(throwOnErrorExit: false)
+                || Module.GitExecutable.Execute(
+                    $"-c core.warnAmbiguousRefs=false rev-parse --symbolic-full-name --verify {operationHead}",
+                    throwOnErrorExit: false).StandardOutput.Trim() == operationHead;
     }
 
     private ArgumentString? BuildRevertCommand()
