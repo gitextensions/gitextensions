@@ -1,11 +1,15 @@
 ﻿using Avalonia.Controls;
+using Avalonia.Controls.Templates;
+using Avalonia.Media;
 using Avalonia.Threading;
+using GitExtensions.Extensibility.Translations.Xliff;
 using NativeToolTip = Avalonia.Controls.ToolTip;
 
 namespace GitUI.Compat.Components;
 
 /// <summary>Preserves the WinForms component-shaped tooltip boundary over Avalonia's attached property.</summary>
 /// <remarks>Consumed by directly ported forms whose original Designer owns a <c>ToolTip</c> component.</remarks>
+[LocalizableProperties(nameof(ToolTipTitle))]
 public sealed class ToolTip
 {
     private readonly int _initialDelay;
@@ -13,6 +17,8 @@ public sealed class ToolTip
     private readonly int _reshowDelay;
     private readonly HashSet<Control>? _targets;
     private Control? _activeTarget;
+    private Dictionary<Control, NativeToolTip>? _titledTips;
+    private string? _toolTipTitle;
 
     public ToolTip()
     {
@@ -31,11 +37,53 @@ public sealed class ToolTip
         _targets = [];
     }
 
+    public string? ToolTipTitle
+    {
+        get => _toolTipTitle;
+        set
+        {
+            _toolTipTitle = value;
+            if (_titledTips is not null)
+            {
+                IDataTemplate? template = string.IsNullOrEmpty(value) ? null : CreateTitledContentTemplate(value);
+                foreach (NativeToolTip tip in _titledTips.Values)
+                {
+                    tip.ContentTemplate = template;
+                }
+            }
+        }
+    }
+
     public void SetToolTip(Control control, object? value)
     {
+        if (ToolTipTitle is { Length: > 0 } title && value is string text)
+        {
+            NativeToolTip tip = new()
+            {
+                Content = text,
+                ContentTemplate = CreateTitledContentTemplate(title),
+            };
+            (_titledTips ??= [])[control] = tip;
+            value = tip;
+        }
+        else
+        {
+            _titledTips?.Remove(control);
+        }
+
         NativeToolTip.SetTip(control, value);
         ConfigureTiming(control);
     }
+
+    private static FuncDataTemplate<string> CreateTitledContentTemplate(string title)
+        => new((text, _) => new StackPanel
+        {
+            Children =
+            {
+                new TextBlock { Text = title, FontWeight = FontWeight.Bold },
+                new TextBlock { Text = text },
+            },
+        });
 
     internal void ConfigureTiming(Control control)
     {
