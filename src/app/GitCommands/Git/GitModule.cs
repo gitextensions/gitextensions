@@ -2092,7 +2092,7 @@ public sealed partial class GitModule : IGitModule
         ExecutionResult result = GitExecutable.Execute("remote", throwOnErrorExit: false);
         if (!result.ExitedSuccessfully)
         {
-            Trace.WriteLine("Failed to get remotes: {result.AllOutput}");
+            Trace.WriteLine($"Failed to get remotes: {result.AllOutput}");
             return [];
         }
 
@@ -2106,7 +2106,7 @@ public sealed partial class GitModule : IGitModule
         ExecutionResult result = await GitExecutable.ExecuteAsync(new GitArgumentBuilder("remote") { "-v" }, throwOnErrorExit: false);
         if (!result.ExitedSuccessfully)
         {
-            Trace.WriteLine("Failed to get remotes: {result.AllOutput}");
+            Trace.WriteLine($"Failed to get remotes: {result.AllOutput}");
             return [];
         }
 
