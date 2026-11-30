@@ -82,6 +82,10 @@
                   Grid.Row="6"
                   VerticalAlignment="Center"
                   Content="Include unmerged branches" />
+        <CheckBox x:Name="includeSessionRefs"
+                  Grid.Row="7"
+                  VerticalAlignment="Center"
+                  Content="Include agentic session refs" />
         <Button x:Name="RefreshBtn"
                 Classes="gitextensions-dialog-action"
                 Grid.Row="7"

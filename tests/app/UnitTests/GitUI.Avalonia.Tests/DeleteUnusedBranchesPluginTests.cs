@@ -83,6 +83,8 @@ public sealed class DeleteUnusedBranchesPluginTests
         form.FindControl<Button>("Cancel")!.Width.Should().Be(75);
 
         translation.Received(1).AddTranslationItem(
+            nameof(DeleteUnusedBranchesForm), "includeSessionRefs", "Text", "Include agentic session refs");
+        translation.Received(1).AddTranslationItem(
             nameof(DeleteUnusedBranchesForm), "nameDataGridViewTextBoxColumn", "HeaderText", "Name");
         translation.Received(1).AddTranslationItem(
             nameof(DeleteUnusedBranchesForm), "dateDataGridViewTextBoxColumn", "HeaderText", "Last activity");
@@ -160,6 +162,80 @@ public sealed class DeleteUnusedBranchesPluginTests
             form.HasDeletedBranch.Should().BeTrue();
             commands.RepoChangedNotifier.Received(1).Notify();
             messageBoxHost.Messages.Should().ContainSingle(message => message.Contains("2 selected branches"));
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = originalMessageBoxHost ?? new StubMessageBoxHost();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task SessionRefs_should_follow_the_checkbox_and_report_each_failed_deletion(bool includeByDefault)
+    {
+        using AppSettingsTestScope appSettings = new();
+        AppSettings.SessionRefsFilters.Value = "--exclude=\"refs/agents/**\" --exclude=";
+        GitModule module = CreateRepository();
+        const string blockedRef = "refs/agents/a/blocked";
+        const string removableRef = "refs/agents/b/removable";
+        const string ignoredRef = "refs/keep/agents/c";
+        foreach (string gitRef in new[] { blockedRef, removableRef, ignoredRef })
+        {
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("update-ref") { gitRef, "HEAD" }).Should().BeTrue();
+        }
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IGitPlugin plugin = Substitute.For<IGitPlugin>();
+        DeleteUnusedBranchesFormSettings settings = new(
+            daysOlderThan: 365,
+            mergedInBranch: "HEAD",
+            removeDeleteRemoteBranchesFromFlag: false,
+            remoteName: "origin",
+            userRegexToFilterBranchesFlag: true,
+            regexFilter: "^no-matching-branch$",
+            regexCaseInsensitiveFlag: false,
+            regexInvertedFlag: false,
+            includeUnmergedBranchesFlag: false,
+            includeSessionRefsFlag: includeByDefault);
+        StubMessageBoxHost messageBoxHost = new();
+        WinFormsShims.IMessageBoxHost? originalMessageBoxHost = TryGetMessageBoxHost();
+        WinFormsShims.ShimHost.MessageBoxHost = messageBoxHost;
+
+        try
+        {
+            using DeleteUnusedBranchesForm form = new(settings, module, commands, plugin);
+            LoadSettings(form);
+            CheckBox? includeSessionRefs = form.FindControl<CheckBox>("includeSessionRefs");
+            includeSessionRefs.Should().NotBeNull();
+            includeSessionRefs!.IsChecked.Should().Be(includeByDefault);
+            ListBox branchesGrid = form.FindControl<ListBox>("BranchesGrid")!;
+
+            await RefreshObsoleteBranchesAsync(form);
+            branchesGrid.Items.Should().HaveCount(includeByDefault ? 2 : 0);
+            includeSessionRefs.IsChecked = true;
+            await RefreshObsoleteBranchesAsync(form);
+            Branch[] rows = branchesGrid.Items.Cast<Branch>().ToArray();
+            rows.Select(row => row.Name).Should().BeEquivalentTo(blockedRef, removableRef);
+            rows.Should().OnlyContain(row => row.IsSessionRef && !row.Delete && row.Message == "initial");
+
+            form.FindControl<NumericUpDown>("olderThanDays")!.Value = 0;
+            await RefreshObsoleteBranchesAsync(form);
+            branchesGrid.Items.Cast<Branch>().Should().OnlyContain(row => row.Delete);
+
+            string lockFile = Path.Combine(module.WorkingDir, ".git", "refs", "agents", "a", "blocked.lock");
+            File.WriteAllText(lockFile, string.Empty);
+            await DeleteSelectedBranchesAsync(form);
+
+            string refs = module.GitExecutable.GetOutput("for-each-ref --format=%(refname)");
+            refs.Should().Contain(blockedRef).And.Contain(ignoredRef).And.NotContain(removableRef);
+            form.HasDeletedBranch.Should().BeTrue();
+            commands.RepoChangedNotifier.Received(1).Notify();
+            branchesGrid.Items.Cast<Branch>().Should().ContainSingle().Which.Name.Should().Be(blockedRef);
+            messageBoxHost.Messages.Should().SatisfyRespectively(
+                confirmation => confirmation.Should().Contain("2 of them are agentic session refs."),
+                failure => failure.Should().Contain(blockedRef + ":").And.Contain("blocked.lock"));
         }
         finally
         {
