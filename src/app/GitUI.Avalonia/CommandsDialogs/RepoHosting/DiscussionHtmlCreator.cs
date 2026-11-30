@@ -6,7 +6,7 @@ namespace GitUI.CommandsDialogs.RepoHosting;
 internal static class DiscussionHtmlCreator
 {
     // Avalonia renders typed native rows instead of routing HTML through a platform browser control.
-    // Avalonia inherits the dialog font and resolved colors from its native theme, so the
+    // Avalonia applies the source message-box font and system colors to native controls, so the
     // original HTML CSS font-key naming TODO has no portable key to rename here.
     public static IReadOnlyList<DiscussionRow> CreateFor(List<IDiscussionEntry>? entries = null)
     {
