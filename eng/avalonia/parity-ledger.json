@@ -7833,7 +7833,7 @@
           ],
           "platforms": [],
           "findingCount": 130,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Fixture-only accessors live in the test assembly and exercise the existing control fields, command construction and settings handlers."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Fixture-only accessors live in the test assembly and exercise the existing control fields, command construction and settings handlers. Actual Git index-lock, retry, and conflict fixtures verify that selection remains available on a rejected native command and true recovery still runs. The operation ref is read through Git and supports both file and reftable storage."
         },
         "visual": {
           "status": "unverified",
@@ -10833,7 +10833,7 @@
           ],
           "platforms": [],
           "findingCount": 104,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The test assembly uses the named controls and the existing command and revision-load methods."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The test assembly uses the named controls and the existing command and revision-load methods. Actual index-lock, retry and conflict cases verify that a rejected revert preserves the existing merge draft and selection, and genuine conflicts still reach the original recovery route."
         },
         "visual": {
           "status": "unverified",
