@@ -46,7 +46,8 @@ internal static class SourceInventoryReader
         string typeName,
         IReadOnlySet<string> englishKeys,
         bool isTwin,
-        IEnumerable<string> files)
+        IEnumerable<string> files,
+        IReadOnlyDictionary<string, string>? mappedDesigners = null)
     {
         string fullRoot = Path.GetFullPath(root);
         string className = typeName[(typeName.LastIndexOf('.') + 1)..];
@@ -58,7 +59,7 @@ internal static class SourceInventoryReader
             {
                 if (isTwin)
                 {
-                    ReadAxaml(fullRoot, file, typeName, englishKeys, parts);
+                    ReadAxaml(fullRoot, file, typeName, englishKeys, parts, mappedDesigners?.GetValueOrDefault(file));
                 }
             }
             else if (file.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
@@ -174,7 +175,8 @@ internal static class SourceInventoryReader
                 .Select(part => new SourcePart
                 {
                     Path = part.Path,
-                    ExpectedTwinPath = !isTwin ? GetExpectedTwinPath(part.Path, className, hasDesignerPart) : null
+                    ExpectedTwinPath = !isTwin ? GetExpectedTwinPath(part.Path, className, hasDesignerPart) : null,
+                    IsAbstractDesignerMarker = part.IsAbstractDesignerMarker
                 })
                 .ToArray(),
             Members = parts.SelectMany(part => part.Members)
@@ -1089,7 +1091,8 @@ internal static class SourceInventoryReader
         string file,
         string typeName,
         IReadOnlySet<string> englishKeys,
-        List<MutablePart> parts)
+        List<MutablePart> parts,
+        string? originalCodeFile = null)
     {
         XDocument document;
         try
@@ -1103,13 +1106,24 @@ internal static class SourceInventoryReader
 
         XElement? rootElement = document.Root;
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        if (rootElement is null
-            || !string.Equals((string?)rootElement.Attribute(x + "Class"), typeName, StringComparison.Ordinal))
+        if (rootElement is null)
         {
             return;
         }
 
         string relativePath = NormalizePath(Path.GetRelativePath(root, file));
+        XAttribute? declaredClass = rootElement.Attribute(x + "Class");
+        if (declaredClass?.Value != typeName)
+        {
+            if (declaredClass is null && originalCodeFile is not null
+                && IsAbstractDesignerMarker(root, relativePath, typeName, rootElement, originalCodeFile))
+            {
+                parts.Add(new MutablePart(relativePath) { IsAbstractDesignerMarker = true });
+            }
+
+            return;
+        }
+
         MutablePart part = new(relativePath);
         Dictionary<XElement, string> menuNames = [];
         foreach (XElement element in rootElement.DescendantsAndSelf())
@@ -1196,6 +1210,52 @@ internal static class SourceInventoryReader
     private static bool IsMenuSeparatorElement(string localName) =>
         localName is "Separator" or "ToolStripSeparator";
 
+    // parity-scaffolding: Verifies an uncompiled placeholder for the corresponding abstract Designer part.
+    private static bool IsAbstractDesignerMarker(string root, string relativePath, string typeName, XElement marker, string originalCodeFile)
+    {
+        XNamespace avalonia = "https://github.com/avaloniaui";
+        string className = typeName[(typeName.LastIndexOf('.') + 1)..];
+        if (marker.Name != avalonia + "UserControl"
+            || marker.HasElements
+            || !string.IsNullOrWhiteSpace(marker.Value)
+            || marker.Attributes().Any(attribute => !attribute.IsNamespaceDeclaration)
+            || Path.GetFileName(relativePath) != $"{className}.axaml")
+        {
+            return false;
+        }
+
+        string codeFile = Path.Combine(root, relativePath + ".cs");
+        string projectFile = Path.Combine(root, Path.GetFileName(Path.TrimEndingDirectorySeparator(root)) + ".csproj");
+        if (!File.Exists(projectFile) || !IsAbstractPartial(originalCodeFile, typeName) || !IsAbstractPartial(codeFile, typeName))
+        {
+            return false;
+        }
+
+        XElement[] xamlItems = [.. XDocument.Load(projectFile).Descendants("AvaloniaXaml")];
+        int removalIndex = Array.FindLastIndex(xamlItems, item =>
+            item.Attribute("Remove") is XAttribute remove
+            && NormalizePath(remove.Value) == relativePath
+            && item.AncestorsAndSelf().All(element => element.Attribute("Condition") is null));
+
+        // A later Include could make the marker an active XAML item again.
+        return removalIndex >= 0 && xamlItems.Skip(removalIndex + 1).All(item => item.Attribute("Include") is null);
+    }
+
+    // parity-scaffolding: Checks the matched code-behind declaration before accepting a classless marker.
+    private static bool IsAbstractPartial(string file, string typeName)
+    {
+        if (!File.Exists(file))
+        {
+            return false;
+        }
+
+        CompilationUnitSyntax code = CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetCompilationUnitRoot();
+        return code.DescendantNodes().OfType<ClassDeclarationSyntax>().Any(declaration =>
+            GetTypeName(declaration) == typeName
+            && declaration.Modifiers.Any(SyntaxKind.AbstractKeyword)
+            && declaration.Modifiers.Any(SyntaxKind.PartialKeyword));
+    }
+
     private static TranslationKeyEntry NewTranslationKey(string key, string origin) =>
         new()
         {
@@ -1241,6 +1301,8 @@ internal static class SourceInventoryReader
     private sealed class MutablePart(string path)
     {
         public string Path { get; } = path;
+
+        public bool IsAbstractDesignerMarker { get; init; }
 
         public List<MemberEntry> Members { get; } = [];
 

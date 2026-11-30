@@ -25,6 +25,82 @@ public sealed class ParityBaselineTests
         result.Types.Single(type => type.TypeName == "Sample.IThing").FindingCount.Should().Be(0);
     }
 
+    [TestCase("empty marker", true)]
+    [TestCase("wrong class", false)]
+    [TestCase("visual content", false)]
+    [TestCase("compiled markup", false)]
+    [TestCase("conditional exclusion", false)]
+    [TestCase("included after exclusion", false)]
+    [TestCase("unmapped marker", false)]
+    [TestCase("concrete twin", false)]
+    [TestCase("concrete source", false)]
+    public void Sweep_should_require_a_mapped_and_uncompiled_marker_for_an_abstract_designer(string shape, bool acceptsMarker)
+    {
+        using BaselineFixture fixture = new();
+        string original = fixture.Options.OriginalRoot;
+        string twin = fixture.Options.TwinRoot;
+        File.WriteAllText(Path.Combine(original, "Widget.cs"), shape == "concrete source"
+            ? "namespace Sample; public partial class Widget { }"
+            : "namespace Sample; public abstract partial class Widget { }");
+        string designer = Path.Combine(original, "Widget.Designer.cs");
+        File.WriteAllText(designer, """
+            namespace Sample;
+            partial class Widget
+            {
+                private void InitializeComponent()
+                {
+                    // Widget
+                }
+            }
+            """);
+        File.WriteAllText(Path.Combine(twin, "Widget.axaml.cs"), shape == "concrete twin"
+            ? "namespace Sample; public partial class Widget { }"
+            : "namespace Sample; public abstract partial class Widget { }");
+        string marker = Path.Combine(twin, "Widget.axaml");
+        const string Root = "<UserControl xmlns=\"https://github.com/avaloniaui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"";
+        File.WriteAllText(marker, shape switch
+        {
+            "wrong class" => Root + " x:Class=\"Sample.Other\" />",
+            "visual content" => Root + "><Button /></UserControl>",
+            _ => Root + " />",
+        });
+        const string Include = "<AvaloniaXaml Include=\"Widget.axaml\" />";
+        const string Remove = "<AvaloniaXaml Remove=\"Widget.axaml\" />";
+        string items = shape switch
+        {
+            "compiled markup" => "<ItemGroup>" + Include + "</ItemGroup>",
+            "conditional exclusion" => "<ItemGroup Condition=\"false\">" + Remove + "</ItemGroup>",
+            "included after exclusion" => "<ItemGroup>" + Remove + Include + "</ItemGroup>",
+            _ => "<ItemGroup>" + Remove + "</ItemGroup>",
+        };
+        File.WriteAllText(Path.Combine(twin, "twin.csproj"), "<Project>" + items + "</Project>");
+
+        if (shape != "unmapped marker")
+        {
+            string mapFile = fixture.Options.PortMapFile;
+            Dictionary<string, JsonElement> map = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(File.ReadAllText(mapFile))!;
+            map.Add(designer.Replace('\\', '/'), JsonSerializer.SerializeToElement(new { twin = marker.Replace('\\', '/'), status = "functional" }));
+            File.WriteAllText(mapFile, JsonSerializer.Serialize(map));
+        }
+
+        InventorySweepResult result = InventorySweepRunner.Run(fixture.Options);
+        SweepTypeResult widget = result.Types.Single(type => type.TypeName == "Sample.Widget");
+        widget.OriginalPartCount.Should().Be(2);
+        widget.TwinPartCount.Should().Be(acceptsMarker ? 2 : 1);
+        using JsonDocument findings = JsonDocument.Parse(File.ReadAllText(
+            Path.Combine(Path.GetDirectoryName(fixture.Options.OutputFile)!, widget.Report)));
+        JsonElement entries = findings.RootElement.GetProperty("findings");
+        entries.EnumerateArray()
+            .Any(finding => finding.GetProperty("code").GetString() == "partial.missing")
+            .Should().Be(!acceptsMarker);
+        entries.EnumerateArray().Any(finding => finding.GetProperty("code").GetString() == "member.missing"
+            && finding.GetProperty("path").GetString() == "member/method:InitializeComponent").Should().BeTrue();
+        findings.RootElement.GetProperty("dependentFindings").EnumerateArray().Any(dependent =>
+            dependent.GetProperty("rootPath").GetString() == "member/method:InitializeComponent"
+            && dependent.GetProperty("finding").GetProperty("code").GetString() == "comment.missing"
+            && dependent.GetProperty("finding").GetProperty("originalValue").GetString() == "Widget").Should().BeTrue();
+    }
+
     [Test]
     public void Sweep_should_write_byte_identical_aggregate_for_identical_inputs()
     {

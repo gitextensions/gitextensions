@@ -59,6 +59,8 @@ internal sealed record SourcePart
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ExpectedTwinPath { get; init; }
+
+    internal bool IsAbstractDesignerMarker { get; init; }
 }
 
 // parity-scaffolding: Records a declared class member in lexical order.
