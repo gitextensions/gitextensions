@@ -1,6 +1,7 @@
 using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.Reflection;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Headless;
@@ -18,6 +19,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
+using GitUI.Blame;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.Compat;
@@ -349,6 +351,78 @@ public sealed class FileHistoryTests
         int index = toolbar.Children.IndexOf(separator);
         toolbar.Children[index - 1].Name.Should().Be("ToolStripFilters");
         toolbar.Children[index + 1].Name.Should().Be("toolStripSplitLoad");
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Blame_splitters_should_save_under_the_original_form_keys_and_restore_on_reopen(bool fileHistory)
+    {
+        using AppSettingsTestScope settingsScope = new();
+        AppSettings.LoadFileHistoryOnShow = false;
+        AppSettings.LoadBlameOnShow = false;
+        IGitUICommands commands = CreateCommands(CreateRepositoryWithFileHistory());
+        string formName = fileHistory ? nameof(FormFileHistory) : nameof(FormBlame);
+        string blameName = fileHistory ? "Blame" : "blameControl1";
+        AppSettingsPath settings = new(formName);
+        const int commitHeight = 112;
+        const int authorWidth = 144;
+
+        using (GitModuleForm form = CreateForm())
+        {
+            try
+            {
+                form.Show();
+                Dispatcher.UIThread.RunJobs();
+                form.UpdateLayout();
+                BlameControl blame = form.FindControl<BlameControl>(blameName)!;
+                DragSplitter(form, blame.FindControl<Grid>("splitContainer1")!, columns: false, commitHeight);
+                DragSplitter(form, blame.FindControl<Grid>("splitContainer2")!, columns: true, authorWidth);
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        settings.GetInt($"{formName}.{blameName}.splitContainer1_Distance").Should().Be(commitHeight);
+        settings.GetInt($"{formName}.{blameName}.splitContainer2_Distance").Should().Be(authorWidth);
+
+        using GitModuleForm restored = CreateForm();
+        try
+        {
+            restored.Show();
+            Dispatcher.UIThread.RunJobs();
+            restored.UpdateLayout();
+            BlameControl blame = restored.FindControl<BlameControl>(blameName)!;
+            blame.FindControl<Grid>("splitContainer1")!.RowDefinitions[0].Height.Should().Be(new GridLength(commitHeight));
+            blame.FindControl<Grid>("splitContainer2")!.ColumnDefinitions[0].Width.Should().Be(new GridLength(authorWidth));
+        }
+        finally
+        {
+            restored.Close();
+        }
+
+        return;
+
+        GitModuleForm CreateForm() => fileHistory
+            ? new FormFileHistory(commands, "tracked.txt", showBlame: true)
+            : new FormBlame(commands, "tracked.txt", revision: null);
+
+        static void DragSplitter(Window form, Grid grid, bool columns, double distance)
+        {
+            GridSplitter handle = grid.Children.OfType<GridSplitter>().Single();
+            Avalonia.Point start = handle.TranslatePoint(new Avalonia.Point(handle.Bounds.Width / 2, handle.Bounds.Height / 2), form)!.Value;
+            double current = columns ? grid.ColumnDefinitions[0].ActualWidth : grid.RowDefinitions[0].ActualHeight;
+            Avalonia.Vector delta = columns ? new Avalonia.Vector(distance - current, 0) : new Avalonia.Vector(0, distance - current);
+            form.MouseMove(start);
+            form.MouseDown(start, MouseButton.Left);
+            form.MouseMove(start + delta, RawInputModifiers.LeftMouseButton);
+            form.UpdateLayout();
+            form.MouseUp(start + delta, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+        }
     }
 
     [AvaloniaTest]
