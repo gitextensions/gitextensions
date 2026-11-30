@@ -34,6 +34,8 @@ public partial class FormRecentReposSettings : GitExtensionsForm
         RecentLB.ContextMenu = contextMenuStrip1;
         TopLB.ItemTemplate = CreateRepositoryTemplate();
         RecentLB.ItemTemplate = CreateRepositoryTemplate();
+        TopLB.AddHandler(ContextRequestedEvent, ListBox_ContextRequested, RoutingStrategies.Tunnel);
+        RecentLB.AddHandler(ContextRequestedEvent, ListBox_ContextRequested, RoutingStrategies.Tunnel);
         TopLB.AddHandler(PointerPressedEvent, ListBox_PointerPressed, RoutingStrategies.Tunnel);
         RecentLB.AddHandler(PointerPressedEvent, ListBox_PointerPressed, RoutingStrategies.Tunnel);
         TopLB.DoubleTapped += TopLB_DoubleClick;
@@ -276,6 +278,12 @@ public partial class FormRecentReposSettings : GitExtensionsForm
         return repos.Count != 0;
     }
 
+    // Avalonia opens the menu during the bubble phase. Record the source first for pointer and keyboard requests.
+    private void ListBox_ContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        contextMenuStrip1.PlacementTarget = (ListBox)sender!;
+    }
+
     private void ListBox_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (sender is not ListBox listBox || !e.GetCurrentPoint(listBox).Properties.IsRightButtonPressed)
@@ -283,8 +291,6 @@ public partial class FormRecentReposSettings : GitExtensionsForm
             return;
         }
 
-        // Avalonia needs an explicit source for a context menu shared by both lists.
-        contextMenuStrip1.PlacementTarget = listBox;
         ListBoxItem? item = (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true);
         if (listBox.SelectedItems is { } selectedItems
             && item?.DataContext is RecentRepoInfo repo
