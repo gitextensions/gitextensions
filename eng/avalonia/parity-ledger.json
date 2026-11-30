@@ -22209,46 +22209,54 @@
       "complete": false,
       "axes": {
         "structural": {
-          "status": "gap",
-          "verifiedOn": "2026-08-27",
-          "commit": "1c1fe80f6436123fc2403d2cafc85cf0ea955d31",
+          "status": "partial",
+          "verifiedOn": "2026-11-30",
+          "commit": "57053fdb9fa4b4aa3ac5b79bf69f28f52bfe4b6f",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/framework-contracts-67/sweep/windows-final/types/GitUI.Editor.BlameAuthorMargin.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/framework-contracts-67/sweep/linux/types/GitUI.Editor.BlameAuthorMargin.functional-findings.json"
+            "eng/avalonia/parity-evidence/P8.6i/framework-contracts-67/sweep/linux/types/GitUI.Editor.BlameAuthorMargin.functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261203/area127-reviewed/types/GitUI.Editor.BlameAuthorMargin.functional-findings.json"
           ],
           "platforms": [],
-          "findingCount": 53,
-          "note": "P8.6i progress 67 classifies exact generated lifecycle omissions, framework-only member seams, and approved framework signature substitutions while restoring original handler identities. The byte-identical Windows/Linux schema-v4 inventory records 53 ordinary findings for this mapping; every remaining structural difference stays open."
+          "findingCount": 0,
+          "note": "The reviewed source sweep records zero actionable findings after restoring the original background field and proving the native visibility and gutter-width equivalents."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-11-30",
+          "commit": "57053fdb9fa4b4aa3ac5b79bf69f28f52bfe4b6f",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/BlameControlTests.cs",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerContentTests.cs",
+            "eng/avalonia/parity-evidence/gates/20261130-144828-edit/receipt.json"
           ],
           "platforms": [],
-          "findingCount": 68,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Age brushes rebuild inside the original Initialize boundary, with the native text-view subscription and avatar lifetime kept."
+          "findingCount": 0,
+          "note": "Age brushes rebuild inside the original Initialize boundary. The real FileViewer keeps the avatar-only width at the native line height plus the age strip and two-DIP inset, including after pointer drag. Clearing and replacing the gutter uses native visibility."
         },
         "visual": {
-          "status": "notApplicable",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
+          "status": "unverified",
+          "verifiedOn": "2026-11-30",
+          "commit": "57053fdb9fa4b4aa3ac5b79bf69f28f52bfe4b6f",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerContentTests.cs"
+          ],
           "platforms": [],
           "findingCount": 0,
-          "note": "This source mapping does not declare UI chrome."
+          "note": "The headless FileViewer exercises the gutter's measured width. Native side-by-side alignment and the scaling sweep remain open."
         },
         "themingAndColor": {
-          "status": "notApplicable",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
+          "status": "partial",
+          "verifiedOn": "2026-11-30",
+          "commit": "57053fdb9fa4b4aa3ac5b79bf69f28f52bfe4b6f",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerContentTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/NativeSystemPaletteTests.cs"
+          ],
           "platforms": [],
           "findingCount": 0,
-          "note": "This source mapping does not declare UI chrome."
+          "note": "The avatar strip paints raw SystemColors.Window in light and dark even beside a different editor background. The shared raw Window resource has separate custom-theme coverage. Native comparison remains open."
         },
         "behavioralState": {
           "status": "unverified",
