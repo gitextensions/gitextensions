@@ -89,10 +89,16 @@ diff-managed-proxy)
     test "$(cat .git/config)" = "$before"
     ;;
 editor)
-    "$git" config core.editor "'${root}/tool'"
+    editor="'${root}/tool'"
+    "$git" config core.editor "$editor"
     export GITEXTENSIONS_TEST_EDIT=1
     before=$(cat .git/config)
-    "$git" commit --allow-empty -q
+    (
+        # This fixture owns the only editor allowed to run in this subprocess.
+        unset GIT_EDITOR
+        test "$("$native_git" var GIT_EDITOR)" = "$editor"
+        "$git" commit --allow-empty -q
+    )
     test "$("$git" log -1 --format=%s)" = 'Edited by host tool'
     test "$(cat .git/config)" = "$before"
     ;;
