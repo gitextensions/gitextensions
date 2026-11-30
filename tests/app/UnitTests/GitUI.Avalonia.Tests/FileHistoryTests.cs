@@ -763,6 +763,7 @@ public sealed class FileHistoryTests
     [AvaloniaTest]
     public async Task FormFileHistory_should_show_the_selected_blob_and_commit_tabs()
     {
+        using AppSettingsTestScope settings = new();
         GitModule module = CreateRepositoryWithFileHistory();
         FormFileHistory form = new(CreateCommands(module), "tracked.txt");
         form.Show();
@@ -776,6 +777,21 @@ public sealed class FileHistoryTests
             GitUI.UserControls.CommitDiff commitDiff = form.FindControl<GitUI.UserControls.CommitDiff>("CommitDiff")!;
 
             await WaitUntilAsync(() => revisionGrid.SelectedRevision is not null);
+
+            ContextMenu menu = form.FindControl<ContextMenu>("FileHistoryContextMenu")!;
+            revisionGrid.FindControl<ListBox>("_gridView")!.RaiseEvent(new ContextRequestedEventArgs());
+            menu.IsOpen.Should().BeTrue();
+            menu.Items.Cast<Control>().TakeLast(3).Select(item => item.Name)
+                .Should().Equal("toolStripSeparator4", "navigateToolStripMenuItem", "viewToolStripMenuItem");
+            MenuItem navigate = revisionGrid.NavigateMenuItem;
+            MenuItem viewMenu = revisionGrid.ViewMenuItem;
+            navigate.Items.OfType<MenuItem>().Should().Contain(item => item.Name == "GotoCommit");
+            MenuItem showAuthorDate = viewMenu.Items.OfType<MenuItem>()
+                .Single(item => item.Name == "showAuthorDateToolStripMenuItem");
+            bool showAuthorDateBefore = AppSettings.ShowAuthorDate;
+            showAuthorDate.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            AppSettings.ShowAuthorDate.Should().Be(!showAuthorDateBefore);
+            menu.Close();
 
             tabs.SelectedItem = viewTab;
             await WaitUntilAsync(() => view.TextEditor.Text.Contains("second line", StringComparison.Ordinal));
