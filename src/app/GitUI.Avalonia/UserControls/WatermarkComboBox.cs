@@ -89,6 +89,11 @@ public sealed class WatermarkComboBox : ComboBox
         {
             UpdateWatermark();
         }
+
+        if (change.Property == ForegroundProperty || change.Property == IsEffectivelyEnabledProperty)
+        {
+            UpdateEditorForeground();
+        }
     }
 
     private void InitializeWatermark(TextBox? editor)
@@ -96,6 +101,25 @@ public sealed class WatermarkComboBox : ComboBox
         _isInitialized = true;
         _editableTextBox = editor;
         _editableTextBox?.Classes.Add("gitextensions-combo-watermark");
+        UpdateEditorForeground();
+    }
+
+    // Avalonia's focused and hovered TextBox styles take precedence over the combo's template foreground.
+    private void UpdateEditorForeground()
+    {
+        if (_editableTextBox is not { } editor)
+        {
+            return;
+        }
+
+        if (IsEffectivelyEnabled)
+        {
+            editor.Foreground = Foreground;
+        }
+        else
+        {
+            editor.ClearValue(ForegroundProperty);
+        }
     }
 
     private void UpdateWatermark()

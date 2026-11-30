@@ -328,6 +328,78 @@ public sealed class SmallControlParityTests
     }
 
     [AvaloniaTest]
+    public void WatermarkComboBox_should_keep_editor_font_foreground_and_text_events_independent_of_the_caption()
+    {
+        WatermarkComboBox control = new()
+        {
+            Watermark = "Search paths",
+            Foreground = Brushes.OrangeRed,
+        };
+        Button other = new() { Content = "Other" };
+        StackPanel panel = new() { Children = { control, other } };
+        Window window = new() { Content = panel, Width = 330, Height = 150 };
+        try
+        {
+            window.Show();
+            other.Focus();
+            Dispatcher.UIThread.RunJobs();
+            TextBox editor = control.GetVisualDescendants().OfType<TextBox>().Single(textBox => textBox.Name == "PART_EditableTextBox");
+            List<string?> textChanges = [];
+            control.PropertyChanged += (_, args) =>
+            {
+                if (args.Property == ComboBox.TextProperty)
+                {
+                    textChanges.Add(control.Text);
+                }
+            };
+
+            editor.Focus();
+            control.FontFamily = new FontFamily("Courier New");
+            control.FontSize = 18;
+            control.Foreground = Brushes.Crimson;
+            control.Watermark = "Find paths";
+            other.Focus();
+            Dispatcher.UIThread.RunJobs();
+            TextBlock placeholder = control.GetVisualDescendants().OfType<TextBlock>()
+                .Single(block => block.IsEffectivelyVisible && block.Text == "Find paths");
+            placeholder.FontFamily.Name.Should().Be("Courier New");
+            placeholder.FontSize.Should().Be(18);
+            placeholder.FontStyle.Should().Be(FontStyle.Italic);
+            textChanges.Should().BeEmpty();
+
+            editor.Focus();
+            editor.Text = "new text";
+            Dispatcher.UIThread.RunJobs();
+            editor.FontFamily.Name.Should().Be("Courier New");
+            editor.FontSize.Should().Be(18);
+            editor.Foreground.Should().BeAssignableTo<ISolidColorBrush>()
+                .Which.Color.Should().Be(Colors.Crimson);
+            control.IsWatermarkVisible.Should().BeFalse();
+            control.Text.Should().Be("new text");
+
+            editor.Text = string.Empty;
+            other.Focus();
+            Dispatcher.UIThread.RunJobs();
+            control.IsWatermarkVisible.Should().BeTrue();
+            textChanges.Should().Equal("new text", string.Empty);
+
+            control.IsEnabled = false;
+            Dispatcher.UIThread.RunJobs();
+            control.TryFindResource("GitExtensionsDisabledForegroundBrush", control.ActualThemeVariant, out object? disabled).Should().BeTrue();
+            editor.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color
+                .Should().Be(disabled.Should().BeAssignableTo<ISolidColorBrush>().Which.Color);
+
+            control.IsEnabled = true;
+            Dispatcher.UIThread.RunJobs();
+            editor.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Colors.Crimson);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void CaseSensitiveComboBox_should_select_only_an_exact_case_match()
     {
         CaseSensitiveComboBox control = new() { ItemsSource = new[] { "Main", "main" } };
@@ -431,6 +503,28 @@ public sealed class SmallControlParityTests
 
             return [.. drawing.Children.OfType<GeometryDrawing>().Select(item => (ISolidColorBrush)item.Brush!)];
         }
+    }
+
+    [AvaloniaTest]
+    [TestCase(80, 60)]
+    [TestCase(140, 84)]
+    public void WaitSpinner_should_center_the_dots_with_the_source_vertical_offset(int width, int height)
+    {
+        WaitSpinner spinner = new() { IsAnimating = false };
+        Avalonia.Size size = new(width, height);
+        spinner.Measure(size);
+        spinner.Arrange(new Avalonia.Rect(size));
+        DrawingGroup drawing = new();
+        using (DrawingContext context = drawing.Open())
+        {
+            spinner.Render(context);
+        }
+
+        Avalonia.Point[] centers = [.. drawing.Children.OfType<GeometryDrawing>()
+            .Select(dot => dot.Geometry!.Bounds.Center)];
+        centers.Should().HaveCount(11);
+        centers.Average(point => point.X).Should().BeApproximately(width / 2d, 0.001);
+        centers.Average(point => point.Y).Should().BeApproximately((height / 2d) - 1, 0.001);
     }
 
     [AvaloniaTest]

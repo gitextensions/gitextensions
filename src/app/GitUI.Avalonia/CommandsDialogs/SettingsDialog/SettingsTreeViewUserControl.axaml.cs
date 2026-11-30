@@ -139,7 +139,7 @@ public sealed partial class SettingsTreeViewUserControl : UserControl
 
         string searchFor = textBoxFind.Text.ToLowerInvariant();
         string[] andKeywords = searchFor.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        foreach (TreeViewItem node in _pages2NodeMap.Values.Distinct())
+        foreach (TreeViewItem node in treeView1.AllNodes())
         {
             if (node.Tag is not ISettingsPage settingsPage)
             {
@@ -194,7 +194,7 @@ public sealed partial class SettingsTreeViewUserControl : UserControl
 
     private void ResetAllNodeHighlighting()
     {
-        foreach (TreeViewItem node in _pages2NodeMap.Values.Distinct())
+        foreach (TreeViewItem node in treeView1.AllNodes())
         {
             HighlightNode(node, false);
         }
