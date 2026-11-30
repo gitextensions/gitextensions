@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
@@ -326,7 +326,7 @@ public sealed partial class FormClone : GitExtensionsDialog
             ThreadHelper.JoinableTaskFactory.Run(async () =>
             {
                 await RepositoryHistoryManager.Remotes.AddAsMostRecentAsync(from);
-                await RepositoryHistoryManager.Locals.AddAsMostRecentAsync(dirTo);
+                await LocalRepositoryHistory.Manager.AddAsMostRecentAsync(dirTo);
             });
 
             if (!string.IsNullOrEmpty(_puttySshKey))

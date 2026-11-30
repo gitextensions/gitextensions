@@ -5,6 +5,7 @@ using GitCommands;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
+using GitUI.Compat;
 using ResourceManager;
 using ToolTip = GitUI.Compat.Components.ToolTip;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -45,7 +46,7 @@ public partial class FormOpenDirectory : GitExtensionsForm
         InitializeToolTips();
         InitializeComplete();
 
-        IList<Repository> repositoryHistory = ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Locals.LoadRecentHistoryAsync);
+        IList<Repository> repositoryHistory = ThreadHelper.JoinableTaskFactory.Run(LocalRepositoryHistory.Manager.LoadRecentHistoryAsync);
         _NO_TRANSLATE_Directory.ItemsSource = GetDirectories(currentModule, repositoryHistory);
 
         // The WinForms data source selects its first item. Avalonia leaves the collection unselected.
@@ -128,7 +129,7 @@ public partial class FormOpenDirectory : GitExtensionsForm
         }
 
         _NO_TRANSLATE_Directory.Text = path;
-        _chosenModule = OpenGitRepository(_executorProvider, path, RepositoryHistoryManager.Locals);
+        _chosenModule = OpenGitRepository(_executorProvider, path, LocalRepositoryHistory.Manager);
         if (_chosenModule is not null)
         {
             Close();
