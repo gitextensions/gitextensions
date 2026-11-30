@@ -1836,27 +1836,47 @@ public partial class FileViewer : GitModuleControl
     public void ResetNoncommittedSelectedLines()
     {
         // reload not completed
-        if (!AllowLinePatching || _viewItem is null
+        if (!AllowLinePatching || _viewItem is not { } viewItem)
+        {
+            return;
+        }
 
-            // Reset only on an explicit confirmation, so that cancelling declines the destructive action
-            || TaskDialog.ShowDialog(GetOwner(), _NO_TRANSLATE_resetSelectedLinesConfirmationDialog) != TaskDialogButton.Yes)
+        IGitModule module = Module;
+        ITextSourceVersion reviewedVersion = TextEditor.Document.Version;
+        int selectionPosition = GetSelectionPosition();
+        int selectionLength = GetSelectionLength();
+        Encoding encoding = Encoding;
+
+        // Reset only on an explicit confirmation, so that cancelling declines the destructive action
+        if (TaskDialog.ShowDialog(GetOwner(), _NO_TRANSLATE_resetSelectedLinesConfirmationDialog) != TaskDialogButton.Yes)
+        {
+            return;
+        }
+
+        // The native dialog can dispatch a repository or diff refresh while it is open.
+        if (_isDisposed
+            || !AllowLinePatching
+            || !ReferenceEquals(_viewItem, viewItem)
+            || !ReferenceEquals(TextEditor.Document.Version, reviewedVersion)
+            || !TryGetUICommandsDirect(out IGitUICommands? commands)
+            || !ReferenceEquals(commands.Module, module))
         {
             return;
         }
 
         byte[]? patch;
-        bool currentItemStaged = _viewItem.SecondRevision.ObjectId == ObjectId.IndexId;
-        if (_viewItem.Item.IsNew)
+        bool currentItemStaged = viewItem.SecondRevision.ObjectId == ObjectId.IndexId;
+        if (viewItem.Item.IsNew)
         {
             byte[] filePreamble = FilePreamble ?? throw new InvalidOperationException("The new file preamble was not loaded.");
-            ObjectId itemBlobId = GetUpdateTreeId(_viewItem.Item, _viewItem.SecondRevision.ObjectId);
+            ObjectId itemBlobId = GetUpdateTreeId(viewItem.Item, viewItem.SecondRevision.ObjectId);
             patch = PatchManager.GetSelectedLinesAsNewPatch(
-                Module,
-                _viewItem.Item.Name,
+                module,
+                viewItem.Item.Name,
                 GetText(),
-                GetSelectionPosition(),
-                GetSelectionLength(),
-                Encoding,
+                selectionPosition,
+                selectionLength,
+                encoding,
                 reset: true,
                 filePreamble,
                 itemBlobId.ToString());
@@ -1865,21 +1885,21 @@ public partial class FileViewer : GitModuleControl
         {
             patch = PatchManager.GetSelectedLinesAsPatch(
                 GetText(),
-                GetSelectionPosition(),
-                GetSelectionLength(),
+                selectionPosition,
+                selectionLength,
                 isIndex: true,
-                Encoding,
+                encoding,
                 reset: true,
-                _viewItem.Item.IsNew,
-                _viewItem.Item.IsRenamed);
+                viewItem.Item.IsNew,
+                viewItem.Item.IsRenamed);
         }
         else
         {
             patch = PatchManager.GetResetWorkTreeLinesAsPatch(
                 GetText(),
-                GetSelectionPosition(),
-                GetSelectionLength(),
-                Encoding);
+                selectionPosition,
+                selectionLength,
+                encoding);
         }
 
         if (patch?.Length is not > 0)

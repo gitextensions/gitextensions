@@ -2763,6 +2763,102 @@ public sealed class FileViewerContentTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public async Task Reset_selected_lines_should_keep_the_reviewed_selection([Values] bool changeFile)
+    {
+        using AppSettingsTestScope settings = new();
+        using TranslationTestScope translation = new("");
+        AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
+        _module.SetSetting("core.autocrlf", "false");
+        const string selectedName = "reviewed-reset.txt";
+        const string otherName = "other-reset.txt";
+        const string original = "one\ntwo\nthree\n";
+        const string selectedChange = "one\nfirst pending\ntwo\nsecond pending\nthree\n";
+        const string otherChange = "one\nother pending\ntwo\nthree\n";
+        string selectedPath = Path.Combine(_workingDirectory, selectedName);
+        string otherPath = Path.Combine(_workingDirectory, otherName);
+        File.WriteAllText(selectedPath, original);
+        File.WriteAllText(otherPath, original);
+        _module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", selectedName, otherName }).Should().BeTrue();
+        _module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "reset-base" }).Should().BeTrue();
+        ObjectId head = _module.GetCurrentCheckout();
+        File.WriteAllText(selectedPath, selectedChange);
+        File.WriteAllText(otherPath, otherChange);
+
+        using FileViewer viewer = CreateViewer();
+        Window owner = new() { Content = viewer };
+        IDisposable? waitForView = null;
+        try
+        {
+            owner.Show();
+            await viewer.ViewChangesAsync(CreateItem(selectedName), CancellationToken.None);
+            viewer.SupportLinePatching.Should().BeTrue();
+            SelectLine("+first pending");
+            int applied = 0;
+            viewer.PatchApplied += (_, _) => applied++;
+            bool changedPromptSelection = false;
+            using UpstreamTaskDialogObserver dialogs = new(dialog =>
+            {
+                if (!changeFile)
+                {
+                    SelectLine("+second pending");
+                    changedPromptSelection = true;
+                    UpstreamTaskDialogObserver.Click(dialog, "Yes");
+                    return;
+                }
+
+                Task changeView = viewer.ViewChangesAsync(CreateItem(otherName), CancellationToken.None);
+                DateTime deadline = DateTime.UtcNow.AddSeconds(10);
+                waitForView = DispatcherTimer.Run(() =>
+                {
+                    if (changeView.IsCompletedSuccessfully)
+                    {
+                        SelectLine("+other pending");
+                        changedPromptSelection = true;
+                        UpstreamTaskDialogObserver.Click(dialog, "Yes");
+                        return false;
+                    }
+
+                    if (changeView.IsCompleted || DateTime.UtcNow >= deadline)
+                    {
+                        dialog.Close();
+                        return false;
+                    }
+
+                    return true;
+                }, TimeSpan.FromMilliseconds(20));
+            });
+            MenuItem action = viewer.FindControl<MenuItem>("resetSelectedLinesToolStripMenuItem")!;
+            action.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+            dialogs.Failure.Should().BeNull();
+            dialogs.Count.Should().Be(1);
+            changedPromptSelection.Should().BeTrue();
+            File.ReadAllText(selectedPath).Should().Be(changeFile ? selectedChange : "one\ntwo\nsecond pending\nthree\n");
+            File.ReadAllText(otherPath).Should().Be(otherChange);
+            _module.GitExecutable.GetOutput(new GitArgumentBuilder("diff") { "--cached" }).Should().BeEmpty();
+            applied.Should().Be(changeFile ? 0 : 1);
+        }
+        finally
+        {
+            waitForView?.Dispose();
+            owner.Close();
+        }
+
+        FileStatusItem CreateItem(string name) => new(
+            new GitRevision(ObjectId.IndexId) { ParentIds = [head] },
+            new GitRevision(ObjectId.WorkTreeId) { ParentIds = [ObjectId.IndexId] },
+            new GitItemStatus(name) { IsTracked = true, IsChanged = true, Staged = StagedStatus.WorkTree });
+
+        void SelectLine(string line)
+        {
+            int start = viewer.GetText().IndexOf(line, StringComparison.Ordinal);
+            start.Should().BeGreaterThanOrEqualTo(0);
+            viewer.TextEditor.Select(start, line.Length);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     [TestCase(false, false)]
     [TestCase(true, false)]
     [TestCase(false, true)]
