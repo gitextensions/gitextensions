@@ -32,27 +32,13 @@ public sealed class WorktreeListProviderTests
     [Test]
     public async Task StartFetch_should_publish_the_newest_list_when_the_older_fetch_is_slower()
     {
-        ManualResetEventSlim firstCallGate = new(false);
-        int call = 0;
-        IGitModule module = Substitute.For<IGitModule>();
-        module.GetWorktrees().Returns(_ =>
-        {
-            int n = Interlocked.Increment(ref call);
-            if (n == 1)
-            {
-                // Hold the first (older) fetch so the second (newer) one supersedes it.
-                firstCallGate.Wait();
-            }
-
-            return new[] { Worktree($"worktree-{n}") };
-        });
-
+        (IGitModule module, ManualResetEventSlim gate, _) = CreateGatedWorktreeModule();
         WorktreeListProvider provider = new(() => module);
 
         provider.StartFetch();
         await Task.Delay(300);
         provider.StartFetch();
-        firstCallGate.Set();
+        gate.Set();
         await Task.Delay(1000);
 
         // The newer (second) fetch's list is what is published, not the older one's.
@@ -62,32 +48,18 @@ public sealed class WorktreeListProviderTests
     [Test]
     public async Task StartFetch_should_skip_a_fetch_superseded_while_still_queued()
     {
-        ManualResetEventSlim firstCallGate = new(false);
-        int call = 0;
-        IGitModule module = Substitute.For<IGitModule>();
-        module.GetWorktrees().Returns(_ =>
-        {
-            int n = Interlocked.Increment(ref call);
-            if (n == 1)
-            {
-                // Hold the first fetch so the second and third queue behind it.
-                firstCallGate.Wait();
-            }
-
-            return new[] { Worktree($"worktree-{n}") };
-        });
-
+        (IGitModule module, ManualResetEventSlim gate, Func<int> callCount) = CreateGatedWorktreeModule();
         WorktreeListProvider provider = new(() => module);
 
         provider.StartFetch();
         await Task.Delay(300);
         provider.StartFetch();
         provider.StartFetch();
-        firstCallGate.Set();
+        gate.Set();
         await Task.Delay(1000);
 
         // Only the first and the last fetch run; the middle one is skipped.
-        call.Should().Be(2);
+        callCount().Should().Be(2);
         provider.Worktrees.Should().ContainSingle(w => w.Path == "worktree-2");
     }
 
@@ -132,6 +104,28 @@ public sealed class WorktreeListProviderTests
 
         // The previous repository's list must not be published after the switch.
         provider.Worktrees.Should().BeEmpty();
+    }
+
+    // A module whose first `GetWorktrees()` call blocks on `gate` until it is set, so a
+    // started fetch can be held back while a newer fetch queues behind it; `callCount`
+    // reports how many fetches actually ran.
+    private static (IGitModule Module, ManualResetEventSlim Gate, Func<int> CallCount) CreateGatedWorktreeModule()
+    {
+        ManualResetEventSlim gate = new(false);
+        int call = 0;
+        IGitModule module = Substitute.For<IGitModule>();
+        module.GetWorktrees().Returns(_ =>
+        {
+            int n = Interlocked.Increment(ref call);
+            if (n == 1)
+            {
+                gate.Wait();
+            }
+
+            return new[] { Worktree($"worktree-{n}") };
+        });
+
+        return (module, gate, () => call);
     }
 
     private static GitWorktree Worktree(string path)
