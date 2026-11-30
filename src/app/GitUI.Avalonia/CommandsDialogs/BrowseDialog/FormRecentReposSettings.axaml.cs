@@ -51,7 +51,7 @@ public partial class FormRecentReposSettings : GitExtensionsForm
         // Avalonia's designer must not read or mutate repository history.
         _repositoryHistory = Design.IsDesignMode
             ? []
-            : ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Locals.LoadRecentHistoryAsync);
+            : ThreadHelper.JoinableTaskFactory.Run(LocalRepositoryHistory.Manager.LoadRecentHistoryAsync);
         LoadSettings();
         RefreshRepos();
         _NO_TRANSLATE_maxRecentRepositories.ValueChanged += sortTopRepos_CheckedChanged;
@@ -125,7 +125,7 @@ public partial class FormRecentReposSettings : GitExtensionsForm
         AppSettings.RecentRepositoriesHistorySize = Convert.ToInt32(_NO_TRANSLATE_RecentRepositoriesHistorySize.Value);
         if (!Design.IsDesignMode)
         {
-            ThreadHelper.JoinableTaskFactory.Run(() => RepositoryHistoryManager.Locals.SaveRecentHistoryAsync(_repositoryHistory));
+            ThreadHelper.JoinableTaskFactory.Run(() => LocalRepositoryHistory.Manager.SaveRecentHistoryAsync(_repositoryHistory));
         }
     }
 
@@ -365,7 +365,7 @@ public partial class FormRecentReposSettings : GitExtensionsForm
         {
             foreach (RecentRepoInfo repo in repos)
             {
-                _repositoryHistory = await RepositoryHistoryManager.Locals.RemoveRecentAsync(repo.Repo.Path);
+                _repositoryHistory = await LocalRepositoryHistory.Manager.RemoveRecentAsync(repo.Repo.Path);
             }
         });
 
