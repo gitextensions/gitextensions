@@ -667,6 +667,87 @@ public sealed class RebaseTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormRebase_should_mark_a_patch_skipped_only_after_Git_advances(bool anotherConflict)
+    {
+        AppSettings.CloseProcessDialog = true;
+        GitModule module = CreateConflictingRepository(secondConflict: anotherConflict);
+        module.SetSetting("core.hooksPath", Path.Combine(_workingDirectory, "unused-hooks"));
+        module.SetSetting("core.editor", "true");
+        module.GitExecutable.Execute("rebase -i main", throwOnErrorExit: false).ExitCode.Should().NotBe(0);
+        module.InTheMiddleOfRebase().Should().BeTrue();
+        ObjectId originalPatch = module.RevParse("REBASE_HEAD");
+        string indexLock = Path.Combine(_workingDirectory, ".git", "index.lock");
+
+        using FormRebase form = new(new GitUICommands(_serviceContainer, module), defaultBranch: null);
+        List<FormProcess> errors = [];
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormProcess>((process, _) =>
+        {
+            Button ok = process.FindControl<Button>("Ok")!;
+            ok.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == Button.IsEnabledProperty && ok.IsEnabled && process.ErrorOccurred())
+                {
+                    errors.Add(process);
+                    Dispatcher.UIThread.Post(process.Close);
+                }
+            };
+            if (ok.IsEnabled && process.ErrorOccurred())
+            {
+                errors.Add(process);
+                Dispatcher.UIThread.Post(process.Close);
+            }
+        });
+        try
+        {
+            form.Show();
+            await WaitUntilAsync(() => form.btnSkip.IsEffectivelyVisible && form.PatchGrid.PatchFiles?.Count == 2);
+            form.PatchGrid.PatchFiles!.Should().ContainSingle(patch => patch.IsNext && patch.ObjectId == originalPatch);
+
+            File.WriteAllText(indexLock, string.Empty);
+            form.btnSkip.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            errors.Should().ContainSingle();
+            errors[0].GetOutputString().Should().Contain("index.lock");
+            module.RevParse("REBASE_HEAD").Should().Be(originalPatch);
+            form.IsVisible.Should().BeTrue();
+            form.PatchGrid.PatchFiles!.Should().ContainSingle(patch =>
+                patch.IsNext && patch.ObjectId == originalPatch && !patch.IsSkipped);
+
+            File.Delete(indexLock);
+            form.btnSkip.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (anotherConflict)
+            {
+                errors.Should().HaveCount(2);
+                module.InTheMiddleOfRebase().Should().BeTrue();
+                ObjectId nextPatch = module.RevParse("REBASE_HEAD");
+                nextPatch.Should().NotBe(originalPatch);
+                form.PatchGrid.PatchFiles!.Should().ContainSingle(patch =>
+                    patch.ObjectId == originalPatch && patch.IsSkipped && !patch.IsNext);
+                form.PatchGrid.PatchFiles!.Should().ContainSingle(patch =>
+                    patch.ObjectId == nextPatch && patch.IsNext && !patch.IsSkipped);
+            }
+            else
+            {
+                errors.Should().ContainSingle();
+                await WaitUntilAsync(() => !form.IsVisible);
+                module.InTheMiddleOfRebase().Should().BeFalse();
+                File.ReadAllText(Path.Combine(_workingDirectory, "after.txt")).Trim().Should().Be("after");
+            }
+        }
+        finally
+        {
+            File.Delete(indexLock);
+            form.Close();
+            if (module.InTheMiddleOfRebase())
+            {
+                module.GitExecutable.RunCommand("rebase --abort");
+            }
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormChooseCommit_should_preselect_a_real_revision()
     {
         AppSettings.RevisionGraphShowArtificialCommits = true;
@@ -908,7 +989,7 @@ public sealed class RebaseTests
         }
     }
 
-    private GitModule CreateConflictingRepository()
+    private GitModule CreateConflictingRepository(bool secondConflict = false)
     {
         GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
@@ -927,8 +1008,9 @@ public sealed class RebaseTests
         module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "--quiet", "feature" });
         File.WriteAllText(Path.Combine(_workingDirectory, "conflict.txt"), "feature\n");
         Commit("feature conflict", "conflict.txt");
-        File.WriteAllText(Path.Combine(_workingDirectory, "after.txt"), "after\n");
-        Commit("feature after", "after.txt");
+        string secondFile = secondConflict ? "conflict.txt" : "after.txt";
+        File.WriteAllText(Path.Combine(_workingDirectory, secondFile), "after\n");
+        Commit("feature after", secondFile);
         return module;
 
         void Commit(string message, string file)

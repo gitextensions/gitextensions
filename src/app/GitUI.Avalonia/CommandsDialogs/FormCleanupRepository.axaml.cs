@@ -71,10 +71,11 @@ public partial class FormCleanupRepository : GitModuleForm
         ArgumentString cleanUpCmd = Commands.Clean(mode, dryRun, directories: RemoveDirectories.IsChecked == true,
             paths: includePathArgument, excludes: excludePathArguments);
 
-        string cmdOutput = FormProcess.ReadDialog(this, UICommands, arguments: cleanUpCmd, Module.WorkingDir, input: null, useDialogSettings: true);
+        bool cleanSucceeded = FormProcess.ShowDialog(this, UICommands, arguments: cleanUpCmd, Module.WorkingDir, input: null, useDialogSettings: true, out string cmdOutput);
         PreviewOutput.Text = EnvUtils.ReplaceLinuxNewLinesDependingOnPlatform(cmdOutput);
 
-        if (CleanSubmodules.IsChecked == true)
+        // Continue into submodules only after the repository command reports success.
+        if (cleanSucceeded && CleanSubmodules.IsChecked == true)
         {
             ArgumentString cleanSubmodulesCmd = Commands.CleanSubmodules(mode, dryRun, directories: RemoveDirectories.IsChecked == true, paths: includePathArgument);
             cmdOutput = FormProcess.ReadDialog(this, UICommands, arguments: cleanSubmodulesCmd, Module.WorkingDir, input: null, useDialogSettings: true);

@@ -137,6 +137,7 @@ public partial class FormSubmodules : GitModuleForm
 
         ThreadHelper.FileAndForget(async () =>
         {
+            IGitSubmoduleInfo? automaticSelection = null;
             try
             {
                 await TaskScheduler.Default.SwitchTo(alwaysYield: true);
@@ -146,9 +147,13 @@ public partial class FormSubmodules : GitModuleForm
                     await Dispatcher.UIThread.InvokeAsync(() =>
                     {
                         cancellationToken.ThrowIfCancellationRequested();
+                        IGitSubmoduleInfo? selection = Submodules.SelectedItem as IGitSubmoduleInfo;
                         _modules.Add(submodule);
-                        if (Submodules.SelectedItem is null || submodule.LocalPath == oldLocalPath)
+
+                        // A selection made while the native list fills takes precedence over the remembered row.
+                        if (selection is null || (submodule.LocalPath == oldLocalPath && ReferenceEquals(selection, automaticSelection)))
                         {
+                            automaticSelection = submodule;
                             Submodules.SelectedItem = submodule;
                         }
                     }, DispatcherPriority.Normal, cancellationToken);

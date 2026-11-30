@@ -257,13 +257,22 @@ public partial class FormApplyPatch : GitModuleForm
             {
                 // No need for PathUtil.GetRepoPath(), file streamed
                 ArgumentString arguments = Commands.ApplyMailboxPatch(signOff, ignoreWhitespace);
-                Module.ApplyPatch(directory, arguments);
+                try
+                {
+                    Module.ApplyPatch(directory, arguments);
+                }
+                catch (ExternalOperationException exception)
+                {
+                    // A failed mailbox command can leave Git paused with active patch actions.
+                    MessageBoxes.ShowError(this, exception.Message);
+                    applied = false;
+                }
             }
 
             UICommands.RepoChangedNotifier.Notify();
             EnableButtons();
 
-            // Keep the native file selection available when Git rejects the selected patch.
+            // Keep the native patch source available when Git rejects the operation.
             if (applied && !Module.InTheMiddleOfAction() && !Module.InTheMiddleOfPatch())
             {
                 Close();
