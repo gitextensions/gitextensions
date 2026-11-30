@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
@@ -28,6 +28,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
     private readonly TranslationString _deleteCaption = new("Delete");
     private readonly TranslationString _selectBranchesToDelete = new("Select branches to delete using checkboxes in '{0}' column.");
     private readonly TranslationString _areYouSureToDelete = new("Are you sure to delete {0} selected branches?");
+    private readonly TranslationString _sessionRefsMayBeInUse = new("{0} of them are agentic session refs.\nAI agents may still need these refs, e.g. for the checkpoints of an active session.\nDo not delete them while an agentic session is in progress.");
     private readonly TranslationString _dangerousAction = new("DANGEROUS ACTION!\nBranches will be deleted on the remote '{0}'. This can not be undone.\nAre you sure you want to continue?");
     private readonly TranslationString _deletingBranches = new("Deleting branches...");
     private readonly TranslationString _deletingUnmergedBranches = new("Deleting unmerged branches will result in dangling commits. Use with caution!");
@@ -108,6 +109,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         includeUnmergedBranches.IsCheckedChanged += includeUnmergedBranches_CheckedChanged;
         useRegexCaseInsensitive.IsCheckedChanged += ClearResults;
         regexDoesNotMatch.IsCheckedChanged += ClearResults;
+        includeSessionRefs.IsCheckedChanged += ClearResults;
     }
 
     protected override void OnLoad(EventArgs e)
@@ -140,6 +142,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         useRegexCaseInsensitive.IsChecked = _settings.RegexCaseInsensitiveFlag;
         regexDoesNotMatch.IsChecked = _settings.RegexInvertedFlag;
         includeUnmergedBranches.IsChecked = _settings.IncludeUnmergedBranchesFlag;
+        includeSessionRefs.IsChecked = _settings.IncludeSessionRefsFlag;
         ClearResults(this, EventArgs.Empty);
     }
 
@@ -186,7 +189,15 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
     private IEnumerable<Branch> GetObsoleteBranches(RefreshContext context, string curBranch)
     {
         DateTime oldBranchLimitDate = DateTime.Now - context.ObsolescenceDuration;
-        foreach (string branchName in GetObsoleteBranchNames(context, curBranch))
+        IEnumerable<(string Name, bool IsSessionRef)> candidates = GetObsoleteBranchNames(context, curBranch).Select(name => (name, false));
+        if (context.SessionRefsFilters is not null)
+        {
+            // Session refs are offered independently of the "merged into" and regex filters, which are meant for branches.
+            // Like branches, they are preselected for deletion only if their commit is older than the obsolescence duration.
+            candidates = candidates.Concat(SessionRefs.GetRefs(context.Commands.GitExecutable, context.SessionRefsFilters).Select(name => (name, true)));
+        }
+
+        foreach ((string branchName, bool isSessionRef) in candidates)
         {
             context.CancellationToken.ThrowIfCancellationRequested();
 
@@ -195,21 +206,24 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             {
                 "--pretty=\"format:%ci\n%an\n%s\"",
                 "--max-count=1",
-                context.BranchTips[branchName],
+                isSessionRef ? branchName.Quote() : context.BranchTips[branchName],
                 "--",
             };
 
-            string[] commitLog = context.Commands.GitExecutable.GetOutput(args).Split('\n');
-            if (!DateTime.TryParse(commitLog[0], out DateTime commitDate))
+            // A ref which cannot be resolved, e.g. a dangling session ref, fails "git log" without aborting the whole listing
+            ExecutionResult logResult = context.Commands.GitExecutable.Execute(args, throwOnErrorExit: false);
+            string[] commitLog = logResult.StandardOutput.Split('\n', StringSplitOptions.TrimEntries);
+
+            DateTime commitDate = DateTime.MinValue;
+            if (logResult.ExitedSuccessfully && commitLog.Length > 0 && !DateTime.TryParse(commitLog[0], out commitDate))
             {
                 Trace.WriteLine($"Failed to parse commit date from git log output: '{commitLog[0]}' from {commitLog}");
-                commitDate = DateTime.MinValue;
             }
 
             string authorName = commitLog.Length > 1 ? commitLog[1] : string.Empty;
             string message = commitLog.Length > 2 ? commitLog[2] : string.Empty;
 
-            yield return new Branch(branchName, commitDate, authorName, message, commitDate < oldBranchLimitDate);
+            yield return new Branch(branchName, commitDate, authorName, message, commitDate < oldBranchLimitDate, isSessionRef);
         }
     }
 
@@ -288,17 +302,24 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             return;
         }
 
+        List<Branch> sessionRefs = [.. selectedBranches.Where(branch => branch.IsSessionRef)];
+        string confirmation = string.Format(_areYouSureToDelete.Text, selectedBranches.Count);
+        if (sessionRefs.Count > 0)
+        {
+            confirmation += $"{Environment.NewLine}{Environment.NewLine}{string.Format(_sessionRefsMayBeInUse.Text, sessionRefs.Count)}";
+        }
+
         string remoteName = _NO_TRANSLATE_Remote.Text ?? string.Empty;
         string remoteBranchPrefix = remoteName + "/";
         List<Branch> remoteBranches = IncludeRemoteBranches.IsChecked == true
-            ? [.. selectedBranches.Where(branch => branch.Name.StartsWith(remoteBranchPrefix, StringComparison.Ordinal))]
+            ? [.. selectedBranches.Where(branch => !branch.IsSessionRef && branch.Name.StartsWith(remoteBranchPrefix, StringComparison.Ordinal))]
             : [];
         Dictionary<string, string> branchTips = _branchTips;
         bool includeUnmerged = includeUnmergedBranches.IsChecked == true;
 
         if (MessageBoxes.Show(
                 this,
-                string.Format(_areYouSureToDelete.Text, selectedBranches.Count),
+                confirmation,
                 _deleteCaption.Text,
                 WinFormsShims.MessageBoxButtons.YesNo,
                 WinFormsShims.MessageBoxIcon.Warning) != WinFormsShims.DialogResult.Yes)
@@ -320,11 +341,13 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         Validates.NotNull(_gitCommands);
         IGitModule gitCommands = _gitCommands;
         bool deleted = false;
-        List<Branch> localBranches = [.. selectedBranches.Except(remoteBranches)];
+        List<Branch> localBranches = [.. selectedBranches.Except(remoteBranches).Except(sessionRefs)];
         SetWorkingState(isWorking: true);
         lblStatus.Text = _deletingBranches.Text;
 
         await TaskScheduler.Default.SwitchTo(alwaysYield: true);
+        List<string> failedSessionRefs = [];
+
         try
         {
             // Delete branches one by one, because it is possible one fails
@@ -357,6 +380,18 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
                 };
                 deleted |= gitCommands.GitExecutable.RunCommand(args);
             }
+
+            foreach (Branch sessionRef in sessionRefs)
+            {
+                // Delete session refs one by one without throwing on a non-zero exit, so a missing or protected ref does not block the remaining ones
+                ExecutionResult result = gitCommands.GitExecutable.Execute(SessionRefs.GetDeleteRefArgs(sessionRef.Name), throwOnErrorExit: false);
+                if (result is { ExitedSuccessfully: false })
+                {
+                    failedSessionRefs.Add($"{sessionRef.Name}: {result.StandardError.Trim()}");
+                }
+
+                deleted |= result.ExitedSuccessfully;
+            }
         }
         catch (Exception ex)
         {
@@ -374,6 +409,11 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         HasDeletedBranch |= deleted;
         SetWorkingState(isWorking: false);
         await RefreshObsoleteBranchesAsync();
+
+        if (failedSessionRefs.Count > 0)
+        {
+            MessageBoxes.ShowError(this, string.Join(Environment.NewLine, failedSessionRefs), _deleteCaption.Text);
+        }
     }
 
     private void SetWorkingState(bool isWorking)
@@ -514,6 +554,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             useRegexCaseInsensitive.IsChecked == true,
             regexDoesNotMatch.IsChecked == true,
             TimeSpan.FromDays((int)(olderThanDays.Value ?? 0)),
+            includeSessionRefs.IsChecked == true ? AppSettings.SessionRefsFilters.Value : null,
             _refreshCancellation.Token);
 
         await TaskScheduler.Default.SwitchTo(alwaysYield: true);
@@ -637,8 +678,10 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             bool regexIgnoreCase,
             bool regexDoesNotMatch,
             TimeSpan obsolescenceDuration,
+            string? sessionRefsFilters,
             CancellationToken cancellationToken)
         {
+            SessionRefsFilters = sessionRefsFilters;
             Commands = commands;
             RemoteBranches = includeRemotes;
             IncludeUnmerged = includeUnmerged;
@@ -661,6 +704,11 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         public bool RegexIgnoreCase { get; }
         public bool RegexDoesNotMatch { get; }
         public TimeSpan ObsolescenceDuration { get; }
+
+        /// <summary>
+        ///  Gets <see cref="AppSettings.SessionRefsFilters"/> if the agentic session refs shall be listed, otherwise <see langword="null"/>.
+        /// </summary>
+        public string? SessionRefsFilters { get; }
         public CancellationToken CancellationToken { get; }
     }
 }
