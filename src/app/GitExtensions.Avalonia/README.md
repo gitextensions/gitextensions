@@ -236,6 +236,7 @@ On Linux and macOS, spellcheck uses the existing Dictionaries folder from a conf
 directory when available. The bundled dictionaries beside the application are the fallback.
 
 The command-line `reset` and `revert` commands accept file and directory paths.
+A file argument matches its literal Git path.
 A directory argument selects files in that directory and its descendants.
 
 ### Embedded Console
