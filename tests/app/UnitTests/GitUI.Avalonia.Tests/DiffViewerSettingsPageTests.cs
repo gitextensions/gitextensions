@@ -52,6 +52,26 @@ public sealed class DiffViewerSettingsPageTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public void MaxDiffFileSize_should_load_and_save_the_original_setting_with_its_label()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.MaxDiffFileSizeMb = 23;
+        DiffViewerSettingsPage page = new();
+        page.LoadSettings();
+
+        page.FindControl<TextBlock>("label2")!.Text.Should().Be("Max file size for diff view [MB]");
+        NumericUpDown size = page.FindControl<NumericUpDown>("MaxDiffFileSize")!;
+        size.Minimum.Should().Be(0);
+        size.Maximum.Should().Be(100);
+        size.Value.Should().Be(23);
+
+        size.Value = 0;
+        page.SaveSettings();
+        AppSettings.MaxDiffFileSizeMb.Should().Be(0);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public void Diff_viewer_settings_should_roundtrip_all_values()
     {
         bool originalRememberWhitespace = AppSettings.RememberIgnoreWhiteSpacePreference;

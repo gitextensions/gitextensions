@@ -17223,7 +17223,7 @@
           ],
           "platforms": [],
           "findingCount": 135,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The native page loads and saves the original numeric diff preview setting, including zero."
         },
         "visual": {
           "status": "unverified",
@@ -23762,6 +23762,73 @@
       }
     },
     {
+      "source": "src/app/GitUI/Editor/DifftasticWidth.cs",
+      "twin": "src/app/GitUI.Avalonia/Editor/DifftasticWidth.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "partial",
+          "verifiedOn": "2026-11-30",
+          "commit": "c6632f91d256519e03bf65f51fa71b648b81c1b9",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261203/viewer-reviewed/types/GitUI.Editor.DifftasticWidth.functional-findings.json"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The helper follows the original declaration order. Native font measurement accepts the active editor."
+        },
+        "functional": {
+          "status": "partial",
+          "verifiedOn": "2026-11-30",
+          "commit": "c6632f91d256519e03bf65f51fa71b648b81c1b9",
+          "evidence": [
+            "eng/avalonia/parity-evidence/gates/20261130-112114-edit/receipt.json"
+          ],
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 0,
+          "note": "The original clamp, rounding and missing font branches pass. The native viewer changes DFT_WIDTH and its cache key when its font changes."
+        },
+        "visual": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-30",
+          "commit": "c6632f91d256519e03bf65f51fa71b648b81c1b9",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Native side-by-side verification belongs to the consuming FileViewer."
+        },
+        "themingAndColor": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-30",
+          "commit": "c6632f91d256519e03bf65f51fa71b648b81c1b9",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Native side-by-side verification belongs to the consuming FileViewer."
+        },
+        "behavioralState": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-30",
+          "commit": "c6632f91d256519e03bf65f51fa71b648b81c1b9",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Native side-by-side verification belongs to the consuming FileViewer."
+        },
+        "platform": {
+          "status": "unverified",
+          "verifiedOn": "2026-11-30",
+          "commit": "c6632f91d256519e03bf65f51fa71b648b81c1b9",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Native side-by-side verification belongs to the consuming FileViewer."
+        }
+      }
+    },
+    {
       "source": "src/app/GitUI/Editor/FileViewer.cs",
       "twin": "src/app/GitUI.Avalonia/Editor/FileViewer.axaml.cs",
       "complete": false,
@@ -23798,7 +23865,7 @@
             "linux"
           ],
           "findingCount": 104,
-          "note": "The focused Windows/Linux gate pins the deferred runtime hotkey/settings/font lifecycle, configured gesture dispatch, tooltip suffix order, and the restored dual-viewer blame consumer. The 104 total source differences and exhaustive editor behavior audit remain open. 2026-10-03 batch75: Main lower-pane diff gutter retains source caret invalidation, raw inactive-border disabled background and zero-digit header-only sizing. Semantic diff overlays remain source-driven. Eleven FileViewer tooltips retain source Designer defaults before visibility and the same translation keys. This is cross-owner127 consumer evidence, not Progress126 ownership expansion or complete editor parity. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. 2026-10-04 bounded Browse-threading correction, working-tree basis 98c70f00101020b60e923810afa1767f4d21db90: RevisionDiffControl supplies its optional owning JoinableTaskFactory so FileViewer's existing action/read closures join the same main-thread context; standalone viewers retain the Avalonia-dispatcher fallback. The added owner-factory property remains a visible member difference. This corrects dispatch ownership without changing owner-window lookup, editor features or configured rendering. Actual verification outcomes and coverage limitations are recorded in eng/avalonia/parity-evidence/browse-threading-2026-10-04/verification.json; this note does not assert a test, capture or runtime pass. Historical source/visual/theming/state/platform findings and uncaptured states remain open in their original owners; no complete axis/component claim. Headless unsupported blob read displays the original error and reports the source null TextLoaded argument. The focused gate also exercises replacement and disposal cancellation. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md. Headless Apply and Reset from a committed diff verify caret-only selection updates the Git index and working tree, while context-only selection makes no change. Bounded evidence: eng/avalonia/parity-evidence/run-20261129/report.md#caret-only-historical-diff-actions. The editor checks the existing view file identity to identify an unnamed deferred placeholder before accepting text edits for saving. The actual Reset Selected Lines confirmation protects the original selected lines and leaves a replacement file untouched. Tests verify the real index and worktree after both routes."
+          "note": "The focused Windows/Linux gate pins the deferred runtime hotkey/settings/font lifecycle, configured gesture dispatch, tooltip suffix order, and the restored dual-viewer blame consumer. The 104 total source differences and exhaustive editor behavior audit remain open. 2026-10-03 batch75: Main lower-pane diff gutter retains source caret invalidation, raw inactive-border disabled background and zero-digit header-only sizing. Semantic diff overlays remain source-driven. Eleven FileViewer tooltips retain source Designer defaults before visibility and the same translation keys. This is cross-owner127 consumer evidence, not Progress126 ownership expansion or complete editor parity. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. 2026-10-04 bounded Browse-threading correction, working-tree basis 98c70f00101020b60e923810afa1767f4d21db90: RevisionDiffControl supplies its optional owning JoinableTaskFactory so FileViewer's existing action/read closures join the same main-thread context; standalone viewers retain the Avalonia-dispatcher fallback. The added owner-factory property remains a visible member difference. This corrects dispatch ownership without changing owner-window lookup, editor features or configured rendering. Actual verification outcomes and coverage limitations are recorded in eng/avalonia/parity-evidence/browse-threading-2026-10-04/verification.json; this note does not assert a test, capture or runtime pass. Historical source/visual/theming/state/platform findings and uncaptured states remain open in their original owners; no complete axis/component claim. Headless unsupported blob read displays the original error and reports the source null TextLoaded argument. The focused gate also exercises replacement and disposal cancellation. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md. Headless Apply and Reset from a committed diff verify caret-only selection updates the Git index and working tree, while context-only selection makes no change. Bounded evidence: eng/avalonia/parity-evidence/run-20261129/report.md#caret-only-historical-diff-actions. The editor checks the existing view file identity to identify an unnamed deferred placeholder before accepting text edits for saving. The actual Reset Selected Lines confirmation protects the original selected lines and leaves a replacement file untouched. Tests verify the real index and worktree after both routes. The native content tests cover the configured preview threshold and disabled state. Difftastic updates its width environment value and cache key on font changes."
         },
         "visual": {
           "status": "partial",
@@ -50107,7 +50174,7 @@
           "findingCount": 9,
           "note": "P8.6i progress 69 groups 10 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 9 actionable and 19 total differences for this mapping; every structural difference stays open."
         },
-        "functional": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "557bca349d2db4f69468b9e792d3458168dca90a", "evidence": ["tests/app/UnitTests/GitUI.Avalonia.Tests/FileHistoryTests.cs", "eng/avalonia/parity-evidence/P8.6i/navigation-create-12/inventory/GitUI_GitUIExtensions.json", "eng/avalonia/parity-evidence/P8.6i/repository-host-states-31/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/repository-host-states-31/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 6, "note": "Mask and UnMask add one idempotent full-surface LoadingControl, animate it, span every Grid row and column, and remove it on normal and exceptional paths. The original RemoveIfExists tab operation is exercised by the real File History dialog. Other tab and tree helper differences remain measured. The original InsertIfNotExists and RemoveIfExists operate on the native Items collection. Browse applies them to Commit and GPG pages and File History applies removal to its submodule Blame page. Headless view, real worktree selection and existing shortcut coverage are bounded evidence. Native presentation remains open. Real Commit selection and flag actions cover the preview and explicit clear on a single repository module. Native presentation stays open." },
+        "functional": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "557bca349d2db4f69468b9e792d3458168dca90a", "evidence": ["tests/app/UnitTests/GitUI.Avalonia.Tests/FileHistoryTests.cs", "eng/avalonia/parity-evidence/P8.6i/navigation-create-12/inventory/GitUI_GitUIExtensions.json", "eng/avalonia/parity-evidence/P8.6i/repository-host-states-31/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/repository-host-states-31/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 6, "note": "Mask and UnMask add one idempotent full-surface LoadingControl, animate it, span every Grid row and column, and remove it on normal and exceptional paths. The original RemoveIfExists tab operation is exercised by the real File History dialog. Other tab and tree helper differences remain measured. The original InsertIfNotExists and RemoveIfExists operate on the native Items collection. Browse applies them to Commit and GPG pages and File History applies removal to its submodule Blame page. Headless view, real worktree selection and existing shortcut coverage are bounded evidence. Native presentation remains open. Real Commit selection and flag actions cover the preview and explicit clear on a single repository module. Native presentation stays open. Repository-backed viewer cases show the recorded submodule SHA when the checkout and cached submodule status are unavailable." },
         "visual": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "557bca349d2db4f69468b9e792d3458168dca90a", "evidence": ["eng/avalonia/parity-evidence/P8.6i/repository-host-states-31/final/winforms/manifest.json", "eng/avalonia/parity-evidence/P8.6i/repository-host-states-31/final/avalonia/manifest.json", "eng/avalonia/parity-evidence/P8.6i/repository-host-states-31/final/diff/findings.json", "eng/avalonia/parity-evidence/P8.6i/repository-host-states-31/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/repository-host-states-31/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 0, "note": "Rendered bounds prove the overlay spans a multi-row/multi-column Grid, and paired Create/View loading frames were inspected in light, dark, and custom themes. Exact consuming-form diagnostics remain recorded on those forms." },
         "themingAndColor": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "557bca349d2db4f69468b9e792d3458168dca90a", "evidence": ["eng/avalonia/parity-evidence/P8.6i/repository-host-states-31/final/diff/findings.json", "eng/avalonia/parity-evidence/P8.6i/repository-host-states-31/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/repository-host-states-31/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 0, "note": "The overlay resolves KnownColor.AppWorkspace at creation and is now present over the complete client surface in paired light, dark, and custom loading frames; consuming-form color diagnostics remain open." },
         "behavioralState": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "557bca349d2db4f69468b9e792d3458168dca90a", "evidence": ["eng/avalonia/parity-evidence/P8.6i/repository-host-states-31/final/diff/findings.json", "eng/avalonia/parity-evidence/P8.6i/repository-host-states-31/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/repository-host-states-31/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 0, "note": "Idempotent mask/unmask, animation stop, full-surface initial-load visibility, successful completion, provider failure, and capture-owned release paths are covered; exhaustive live timing remains open." },

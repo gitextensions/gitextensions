@@ -3746,6 +3746,7 @@ internal static class WinFormsInputMetadata
             ],
             ["GitUI.CommandsDialogs.SettingsDialog.Pages.DiffViewerSettingsPage"] =
             [
+                new("MaxDiffFileSize", "NumericUpDown"),
                 new("VerticalRulerPosition", "NumericUpDown"),
                 new("btnSaveCurrentViewSettingsAsDefault", "Button"),
                 new("chkContScrollToNextFileOnlyWithAlt", "CheckBox"),
@@ -3764,6 +3765,7 @@ internal static class WinFormsInputMetadata
                 new("gbDiffColoring", "GroupBox"),
                 new("gbGeneral", "GroupBox"),
                 new("label1", "Label"),
+                new("label2", "Label"),
                 new("tlpnlDiffColoring", "TableLayoutPanel"),
                 new("tlpnlGeneral", "TableLayoutPanel"),
                 new("tlpnlMain", "TableLayoutPanel"),
@@ -6157,6 +6159,7 @@ internal static class WinFormsInputMetadata
                 new("gbDiffColoring", null, "Fill", true, null, new Avalonia.Thickness(8, 8, 8, 8), null, null, null, false, false),
                 new("gbGeneral", null, "Fill", true, null, new Avalonia.Thickness(8, 8, 8, 8), null, null, null, false, false),
                 new("label1", null, "Fill", true, null, null, "MiddleLeft", null, null, false, false),
+                new("label2", null, "Fill", true, null, null, "MiddleLeft", null, null, false, false),
                 new("tlpnlDiffColoring", null, "Fill", true, null, null, null, null, null, false, false),
                 new("tlpnlGeneral", null, "Fill", true, null, null, null, null, null, false, false),
                 new("tlpnlMain", null, "Fill", null, null, null, null, null, null, false, false),
