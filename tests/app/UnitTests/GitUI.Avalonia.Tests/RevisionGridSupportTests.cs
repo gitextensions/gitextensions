@@ -111,6 +111,50 @@ public sealed class RevisionGridSupportTests
         window.Close();
     }
 
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Loading_mask_should_stop_its_spinner_after_removal_or_owner_close(bool closeOwner)
+    {
+        Grid host = new();
+        host.Mask();
+        LoadingControl mask = host.Children.OfType<LoadingControl>().Single();
+        WaitSpinner spinner = mask.Content.Should().BeOfType<WaitSpinner>().Subject;
+        Window window = new() { Width = 400, Height = 240, Content = host };
+        window.Show();
+        try
+        {
+            int initialProgress = spinner.ProgressForTest;
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(3));
+            while (spinner.ProgressForTest == initialProgress)
+            {
+                await Task.Delay(10, timeout.Token);
+            }
+
+            if (closeOwner)
+            {
+                window.Close();
+            }
+            else
+            {
+                host.UnMask();
+                host.Children.Should().NotContain(mask);
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            int stoppedProgress = spinner.ProgressForTest;
+            await Task.Delay(100);
+            spinner.ProgressForTest.Should().Be(stoppedProgress);
+        }
+        finally
+        {
+            if (window.IsVisible)
+            {
+                window.Close();
+            }
+        }
+    }
+
     [Test]
     public void Navigation_history_should_walk_backward_forward_and_clear_forward_on_push()
     {
