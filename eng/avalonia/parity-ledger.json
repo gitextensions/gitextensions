@@ -5668,7 +5668,7 @@
           ],
           "platforms": [],
           "findingCount": 170,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The named FormArchive_Load runs the original focus and filter actions when the native window activates. The selected revision replaces the comparison header at runtime and is excluded from translation extraction. The native picker validates the selected target before showing a save dialog."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The named FormArchive_Load runs the original focus and filter actions when the native window activates. The selected revision replaces the comparison header at runtime and is excluded from translation extraction. The native picker validates the selected target before showing a save dialog. Active empty filters keep the form and existing destination intact before opening the picker. Git treats changed filenames literally and respects the option boundary for both filters. The native dialog keeps the selection after Git failure or a failed publication and closes only after publishing the completed archive."
         },
         "visual": {
           "status": "unverified",
