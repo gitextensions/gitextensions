@@ -1565,6 +1565,158 @@ public sealed class FormCommitTests
     }
 
     [AvaloniaTest]
+    public async Task FormCommit_should_stage_only_files_shown_before_the_confirmation()
+    {
+        using AppSettingsTestScope settings = new();
+        using TranslationTestScope translation = new("");
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.UseFormCommitMessage = true;
+        TestScriptEventRecorder.Install(_serviceContainer);
+        GitModule module = CreateCleanRepository();
+        module.SetSetting("core.hooksPath", Path.Combine(_workingDirectory, "unused-hooks"));
+        ObjectId initialCommit = module.GetCurrentCheckout();
+        File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), "approved work\n");
+        string laterFile = Path.Combine(_workingDirectory, "late.txt");
+
+        using FormCommit form = new(new GitUICommands(_serviceContainer, module));
+        IDisposable? waitForRefresh = null;
+        try
+        {
+            form.Show();
+            FileStatusList unstaged = form.FindControl<FileStatusList>("Unstaged")!;
+            FileStatusList staged = form.FindControl<FileStatusList>("Staged")!;
+            await WaitForCountsAsync(unstaged, 1, staged, 0);
+            unstaged.GitItemFilteredStatuses.Select(item => item.Name).Should().Equal("tracked.txt");
+
+            using UpstreamTaskDialogObserver dialogs = new(window =>
+            {
+                File.WriteAllText(laterFile, "not part of the approved change");
+                unstaged.FindControl<Button>("btnRefresh")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                DateTime deadline = DateTime.UtcNow.AddSeconds(10);
+                waitForRefresh = DispatcherTimer.Run(() =>
+                {
+                    if (unstaged.GitItemFilteredStatuses.Any(item => item.Name == "late.txt"))
+                    {
+                        UpstreamTaskDialogObserver.Click(window, "Stage and commit all unstaged files");
+                        return false;
+                    }
+
+                    if (DateTime.UtcNow >= deadline)
+                    {
+                        window.Close();
+                        return false;
+                    }
+
+                    return true;
+                }, TimeSpan.FromMilliseconds(20));
+            });
+            form.GetTestAccessor().Message.Text = "Commit the reviewed files";
+            Button commit = form.FindControl<Button>("Commit")!;
+            await WaitUntilAsync(() => commit.IsEnabled);
+            commit.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+
+            await WaitUntilAsync(() => module.GetCurrentCheckout() != initialCommit);
+            dialogs.Count.Should().Be(1);
+            dialogs.Failure.Should().BeNull();
+            module.GitExecutable.GetOutput("diff-tree --no-commit-id --name-only -r -z HEAD")
+                .Split('\0', StringSplitOptions.RemoveEmptyEntries).Should().Equal("tracked.txt");
+            module.GetAllChangedFiles().Should().ContainSingle(item => item.Name == "late.txt" && item.IsNew);
+            File.ReadAllText(laterFile).Should().Be("not part of the approved change");
+        }
+        finally
+        {
+            waitForRefresh?.Dispose();
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormCommit_should_protect_the_commit_flow_while_staging_approved_files(bool closeWhileStaging)
+    {
+        using TranslationTestScope translation = new("");
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.UseFormCommitMessage = true;
+        TestScriptEventRecorder.Install(_serviceContainer);
+        GitModule module = CreateCleanRepository();
+        module.SetSetting("core.hooksPath", Path.Combine(_workingDirectory, "unused-hooks"));
+        ObjectId initialCommit = module.GetCurrentCheckout();
+        File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), "approved work\n");
+        string gitDirectory = Path.Combine(_workingDirectory, ".git");
+        string entered = Path.Combine(gitDirectory, "clean-filter-entered");
+        string release = Path.Combine(gitDirectory, "release-clean-filter");
+        GitUICommands commands = new(_serviceContainer, module);
+
+        using FormCommit form = new(commands);
+        try
+        {
+            form.Show();
+            FileStatusList unstaged = form.FindControl<FileStatusList>("Unstaged")!;
+            FileStatusList staged = form.FindControl<FileStatusList>("Staged")!;
+            await WaitForCountsAsync(unstaged, 1, staged, 0);
+
+            Directory.CreateDirectory(Path.Combine(gitDirectory, "info"));
+            File.WriteAllText(Path.Combine(gitDirectory, "info", "attributes"), "tracked.txt filter=commit-test\n");
+            module.SetSetting("filter.commit-test.clean", "cat; : > .git/clean-filter-entered; "
+                + "i=0; while test ! -f .git/release-clean-filter && test $i -lt 150; do sleep 0.1; i=$((i+1)); done");
+
+            Button commit = form.FindControl<Button>("Commit")!;
+            EditNetSpell message = form.GetTestAccessor().Message;
+            message.Text = "Commit once during staging";
+            await WaitUntilAsync(() => commit.IsEnabled);
+            int confirmations = 0;
+            using UpstreamTaskDialogObserver dialogs = new(window =>
+                UpstreamTaskDialogObserver.Click(window, ++confirmations == 1 ? "Stage and commit all unstaged files" : "Cancel"));
+            commit.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            await WaitUntilAsync(() => File.Exists(entered) && File.Exists(Path.Combine(gitDirectory, "index.lock")));
+
+            bool enabledDuringStaging = commit.IsEnabled;
+            if (closeWhileStaging)
+            {
+                form.Close();
+                await form.WaitForClosePersistenceAsync();
+            }
+            else
+            {
+                message.Focus().Should().BeTrue();
+                form.KeyPress(Key.Enter, RawInputModifiers.Control, PhysicalKey.Enter, keySymbol: null);
+                form.KeyRelease(Key.Enter, RawInputModifiers.Control, PhysicalKey.Enter, keySymbol: null);
+            }
+
+            File.WriteAllText(release, string.Empty);
+
+            dialogs.Failure.Should().BeNull();
+            confirmations.Should().Be(1);
+            enabledDuringStaging.Should().BeFalse();
+            if (closeWhileStaging)
+            {
+                await WaitUntilAsync(() => module.GitExecutable.GetOutput("diff --cached --name-only -z")
+                    .TrimEnd('\0') == "tracked.txt");
+                using FormCommit reopened = new(commands);
+                reopened.Show();
+                await WaitUntilAsync(() => reopened.GetTestAccessor().Message.Text == "Commit once during staging");
+                module.GetCurrentCheckout().Should().Be(initialCommit);
+                reopened.Close();
+                await reopened.WaitForClosePersistenceAsync();
+            }
+            else
+            {
+                await WaitUntilAsync(() => module.GetCurrentCheckout() != initialCommit);
+                module.GitExecutable.GetOutput("diff-tree --no-commit-id --name-only -r -z HEAD")
+                    .Split('\0', StringSplitOptions.RemoveEmptyEntries).Should().Equal("tracked.txt");
+            }
+        }
+        finally
+        {
+            File.WriteAllText(release, string.Empty);
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormCommit_should_stage_and_commit_changes_end_to_end()
     {
         bool closeProcessDialog = AppSettings.CloseProcessDialog;
