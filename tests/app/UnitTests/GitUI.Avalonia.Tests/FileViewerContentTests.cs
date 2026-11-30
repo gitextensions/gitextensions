@@ -2984,6 +2984,7 @@ public sealed class FileViewerContentTests
         {
             settingsAccessor.ApplicationExecutablePath = Path.Combine(AppContext.BaseDirectory, "GitExtensions.Avalonia.exe");
             ShimServices.Install(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
+            GitExtensions.Shims.WinForms.ShimHost.OsShell = GitTestIsolation.DesktopShell;
             AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
             _module.SetSetting("core.autocrlf", "false");
             _module.SetSetting("core.filemode", "false");
