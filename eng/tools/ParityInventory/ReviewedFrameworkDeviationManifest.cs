@@ -7,6 +7,8 @@ internal sealed class ReviewedFrameworkDeviationManifest
 {
     private const int CurrentSchemaVersion = 4;
     private const string WinFormsOnlyReason = "winFormsOnly";
+    private const string NativeEquivalentReason = "nativeEquivalent";
+    private const string DesignerLifecycleReason = "designerLifecycle";
 
     private readonly IReadOnlyList<ReviewedFrameworkDeviationEntry> _entries;
 
@@ -54,11 +56,27 @@ internal sealed class ReviewedFrameworkDeviationManifest
                 Optional(element, "targetText"),
                 Optional(element, "targetTypeName"),
                 OptionalInt(element, "targetCommentOrder"),
+                Optional(element, "nativeImplementation"),
+                Optional(element, "nativeTest"),
                 Require(element, "rationale"));
             if (entry.Reason == WinFormsOnlyReason
                 && (entry.Code != "member.missing" || entry.Category is not (null or "members") || entry.IsCommentDeviation))
             {
                 throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' uses winFormsOnly, which requires a missing original member.");
+            }
+
+            if (entry.Reason == NativeEquivalentReason)
+            {
+                ValidateNativeEquivalent(entry, path);
+            }
+            else if (entry.NativeImplementation is not null || entry.NativeTest is not null)
+            {
+                throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' has evidence links outside a nativeEquivalent pin.");
+            }
+
+            if (entry.Reason == DesignerLifecycleReason && !IsUnusedDesignerFieldEntry(entry))
+            {
+                throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' uses designerLifecycle, which requires a missing private Designer field.");
             }
 
             if (entry.IsCommentDeviation)
@@ -164,6 +182,11 @@ internal sealed class ReviewedFrameworkDeviationManifest
                     $"Reviewed adaptation '{entry.Identity}' is outside the approved WinForms-only source categories.");
             }
 
+            if (entry.Reason == DesignerLifecycleReason && !DesignerFieldReview.IsUnused(original, typeName, member))
+            {
+                throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' must be allocated and unused outside Designer initialization.");
+            }
+
             MemberEntry? originalMember = entry.Code == "member.missing" ? member : null;
             MemberEntry? twinMember = entry.Code == "member.missing" ? null : member;
             if (entry.Code is "member.signature" or "member.partial")
@@ -197,6 +220,8 @@ internal sealed class ReviewedFrameworkDeviationManifest
                 TwinPart = twinMember?.Part ?? "(no Avalonia member)",
                 Reason = entry.Reason,
                 Rationale = entry.Rationale,
+                NativeImplementation = entry.NativeImplementation,
+                NativeTest = entry.NativeTest,
                 OriginalValue = originalMember is null ? null : $"{originalMember.Accessibility} {originalMember.Signature}",
                 TwinValue = twinMember is null ? null : $"{twinMember.Accessibility} {twinMember.Signature}"
             });
@@ -212,6 +237,18 @@ internal sealed class ReviewedFrameworkDeviationManifest
                 .ThenBy(deviation => deviation.Path, StringComparer.Ordinal)
                 .ToArray()
         };
+    }
+
+    private static void ValidateNativeEquivalent(ReviewedFrameworkDeviationEntry entry, string manifestPath)
+    {
+        bool supportedFinding = (entry.Category, entry.Code) is
+            (null or "members", "member.missing") or ("events", "event.wiring.missing" or "event.handler.missing");
+        if (!supportedFinding || entry.IsCommentDeviation)
+        {
+            throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' uses nativeEquivalent for an unsupported finding.");
+        }
+
+        NativeEquivalentEvidence.Validate(manifestPath, entry.Identity, entry.NativeImplementation, entry.NativeTest);
     }
 
     private static void ValidateCommentEntry(ReviewedFrameworkDeviationEntry entry)
@@ -366,12 +403,19 @@ internal sealed class ReviewedFrameworkDeviationManifest
                 $"Reviewed member adaptation '{entry.Identity}' must pin every present member.");
         }
 
-        if (entry.Code == "member.missing" && entry.Reason != WinFormsOnlyReason && !IsGeneratedDesignerMember(entry))
+        if (entry.Code == "member.missing"
+            && entry.Reason is not (WinFormsOnlyReason or NativeEquivalentReason or DesignerLifecycleReason)
+            && !IsGeneratedDesignerMember(entry))
         {
             throw new InvalidDataException(
                 $"Reviewed missing-member adaptation '{entry.Identity}' is not generated WinForms Designer lifecycle state.");
         }
     }
+
+    private static bool IsUnusedDesignerFieldEntry(ReviewedFrameworkDeviationEntry entry) =>
+        entry.Code == "member.missing" && entry.Category is null or "members"
+        && !entry.IsCommentDeviation && entry.OriginalPart?.EndsWith(".Designer.cs", StringComparison.Ordinal) == true
+        && entry.OriginalAccessibility == "private" && entry.Path.StartsWith("member/field:", StringComparison.Ordinal);
 
     private static bool IsGeneratedDesignerMember(ReviewedFrameworkDeviationEntry entry) =>
         entry.OriginalPart!.EndsWith(".Designer.cs", StringComparison.Ordinal)
@@ -397,6 +441,10 @@ internal sealed class ReviewedFrameworkDeviationManifest
             && entry.OriginalValue is not null
             && entry.TwinPart is null
             && entry.TwinValue is null;
+        bool isNativeMissingEventHandler = entry.Reason == NativeEquivalentReason && entry.Category == "events"
+            && entry.Code == "event.handler.missing"
+            && entry.OriginalValue is not null && entry.Path == $"event.handler/{entry.OriginalValue}"
+            && entry.OriginalPart is not null && entry.TwinPart is null && entry.TwinValue is null;
         bool isExtraEventWire = entry.Category == "events"
             && entry.Code == "event.wiring.extra"
             && entry.Path.StartsWith("event.wiring/", StringComparison.Ordinal)
@@ -411,7 +459,7 @@ internal sealed class ReviewedFrameworkDeviationManifest
             && entry.OriginalValue is null
             && entry.TwinPart is null
             && entry.TwinValue is not null;
-        if (!isDesignerComment && !isMissingEventWire && !isExtraEventWire && !isExtraEventHandler)
+        if (!isDesignerComment && !isMissingEventWire && !isNativeMissingEventHandler && !isExtraEventWire && !isExtraEventHandler)
         {
             throw new InvalidDataException(
                 $"Reviewed adaptation '{entry.Identity}' is not an exact supported generated-comment or event finding.");
@@ -451,6 +499,12 @@ internal sealed class ReviewedFrameworkDeviationManifest
         {
             throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' original part drifted.");
         }
+        else if (entry.Code == "event.handler.missing" && !original.Members.Any(member => member.Kind == "method"
+                     && member.Name == entry.OriginalValue && member.Part == entry.OriginalPart && member.ContainingType is null)
+                 && !original.EventWiring.Any(wire => wire.Handler == entry.OriginalValue && wire.Part == entry.OriginalPart))
+        {
+            throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' original handler or part drifted.");
+        }
         else if (entry.Code == "event.wiring.extra"
                  && !ValuePinsPart(entry.TwinValue!, entry.TwinPart!))
         {
@@ -466,6 +520,9 @@ internal sealed class ReviewedFrameworkDeviationManifest
             OriginalPart = entry.OriginalPart ?? "(no WinForms source fact)",
             TwinPart = entry.TwinPart ?? "(no Avalonia source fact)",
             Rationale = entry.Rationale,
+            Reason = entry.Reason,
+            NativeImplementation = entry.NativeImplementation,
+            NativeTest = entry.NativeTest,
             OriginalValue = entry.OriginalValue,
             TwinValue = entry.TwinValue
         });
@@ -489,7 +546,7 @@ internal sealed class ReviewedFrameworkDeviationManifest
 
     private static string Require(JsonElement element, string propertyName)
     {
-        string? value = element.GetProperty(propertyName).GetString();
+        string? value = Optional(element, propertyName);
         return !string.IsNullOrWhiteSpace(value)
             ? value
             : throw new InvalidDataException($"Framework-adaptation property '{propertyName}' is required.");
@@ -537,13 +594,16 @@ internal sealed class ReviewedFrameworkDeviationManifest
         string? TargetText,
         string? TargetTypeName,
         int? TargetCommentOrder,
+        string? NativeImplementation,
+        string? NativeTest,
         string Rationale)
     {
         public string Identity => $"{TypeName}/{Code}/{Path}";
 
         public bool IsMemberDeviation => Code is "member.missing" or "member.extra" or "member.signature" or "member.partial";
 
-        public bool IsCommentDeviation => Reason is not (null or WinFormsOnlyReason) || TargetMember is not null || TargetText is not null
+        public bool IsCommentDeviation => Reason is not (null or WinFormsOnlyReason or NativeEquivalentReason or DesignerLifecycleReason)
+            || TargetMember is not null || TargetText is not null
             || TargetTypeName is not null || TargetCommentOrder is not null;
     }
 }
