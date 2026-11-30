@@ -1146,7 +1146,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
             ThreadHelper.JoinableTaskFactory.Run(() =>
                 selectedRepositoryItem.IsFavourite
                     ? RepositoryHistoryManager.Locals.RemoveFavouriteAsync(selectedRepositoryItem.Repository.Path)
-                    : RepositoryHistoryManager.Locals.RemoveRecentAsync(selectedRepositoryItem.Repository.Path));
+                    : LocalRepositoryHistory.Manager.RemoveRecentAsync(selectedRepositoryItem.Repository.Path));
             ShowRecentRepositories();
         });
     }
@@ -1155,7 +1155,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
     {
         RepositoryContextAction(sender as MenuItem, _ =>
         {
-            ThreadHelper.JoinableTaskFactory.Run(() => RepositoryHistoryManager.Locals.RemoveInvalidRepositoriesAsync(Controller.IsValidGitWorkingDir));
+            ThreadHelper.JoinableTaskFactory.Run(() => LocalRepositoryHistory.Manager.RemoveInvalidRepositoriesAsync(Controller.IsValidGitWorkingDir));
             ShowRecentRepositories();
         });
     }
@@ -1198,7 +1198,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
         foreach (Repository repository in repositories)
         {
             ThreadHelper.JoinableTaskFactory.Run(
-                () => RepositoryHistoryManager.Locals.RemoveRecentAsync(repository.Path));
+                () => LocalRepositoryHistory.Manager.RemoveRecentAsync(repository.Path));
         }
 
         ShowRecentRepositories();
