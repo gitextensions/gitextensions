@@ -434,8 +434,8 @@ public sealed class CommitInfoParentLayoutTests
         using CommitInfoTestSupport.UiContextScope uiContext = new();
         CommitInfoPosition originalPosition = AppSettings.CommitInfoPosition;
         bool originalShowSplitView = AppSettings.ShowSplitViewLayout;
-        AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
-        AppSettings.ShowSplitViewLayout = true;
+        AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+        AppSettings.ShowSplitViewLayout.Value = true;
         using FormBrowse form = new();
         using IDisposable controlLifetime = form.RevisionInfo;
         try
@@ -470,8 +470,8 @@ public sealed class CommitInfoParentLayoutTests
         finally
         {
             form.Close();
-            AppSettings.CommitInfoPosition = originalPosition;
-            AppSettings.ShowSplitViewLayout = originalShowSplitView;
+            AppSettings.CommitInfoPosition.Value = originalPosition;
+            AppSettings.ShowSplitViewLayout.Value = originalShowSplitView;
         }
     }
 

@@ -66,7 +66,8 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             regexFilter: "/(feature|develop)/",
             regexCaseInsensitiveFlag: false,
             regexInvertedFlag: false,
-            includeUnmergedBranchesFlag: false);
+            includeUnmergedBranchesFlag: false,
+            includeSessionRefsFlag: false);
         _commandOutputParser = new GitBranchOutputCommandParser();
 
         InitializeComponent();

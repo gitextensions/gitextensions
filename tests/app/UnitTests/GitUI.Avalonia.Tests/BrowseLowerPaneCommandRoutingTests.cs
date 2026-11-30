@@ -37,13 +37,13 @@ public sealed class BrowseLowerPaneCommandRoutingTests
             ["Detailed.ShowSplitViewLayout"] = AppSettings.GetString("Detailed.ShowSplitViewLayout", null),
             ["Detailed.CommitInfoPosition"] = AppSettings.GetString("Detailed.CommitInfoPosition", null),
         };
-        await TestContext.Progress.WriteLineAsync($"{activePane}: input split={AppSettings.ShowSplitViewLayout}; position={AppSettings.CommitInfoPosition}");
+        await TestContext.Progress.WriteLineAsync($"{activePane}: input split={AppSettings.ShowSplitViewLayout.Value}; position={AppSettings.CommitInfoPosition.Value}");
         string directory = Path.Combine(Path.GetTempPath(), $"GitExtensions.Avalonia.CommandRoute-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
-            AppSettings.ShowSplitViewLayout = true;
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
+            AppSettings.ShowSplitViewLayout.Value = true;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
             (FormBrowse form, IGitUICommands commands, IGitModule module) = CreateBrowse(directory);
             using (form)
             {
@@ -75,7 +75,7 @@ public sealed class BrowseLowerPaneCommandRoutingTests
                     Button toggle = form.FindControl<Button>("toggleSplitViewLayout")
                         ?? throw new AssertionException("The source split-view action must remain available.");
                     toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    AppSettings.ShowSplitViewLayout.Should().BeFalse();
+                    AppSettings.ShowSplitViewLayout.Value.Should().BeFalse();
                 }
 
                 Dispatcher.UIThread.RunJobs();

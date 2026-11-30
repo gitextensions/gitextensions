@@ -744,7 +744,7 @@ public sealed class FormBrowseTests
             AppSettings.ShowGitStatusInBrowseToolbar = false;
             AppSettings.ShowGitStatusForArtificialCommits = false;
             typeof(FormBrowse).GetMethod("HandleSettingsChanged", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .Invoke(form, [AppSettings.Translation, AppSettings.CommitInfoPosition]);
+                .Invoke(form, [AppSettings.Translation, AppSettings.CommitInfoPosition.Value]);
             await WaitUntilAsync(() => shell.OverlayIcons.Count > overlays);
             shell.OverlayIcons[^1].Should().Be((shell.OwnerHandle, (TaskbarIcon?)null, string.Empty));
         }
@@ -785,8 +785,8 @@ public sealed class FormBrowseTests
         Dictionary<string, string?> previousInput = names.SelectMany(name => suffixes.Select(suffix => name + "_" + suffix)).ToDictionary(key => key, settings.GetValue);
         try
         {
-            AppSettings.CommitInfoPosition = position;
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.CommitInfoPosition.Value = position;
+            AppSettings.ShowSplitViewLayout.Value = true;
             foreach (string key in previousInput.Keys)
             {
                 settings.SetValue(key, null);
@@ -853,8 +853,8 @@ public sealed class FormBrowseTests
         }
         finally
         {
-            AppSettings.CommitInfoPosition = originalPosition;
-            AppSettings.ShowSplitViewLayout = originalSplitView;
+            AppSettings.CommitInfoPosition.Value = originalPosition;
+            AppSettings.ShowSplitViewLayout.Value = originalSplitView;
             foreach ((string key, string? value) in previousInput)
             {
                 settings.SetValue(key, value);
@@ -2484,8 +2484,8 @@ public sealed class FormBrowseTests
         {
             AppSettings.ShowDiffForAllParents = true;
             DiffListSortService.Instance.DiffListSorting = DiffListSortType.FilePathFlat;
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+            AppSettings.ShowSplitViewLayout.Value = true;
             GitModule module = CreateRepositoryWithMerge();
             ObjectId head = module.GetCurrentCheckout();
             using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1200, Height = 700 };
@@ -2545,8 +2545,8 @@ public sealed class FormBrowseTests
         {
             AppSettings.ShowDiffForAllParents = previousParents;
             DiffListSortService.Instance.DiffListSorting = previousSort;
-            AppSettings.CommitInfoPosition = previousPosition;
-            AppSettings.ShowSplitViewLayout = previousSplitView;
+            AppSettings.CommitInfoPosition.Value = previousPosition;
+            AppSettings.ShowSplitViewLayout.Value = previousSplitView;
         }
     }
 
@@ -2561,8 +2561,8 @@ public sealed class FormBrowseTests
         try
         {
             DiffListSortService.Instance.DiffListSorting = treeMode ? DiffListSortType.FilePath : DiffListSortType.FilePathFlat;
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+            AppSettings.ShowSplitViewLayout.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             File.WriteAllText(Path.Combine(_workingDirectory, "tracked.txt"), "second revision\n");
             module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "second" }).Should().BeTrue();
@@ -2617,8 +2617,8 @@ public sealed class FormBrowseTests
         finally
         {
             DiffListSortService.Instance.DiffListSorting = previousSort;
-            AppSettings.CommitInfoPosition = previousPosition;
-            AppSettings.ShowSplitViewLayout = previousSplitView;
+            AppSettings.CommitInfoPosition.Value = previousPosition;
+            AppSettings.ShowSplitViewLayout.Value = previousSplitView;
         }
     }
 
@@ -2633,8 +2633,8 @@ public sealed class FormBrowseTests
         {
             AppSettings.RevisionGraphShowArtificialCommits = true;
             AppSettings.ShowGitStatusForArtificialCommits = true;
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+            AppSettings.ShowSplitViewLayout.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             File.WriteAllText(Path.Combine(_workingDirectory, "tracked.txt"), "staged-only\n");
             module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "tracked.txt" }).Should().BeTrue();
@@ -2683,8 +2683,8 @@ public sealed class FormBrowseTests
         {
             AppSettings.RevisionGraphShowArtificialCommits = previousArtificial;
             AppSettings.ShowGitStatusForArtificialCommits = previousStatus;
-            AppSettings.CommitInfoPosition = previousPosition;
-            AppSettings.ShowSplitViewLayout = previousSplitView;
+            AppSettings.CommitInfoPosition.Value = previousPosition;
+            AppSettings.ShowSplitViewLayout.Value = previousSplitView;
         }
     }
 
@@ -2699,8 +2699,8 @@ public sealed class FormBrowseTests
         {
             AppSettings.ShowDiffForAllParents = true;
             DiffListSortService.Instance.DiffListSorting = DiffListSortType.FilePathFlat;
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+            AppSettings.ShowSplitViewLayout.Value = true;
             GitModule module = CreateRepositoryWithMerge();
             using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1200, Height = 700 };
             form.Show();
@@ -2776,8 +2776,8 @@ public sealed class FormBrowseTests
         {
             AppSettings.ShowDiffForAllParents = previousParents;
             DiffListSortService.Instance.DiffListSorting = previousSort;
-            AppSettings.CommitInfoPosition = previousPosition;
-            AppSettings.ShowSplitViewLayout = previousSplitView;
+            AppSettings.CommitInfoPosition.Value = previousPosition;
+            AppSettings.ShowSplitViewLayout.Value = previousSplitView;
         }
     }
 
@@ -2788,8 +2788,8 @@ public sealed class FormBrowseTests
         bool previousSplitView = AppSettings.ShowSplitViewLayout;
         try
         {
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+            AppSettings.ShowSplitViewLayout.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             for (int index = 1; index <= 2; index++)
             {
@@ -2851,8 +2851,8 @@ public sealed class FormBrowseTests
         }
         finally
         {
-            AppSettings.CommitInfoPosition = previousPosition;
-            AppSettings.ShowSplitViewLayout = previousSplitView;
+            AppSettings.CommitInfoPosition.Value = previousPosition;
+            AppSettings.ShowSplitViewLayout.Value = previousSplitView;
         }
     }
 
@@ -2865,8 +2865,8 @@ public sealed class FormBrowseTests
         bool previousSplitView = AppSettings.ShowSplitViewLayout;
         try
         {
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+            AppSettings.ShowSplitViewLayout.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             ObjectId oldest = module.GetCurrentCheckout();
             for (int index = 1; index <= 2; index++)
@@ -2931,8 +2931,8 @@ public sealed class FormBrowseTests
         }
         finally
         {
-            AppSettings.CommitInfoPosition = previousPosition;
-            AppSettings.ShowSplitViewLayout = previousSplitView;
+            AppSettings.CommitInfoPosition.Value = previousPosition;
+            AppSettings.ShowSplitViewLayout.Value = previousSplitView;
         }
     }
 
@@ -4841,7 +4841,7 @@ public sealed class FormBrowseTests
     [TestCase(true)]
     public async Task File_status_list_should_keep_the_end_caret_after_filter_text_is_processed(bool historyPrefix)
     {
-        AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
+        AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
         GitModule module = CreateRepositoryWithInitialCommit();
         File.WriteAllText(Path.Combine(_workingDirectory, "tracked.txt"), "changed");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "filter-fixture" }).Should().BeTrue();
@@ -4912,8 +4912,8 @@ public sealed class FormBrowseTests
         {
             AppSettings.UseGitColoring.Value.Should().BeTrue("the original appearance settings enable Git coloring by default");
             AppSettings.ReverseGitColoring.Value.Should().BeTrue("the original defaults request themed background colors");
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+            AppSettings.ShowSplitViewLayout.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             module.SetSetting("color.diff.old", string.Empty);
             module.SetSetting("color.diff.new", string.Empty);
@@ -4991,8 +4991,8 @@ public sealed class FormBrowseTests
         }
         finally
         {
-            AppSettings.CommitInfoPosition = previousPosition;
-            AppSettings.ShowSplitViewLayout = previousSplitView;
+            AppSettings.CommitInfoPosition.Value = previousPosition;
+            AppSettings.ShowSplitViewLayout.Value = previousSplitView;
         }
     }
 
@@ -5003,8 +5003,8 @@ public sealed class FormBrowseTests
         bool originalShowSplitView = AppSettings.ShowSplitViewLayout;
         try
         {
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+            AppSettings.ShowSplitViewLayout.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), "\nsecond");
             module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "second" });
@@ -5058,8 +5058,8 @@ public sealed class FormBrowseTests
         }
         finally
         {
-            AppSettings.CommitInfoPosition = originalPosition;
-            AppSettings.ShowSplitViewLayout = originalShowSplitView;
+            AppSettings.CommitInfoPosition.Value = originalPosition;
+            AppSettings.ShowSplitViewLayout.Value = originalShowSplitView;
         }
     }
 
@@ -5145,7 +5145,7 @@ public sealed class FormBrowseTests
         bool originalShowSplitView = AppSettings.ShowSplitViewLayout;
         try
         {
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.ShowSplitViewLayout.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments())
             {
@@ -5186,7 +5186,7 @@ public sealed class FormBrowseTests
                 .Any(item => HeaderText(item).Contains("feature", StringComparison.Ordinal)));
 
             Click(form, splitToggle, MouseButton.Left);
-            AppSettings.ShowSplitViewLayout.Should().BeFalse();
+            AppSettings.ShowSplitViewLayout.Value.Should().BeFalse();
             splitToggle.Classes.Should().NotContain("checked");
             form.Height = 946;
             Dispatcher.UIThread.RunJobs();
@@ -5194,7 +5194,7 @@ public sealed class FormBrowseTests
                 "hiding the lower pane must let the revision graph fill the available height");
 
             Click(form, splitToggle, MouseButton.Left);
-            AppSettings.ShowSplitViewLayout.Should().BeTrue();
+            AppSettings.ShowSplitViewLayout.Value.Should().BeTrue();
             splitToggle.Classes.Should().Contain("checked");
             rightSplit.RowDefinitions[0].ActualHeight.Should().Be(
                 Math.Floor(209 * rightSplit.Bounds.Height / 502),
@@ -5202,7 +5202,7 @@ public sealed class FormBrowseTests
         }
         finally
         {
-            AppSettings.ShowSplitViewLayout = originalShowSplitView;
+            AppSettings.ShowSplitViewLayout.Value = originalShowSplitView;
         }
     }
 
@@ -5340,8 +5340,8 @@ public sealed class FormBrowseTests
         bool originalShowSplitView = AppSettings.ShowSplitViewLayout;
         try
         {
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+            AppSettings.ShowSplitViewLayout.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             Directory.CreateDirectory(Path.Combine(_workingDirectory, "src"));
             Directory.CreateDirectory(Path.Combine(_workingDirectory, "docs"));
@@ -5386,8 +5386,8 @@ public sealed class FormBrowseTests
         }
         finally
         {
-            AppSettings.CommitInfoPosition = originalPosition;
-            AppSettings.ShowSplitViewLayout = originalShowSplitView;
+            AppSettings.CommitInfoPosition.Value = originalPosition;
+            AppSettings.ShowSplitViewLayout.Value = originalShowSplitView;
         }
     }
 
@@ -5401,8 +5401,8 @@ public sealed class FormBrowseTests
         bool originalShowSplitView = AppSettings.ShowSplitViewLayout;
         try
         {
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+            AppSettings.ShowSplitViewLayout.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
             form.Show();
@@ -5452,8 +5452,8 @@ public sealed class FormBrowseTests
         }
         finally
         {
-            AppSettings.CommitInfoPosition = originalPosition;
-            AppSettings.ShowSplitViewLayout = originalShowSplitView;
+            AppSettings.CommitInfoPosition.Value = originalPosition;
+            AppSettings.ShowSplitViewLayout.Value = originalShowSplitView;
         }
     }
 
@@ -5467,8 +5467,8 @@ public sealed class FormBrowseTests
         bool originalShowSplitView = AppSettings.ShowSplitViewLayout;
         try
         {
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+            AppSettings.ShowSplitViewLayout.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
             form.Show();
@@ -5493,7 +5493,7 @@ public sealed class FormBrowseTests
                     ?? throw new AssertionException("The source split-view command must remain available.");
                 Click(form, splitToggle, MouseButton.Left);
                 Dispatcher.UIThread.RunJobs();
-                AppSettings.ShowSplitViewLayout.Should().BeFalse();
+                AppSettings.ShowSplitViewLayout.Value.Should().BeFalse();
                 form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(page,
                     "hiding the panel does not change the retained selected tab");
                 pane.IsEffectivelyVisible.Should().BeFalse();
@@ -5515,8 +5515,8 @@ public sealed class FormBrowseTests
         }
         finally
         {
-            AppSettings.CommitInfoPosition = originalPosition;
-            AppSettings.ShowSplitViewLayout = originalShowSplitView;
+            AppSettings.CommitInfoPosition.Value = originalPosition;
+            AppSettings.ShowSplitViewLayout.Value = originalShowSplitView;
         }
     }
 
@@ -5632,8 +5632,8 @@ public sealed class FormBrowseTests
         try
         {
             AppSettings.ShowGpgInformation.Value = true;
-            AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
-            AppSettings.ShowSplitViewLayout = true;
+            AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+            AppSettings.ShowSplitViewLayout.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             File.WriteAllText(Path.Combine(_workingDirectory, "second.txt"), "second commit");
             module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "second.txt" });
@@ -5729,8 +5729,8 @@ public sealed class FormBrowseTests
         finally
         {
             AppSettings.ShowGpgInformation.Value = originalShowGpgInformation;
-            AppSettings.CommitInfoPosition = originalPosition;
-            AppSettings.ShowSplitViewLayout = originalShowSplitView;
+            AppSettings.CommitInfoPosition.Value = originalPosition;
+            AppSettings.ShowSplitViewLayout.Value = originalShowSplitView;
         }
     }
 
@@ -5740,8 +5740,8 @@ public sealed class FormBrowseTests
         using AppSettingsTestScope settings = new();
         AppSettings.ShowGpgInformation.Value = true;
         AppSettings.ShowOutputHistoryAsTab.Value = true;
-        AppSettings.ShowSplitViewLayout = true;
-        AppSettings.CommitInfoPosition = CommitInfoPosition.BelowList;
+        AppSettings.ShowSplitViewLayout.Value = true;
+        AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
         GitModule module = CreateRepositoryWithInitialCommit();
         ObjectId head = module.GetCurrentCheckout();
         FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
@@ -5782,8 +5782,8 @@ public sealed class FormBrowseTests
     {
         using AppSettingsTestScope settings = new();
         AppSettings.ShowGpgInformation.Value = true;
-        AppSettings.CommitInfoPosition = position;
-        AppSettings.ShowSplitViewLayout = true;
+        AppSettings.CommitInfoPosition.Value = position;
+        AppSettings.ShowSplitViewLayout.Value = true;
         AppSettings.RevisionGraphShowArtificialCommits = true;
         AppSettings.ShowGitStatusForArtificialCommits = false;
         GitModule module = CreateRepositoryWithInitialCommit();

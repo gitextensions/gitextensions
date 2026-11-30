@@ -54,7 +54,7 @@ public sealed class WindowPositionTestIsolation
             Path.GetDirectoryName(WindowPositionList.ConfigFilePathProvider()).Should().Be(_settingsDirectory);
             AppSettings.GetString("Detailed.ShowSplitViewLayout", null).Should().BeNull(
                 "the assembly must start with its own fresh profile, not inherit a previous interactive or test session");
-            AppSettings.ShowSplitViewLayout.Should().BeTrue();
+            AppSettings.ShowSplitViewLayout.Value.Should().BeTrue();
             AppSettings.SshPath.Should().BeEmpty("the test assembly starts with its own unconfigured SSH profile");
             // Compose all test plugins before any consumer materializes the cached provider.
             _compositionContext = new Microsoft.VisualStudio.Threading.JoinableTaskContext();
