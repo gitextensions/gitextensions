@@ -13,6 +13,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Editor\F#.xshd" LogicalName="GitUI.Editor.FSharp.xshd" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Reporter twins compile in the UI assembly to avoid a circular reference from UIReporter. -->
     <Compile Include="..\BugReporter.Avalonia\**\*.cs" Exclude="..\BugReporter.Avalonia\Program.cs" Link="BugReporter\%(RecursiveDir)%(Filename)%(Extension)" />
     <AvaloniaXaml Include="..\BugReporter.Avalonia\**\*.axaml" Link="BugReporter\%(RecursiveDir)%(Filename)%(Extension)" />
