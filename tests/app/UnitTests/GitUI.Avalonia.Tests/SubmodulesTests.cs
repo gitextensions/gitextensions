@@ -8,12 +8,15 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommonTestUtils;
 using GitCommands;
+using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.SubmodulesDialog;
+using GitUI.HelperDialogs;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -105,6 +108,81 @@ public sealed class SubmodulesTests
         }
         finally
         {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void FormAddSubmodule_should_keep_the_entered_paths_after_rejection_and_retry()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        using GitModuleTestHelper parent = new("submodule-target");
+        parent.Module.GitExecutable.RunCommand("commit --allow-empty -m initial").Should().BeTrue();
+        string sourceRoot = Path.Combine(parent.TemporaryPath, "submodule-inputs");
+        const string sourceName = "submodule source";
+        string sourceDirectory = Path.Combine(sourceRoot, sourceName);
+        const string localPath = "deps/custom";
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        using FormAddSubmodule form = new(new GitUICommands(services, parent.Module));
+        List<FormProcess> processes = [];
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormProcess process)
+            {
+                processes.Add(process);
+                Button ok = process.FindControl<Button>("Ok")!;
+                ok.PropertyChanged += (_, e) =>
+                {
+                    if (e.Property == Button.IsEnabledProperty && ok.IsEnabled && process.ErrorOccurred())
+                    {
+                        Dispatcher.UIThread.Post(process.Close);
+                    }
+                };
+                if (ok.IsEnabled && process.ErrorOccurred())
+                {
+                    Dispatcher.UIThread.Post(process.Close);
+                }
+            }
+        });
+
+        string? allowedProtocols = Environment.GetEnvironmentVariable("GIT_ALLOW_PROTOCOL");
+        try
+        {
+            Environment.SetEnvironmentVariable("GIT_ALLOW_PROTOCOL", "file");
+            form.Show();
+            ComboBox directory = form.FindControl<ComboBox>("Directory")!;
+            TextBox local = form.FindControl<TextBox>("LocalPath")!;
+            Button add = form.FindControl<Button>("Add")!;
+            directory.Text = sourceDirectory;
+            local.Text = localPath;
+
+            add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            processes.Should().ContainSingle().Which.ErrorOccurred().Should().BeTrue();
+            directory.Text.Should().Be(sourceDirectory);
+            local.Text.Should().Be(localPath);
+            form.IsVisible.Should().BeTrue();
+            File.Exists(Path.Combine(parent.Module.WorkingDir, ".gitmodules")).Should().BeFalse();
+
+            Directory.CreateDirectory(sourceDirectory);
+            parent.Module.GitExecutable.RunCommand($"init --quiet {sourceDirectory.Quote()}").Should().BeTrue();
+            GitModule source = new(services.GetRequiredService<IGitExecutorProvider>(), sourceDirectory);
+            source.SetSetting("user.name", "Avalonia Test");
+            source.SetSetting("user.email", "avalonia@example.com");
+            source.GitExecutable.RunCommand("commit --allow-empty -m initial").Should().BeTrue();
+            add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            processes.Should().HaveCount(2);
+            processes[1].ErrorOccurred().Should().BeFalse();
+            form.IsVisible.Should().BeFalse();
+            parent.Module.GitExecutable.GetOutput("config --file .gitmodules --get submodule.deps/custom.path").Trim().Should().Be(localPath);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("GIT_ALLOW_PROTOCOL", allowedProtocols);
             form.Close();
         }
     }
@@ -229,6 +307,65 @@ public sealed class SubmodulesTests
             {
                 finished.TrySetResult();
             }
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Submodule_refresh_should_only_restore_its_previous_selection_if_the_user_has_not_selected_another_row(bool selectDuringRefresh)
+    {
+        using AppSettingsTestScope settings = new();
+        GitSubmoduleInfo previous = CreateSubmodule("previous");
+        GitSubmoduleInfo refreshedPrevious = CreateSubmodule("previous");
+        GitSubmoduleInfo first = CreateSubmodule("first");
+        GitSubmoduleInfo alternative = CreateSubmodule("alternative");
+        using ManualResetEventSlim releasePrevious = new();
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+
+        IGitModule module = Substitute.For<IGitModule>();
+        module.GetSubmodulesInfo().Returns(_ => [previous], _ => EnumerateRefresh());
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormSubmodules form = new(commands);
+        FormSubmodulesTestSupport.Accessor controls = form.GetTestAccessor();
+        form.Show();
+        try
+        {
+            await WaitUntilAsync(() => controls.Submodules.ItemCount == 1 && form.Cursor is null);
+            controls.Submodules.SelectedItem.Should().BeSameAs(previous);
+
+            typeof(FormSubmodules).GetMethod("Initialize", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(form, null);
+            await WaitUntilAsync(() => controls.Submodules.ItemCount == 2);
+            controls.Submodules.SelectedItem.Should().BeSameAs(first);
+            if (selectDuringRefresh)
+            {
+                controls.Submodules.SelectedItem = alternative;
+            }
+
+            releasePrevious.Set();
+            await WaitUntilAsync(() => controls.Submodules.ItemCount == 3 && form.Cursor is null);
+
+            GitSubmoduleInfo expected = selectDuringRefresh ? alternative : refreshedPrevious;
+            controls.Submodules.SelectedItem.Should().BeSameAs(expected);
+            controls.LocalPath.Text.Should().Be(expected.LocalPath);
+        }
+        finally
+        {
+            releasePrevious.Set();
+            form.Close();
+        }
+
+        static GitSubmoduleInfo CreateSubmodule(string name) => new(
+            name, $"externals/{name}", $"https://example.invalid/{name}.git",
+            CommitId, "main", isInitialized: true, isUpToDate: true);
+
+        IEnumerable<IGitSubmoduleInfo?> EnumerateRefresh()
+        {
+            yield return first;
+            yield return alternative;
+            releasePrevious.Wait(deadline.Token);
+            yield return refreshedPrevious;
         }
     }
 
