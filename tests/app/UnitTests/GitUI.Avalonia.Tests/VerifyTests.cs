@@ -374,9 +374,10 @@ public sealed class VerifyTests
 
     [AvaloniaTest]
     [NonParallelizable]
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task FormVerify_should_preserve_the_destination_if_the_blob_disappears_during_the_picker(bool pruned)
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public async Task FormVerify_should_preserve_the_destination_if_the_blob_disappears_during_the_picker(bool pruned, bool dismissed)
     {
         using TranslationTestScope translation = new("");
         GitModule module = CreateRepositoryWithUnreachableCommit();
@@ -392,6 +393,7 @@ public sealed class VerifyTests
         File.Exists(looseObject).Should().BeTrue();
 
         int selections = 0;
+        FormVerify? choosingForm = null;
         IStorageProvider storage = Substitute.For<IStorageProvider>();
         IStorageFile result = Substitute.For<IStorageFile>();
         Uri targetUri = new(targetPath);
@@ -417,6 +419,7 @@ public sealed class VerifyTests
         FieldInfo host = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
         object? previousHost = host.GetValue(null);
         using FormVerify form = new(new GitUICommands(services, module));
+        choosingForm = form;
         try
         {
             WinFormsShims.ShimHost.MessageBoxHost = messages;
@@ -430,7 +433,7 @@ public sealed class VerifyTests
             form.KeyPressQwerty(PhysicalKey.S, RawInputModifiers.Control);
 
             selections.Should().Be(1);
-            File.ReadAllText(targetPath).Should().Be(pruned ? previousExport : content);
+            File.ReadAllText(targetPath).Should().Be(pruned || dismissed ? previousExport : content);
             if (pruned)
             {
                 messages.ReceivedWithAnyArgs(1).Show(default, default, default, default, default, default);
@@ -445,7 +448,10 @@ public sealed class VerifyTests
         {
             try
             {
-                form.Close();
+                if (form.IsVisible)
+                {
+                    form.Close();
+                }
             }
             finally
             {
@@ -456,6 +462,11 @@ public sealed class VerifyTests
         void ChooseDestination()
         {
             selections++;
+            if (dismissed)
+            {
+                choosingForm!.Close();
+            }
+
             if (pruned)
             {
                 File.SetAttributes(looseObject, File.GetAttributes(looseObject) & ~FileAttributes.ReadOnly);

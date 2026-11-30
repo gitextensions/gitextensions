@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Controls.Templates;
@@ -343,28 +343,45 @@ public sealed class BlameAndLogTests
     }
 
     [AvaloniaTest]
-    [TestCase("git-log.CSV", true, false)]
-    [TestCase("git-log-csv", false, false)]
-    [TestCase("git-log.csv", true, false)]
-    [TestCase("git-log.txt", false, true)]
-    public async Task Save_to_file_should_export_the_selected_path_and_format(string fileName, bool csv, bool portalPathOnly)
+    [TestCase("git-log.CSV", true, false, false)]
+    [TestCase("git-log-csv", false, false, false)]
+    [TestCase("git-log.csv", true, false, false)]
+    [TestCase("git-log.txt", false, true, false)]
+    [TestCase("existing-log.txt", false, true, true)]
+    public async Task Save_to_file_should_export_the_selected_path_and_format(string fileName, bool csv, bool portalPathOnly, bool dismissed)
     {
         using AppSettingsTestScope settings = new();
         using GitModuleTestHelper repository = new("command-log-export");
         string destination = Path.Combine(repository.TemporaryPath, fileName);
         Uri destinationUri = new(destination);
+        const string previousExport = "earlier log output";
+        if (dismissed)
+        {
+            File.WriteAllText(destination, previousExport);
+        }
+
+        FormGitCommandLog? choosingForm = null;
         IStorageFile file = Substitute.For<IStorageFile>();
         file.Path.Returns(destinationUri);
         IStorageProvider storage = Substitute.For<IStorageProvider>();
-        storage.SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>()).Returns(file);
+        storage.SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>()).Returns(_ =>
+        {
+            DismissIfRequested();
+            return file;
+        });
         storage.TryGetFileFromPathAsync(destinationUri).Returns(portalPathOnly ? null : file);
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
         IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
         portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(new XdgFileChooserResult(0, [destinationUri]));
+        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(_ =>
+        {
+            DismissIfRequested();
+            return new XdgFileChooserResult(0, [destinationUri]);
+        });
         using FormGitCommandLog form = new() { DesktopPortal = portal };
+        choosingForm = form;
         CommandLog.Clear();
         try
         {
@@ -377,6 +394,14 @@ public sealed class BlameAndLogTests
             save.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
             using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(6));
+            if (dismissed)
+            {
+                await ThreadHelper.JoinPendingOperationsAsync(timeout.Token);
+                File.ReadAllText(destination).Should().Be(previousExport);
+                form.IsVisible.Should().BeFalse();
+                return;
+            }
+
             while (!File.Exists(destination))
             {
                 await Task.Delay(20, timeout.Token);
@@ -387,8 +412,20 @@ public sealed class BlameAndLogTests
         }
         finally
         {
-            form.Close();
+            if (form.IsVisible)
+            {
+                form.Close();
+            }
+
             CommandLog.Clear();
+        }
+
+        void DismissIfRequested()
+        {
+            if (dismissed)
+            {
+                choosingForm!.Close();
+            }
         }
     }
 

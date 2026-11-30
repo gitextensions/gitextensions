@@ -156,12 +156,14 @@ public sealed class CommonLogic : Translate, IDisposable
             options.SuggestedStartLocation = await topLevel.StorageProvider.TryGetFolderFromPathAsync(initialDirectory);
         }
 
-        if (!await PortalPickerGuard.IsAvailableAsync())
+        IXdgDesktopPortal portal = (owner as SettingsPageBase)?.ServiceProvider.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal
+            ?? new XdgDesktopPortal();
+        if (!await PortalPickerGuard.IsAvailableAsync(portal))
         {
             return prev;
         }
 
-        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(topLevel.StorageProvider, options);
+        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(topLevel.StorageProvider, options, portal, OperatingSystem.IsLinux);
         return files.FirstOrDefault()?.TryGetLocalPath() ?? prev;
     }
 #pragma warning restore VSTHRD200

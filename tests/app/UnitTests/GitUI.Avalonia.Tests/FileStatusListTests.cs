@@ -1934,14 +1934,19 @@ public sealed class FileStatusListTests
 
     [AvaloniaTest]
     [NonParallelizable]
-    [TestCase(false, false)]
-    [TestCase(false, true)]
-    [TestCase(true, true)]
-    public async Task FileStatusList_should_preserve_exports_when_a_selected_revision_has_no_blob(bool multiple, bool existing)
+    [TestCase(false, false, null)]
+    [TestCase(false, true, null)]
+    [TestCase(true, true, null)]
+    [TestCase(false, true, "detached")]
+    [TestCase(true, true, "detached")]
+    [TestCase(false, true, "repository")]
+    [TestCase(true, true, "repository")]
+    public async Task FileStatusList_should_preserve_exports_when_a_selected_revision_has_no_blob(bool multiple, bool existing, string? pickerChange)
     {
         using AppSettingsTestScope settings = new();
         using JoinableTaskContextTestScope context = new();
         using GitModuleTestHelper repository = new(nameof(FileStatusListTests));
+        using GitModuleTestHelper? replacement = pickerChange == "repository" ? new(nameof(FileStatusListTests)) : null;
         const string deletedName = "deleted.txt";
         const string keptName = "nested space/empty [1].txt";
         repository.CreateRepoFile("", deletedName, "before deletion");
@@ -1961,16 +1966,33 @@ public sealed class FileStatusListTests
             File.WriteAllText(deletedOutput, "prior export");
         }
 
+        string keptOutput = Path.Combine(destination, keptName);
+        if (multiple && pickerChange is not null)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(keptOutput)!);
+            File.WriteAllText(keptOutput, "prior retained export");
+        }
+
+        Window? pickerOwner = null;
+        IGitUICommands? replacementCommands = null;
+        IGitUICommands? currentCommands = null;
         IStorageProvider storage = Substitute.For<IStorageProvider>();
         IStorageFolder outputFolder = Substitute.For<IStorageFolder>();
         outputFolder.Path.Returns(new Uri(destination));
         storage.TryGetFolderFromPathAsync(Arg.Is<Uri>(uri =>
             Path.TrimEndingDirectorySeparator(uri.LocalPath) == destination)).Returns(outputFolder);
-        storage.OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>())
-            .Returns(Task.FromResult<IReadOnlyList<IStorageFolder>>([outputFolder]));
+        storage.OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>()).Returns(_ =>
+        {
+            ApplyPickerChange();
+            return Task.FromResult<IReadOnlyList<IStorageFolder>>([outputFolder]);
+        });
         IStorageFile outputFile = Substitute.For<IStorageFile>();
         outputFile.Path.Returns(new Uri(deletedOutput));
-        storage.SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>()).Returns(outputFile);
+        storage.SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>()).Returns(_ =>
+        {
+            ApplyPickerChange();
+            return outputFile;
+        });
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
@@ -1979,17 +2001,23 @@ public sealed class FileStatusListTests
         GitExtensions.ServiceContainerRegistry.RegisterServices(services);
         IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
         portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Is<XdgFileChooserRequest>(request => request.Directory == multiple && request.Save != multiple))
-            .Returns(new XdgFileChooserResult(0, [new Uri(multiple ? destination : deletedOutput)]));
+        portal.ShowFileChooserAsync(Arg.Is<XdgFileChooserRequest>(request => request.Directory == multiple && request.Save != multiple)).Returns(_ =>
+        {
+            ApplyPickerChange();
+            return new XdgFileChooserResult(0, [new Uri(multiple ? destination : deletedOutput)]);
+        });
         services.RemoveService(typeof(IXdgDesktopPortal));
         services.AddService(typeof(IXdgDesktopPortal), portal);
         IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
-        source.UICommands.Returns(new GitUICommands(services, repository.Module));
+        currentCommands = new GitUICommands(services, repository.Module);
+        replacementCommands = replacement is null ? null : new GitUICommands(services, replacement.Module);
+        source.UICommands.Returns(_ => currentCommands!);
         using FileStatusList control = new() { UICommandsSource = source, SelectionMode = SelectionMode.Multiple };
         GitItemStatus deleted = new(deletedName) { IsTracked = true, IsDeleted = true };
         GitItemStatus kept = new(keptName) { IsTracked = true, IsChanged = true };
-        control.SetDiffs(first, second, multiple ? [deleted, kept] : [deleted]);
+        control.SetDiffs(first, second, multiple ? [deleted, kept] : [pickerChange is null ? deleted : kept]);
         Window window = new() { Width = 640, Height = 360, Content = control };
+        pickerOwner = window;
         try
         {
             window.Show();
@@ -2000,7 +2028,7 @@ public sealed class FileStatusListTests
             }
             else
             {
-                control.SelectedGitItem = deleted;
+                control.SelectedGitItem = pickerChange is null ? deleted : kept;
             }
 
             ContextMenu menu = control.FindControl<ContextMenu>("ItemContextMenu")!;
@@ -2041,15 +2069,31 @@ public sealed class FileStatusListTests
                 File.Exists(deletedOutput).Should().BeFalse();
             }
 
-            if (multiple)
+            if (multiple && pickerChange is null)
             {
-                File.ReadAllBytes(Path.Combine(destination, keptName)).Should().BeEmpty();
+                File.ReadAllBytes(keptOutput).Should().BeEmpty();
+            }
+            else if (multiple)
+            {
+                File.ReadAllText(keptOutput).Should().Be("prior retained export");
             }
         }
         finally
         {
             control.FindControl<ContextMenu>("ItemContextMenu")!.Close();
             window.Close();
+        }
+
+        void ApplyPickerChange()
+        {
+            if (pickerChange == "detached")
+            {
+                pickerOwner!.Content = null;
+            }
+            else if (pickerChange == "repository")
+            {
+                currentCommands = replacementCommands;
+            }
         }
     }
 

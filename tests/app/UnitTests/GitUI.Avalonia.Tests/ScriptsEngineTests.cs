@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.ComponentModel.Design;
 using System.Reflection;
 using Avalonia.Controls;
@@ -16,6 +16,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.ConsoleEmulation;
 using GitUI.Hotkey;
 using GitUI.ScriptsEngine;
@@ -214,6 +215,81 @@ public sealed class ScriptsEngineTests
         finally
         {
             form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("accepted")]
+    [TestCase("edited")]
+    [TestCase("dismissed")]
+    public async Task File_prompt_should_keep_the_current_input_when_a_picker_replies(string change)
+    {
+        using JoinableTaskContextTestScope threading = new();
+        string selectedPath = Path.Combine(Path.GetTempPath(), "selected script file.txt");
+        Uri selectedUri = new(selectedPath);
+        TaskCompletionSource opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<IReadOnlyList<IStorageFile>> selection = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<XdgFileChooserResult> portalSelection = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IStorageFile file = Substitute.For<IStorageFile>();
+        file.Path.Returns(selectedUri);
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        storage.TryGetFileFromPathAsync(selectedUri).Returns(file);
+        storage.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(_ => opened.SetResult())).Returns(selection.Task);
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        portal.ShowFileChooserAsync(Arg.Do<XdgFileChooserRequest>(_ => opened.SetResult())).Returns(portalSelection.Task);
+
+        using FormFilePrompt form = new() { DesktopPortal = portal };
+        TextBox input = form.FindControl<TextBox>("txtFilePath")!;
+        input.Text = "previous input";
+        try
+        {
+            form.Show();
+            form.FindControl<Button>("btnBrowse")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await opened.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            if (change == "edited")
+            {
+                input.Text = "newer typed input";
+            }
+            else if (change == "dismissed")
+            {
+                form.Close();
+            }
+
+            selection.SetResult([file]);
+            portalSelection.SetResult(new XdgFileChooserResult(0, [selectedUri]));
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+
+            string expected = change switch
+            {
+                "accepted" => selectedPath.Quote(),
+                "edited" => "newer typed input",
+                _ => "previous input",
+            };
+            input.Text.Should().Be(expected);
+            if (change != "dismissed")
+            {
+                form.FindControl<Button>("btnOk")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                form.UserInput.Should().Be(expected);
+            }
+            else
+            {
+                form.UserInput.Should().BeEmpty();
+            }
+        }
+        finally
+        {
+            selection.TrySetResult([]);
+            portalSelection.TrySetResult(new XdgFileChooserResult(1, []));
+            if (form.IsVisible)
+            {
+                form.Close();
+            }
         }
     }
 

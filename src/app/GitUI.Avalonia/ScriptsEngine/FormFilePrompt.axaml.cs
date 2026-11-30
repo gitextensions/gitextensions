@@ -12,6 +12,9 @@ internal sealed partial class FormFilePrompt : GitExtensionsForm, IUserInputProm
 {
     public string UserInput { get; private set; } = string.Empty;
 
+    // parity-scaffolding: supply the asynchronous Linux picker to the native prompt fixture.
+    internal IXdgDesktopPortal DesktopPortal { get; init; } = new XdgDesktopPortal();
+
     public FormFilePrompt()
     {
         InitializeComponent();
@@ -37,25 +40,28 @@ internal sealed partial class FormFilePrompt : GitExtensionsForm, IUserInputProm
     private async Task BrowseAsync()
     {
         TopLevel? topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null)
+        if (topLevel is null || !IsVisible)
         {
             return;
         }
 
+        string? previousInput = txtFilePath.Text;
         FilePickerOpenOptions options = new()
         {
             AllowMultiple = true,
             Title = Text,
             SuggestedStartLocation = await topLevel.StorageProvider.TryGetFolderFromPathAsync(Environment.CurrentDirectory),
         };
-        if (!await PortalPickerGuard.IsAvailableAsync())
+        if (!await PortalPickerGuard.IsAvailableAsync(DesktopPortal) || !IsVisible)
         {
             return;
         }
 
-        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(topLevel.StorageProvider, options);
+        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(topLevel.StorageProvider, options, DesktopPortal, OperatingSystem.IsLinux);
         string[] paths = [.. files.Select(file => file.TryGetLocalPath()).OfType<string>()];
-        if (paths.Length > 0)
+
+        // The native chooser can reply after the prompt closes or its input changes.
+        if (paths.Length > 0 && IsVisible && txtFilePath.Text == previousInput)
         {
             txtFilePath.Text = string.Join(' ', paths.Select(path => path.Quote()));
         }

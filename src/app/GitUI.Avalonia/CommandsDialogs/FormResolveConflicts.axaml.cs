@@ -1557,7 +1557,7 @@ public partial class FormResolveConflicts : GitModuleForm
     private void SaveAs(string side)
     {
         IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        if (!PortalPickerGuard.IsAvailable(portal))
+        if (!PortalPickerGuard.IsAvailable(portal) || !IsVisible)
         {
             return;
         }
@@ -1586,7 +1586,8 @@ public partial class FormResolveConflicts : GitModuleForm
                 }, portal, OperatingSystem.IsLinux);
             });
 
-            if (savePath is null)
+            // The native chooser can report a path after the conflict window closes.
+            if (!IsVisible || savePath is null)
             {
                 return;
             }

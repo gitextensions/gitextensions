@@ -63,6 +63,8 @@ public sealed class ArchiveTests
     [TestCase("No explicit paths")]
     [TestCase("Blocked publication")]
     [TestCase("Cancel")]
+    [TestCase("Dismissed while choosing")]
+    [TestCase("Repeated activation")]
     public async Task FormArchive_should_preserve_an_existing_destination_until_Git_succeeds(string action)
     {
         using AppSettingsTestScope settings = new();
@@ -87,20 +89,23 @@ public sealed class ArchiveTests
 
         Uri destinationUri = new(destination);
         int pickerCalls = 0;
+        bool dismissed = action == "Dismissed while choosing";
+        bool repeated = action == "Repeated activation";
+        FormArchive? choosingForm = null;
 
         IStorageProvider storage = Substitute.For<IStorageProvider>();
         IStorageFile output = Substitute.For<IStorageFile>();
         output.Path.Returns(destinationUri);
         storage.SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>()).Returns(_ =>
         {
-            pickerCalls++;
+            PickerAccepted();
             return Task.FromResult(action == "Cancel" ? null : output);
         });
         IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
         portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
         portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(_ =>
         {
-            pickerCalls++;
+            PickerAccepted();
             return action == "Cancel" ? new XdgFileChooserResult(1, []) : new XdgFileChooserResult(0, [destinationUri]);
         });
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
@@ -132,6 +137,7 @@ public sealed class ArchiveTests
             }
         });
         using FormArchive form = new(new GitUICommands(services, module)) { SelectedRevision = new GitRevision(targetRevision) };
+        choosingForm = form;
         ArchiveControls controls = new(form);
         bool emptyFilter = action is "No differential paths" or "No explicit paths";
         FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
@@ -174,6 +180,15 @@ public sealed class ArchiveTests
             }
 
             pickerCalls.Should().Be(1);
+            if (dismissed)
+            {
+                File.ReadAllText(destination).Should().Be(previousArchive);
+                operations.Should().BeEmpty();
+                form.IsVisible.Should().BeFalse();
+                Directory.EnumerateFiles(_workingDirectory, ".gitextensions-*.tmp").Should().BeEmpty();
+                return;
+            }
+
             if (blockedDestination)
             {
                 File.ReadAllText(marker).Should().Be(previousArchive);
@@ -199,7 +214,7 @@ public sealed class ArchiveTests
                 return;
             }
 
-            if (action == "Success")
+            if (action is "Success" or "Repeated activation")
             {
                 using ZipArchive archive = ZipFile.OpenRead(destination);
                 ZipArchiveEntry entry = archive.GetEntry("tracked.txt")
@@ -242,7 +257,24 @@ public sealed class ArchiveTests
                 process.Close();
             }
 
-            form.Close();
+            if (form.IsVisible)
+            {
+                form.Close();
+            }
+        }
+
+        void PickerAccepted()
+        {
+            pickerCalls++;
+            if (dismissed)
+            {
+                choosingForm!.Close();
+            }
+            else if (repeated && pickerCalls == 1)
+            {
+                IconButton archive = choosingForm!.FindControl<IconButton>("buttonArchiveRevision")!;
+                archive.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
         }
     }
 

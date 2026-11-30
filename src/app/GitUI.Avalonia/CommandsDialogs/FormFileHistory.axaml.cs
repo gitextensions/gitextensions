@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
@@ -438,7 +438,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         string? initialDirectory = Path.GetDirectoryName(fullName);
         string extension = Path.GetExtension(fullName);
         IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        if (!await PortalPickerGuard.IsAvailableAsync(portal))
+        if (!await PortalPickerGuard.IsAvailableAsync(portal) || !IsVisible)
         {
             return;
         }
@@ -454,7 +454,9 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
                 new FilePickerFileType("All files (*.*)") { Patterns = ["*.*"] },
             ],
         }, portal, OperatingSystem.IsLinux);
-        if (targetPath is null)
+
+        // The asynchronous chooser can report a path after this history window closes.
+        if (!IsVisible || targetPath is null)
         {
             return;
         }

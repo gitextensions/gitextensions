@@ -174,6 +174,7 @@ public sealed partial class SshSettingsPage : SettingsPageWithHeader
     private async Task BrowseExecutableAsync(TextBox target, string title, IReadOnlyList<string> patterns)
     {
         TopLevel? topLevel = TopLevel.GetTopLevel(this);
+        string? previousPath = target.Text;
         if (topLevel is null)
         {
             return;
@@ -189,20 +190,24 @@ public sealed partial class SshSettingsPage : SettingsPageWithHeader
                 FilePickerFileTypes.All,
             ],
         };
-        string? currentDirectory = Path.GetDirectoryName(target.Text);
+        string? currentDirectory = Path.GetDirectoryName(previousPath);
         if (!string.IsNullOrEmpty(currentDirectory))
         {
             options.SuggestedStartLocation = await topLevel.StorageProvider.TryGetFolderFromPathAsync(currentDirectory);
         }
 
-        if (!await PortalPickerGuard.IsAvailableAsync())
+        IXdgDesktopPortal portal = ServiceProvider.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
+        if (!await PortalPickerGuard.IsAvailableAsync(portal))
         {
             return;
         }
 
-        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(topLevel.StorageProvider, options);
+        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(topLevel.StorageProvider, options, portal, OperatingSystem.IsLinux);
         string? path = files.FirstOrDefault()?.TryGetLocalPath();
-        if (!string.IsNullOrEmpty(path))
+
+        // Avalonia's picker can return after the SSH option, path editor, or owner has changed.
+        if (!string.IsNullOrEmpty(path) && target.IsEnabled && target.Text == previousPath
+            && ReferenceEquals(topLevel, TopLevel.GetTopLevel(this)))
         {
             target.Text = path;
         }
