@@ -11,6 +11,7 @@ internal interface ITerminalLauncher
 
 internal sealed class TerminalLauncher : ITerminalLauncher
 {
+    private static Action<ProcessStartInfo> _startDefaultProcess = startInfo => Process.Start(startInfo);
     private readonly Func<string, string?> _getEnvironmentVariable;
     private readonly Func<bool> _isFlatpak;
     private readonly Func<string, string?> _resolveExecutable;
@@ -22,7 +23,7 @@ internal sealed class TerminalLauncher : ITerminalLauncher
         : this(
             Environment.GetEnvironmentVariable,
             ResolveExecutable,
-            startInfo => Process.Start(startInfo),
+            _startDefaultProcess,
             GetCurrentPlatform(),
             FlatpakEnvironment.IsFlatpak,
             executable => PlatformToolLocator.Current.Find(executable))
@@ -229,6 +230,15 @@ internal sealed class TerminalLauncher : ITerminalLauncher
         => OperatingSystem.IsWindows() ? TerminalPlatform.Windows
             : OperatingSystem.IsMacOS() ? TerminalPlatform.MacOS
             : TerminalPlatform.Linux;
+
+    // parity-scaffolding: keeps the normal launcher from opening desktop terminals in the test host.
+    internal static class TestAccessor
+    {
+        internal static Action<ProcessStartInfo> StartDefaultProcess
+        {
+            set => _startDefaultProcess = value;
+        }
+    }
 }
 
 internal enum TerminalPlatform

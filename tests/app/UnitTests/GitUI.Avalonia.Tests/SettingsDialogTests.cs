@@ -585,15 +585,21 @@ public sealed class SettingsDialogTests
     [TestCase(true)]
     public void Git_settings_should_load_save_and_hide_windows_only_tools_on_native_unix(bool overrideGlobalConfig)
     {
+        using AppSettingsTestScope settings = new();
         string originalGitCommand = AppSettings.GitCommandValue;
         string originalLinuxToolsDirectory = AppSettings.LinuxToolsDir;
         string? originalPath = Environment.GetEnvironmentVariable("PATH");
+        string? originalHome = Environment.GetEnvironmentVariable("HOME");
+        string? originalXdgConfig = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
         string? originalGlobalConfig = Environment.GetEnvironmentVariable("GIT_CONFIG_GLOBAL");
         string temporaryDirectory = Path.Combine(Path.GetTempPath(), $"gitext-git-settings-{Guid.NewGuid():N}");
         Directory.CreateDirectory(temporaryDirectory);
         File.WriteAllText(Path.Join(temporaryDirectory, OperatingSystem.IsWindows() ? "sh.exe" : "sh"), string.Empty);
         try
         {
+            AppSettings.CustomHomeDir = temporaryDirectory;
+            Environment.SetEnvironmentVariable("HOME", temporaryDirectory);
+            Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", temporaryDirectory);
             Environment.SetEnvironmentVariable("GIT_CONFIG_GLOBAL", overrideGlobalConfig ? Path.Join(temporaryDirectory, "config") : null);
             string gitExecutableName = OperatingSystem.IsWindows() ? "git.exe" : "git";
             PathUtil.TryFindFullPath(gitExecutableName, out string? gitPath).Should().BeTrue();
@@ -640,6 +646,8 @@ public sealed class SettingsDialogTests
             AppSettings.LinuxToolsDir = originalLinuxToolsDirectory;
             Environment.SetEnvironmentVariable("PATH", originalPath);
             Environment.SetEnvironmentVariable("GIT_CONFIG_GLOBAL", originalGlobalConfig);
+            Environment.SetEnvironmentVariable("HOME", originalHome);
+            Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", originalXdgConfig);
             Directory.Delete(temporaryDirectory, recursive: true);
         }
     }
