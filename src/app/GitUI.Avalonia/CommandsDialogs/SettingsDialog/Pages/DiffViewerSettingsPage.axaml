@@ -41,17 +41,30 @@
           <CheckBox x:Name="chkShowAllCustomDiffTools"
                     compat:TranslationCompat.TranslateToolTip="False"
                     Content="Show all available difftools" />
-          <StackPanel Orientation="Horizontal"
-                      Spacing="8">
+          <Grid ColumnDefinitions="Auto,Auto"
+                RowDefinitions="Auto,Auto"
+                ColumnSpacing="8">
             <TextBlock x:Name="label1"
                        VerticalAlignment="Center"
                        Text="Vertical ruler position [chars]" />
             <NumericUpDown x:Name="VerticalRulerPosition"
+                           Grid.Column="1"
                            Width="120"
                            Minimum="0"
                            Maximum="1000"
                            Value="80" />
-          </StackPanel>
+            <TextBlock x:Name="label2"
+                       Grid.Row="1"
+                       VerticalAlignment="Center"
+                       Text="Max file size for diff view [MB]" />
+            <NumericUpDown x:Name="MaxDiffFileSize"
+                           Grid.Row="1"
+                           Grid.Column="1"
+                           Width="120"
+                           Minimum="0"
+                           Maximum="100"
+                           Value="5" />
+          </Grid>
         </StackPanel>
       </GroupBox>
 

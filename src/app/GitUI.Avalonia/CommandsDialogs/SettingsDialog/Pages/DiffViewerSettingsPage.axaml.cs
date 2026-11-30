@@ -54,6 +54,7 @@ public partial class DiffViewerSettingsPage : SettingsPageWithHeader
         chkShowDiffForAllParents.IsChecked = AppSettings.ShowDiffForAllParents;
         chkShowAllCustomDiffTools.IsChecked = AppSettings.ShowAvailableDiffTools;
         VerticalRulerPosition.Value = AppSettings.DiffVerticalRulerPosition;
+        MaxDiffFileSize.Value = Math.Clamp(AppSettings.MaxDiffFileSizeMb, MaxDiffFileSize.Minimum, MaxDiffFileSize.Maximum);
         chkUseGitColoring.IsChecked = AppSettings.UseGitColoring;
         chkUseGEThemeGitColoring.IsChecked = AppSettings.ReverseGitColoring;
         chkUseGEThemeGitColoring.IsEnabled = chkUseGitColoring.IsChecked == true;
@@ -75,6 +76,7 @@ public partial class DiffViewerSettingsPage : SettingsPageWithHeader
         AppSettings.ShowDiffForAllParents = chkShowDiffForAllParents.IsChecked == true;
         AppSettings.ShowAvailableDiffTools = chkShowAllCustomDiffTools.IsChecked == true;
         AppSettings.DiffVerticalRulerPosition = Convert.ToInt32(VerticalRulerPosition.Value);
+        AppSettings.MaxDiffFileSizeMb = Convert.ToInt32(MaxDiffFileSize.Value);
         AppSettings.UseGitColoring.Value = chkUseGitColoring.IsChecked == true;
         AppSettings.ReverseGitColoring.Value = chkUseGEThemeGitColoring.IsChecked == true;
 
