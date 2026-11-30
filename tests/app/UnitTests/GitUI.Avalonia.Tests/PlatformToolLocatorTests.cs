@@ -342,7 +342,7 @@ public sealed class PlatformToolLocatorTests
     [AvaloniaTest]
     public async Task GetEditors_should_forward_the_file_Git_supplies_to_a_Flatpak_editor()
     {
-        string[] variables = ["LOCALAPPDATA", "ProgramFiles", "ProgramW6432", "ProgramFiles(x86)", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_SYSTEM", "GITEXTENSIONS_LOCATOR_EDITOR_LOG"];
+        string[] variables = ["LOCALAPPDATA", "ProgramFiles", "ProgramW6432", "ProgramFiles(x86)", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_SYSTEM", "GITEXTENSIONS_LOCATOR_EDITOR_LOG", "GIT_EDITOR"];
         Dictionary<string, string?> prior = variables.ToDictionary(name => name, Environment.GetEnvironmentVariable);
         string globalConfig = CreateFile("Config", "global.config");
         string log = Path.Combine(_root, "editor-arguments.txt");
@@ -388,6 +388,8 @@ public sealed class PlatformToolLocatorTests
             using GitModuleTestHelper repository = new(nameof(PlatformToolLocatorTests));
             repository.Module.SetSetting("core.editor", editor);
             repository.Module.SetSetting("commit.gpgsign", "false");
+            Environment.SetEnvironmentVariable("GIT_EDITOR", null);
+            repository.Module.GitExecutable.GetOutput("var GIT_EDITOR").Trim().Should().Be(editor);
 
             ExecutionResult result = await repository.Module.GitExecutable.ExecuteAsync(new GitArgumentBuilder("commit") { "--allow-empty" }, throwOnErrorExit: false);
 
