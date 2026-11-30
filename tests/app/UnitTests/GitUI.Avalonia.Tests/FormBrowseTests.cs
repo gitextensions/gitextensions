@@ -4789,6 +4789,106 @@ public sealed class FormBrowseTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Recent_repository_history_should_keep_case_distinct_opened_paths_and_remove_only_the_selected_entry(bool useSavedHistory)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("The Windows application keeps case-insensitive repository history.");
+        }
+
+        AppSettings.MaxTopRepositories = 1;
+        AppSettings.HideTopRepositoriesFromRecentList.Value = true;
+        DirectoryInfo upper = Directory.CreateDirectory(Path.Combine(_workingDirectory, "WorkingCopy"));
+        DirectoryInfo lower = Directory.CreateDirectory(Path.Combine(_workingDirectory, "workingcopy"));
+        if (Directory.EnumerateDirectories(_workingDirectory).Count(path =>
+                string.Equals(Path.GetFileName(path), lower.Name, StringComparison.OrdinalIgnoreCase)) != 2)
+        {
+            Assert.Ignore("This test needs a case-sensitive workspace volume.");
+        }
+
+        IGitExecutorProvider executors = _serviceContainer.GetRequiredService<IGitExecutorProvider>();
+        string upperPath = upper.FullName.EnsureTrailingPathSeparator();
+        string lowerPath = lower.FullName.EnsureTrailingPathSeparator();
+        Initialize(upperPath);
+        Initialize(lowerPath);
+        Repository pinned = new(upperPath) { Anchor = Repository.RepositoryAnchor.AnchoredInTop };
+        if (useSavedHistory)
+        {
+            await RepositoryHistoryManager.Locals.SaveRecentHistoryAsync([pinned, new Repository(lowerPath)]);
+        }
+        else
+        {
+            Open(upperPath);
+            (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).Select(repository => repository.Path)
+                .Should().Equal(upperPath);
+            await RepositoryHistoryManager.Locals.SaveRecentHistoryAsync([pinned]);
+            Open(lowerPath);
+
+            IList<Repository> opened = await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync();
+            opened.Select(repository => (repository.Path, repository.Anchor)).Should().Equal(
+                (lowerPath, Repository.RepositoryAnchor.None),
+                (upperPath, Repository.RepositoryAnchor.AnchoredInTop));
+
+            Open(upperPath);
+            (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync())
+                .Select(repository => (repository.Path, repository.Anchor)).Should().Equal(
+                    (upperPath, Repository.RepositoryAnchor.AnchoredInTop),
+                    (lowerPath, Repository.RepositoryAnchor.None));
+        }
+
+        using FormRecentReposSettings form = new();
+        ListBox recent = form.FindControl<ListBox>("RecentLB")!;
+        ContextMenu menu = recent.ContextMenu!;
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            recent.Items.OfType<RecentRepoInfo>().Should().ContainSingle().Which.Repo.Path.Should().Be(lowerPath);
+            recent.SelectedIndex = 0;
+            ((ListBoxItem)recent.ContainerFromIndex(0)!).Focus().Should().BeTrue();
+            form.KeyPress(Key.Apps, RawInputModifiers.None, PhysicalKey.ContextMenu, keySymbol: null);
+            form.KeyRelease(Key.Apps, RawInputModifiers.None, PhysicalKey.ContextMenu, keySymbol: null);
+            Dispatcher.UIThread.RunJobs();
+            menu.IsOpen.Should().BeTrue();
+            MenuItem remove = menu.Items.OfType<MenuItem>().Single(item => item.Name == "removeRecentToolStripMenuItem");
+            remove.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+            (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).Select(repository => (repository.Path, repository.Anchor))
+                .Should().Equal((upperPath, Repository.RepositoryAnchor.AnchoredInTop));
+        }
+        finally
+        {
+            menu.Close();
+            form.Close();
+        }
+
+        void Initialize(string path)
+        {
+            GitModule module = new(executors, path);
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" }).Should().BeTrue();
+        }
+
+        void Open(string path)
+        {
+            using FormOpenDirectory open = new(executors, currentModule: null);
+            try
+            {
+                open.Show();
+                Dispatcher.UIThread.RunJobs();
+                open.FindControl<ComboBox>("_NO_TRANSLATE_Directory")!.Text = path;
+                open.FindControl<Button>("Load")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                open.IsVisible.Should().BeFalse();
+            }
+            finally
+            {
+                open.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase("plain")]
     [TestCase("padded input")]
     [TestCase("trailing input padding")]

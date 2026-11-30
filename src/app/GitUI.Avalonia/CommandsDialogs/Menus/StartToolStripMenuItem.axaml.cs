@@ -1,7 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using GitCommands;
-using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
@@ -126,7 +125,7 @@ internal partial class StartToolStripMenuItem : ToolStripMenuItemEx
     private void tsmiRecentRepositoriesClear_Click(object? sender, EventArgs e)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-        ThreadHelper.JoinableTaskFactory.Run(() => RepositoryHistoryManager.Locals.SaveRecentHistoryAsync([]));
+        ThreadHelper.JoinableTaskFactory.Run(() => LocalRepositoryHistory.Manager.SaveRecentHistoryAsync([]));
         GetRepositoryHistoryUIService().Invalidate();
         RecentRepositoriesCleared?.Invoke(sender, e);
     }

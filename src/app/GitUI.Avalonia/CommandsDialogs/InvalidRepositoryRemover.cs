@@ -1,4 +1,4 @@
-﻿using GitCommands;
+using GitCommands;
 using GitCommands.UserRepositoryHistory;
 using GitUI.Compat;
 
@@ -44,14 +44,14 @@ internal sealed class InvalidRepositoryRemover : IInvalidRepositoryRemover
         TaskDialogButton result = TaskDialog.ShowDialog(owner: null, page);
         if (result == removeSelected)
         {
-            ThreadHelper.JoinableTaskFactory.Run(() => RepositoryHistoryManager.Locals.RemoveRecentAsync(repositoryPath));
+            ThreadHelper.JoinableTaskFactory.Run(() => LocalRepositoryHistory.Manager.RemoveRecentAsync(repositoryPath));
             return true;
         }
 
         if (result == removeAll)
         {
             ThreadHelper.JoinableTaskFactory.Run(
-                () => RepositoryHistoryManager.Locals.RemoveInvalidRepositoriesAsync(GitModule.IsValidGitWorkingDir));
+                () => LocalRepositoryHistory.Manager.RemoveInvalidRepositoriesAsync(GitModule.IsValidGitWorkingDir));
             return true;
         }
 
