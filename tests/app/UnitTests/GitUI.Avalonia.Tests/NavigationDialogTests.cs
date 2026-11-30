@@ -410,6 +410,55 @@ public sealed class NavigationDialogTests
     }
 
     [AvaloniaTest]
+    public async Task SearchWindow_should_discard_an_in_flight_search_when_closed()
+    {
+        using JoinableTaskContextTestScope context = new();
+        using ManualResetEventSlim releaseSearch = new();
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(8));
+        TaskCompletionSource searchStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task? pendingSearch = null;
+        SearchWindow<string> window = new(query =>
+        {
+            searchStarted.TrySetResult();
+            releaseSearch.Wait(timeout.Token);
+            return [$"{query}/App.cs"];
+        });
+        try
+        {
+            window.Show();
+            SearchControl<string> search = window.GetLogicalDescendants().OfType<SearchControl<string>>().Single();
+            ListBox results = search.FindControl<ListBox>("listBoxSearchResult")!;
+            search.Text = "source";
+            Dispatcher.UIThread.RunJobs();
+            pendingSearch = search.PendingSearch;
+            await searchStarted.Task.WaitAsync(timeout.Token);
+
+            window.Close();
+            releaseSearch.Set();
+            await pendingSearch.WaitAsync(timeout.Token);
+            results.ItemCount.Should().Be(0);
+            results.IsVisible.Should().BeFalse();
+
+            search.Text = "after close";
+            Dispatcher.UIThread.RunJobs();
+            search.PendingSearch.Should().BeSameAs(pendingSearch);
+        }
+        finally
+        {
+            releaseSearch.Set();
+            if (pendingSearch is not null)
+            {
+                await pendingSearch.WaitAsync(timeout.Token);
+            }
+
+            if (window.IsVisible)
+            {
+                window.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
     public void SearchControl_should_convert_the_reference_popup_width_from_physical_pixels()
     {
         Avalonia.Size reportedSize = default;
