@@ -319,6 +319,18 @@ public sealed class ScriptsEngineTests
     }
 
     [AvaloniaTest]
+    public void File_prompt_should_apply_the_current_language_during_construction()
+    {
+        using TranslationTestScope translation = new("Spanish");
+        using FormFilePrompt prompt = new();
+
+        prompt.Title.Should().Be("Seleccionar archivos de script");
+        prompt.FindControl<Button>("btnBrowse")!.Content.Should().Be("Examinar...");
+        prompt.FindControl<Button>("btnOk")!.Content.Should().Be("_Aceptar");
+        prompt.FindControl<TextBlock>("lblSelectFiles")!.Text.Should().Be("Selecciona archivo(s)");
+    }
+
+    [AvaloniaTest]
     public void Quick_string_selector_should_sort_and_preselect_the_first_value()
     {
         FormQuickStringSelector selector = new();

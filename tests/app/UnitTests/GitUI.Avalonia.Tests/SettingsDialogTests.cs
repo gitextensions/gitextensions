@@ -213,6 +213,56 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    public void Settings_tree_search_should_follow_tree_order_through_collapsed_pages()
+    {
+        SettingsTreeViewUserControl control = new();
+        TestPage firstRoot = new("First group");
+        TestPage secondRoot = new("Matching second root");
+        TestPage child = new("Matching first child");
+        control.AddSettingsPage(firstRoot, parentPageReference: null, icon: null);
+        control.AddSettingsPage(secondRoot, parentPageReference: null, icon: null);
+        control.AddSettingsPage(child, firstRoot.PageReference, icon: null);
+        TreeView tree = control.FindControl<TreeView>("treeView1")!;
+        TreeViewItem group = (TreeViewItem)tree.Items[0]!;
+        TreeViewItem childNode = (TreeViewItem)group.Items[0]!;
+        TreeViewItem secondNode = (TreeViewItem)tree.Items[1]!;
+        Window window = new() { Content = control, Width = 300, Height = 250 };
+        try
+        {
+            window.Show();
+            group.IsExpanded = false;
+            tree.SelectedItem = null;
+            Dispatcher.UIThread.RunJobs();
+            TextBox search = control.FindControl<TextBox>("textBoxFind")!;
+            search.Focus().Should().BeTrue();
+            search.Text = "Matching";
+            Dispatcher.UIThread.RunJobs();
+            group.IsExpanded.Should().BeTrue();
+            childNode.Classes.Should().Contain("settings-search-match");
+            secondNode.Classes.Should().Contain("settings-search-match");
+
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            tree.SelectedItem.Should().BeSameAs(childNode);
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            tree.SelectedItem.Should().BeSameAs(secondNode);
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            tree.SelectedItem.Should().BeSameAs(childNode);
+
+            search.Text = string.Empty;
+            Dispatcher.UIThread.RunJobs();
+            childNode.Classes.Should().NotContain("settings-search-match");
+            secondNode.Classes.Should().NotContain("settings-search-match");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormSettings_should_apply_discard_and_cancel_through_the_original_page_lifecycle()
     {
         FormSettings form = new();
