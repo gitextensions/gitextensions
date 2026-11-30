@@ -85,6 +85,19 @@ The report schema version is `8` (aggregate sweep schema `7`). It contains:
   matches a GDI brush, pen or font field or its resource-only cleanup, Windows interop, a
   WinForms `BindingSource` or `ToolTip` field, or a paint handler. The rationale names the native
   counterpart, and the result retains the reason with the accepted member;
+- the `nativeEquivalent` reason accepts an exact `member.missing`, `event.handler.missing`, or
+  `event.wiring.missing` when the native route preserves the original behavior. In addition to
+  the pinned source fact, each entry gives a specific `rationale` and two
+  repository-relative `path#anchor` links. `nativeImplementation` resolves to a unique C#
+  declaration or AXAML name, key, or selector in an Avalonia project or native plugin twin.
+  `nativeTest` resolves to
+  a unique NUnit or Avalonia test method in the Avalonia unit tests. Review that the test runs
+  through the implementation for the source behavior named in the rationale. Missing or
+  ambiguous evidence fails the sweep, and accepted entries retain both links;
+- the Designer lifecycle category also accepts a `designerLifecycle` pin for an exact
+  missing private Designer field whose only uses are allocation, property initialization,
+  and paired `ISupportInitialize` calls within the generated `InitializeComponent`. A runtime
+  use, insertion, event subscription, or component-container allocation leaves a finding;
 - explicit `partial.missing` findings that name both the original partial and expected twin
   path.
 
