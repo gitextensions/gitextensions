@@ -2,9 +2,12 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
 using GitUI.Avatars;
+using GitUI.Compat;
+using Color = System.Drawing.Color;
 
 namespace GitUI.Editor;
 
@@ -20,6 +23,7 @@ public class BlameAuthorMargin : AbstractMargin
     private readonly Typeface _typeface;
     private readonly double _fontSize;
     private Bitmap?[] _avatars = [];
+    private readonly Color _backgroundColor;
     private string[] _authorLines = [];
     private GitBlameEntry[] _blameLines = [];
     private readonly Dictionary<int, IBrush> _brushs = [];
@@ -29,6 +33,7 @@ public class BlameAuthorMargin : AbstractMargin
 
     public BlameAuthorMargin(Typeface typeface, double fontSize)
     {
+        _backgroundColor = System.Drawing.SystemColors.Window;
         _typeface = typeface;
         _fontSize = fontSize;
         ActualThemeVariantChanged += (_, _) => InvalidateVisual();
@@ -71,6 +76,12 @@ public class BlameAuthorMargin : AbstractMargin
 
         double avatarWidth = _showAvatars ? LineHeight + TextPadding : 0;
         _width = AgeBucketMarkerWidth + avatarWidth + TextPadding + maxTextWidth + TextPadding;
+        if (_showAvatars && maxTextWidth == 0)
+        {
+            // Avalonia measures the original two-DIP trailing inset in the native avatar-only margin.
+            _width = AgeBucketMarkerWidth + LineHeight + 2;
+        }
+
         InvalidateMeasure();
         InvalidateVisual();
         return _contentVersion;
@@ -147,6 +158,13 @@ public class BlameAuthorMargin : AbstractMargin
             return;
         }
 
+        if (_showAvatars && _blameLines.Length > 0)
+        {
+            // The native margin owns only the raw Window background under the age strip and avatars.
+            double width = Math.Min(Bounds.Width, AgeBucketMarkerWidth + LineHeight + 2);
+            context.FillRectangle(GetResourceBrush("GitExtensionsNativeTreeDefaultBackgroundBrush"), new Rect(0, 0, width, Bounds.Height));
+        }
+
         foreach (VisualLine visualLine in textView.VisualLines)
         {
             int index = visualLine.FirstDocumentLine.LineNumber - 1;
@@ -220,11 +238,12 @@ public class BlameAuthorMargin : AbstractMargin
             _fontSize,
             GetResourceBrush("GitExtensionsBlameAuthorBrush", Brushes.Gray));
 
-    private IBrush GetResourceBrush(string resourceKey, IBrush fallback)
+    private IBrush GetResourceBrush(string resourceKey, IBrush? fallback = null)
         => Application.Current?.TryGetResource(resourceKey, ActualThemeVariant, out object? resource) == true
             && resource is IBrush brush
                 ? brush
-                : fallback;
+                : fallback ?? ToBrush(AvaloniaThemeResources.ResolveNativeSystemColor(
+                    ActualThemeVariant == ThemeVariant.Dark, _backgroundColor.ToKnownColor()));
 
     private static IBrush ToBrush(System.Drawing.Color color)
         => new SolidColorBrush(Avalonia.Media.Color.FromArgb(color.A, color.R, color.G, color.B)).ToImmutable();
