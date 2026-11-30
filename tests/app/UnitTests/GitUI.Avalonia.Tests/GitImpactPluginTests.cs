@@ -120,6 +120,42 @@ public sealed class GitImpactPluginTests
     }
 
     [AvaloniaTest]
+    public async Task ImpactLoader_should_cancel_and_join_the_owned_Git_request_on_disposal()
+    {
+        IGitModule module = Substitute.For<IGitModule>();
+        IExecutable executable = Substitute.For<IExecutable>();
+        IProcess process = Substitute.For<IProcess>();
+        using StreamReader output = new(new MemoryStream());
+        TaskCompletionSource<CancellationToken> started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        module.WorkingDir.Returns("impact-repository");
+        module.GitExecutable.Returns(executable);
+        executable.Start(Arg.Any<ArgumentString>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<bool>(),
+            Arg.Any<System.Text.Encoding?>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(process);
+        process.StandardOutput.Returns(output);
+        process.WaitForExitAsync(Arg.Any<CancellationToken>()).Returns(async call =>
+        {
+            CancellationToken token = call.Arg<CancellationToken>();
+            started.TrySetResult(token);
+            await Task.Delay(TimeSpan.FromSeconds(5), token);
+            return 0;
+        });
+
+        using ImpactLoader loader = new(module);
+        int publications = 0;
+        loader.CommitLoaded += _ => publications++;
+        loader.Exited += (_, _) => publications++;
+        loader.Execute();
+        CancellationToken request = await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        request.IsCancellationRequested.Should().BeFalse();
+
+        loader.Dispose();
+
+        request.IsCancellationRequested.Should().BeTrue();
+        process.Received(1).Dispose();
+        publications.Should().Be(0);
+    }
+
+    [AvaloniaTest]
     public void ImpactControl_should_aggregate_draw_and_select_authors()
     {
         using ImpactControl control = new();

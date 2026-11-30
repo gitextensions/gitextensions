@@ -241,6 +241,27 @@ public sealed class GitStatisticsPluginTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Quadrilateral_should_fill_all_four_points_and_close_only_the_requested_outline(bool closed)
+    {
+        Quadrilateral quadrilateral = new(new(4, 4), new(20, 4), new(20, 20), new(4, 20), toClose: closed);
+        Pen pen = new(Brushes.Blue);
+        DrawingGroup drawing = new();
+        using (DrawingContext context = drawing.Open())
+        {
+            quadrilateral.Draw(context, pen, Brushes.Orange);
+        }
+
+        Geometry path = drawing.Children.Should().ContainSingle().Which.Should().BeOfType<GeometryDrawing>().Which.Geometry!;
+        path.FillContains(new Point(12, 12)).Should().BeTrue();
+        path.StrokeContains(pen, new Point(12, 4)).Should().BeTrue();
+        path.StrokeContains(pen, new Point(4, 12)).Should().Be(closed);
+        quadrilateral.Contains(new System.Drawing.PointF(12, 12)).Should().BeTrue();
+        quadrilateral.Contains(new System.Drawing.PointF(24, 12)).Should().BeFalse();
+    }
+
+    [AvaloniaTest]
     public void PieChartControl_should_render_hit_test_highlight_and_select_slices()
     {
         PieChartControl control = new()
@@ -291,6 +312,18 @@ public sealed class GitStatisticsPluginTests
             selected.Should().NotBeNull();
             selected!.Value.Should().Be(3);
             selected.ToolTip.Should().Be("First");
+
+            Point second = control.TranslatePoint(accessor.GetSliceHitPoint(1), window)
+                ?? throw new AssertionException("The rendered chart is not attached to its window.");
+            selected = null;
+            window.MouseMove(second);
+            window.MouseDown(second, MouseButton.Left);
+            window.MouseUp(second, MouseButton.Left);
+
+            accessor.HighlightedIndex.Should().Be(1);
+            selected.Should().NotBeNull();
+            selected!.Value.Should().Be(1);
+            selected.ToolTip.Should().Be("Second");
         }
         finally
         {
