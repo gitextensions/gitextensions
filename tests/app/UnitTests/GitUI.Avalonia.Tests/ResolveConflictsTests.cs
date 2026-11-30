@@ -732,6 +732,7 @@ public sealed class ResolveConflictsTests
     [TestCase("Stage gone with new path")]
     [TestCase("Blocked")]
     [TestCase("Blocked with different name")]
+    [TestCase("Dismissed")]
     public void Save_conflict_side_should_publish_only_a_successful_export(string action)
     {
         using TranslationTestScope translation = new("");
@@ -753,7 +754,8 @@ public sealed class ResolveConflictsTests
         bool destinationBlocked = action is "Blocked" or "Blocked with different name";
         string destinationName = action == "Blocked with different name" ? "chosen-file.txt" : fileName;
         string destination = Path.Combine(exportDirectory.FullName, destinationName);
-        bool hasExistingFile = action is "Overwrite" or "Cancel" or "Stage gone";
+        bool hasExistingFile = action is "Overwrite" or "Cancel" or "Stage gone" or "Dismissed";
+        FormResolveConflicts? choosingForm = null;
         bool successful = action is "New" or "Overwrite";
         if (hasExistingFile)
         {
@@ -788,6 +790,7 @@ public sealed class ResolveConflictsTests
         commands.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
         string previousDirectory = Environment.CurrentDirectory;
         using FormResolveConflicts form = new(commands, offerCommit: false);
+        choosingForm = form;
         try
         {
             form.Show();
@@ -813,7 +816,7 @@ public sealed class ResolveConflictsTests
                 successful || hasExistingFile || destinationBlocked ? new[] { destination } : []);
             string[] errors = _messageBoxes.Messages
                 .Where(message => message.StartsWith("Save file failed.", StringComparison.Ordinal)).ToArray();
-            errors.Should().HaveCount(successful || action == "Cancel" ? 0 : 1);
+            errors.Should().HaveCount(successful || action is "Cancel" or "Dismissed" ? 0 : 1);
             if (action is "Stage gone" or "Stage gone with new path")
             {
                 errors.Should().ContainSingle().Which.Should().Contain(fileName);
@@ -830,13 +833,22 @@ public sealed class ResolveConflictsTests
         }
         finally
         {
-            form.Close();
+            if (form.IsVisible)
+            {
+                form.Close();
+            }
+
             Environment.CurrentDirectory = previousDirectory;
             TestDirectory.Delete(exportDirectory.FullName);
         }
 
         bool ChooseDestination()
         {
+            if (action == "Dismissed")
+            {
+                choosingForm!.Close();
+            }
+
             if (action is "Stage gone" or "Stage gone with new path")
             {
                 File.WriteAllText(Path.Combine(module.WorkingDir, fileName), "resolved\n");
