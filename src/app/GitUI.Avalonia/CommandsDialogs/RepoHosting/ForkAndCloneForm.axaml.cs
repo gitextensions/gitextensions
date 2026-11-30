@@ -190,7 +190,8 @@ public partial class ForkAndCloneForm : GitExtensionsForm
             string? lastPath = history.Count > 0 ? history[0].Path : null;
             if (!string.IsNullOrEmpty(lastPath))
             {
-                destination = Path.GetDirectoryName(lastPath.Trim('/', '\\'));
+                // Keep the Unix root or Windows UNC prefix when removing a trailing directory separator.
+                destination = Path.GetDirectoryName(lastPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
             }
         }
 
