@@ -319,10 +319,16 @@ public sealed class ConsoleAndOutputTests
             prompt.TrimEnd().Should().BeOneOf($"{directory.Name} $", $"{directory.Name} #");
             terminal.SessionId.Should().Be(1);
             await terminal.SendInputAsync("ls -1\r");
-            await WaitUntilAsync(() => HasTerminalLine(terminal, "listing-entry-49.txt") && terminal.ViewportY > 0);
+            await WaitUntilAsync(() => HasTerminalLine(terminal, "listing-entry-49.txt")
+                && terminal.ShellState == ShellState.Input && terminal.CurrentLineText == prompt && terminal.ViewportY > 0);
 
-            await terminal.SendInputAsync("while [ ! -f continue-listing ]; do sleep 0.05; done; ls -1\r");
+            // A PTY write completes before the shell consumes and echoes the command.
+            await terminal.SendInputAsync("printf '\\nlisting-started\\n'; while [ ! -f continue-listing ]; do sleep 0.05; done; ls -1\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, "listing-started") && terminal.CurrentLineText.Length == 0,
+                () => TerminalScreen(terminal));
+            Dispatcher.UIThread.RunJobs();
             terminal.ScrollToTop();
+            terminal.ViewportY.Should().Be(0, "the shell is waiting for the listing to be released");
             string[] earlierLines = terminal.Terminal.GetVisibleLines();
             await File.WriteAllTextAsync(Path.Combine(directory.FullName, "new-listing-entry.txt"), "");
             await File.WriteAllTextAsync(Path.Combine(directory.FullName, "continue-listing"), "");
