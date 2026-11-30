@@ -9,17 +9,21 @@ internal static class FrameworkDeviationClassifier
 
     public static FrameworkComparisonInputs Classify(SourceInventory original, SourceInventory twin)
     {
-        if (!twin.Parts.Any(part => part.Path.EndsWith(".axaml", StringComparison.Ordinal)))
+        if (!twin.Parts.Any(part => !part.IsAbstractDesignerMarker && part.Path.EndsWith(".axaml", StringComparison.Ordinal)))
         {
             return new FrameworkComparisonInputs(original, twin, []);
         }
 
+        HashSet<string> markerParts = twin.Parts.Where(part => part.IsAbstractDesignerMarker)
+            .Select(part => part.Path)
+            .ToHashSet(StringComparer.Ordinal);
         HashSet<MemberEntry> omittedOriginalMembers = [];
         HashSet<MemberEntry> omittedTwinMembers = [];
         HashSet<CommentEntry> omittedOriginalComments = [];
         List<AcceptedFrameworkDeviation> deviations = [];
 
-        foreach (MemberEntry member in original.Members.Where(IsGeneratedDesignerMember))
+        foreach (MemberEntry member in original.Members.Where(member =>
+                     IsGeneratedDesignerMember(member) && !HasUncompiledMarker(member.Part)))
         {
             omittedOriginalMembers.Add(member);
             deviations.Add(NewDeviation(
@@ -38,7 +42,8 @@ internal static class FrameworkDeviationClassifier
         MemberEntry? originalDispose = original.Members.FirstOrDefault(member =>
             member.ContainingType is null && member.Kind == "method"
             && member.Name == "Dispose"
-            && member.Signature.Contains("bool disposing", StringComparison.Ordinal));
+            && member.Signature.Contains("bool disposing", StringComparison.Ordinal)
+            && !HasUncompiledMarker(member.Part));
         MemberEntry? twinOnClosed = twin.Members.FirstOrDefault(member =>
             member.ContainingType is null && member.Kind == "method"
             && member.Name == "OnClosed"
@@ -63,7 +68,7 @@ internal static class FrameworkDeviationClassifier
             .Select(member => member.Name)
             .ToHashSet(StringComparer.Ordinal);
         foreach (CommentEntry comment in original.Comments.Where(comment =>
-                     IsGeneratedDesignerComment(comment, originalFields)))
+                     IsGeneratedDesignerComment(comment, originalFields) && !HasUncompiledMarker(comment.Part)))
         {
             omittedOriginalComments.Add(comment);
             deviations.Add(NewDeviation(
@@ -92,6 +97,10 @@ internal static class FrameworkDeviationClassifier
                 .ThenBy(deviation => deviation.Code, StringComparer.Ordinal)
                 .ThenBy(deviation => deviation.Path, StringComparer.Ordinal)
                 .ToArray());
+
+        // A marker accounts for a partial path. Compiled markup owns initialization and generated members.
+        bool HasUncompiledMarker(string part) =>
+            markerParts.Count != 0 && markerParts.Contains(GetExpectedTwinPart(original, part));
     }
 
     private static bool IsGeneratedDesignerMember(MemberEntry member) => member.ContainingType is null &&
