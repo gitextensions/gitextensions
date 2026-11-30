@@ -50,33 +50,39 @@ public sealed partial class FormBisect : GitModuleForm
 
     private void Start_Click(object? sender, EventArgs e)
     {
-        FormProcess.ShowDialog(this, UICommands, arguments: Commands.StartBisect(), Module.WorkingDir, input: null, useDialogSettings: true);
+        bool success = FormProcess.ShowDialog(this, UICommands, arguments: Commands.StartBisect(), Module.WorkingDir, input: null, useDialogSettings: true);
 
         UpdateButtonsState();
+
+        // A rejected Git command leaves the native dialog available for recovery.
+        if (!success)
+        {
+            return;
+        }
 
         IReadOnlyList<GitRevision> revisions = _revisionGridInfo.GetSelectedRevisions();
         if (revisions.Count > 1)
         {
-            if (MessageBoxes.Show(this, _bisectStart.Text, Text ?? string.Empty, WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Question) == WinFormsShims.DialogResult.Yes)
+            if (MessageBoxes.Show(this, _bisectStart.Text, Text ?? string.Empty, WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Question) == WinFormsShims.DialogResult.Yes
+                && BisectRange(revisions[0].ObjectId, revisions[^1].ObjectId))
             {
-                BisectRange(revisions[0].ObjectId, revisions[^1].ObjectId);
                 Close();
             }
         }
 
         return;
 
-        void BisectRange(ObjectId startObjectId, ObjectId endObjectId)
+        bool BisectRange(ObjectId startObjectId, ObjectId endObjectId)
         {
             ArgumentString command = Commands.ContinueBisect(GitBisectOption.Good, startObjectId);
-            bool success = FormProcess.ShowDialog(this, UICommands, arguments: command, Module.WorkingDir, input: null, useDialogSettings: true);
-            if (!success)
+            bool markedGood = FormProcess.ShowDialog(this, UICommands, arguments: command, Module.WorkingDir, input: null, useDialogSettings: true);
+            if (!markedGood)
             {
-                return;
+                return false;
             }
 
             command = Commands.ContinueBisect(GitBisectOption.Bad, endObjectId);
-            FormProcess.ShowDialog(this, UICommands, arguments: command, Module.WorkingDir, input: null, useDialogSettings: true);
+            return FormProcess.ShowDialog(this, UICommands, arguments: command, Module.WorkingDir, input: null, useDialogSettings: true);
         }
     }
 
@@ -92,8 +98,14 @@ public sealed partial class FormBisect : GitModuleForm
 
     private void Stop_Click(object? sender, EventArgs e)
     {
-        FormProcess.ShowDialog(this, UICommands, arguments: Commands.StopBisect(), Module.WorkingDir, input: null, useDialogSettings: false);
-        Close();
+        if (FormProcess.ShowDialog(this, UICommands, arguments: Commands.StopBisect(), Module.WorkingDir, input: null, useDialogSettings: false))
+        {
+            Close();
+        }
+        else
+        {
+            UpdateButtonsState();
+        }
     }
 
     private void btnSkip_Click(object? sender, EventArgs e)
@@ -103,7 +115,13 @@ public sealed partial class FormBisect : GitModuleForm
 
     private void ContinueBisect(GitBisectOption bisectOption)
     {
-        FormProcess.ShowDialog(this, UICommands, arguments: Commands.ContinueBisect(bisectOption), Module.WorkingDir, input: null, useDialogSettings: false);
-        Close();
+        if (FormProcess.ShowDialog(this, UICommands, arguments: Commands.ContinueBisect(bisectOption), Module.WorkingDir, input: null, useDialogSettings: false))
+        {
+            Close();
+        }
+        else
+        {
+            UpdateButtonsState();
+        }
     }
 }

@@ -1,4 +1,6 @@
 using System.ComponentModel.Design;
+using System.Text;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
@@ -12,6 +14,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.HelperDialogs;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -146,7 +149,115 @@ public sealed class MergeSubmoduleTests
             .Should().Contain(localId.ToString());
     }
 
-    private (GitModule Module, ObjectId BaseId, ObjectId LocalId, ObjectId RemoteId) CreateConflictedSubmoduleRepository()
+    [AvaloniaTest]
+    public async Task FormMergeSubmodule_should_keep_a_conflict_open_after_a_rejected_stage()
+    {
+        (GitModule module, _, ObjectId localId, _) = CreateConflictedSubmoduleRepository();
+        GitUICommands commands = new(_serviceContainer, module);
+        using FormMergeSubmodule form = new(commands, "submodule");
+        string indexLock = module.ResolveGitInternalPath("index.lock");
+        FormStatus? error = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormStatus status)
+            {
+                error = status;
+                Dispatcher.UIThread.Post(() => status.GetOkButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+            }
+        });
+
+        try
+        {
+            form.Show();
+            File.WriteAllText(indexLock, string.Empty);
+
+            Action stage = () => form.btStageCurrent.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            stage.Should().NotThrow();
+
+            error.Should().NotBeNull();
+            error!.Text.Should().Contain("submodule");
+            error.ErrorOccurred().Should().BeTrue();
+            (await module.GetConflictsAsync("submodule")).Should().NotBeEmpty();
+            form.IsVisible.Should().BeTrue();
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
+
+            File.Delete(indexLock);
+            form.btStageCurrent.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            (await module.GetConflictsAsync("submodule")).Should().BeEmpty();
+            module.GitExecutable.GetOutput("ls-files --stage -- submodule").Should().Contain(localId.ToString());
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+            form.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            File.Delete(indexLock);
+            error?.Close();
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    public void FormMergeSubmodule_should_require_both_checkout_sides(bool hasBase, bool hasLocal)
+    {
+        (GitModule module, ObjectId baseId, ObjectId localId, ObjectId remoteId) = CreateConflictedSubmoduleRepository();
+        string stages = $"0 {default(ObjectId)}\tsubmodule\n";
+        if (hasBase)
+        {
+            stages += $"160000 {baseId} 1\tsubmodule\n";
+        }
+
+        if (hasLocal)
+        {
+            stages += $"160000 {localId} 2\tsubmodule\n";
+        }
+
+        stages += $"160000 {remoteId} 3\tsubmodule\n";
+        module.GitExecutable.RunCommand("update-index --index-info", input: Encoding.UTF8.GetBytes(stages)).Should().BeTrue();
+
+        using FormMergeSubmodule form = new(new GitUICommands(_serviceContainer, module), "submodule");
+        try
+        {
+            form.Show();
+
+            form.btCheckoutBranch.IsEnabled.Should().Be(hasLocal);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormMergeSubmodule_should_stage_only_the_literal_submodule_path()
+    {
+        const string submodule = "module[1]";
+        (GitModule module, _, ObjectId localId, _) = CreateConflictedSubmoduleRepository(submodule);
+        string unrelated = Path.Combine(module.WorkingDir, "module1");
+        File.WriteAllText(unrelated, "keep unstaged");
+        using FormMergeSubmodule form = new(new GitUICommands(_serviceContainer, module), submodule);
+        try
+        {
+            form.Show();
+            form.btStageCurrent.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            module.GitExecutable.Execute("ls-files --error-unmatch -- module1", throwOnErrorExit: false)
+                .ExitedSuccessfully.Should().BeFalse();
+            File.ReadAllText(unrelated).Should().Be("keep unstaged");
+            (await module.GetConflictsAsync(submodule)).Should().BeEmpty();
+            module.GitExecutable.GetOutput(new GitArgumentBuilder("ls-files") { "--stage", "--", $":(literal){submodule}".Quote() })
+                .Should().Contain(localId.ToString());
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    private (GitModule Module, ObjectId BaseId, ObjectId LocalId, ObjectId RemoteId) CreateConflictedSubmoduleRepository(string submodulePath = "submodule")
     {
         string sourcePath = Path.Combine(_testRoot, "submodule-source");
         Directory.CreateDirectory(sourcePath);
@@ -174,23 +285,24 @@ public sealed class MergeSubmoduleTests
         Directory.CreateDirectory(superPath);
         GitModule module = CreateModule(superPath);
         InitializeRepository(module);
-        Run(module, new GitArgumentBuilder("clone") { "--quiet", sourcePath.Quote(), "submodule" });
-        IGitModule submodule = module.GetSubmodule("submodule");
+        Run(module, new GitArgumentBuilder("clone") { "--quiet", sourcePath.Quote(), submodulePath.Quote() });
+        IGitModule submodule = module.GetSubmodule(submodulePath);
         Run(submodule, new GitArgumentBuilder("checkout") { "--quiet", baseId });
         File.WriteAllText(
             Path.Combine(superPath, ".gitmodules"),
-            "[submodule \"submodule\"]\n\tpath = submodule\n\turl = ../submodule-source\n");
-        Run(module, new GitArgumentBuilder("add") { "--", ".gitmodules", "submodule" });
+            $"[submodule \"submodule\"]\n\tpath = {submodulePath}\n\turl = ../submodule-source\n");
+        string submodulePathspec = $":(literal){submodulePath}".Quote();
+        Run(module, new GitArgumentBuilder("add") { "--", ".gitmodules", submodulePathspec });
         Run(module, new GitArgumentBuilder("commit") { "--quiet", "-m", "base" });
 
         Run(module, new GitArgumentBuilder("checkout") { "--quiet", "-b", "local-side" });
         Run(submodule, new GitArgumentBuilder("checkout") { "--quiet", localId });
-        Run(module, new GitArgumentBuilder("add") { "--", "submodule" });
+        Run(module, new GitArgumentBuilder("add") { "--", submodulePathspec });
         Run(module, new GitArgumentBuilder("commit") { "--quiet", "-m", "local" });
 
         Run(module, new GitArgumentBuilder("checkout") { "--quiet", "main" });
         Run(submodule, new GitArgumentBuilder("checkout") { "--quiet", remoteId });
-        Run(module, new GitArgumentBuilder("add") { "--", "submodule" });
+        Run(module, new GitArgumentBuilder("add") { "--", submodulePathspec });
         Run(module, new GitArgumentBuilder("commit") { "--quiet", "-m", "remote" });
 
         Run(module, new GitArgumentBuilder("checkout") { "--quiet", "local-side" });
