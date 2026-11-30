@@ -241,7 +241,9 @@ public sealed class GitUICommands : IGitUICommands
     {
         bool Action()
         {
-            ArgumentString arguments = Commands.StashSave(includeUntrackedFiles, keepIndex, message, selectedFiles);
+            // Git treats selected status names as pathspecs unless each operand is explicitly literal.
+            string[]? literalFiles = selectedFiles?.Select(file => $":(literal){file}").ToArray();
+            ArgumentString arguments = Commands.StashSave(includeUntrackedFiles, keepIndex, message, literalFiles);
             FormProcess.ShowDialog(owner, this, arguments, Module.WorkingDir, input: null, useDialogSettings: true);
 
             // git-stash may have changed commits also if aborted, the grid must be refreshed
@@ -1038,7 +1040,9 @@ public sealed class GitUICommands : IGitUICommands
                 return false;
             }
 
-            Module.ResetChanges(
+            // A scoped reset passes the exact Git status names through the portable reset operation.
+            GitResetChanges.ResetChanges(
+                Module,
                 resetId: default,
                 selectedItems,
                 resetAndDelete: resetType == FormResetChanges.ActionEnum.ResetAndDelete,

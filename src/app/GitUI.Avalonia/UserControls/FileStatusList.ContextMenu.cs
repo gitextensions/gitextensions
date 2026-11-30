@@ -113,20 +113,46 @@ partial class FileStatusList
 
     private void AddFileToIgnoreFile(bool localExclude)
     {
-        string[] fileNames = SelectedFolder is { Length: > 0 } selectedFolder
-            ? [$"/{selectedFolder}/"]
-            : [.. SelectedItems.Select(item => "/" + item.Item.Name)];
+        string[] paths = SelectedFolder is { Length: > 0 } selectedFolder
+            ? [selectedFolder + "/"]
+            : [.. SelectedItems.Select(item => item.Item.Name)];
+        if (paths.Any(path => path.Contains('\r') || path.Contains('\n')))
+        {
+            MessageBoxes.ShowError(GetOwner(), "Git ignore rules cannot represent filenames containing line breaks.", TranslatedStrings.Error);
+            return;
+        }
+
+        // Status names are literal even though the dialog also accepts manually entered Git patterns.
+        string[] fileNames = [.. paths.Select(EscapeGitIgnorePath)];
         if (fileNames.Length > 0
             && TryGetUICommandsDirect(out IGitUICommands? commands)
             && commands.StartAddToGitIgnoreDialog(GetOwner(), localExclude, fileNames))
         {
             RequestRefresh();
         }
+
+        return;
+
+        static string EscapeGitIgnorePath(string path)
+        {
+            StringBuilder pattern = new("/");
+            foreach (char character in path)
+            {
+                if (character is '\\' or '*' or '?' or '[' or ']' or ' ')
+                {
+                    pattern.Append('\\');
+                }
+
+                pattern.Append(character);
+            }
+
+            return pattern.ToString();
+        }
     }
 
     private void AssumeUnchanged_Click(object sender, EventArgs e)
     {
-        Module.AssumeUnchangedFiles([.. SelectedItems.Items()], tsmiAssumeUnchanged.IsChecked, out _);
+        GitIndexPaths.AssumeUnchangedFiles(Module, SelectedItems.Items(), tsmiAssumeUnchanged.IsChecked);
         RequestRefresh();
     }
 
@@ -284,7 +310,7 @@ partial class FileStatusList
         try
         {
             // If any file is staged, it must be unstaged
-            Module.BatchUnstageFiles(selected
+            GitIndexPaths.BatchUnstageFiles(Module, selected
                 .Where(item => item.Item.Staged == StagedStatus.Index)
                 .Select(item => item.Item));
             foreach (FileStatusItem item in selected.Where(item => !item.Item.IsSubmodule))
@@ -992,9 +1018,12 @@ partial class FileStatusList
             return;
         }
 
+        IGitModule module = Module;
+        FullPathResolver fullPathResolver = new(() => module.WorkingDir);
+
         // The "new" state could change when resetting, allow user to tick the checkbox.
         // If there are only changed files, it is safe to disable the checkboc (also for restting to selected).
-        bool hasNewFiles = HasFilesWhichMayBeDeleted(items, _fullPathResolver);
+        bool hasNewFiles = HasFilesWhichMayBeDeleted(items, fullPathResolver);
         bool hasExistingFiles = items.Any(item => !(item.Item.IsUncommittedAdded || IsRenamedIndexItem(item)));
         string description = resetToParent
             ? $"{_firstRevision.Text}{DescribeRevisions([.. items.FirstRevs()])}"
@@ -1018,30 +1047,28 @@ partial class FileStatusList
 
         void ResetSelectedItemsTo(bool resetToParent, bool resetAndDelete)
         {
-            FileStatusItem[] selectedItems = [.. SelectedItems];
-            if (selectedItems.Length == 0)
-            {
-                return;
-            }
-
+            // The native modal can dispatch a repository or selection refresh while the user reads it.
             try
             {
-                foreach (ObjectId id in resetToParent ? selectedItems.FirstIds() : selectedItems.SecondIds())
+                foreach (ObjectId id in resetToParent ? items.FirstIds() : items.SecondIds())
                 {
-                    if (resetToParent ? !CanResetToFirst(id, selectedItems) : !CanResetToSecond(id))
+                    FileStatusItem[] group = [.. items.Where(item =>
+                        (resetToParent ? item.FirstRevision?.ObjectId : item.SecondRevision.ObjectId) == id)];
+                    if (resetToParent ? !CanResetToFirst(id, group) : !CanResetToSecond(id))
                     {
                         // Cannot reset to artificial commit, may be included in multi selections
                         continue;
                     }
 
                     GitItemStatus[] resetItems = resetToParent
-                        ? [.. selectedItems.Items()]
-                        : [.. selectedItems.Items().Select(item => item.InvertStatus())];
-                    Module.ResetChanges(
+                        ? [.. group.Items()]
+                        : [.. group.Items().Select(item => item.InvertStatus())];
+                    GitResetChanges.ResetChanges(
+                        module,
                         id,
                         resetItems,
                         resetAndDelete,
-                        _fullPathResolver,
+                        fullPathResolver,
                         out System.Text.StringBuilder output,
                         progressAction: null);
                     if (output.Length > 0)
@@ -1134,8 +1161,14 @@ partial class FileStatusList
 
     private void SkipWorktree_Click(object sender, EventArgs e)
     {
-        Module.SkipWorktreeFiles([.. SelectedItems.Items()], tsmiSkipWorktree.IsChecked, out _);
-        RequestRefresh();
+        IGitModule module = Module;
+        GitItemStatus[] files = [.. SelectedItems.Items()];
+        bool skipWorktree = tsmiSkipWorktree.IsChecked;
+        this.InvokeAndForget(async () =>
+        {
+            await GitIndexPaths.SkipWorktreeFilesAsync(module, files, skipWorktree);
+            RequestRefresh();
+        });
     }
 
     private void StageFile_Click(object sender, EventArgs e)
@@ -1149,7 +1182,7 @@ partial class FileStatusList
         GitItemStatus[] files = [.. SelectedItems
             .Where(item => item.Item.Staged == StagedStatus.WorkTree)
             .Select(item => item.Item)];
-        Module.StageFiles(files, out _);
+        GitIndexPaths.StageFiles(Module, files, out _);
         RequestRefresh();
     }
 
@@ -1194,7 +1227,7 @@ partial class FileStatusList
             return;
         }
 
-        if (Module.StopTrackingFile(fileName))
+        if (GitIndexPaths.StopTrackingFile(Module, fileName))
         {
             RequestRefresh();
             return;
@@ -1219,7 +1252,7 @@ partial class FileStatusList
         GitItemStatus[] files = [.. SelectedItems
             .Where(item => item.Item.Staged == StagedStatus.Index)
             .Select(item => item.Item)];
-        Module.BatchUnstageFiles(files);
+        GitIndexPaths.BatchUnstageFiles(Module, files);
         RequestRefresh();
     }
 

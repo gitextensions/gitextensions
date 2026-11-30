@@ -390,6 +390,50 @@ public sealed class StashTests
     }
 
     [AvaloniaTest]
+    public async Task FormStash_should_stash_only_the_selected_literal_path()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        using GitModuleTestHelper repository = new("stash-literal-path");
+        GitModule module = repository.Module;
+        const string selected = "file[1].txt";
+        const string other = "file1.txt";
+        string selectedPath = Path.Combine(module.WorkingDir, selected);
+        string otherPath = Path.Combine(module.WorkingDir, other);
+        File.WriteAllText(selectedPath, "baseline");
+        File.WriteAllText(otherPath, "baseline");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("add", gitOptions: "--literal-pathspecs")
+        {
+            "--", selected.Quote(), other.Quote(),
+        }).Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m initial").Should().BeTrue();
+        File.WriteAllText(selectedPath, "selected change");
+        File.WriteAllText(otherPath, "other change");
+        using FormStash form = new(new GitUICommands(_serviceContainer, module));
+        try
+        {
+            form.Show();
+            await WaitUntilAsync(() => !form.Loading.IsVisible && form.Stashed.GitItemStatuses.Count == 2);
+            form.Stashed.SelectedGitItem = form.Stashed.GitItemStatuses.Single(item => item.Name == selected);
+            await WaitUntilAsync(() => form.StashSelectedFiles.IsEnabled && form.Stashed.SelectedGitItems.Select(item => item.Name).SequenceEqual([selected]));
+
+            form.StashSelectedFiles.IsEnabled.Should().BeTrue();
+            form.StashSelectedFiles.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            File.ReadAllText(selectedPath).Should().Be("baseline");
+            File.ReadAllText(otherPath).Should().Be("other change");
+            module.GitExecutable.GetOutput("stash show --name-only -z")
+                .Split('\0', StringSplitOptions.RemoveEmptyEntries).Should().Equal(selected);
+        }
+        finally
+        {
+            form.Close();
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormStash_manage_mode_should_select_and_display_the_latest_stash()
     {
         (IGitUICommands commands, IGitModule module) = CreateCommands();
