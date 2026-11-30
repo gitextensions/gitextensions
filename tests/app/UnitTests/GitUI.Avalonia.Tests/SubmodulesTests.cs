@@ -325,8 +325,12 @@ public sealed class SubmodulesTests
 
         IGitModule module = Substitute.For<IGitModule>();
         module.GetSubmodulesInfo().Returns(_ => [previous], _ => EnumerateRefresh());
+        IGitModule submodule = Substitute.For<IGitModule>();
+        module.GetSubmodule(previous.LocalPath).Returns(submodule);
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
+        IGitUICommands pullCommands = Substitute.For<IGitUICommands>();
+        commands.WithGitModule(submodule).Returns(pullCommands);
         using FormSubmodules form = new(commands);
         FormSubmodulesTestSupport.Accessor controls = form.GetTestAccessor();
         form.Show();
@@ -335,7 +339,8 @@ public sealed class SubmodulesTests
             await WaitUntilAsync(() => controls.Submodules.ItemCount == 1 && form.Cursor is null);
             controls.Submodules.SelectedItem.Should().BeSameAs(previous);
 
-            typeof(FormSubmodules).GetMethod("Initialize", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(form, null);
+            form.FindControl<Button>("Pull")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            pullCommands.Received(1).StartPullDialog(form);
             await WaitUntilAsync(() => controls.Submodules.ItemCount == 2);
             controls.Submodules.SelectedItem.Should().BeSameAs(first);
             if (selectDuringRefresh)
@@ -366,6 +371,76 @@ public sealed class SubmodulesTests
             yield return alternative;
             releasePrevious.Wait(deadline.Token);
             yield return refreshedPrevious;
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormSubmodules_should_discard_rows_from_a_superseded_or_closed_load(bool close)
+    {
+        GitSubmoduleInfo first = new("first", "externals/first", "https://example.invalid/first.git",
+            CommitId, "main", isInitialized: true, isUpToDate: true);
+        GitSubmoduleInfo stale = new("stale", "externals/stale", "https://example.invalid/stale.git",
+            CommitId, "main", isInitialized: true, isUpToDate: true);
+        GitSubmoduleInfo current = new("current", "externals/current", "https://example.invalid/current.git",
+            CommitId, "main", isInitialized: true, isUpToDate: true);
+        using ManualResetEventSlim releaseStale = new();
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+        TaskCompletionSource oldLoadFinished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.GetSubmodulesInfo().Returns(_ => EnumerateOldLoad(), _ => [current]);
+        IGitModule submodule = Substitute.For<IGitModule>();
+        module.GetSubmodule(first.LocalPath).Returns(submodule);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IGitUICommands pullCommands = Substitute.For<IGitUICommands>();
+        commands.WithGitModule(submodule).Returns(pullCommands);
+        using FormSubmodules form = new(commands);
+        FormSubmodulesTestSupport.Accessor controls = form.GetTestAccessor();
+        form.Show();
+        try
+        {
+            await WaitUntilAsync(() => ReferenceEquals(controls.Submodules.SelectedItem, first));
+            if (close)
+            {
+                form.Close();
+            }
+            else
+            {
+                form.FindControl<Button>("Pull")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                pullCommands.Received(1).StartPullDialog(form);
+                await WaitUntilAsync(() => ReferenceEquals(controls.Submodules.SelectedItem, current));
+            }
+
+            releaseStale.Set();
+            await oldLoadFinished.Task.WaitAsync(deadline.Token);
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+            controls.Submodules.Items.Cast<IGitSubmoduleInfo>().Should().Equal(close ? first : current);
+            form.Cursor.Should().BeNull();
+        }
+        finally
+        {
+            releaseStale.Set();
+            await oldLoadFinished.Task.WaitAsync(deadline.Token);
+            if (form.IsVisible)
+            {
+                form.Close();
+            }
+        }
+
+        IEnumerable<IGitSubmoduleInfo?> EnumerateOldLoad()
+        {
+            try
+            {
+                yield return first;
+                releaseStale.Wait(deadline.Token);
+                yield return stale;
+            }
+            finally
+            {
+                oldLoadFinished.TrySetResult();
+            }
         }
     }
 
