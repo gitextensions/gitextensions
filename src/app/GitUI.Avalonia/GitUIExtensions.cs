@@ -245,13 +245,11 @@ public static partial class GitUIExtensions
             CancellationToken cancellationToken)
         {
             IGitModule module = fileViewer.Module;
-            bool isSkipWorktree = file.IsSkipWorktree;
-            if (isSkipWorktree)
-            {
-                module.SkipWorktreeFiles([file], skipWorktree: false, out _);
-            }
+            return file.IsSkipWorktree
+                ? await GitIndexPaths.ReadSkippedWorktreeFileAsync(module, file, ReadPatchAsync, cancellationToken)
+                : await ReadPatchAsync();
 
-            try
+            async Task<string?> ReadPatchAsync()
             {
                 // Files with tree guid should be presented with normal diff
                 bool isTracked = file.IsTracked || (!file.TreeId.IsZero && !selectedId.IsZero);
@@ -269,21 +267,6 @@ public static partial class GitUIExtensions
                     cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
                 return patch?.Text ?? errorMessage;
-            }
-            finally
-            {
-                if (isSkipWorktree)
-                {
-                    try
-                    {
-                        file.IsSkipWorktree = false;
-                        module.SkipWorktreeFiles([file], skipWorktree: true, out _);
-                    }
-                    finally
-                    {
-                        file.IsSkipWorktree = true;
-                    }
-                }
             }
         }
     }

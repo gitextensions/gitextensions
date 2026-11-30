@@ -430,6 +430,40 @@ public sealed class ResetCurrentBranchTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public void Reset_command_should_preserve_an_unselected_staged_path_matching_the_selected_name()
+    {
+        (GitModule module, _) = CreateRepositoryWithResetTarget(hasLocalChanges: false);
+        const string selected = "file[1].txt";
+        const string other = "file1.txt";
+        string selectedPath = Path.Combine(_workingDirectory, selected);
+        string otherPath = Path.Combine(_workingDirectory, other);
+        File.WriteAllText(selectedPath, "selected baseline");
+        File.WriteAllText(otherPath, "other baseline");
+        module.GitExecutable.RunCommand("--literal-pathspecs add -- file[1].txt file1.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m tracked-paths").Should().BeTrue();
+        File.WriteAllText(selectedPath, "selected staged work");
+        File.WriteAllText(otherPath, "other staged work");
+        module.GitExecutable.RunCommand("--literal-pathspecs add -- file[1].txt file1.txt").Should().BeTrue();
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormResetChanges reset)
+            {
+                Dispatcher.UIThread.Post(() => reset.FindControl<Button>("btnReset")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+            }
+        });
+
+        GitUICommands commands = new(_serviceContainer, module);
+
+        commands.RunCommand(["gitextensions", "reset", selectedPath]).Should().BeTrue();
+
+        File.ReadAllText(selectedPath).Should().Be("selected baseline");
+        File.ReadAllText(otherPath).Should().Be("other staged work");
+        module.GitExecutable.GetOutput("diff --cached --name-only -z")
+            .Split('\0', StringSplitOptions.RemoveEmptyEntries).Should().Equal(other);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     [TestCase("reset", false)]
     [TestCase("revert", true)]
     public void Reset_command_should_keep_changes_in_a_neighbor_with_the_same_directory_prefix(string command, bool deleteUntracked)
