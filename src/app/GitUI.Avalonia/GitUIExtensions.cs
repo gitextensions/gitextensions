@@ -334,6 +334,25 @@ public static partial class GitUIExtensions
     private static Panel? FindMaskHost(Control control)
         => control as Panel ?? (control as ContentControl)?.Content as Panel;
 
+    // The native item collection contains the explicit TreeViewItem model, including collapsed children.
+    public static IEnumerable<TreeViewItem> AllNodes(this TreeView tree)
+    {
+        return tree.Items.AllNodes();
+    }
+
+    private static IEnumerable<TreeViewItem> AllNodes(this ItemCollection nodes)
+    {
+        foreach (TreeViewItem node in nodes.OfType<TreeViewItem>())
+        {
+            yield return node;
+
+            foreach (TreeViewItem subNode in node.Items.AllNodes())
+            {
+                yield return subNode;
+            }
+        }
+    }
+
     // The native focus manager returns the focused leaf directly.
     public static Control? FindFocusedControl(this TopLevel container)
         => container.FocusManager?.GetFocusedElement() as Control;
