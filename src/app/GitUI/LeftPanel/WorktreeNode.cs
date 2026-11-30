@@ -63,8 +63,8 @@ internal sealed class WorktreeNode(Tree tree, GitWorktree worktree, bool isCurre
         }
 
         // A locked worktree may be missing on purpose (e.g. on a removable drive), so the lock wins.
-        TreeViewNode.ImageKey = TreeViewNode.SelectedImageKey = Worktree.IsLocked ? nameof(Images.WorkTreeLocked)
-            : Worktree.IsDeleted || Worktree.IsPrunable ? nameof(Images.WorkTreeDeleted)
+        TreeViewNode.ImageKey = TreeViewNode.SelectedImageKey = Worktree.IsLocked ? nameof(Images.Lock)
+            : Worktree.IsDeleted || Worktree.IsPrunable ? nameof(Images.DeleteFile)
             : nameof(Images.WorkTree);
         TreeViewNode.ToolTipText = GetToolTipText();
 

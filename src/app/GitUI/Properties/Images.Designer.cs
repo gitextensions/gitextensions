@@ -1569,7 +1569,17 @@ public class Images {
             return ((System.Drawing.Bitmap)(obj));
         }
     }
-    
+
+    /// <summary>
+    ///   Looks up a localized resource of type System.Drawing.Bitmap.
+    /// </summary>
+    public static System.Drawing.Bitmap Lock {
+        get {
+            object obj = ResourceManager.GetObject("Lock", resourceCulture);
+            return ((System.Drawing.Bitmap)(obj));
+        }
+    }
+
     /// <summary>
     ///   Looks up a localized resource of type System.Drawing.Bitmap.
     /// </summary>
@@ -2706,26 +2716,6 @@ public class Images {
     public static System.Drawing.Bitmap WorkTree {
         get {
             object obj = ResourceManager.GetObject("WorkTree", resourceCulture);
-            return ((System.Drawing.Bitmap)(obj));
-        }
-    }
-
-    /// <summary>
-    ///   Looks up a localized resource of type System.Drawing.Bitmap.
-    /// </summary>
-    public static System.Drawing.Bitmap WorkTreeDeleted {
-        get {
-            object obj = ResourceManager.GetObject("WorkTreeDeleted", resourceCulture);
-            return ((System.Drawing.Bitmap)(obj));
-        }
-    }
-
-    /// <summary>
-    ///   Looks up a localized resource of type System.Drawing.Bitmap.
-    /// </summary>
-    public static System.Drawing.Bitmap WorkTreeLocked {
-        get {
-            object obj = ResourceManager.GetObject("WorkTreeLocked", resourceCulture);
             return ((System.Drawing.Bitmap)(obj));
         }
     }

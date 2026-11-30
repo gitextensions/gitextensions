@@ -49,8 +49,8 @@ public sealed class WorktreeNodeTests
             LockReason = "on USB drive"
         });
 
-        node.ImageKey.Should().Be(nameof(Images.WorkTreeLocked));
-        node.SelectedImageKey.Should().Be(nameof(Images.WorkTreeLocked));
+        node.ImageKey.Should().Be(nameof(Images.Lock));
+        node.SelectedImageKey.Should().Be(nameof(Images.Lock));
         node.ToolTipText.Should().EndWith("\nLocked: on USB drive");
     }
 
@@ -63,7 +63,7 @@ public sealed class WorktreeNodeTests
             IsLocked = true
         });
 
-        node.ImageKey.Should().Be(nameof(Images.WorkTreeLocked));
+        node.ImageKey.Should().Be(nameof(Images.Lock));
         node.ForeColor.Should().Be(SystemColors.GrayText);
         node.ToolTipText.Should().EndWith("\nLocked");
     }
@@ -73,7 +73,7 @@ public sealed class WorktreeNodeTests
     {
         TreeNode node = Style(new GitWorktree(@"C:\repos\gone", GitWorktreeHeadType.Branch, Sha, "gone", IsDeleted: true));
 
-        node.ImageKey.Should().Be(nameof(Images.WorkTreeDeleted));
+        node.ImageKey.Should().Be(nameof(Images.DeleteFile));
         node.ForeColor.Should().Be(SystemColors.GrayText);
     }
 
@@ -86,7 +86,7 @@ public sealed class WorktreeNodeTests
             PrunableReason = "gitdir file points to non-existent location"
         });
 
-        node.ImageKey.Should().Be(nameof(Images.WorkTreeDeleted));
+        node.ImageKey.Should().Be(nameof(Images.DeleteFile));
         node.ForeColor.Should().Be(SystemColors.GrayText);
         node.ToolTipText.Should().EndWith("\nPrunable: gitdir file points to non-existent location");
     }
