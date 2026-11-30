@@ -25,7 +25,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
 
         // The shared fetch runs on the thread pool and does not need the UI thread to complete.
 #pragma warning disable VSTHRD003 // Avoid awaiting foreign Tasks
-        ReloadNodesDetached((_, cancellationToken) => LoadNodesAsync(worktrees, cancellationToken), getRefs: null!);
+        ReloadNodesDetached((_, cancellationToken) => LoadNodesAsync(worktrees, cancellationToken), getRefs: null);
 #pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
     }
 

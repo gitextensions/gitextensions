@@ -102,7 +102,7 @@ internal sealed class SubmoduleTree : Tree
                         loadNodesTask = LoadNodesAsync(e.Info, cts.Token);
                         return loadNodesTask;
                     },
-                    getRefs: null!);
+                    getRefs: null);
                 await joinableTask.JoinAsync(e.Token);
             }
 

@@ -27,7 +27,7 @@ internal abstract class BaseRefTree : BaseRevisionTree
         base.OnAttached();
     }
 
-    private async Task<Nodes> LoadNodesAsync(Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs, CancellationToken token)
+    private async Task<Nodes> LoadNodesAsync(Func<RefsFilter, IReadOnlyList<IGitRef>>? getRefs, CancellationToken token)
     {
         await TaskScheduler.Default;
         token.ThrowIfCancellationRequested();
@@ -37,6 +37,11 @@ internal abstract class BaseRefTree : BaseRevisionTree
 
         if (_loadedRefs is null)
         {
+            if (getRefs is null)
+            {
+                throw new InvalidOperationException("getRefs is required when refs have not been loaded yet.");
+            }
+
             _loadedRefs = getRefs(_refsFilter);
             token.ThrowIfCancellationRequested();
         }
