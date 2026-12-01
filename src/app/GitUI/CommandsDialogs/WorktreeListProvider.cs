@@ -17,8 +17,14 @@ namespace GitUI.CommandsDialogs;
 ///  fetch superseded while still queued is skipped, so repeated refreshes cannot pile up
 ///  concurrent <c>git worktree list</c> calls behind a slow (e.g. disconnected UNC) path.
 ///  A successful fetch is published only while it is still the newest fetch for the same
-///  repository (so an older, slower fetch can't overwrite a newer list out of order), and the
-///  list is cleared when the repository changes.
+///  repository (so an older, slower fetch can't overwrite a newer list out of order).
+///  The fetch task completes on a thread-pool thread without the UI thread (the publication
+///  is a plain reference write), so a synchronous join of pending tree operations cannot
+///  stall on a UI continuation.
+///  <see cref="Reset"/> invalidates the fetch chain when the repository changes: a fetch still
+///  queued is cancelled, the in-flight fetch can no longer publish, and the next repository's
+///  fetch runs immediately instead of chaining behind the previous repository's in-flight
+///  (e.g. dead UNC) fetch.
 /// </remarks>
 internal sealed class WorktreeListProvider : IDisposable
 {
@@ -50,11 +56,16 @@ internal sealed class WorktreeListProvider : IDisposable
     ///  Starts a fresh worktree fetch off the UI thread (independent of the left panel being
     ///  visible), so a dead UNC path never blocks the UI.
     /// </summary>
-    public void StartFetch()
+    /// <returns>The fetch task, which completes on a thread-pool thread.</returns>
+    // The "Async" suffix is intentionally omitted (VSTHRD200): the method only starts a
+    // background fetch and returns its task; it does no work on the caller's context.
+#pragma warning disable VSTHRD200 // Use "Async" suffix in names of methods that return an awaitable type
+    public Task<IReadOnlyList<GitWorktree>> StartFetch()
     {
         IGitModule module = _moduleAccessor();
-        _ = StartFetchAsync(module);
+        return StartFetchAsync(module);
     }
+#pragma warning restore VSTHRD200 // Use "Async" suffix in names of methods that return an awaitable type
 
     /// <summary>
     ///  Returns the current worktree fetch for the current module, starting one only if there
@@ -70,12 +81,25 @@ internal sealed class WorktreeListProvider : IDisposable
     }
 
     /// <summary>
-    ///  Clears the cached worktree list when the repository changes, so the previous
-    ///  repository's entries don't linger in the dropdown while the new repository's fetch is
-    ///  pending (or indefinitely if it fails). The previous value is retained only for
+    ///  Clears the cached worktree list and invalidates the fetch chain when the repository
+    ///  changes, so the previous repository's entries don't linger in the dropdown while the
+    ///  new repository's fetch is pending (or indefinitely if it fails), and the new
+    ///  repository's fetch runs immediately instead of chaining behind the previous
+    ///  repository's in-flight (e.g. dead UNC) fetch. The previous value is retained only for
     ///  refreshes of the same repository.
     /// </summary>
-    public void Reset() => _worktrees = [];
+    public void Reset()
+    {
+        _worktrees = [];
+
+        // Invalidate the old fetch chain: the in-flight fetch can no longer publish
+        // (generation bumped), a fetch still queued is cancelled and will be skipped, and
+        // the next fetch no longer chains behind it, so a repository switch does not wait
+        // for the previous repository's in-flight fetch to finish.
+        Interlocked.Increment(ref _generation);
+        _fetchSequence.CancelCurrent();
+        _fetchTask = null;
+    }
 
     private Task<IReadOnlyList<GitWorktree>> StartFetchAsync(IGitModule module)
     {
@@ -88,7 +112,16 @@ internal sealed class WorktreeListProvider : IDisposable
         Task previousTask = _fetchTask ?? Task.CompletedTask;
         _fetchModule = module;
         int generation = Interlocked.Increment(ref _generation);
-        Task<IReadOnlyList<GitWorktree>> fetchTask = FetchAndPublishAsync(previousTask, module, cancellationToken, generation);
+
+        // The fetch runs on a thread-pool thread, so the returned task completes without the
+        // UI thread: the git call is synchronous, the publication is a plain reference write,
+        // and a synchronous join of pending tree operations cannot stall on a UI
+        // continuation. VSTHRD003: the work is started on the thread pool (inside
+        // Task.Run), so the returned task cannot deadlock.
+#pragma warning disable VSTHRD003 // Avoid awaiting foreign Tasks
+        Task<IReadOnlyList<GitWorktree>> fetchTask = Task.Run(
+            () => FetchAndPublishAsync(previousTask, module, cancellationToken, generation));
+#pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
         _fetchTask = fetchTask;
         return fetchTask;
     }
@@ -97,7 +130,8 @@ internal sealed class WorktreeListProvider : IDisposable
     {
         try
         {
-            // The predecessor fetch was started on the UI thread, so awaiting it cannot deadlock.
+            // The predecessor fetch runs on a thread-pool thread, so awaiting it cannot
+            // deadlock.
 #pragma warning disable VSTHRD003 // Avoid awaiting foreign Tasks
             await previousTask;
 #pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
@@ -110,8 +144,9 @@ internal sealed class WorktreeListProvider : IDisposable
         // A newer fetch superseded this one while it was still queued; skip it.
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Fetched off the UI thread so the (potentially slow) git call never blocks the UI.
-        IReadOnlyList<GitWorktree> worktrees = await Task.Run(() => module.GetWorktrees(), cancellationToken);
+        // Runs on a thread-pool thread, so the (potentially slow) git call never blocks the
+        // UI.
+        IReadOnlyList<GitWorktree> worktrees = module.GetWorktrees();
 
         // Publish only while this is still the newest fetch for the same repository, so an
         // older, slower fetch can't overwrite a newer list out of order (or a different

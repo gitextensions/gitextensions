@@ -1748,9 +1748,10 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         UICommands = UICommands.WithGitModule(e.GitModule);
 
-        // Invalidate the cached worktree list when the repository changes so the previous
-        // repository's entries don't linger in the dropdown while the new repository's fetch
-        // is pending (or indefinitely if it fails) (see #13059). The previous value is
+        // Invalidate the cached worktree list and the in-flight fetch chain when the
+        // repository changes so the previous repository's entries don't linger in the dropdown
+        // while the new repository's fetch is pending (or indefinitely if it fails) and the
+        // new repository's fetch runs immediately (see #13059). The previous value is
         // retained only for refreshes of the same repository.
         if (!string.Equals(originalWorkingDir, Module.WorkingDir, StringComparison.Ordinal))
         {
