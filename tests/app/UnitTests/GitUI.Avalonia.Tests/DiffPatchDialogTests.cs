@@ -422,6 +422,71 @@ public sealed class DiffPatchDialogTests
     [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
+    public async Task Compare_to_branch_should_ignore_a_commit_count_for_an_older_selection(bool switchToLocalBranches)
+    {
+        ObjectId selectedCommit = ObjectId.Parse("2222222222222222222222222222222222222222");
+        IGitRef slowBranch = Substitute.For<IGitRef>();
+        slowBranch.Name.Returns("origin/slow");
+        IGitRef latestBranch = Substitute.For<IGitRef>();
+        latestBranch.Name.Returns("origin/latest");
+        (IGitUICommands commands, IGitModule module) = CreateCommands();
+        module.GetRefs(RefsFilter.Remotes).Returns([slowBranch, latestBranch]);
+        module.GetRefs(RefsFilter.Heads).Returns([]);
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+        using ManualResetEventSlim releaseSlow = new();
+        TaskCompletionSource<bool> slowStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource slowReplied = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        module.GetCommitCountString(selectedCommit, "refs/remotes/origin/slow").Returns(_ =>
+        {
+            bool isOnUiThread = Dispatcher.UIThread.CheckAccess();
+            slowStarted.TrySetResult(isOnUiThread);
+            if (!isOnUiThread)
+            {
+                releaseSlow.Wait(deadline.Token);
+            }
+
+            slowReplied.TrySetResult();
+            return "old count";
+        });
+        module.GetCommitCountString(selectedCommit, "refs/remotes/origin/latest").Returns("new count");
+
+        using FormCompareToBranch form = new(commands, selectedCommit);
+        WorkflowViewTestSupport.CompareAccessor accessor = form.GetTestAccessor();
+        SmallControlTestSupport.BranchSelectorAccessor selector = accessor.BranchSelector.GetTestAccessor();
+        try
+        {
+            form.Show();
+            selector.Branches.SelectedItem = "origin/slow";
+            (await slowStarted.Task.WaitAsync(deadline.Token)).Should().BeFalse("Git should count revisions without blocking branch selection");
+            if (switchToLocalBranches)
+            {
+                accessor.BranchSelector.FindControl<RadioButton>("LocalBranch")!.IsChecked = true;
+                selector.Branches.Items.Should().BeEmpty();
+                selector.Changes.Text.Should().BeEmpty();
+            }
+            else
+            {
+                selector.Branches.SelectedItem = "origin/latest";
+                await WaitUntilAsync(() => selector.Changes.Text == "new count");
+            }
+
+            releaseSlow.Set();
+            await slowReplied.Task.WaitAsync(deadline.Token);
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token).WaitAsync(deadline.Token);
+
+            selector.Changes.Text.Should().Be(switchToLocalBranches ? string.Empty : "new count");
+        }
+        finally
+        {
+            releaseSlow.Set();
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task FormDiff_should_preserve_its_source_line_number_preference_and_inset(bool dark)
     {
         using FormDiff form = new() { RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light };
