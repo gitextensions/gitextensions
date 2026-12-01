@@ -136,38 +136,56 @@ public partial class FormMergeBranch : GitModuleForm
 
     private void OkClick(object? sender, EventArgs e)
     {
+        // Avalonia can forward another activation while the current command owns the button.
+        if (!Ok.IsEnabled || !IsVisible)
+        {
+            return;
+        }
+
+        Ok.IsEnabled = false;
         this.InvokeAndForget(PerformMergeAsync);
 
         return;
 
         async Task PerformMergeAsync()
         {
-            Ok.IsEnabled = false;
             TemporaryFileExport? preparedMessage = null;
             try
             {
-                IDetachedSettings detachedSettings = Module.GetEffectiveSettings().Detached();
+                // Native message preparation yields to the dispatcher. Keep the confirmed input together.
+                IGitUICommands commands = UICommands;
+                IGitModule module = commands.Module;
+                string branch = Branches.GetSelectedText();
+                bool useFastForward = fastForward.IsChecked == true;
+                bool useSquash = squash.IsChecked == true;
+                bool stopBeforeCommit = noCommit.IsChecked == true;
+                string strategy = _NO_TRANSLATE_mergeStrategy.Text ?? string.Empty;
+                bool allowUnrelated = allowUnrelatedHistories.IsChecked == true;
+                string? customMessage = addMergeMessage.IsChecked == true ? mergeMessage.Text ?? string.Empty : null;
+                int? numberOfLogMessages = addLogMessages.IsChecked == true ? Convert.ToInt32(nbMessages.Value) : null;
+
+                IDetachedSettings detachedSettings = module.GetEffectiveSettings().Detached();
                 detachedSettings.NoFastForwardMerge = noFastForward.IsChecked == true;
-                AppSettings.DontCommitMerge = noCommit.IsChecked == true;
+                AppSettings.DontCommitMerge = stopBeforeCommit;
 
                 bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeMerge, this);
-                if (!success)
+                if (!success || !IsVisible)
                 {
                     return;
                 }
 
                 string? mergeMessagePath = null;
-                if (addMergeMessage.IsChecked == true)
+                if (customMessage is not null)
                 {
                     // [!] Do not reset the last commit message stored in AppSettings.LastCommitMessage
                     // Use a Git-directory sibling so configured host Git can read the staged message from Flatpak.
-                    preparedMessage = new TemporaryFileExport("MERGE_MSG", Module.WorkingDirGitDir);
+                    preparedMessage = new TemporaryFileExport("MERGE_MSG", module.WorkingDirGitDir);
                     _commitMessageManager = new CommitMessageManager(
                         _commitMessageManagerOwner,
                         Path.GetDirectoryName(preparedMessage.FileName)!,
-                        Module.CommitEncoding);
+                        module.CommitEncoding);
                     await _commitMessageManager.WriteCommitMessageToFileAsync(
-                        mergeMessage.Text ?? string.Empty,
+                        customMessage,
                         CommitMessageType.Merge,
                         usingCommitTemplate: false,
                         ensureCommitMessageSecondLineEmpty: false);
@@ -179,43 +197,43 @@ public partial class FormMergeBranch : GitModuleForm
                 }
 
                 ArgumentString command = Commands.MergeBranch(
-                    Branches.GetSelectedText(),
-                    fastForward.IsChecked == true,
-                    squash.IsChecked == true,
-                    noCommit.IsChecked == true,
-                    _NO_TRANSLATE_mergeStrategy.Text ?? string.Empty,
-                    allowUnrelatedHistories.IsChecked == true,
+                    branch,
+                    useFastForward,
+                    useSquash,
+                    stopBeforeCommit,
+                    strategy,
+                    allowUnrelated,
                     mergeMessagePath,
-                    Module.GetPathForGitExecution,
-                    addLogMessages.IsChecked == true ? Convert.ToInt32(nbMessages.Value) : null);
+                    module.GetPathForGitExecution,
+                    numberOfLogMessages);
                 success = FormProcess.ShowDialog(
                     this,
-                    UICommands,
+                    commands,
                     arguments: command,
-                    Module.WorkingDir,
+                    module.WorkingDir,
                     input: null,
                     useDialogSettings: true,
                     out string commandOutput);
 
                 bool wasConflict = MergeConflictHandler.HandleMergeConflicts(
-                    UICommands,
+                    commands,
                     this,
-                    offerCommit: noCommit.IsChecked != true)
-                    || Module.CanContinueAction(commandOutput);
+                    offerCommit: !stopBeforeCommit)
+                    || module.CanContinueAction(commandOutput);
 
                 if (success || wasConflict)
                 {
                     ScriptsRunner.RunEventScripts(ScriptEvent.AfterMerge, this);
-                    UICommands.RepoChangedNotifier.Notify();
+                    commands.RepoChangedNotifier.Notify();
 
                     // git merge --squash stages the changes without creating a commit.
                     // When the user has not checked "Do not commit", open the commit
                     // dialog so the staged changes can be committed, pre-filled with
                     // the merge message if one was entered.
-                    bool shouldOpenCommitDialogAfterSquash = success && squash.IsChecked == true && noCommit.IsChecked != true;
-                    if (shouldOpenCommitDialogAfterSquash)
+                    bool shouldOpenCommitDialogAfterSquash = success && useSquash && !stopBeforeCommit;
+                    if (shouldOpenCommitDialogAfterSquash && IsVisible)
                     {
-                        UICommands.StartCommitDialog(this, addMergeMessage.IsChecked == true ? mergeMessage.Text : null, showOnlyWhenChanges: true);
+                        commands.StartCommitDialog(this, customMessage, showOnlyWhenChanges: true);
                     }
 
                     Close();
