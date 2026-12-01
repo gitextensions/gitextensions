@@ -46864,16 +46864,17 @@
           "note": "P8.6i progress 69 groups 3 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 32 actionable and 35 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "c1209a26731d0799ee58aa8139964c6dd6ce5e90",
           "evidence": [
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes"
+            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/DeleteUnusedBranchesPluginTests.cs"
           ],
           "platforms": [],
           "findingCount": 264,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native OnLoad initializes the original filter settings and search. The source-named checkbox header updates all branch rows, the named row handler updates its branch and the count, and filter changes clear rows while retaining the original search prompt. The native status region keeps Designer ownership of the displayed label. Branch metadata reads use the exact local or remote-tracking ref, and remote deletion names the branch ref so a same-named tag is preserved. A filter change cancels its previous scan before the dialog accepts a replacement search. The remote scan omits tracking refs that match more than one configured remote namespace. Actual repositories verify a same-named tag, a remote change during modal confirmation, and a remote tip change both during metadata loading and after publication. Session ref tests verify the default and opt-in filter, age selection, translated warning and continuing past a locked ref. Native dialogs remain open."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native OnLoad initializes the original filter settings and search. The source-named checkbox header updates all branch rows, the named row handler updates its branch and the count, and filter changes clear rows while retaining the original search prompt. The native status region keeps Designer ownership of the displayed label. Branch metadata reads use the exact local or remote-tracking ref, and remote deletion names the branch ref so a same-named tag is preserved. A filter change cancels its previous scan before the dialog accepts a replacement search. The remote scan omits tracking refs that match more than one configured remote namespace. Actual repositories verify a same-named tag, a remote change during modal confirmation, and a remote tip change both during metadata loading and after publication. Session ref tests verify the default and opt-in filter, age selection, translated warning and continuing past a locked ref. Native dialogs remain open. The native delete button delivers confirmation on the dispatcher. Tests exercise duplicate dispatch and closing during confirmation against disposable local Git repositories."
         },
         "visual": {
           "status": "unverified",
@@ -47399,15 +47400,16 @@
           "note": "P8.6i progress 69 groups 1 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 5 actionable and 6 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "c1209a26731d0799ee58aa8139964c6dd6ce5e90",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ReleaseNotesGeneratorPluginTests.cs"
           ],
           "platforms": [],
           "findingCount": 214,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The real Generate and Copy HTML buttons keep the completed revision range with the exported rows and encode the HTML header. A subsequent empty result clears the controls."
         },
         "visual": {
           "status": "unverified",
@@ -48129,15 +48131,16 @@
           "note": "P8.6i progress 69 groups 55 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 91 actionable and 146 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "c1209a26731d0799ee58aa8139964c6dd6ce5e90",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/GitStatisticsPluginTests.cs"
           ],
           "platforms": [],
           "findingCount": 173,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Wave 6 headless tests exercise constructor height, mutable bounds and displaced fitting through the actual drawing and hit-test routes, plus debug displacement assertions. Native visual confirmation and structural findings remain open. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Wave 6 headless tests exercise constructor height, mutable bounds and displaced fitting through the actual drawing and hit-test routes, plus debug displacement assertions. Native visual confirmation and structural findings remain open. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md. The native chart owns managed slice geometry. The replacement-data test verifies that previous chart coordinates stop serving hover and selection before the new data renders."
         },
         "visual": {
           "status": "notApplicable",
@@ -48195,15 +48198,16 @@
           "note": "P8.6i progress 69 groups 4 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 23 actionable and 27 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "c1209a26731d0799ee58aa8139964c6dd6ce5e90",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/GitStatisticsPluginTests.cs"
           ],
           "platforms": [],
           "findingCount": 77,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. B131-009 exercises a non-square plot through the actual pointer route. The original named Paint, Resize and mouse actions enter through Avalonia render, size and pointer callbacks. Native tooltip and full state review remain open. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. B131-009 exercises a non-square plot through the actual pointer route. The original named Paint, Resize and mouse actions enter through Avalonia render, size and pointer callbacks. Native tooltip and full state review remain open. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md. Headless tests replace and clear chart data through the real control after a slice is highlighted and verify the current tooltip, value and tag."
         },
         "visual": {
           "status": "unverified",

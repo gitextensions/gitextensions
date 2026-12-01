@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
@@ -116,7 +117,9 @@ public sealed class DeleteUnusedBranchesPluginTests
     }
 
     [AvaloniaTest]
-    public async Task Delete_unused_branches_form_should_find_sort_and_delete_selected_local_branches()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Delete_unused_branches_form_should_find_and_sort_local_branches_and_honor_the_confirmation_owner(bool close)
     {
         GitModule module = CreateRepository();
         IGitUICommands commands = Substitute.For<IGitUICommands>();
@@ -133,13 +136,31 @@ public sealed class DeleteUnusedBranchesPluginTests
             regexInvertedFlag: false,
             includeUnmergedBranchesFlag: false,
             includeSessionRefsFlag: false);
-        StubMessageBoxHost messageBoxHost = new();
+        Button? delete = null;
+        DeleteUnusedBranchesForm? owningForm = null;
+        bool confirmedOnUiThread = false;
+        StubMessageBoxHost messageBoxHost = new()
+        {
+            OnConfirmation = _ =>
+            {
+                confirmedOnUiThread = Dispatcher.UIThread.CheckAccess();
+                if (close)
+                {
+                    owningForm!.Close();
+                }
+                else if (confirmedOnUiThread)
+                {
+                    delete!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, delete));
+                }
+            },
+        };
         WinFormsShims.IMessageBoxHost? originalMessageBoxHost = TryGetMessageBoxHost();
         WinFormsShims.ShimHost.MessageBoxHost = messageBoxHost;
 
         try
         {
             using DeleteUnusedBranchesForm form = new(settings, module, commands, plugin);
+            owningForm = form;
             ListBox branchesGrid = form.FindControl<ListBox>("BranchesGrid")!;
             TextBlock status = form.FindControl<TextBlock>("lblStatus")!;
             LoadSettings(form);
@@ -157,12 +178,23 @@ public sealed class DeleteUnusedBranchesPluginTests
             branchesGrid.Items.Cast<Branch>().Select(branch => branch.Name)
                 .Should().ContainInOrder("zeta", "alpha");
 
-            await DeleteSelectedBranchesAsync(form);
+            delete = form.FindControl<Button>("Delete")!;
+            delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, delete));
+            await DeleteOperations(form).JoinPendingOperationsAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15));
 
-            module.GitExecutable.GetOutput(new GitArgumentBuilder("branch") { "--list", "alpha", "zeta" })
-                .Should().BeNullOrWhiteSpace();
-            form.HasDeletedBranch.Should().BeTrue();
-            commands.RepoChangedNotifier.Received(1).Notify();
+            confirmedOnUiThread.Should().BeTrue();
+            string remaining = module.GitExecutable.GetOutput(new GitArgumentBuilder("branch") { "--list", "alpha", "zeta" });
+            if (close)
+            {
+                remaining.Should().Contain("alpha").And.Contain("zeta");
+            }
+            else
+            {
+                remaining.Should().BeNullOrWhiteSpace();
+            }
+
+            form.HasDeletedBranch.Should().Be(!close);
+            commands.RepoChangedNotifier.Received(close ? 0 : 1).Notify();
             messageBoxHost.Messages.Should().ContainSingle(message => message.Contains("2 selected branches"));
         }
         finally
@@ -776,6 +808,10 @@ public sealed class DeleteUnusedBranchesPluginTests
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "DeleteSelectedBranchesAsync")]
     private static extern Task DeleteSelectedBranchesAsync(DeleteUnusedBranchesForm form);
+
+    // parity-scaffolding: Waits for the native button's owned operation without bypassing the UI route.
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_operations")]
+    private static extern ref readonly TaskManager DeleteOperations(DeleteUnusedBranchesForm form);
 
     private GitModule CreateRepository()
     {

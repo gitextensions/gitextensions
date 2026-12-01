@@ -332,6 +332,55 @@ public sealed class GitStatisticsPluginTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void PieChartControl_should_discard_old_hit_targets_when_replacing_the_data(bool clear)
+    {
+        PieChartControl control = new() { ToolTips = ["First", "Second"] };
+        control.SetValues([3, 1]);
+        control.SetTags(["old first", "old second"]);
+        Window window = new() { Width = 320, Height = 240, Content = control };
+        try
+        {
+            window.Show();
+            window.CaptureRenderedFrame().Should().NotBeNull();
+            PieChartControlTestSupport.Accessor accessor = control.GetTestAccessor();
+            Point oldPoint = accessor.GetSliceHitPoint(1);
+            accessor.FindSlice(oldPoint).Should().Be(1);
+            accessor.Hover(oldPoint);
+            accessor.HighlightedIndex.Should().Be(1);
+
+            control.SetValues(clear ? [] : [5]);
+            control.SetTags(clear ? [] : ["new"]);
+            control.ToolTips = clear ? [] : ["New"];
+
+            accessor.FindSlice(oldPoint).Should().Be(-1);
+            accessor.HighlightedIndex.Should().Be(-1);
+            ToolTip.GetTip(control).Should().BeNull();
+            window.CaptureRenderedFrame().Should().NotBeNull();
+
+            if (clear)
+            {
+                accessor.FindSlice(oldPoint).Should().Be(-1);
+                return;
+            }
+
+            accessor.SliceCount.Should().Be(1);
+            SliceSelectedArgs? selected = null;
+            control.SliceSelected += (_, args) => selected = args;
+            accessor.Select(accessor.GetSliceHitPoint(0));
+            selected.Should().NotBeNull();
+            selected!.Value.Should().Be(5);
+            selected.ToolTip.Should().Be("New");
+            selected.Tag.Should().Be("new");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Pie_chart_should_select_a_slice_across_the_actual_width_of_a_wide_plot()
     {
         PieChartControl control = new() { ToolTips = ["Wide slice"] };
