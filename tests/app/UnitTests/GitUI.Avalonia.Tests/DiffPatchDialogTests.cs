@@ -541,7 +541,8 @@ public sealed class DiffPatchDialogTests
         using FormDiff designer = new();
         ITranslation translation = Substitute.For<ITranslation>();
         designer.AddTranslationItems(translation);
-        translation.Received(1).AddTranslationItem(nameof(FormDiff), "ckCompareToMergeBase", "Text", "Compare to merge &base");
+        translation.Received(1).AddTranslationItem(nameof(FormDiff), "_ckCompareToMergeBase", "Text", "Compare to merge &base");
+        translation.DidNotReceive().AddTranslationItem(nameof(FormDiff), "ckCompareToMergeBase", "Text", Arg.Any<string>());
         accessor.CompareToMergeBase.IsEnabled.Should().BeTrue();
         accessor.CompareToMergeBase.Content.Should().Be($"Compare to merge _base ({parent.ToShortString()})");
         Avalonia.Controls.ToolTip.GetTip(form.FindControl<Button>("btnAnotherFirstBranch")!).Should().Be("Select another branch");
