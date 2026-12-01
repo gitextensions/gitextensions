@@ -2,12 +2,14 @@ using System.ComponentModel.Design;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
@@ -18,6 +20,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.UserControls.RevisionGrid;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -369,6 +372,62 @@ public sealed class RemotesTests
 
             module.GetRemoteNames().Should().Equal("upstream");
             accessor.RemoteName.Text.Should().Be("upstream");
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormRemotes_should_own_one_delete_confirmation_while_open(bool close)
+    {
+        GitModule module = CreateRepositoryWithCommit();
+        module.AddRemote("origin", _workingDirectory).Should().BeEmpty();
+        module.AddRemote("upstream", _workingDirectory).Should().BeEmpty();
+        module.GitExecutable.RunCommand("update-ref refs/remotes/origin/main HEAD").Should().BeTrue();
+        using FormRemotes form = new(CreateCommands(module));
+        form.Show();
+        FormRemotesTestSupport.Accessor accessor = form.GetRemoteTestAccessor();
+
+        int confirmations = 0;
+        _messageBoxes.BeforeYesNo = () =>
+        {
+            if (++confirmations != 1)
+            {
+                return;
+            }
+
+            if (close)
+            {
+                form.Close();
+            }
+            else
+            {
+                ListBox remotes = form.FindControl<ListBox>("Remotes")!;
+                remotes.SelectedIndex = remotes.ItemCount - 1;
+                accessor.Delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+        };
+
+        try
+        {
+            accessor.Delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            confirmations.Should().Be(1);
+            if (close)
+            {
+                form.IsVisible.Should().BeFalse();
+                module.GetRemoteNames().Should().BeEquivalentTo("origin", "upstream");
+                module.GitExecutable.RunCommand("show-ref --verify --quiet refs/remotes/origin/main").Should().BeTrue();
+            }
+            else
+            {
+                module.GetRemoteNames().Should().Equal("upstream");
+                accessor.RemoteName.Text.Should().Be("upstream");
+            }
         }
         finally
         {
@@ -910,6 +969,220 @@ public sealed class RemotesTests
 
             form.Close();
             await RepositoryHistoryManager.Remotes.RemoveRecentAsync(_workingDirectory);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("accept")]
+    [TestCase("edit then restore")]
+    [TestCase("different target")]
+    [TestCase("close")]
+    [TestCase("newer cancelled")]
+    public void FolderBrowserButton_should_apply_the_current_Remotes_folder_reply(string action)
+    {
+        GitModule module = CreateRepositoryWithCommit();
+        string original = Path.Combine(_workingDirectory, "original");
+        string chosen = Path.Combine(_workingDirectory, "chosen");
+        module.AddRemote("origin", original).Should().BeEmpty();
+        using FormRemotes form = new(CreateCommands(module));
+        form.Show();
+
+        GitUI.UserControls.FolderBrowserButton browser =
+            form.FindControl<GitUI.UserControls.FolderBrowserButton>("folderBrowserButtonUrl")!;
+        Button browse = browser.FindControl<Button>("buttonBrowse")!;
+        ComboBox url = form.FindControl<ComboBox>("Url")!;
+        ComboBox pushUrl = form.FindControl<ComboBox>("comboBoxPushUrl")!;
+        string? originalPushUrl = pushUrl.Text;
+        string originalUrl = url.Text!;
+        Path.GetFullPath(originalUrl).Should().Be(original);
+        WinFormsShims.IFolderPicker picker = Substitute.For<WinFormsShims.IFolderPicker>();
+        int pickerCalls = 0;
+        picker.PickFolder(form, original).Returns(_ =>
+        {
+            if (++pickerCalls > 1)
+            {
+                return null;
+            }
+
+            switch (action)
+            {
+                case "edit then restore":
+                    url.Text = Path.Combine(_workingDirectory, "manual");
+                    url.Text = originalUrl;
+                    break;
+                case "different target":
+                    browser.PathShowingControl = pushUrl;
+                    break;
+                case "close":
+                    form.Close();
+                    break;
+                case "newer cancelled":
+                    browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    break;
+            }
+
+            return chosen;
+        });
+        System.Reflection.FieldInfo pickerField = typeof(WinFormsShims.ShimHost).GetField(
+            "_folderPicker", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        object? previousPicker = pickerField.GetValue(null);
+        try
+        {
+            WinFormsShims.ShimHost.FolderPicker = picker;
+            browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            pickerCalls.Should().Be(action == "newer cancelled" ? 2 : 1);
+            url.Text.Should().Be(action == "accept" ? chosen : originalUrl);
+            pushUrl.Text.Should().Be(originalPushUrl);
+        }
+        finally
+        {
+            pickerField.SetValue(null, previousPicker);
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("accept")]
+    [TestCase("manual edit")]
+    [TestCase("rename draft")]
+    [TestCase("switch and return")]
+    [TestCase("close")]
+    public async Task FormRemotes_should_apply_an_SSH_key_only_to_its_active_draft(string action)
+    {
+        GitModule module = CreateRepositoryWithCommit();
+        module.AddRemote("origin", _workingDirectory).Should().BeEmpty();
+        module.AddRemote("upstream", _workingDirectory).Should().BeEmpty();
+        module.SetSetting("remote.origin.puttykeyfile", "original.ppk");
+        string keyPath = Path.Combine(_workingDirectory, "chosen.ppk");
+        Uri keyUri = new(keyPath);
+        IStorageFile keyFile = Substitute.For<IStorageFile>();
+        keyFile.Path.Returns(keyUri);
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        storage.TryGetFileFromPathAsync(keyPath).Returns(keyFile);
+        Action? beforePickerReply = null;
+        int pickerCalls = 0;
+        storage.OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>()).Returns(_ =>
+        {
+            pickerCalls++;
+            beforePickerReply?.Invoke();
+            return Task.FromResult<IReadOnlyList<IStorageFile>>([keyFile]);
+        });
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(_ =>
+        {
+            pickerCalls++;
+            beforePickerReply?.Invoke();
+            return new XdgFileChooserResult(0, [keyUri]);
+        });
+        IGitUICommands commands = CreateCommands(module);
+        commands.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+        using FormRemotes form = new(commands);
+        form.Show();
+        Button browse = form.FindControl<Button>("SshBrowse")!;
+        TextBox keyText = form.FindControl<TextBox>("PuttySshKey")!;
+        ListBox remotes = form.FindControl<ListBox>("Remotes")!;
+        int originalIndex = remotes.SelectedIndex;
+
+        beforePickerReply = () =>
+        {
+            switch (action)
+            {
+                case "manual edit":
+                    keyText.Text = "manual.ppk";
+                    break;
+                case "rename draft":
+                    form.GetRemoteTestAccessor().RemoteName.Text = "renamed";
+                    break;
+                case "switch and return":
+                    remotes.SelectedIndex = remotes.ItemCount - 1;
+                    remotes.SelectedIndex = originalIndex;
+                    break;
+                case "close":
+                    form.Close();
+                    break;
+            }
+        };
+
+        try
+        {
+            browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token).WaitAsync(deadline.Token);
+
+            pickerCalls.Should().Be(1);
+            keyText.Text.Should().Be(action switch
+            {
+                "accept" => keyPath,
+                "manual edit" => "manual.ppk",
+                _ => "original.ppk",
+            });
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormRemotes_should_preserve_a_newer_color_choice_while_the_picker_is_open(bool reset)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.AlwaysShowAdvOpt = true;
+        GitModule module = CreateRepositoryWithCommit();
+        module.AddRemote("origin", _workingDirectory).Should().BeEmpty();
+        module.AddRemote("upstream", _workingDirectory).Should().BeEmpty();
+        MediaColor originalColor = MediaColor.Parse("#123456");
+        module.SetSetting("remote.origin.color", "#123456");
+        using FormRemotes form = new(CreateCommands(module));
+        form.Show();
+        FormRemotesTestSupport.Accessor accessor = form.GetRemoteTestAccessor();
+        ListBox remotes = form.FindControl<ListBox>("Remotes")!;
+        int originalIndex = remotes.SelectedIndex;
+        accessor.RemoteColor.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await WaitUntilAsync(() => form.OwnedWindows.Any(window => window.IsVisible));
+        Window colorDialog = form.OwnedWindows.Single(window => window.IsVisible);
+        try
+        {
+            colorDialog.GetVisualDescendants().OfType<ColorView>().Single().Color = MediaColor.Parse("#abcdef");
+            if (reset)
+            {
+                accessor.RemoteColorReset.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+            else
+            {
+                remotes.SelectedIndex = remotes.ItemCount - 1;
+                remotes.SelectedIndex = originalIndex;
+            }
+
+            colorDialog.GetVisualDescendants().OfType<Button>().Single(button => button.IsDefault)
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token).WaitAsync(deadline.Token);
+
+            if (reset)
+            {
+                accessor.RemoteColorReset.IsVisible.Should().BeFalse();
+            }
+            else
+            {
+                accessor.RemoteColor.Content.Should().BeOfType<Border>()
+                    .Which.Background.Should().BeAssignableTo<Avalonia.Media.ISolidColorBrush>()
+                    .Which.Color.Should().Be(originalColor);
+            }
+        }
+        finally
+        {
+            colorDialog.Close();
+            form.Close();
         }
     }
 

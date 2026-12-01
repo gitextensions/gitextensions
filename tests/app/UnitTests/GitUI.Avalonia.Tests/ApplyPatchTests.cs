@@ -16,6 +16,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.HelperDialogs;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
@@ -112,6 +113,123 @@ public sealed class ApplyPatchTests
         {
             form.Close();
         }
+    }
+
+    [AvaloniaTest]
+    [TestCase("accepted")]
+    [TestCase("typed")]
+    [TestCase("mode switched")]
+    [TestCase("closed")]
+    public async Task FormApplyPatch_should_ignore_a_picker_reply_after_the_patch_source_changes(string change)
+    {
+        GitModule module = CreateRepository();
+        string previousPath = Path.Combine(_workingDirectory, "previous.patch");
+        string newerPath = Path.Combine(_workingDirectory, "newer.patch");
+        string selectedPath = Path.Combine(_workingDirectory, "late.patch");
+        TaskCompletionSource opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using IDisposable picker = InstallDeferredPatchPicker(selectedPath, opened, out Action<bool> reply);
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(8));
+        using FormApplyPatch form = new(new GitUICommands(_serviceContainer, module));
+        form.SetPatchFile(previousPath);
+        form.Show();
+        try
+        {
+            TextBox path = form.FindControl<TextBox>("PatchFile")!;
+            form.FindControl<Button>("BrowsePatch")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await opened.Task.WaitAsync(deadline.Token);
+            if (change == "typed")
+            {
+                path.Text = newerPath;
+            }
+            else if (change == "mode switched")
+            {
+                form.PatchDirMode.IsChecked = true;
+                form.PatchFileMode.IsChecked = true;
+            }
+            else if (change == "closed")
+            {
+                form.Close();
+            }
+
+            reply(true);
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+            string expected = change switch
+            {
+                "accepted" => selectedPath,
+                "typed" => newerPath,
+                _ => previousPath,
+            };
+            path.Text.Should().Be(expected);
+        }
+        finally
+        {
+            reply(false);
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormViewPatch_should_keep_the_file_opened_while_the_picker_is_pending()
+    {
+        GitModule module = CreateRepository();
+        string latePatch = WritePatch("late");
+        string currentPatch = WritePatch("current");
+        TaskCompletionSource opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using IDisposable picker = InstallDeferredPatchPicker(latePatch, opened, out Action<bool> reply);
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(8));
+        using FormViewPatch form = new(new GitUICommands(_serviceContainer, module));
+        form.Show();
+        try
+        {
+            form.FindControl<Button>("BrowsePatch")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await opened.Task.WaitAsync(deadline.Token);
+            form.LoadPatch(currentPatch);
+            form.GridChangedFiles.ItemCount.Should().Be(1);
+            object? currentFile = form.GridChangedFiles.SelectedItem;
+
+            reply(true);
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+            form.FindControl<TextBox>("PatchFileNameEdit")!.Text.Should().Be(currentPatch);
+            form.GridChangedFiles.SelectedItem.Should().BeSameAs(currentFile);
+            form.ChangesList.TextEditor.Text.Should().Contain("+current");
+        }
+        finally
+        {
+            reply(false);
+            form.Close();
+        }
+
+        string WritePatch(string name)
+        {
+            string path = Path.Combine(_workingDirectory, name + ".patch");
+            File.WriteAllText(path, $"diff --git a/{name}.txt b/{name}.txt\n--- a/{name}.txt\n+++ b/{name}.txt\n@@ -1 +1 @@\n-old\n+{name}\n");
+            return path;
+        }
+    }
+
+    private IDisposable InstallDeferredPatchPicker(string selectedPath, TaskCompletionSource opened, out Action<bool> reply)
+    {
+        Uri uri = new(selectedPath);
+        IStorageFile file = Substitute.For<IStorageFile>();
+        file.Path.Returns(uri);
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        storage.TryGetFileFromPathAsync(Arg.Any<Uri>()).Returns(file);
+        TaskCompletionSource<IReadOnlyList<IStorageFile>> selection = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        storage.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(_ => opened.TrySetResult())).Returns(selection.Task);
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        TaskCompletionSource<XdgFileChooserResult> portalSelection = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        portal.ShowFileChooserAsync(Arg.Do<XdgFileChooserRequest>(_ => opened.TrySetResult())).Returns(portalSelection.Task);
+        reply = accepted =>
+        {
+            selection.TrySetResult(accepted ? [file] : []);
+            portalSelection.TrySetResult(accepted ? new XdgFileChooserResult(0, [uri]) : new XdgFileChooserResult(1, []));
+        };
+        _serviceContainer.RemoveService(typeof(IXdgDesktopPortal));
+        _serviceContainer.AddService<IXdgDesktopPortal>(portal);
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        return FileRevealTests.InstallStorageFactory(factory);
     }
 
     [AvaloniaTest]
