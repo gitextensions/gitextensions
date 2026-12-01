@@ -140,6 +140,12 @@ public partial class CommitInfoHeader : GitModuleControl
         }
     }
 
-    // WinForms catches a System.Reactive handle-creation race during resource disposal.
-    // Avalonia has no ContentsResized subscription, so no custom resource is created here.
+    // Avalonia sizes the native text during layout and only has routed input to detach.
+    protected override void DisposeCustomResources()
+    {
+        rtbRevisionHeader.RemoveHandler(KeyDownEvent, rtbRevisionHeader_KeyDown);
+        rtbRevisionHeader.LinkClicked -= rtbRevisionHeader_LinkClicked;
+        rtbRevisionHeader.PointerPressed -= rtbRevisionHeader_MouseDown;
+        base.DisposeCustomResources();
+    }
 }
