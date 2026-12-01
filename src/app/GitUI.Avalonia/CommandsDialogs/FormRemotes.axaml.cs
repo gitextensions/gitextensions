@@ -813,7 +813,20 @@ Inactive remote is completely invisible to git.");
 
     private void RemoteBranchesSelectionChanged(object? sender, EventArgs e)
     {
-        CommitPullBehaviorEdits();
+        if (!CommitPullBehaviorEdits())
+        {
+            RemoteBranches.SelectionChanged -= RemoteBranchesSelectionChanged;
+            try
+            {
+                RemoteBranches.SelectedItem = _selectedPullBehaviorHead;
+            }
+            finally
+            {
+                RemoteBranches.SelectionChanged += RemoteBranchesSelectionChanged;
+            }
+
+            return;
+        }
 
         IGitRef? head = GetHeadForSelectedRemoteBranch();
         if (head is null)
@@ -857,7 +870,7 @@ Inactive remote is completely invisible to git.");
 
         string currentSelectedRemote = (RemoteRepositoryCombo.SelectedItem as string ?? string.Empty).Trim();
 
-        if (!string.IsNullOrEmpty(head.TrackingRemote) && !string.IsNullOrEmpty(currentSelectedRemote))
+        if (!string.IsNullOrEmpty(currentSelectedRemote))
         {
             string remoteUrl = Module.GetSetting(string.Format(SettingKeyString.RemoteUrl, currentSelectedRemote));
             if (!string.IsNullOrEmpty(remoteUrl))
@@ -883,33 +896,66 @@ Inactive remote is completely invisible to git.");
     private void DefaultMergeWithComboValidated(object sender, EventArgs e)
         => CommitPullBehaviorEdits();
 
-    private void CommitPullBehaviorEdits()
+    private bool CommitPullBehaviorEdits()
     {
-        if (_updatingPullBehaviorControls || _selectedPullBehaviorHead is null)
+        if (_updatingPullBehaviorControls || _selectedPullBehaviorHead is not { } head)
         {
-            return;
+            return true;
         }
 
         // Avalonia flushes the editors on row changes. Preserve configuration when the displayed fallback was untouched.
         string trackingRemote = RemoteRepositoryCombo.SelectedItem as string ?? string.Empty;
-        if (!string.Equals(trackingRemote, _displayedTrackingRemote, StringComparison.Ordinal))
+        string mergeWith = DefaultMergeWithCombo.Text ?? string.Empty;
+        bool trackingChanged = !string.Equals(trackingRemote, _displayedTrackingRemote, StringComparison.Ordinal);
+        bool mergeChanged = !string.Equals(mergeWith, _displayedMergeWith, StringComparison.Ordinal);
+        if (!trackingChanged && !mergeChanged)
         {
-            _selectedPullBehaviorHead.TrackingRemote = trackingRemote;
-            _displayedTrackingRemote = trackingRemote;
+            return true;
         }
 
-        string mergeWith = DefaultMergeWithCombo.Text ?? string.Empty;
-        if (!string.Equals(mergeWith, _displayedMergeWith, StringComparison.Ordinal))
+        _updatingPullBehaviorControls = true;
+        try
         {
-            _selectedPullBehaviorHead.MergeWith = mergeWith;
-            _displayedMergeWith = mergeWith;
+            if (trackingChanged)
+            {
+                head.TrackingRemote = trackingRemote;
+                _displayedTrackingRemote = trackingRemote;
+            }
+
+            if (mergeChanged)
+            {
+                head.MergeWith = mergeWith;
+            }
+
+            // The Git ref supplies the merge default when a tracking remote is first added.
+            DefaultMergeWithCombo.Text = _displayedMergeWith = head.MergeWith;
+            return true;
+        }
+        catch (ExternalOperationException ex)
+        {
+            // Native pull editors keep the failed Git value available for retry on the same row.
+            MessageBoxes.ShowError(this, ex.Message.Trim(), TranslatedStrings.Error);
+            return false;
+        }
+        finally
+        {
+            // Avalonia's read-only row template stores the resolved text rather than binding to the Git ref.
+            if (RemoteBranches.ContainerFromItem(head) is ListBoxItem { Presenter.Child: Grid row })
+            {
+                ((TextBlock)row.Children[1]).Text = head.TrackingRemote;
+                ((TextBlock)row.Children[2]).Text = head.MergeWith;
+            }
+
+            _updatingPullBehaviorControls = false;
         }
     }
 
     private void SaveDefaultPushPullClick(object sender, EventArgs e)
     {
-        CommitPullBehaviorEdits();
-        Initialize();
+        if (CommitPullBehaviorEdits())
+        {
+            Initialize();
+        }
     }
 
     private void RemoteName_TextChanged(object sender, EventArgs e)
