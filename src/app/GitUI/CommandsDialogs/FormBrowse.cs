@@ -730,7 +730,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         // Pre-warm the ahead/behind cache in the background so the revision grid can pick it up synchronously. GetData checks the AppSetting itself.
         ThreadHelper.FileAndForget(() => _ = _aheadBehindDataProvider?.GetData());
 
-        RevisionGrid.PerformRefreshRevisions(getRefs, forceRefresh: true);
+        RevisionGrid.PerformRefreshRevisions(getRefs, forceRefreshRefs: true);
 
         InternalInitialize();
         ToolStripFilters.RefreshRevisionFunction(getRefs);
@@ -1178,6 +1178,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         // check if we are in the middle of an action (merge/rebase/etc.)
         notificationBarGitActionInProgress.RefreshGitAction(
             checkForConflicts: AppSettings.GitAsyncWhenMinimized || (WindowState != FormWindowState.Minimized));
+
+        IndexWatcher indexWatcher = RevisionGrid.IndexWatcher;
+        ThreadHelper.FileAndForget(indexWatcher.DetectUnreportedChangesInWsl);
     }
 
     private void UpdateStashCount()
@@ -1730,42 +1733,50 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         if (Module.IsValidGitWorkingDir())
         {
             RevisionGrid.SuspendRefreshRevisions();
-            string path = Module.WorkingDir;
-            AppSettings.RecentWorkingDir = path;
-
-            HideDashboard();
-
-            if (!string.Equals(originalWorkingDir, Module.WorkingDir, StringComparison.Ordinal))
+            try
             {
-                ChangeTerminalActiveFolder(Module.WorkingDir);
+                string path = Module.WorkingDir;
+                AppSettings.RecentWorkingDir = path;
+
+                HideDashboard();
+
+                if (!string.Equals(originalWorkingDir, Module.WorkingDir, StringComparison.Ordinal))
+                {
+                    ChangeTerminalActiveFolder(Module.WorkingDir);
 
 #if DEBUG
-                // Current encodings
-                Debug.WriteLine($"Encodings for {Module.WorkingDir}");
-                Debug.WriteLine($"Files content encoding: {Module.FilesEncoding.EncodingName}");
-                Debug.WriteLine($"Commit encoding: {Module.CommitEncoding.EncodingName}");
-                if (Module.LogOutputEncoding.CodePage != Module.CommitEncoding.CodePage)
-                {
-                    Debug.WriteLine($"Log output encoding: {Module.LogOutputEncoding.EncodingName}");
-                }
+                    // Current encodings
+                    Debug.WriteLine($"Encodings for {Module.WorkingDir}");
+                    Debug.WriteLine($"Files content encoding: {Module.FilesEncoding.EncodingName}");
+                    Debug.WriteLine($"Commit encoding: {Module.CommitEncoding.EncodingName}");
+                    if (Module.LogOutputEncoding.CodePage != Module.CommitEncoding.CodePage)
+                    {
+                        Debug.WriteLine($"Log output encoding: {Module.LogOutputEncoding.EncodingName}");
+                    }
 #endif
 
-                // Reset the filter when switching repos
+                    // Reset the filter when switching repos
 
-                // If we're applying custom branch or revision filters - reset them
-                RevisionGrid.ResetAllFilters();
-                ToolStripFilters.ClearQuickFilters();
-                revisionDiff.RepositoryChanged();
+                    // If we're applying custom branch or revision filters - reset them
+                    RevisionGrid.ResetAllFilters();
+                    ToolStripFilters.ClearQuickFilters();
+                    revisionDiff.RepositoryChanged();
 
-                _selectedRevisionUpdatedTargets = UpdateTargets.None;
+                    _selectedRevisionUpdatedTargets = UpdateTargets.None;
+                }
+
+                RevisionInfo.SetRevisionWithChildren(revision: null, children: []);
             }
+            finally
+            {
+                // The refresh must not be skipped if anything above failed, the grid would keep displaying
+                // the revisions of the previous repository, and the suspend counter would stay unbalanced.
+                RevisionGrid.ResumeRefreshRevisions();
 
-            RevisionInfo.SetRevisionWithChildren(revision: null, children: []);
-            RevisionGrid.ResumeRefreshRevisions();
+                RefreshRevisions();
 
-            RefreshRevisions();
-
-            SetShortcutKeyDisplayStringsFromHotkeySettings();
+                SetShortcutKeyDisplayStringsFromHotkeySettings();
+            }
         }
         else
         {
@@ -2037,7 +2048,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         CommitInfoTabControl.SelectedTab = TreeTabPage;
 
-        AppSettings.ShowSplitViewLayout = true;
+        AppSettings.ShowSplitViewLayout.Value = true;
         RefreshSplitViewLayout();
 
         fileTree.ExecuteCommand(RevisionDiffControl.Command.FindFile);
@@ -2809,9 +2820,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void toggleSplitViewLayout_Click(object sender, EventArgs e)
     {
-        AppSettings.ShowSplitViewLayout = !AppSettings.ShowSplitViewLayout;
+        AppSettings.ShowSplitViewLayout.Value = !AppSettings.ShowSplitViewLayout;
         DiagnosticsClient.TrackEvent("Layout change",
-            new Dictionary<string, string> { { nameof(AppSettings.ShowSplitViewLayout), AppSettings.ShowSplitViewLayout.ToString() } });
+            new Dictionary<string, string> { { nameof(AppSettings.ShowSplitViewLayout), AppSettings.ShowSplitViewLayout.Value.ToString() } });
 
         RefreshSplitViewLayout();
     }
@@ -2843,7 +2854,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         if (!menuCommitInfoPosition.DropDownButtonPressed)
         {
             SetCommitInfoPosition((CommitInfoPosition)(
-                ((int)AppSettings.CommitInfoPosition + 1) %
+                ((int)AppSettings.CommitInfoPosition.Value + 1) %
                 Enum.GetValues<CommitInfoPosition>().Length));
         }
     }
@@ -2859,9 +2870,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void SetCommitInfoPosition(CommitInfoPosition position)
     {
-        AppSettings.CommitInfoPosition = position;
+        AppSettings.CommitInfoPosition.Value = position;
         DiagnosticsClient.TrackEvent("Layout change",
-            new Dictionary<string, string> { { nameof(AppSettings.CommitInfoPosition), AppSettings.CommitInfoPosition.ToString() } });
+            new Dictionary<string, string> { { nameof(AppSettings.CommitInfoPosition), AppSettings.CommitInfoPosition.Value.ToString() } });
 
         LayoutRevisionInfo();
         RefreshLayoutToggleButtonStates();
@@ -2871,7 +2882,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         RightSplitContainer.Panel2Collapsed = !AppSettings.ShowSplitViewLayout;
         DiagnosticsClient.TrackEvent("Layout change",
-            new Dictionary<string, string> { { nameof(AppSettings.ShowSplitViewLayout), AppSettings.ShowSplitViewLayout.ToString() } });
+            new Dictionary<string, string> { { nameof(AppSettings.ShowSplitViewLayout), AppSettings.ShowSplitViewLayout.Value.ToString() } });
 
         RefreshLayoutToggleButtonStates();
     }
@@ -2881,7 +2892,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         toggleLeftPanel.Checked = !MainSplitContainer.Panel1Collapsed;
         toggleSplitViewLayout.Checked = AppSettings.ShowSplitViewLayout;
 
-        int commitInfoPositionNumber = (int)AppSettings.CommitInfoPosition;
+        int commitInfoPositionNumber = (int)AppSettings.CommitInfoPosition.Value;
         ToolStripItem selectedMenuItem = menuCommitInfoPosition.DropDownItems[commitInfoPositionNumber];
         menuCommitInfoPosition.Image = selectedMenuItem.Image;
         menuCommitInfoPosition.ToolTipText = selectedMenuItem.Text?.Replace("&", string.Empty);

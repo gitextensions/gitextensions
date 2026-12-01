@@ -68,6 +68,10 @@ public sealed partial class GitModule : IGitModule
     [GeneratedRegex(@"(\\(?<octal>[0-7]{3}))+", RegexOptions.ExplicitCapture)]
     private static partial Regex EscapedOctalCodePointRegex { get; }
 
+    // The executable (possibly quoted) directly followed by the subcommand, as git starts the daemon.
+    [GeneratedRegex(@"^\s*(""[^""]*""|\S+)\s+fsmonitor--daemon(\s|$)", RegexOptions.ExplicitCapture)]
+    private static partial Regex GitFsMonitorDaemonCommandLineRegex { get; }
+
     [GeneratedRegex(@"^(?<code>[\-+U ])(?<sha>[0-9a-f]{40}) (?<path>.+) \((?<branch>.+)\)$", RegexOptions.ExplicitCapture)]
     private static partial Regex ShaRegex { get; }
 
@@ -1231,7 +1235,16 @@ public sealed partial class GitModule : IGitModule
         }
 
         GitArgumentBuilder args = new("submodule") { "status" };
-        ExecutionResult result = GitExecutable.Execute(args);
+
+        // `git submodule status` fails if .gitmodules does not map a gitlink recorded in the index,
+        // e.g. when an entry lacks its "path" key. Do not let the dialog crash then, but still report
+        // the well-configured submodules git listed before it failed. The others are only traced.
+        ExecutionResult result = GitExecutable.Execute(args, throwOnErrorExit: false);
+        if (!result.ExitedSuccessfully)
+        {
+            Trace.WriteLine($"{nameof(GetSubmodulesInfo)}: git {args} failed with exit code {result.ExitCodeDisplay}, the list of submodules may be incomplete:\n{result.StandardError}");
+        }
+
         LazyStringSplit lines = result.StandardOutput.LazySplit('\n');
 
         string? lastLine = null;
@@ -3777,7 +3790,9 @@ public sealed partial class GitModule : IGitModule
         if (OperatingSystem.IsWindows())
         {
             Process[] processes = Process.GetProcessesByName("git");
-            bool running = processes.Length > 0;
+
+            // A process whose command line cannot be read is considered a running git command.
+            bool running = processes.Any(p => !IsGitFsMonitorDaemon(p.TryGetCommandLine()));
             foreach (Process p in processes)
             {
                 p.Dispose();
@@ -3812,6 +3827,17 @@ public sealed partial class GitModule : IGitModule
 
         return false;
     }
+
+    /// <summary>
+    ///  Determines whether the command line is the one git uses to start a <c>git fsmonitor--daemon</c>.
+    /// </summary>
+    /// <remarks>
+    ///  Git starts one daemon per worktree with <c>core.fsmonitor</c> enabled, and it keeps running until it is stopped
+    ///  or the worktree is deleted. It does not prevent other git commands from running, so it must not be considered
+    ///  as a running git command, otherwise a periodic background fetch would never run.
+    /// </remarks>
+    internal static bool IsGitFsMonitorDaemon(string? commandLine)
+        => commandLine is not null && GitFsMonitorDaemonCommandLineRegex.IsMatch(commandLine);
 
     /// <summary>
     /// Un-escapes any octal code points embedded within <paramref name="s"/>.
