@@ -4,6 +4,7 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI;
+using Microsoft.VisualStudio.Threading;
 
 namespace GitExtensions.Plugins.GitImpact;
 
@@ -121,9 +122,11 @@ public sealed class ImpactLoader : IDisposable
 
     private async Task ExecuteAsync(CancellationToken token)
     {
-        IReadOnlyList<Task> tasks = GetTasks(token);
         try
         {
+            await TaskScheduler.Default.SwitchTo(alwaysYield: true);
+            token.ThrowIfCancellationRequested();
+            IReadOnlyList<Task> tasks = GetTasks(token);
             await Task.WhenAll(tasks);
         }
         finally
