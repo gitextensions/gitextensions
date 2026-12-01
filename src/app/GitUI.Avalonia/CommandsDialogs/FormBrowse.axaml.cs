@@ -698,6 +698,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         _loadOperationsCancellationTokenSource.Cancel();
+        _buildReportTabPageExtension?.FillBuildReport(null);
         if (_submoduleStatusProvider is not null)
         {
             _submoduleStatusProvider.StatusUpdating -= SubmoduleStatusProvider_StatusUpdating;
