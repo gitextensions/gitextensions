@@ -17,6 +17,7 @@ using GitCommands;
 using GitCommands.DiffMergeTools;
 using GitCommands.ExternalLinks;
 using GitCommands.Settings;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
@@ -789,6 +790,45 @@ public sealed class SettingsDialogTests
         FormSettings form = new();
         Action initializePages = () => form.GetTestAccessor().InitializePages();
         initializePages.Should().NotThrow();
+    }
+
+    [AvaloniaTest]
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Built_in_editor_command_should_preserve_its_launch_arguments_through_Git(bool managed)
+    {
+        using GitModuleTestHelper repository = new(nameof(SettingsDialogTests));
+        GitModule module = repository.Module;
+        string installDirectory = Path.Combine(module.WorkingDir, ".git", "editor with $special 'path'");
+        Directory.CreateDirectory(installDirectory);
+        string host = Path.Combine(installDirectory, managed ? "dotnet" : "GitExtensions.Avalonia");
+        string entryAssembly = Path.Combine(installDirectory, "GitExtensions.Avalonia.dll");
+        string command = EditorHelper.FormatBuiltInEditorCommand(host, entryAssembly);
+        string script = managed
+            ? "#!/bin/sh\n[ \"$#\" -eq 3 ] && [ \"$2\" = fileeditor ] && printf 'managed editor\\n\\n%s\\n' \"$1\" > \"$3\"\n"
+            : "#!/bin/sh\n[ \"$#\" -eq 2 ] && [ \"$1\" = fileeditor ] && printf 'apphost editor\\n' > \"$2\"\n";
+        File.WriteAllText(host, script);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(host, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        module.SetSetting("core.editor", command.ConvertPathToGitSetting()!);
+        module.SetSetting("commit.gpgsign", "false");
+        string? originalEditor = Environment.GetEnvironmentVariable("GIT_EDITOR");
+        try
+        {
+            Environment.SetEnvironmentVariable("GIT_EDITOR", null);
+            ExecutionResult result = await module.GitExecutable.ExecuteAsync("commit --allow-empty", throwOnErrorExit: false);
+
+            result.ExitedSuccessfully.Should().BeTrue(result.AllOutput);
+            module.GitExecutable.GetOutput("log -1 --format=%s").Trim().Should().Be(managed ? "managed editor" : "apphost editor");
+            module.GitExecutable.GetOutput("log -1 --format=%b").Trim().Should().Be(managed ? entryAssembly.ToPosixPath() : string.Empty);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("GIT_EDITOR", originalEditor);
+        }
     }
 
     [AvaloniaTest]

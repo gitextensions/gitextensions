@@ -343,6 +343,7 @@ dotnet artifacts/Debug/bin/GitExtensions.Avalonia/net10.0/GitExtensions.Avalonia
 
 Script commands using `{gitextensions}` or `{gitex}` follow the current launch mode. When the
 application runs from a DLL, the script passes that DLL to `dotnet` before its own arguments.
+The built-in Git editor command also follows the current launch mode when Git opens a message file.
 
 On Linux, a session with `WAYLAND_DISPLAY` set uses Avalonia's native Wayland backend.
 An X11-only session, or an explicit launch with `WAYLAND_DISPLAY` unset, uses the X11

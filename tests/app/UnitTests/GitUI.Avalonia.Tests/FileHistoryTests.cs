@@ -1,6 +1,7 @@
 using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.Reflection;
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
@@ -811,20 +812,24 @@ public sealed class FileHistoryTests
     [AvaloniaTest]
     public async Task FormFileHistory_should_remove_the_build_report_when_selection_is_cleared_or_closed()
     {
-        using AppSettingsTestScope settings = new(useSharedCache: true);
-        GitModule module = CreateRepositoryWithFileHistory();
-        DistributedSettings effectiveSettings = module.EffectiveSettings;
-        using GitExtSettingsCache localCache = effectiveSettings.SettingsCache;
-        using GitExtSettingsCache repositoryCache = effectiveSettings.LowerPriority!.SettingsCache;
+        using AppSettingsTestScope settings = new();
+        AppSettings.LoadFileHistoryOnShow = false;
         BuildServerSettings.ShowBuildResultPage[AppSettings.SettingsContainer] = true;
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(_workingDirectory);
+        module.FilesEncoding.Returns(Encoding.UTF8);
+        module.GetEffectiveSettings().Returns(AppSettings.SettingsContainer);
         using FormFileHistory form = new(CreateCommands(module), "tracked.txt");
         form.Show();
 
         RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")!;
         ListBox rows = grid.FindControl<ListBox>("_gridView")!;
         TabControl tabs = form.FindControl<TabControl>("tabControl1")!;
-        await WaitUntilAsync(() => grid.GetTestAccessor().IsDataLoadComplete && grid.SelectedRevision is not null);
-        GitRevision revision = grid.SelectedRevision!;
+        GitRevision revision = new(ObjectId.Random());
+        grid.FilePathByObjectId![revision.ObjectId] = "tracked.txt";
+        grid.GetNativeTestAccessor().SetRevisions([revision]);
+        grid.IsVisible = true;
+        rows.SelectedItem = revision;
         revision.BuildStatus = new BuildInfo { Url = "https://example.test/build/1" };
         await WaitUntilAsync(() => tabs.Items.OfType<TabItem>().Any(item => item.Content is HyperlinkButton));
         TabItem report = tabs.Items.OfType<TabItem>().Single(item => item.Content is HyperlinkButton);
@@ -836,7 +841,7 @@ public sealed class FileHistoryTests
         revision.BuildStatus = new BuildInfo { Url = "https://example.test/build/2" };
         tabs.Items.Should().NotContain(report);
 
-        grid.SelectRevision(revision.ObjectId);
+        rows.SelectedItem = revision;
         await WaitUntilAsync(() => tabs.Items.Contains(report));
         form.Close();
         revision.BuildStatus = new BuildInfo { Url = "https://example.test/build/3" };
@@ -1257,7 +1262,7 @@ public sealed class FileHistoryTests
         }
     }
 
-    private IGitUICommands CreateCommands(GitModule module)
+    private IGitUICommands CreateCommands(IGitModule module)
     {
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
