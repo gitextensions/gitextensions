@@ -3,6 +3,7 @@ using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using Microsoft.VisualStudio.Threading;
 
 namespace GitUI.UserControls;
 
@@ -14,6 +15,7 @@ public partial class BranchSelector : GitModuleControl
     private IReadOnlyList<ObjectId>? _containObjectIds;
     private string[]? _localBranches;
     private string[]? _remoteBranches;
+    private int _changesRequestId;
     public ObjectId CommitToCompare;
 
     public BranchSelector()
@@ -57,6 +59,7 @@ public partial class BranchSelector : GitModuleControl
 
     public void Initialize(bool remote, IReadOnlyList<ObjectId>? containObjectIds)
     {
+        _changesRequestId++;
         lbChanges.Text = string.Empty;
         LocalBranch.IsChecked = !remote;
         Remotebranch.IsChecked = remote;
@@ -125,6 +128,7 @@ public partial class BranchSelector : GitModuleControl
 
     private void Branches_SelectedIndexChanged(object? sender, EventArgs e)
     {
+        int requestId = ++_changesRequestId;
         lbChanges.Text = string.Empty;
         FireSelectionChangedEvent(sender, e);
 
@@ -135,7 +139,8 @@ public partial class BranchSelector : GitModuleControl
         else
         {
             string branchName = SelectedBranchReference ?? SelectedBranchName;
-            ObjectId currentCheckout = CommitToCompare.IsZero ? Module.GetCurrentCheckout() : CommitToCompare;
+            IGitModule module = Module;
+            ObjectId currentCheckout = CommitToCompare.IsZero ? module.GetCurrentCheckout() : CommitToCompare;
 
             if (currentCheckout.IsZero)
             {
@@ -145,9 +150,16 @@ public partial class BranchSelector : GitModuleControl
 
             ThreadHelper.FileAndForget(async () =>
             {
-                string text = Module.GetCommitCountString(currentCheckout, branchName);
+                await TaskScheduler.Default.SwitchTo(alwaysYield: true);
+                string text = module.GetCommitCountString(currentCheckout, branchName);
                 await this.SwitchToMainThreadAsync();
-                lbChanges.Text = text;
+
+                // An older background count can finish after the native selection changes.
+                if (requestId == _changesRequestId
+                    && string.Equals(branchName, SelectedBranchReference ?? SelectedBranchName, StringComparison.Ordinal))
+                {
+                    lbChanges.Text = text;
+                }
             });
         }
     }
