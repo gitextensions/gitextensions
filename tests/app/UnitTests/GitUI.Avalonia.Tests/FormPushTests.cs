@@ -455,6 +455,115 @@ public sealed class FormPushTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormPush_should_keep_one_repository_push_when_the_before_script_reenters(bool closeBeforeGit)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.DontConfirmPushNewBranch.Value = true;
+        AppSettings.DontConfirmAddTrackingRef.Value = true;
+        GitModule module = CreateRepositoryAndRemote();
+        string alternate = Path.Combine(_workingDirectory, ".git", "alternate.git");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "--bare", alternate.Quote() }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "other", alternate.Quote() }).Should().BeTrue();
+        string branch = module.GetSelectedBranch();
+        IScriptsRunner scripts = Substitute.For<IScriptsRunner>();
+        _serviceContainer.RemoveService(typeof(IScriptsRunner));
+        _serviceContainer.AddService(typeof(IScriptsRunner), scripts);
+        using FormPush form = new(new GitUICommands(_serviceContainer, module));
+        List<ScriptEvent> events = [];
+        ComboBox remotes = form.FindControl<ComboBox>("_NO_TRANSLATE_Remotes")!;
+        Button push = form.FindControl<Button>("Push")!;
+        scripts.RunEventScripts(Arg.Any<ScriptEvent>(), form).Returns(call =>
+        {
+            events.Add(call.Arg<ScriptEvent>());
+            if (events.Count == 1)
+            {
+                if (closeBeforeGit)
+                {
+                    form.Close();
+                }
+                else
+                {
+                    remotes.SelectedItem = "other";
+                    push.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+            }
+
+            return true;
+        });
+
+        form.Show();
+        try
+        {
+            remotes.SelectedItem.Should().Be("origin");
+            push.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            IGitExecutorProvider executors = _serviceContainer.GetRequiredService<IGitExecutorProvider>();
+            GitModule origin = new(executors, _bareRemoteDirectory);
+            GitModule other = new(executors, alternate);
+            string reference = $"refs/heads/{branch}";
+            other.RevParse(reference).IsZero.Should().BeTrue();
+            if (closeBeforeGit)
+            {
+                origin.RevParse(reference).IsZero.Should().BeTrue();
+                events.Should().Equal(ScriptEvent.BeforePush);
+            }
+            else
+            {
+                origin.RevParse(reference).Should().Be(module.GetCurrentCheckout());
+                events.Should().Equal(ScriptEvent.BeforePush, ScriptEvent.AfterPush);
+                form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormPush_should_keep_the_approved_branch_when_force_confirmation_reenters()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.DontConfirmPushNewBranch.Value = true;
+        AppSettings.DontConfirmAddTrackingRef.Value = true;
+        GitModule module = CreateRepositoryAndRemote();
+        TestConsoleCommandRecorder recorder = TestConsoleCommandRecorder.Install(_serviceContainer);
+        using FormPush form = new(new GitUICommands(_serviceContainer, module));
+        ComboBox remoteBranch = form.FindControl<ComboBox>("RemoteBranch")!;
+        ComboBox recursiveSubmodules = form.FindControl<ComboBox>("RecursiveSubmodules")!;
+        StubMessageBoxHost confirmations = new() { Result = WinFormsShims.DialogResult.Yes };
+        confirmations.DuringShow = () =>
+        {
+            remoteBranch.Text = "unapproved";
+            recursiveSubmodules.SelectedIndex = 0;
+            form.FindControl<TabControl>("TabControlTagBranch")!.SelectedItem = form.FindControl<TabItem>("TagTab");
+            form.FindControl<ComboBox>("TagComboBox")!.Text = "unapproved-tag";
+        };
+        WinFormsShims.ShimHost.MessageBoxHost = confirmations;
+        form.Show();
+        try
+        {
+            remoteBranch.Text = "approved";
+            recursiveSubmodules.SelectedIndex = 2;
+            form.FindControl<CheckBox>("ForcePushBranches")!.IsChecked = true;
+            form.FindControl<Button>("Push")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            confirmations.Messages.Should().ContainSingle();
+            string arguments = recorder.Arguments.Should().ContainSingle().Which;
+            arguments.Should().Contain("--force-with-lease").And.Contain("--recurse-submodules=on-demand");
+            arguments.Should().Contain("refs/heads/approved").And.NotContain("unapproved");
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormPush_should_push_to_a_portable_local_path_without_a_configured_remote()
     {
         bool closeProcessDialog = AppSettings.CloseProcessDialog;
@@ -520,7 +629,9 @@ public sealed class FormPushTests
     }
 
     [AvaloniaTest]
-    public void StartPushDialog_should_pull_merge_and_retry_a_rejected_push()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void StartPushDialog_should_pull_merge_and_retry_a_rejected_push(bool changeRemoteWhilePending)
     {
         bool closeProcessDialog = AppSettings.CloseProcessDialog;
         GitPullAction? autoPull = AppSettings.AutoPullOnPushRejectedAction;
@@ -555,14 +666,47 @@ public sealed class FormPushTests
             module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "local.txt" });
             module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "local change".Quote() });
 
+            string alternate = Path.Combine(_workingDirectory, ".git", "alternate.git");
+            if (changeRemoteWhilePending)
+            {
+                module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "--bare", alternate.Quote() }).Should().BeTrue();
+                module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "other", alternate.Quote() }).Should().BeTrue();
+            }
+
             GitUICommands commands = new(_serviceContainer, module);
             FormPush owner = new(commands);
+            if (changeRemoteWhilePending)
+            {
+                IScriptsRunner scripts = Substitute.For<IScriptsRunner>();
+                _serviceContainer.RemoveService(typeof(IScriptsRunner));
+                _serviceContainer.AddService(typeof(IScriptsRunner), scripts);
+                scripts.RunEventScripts(Arg.Any<ScriptEvent>(), Arg.Any<FormPull>()).Returns(true);
+                scripts.RunEventScripts(Arg.Any<ScriptEvent>(), owner).Returns(call =>
+                {
+                    if (call.Arg<ScriptEvent>() == ScriptEvent.BeforePush)
+                    {
+                        owner.FindControl<ComboBox>("_NO_TRANSLATE_Remotes")!.SelectedItem = "other";
+                        owner.FindControl<RadioButton>("PushToUrl")!.IsChecked = true;
+                    }
+
+                    return true;
+                });
+            }
+
             owner.Show();
             bool result;
             bool pushCompleted;
             try
             {
-                result = commands.StartPushDialog(owner, pushOnShow: true, forceWithLease: false, out pushCompleted);
+                if (changeRemoteWhilePending)
+                {
+                    owner.FindControl<Button>("Push")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    result = pushCompleted = owner.DialogResult == WinFormsShims.DialogResult.OK;
+                }
+                else
+                {
+                    result = commands.StartPushDialog(owner, pushOnShow: true, forceWithLease: false, out pushCompleted);
+                }
             }
             finally
             {
@@ -575,6 +719,11 @@ public sealed class FormPushTests
             remoteModule.RevParse($"refs/heads/{branch}").Should().Be(module.GetCurrentCheckout());
             module.GetRevision(module.GetCurrentCheckout(), shortFormat: false, loadRefs: false).ParentIds
                 .Should().HaveCount(2, "the rejected push should pull with merge before retrying");
+            if (changeRemoteWhilePending)
+            {
+                GitModule alternateRemote = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), alternate);
+                alternateRemote.RevParse($"refs/heads/{branch}").IsZero.Should().BeTrue();
+            }
         }
         finally
         {
@@ -648,6 +797,7 @@ public sealed class FormPushTests
         public List<string> Messages { get; } = [];
 
         public WinFormsShims.DialogResult Result { get; set; }
+        public Action? DuringShow { get; set; }
 
         public WinFormsShims.DialogResult Show(
             WinFormsShims.IWin32Window? owner,
@@ -658,6 +808,7 @@ public sealed class FormPushTests
             WinFormsShims.MessageBoxDefaultButton defaultButton)
         {
             Messages.Add(text ?? string.Empty);
+            DuringShow?.Invoke();
             return buttons is WinFormsShims.MessageBoxButtons.YesNo or WinFormsShims.MessageBoxButtons.YesNoCancel
                 ? Result
                 : WinFormsShims.DialogResult.OK;

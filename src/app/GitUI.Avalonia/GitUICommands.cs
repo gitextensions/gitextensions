@@ -335,6 +335,8 @@ public sealed class GitUICommands : IGitUICommands
 
         return DoActionOnRepo(owner, action: () =>
         {
+            // The native confirmation pumps the dispatcher while the requesting window is open.
+            Window? visibleOwner = owner is Window { IsVisible: true } window ? window : null;
             string? gitDirectory = WorktreePath.GetLinkedGitDirectory(worktreePath);
             TaskDialogButton result = TaskDialog.ShowDialog(owner!, new TaskDialogPage
             {
@@ -346,7 +348,7 @@ public sealed class GitUICommands : IGitUICommands
                 SizeToContent = true,
             });
 
-            if (result != TaskDialogButton.Yes)
+            if (result != TaskDialogButton.Yes || visibleOwner is { IsVisible: false })
             {
                 return false;
             }
@@ -377,12 +379,14 @@ public sealed class GitUICommands : IGitUICommands
 
     public bool WorktreeSwitch(IWin32Window? owner, string worktreePath)
     {
+        // The native confirmation can outlive the window that requested the switch.
+        Window? visibleOwner = owner is Window { IsVisible: true } window ? window : null;
         if (!MessageBoxes.ConfirmSuppressible(owner, string.Format(TranslatedStrings.SwitchWorktreeConfirmation, worktreePath), TranslatedStrings.SwitchWorktreeCaption, AppSettings.DontConfirmSwitchWorktree))
         {
             return false;
         }
 
-        if (!Directory.Exists(worktreePath))
+        if (visibleOwner is { IsVisible: false } || !Directory.Exists(worktreePath))
         {
             return false;
         }

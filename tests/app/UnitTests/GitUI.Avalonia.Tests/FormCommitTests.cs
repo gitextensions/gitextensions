@@ -1,5 +1,6 @@
 using System.ComponentModel.Design;
 using System.Diagnostics;
+using System.Reflection;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -1035,6 +1036,52 @@ public sealed class FormCommitTests
             editable: true);
 
     [AvaloniaTest]
+    [TestCase(true, null)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    public async Task FormCommit_should_keep_Amend_changes_made_during_draft_recovery(bool saved, bool? selected)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.UseFormCommitMessage = true;
+        GitModule module = CreateCleanRepository();
+        using FormCommit form = new(new GitUICommands(_serviceContainer, module));
+        FormCommit.TestAccessor controls = form.GetTestAccessor();
+        TaskCompletionSource requested = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<bool> restored = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        ICommitMessageManager manager = Substitute.For<ICommitMessageManager>();
+        manager.GetMergeOrCommitMessageAsync(Arg.Any<CancellationToken>()).Returns("Saved draft");
+        manager.GetAmendStateAsync(Arg.Do<CancellationToken>(_ => requested.TrySetResult())).Returns(restored.Task);
+        typeof(FormCommit).GetField("_commitMessageManager", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(form, manager);
+        FieldInfo lifecycleField = typeof(FormCommit).GetField("_lifecycleTasks", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+        form.Show();
+        try
+        {
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+            await requested.Task.WaitAsync(deadline.Token);
+            if (selected is bool value)
+            {
+                controls.Message.Text = "Current draft";
+                controls.Amend.IsChecked = !value;
+                controls.Amend.IsChecked = value;
+            }
+
+            restored.TrySetResult(saved);
+            IEnumerable<Task> lifecycleTasks = (IEnumerable<Task>)lifecycleField.GetValue(form)!;
+            await Task.WhenAll(lifecycleTasks).WaitAsync(deadline.Token);
+
+            controls.Amend.IsChecked.Should().Be(selected ?? saved);
+            controls.Message.Text.Should().Be(selected is null ? "Saved draft" : "Current draft");
+        }
+        finally
+        {
+            restored.TrySetResult(saved);
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormCommit_should_load_the_git_template_instead_of_the_recovery_message_when_the_editor_is_disabled()
     {
         bool useFormCommitMessage = AppSettings.UseFormCommitMessage;
@@ -1627,6 +1674,78 @@ public sealed class FormCommitTests
         finally
         {
             waitForRefresh?.Dispose();
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormCommit_should_keep_one_request_through_the_native_staging_confirmation(bool closeWhileConfirming)
+    {
+        using AppSettingsTestScope settings = new();
+        using TranslationTestScope translation = new("");
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.UseFormCommitMessage = true;
+        TestScriptEventRecorder scripts = TestScriptEventRecorder.Install(_serviceContainer);
+        GitModule module = CreateCleanRepository();
+        module.SetSetting("core.hooksPath", Path.Combine(_workingDirectory, "unused-hooks"));
+        ObjectId initialCommit = module.GetCurrentCheckout();
+        File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), "work to retain\n");
+        using FormCommit form = new(new GitUICommands(_serviceContainer, module));
+
+        form.Show();
+        try
+        {
+            FileStatusList unstaged = form.FindControl<FileStatusList>("Unstaged")!;
+            FileStatusList staged = form.FindControl<FileStatusList>("Staged")!;
+            await WaitForCountsAsync(unstaged, 1, staged, 0);
+            Button commit = form.FindControl<Button>("Commit")!;
+            form.GetTestAccessor().Message.Text = "The approved commit";
+            await WaitUntilAsync(() => commit.IsEnabled);
+            int confirmCount = 0;
+            using UpstreamTaskDialogObserver dialogs = new(window =>
+            {
+                if (++confirmCount > 1)
+                {
+                    UpstreamTaskDialogObserver.Click(window, "Cancel");
+                    return;
+                }
+
+                if (closeWhileConfirming)
+                {
+                    UpstreamTaskDialogObserver.Click(window, "Stage and commit all unstaged files");
+                    form.Close();
+                }
+                else
+                {
+                    commit.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                    UpstreamTaskDialogObserver.Click(window, "Stage and commit all unstaged files");
+                }
+            });
+            commit.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+
+            if (closeWhileConfirming)
+            {
+                await form.WaitForClosePersistenceAsync();
+                using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+                await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+                module.GitExecutable.GetOutput("diff --cached --name-only").Should().BeEmpty();
+                module.GetCurrentCheckout().Should().Be(initialCommit);
+                scripts.Events.Should().BeEmpty();
+            }
+            else
+            {
+                await WaitUntilAsync(() => module.GetCurrentCheckout() != initialCommit);
+                scripts.Events.Should().Equal(ScriptEvent.BeforeCommit, ScriptEvent.AfterCommit);
+            }
+
+            dialogs.Failure.Should().BeNull();
+            dialogs.Count.Should().Be(1);
+        }
+        finally
+        {
             form.Close();
             await form.WaitForClosePersistenceAsync();
         }
