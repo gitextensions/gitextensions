@@ -49,6 +49,26 @@ public sealed class AvatarTests
     }
 
     [AvaloniaTest]
+    public async Task GravatarProvider_should_hash_normalized_addresses_during_concurrent_requests()
+    {
+        const string expectedHash = "b4c9a289323b21a01c3e940f150eb9b8c542587f1abfd8f0e1cc1ffc5e475514";
+        IAvatarDownloader downloader = Substitute.For<IAvatarDownloader>();
+        downloader.DownloadImageAsync(Arg.Any<Uri>()).Returns(Task.FromResult<byte[]?>([42]));
+        using GravatarProvider provider = new(downloader, AvatarFallbackType.Identicon, forceFallback: true);
+        Task<byte[]?>[] requests = [.. Enumerable.Range(16, 24).Select(size => Task.Run(
+            () => provider.GetAvatarAsync("  User@Example.com  ", name: null, imageSize: size)))];
+
+        byte[]?[] results = await Task.WhenAll(requests);
+
+        results.Should().OnlyContain(result => result != null && result.SequenceEqual(new byte[] { 42 }));
+        foreach (int size in Enumerable.Range(16, requests.Length))
+        {
+            await downloader.Received(1).DownloadImageAsync(
+                new Uri($"https://www.gravatar.com/avatar/{expectedHash}?r=g&d=identicon&f=y&s={size}"));
+        }
+    }
+
+    [AvaloniaTest]
     public async Task InitialsAvatarProvider_should_return_encoded_bitmap_at_requested_size()
     {
         InitialsAvatarProvider provider = new();
