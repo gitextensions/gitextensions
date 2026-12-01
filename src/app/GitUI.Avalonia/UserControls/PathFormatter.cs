@@ -89,7 +89,9 @@ internal sealed class PathFormatter
             _typeface,
             _fontSize,
             Brushes.Black);
-        return new Size(formattedText.Width, formattedText.Height);
+
+        // Native text layout measures trailing spaces separately, and they can belong to a Git path.
+        return new Size(formattedText.WidthIncludingTrailingWhitespace, formattedText.Height);
     }
 
     private static (string? prefix, string? text, string? suffix) FormatString(string name, string? oldName, int step)

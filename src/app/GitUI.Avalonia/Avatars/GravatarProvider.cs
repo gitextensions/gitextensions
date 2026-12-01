@@ -62,8 +62,12 @@ public sealed class GravatarProvider : IAvatarProvider, IDisposable
     {
         // Gravatar doesn't specify an encoding
         byte[] emailBytes = Encoding.UTF8.GetBytes(email.Trim().ToLowerInvariant());
-        byte[] hashBytes = _sha256.ComputeHash(emailBytes);
-        return HexString.FromByteArray(hashBytes);
+
+        // Native avatar controls can request several authors from background workers concurrently.
+        lock (_sha256)
+        {
+            return HexString.FromByteArray(_sha256.ComputeHash(emailBytes));
+        }
     }
 
     private static string? SerializeFallbackType(AvatarFallbackType? fallback)
@@ -81,6 +85,9 @@ public sealed class GravatarProvider : IAvatarProvider, IDisposable
 
     public void Dispose()
     {
-        _sha256.Dispose();
+        lock (_sha256)
+        {
+            _sha256.Dispose();
+        }
     }
 }

@@ -26,6 +26,7 @@ using GitUI.CommandsDialogs.SettingsDialog.Pages;
 using GitUI.Compat;
 using GitUI.ConsoleEmulation;
 using GitUI.ConsoleEmulation.Embedded;
+using GitUI.ConsoleEmulation.PlainText;
 using GitUI.Models;
 using GitUI.UserControls;
 using Iciclecreek.Terminal;
@@ -105,6 +106,23 @@ public sealed class ConsoleAndOutputTests
             {
                 _settingsScope.Dispose();
             }
+        }
+    }
+
+    [AvaloniaTest]
+    public void CreateCommandController_should_use_the_monospace_font_for_redirected_process_output()
+    {
+        AppSettings.MonospaceFont = new WinFormsShims.Font("Courier New", 14, WinFormsShims.FontStyle.Bold);
+        AppSettings.ConEmuConsoleFont = new WinFormsShims.Font("Consolas", 10, WinFormsShims.FontStyle.Italic);
+        IConsoleCommandRunner runner = PlainTextConsoleEmulatorsRegistry.Instance.CreateCommandController();
+        using (runner.Should().BeAssignableTo<IDisposable>().Which)
+        {
+            TextEditor output = runner.Control.Should().BeAssignableTo<ContentControl>().Which.Content
+                .Should().BeAssignableTo<TextEditor>().Which;
+            output.FontFamily.Name.Should().Be("Courier New");
+            output.FontSize.Should().BeApproximately(14 * 96d / 72d, 0.001d);
+            output.FontWeight.Should().Be(FontWeight.Bold);
+            output.FontStyle.Should().Be(FontStyle.Normal);
         }
     }
 
