@@ -22,6 +22,9 @@ public partial class FormCherryPick : GitExtensionsDialog
     #endregion
 
     private bool _isMerge;
+
+    // The process and conflict dialogs pump the native dispatcher while this operation runs.
+    private bool _operationInProgress;
     private int _lblParentsControlHeight = 15;
     private int _lvParentsListControlHeight = 54;
 
@@ -195,6 +198,11 @@ public partial class FormCherryPick : GitExtensionsDialog
 
     private void btnPick_Click(object? sender, EventArgs e)
     {
+        if (!IsVisible || _operationInProgress)
+        {
+            return;
+        }
+
         if (_isMerge && lvParentsList.SelectedItem is null)
         {
             MessageBoxes.Show(
@@ -212,24 +220,43 @@ public partial class FormCherryPick : GitExtensionsDialog
             return;
         }
 
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
+        bool autoCommit = cbxAutoCommit.IsChecked == true;
         const string operationHead = "CHERRY_PICK_HEAD";
-        bool wasPending = IsOperationPending();
-
-        // Don't require the command to succeed.
-        // If it fails, likely there is a conflict that needs to be resolved.
-        bool succeeded = FormProcess.ShowDialog(this, UICommands, arguments: command.Value, Module.WorkingDir, input: null, useDialogSettings: true);
-        if (!succeeded && (wasPending || !IsOperationPending()))
+        _operationInProgress = true;
+        try
         {
-            return;
+            bool wasPending = IsOperationPending();
+
+            // Don't require the command to succeed.
+            // If it fails, likely there is a conflict that needs to be resolved.
+            bool succeeded = FormProcess.ShowDialog(this, commands, arguments: command.Value, module.WorkingDir, input: null, useDialogSettings: true);
+            if (!OwnsOperation() || (!succeeded && (wasPending || !IsOperationPending())))
+            {
+                return;
+            }
+
+            MergeConflictHandler.HandleMergeConflicts(commands, this, autoCommit);
+            if (!OwnsOperation())
+            {
+                return;
+            }
+
+            DialogResult = WinFormsShims.DialogResult.OK;
+            Close();
+        }
+        finally
+        {
+            _operationInProgress = false;
         }
 
-        MergeConflictHandler.HandleMergeConflicts(UICommands, this, cbxAutoCommit.IsChecked == true);
-        DialogResult = WinFormsShims.DialogResult.OK;
-        Close();
+        bool OwnsOperation() => IsVisible && ReferenceEquals(Module, module);
 
         bool IsOperationPending()
-            => Module.InTheMiddleOfConflictedMerge(throwOnErrorExit: false)
-                || Module.GitExecutable.Execute(
+
+            => module.InTheMiddleOfConflictedMerge(throwOnErrorExit: false)
+                || module.GitExecutable.Execute(
                     $"-c core.warnAmbiguousRefs=false rev-parse --symbolic-full-name --verify {operationHead}",
                     throwOnErrorExit: false).StandardOutput.Trim() == operationHead;
     }

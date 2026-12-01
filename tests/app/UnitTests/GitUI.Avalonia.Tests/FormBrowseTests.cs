@@ -3705,6 +3705,90 @@ public sealed class FormBrowseTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    public void FormBrowse_should_share_one_submodule_provider_between_its_surfaces_and_isolate_other_windows()
+    {
+        AppSettings.RepoObjectsTreeShowSubmodules = true;
+        GitModule firstModule = CreateRepositoryWithInitialCommit();
+        string secondPath = Path.Combine(_workingDirectory, "second repository");
+        Directory.CreateDirectory(secondPath);
+        GitModule secondModule = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), secondPath.EnsureTrailingPathSeparator());
+        secondModule.GitExecutable.RunCommand("init --quiet").Should().BeTrue();
+        List<ISubmoduleStatusProvider> providers = [];
+        _serviceContainer.AddService<Func<ISubmoduleStatusProvider>>(() =>
+        {
+            ISubmoduleStatusProvider provider = Substitute.For<ISubmoduleStatusProvider>();
+            providers.Add(provider);
+            return provider;
+        });
+
+        using FormBrowse first = new(new GitUICommands(_serviceContainer, firstModule), new BrowseArguments());
+        using FormBrowse second = new(new GitUICommands(_serviceContainer, secondModule), new BrowseArguments());
+        first.Show();
+        second.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            providers.Should().HaveCount(2);
+            ISubmoduleStatusProvider firstProvider = providers[0];
+            ISubmoduleStatusProvider secondProvider = providers[1];
+            MenuFlyout firstFlyout = (MenuFlyout)first.FindControl<IconSplitButton>("toolStripButtonLevelUp")!.Flyout!;
+            MenuFlyout secondFlyout = (MenuFlyout)second.FindControl<IconSplitButton>("toolStripButtonLevelUp")!.Flyout!;
+
+            Publish(firstProvider, firstModule, "first-child");
+            Publish(secondProvider, secondModule, "second-child");
+            Dispatcher.UIThread.RunJobs();
+            CheckSurfaces(first, firstFlyout, "first-child");
+            CheckSurfaces(second, secondFlyout, "second-child");
+
+            Publish(secondProvider, firstModule, "stale-child");
+            Dispatcher.UIThread.RunJobs();
+            CheckSurfaces(second, secondFlyout, "second-child");
+
+            firstProvider.StatusUpdating += Raise.Event<EventHandler>(firstProvider, EventArgs.Empty);
+            first.Close();
+            Dispatcher.UIThread.RunJobs();
+            firstProvider.Received(1).Dispose();
+            secondProvider.DidNotReceive().Dispose();
+            CheckSurfaces(first, firstFlyout, "first-child", checkTree: false);
+            CheckSurfaces(second, secondFlyout, "second-child");
+        }
+        finally
+        {
+            first.Close();
+            second.Close();
+        }
+
+        static void Publish(ISubmoduleStatusProvider provider, GitModule module, string name)
+        {
+            string childPath = Path.Combine(module.WorkingDir, name).EnsureTrailingPathSeparator();
+            Directory.CreateDirectory(childPath);
+            SubmoduleInfo child = new(name, childPath, bold: false);
+            SubmoduleInfoResult result = new()
+            {
+                Module = module,
+                TopProject = new SubmoduleInfo("top", module.WorkingDir, bold: true),
+            };
+            result.OurSubmodules.Add(child);
+            result.AllSubmodules.Add(child);
+            provider.StatusUpdated += Raise.Event<EventHandler<SubmoduleStatusEventArgs>>(
+                provider, new SubmoduleStatusEventArgs(result, structureUpdated: true, CancellationToken.None));
+        }
+
+        static void CheckSurfaces(FormBrowse form, MenuFlyout flyout, string childName, bool checkTree = true)
+        {
+            flyout.Items.OfType<MenuItem>().Select(item => item.Header?.ToString()).Should().Contain(childName);
+            if (checkTree)
+            {
+                form.repoObjectsTree.GetTestAccessor().TreeView.Items
+                    .Cast<TreeViewItem>().Select(item => item.Tag).OfType<SubmoduleTree>().Single()
+                    .DescendantsAndSelf().OfType<SubmoduleNode>()
+                    .Should().ContainSingle(node => !node.IsCurrent && node.Info.Text == childName);
+            }
+        }
+    }
+
+    [AvaloniaTest]
     [Category("P8.6i.126")]
     [NonParallelizable]
     public void FormBrowse_should_publish_submodule_provider_updates_in_the_source_toolbar_menu()

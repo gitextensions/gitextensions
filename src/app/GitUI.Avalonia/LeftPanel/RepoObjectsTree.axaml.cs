@@ -287,6 +287,13 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         _ = UICommandsSource;
     }
 
+    // Native Browse instances pass their own provider before attaching the trees.
+    internal void BindSubmoduleStatusProvider(ISubmoduleStatusProvider? provider)
+    {
+        _submoduleStatusProvider = provider;
+        _submoduleTree?.Attach(provider);
+    }
+
     /// <summary>
     /// FormBrowse refreshing the left panel when refreshing the grid.
     /// (Update the objects in the panel.)
@@ -596,7 +603,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         FixInvalidTreeToPositionIndices();
         ShowEnabledTrees();
 
-        _submoduleStatusProvider = source.UICommands.GetService(typeof(ISubmoduleStatusProvider)) as ISubmoduleStatusProvider;
+        _submoduleStatusProvider ??= source.UICommands.GetService(typeof(ISubmoduleStatusProvider)) as ISubmoduleStatusProvider;
         _submoduleTree.Attach(_submoduleStatusProvider);
         if (source.UICommands.GetService(typeof(IHotkeySettingsLoader)) is not null)
         {

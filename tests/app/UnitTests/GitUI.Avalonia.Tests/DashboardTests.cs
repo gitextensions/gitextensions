@@ -2030,6 +2030,19 @@ public sealed class DashboardTests
                 .OfType<UserRepositoriesList.RepositoryListItem>()
                 .Select(item => item.BranchName)
                 .Should().Contain("main");
+
+            UserRepositoriesList.RepositoryListItem previous = list.listView1.Items.OfType<UserRepositoriesList.RepositoryListItem>().Single();
+            window.Content = null;
+            RepositoryHistorySnapshot reattached = new(
+                [new RepositoryHistoryEntry(repository, "recent", "reattached", IsFavourite: false, IsAnchored: false)],
+                []);
+            ConfigureController(controller, reattached);
+            window.Content = list;
+            await WaitForBranchesAsync(list, "reattached");
+
+            previous.BranchName.Should().Be("main");
+            list.listView1.Items.OfType<UserRepositoriesList.RepositoryListItem>().Should().ContainSingle()
+                .Which.Should().NotBeSameAs(previous);
         }
         finally
         {
