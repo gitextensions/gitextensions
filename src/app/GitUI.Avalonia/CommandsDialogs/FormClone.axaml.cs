@@ -252,7 +252,8 @@ public sealed partial class FormClone : GitExtensionsDialog
                 return;
             }
 
-            if (!Path.IsPathRooted(destination))
+            // Windows can report a drive- or root-relative path as rooted.
+            if (!Path.IsPathFullyQualified(destination))
             {
                 MessageBoxes.Show(this, _errorDestinationNotRooted.Text, _errorCloneFailed.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
                 _NO_TRANSLATE_To.Focus();
