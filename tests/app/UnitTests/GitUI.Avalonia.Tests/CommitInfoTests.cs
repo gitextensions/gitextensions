@@ -896,6 +896,12 @@ public sealed class CommitInfoTests
             linkActivations.Should().Be(0);
             block.SelectionStart.Should().Be(2);
             block.SelectionEnd.Should().Be(5);
+
+            ((IDisposable)header).Dispose();
+            window.MouseDown(point, button);
+            window.MouseUp(point, button);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            commands.Should().Equal(expected);
         }
         finally
         {

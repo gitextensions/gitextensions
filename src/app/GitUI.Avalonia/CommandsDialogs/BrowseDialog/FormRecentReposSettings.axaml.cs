@@ -11,8 +11,12 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.UserRepositoryHistory;
+using GitExtUtils.GitUI.Theming;
 using GitUI.Compat;
+using GitUI.Theming;
 using Microsoft;
+using DrawingColor = System.Drawing.Color;
+using KnownColor = System.Drawing.KnownColor;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.CommandsDialogs.BrowseDialog;
@@ -32,8 +36,8 @@ public partial class FormRecentReposSettings : GitExtensionsForm
         InitializeComponent();
         contextMenuStrip1.Opening += contextMenuStrip1_Opening;
         RecentLB.ContextMenu = contextMenuStrip1;
-        TopLB.ItemTemplate = CreateRepositoryTemplate();
-        RecentLB.ItemTemplate = CreateRepositoryTemplate();
+        TopLB.ItemTemplate = CreateRepositoryTemplate(Repository.RepositoryAnchor.AnchoredInTop);
+        RecentLB.ItemTemplate = CreateRepositoryTemplate(Repository.RepositoryAnchor.AnchoredInRecent);
         TopLB.AddHandler(ContextRequestedEvent, ListBox_ContextRequested, RoutingStrategies.Tunnel);
         RecentLB.AddHandler(ContextRequestedEvent, ListBox_ContextRequested, RoutingStrategies.Tunnel);
         TopLB.AddHandler(PointerPressedEvent, ListBox_PointerPressed, RoutingStrategies.Tunnel);
@@ -64,7 +68,7 @@ public partial class FormRecentReposSettings : GitExtensionsForm
         comboMinWidthEdit.ValueChanged += comboMinWidthEdit_ValueChanged;
         return;
 
-        FuncDataTemplate<RecentRepoInfo> CreateRepositoryTemplate()
+        FuncDataTemplate<RecentRepoInfo> CreateRepositoryTemplate(Repository.RepositoryAnchor anchor)
             => new(
                 (repo, _) =>
                 {
@@ -73,9 +77,8 @@ public partial class FormRecentReposSettings : GitExtensionsForm
                         return new Border();
                     }
 
-                    return GetRepositoryListViewItem(repo, repo.Anchored);
-                },
-                supportsRecycling: true);
+                    return GetRepositoryListViewItem(repo, repo.Repo.Anchor == anchor);
+                });
     }
 
     private void LoadSettings()
@@ -168,9 +171,11 @@ public partial class FormRecentReposSettings : GitExtensionsForm
         };
 
         splitter.SplitRecentRepos(_repositoryHistory, topRepos, recentRepos);
+
+        // Avalonia can realize the new rows as soon as ItemsSource is assigned.
+        SetComboWidth();
         TopLB.ItemsSource = topRepos;
         RecentLB.ItemsSource = recentRepos;
-        SetComboWidth();
     }
 
     private Control GetRepositoryListViewItem(RecentRepoInfo repo, bool anchored)
@@ -180,7 +185,8 @@ public partial class FormRecentReposSettings : GitExtensionsForm
 
         if (!Directory.Exists(repo.Repo.Path))
         {
-            item.Foreground = Brushes.Red;
+            DrawingColor background = AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, KnownColor.Window);
+            item.Foreground = new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(DrawingColor.Red.AdaptForeColor(background)));
         }
 
         ToolTip.SetTip(item, repo.Repo.Path);
@@ -221,7 +227,25 @@ public partial class FormRecentReposSettings : GitExtensionsForm
         }
 
         _previousValue = comboMinWidthEdit.Value ?? 0;
+
+        // The native captions depend on the width. Rebuild the previews and reselect the same repositories.
+        Repository[] topSelection = [.. TopLB.SelectedItems!.OfType<RecentRepoInfo>().Select(item => item.Repo)];
+        Repository[] recentSelection = [.. RecentLB.SelectedItems!.OfType<RecentRepoInfo>().Select(item => item.Repo)];
         RefreshRepos();
+        RestoreSelection(TopLB, topSelection);
+        RestoreSelection(RecentLB, recentSelection);
+        return;
+
+        static void RestoreSelection(ListBox list, Repository[] selection)
+        {
+            foreach (RecentRepoInfo item in list.Items.OfType<RecentRepoInfo>())
+            {
+                if (selection.Contains(item.Repo, ReferenceEqualityComparer.Instance))
+                {
+                    list.SelectedItems!.Add(item);
+                }
+            }
+        }
     }
 
     private void Ok_Click(object? sender, EventArgs e)

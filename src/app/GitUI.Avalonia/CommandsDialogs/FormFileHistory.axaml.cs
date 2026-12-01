@@ -195,6 +195,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
     /// </summary>
     protected override void OnClosed(EventArgs e)
     {
+        _buildReportTabPageExtension?.FillBuildReport(null);
         ((IDisposable)RevisionGrid).Dispose();
         Blame.CancelBackgroundTasks();
         _customDiffToolsSequence.CancelCurrent();
@@ -277,6 +278,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         IReadOnlyList<GitRevision> selectedRevisions = RevisionGrid.GetSelectedRevisions();
         if (selectedRevisions.Count == 0)
         {
+            _buildReportTabPageExtension?.FillBuildReport(null);
             return;
         }
 

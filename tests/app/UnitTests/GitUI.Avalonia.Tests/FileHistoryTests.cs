@@ -13,8 +13,10 @@ using Avalonia.Threading;
 using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
+using GitCommands.Settings;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
+using GitExtensions.Extensibility.BuildServerIntegration;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
@@ -804,6 +806,41 @@ public sealed class FileHistoryTests
             form.Close();
             Dispatcher.UIThread.RunJobs();
         }
+    }
+
+    [AvaloniaTest]
+    public async Task FormFileHistory_should_remove_the_build_report_when_selection_is_cleared_or_closed()
+    {
+        using AppSettingsTestScope settings = new(useSharedCache: true);
+        GitModule module = CreateRepositoryWithFileHistory();
+        DistributedSettings effectiveSettings = module.EffectiveSettings;
+        using GitExtSettingsCache localCache = effectiveSettings.SettingsCache;
+        using GitExtSettingsCache repositoryCache = effectiveSettings.LowerPriority!.SettingsCache;
+        BuildServerSettings.ShowBuildResultPage[AppSettings.SettingsContainer] = true;
+        using FormFileHistory form = new(CreateCommands(module), "tracked.txt");
+        form.Show();
+
+        RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")!;
+        ListBox rows = grid.FindControl<ListBox>("_gridView")!;
+        TabControl tabs = form.FindControl<TabControl>("tabControl1")!;
+        await WaitUntilAsync(() => grid.GetTestAccessor().IsDataLoadComplete && grid.SelectedRevision is not null);
+        GitRevision revision = grid.SelectedRevision!;
+        revision.BuildStatus = new BuildInfo { Url = "https://example.test/build/1" };
+        await WaitUntilAsync(() => tabs.Items.OfType<TabItem>().Any(item => item.Content is HyperlinkButton));
+        TabItem report = tabs.Items.OfType<TabItem>().Single(item => item.Content is HyperlinkButton);
+        tabs.SelectedItem = report;
+        Dispatcher.UIThread.RunJobs();
+
+        rows.Selection.Clear();
+        await WaitUntilAsync(() => !tabs.Items.Contains(report));
+        revision.BuildStatus = new BuildInfo { Url = "https://example.test/build/2" };
+        tabs.Items.Should().NotContain(report);
+
+        grid.SelectRevision(revision.ObjectId);
+        await WaitUntilAsync(() => tabs.Items.Contains(report));
+        form.Close();
+        revision.BuildStatus = new BuildInfo { Url = "https://example.test/build/3" };
+        tabs.Items.Should().NotContain(report);
     }
 
     [AvaloniaTest]
