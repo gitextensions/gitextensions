@@ -21,7 +21,7 @@ public partial class FormDiff : GitModuleForm
     private string? _secondCommitDisplayStr;
     private GitRevision? _firstRevision;
     private GitRevision? _secondRevision;
-    private readonly GitRevision? _mergeBase;
+    private GitRevision? _mergeBase;
     private Lazy<ObjectId> _currentHead = null!;
 
     private readonly IGitRevisionTester _revisionTester = null!;
@@ -61,24 +61,10 @@ public partial class FormDiff : GitModuleForm
         _firstRevision = new GitRevision(firstId);
         _secondRevision = new GitRevision(secondId);
 
-        // _mergeBase is not changed if first/second is changed
-        // similar, _currentHead is not updated if changed in Browse
+        // _mergeBase is updated if first/second is changed
+        // _currentHead is not updated if changed in Browse
         _currentHead = new(() => Module.GetCurrentCheckout());
-        ObjectId firstMergeId = firstId.IsArtificial ? _currentHead.Value : firstId;
-        ObjectId secondMergeId = secondId.IsArtificial ? _currentHead.Value : secondId;
-        if (firstMergeId.IsZero || secondMergeId.IsZero || firstMergeId == secondMergeId)
-        {
-            _mergeBase = null;
-        }
-        else
-        {
-            ObjectId mergeBase = Module.GetMergeBase(firstMergeId, secondMergeId);
-            _mergeBase = mergeBase.IsZero ? null : new GitRevision(mergeBase);
-        }
-
-        ckCompareToMergeBase.Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(
-            $"{_ckCompareToMergeBase} ({_mergeBase?.ObjectId.ToShortString()})");
-        ckCompareToMergeBase.IsEnabled = _mergeBase is not null;
+        UpdateMergeBase(firstId, secondId);
 
         _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
         _findFilePredicateProvider = new FindFilePredicateProvider();
@@ -205,10 +191,16 @@ public partial class FormDiff : GitModuleForm
         using FormCompareToBranch form = new(UICommands, preSelectCommit.ObjectId);
         if (form.ShowDialog(this) == DialogResult.OK)
         {
+            ObjectId objectId = form.BranchCommit;
+            if (objectId.IsZero)
+            {
+                MessageBoxes.CannotFindGitRevision(this);
+                return;
+            }
+
             displayStr = form.BranchName;
-            ObjectId objectId = Module.RevParse(form.BranchName!);
-            revision = objectId.IsZero ? null : new GitRevision(objectId);
-            PopulateDiffFiles();
+            revision = new GitRevision(objectId);
+            RefreshComparison();
         }
     }
 
@@ -219,8 +211,40 @@ public partial class FormDiff : GitModuleForm
         {
             revision = form.SelectedRevision;
             displayStr = form.SelectedRevision?.Subject;
-            PopulateDiffFiles();
+            RefreshComparison();
         }
+    }
+
+    private void RefreshComparison()
+    {
+        UpdateMergeBase(_firstRevision?.ObjectId ?? default, _secondRevision?.ObjectId ?? default);
+        if (_mergeBase is null && ckCompareToMergeBase.IsChecked == true)
+        {
+            // The native checked-change handler now refreshes the ordinary comparison.
+            ckCompareToMergeBase.IsChecked = false;
+            return;
+        }
+
+        PopulateDiffFiles();
+    }
+
+    private void UpdateMergeBase(ObjectId firstId, ObjectId secondId)
+    {
+        ObjectId firstMergeId = firstId.IsArtificial ? _currentHead.Value : firstId;
+        ObjectId secondMergeId = secondId.IsArtificial ? _currentHead.Value : secondId;
+        if (firstMergeId.IsZero || secondMergeId.IsZero || firstMergeId == secondMergeId)
+        {
+            _mergeBase = null;
+        }
+        else
+        {
+            ObjectId mergeBase = Module.GetMergeBase(firstMergeId, secondMergeId);
+            _mergeBase = mergeBase.IsZero ? null : new GitRevision(mergeBase);
+        }
+
+        ckCompareToMergeBase.Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(
+            $"{_ckCompareToMergeBase} ({_mergeBase?.ObjectId.ToShortString()})");
+        ckCompareToMergeBase.IsEnabled = _mergeBase is not null;
     }
 
     // parity-scaffolding: Avalonia's view inventory and designer require a parameterless constructor.

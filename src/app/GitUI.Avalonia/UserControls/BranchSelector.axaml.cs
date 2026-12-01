@@ -36,6 +36,22 @@ public partial class BranchSelector : GitModuleControl
     public bool IsRemoteBranchChecked => Remotebranch.IsChecked == true;
     public string SelectedBranchName => Branches.Text ?? Branches.SelectedItem?.ToString() ?? string.Empty;
 
+    // The editable native list displays short names. Keep a listed branch distinct from a same-named tag.
+    internal string? SelectedBranchReference
+    {
+        get
+        {
+            string branchName = SelectedBranchName;
+            if (!Branches.Items.OfType<string>().Contains(branchName, StringComparer.Ordinal))
+            {
+                return null;
+            }
+
+            string prefix = IsRemoteBranchChecked ? GitRefName.RefsRemotesPrefix : GitRefName.RefsHeadsPrefix;
+            return prefix + branchName;
+        }
+    }
+
     // Avalonia UserControl has no Text property; retain the original read-only consumer boundary.
     public string Text => SelectedBranchName;
 
@@ -118,7 +134,7 @@ public partial class BranchSelector : GitModuleControl
         }
         else
         {
-            string branchName = SelectedBranchName;
+            string branchName = SelectedBranchReference ?? SelectedBranchName;
             ObjectId currentCheckout = CommitToCompare.IsZero ? Module.GetCurrentCheckout() : CommitToCompare;
 
             if (currentCheckout.IsZero)
