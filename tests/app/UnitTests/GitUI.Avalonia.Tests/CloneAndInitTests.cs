@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
@@ -210,6 +211,58 @@ public sealed class CloneAndInitTests
             _messageBoxes.Messages.Should().ContainSingle(message => message.Contains("Initialized empty Git repository"));
             (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).Select(repository => repository.Path)
                 .Should().Equal(workingDirectory);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormInit_should_keep_the_destination_available_after_an_initialization_failure(bool gitRejectsDestination)
+    {
+        using AppSettingsTestScope settings = new();
+        string destination = gitRejectsDestination
+            ? Path.Combine(_workingDirectory, "new-repository")
+            : Path.Combine(_workingDirectory, "blocked-parent", "new-repository");
+        string obstacle;
+        if (gitRejectsDestination)
+        {
+            Directory.CreateDirectory(destination);
+            obstacle = Path.Combine(destination, ".git");
+        }
+        else
+        {
+            obstacle = Path.GetDirectoryName(destination)!;
+        }
+
+        const string originalContents = "independent file";
+        File.WriteAllText(obstacle, originalContents);
+        IGitModule? notified = null;
+        using FormInit form = new(CreateCommands().Commands, destination, (_, args) => notified = args.GitModule);
+        try
+        {
+            form.Show();
+            Button initialize = form.FindControl<Button>("Init")!;
+            initialize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            form.IsVisible.Should().BeTrue();
+            form.GetTestAccessor().DirectoryCombo.Text.Should().Be(destination);
+            File.ReadAllText(obstacle).Should().Be(originalContents);
+            notified.Should().BeNull();
+            (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).Should().BeEmpty();
+            _messageBoxes.Messages.Should().ContainSingle(message => message.Contains(destination));
+
+            File.Delete(obstacle);
+            initialize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await WaitUntilAsync(() => !form.IsVisible);
+
+            notified.Should().NotBeNull();
+            notified!.IsValidGitWorkingDir().Should().BeTrue();
+            (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).Select(repository => repository.Path)
+                .Should().Equal(destination.EnsureTrailingPathSeparator());
         }
         finally
         {
@@ -735,15 +788,94 @@ public sealed class CloneAndInitTests
         }
     }
 
-    private string CreateSourceRepository()
+    [AvaloniaTest]
+    [TestCase("exact source")]
+    [TestCase("active mail patch")]
+    public async Task FormClone_should_finish_the_selected_local_clone(string scenario)
     {
-        string sourcePath = Path.Combine(_workingDirectory, "source");
+        bool literalSource = scenario == "exact source";
+        bool applyingPatch = scenario == "active mail patch";
+        if (literalSource && OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("Windows normalizes trailing spaces in ordinary directory names.");
+        }
+
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        string ordinarySource = CreateSourceRepository();
+        string sourcePath = literalSource ? CreateSourceRepository("source ", "from the exact source\n") : ordinarySource;
+        IGitExecutorProvider executors = _serviceContainer.GetRequiredService<IGitExecutorProvider>();
+        GitModule source = new(executors, sourcePath.EnsureTrailingPathSeparator());
+        if (literalSource)
+        {
+            source.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "exact-only" }).Should().BeTrue();
+        }
+
+        if (applyingPatch)
+        {
+            File.WriteAllText(Path.Combine(sourcePath, "readme.txt"), "mail patch content\n");
+            source.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "mail patch".Quote() }).Should().BeTrue();
+            string mail = Path.Combine(_workingDirectory, "mail.patch");
+            File.WriteAllText(mail, source.GitExecutable.GetOutput(new GitArgumentBuilder("format-patch") { "--stdout", "-1", "HEAD" }));
+            GitModule active = new(executors, _workingDirectory);
+            active.Init(bare: false, shared: false);
+            active.SetSetting("user.name", "Avalonia Test");
+            active.SetSetting("user.email", "avalonia@example.com");
+            File.WriteAllText(Path.Combine(_workingDirectory, "readme.txt"), "conflicting start\n");
+            active.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "readme.txt" }).Should().BeTrue();
+            active.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "active revision".Quote() }).Should().BeTrue();
+            ExecutionResult applied = active.GitExecutable.Execute(new GitArgumentBuilder("am") { "--", mail.Quote() }, throwOnErrorExit: false);
+            applied.ExitedSuccessfully.Should().BeFalse();
+            active.InTheMiddleOfPatch().Should().BeTrue();
+        }
+
+        ObjectId expectedCommit = source.GetCurrentCheckout();
+        (IGitUICommands commands, IGitModule activeRepository) = CreateCommands();
+        activeRepository.InTheMiddleOfPatch().Should().Be(applyingPatch);
+        GitModuleEventArgs? notified = null;
+        using FormClone form = new(commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: (_, e) => notified = e)
+        {
+            ShowInTaskbar = false,
+        };
+        try
+        {
+            form.Show();
+            string destination = Path.Combine(_workingDirectory, "destination");
+            Directory.CreateDirectory(destination);
+            form.FindControl<ComboBox>("_NO_TRANSLATE_From")!.Text = sourcePath;
+            form.FindControl<ComboBox>("_NO_TRANSLATE_To")!.Text = destination;
+            WorkflowViewTestSupport.CloneAccessor accessor = form.GetCloneTestAccessor();
+            accessor.LoadBranches();
+            await WaitUntilAsync(() => accessor.Branches.Items.OfType<string>().Contains(literalSource ? "exact-only" : "main"));
+            form.FindControl<TextBox>("_NO_TRANSLATE_NewDirectory")!.Text = "checkout";
+            string checkout = Path.Combine(destination, "checkout").EnsureTrailingPathSeparator();
+            await WaitUntilAsync(() => form.FindControl<TextBlock>("Info")!.Text?.Contains(Path.TrimEndingDirectorySeparator(checkout), StringComparison.Ordinal) == true);
+            form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            GitModule cloned = new(executors, checkout);
+            cloned.GetCurrentCheckout().Should().Be(expectedCommit);
+            form.IsVisible.Should().BeFalse();
+            notified.Should().NotBeNull();
+            notified!.GitModule.WorkingDir.Should().Be(checkout);
+            activeRepository.InTheMiddleOfPatch().Should().Be(applyingPatch);
+            (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).Select(repository => repository.Path).Should().Equal(checkout);
+            (await RepositoryHistoryManager.Remotes.LoadRecentHistoryAsync()).Select(repository => repository.Path).Should().Equal(sourcePath);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    private string CreateSourceRepository(string directoryName = "source", string contents = "hello\n")
+    {
+        string sourcePath = Path.Combine(_workingDirectory, directoryName);
         Directory.CreateDirectory(sourcePath);
-        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), sourcePath);
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), sourcePath.EnsureTrailingPathSeparator());
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "-b", "main" }).Should().BeTrue();
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
-        File.WriteAllText(Path.Combine(sourcePath, "readme.txt"), "hello\n");
+        File.WriteAllText(Path.Combine(sourcePath, "readme.txt"), contents);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "readme.txt" }).Should().BeTrue();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "initial" }).Should().BeTrue();
         return sourcePath;
