@@ -32,13 +32,20 @@ namespace GitExtensionsTests;
 public sealed class ScriptsEngineTests
 {
     [AvaloniaTest]
-    [TestCase("{gitextensions}", "browse -- \"path with spaces\"")]
-    [TestCase("GitEx", "")]
-    public void Application_script_command_should_keep_the_managed_entry_assembly_when_needed(string command, string arguments)
+    [NonParallelizable]
+    [TestCase("{gitextensions}", "browse -- \"path with spaces\"", false)]
+    [TestCase("GitEx", "", false)]
+    [TestCase("{gitextensions}", "browse -- \"path with spaces\"", true)]
+    public void Application_script_command_should_keep_the_managed_entry_assembly_when_needed(string command, string arguments, bool overrideApplicationPath)
     {
         using AppSettingsTestScope settings = new();
         AppSettings.CloseProcessDialog = true;
-        string executable = Environment.ProcessPath ?? throw new InvalidOperationException("The test process path is missing.");
+        AppSettings.TestAccessor appSettings = AppSettings.GetTestAccessor();
+        string originalPath = appSettings.ApplicationExecutablePath;
+        string applicationPath = Path.Combine(Path.GetTempPath(), "Git Extensions", "GitExtensions.Avalonia.exe");
+        string executable = OperatingSystem.IsWindows() && overrideApplicationPath
+            ? applicationPath
+            : Environment.ProcessPath ?? throw new InvalidOperationException("The test process path is missing.");
         string expectedArguments = arguments;
         if (string.Equals(Path.GetFileNameWithoutExtension(executable), "dotnet", StringComparison.OrdinalIgnoreCase))
         {
@@ -62,6 +69,11 @@ public sealed class ScriptsEngineTests
         owner.Show();
         try
         {
+            if (overrideApplicationPath)
+            {
+                appSettings.ApplicationExecutablePath = applicationPath;
+            }
+
             ScriptInfo script = new() { Name = "Restart Git Extensions", Command = command, Arguments = arguments };
             ScriptsManager.ScriptRunner.RunScript(script, owner, commands, ScriptOptionsProviderBase.Default).Should().BeTrue();
 
@@ -69,6 +81,7 @@ public sealed class ScriptsEngineTests
         }
         finally
         {
+            appSettings.ApplicationExecutablePath = originalPath;
             owner.Close();
         }
     }
@@ -223,25 +236,29 @@ public sealed class ScriptsEngineTests
     [TestCase("accepted")]
     [TestCase("edited")]
     [TestCase("dismissed")]
+    [TestCase("superseded")]
     public async Task File_prompt_should_keep_the_current_input_when_a_picker_replies(string change)
     {
         using JoinableTaskContextTestScope threading = new();
         string selectedPath = Path.Combine(Path.GetTempPath(), "selected script file.txt");
         Uri selectedUri = new(selectedPath);
         TaskCompletionSource opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource latestOpened = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource<IReadOnlyList<IStorageFile>> selection = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<IReadOnlyList<IStorageFile>> latestSelection = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource<XdgFileChooserResult> portalSelection = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<XdgFileChooserResult> latestPortalSelection = new(TaskCreationOptions.RunContinuationsAsynchronously);
         IStorageFile file = Substitute.For<IStorageFile>();
         file.Path.Returns(selectedUri);
         IStorageProvider storage = Substitute.For<IStorageProvider>();
         storage.TryGetFileFromPathAsync(selectedUri).Returns(file);
-        storage.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(_ => opened.SetResult())).Returns(selection.Task);
+        storage.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(_ => MarkPickerOpened())).Returns(selection.Task, latestSelection.Task);
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
         IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
         portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Do<XdgFileChooserRequest>(_ => opened.SetResult())).Returns(portalSelection.Task);
+        portal.ShowFileChooserAsync(Arg.Do<XdgFileChooserRequest>(_ => MarkPickerOpened())).Returns(portalSelection.Task, latestPortalSelection.Task);
 
         using FormFilePrompt form = new() { DesktopPortal = portal };
         TextBox input = form.FindControl<TextBox>("txtFilePath")!;
@@ -249,7 +266,8 @@ public sealed class ScriptsEngineTests
         try
         {
             form.Show();
-            form.FindControl<Button>("btnBrowse")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Button browse = form.FindControl<Button>("btnBrowse")!;
+            browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await opened.Task.WaitAsync(TimeSpan.FromSeconds(10));
             if (change == "edited")
             {
@@ -258,6 +276,13 @@ public sealed class ScriptsEngineTests
             else if (change == "dismissed")
             {
                 form.Close();
+            }
+            else if (change == "superseded")
+            {
+                browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await latestOpened.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                latestSelection.SetResult([]);
+                latestPortalSelection.SetResult(new XdgFileChooserResult(1, []));
             }
 
             selection.SetResult([file]);
@@ -285,10 +310,20 @@ public sealed class ScriptsEngineTests
         finally
         {
             selection.TrySetResult([]);
+            latestSelection.TrySetResult([]);
             portalSelection.TrySetResult(new XdgFileChooserResult(1, []));
+            latestPortalSelection.TrySetResult(new XdgFileChooserResult(1, []));
             if (form.IsVisible)
             {
                 form.Close();
+            }
+        }
+
+        void MarkPickerOpened()
+        {
+            if (!opened.TrySetResult())
+            {
+                latestOpened.TrySetResult();
             }
         }
     }

@@ -30,6 +30,7 @@ public partial class FormDiff : GitModuleForm
     private readonly IFindFilePredicateProvider _findFilePredicateProvider = null!;
     private readonly CancellationTokenSequence _populateDiffFilesSequence = new();
     private readonly CancellationTokenSequence _viewChangesSequence = new();
+    private long _comparisonPickerRequestVersion;
 
     private readonly ToolTip _toolTipControl = new();
 
@@ -123,6 +124,7 @@ public partial class FormDiff : GitModuleForm
 
     private void btnSwap_Click(object sender, EventArgs e)
     {
+        _comparisonPickerRequestVersion++;
         (_secondRevision, _firstRevision) = (_firstRevision, _secondRevision);
         (_secondCommitDisplayStr, _firstCommitDisplayStr) = (_firstCommitDisplayStr, _secondCommitDisplayStr);
         PopulateDiffFiles();
@@ -188,8 +190,12 @@ public partial class FormDiff : GitModuleForm
 
     private void PickAnotherBranch(GitRevision preSelectCommit, ref string? displayStr, ref GitRevision? revision)
     {
-        using FormCompareToBranch form = new(UICommands, preSelectCommit.ObjectId);
-        if (form.ShowDialog(this) == DialogResult.OK)
+        // The native chooser can return after the comparison sides are swapped or disposed.
+        long request = ++_comparisonPickerRequestVersion;
+        IGitUICommands commands = UICommands;
+        using FormCompareToBranch form = new(commands, preSelectCommit.ObjectId);
+        if (form.ShowDialog(this) == DialogResult.OK && request == _comparisonPickerRequestVersion
+            && TryGetUICommands(out IGitUICommands? current) && ReferenceEquals(commands, current))
         {
             ObjectId objectId = form.BranchCommit;
             if (objectId.IsZero)
@@ -206,11 +212,16 @@ public partial class FormDiff : GitModuleForm
 
     private void PickAnotherCommit(GitRevision preSelect, ref string? displayStr, ref GitRevision? revision)
     {
-        using FormChooseCommit form = new(UICommands, preselectCommit: preSelect.Guid, showArtificial: true);
-        if (form.ShowDialog(this) == DialogResult.OK)
+        // The native chooser can return after the comparison sides are swapped or disposed.
+        long request = ++_comparisonPickerRequestVersion;
+        IGitUICommands commands = UICommands;
+        using FormChooseCommit form = new(commands, preselectCommit: preSelect.Guid, showArtificial: true);
+        if (form.ShowDialog(this) == DialogResult.OK && request == _comparisonPickerRequestVersion
+            && form.SelectedRevision is GitRevision selected
+            && TryGetUICommands(out IGitUICommands? current) && ReferenceEquals(commands, current))
         {
-            revision = form.SelectedRevision;
-            displayStr = form.SelectedRevision?.Subject;
+            revision = selected;
+            displayStr = selected.Subject;
             RefreshComparison();
         }
     }
@@ -260,6 +271,7 @@ public partial class FormDiff : GitModuleForm
     /// </summary>
     protected override void OnClosed(EventArgs e)
     {
+        _comparisonPickerRequestVersion++;
         _populateDiffFilesSequence.Dispose();
         _viewChangesSequence.Dispose();
         base.OnClosed(e);

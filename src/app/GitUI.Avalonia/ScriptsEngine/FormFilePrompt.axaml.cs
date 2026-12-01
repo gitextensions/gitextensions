@@ -10,6 +10,8 @@ namespace GitUI.ScriptsEngine;
 
 internal sealed partial class FormFilePrompt : GitExtensionsForm, IUserInputPrompt
 {
+    private long _browseRequestVersion;
+
     public string UserInput { get; private set; } = string.Empty;
 
     // parity-scaffolding: supply the asynchronous Linux picker to the native prompt fixture.
@@ -45,6 +47,7 @@ internal sealed partial class FormFilePrompt : GitExtensionsForm, IUserInputProm
             return;
         }
 
+        long request = ++_browseRequestVersion;
         string? previousInput = txtFilePath.Text;
         FilePickerOpenOptions options = new()
         {
@@ -52,7 +55,7 @@ internal sealed partial class FormFilePrompt : GitExtensionsForm, IUserInputProm
             Title = Text,
             SuggestedStartLocation = await topLevel.StorageProvider.TryGetFolderFromPathAsync(Environment.CurrentDirectory),
         };
-        if (!await PortalPickerGuard.IsAvailableAsync(DesktopPortal) || !IsVisible)
+        if (!await PortalPickerGuard.IsAvailableAsync(DesktopPortal) || !IsVisible || request != _browseRequestVersion)
         {
             return;
         }
@@ -60,8 +63,8 @@ internal sealed partial class FormFilePrompt : GitExtensionsForm, IUserInputProm
         IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(topLevel.StorageProvider, options, DesktopPortal, OperatingSystem.IsLinux);
         string[] paths = [.. files.Select(file => file.TryGetLocalPath()).OfType<string>()];
 
-        // The native chooser can reply after the prompt closes or its input changes.
-        if (paths.Length > 0 && IsVisible && txtFilePath.Text == previousInput)
+        // The native chooser can reply after another request, after the prompt closes or after its input changes.
+        if (paths.Length > 0 && IsVisible && request == _browseRequestVersion && txtFilePath.Text == previousInput)
         {
             txtFilePath.Text = string.Join(' ', paths.Select(path => path.Quote()));
         }
