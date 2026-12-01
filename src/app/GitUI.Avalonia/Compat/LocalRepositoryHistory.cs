@@ -43,14 +43,37 @@ internal static class LocalRepositoryHistory
         }
 
         public Task<IList<Repository>> AssignCategoryAsync(Repository repository, string? category)
-            => manager.AssignCategoryAsync(repository, category);
+        {
+            ArgumentNullException.ThrowIfNull(repository);
+            return UpdateHistoryAsync(manager.LoadFavouriteHistoryAsync, manager.SaveFavouriteHistoryAsync, history =>
+            {
+                Repository? favourite = Find(history, repository.Path);
+                if (string.IsNullOrWhiteSpace(category))
+                {
+                    return favourite is not null && history.Remove(favourite);
+                }
+
+                if (favourite is null)
+                {
+                    favourite = repository;
+                    history.Add(favourite);
+                }
+
+                favourite.Category = category;
+                return true;
+            });
+        }
 
         public Task<IList<Repository>> LoadFavouriteHistoryAsync() => manager.LoadFavouriteHistoryAsync();
 
         public Task<IList<Repository>> LoadRecentHistoryAsync() => manager.LoadRecentHistoryAsync();
 
         public Task<IList<Repository>> RemoveFavouriteAsync(string repositoryPath)
-            => manager.RemoveFavouriteAsync(repositoryPath);
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(repositoryPath);
+            return UpdateHistoryAsync(manager.LoadFavouriteHistoryAsync, manager.SaveFavouriteHistoryAsync,
+                history => Find(history, repositoryPath) is { } selected && history.Remove(selected));
+        }
 
         public Task<IList<Repository>> RemoveRecentAsync(string repositoryPath)
         {
@@ -60,7 +83,7 @@ internal static class LocalRepositoryHistory
         }
 
         public Task SaveFavouriteHistoryAsync(IEnumerable<Repository> history)
-            => manager.SaveFavouriteHistoryAsync(history);
+            => WriteAsync(() => manager.SaveFavouriteHistoryAsync(history));
 
         public Task SaveRecentHistoryAsync(IEnumerable<Repository> history)
             => WriteAsync(() => manager.SaveRecentHistoryAsync(history));
