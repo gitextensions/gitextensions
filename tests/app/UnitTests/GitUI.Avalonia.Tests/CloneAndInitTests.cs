@@ -512,6 +512,39 @@ public sealed class CloneAndInitTests
     }
 
     [AvaloniaTest]
+    [TestCase("relative", false)]
+    [TestCase("C:drive-relative", true)]
+    [TestCase(@"\root-relative", true)]
+    public void FormClone_should_report_that_the_destination_must_be_absolute(string destination, bool windowsPath)
+    {
+        if (windowsPath && !OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("Drive- and root-relative paths are Windows path forms.");
+        }
+
+        using FormClone form = new(CreateCommands().Commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+        ComboBox destinationCombo = form.FindControl<ComboBox>("_NO_TRANSLATE_To")!;
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            destinationCombo.SelectedIndex = -1;
+            destinationCombo.Text = destination;
+            form.FindControl<TextBox>("_NO_TRANSLATE_NewDirectory")!.Text = "checkout";
+
+            form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            _messageBoxes.Messages.Should().ContainSingle(message => message == "Destination folder must be an absolute path.");
+            form.IsVisible.Should().BeTrue();
+            destinationCombo.Text.Should().Be(destination);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormClone_should_extract_urls_like_WinForms()
     {
         FormClone form = new();
