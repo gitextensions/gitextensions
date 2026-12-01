@@ -65,6 +65,12 @@ public sealed partial class FormRemotes : GitModuleForm
     private MediaColor? _remoteColor;
     private bool _updatingPullBehaviorControls;
 
+    // A native chooser can outlive its remote draft or an intervening edit to the same field.
+    private long _remoteDraftVersion;
+    private long _sshKeyRequestVersion;
+    private long _remoteColorRequestVersion;
+    private bool _deleteRequestInProgress;
+
     private string[] _genericRemotesNames = ["origin", "upstream", "fork", "remote", "internal", .. AppSettings.CustomGenericRemoteNames];
 
     #region Translation
@@ -223,6 +229,13 @@ Inactive remote is completely invisible to git.");
         btnToggleState.Click += btnToggleState_Click;
         Save.Click += SaveClick;
         RemoteName.TextChanged += RemoteName_TextChanged;
+        RemoteName.PropertyChanged += (_, args) =>
+        {
+            if (args.Property == TextBox.TextProperty)
+            {
+                _remoteDraftVersion++;
+            }
+        };
         RemoteName.GotFocus += RemoteName_Enter;
         Url.GotFocus += Url_Enter;
         comboBoxPushUrl.GotFocus += ComboBoxPushUrl_Enter;
@@ -232,6 +245,13 @@ Inactive remote is completely invisible to git.");
         btnRemoteColor.Click += btnRemoteColor_Click;
         btnRemoteColorReset.Click += btnRemoteColorReset_Click;
         SshBrowse.Click += SshBrowseClick;
+        PuttySshKey.PropertyChanged += (_, args) =>
+        {
+            if (args.Property == TextBox.TextProperty)
+            {
+                _sshKeyRequestVersion++;
+            }
+        };
         LoadSSHKey.Click += LoadSshKeyClick;
         TestConnection.Click += TestConnectionClick;
 
@@ -553,7 +573,13 @@ Inactive remote is completely invisible to git.");
         this.InvokeAndForget(async () =>
         {
             // Avalonia provides the color editor as a control. Own it in a modal so only OK changes the remote draft.
-            ConfigFileRemote? remote = _selectedRemote;
+            if (!IsVisible)
+            {
+                return;
+            }
+
+            long draftVersion = _remoteDraftVersion;
+            long requestVersion = ++_remoteColorRequestVersion;
             ColorView picker = new() { Color = _remoteColor ?? GetDefaultRemoteColor(), IsAlphaEnabled = false };
             Button btnOK = new() { Content = TranslatedStrings.OK, IsDefault = true, MinWidth = 75 };
             Button btnCancel = new() { Content = TranslatedStrings.Cancel, IsCancel = true, MinWidth = 75 };
@@ -589,7 +615,9 @@ Inactive remote is completely invisible to git.");
             btnCancel.Click += (_, _) => colorDialog.Close();
 
             if (await colorDialog.ShowDialog<MediaColor?>(this) is { } accepted
-                && IsVisible && ReferenceEquals(remote, _selectedRemote))
+                && IsVisible
+                && draftVersion == _remoteDraftVersion
+                && requestVersion == _remoteColorRequestVersion)
             {
                 SetRemoteColor(accepted);
             }
@@ -597,7 +625,10 @@ Inactive remote is completely invisible to git.");
     }
 
     private void btnRemoteColorReset_Click(object? sender, EventArgs e)
-        => SetRemoteColor(color: null);
+    {
+        _remoteColorRequestVersion++;
+        SetRemoteColor(color: null);
+    }
 
     private void btnToggleState_Click(object sender, EventArgs e)
     {
@@ -751,50 +782,64 @@ Inactive remote is completely invisible to git.");
     private void DeleteClick(object sender, EventArgs e)
     {
         // The native modal confirmation can process queued selection changes.
-        if (_selectedRemote is not { } selectedRemote)
+        if (!IsVisible || _deleteRequestInProgress || _selectedRemote is not { } selectedRemote)
         {
             return;
         }
 
-        if (MessageBoxes.Show(this,
-                            _questionDeleteRemote.Text,
-                            _questionDeleteRemoteCaption.Text,
-                            WinFormsShims.MessageBoxButtons.YesNo,
-                            WinFormsShims.MessageBoxIcon.Warning,
-                            WinFormsShims.MessageBoxDefaultButton.Button2) == WinFormsShims.DialogResult.Yes)
+        IGitModule module = Module;
+        _deleteRequestInProgress = true;
+        try
         {
-            Validates.NotNull(_remotesManager);
-
-            // Git may remove tracking refs before it discovers an existing config lock.
-            string configLock = Path.Combine(Module.GitCommonDirectory, "config.lock");
-            if (Path.Exists(configLock))
+            if (MessageBoxes.Show(this,
+                                _questionDeleteRemote.Text,
+                                _questionDeleteRemoteCaption.Text,
+                                WinFormsShims.MessageBoxButtons.YesNo,
+                                WinFormsShims.MessageBoxIcon.Warning,
+                                WinFormsShims.MessageBoxDefaultButton.Button2) == WinFormsShims.DialogResult.Yes
+                && IsVisible
+                && ReferenceEquals(Module, module))
             {
-                MessageBoxes.ShowError(this, $"Git configuration is locked: {configLock}", TranslatedStrings.Error);
-                return;
-            }
+                Validates.NotNull(_remotesManager);
 
-            string output;
-            try
-            {
-                output = _remotesManager.RemoveRemote(selectedRemote);
-            }
-            catch (ExternalOperationException exception)
-            {
-                // Report a rejected Git operation within its owning dialog.
-                MessageBoxes.ShowError(this, exception.Message, TranslatedStrings.Error);
-                return;
-            }
+                // Git may remove tracking refs before it discovers an existing config lock.
+                string configLock = Path.Combine(module.GitCommonDirectory, "config.lock");
+                if (Path.Exists(configLock))
+                {
+                    MessageBoxes.ShowError(this, $"Git configuration is locked: {configLock}", TranslatedStrings.Error);
+                    return;
+                }
 
-            if (!string.IsNullOrEmpty(output))
-            {
-                MessageBoxes.Show(this, output, _gitMessage.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Information);
+                string output;
+                try
+                {
+                    output = _remotesManager.RemoveRemote(selectedRemote);
+                }
+                catch (ExternalOperationException exception)
+                {
+                    // Report a rejected Git operation within its owning dialog.
+                    MessageBoxes.ShowError(this, exception.Message, TranslatedStrings.Error);
+                    return;
+                }
+
+                if (!string.IsNullOrEmpty(output))
+                {
+                    MessageBoxes.Show(this, output, _gitMessage.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Information);
+                }
+
+                // Deleting a remote from the history list may be undesirable as
+                // it would hinder user's ability to *quickly* clone the remote repository
+                // The flipside is that the history list may grow long without a UI to manage it
+
+                if (IsVisible && ReferenceEquals(Module, module))
+                {
+                    Initialize();
+                }
             }
-
-            // Deleting a remote from the history list may be undesirable as
-            // it would hinder user's ability to *quickly* clone the remote repository
-            // The flipside is that the history list may grow long without a UI to manage it
-
-            Initialize();
+        }
+        finally
+        {
+            _deleteRequestInProgress = false;
         }
     }
 
@@ -805,7 +850,16 @@ Inactive remote is completely invisible to git.");
 
     private async Task SshBrowseAsync()
     {
-        if (!await PortalPickerGuard.IsAvailableAsync())
+        if (!IsVisible)
+        {
+            return;
+        }
+
+        long draftVersion = _remoteDraftVersion;
+        long requestVersion = ++_sshKeyRequestVersion;
+        IGitModule module = Module;
+        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
+        if (!await PortalPickerGuard.IsAvailableAsync(portal) || !OwnsKeyRequest())
         {
             return;
         }
@@ -821,12 +875,20 @@ Inactive remote is completely invisible to git.");
             ],
         };
         options.SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(".");
-        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(StorageProvider, options);
+        if (!OwnsKeyRequest())
+        {
+            return;
+        }
+
+        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(StorageProvider, options, portal, OperatingSystem.IsLinux);
         string? path = files.FirstOrDefault()?.TryGetLocalPath();
-        if (!string.IsNullOrEmpty(path))
+        if (OwnsKeyRequest() && !string.IsNullOrEmpty(path))
         {
             PuttySshKey.Text = path;
         }
+
+        bool OwnsKeyRequest() => IsVisible && draftVersion == _remoteDraftVersion && requestVersion == _sshKeyRequestVersion
+            && ReferenceEquals(Module, module);
     }
 
     private void LoadSshKeyClick(object sender, EventArgs e)
@@ -1000,6 +1062,7 @@ Inactive remote is completely invisible to git.");
             return;
         }
 
+        _remoteDraftVersion++;
         Delete.IsEnabled = btnToggleState.IsEnabled = false;
         RemoteName.Text = string.Empty;
         Url.Text = string.Empty;

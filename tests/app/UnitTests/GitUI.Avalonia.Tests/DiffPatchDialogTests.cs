@@ -20,6 +20,7 @@ using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.Editor;
 using GitUI.Editor.Diff;
+using GitUI.HelperDialogs;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -43,6 +44,53 @@ public sealed class DiffPatchDialogTests
         _messageBoxes = new StubMessageBoxHost();
         WinFormsShims.ShimHost.FolderPicker = _folderPicker;
         WinFormsShims.ShimHost.MessageBoxHost = _messageBoxes;
+    }
+
+    [AvaloniaTest]
+    [TestCase("accepted")]
+    [TestCase("typed")]
+    [TestCase("closed")]
+    public void Apply_patch_folder_picker_should_keep_the_current_directory_input(string change)
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands();
+        module.GetRebaseDir().Returns(Path.Combine(module.WorkingDir, "rebase-apply") + Path.DirectorySeparatorChar);
+        string previousPath = Path.Combine(module.WorkingDir, "previous patch folder");
+        string selectedPath = Path.Combine(module.WorkingDir, "picked patch folder");
+        string typedPath = Path.Combine(module.WorkingDir, "typed patch folder");
+        using FormApplyPatch form = new(commands);
+        form.SetPatchDir(previousPath);
+        form.Show();
+        try
+        {
+            TextBox directory = form.FindControl<TextBox>("PatchDir")!;
+            _folderPicker.Result = selectedPath;
+            _folderPicker.DuringPick = () =>
+            {
+                if (change == "typed")
+                {
+                    directory.Text = typedPath;
+                }
+                else if (change == "closed")
+                {
+                    form.Close();
+                }
+            };
+
+            form.FindControl<Button>("BrowseDir")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            _folderPicker.Owners.Should().ContainSingle().Which.Should().BeSameAs(form);
+            string expected = change switch
+            {
+                "accepted" => selectedPath,
+                "typed" => typedPath,
+                _ => previousPath,
+            };
+            directory.Text.Should().Be(expected);
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
@@ -618,6 +666,86 @@ public sealed class DiffPatchDialogTests
     }
 
     [AvaloniaTest]
+    [TestCase(true, "accepted")]
+    [TestCase(false, "accepted")]
+    [TestCase(true, "swapped")]
+    [TestCase(false, "swapped")]
+    [TestCase(true, "closed")]
+    [TestCase(false, "closed")]
+    public void Diff_should_keep_the_current_comparison_when_a_chooser_replies(bool chooseBranch, string change)
+    {
+        using GitModuleTestHelper repository = new(nameof(DiffPatchDialogTests));
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --allow-empty --quiet -m first").Should().BeTrue();
+        ObjectId first = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("commit --allow-empty --quiet -m second").Should().BeTrue();
+        ObjectId second = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("branch picker-result").Should().BeTrue();
+        (IGitUICommands commands, _) = CreateCommands();
+        commands.Module.Returns(module);
+        using FormDiff form = new(commands, first, second, "BASE", "Compare");
+        Exception? pickerFailure = null;
+        int accepted = 0;
+        using IDisposable branchPicker = Window.WindowOpenedEvent.AddClassHandler<FormCompareToBranch>((dialog, _) =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                WorkflowViewTestSupport.CompareAccessor picker = dialog.GetTestAccessor();
+                picker.BranchSelector.GetTestAccessor().Branches.Text = "picker-result";
+                Accept(() => picker.Compare.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+            }));
+        using IDisposable commitPicker = Window.WindowOpenedEvent.AddClassHandler<FormChooseCommit>((dialog, _) =>
+            dialog.InvokeAndForget(async () =>
+            {
+                try
+                {
+                    await WaitUntilAsync(() => dialog.SelectedRevision?.ObjectId == first);
+                    Accept(() => dialog.FindControl<Button>("btnOK")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+                }
+                catch (Exception ex)
+                {
+                    pickerFailure = ex;
+                    dialog.Close();
+                }
+            }));
+
+        form.Show();
+        try
+        {
+            Button button = form.FindControl<Button>(chooseBranch ? "btnAnotherFirstBranch" : "btnAnotherFirstCommit")!;
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            pickerFailure.Should().BeNull();
+            accepted.Should().Be(1);
+            bool swapped = change == "swapped";
+            form.GetTestAccessor().FirstId.Should().Be(swapped || (change == "accepted" && chooseBranch) ? second : first);
+            form.GetTestAccessor().SecondId.Should().Be(swapped ? first : second);
+            if (change == "accepted")
+            {
+                form.FindControl<Label>("lblFirstCommit")!.Content.Should().Be(chooseBranch ? "picker-result" : "first");
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        void Accept(Action click)
+        {
+            if (change == "swapped")
+            {
+                form.FindControl<Button>("btnSwap")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+
+            accepted++;
+            click();
+            if (change == "closed")
+            {
+                form.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
     public async Task Diff_should_cancel_an_obsolete_file_population_when_restarted()
     {
         ObjectId parent = ObjectId.Parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
@@ -748,6 +876,51 @@ public sealed class DiffPatchDialogTests
         accessor.Browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         accessor.OutputPath.Text.Should().Be(Path.GetTempPath());
         _folderPicker.Owners.Should().OnlyContain(owner => ReferenceEquals(owner, form));
+    }
+
+    [AvaloniaTest]
+    [TestCase("typed")]
+    [TestCase("closed")]
+    public void Format_patch_should_keep_the_current_output_after_a_late_folder_reply(string change)
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new(nameof(DiffPatchDialogTests));
+        (IGitUICommands commands, _) = CreateCommands();
+        commands.Module.Returns(repository.Module);
+        string previousPath = Directory.CreateDirectory(Path.Combine(repository.TemporaryPath, "previous")).FullName;
+        string currentPath = Directory.CreateDirectory(Path.Combine(repository.TemporaryPath, "current")).FullName;
+        string selectedPath = Directory.CreateDirectory(Path.Combine(repository.TemporaryPath, "late reply")).FullName;
+        using FormFormatPatch form = new(commands);
+        DialogTestSupport.FormatPatchAccessor accessor = form.GetTestAccessor();
+        form.Show();
+        try
+        {
+            accessor.OutputPath.Text = previousPath;
+            _folderPicker.Result = selectedPath;
+            _folderPicker.DuringPick = () =>
+            {
+                if (change == "typed")
+                {
+                    accessor.OutputPath.Text = currentPath;
+                }
+                else
+                {
+                    form.Close();
+                }
+            };
+
+            accessor.Browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+
+            _folderPicker.Owners.Should().ContainSingle().Which.Should().BeSameAs(form);
+            string expected = change == "typed" ? currentPath : previousPath;
+            accessor.OutputPath.Text.Should().Be(expected);
+            AppSettings.LastFormatPatchDir.Should().Be(expected);
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
@@ -885,8 +1058,16 @@ public sealed class DiffPatchDialogTests
                 _messageBoxes.Requests.Clear();
             }
 
+            string repeatedOutput = Path.Combine(repository.Module.WorkingDir, "unapproved-folder");
+            _messageBoxes.DuringShow = () =>
+            {
+                _messageBoxes.DuringShow = null;
+                accessor.OutputPath.Text = repeatedOutput;
+                accessor.FormatPatch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            };
             accessor.FormatPatch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
+            Directory.Exists(repeatedOutput).Should().BeFalse();
             string[] reportedPaths = _messageBoxes.Messages.Single().Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
             reportedPaths.Should().HaveCount(3);
             reportedPaths.Select(Path.GetFullPath).Should().Equal(
@@ -1002,6 +1183,7 @@ public sealed class DiffPatchDialogTests
     {
         public List<string> Messages { get; } = [];
         public List<MessageRequest> Requests { get; } = [];
+        public Action? DuringShow { get; set; }
 
         public WinFormsShims.DialogResult Show(
             WinFormsShims.IWin32Window? owner,
@@ -1013,6 +1195,7 @@ public sealed class DiffPatchDialogTests
         {
             Messages.Add(text ?? string.Empty);
             Requests.Add(new MessageRequest(owner, text, caption, icon));
+            DuringShow?.Invoke();
             return WinFormsShims.DialogResult.OK;
         }
     }
@@ -1027,10 +1210,12 @@ public sealed class DiffPatchDialogTests
     {
         public List<WinFormsShims.IWin32Window?> Owners { get; } = [];
         public string? Result { get; set; }
+        public Action? DuringPick { get; set; }
 
         public string? PickFolder(WinFormsShims.IWin32Window? owner, string? selectedPath)
         {
             Owners.Add(owner);
+            DuringPick?.Invoke();
             return Result;
         }
     }

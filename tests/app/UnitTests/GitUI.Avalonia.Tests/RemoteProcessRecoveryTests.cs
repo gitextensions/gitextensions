@@ -1,5 +1,6 @@
 using System.ComponentModel.Design;
 using System.Diagnostics;
+using System.Reflection;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -112,6 +113,79 @@ public sealed class RemoteProcessRecoveryTests
         Environment.SetEnvironmentVariable("GIT_CONFIG_GLOBAL", _globalConfig);
         _services.Dispose();
         TestDirectory.Delete(_directory);
+    }
+
+    [AvaloniaTest]
+    [Platform(Include = "Win")]
+    [TestCase("accepted then canceled")]
+    [TestCase("source changed")]
+    [TestCase("closed")]
+    public void Clone_should_load_a_PuTTY_key_only_for_the_current_source(string change)
+    {
+        GitModule module = CreateRepository();
+        string keyPath = Path.Combine(_directory, "chosen key.ppk");
+        string pageantPath = Path.Combine(_directory, "test-pageant.exe");
+        File.WriteAllText(keyPath, "external test key");
+        File.WriteAllText(pageantPath, string.Empty);
+        AppSettings.Pageant = pageantPath;
+        IProcess process = Substitute.For<IProcess>();
+        process.WaitForExitAsync().Returns(Task.FromResult(0));
+        IExecutable executable = Substitute.For<IExecutable>();
+        executable.Start(Arg.Any<ArgumentString>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<bool>(),
+            Arg.Any<Encoding?>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(process);
+        int launches = 0;
+        PuttyHelpers.TestAccessor.CreatePageantExecutable = _ =>
+        {
+            launches++;
+            return executable;
+        };
+
+        IStorageFile file = Substitute.For<IStorageFile>();
+        file.Path.Returns(new Uri(keyPath));
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = InstallStorageFactory(factory);
+        using FormClone form = new(new GitUICommands(_services, module), url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+        int picks = 0;
+        storage.OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>()).Returns(_ =>
+        {
+            if (change == "source changed")
+            {
+                form.GetCloneTestAccessor().Source.Text = "ssh://example.invalid/current.git";
+            }
+            else if (change == "closed")
+            {
+                form.Close();
+            }
+
+            return Task.FromResult<IReadOnlyList<IStorageFile>>(++picks == 1 ? [file] : []);
+        });
+
+        FieldInfo selectedKey = typeof(FormClone).GetField("_puttySshKey", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        try
+        {
+            form.Show();
+            Button load = form.FindControl<Button>("LoadSSHKey")!;
+            load.IsVisible.Should().BeTrue();
+            load.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+
+            if (change == "accepted then canceled")
+            {
+                selectedKey.GetValue(form).Should().Be(keyPath);
+                load.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            picks.Should().Be(change == "accepted then canceled" ? 2 : 1);
+            launches.Should().Be(change == "accepted then canceled" ? 1 : 0);
+            selectedKey.GetValue(form).Should().BeNull();
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
