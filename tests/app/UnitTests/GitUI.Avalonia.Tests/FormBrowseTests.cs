@@ -39,6 +39,7 @@ using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.CommandsDialogs.BrowseDialog.DashboardControl;
 using GitUI.CommandsDialogs.Menus;
 using GitUI.Compat;
+using GitUI.HelperDialogs;
 using GitUI.LeftPanel;
 using GitUI.Properties;
 using GitUI.ScriptsEngine;
@@ -7441,6 +7442,236 @@ public sealed class FormBrowseTests
         finally
         {
             form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("local", false)]
+    [TestCase("remote", false)]
+    [TestCase("typed expression", false)]
+    [TestCase("local", true)]
+    [TestCase("long local", false)]
+    [TestCase("missing expression", false)]
+    [TestCase("merge base moves", false)]
+    [TestCase("merge base clears", false)]
+    [TestCase("new comparison commit", false)]
+    public async Task Compare_to_branch_should_resolve_the_requested_revision(string input, bool fromRevisionGrid)
+    {
+        bool longLocal = input == "long local";
+        bool missing = input == "missing expression";
+        bool mergeBaseClears = input == "merge base clears";
+        bool chooseCommit = input == "new comparison commit";
+        bool useMergeBase = mergeBaseClears || chooseCommit || input == "merge base moves";
+        GitModule module = CreateRepositoryWithInitialCommit();
+        string selectedName = input switch
+        {
+            "remote" => "origin/collision",
+            "typed expression" => "HEAD~1",
+            "missing expression" => "missing-compare-target",
+            "long local" => $"{new string('a', 125)}/{new string('b', 125)}",
+            "merge base moves" => "new-base",
+            "merge base clears" => "selected-head",
+            "new comparison commit" => "branch.txt",
+            _ => "collision",
+        };
+        if (longLocal && OperatingSystem.IsWindows())
+        {
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("config") { "--local", "core.longpaths", "true" })
+                .Should().BeTrue();
+        }
+
+        ObjectId first = module.GetCurrentCheckout();
+        CommitFile("branch.txt");
+        ObjectId branch = module.GetCurrentCheckout();
+        string localBranch = longLocal || input == "merge base moves" ? selectedName : "collision";
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { localBranch }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("update-ref") { "refs/remotes/origin/collision", branch.ToString() })
+            .Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("tag") { "collision", first.ToString() }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("tag") { "origin/collision", first.ToString() }).Should().BeTrue();
+        CommitFile("review.txt");
+        ObjectId head = module.GetCurrentCheckout();
+        if (mergeBaseClears)
+        {
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { selectedName }).Should().BeTrue();
+        }
+
+        WinFormsShims.IMessageBoxHost? previousHost;
+        try
+        {
+            previousHost = WinFormsShims.ShimHost.MessageBoxHost;
+        }
+        catch (InvalidOperationException)
+        {
+            previousHost = null;
+        }
+
+        WinFormsShims.IMessageBoxHost messageBoxes = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        GitUICommands commands = new(_serviceContainer, module);
+        using FormBrowse? browse = fromRevisionGrid ? new(commands, new BrowseArguments()) : null;
+        using FormDiff? initialDiff = fromRevisionGrid ? null : new(commands, first, head, "Base", "Compare");
+        FormDiff? openedDiff = null;
+        Window? openedPicker = null;
+        Exception? pickerFailure = null;
+        TaskCompletionSource<string[]> diffPublished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((window, args) =>
+        {
+            if (window is FormCompareToBranch picker)
+            {
+                openedPicker = picker;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    try
+                    {
+                        BranchSelector selector = picker.FindControl<BranchSelector>("branchSelector")!;
+                        selector.FindControl<RadioButton>("LocalBranch")!.IsChecked = input != "remote";
+                        ComboBox branches = selector.FindControl<ComboBox>("Branches")!;
+                        if (input is "typed expression" or "missing expression")
+                        {
+                            branches.Text = selectedName;
+                        }
+                        else
+                        {
+                            branches.Items.Cast<string>().Should().Contain(selectedName);
+                            branches.SelectedItem = selectedName;
+                        }
+
+                        picker.FindControl<Button>("btnCompare")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    }
+                    catch (Exception ex)
+                    {
+                        pickerFailure = ex;
+                        picker.Close();
+                    }
+                });
+            }
+            else if (window is FormChooseCommit commitPicker)
+            {
+                openedPicker = commitPicker;
+                _ = Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    try
+                    {
+                        RevisionGridControl grid = commitPicker.FindControl<RevisionGridControl>("revisionGrid")!;
+                        await WaitUntilAsync(() => grid.SetSelectedRevision(branch));
+                        commitPicker.FindControl<Button>("btnOK")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    }
+                    catch (Exception ex)
+                    {
+                        pickerFailure = ex;
+                        commitPicker.Close();
+                    }
+                });
+            }
+            else if (window is FormDiff diff && !ReferenceEquals(diff, initialDiff))
+            {
+                openedDiff = diff;
+                diff.FindControl<FileStatusList>("DiffFiles")!.DataSourceChanged += RecordDiff;
+            }
+        });
+
+        DispatcherTimer deadline = new() { Interval = TimeSpan.FromSeconds(15) };
+        deadline.Tick += (_, _) =>
+        {
+            deadline.Stop();
+            pickerFailure ??= new TimeoutException("Compare to Branch did not accept the selected branch.");
+            openedPicker?.Close();
+        };
+
+        WinFormsShims.ShimHost.MessageBoxHost = messageBoxes;
+        try
+        {
+            if (browse is not null)
+            {
+                browse.Show();
+                await WaitUntilAsync(() => browse.RevisionGrid.SelectedRevision?.ObjectId == head);
+                deadline.Start();
+                browse.RevisionGrid.ExecuteCommand(RevisionGridControl.Command.CompareToBranch).Should().BeTrue();
+                deadline.Stop();
+            }
+            else
+            {
+                if (useMergeBase)
+                {
+                    initialDiff!.FindControl<CheckBox>("ckCompareToMergeBase")!.IsChecked = true;
+                }
+
+                initialDiff!.Show();
+                FileStatusList initialFiles = initialDiff.FindControl<FileStatusList>("DiffFiles")!;
+                await WaitUntilAsync(() => initialFiles.GitItemStatuses.Count() == 2);
+                initialFiles.DataSourceChanged += RecordDiff;
+                deadline.Start();
+                string pickerButton = chooseCommit ? "btnAnotherFirstCommit" : "btnAnotherFirstBranch";
+                initialDiff.FindControl<Button>(pickerButton)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                deadline.Stop();
+            }
+
+            pickerFailure.Should().BeNull();
+            openedPicker.Should().NotBeNull();
+            openedPicker!.GetType().Should().Be(chooseCommit ? typeof(FormChooseCommit) : typeof(FormCompareToBranch));
+            FormDiff? result = initialDiff ?? openedDiff;
+            result.Should().NotBeNull();
+            if (missing)
+            {
+                result!.FindControl<Label>("lblFirstCommit")!.Content.Should().Be("Base");
+                result.FindControl<FileStatusList>("DiffFiles")!.GitItemStatuses.Select(item => item.Name)
+                    .Should().BeEquivalentTo(["branch.txt", "review.txt"]);
+                messageBoxes.Received(1).Show(
+                    result,
+                    "No revision found.",
+                    "Cannot find revision",
+                    WinFormsShims.MessageBoxButtons.OK,
+                    WinFormsShims.MessageBoxIcon.Error,
+                    Arg.Any<WinFormsShims.MessageBoxDefaultButton>());
+                return;
+            }
+
+            string[] paths = await diffPublished.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            if (mergeBaseClears)
+            {
+                paths.Should().BeEmpty();
+                CheckBox option = result!.FindControl<CheckBox>("ckCompareToMergeBase")!;
+                option.IsEnabled.Should().BeFalse();
+                option.IsChecked.Should().BeFalse();
+                return;
+            }
+
+            paths.Should().Equal("review.txt");
+            result!.FindControl<Label>("lblFirstCommit")!.Content.Should().Be(selectedName);
+            if (useMergeBase)
+            {
+                CheckBox option = result.FindControl<CheckBox>("ckCompareToMergeBase")!;
+                option.IsChecked.Should().BeTrue();
+                option.Content.Should().Be($"Compare to merge _base ({branch.ToShortString()})");
+            }
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = previousHost!;
+            deadline.Stop();
+            openedPicker?.Close();
+            openedDiff?.Close();
+            initialDiff?.Close();
+            browse?.Close();
+        }
+
+        void RecordDiff(object? sender, EventArgs e)
+        {
+            if (sender is FileStatusList files)
+            {
+                string[] paths = [.. files.GitItemStatuses.Select(item => item.Name)];
+                if (paths.Length > 0 || mergeBaseClears)
+                {
+                    diffPublished.TrySetResult(paths);
+                }
+            }
+        }
+
+        void CommitFile(string fileName)
+        {
+            File.WriteAllText(Path.Combine(_workingDirectory, fileName), fileName);
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName }).Should().BeTrue();
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", fileName }).Should().BeTrue();
         }
     }
 

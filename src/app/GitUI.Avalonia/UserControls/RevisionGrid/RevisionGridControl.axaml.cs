@@ -3928,7 +3928,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         if (form.ShowDialog(GetOwner()) == WinFormsShims.DialogResult.OK)
         {
             Validates.NotNull(form.BranchName);
-            ObjectId baseCommit = Module.RevParse(form.BranchName);
+            ObjectId baseCommit = form.BranchCommit;
             if (baseCommit.IsZero)
             {
                 MessageBoxes.ShowError(this, _noRevisionFoundError.Text);

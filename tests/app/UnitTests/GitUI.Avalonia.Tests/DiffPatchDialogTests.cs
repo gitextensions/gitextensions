@@ -409,14 +409,14 @@ public sealed class DiffPatchDialogTests
         (IGitUICommands commands, IGitModule module) = CreateCommands();
         module.GetRefs(RefsFilter.Remotes).Returns([remoteBranch]);
         module.GetCurrentCheckout().Returns(currentCheckout);
-        module.GetCommitCountString(expectedCommit, "origin/main").Returns("1 ahead, 2 behind");
+        module.GetCommitCountString(expectedCommit, "refs/remotes/origin/main").Returns("1 ahead, 2 behind");
         FormCompareToBranch form = new(commands, useCurrentCheckout ? default : selectedCommit);
         WorkflowViewTestSupport.CompareAccessor accessor = form.GetTestAccessor();
 
         accessor.BranchSelector.GetTestAccessor().Branches.SelectedItem = "origin/main";
         await WaitUntilAsync(() => accessor.BranchSelector.GetTestAccessor().Changes.Text == "1 ahead, 2 behind");
 
-        module.Received(1).GetCommitCountString(expectedCommit, "origin/main");
+        module.Received(1).GetCommitCountString(expectedCommit, "refs/remotes/origin/main");
     }
 
     [AvaloniaTest]
