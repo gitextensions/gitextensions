@@ -2143,11 +2143,17 @@ public sealed partial class FormCommit : GitModuleForm
             }
 
             if (pushCompleted
-                && Module.SuperprojectModule is not null
+                && Module.SuperprojectModule is IGitModule superproject
                 && StageInSuperproject.IsChecked == true
-                && !string.IsNullOrWhiteSpace(Module.SubmodulePath))
+                && Module.SubmodulePath is string submodulePath
+                && !string.IsNullOrWhiteSpace(submodulePath))
             {
-                Module.SuperprojectModule.StageFile(Module.SubmodulePath);
+                // Send the gitlink as a literal index entry, including paths starting with a dash.
+                if (!GitIndexPaths.StageFiles(superproject, [new GitItemStatus(submodulePath)], out string output)
+                    && AppSettings.ShowErrorsWhenStagingFiles)
+                {
+                    MessageBoxes.Show(this, $"{submodulePath}{Environment.NewLine}{output}", _stageDetails.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+                }
             }
 
             if (AppSettings.CloseCommitDialogAfterCommit)
