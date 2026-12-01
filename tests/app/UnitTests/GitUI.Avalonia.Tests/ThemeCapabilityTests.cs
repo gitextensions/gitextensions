@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using System.Xml;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -7,6 +8,9 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using AvaloniaEdit.Highlighting;
+using AvaloniaEdit.Highlighting.Xshd;
+using AvaloniaEdit.Rendering;
 using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Settings;
@@ -247,6 +251,112 @@ public sealed partial class ThemeCapabilityTests
             AppSettings.ThemeVariations = originalVariations;
             AppSettings.UseSystemVisualStyle = originalUseSystemVisualStyle;
             AvaloniaThemeSettings.ApplyAppSettings();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FileViewer_syntax_should_use_the_source_theme_for_tokens_and_live_custom_changes()
+    {
+        const string syntax = """
+            <SyntaxDefinition name="Theme probe" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+              <Color name="plain" foreground="#101010" fontWeight="bold" />
+              <Color name="paired" foreground="#101010" background="#F0F0F0" />
+              <Property name="LineComment" value="#" />
+              <RuleSet>
+                <Rule color="plain">alpha</Rule>
+                <Span begin="\[" end="\]" ruleSet="inner" />
+              </RuleSet>
+              <RuleSet name="inner">
+                <Rule color="paired">beta</Rule>
+              </RuleSet>
+            </SyntaxDefinition>
+            """;
+        using AppSettingsTestScope settings = new();
+        using GitUI.Editor.FileViewer viewer = new();
+        Window window = new() { Width = 600, Height = 180, Content = viewer };
+        System.Drawing.Color originalForeground = System.Drawing.Color.FromArgb(0x10, 0x10, 0x10);
+        System.Drawing.Color originalBackground = System.Drawing.Color.FromArgb(0xF0, 0xF0, 0xF0);
+        try
+        {
+            AppSettings.ThemeVariations = ThemeVariations.None;
+            AppSettings.UseSystemVisualStyle = false;
+            Apply(ThemeId.DefaultLight);
+            window.Show();
+            await viewer.ViewTextAsync("syntax-probe.txt", "alpha [beta] alpha");
+            using XmlReader syntaxReader = XmlReader.Create(new StringReader(syntax));
+            IHighlightingDefinition definition = HighlightingLoader.Load(syntaxReader, HighlightingManager.Instance);
+            viewer.TextEditor.SyntaxHighlighting = definition;
+            TextView textView = viewer.TextEditor.TextArea.TextView;
+            ThemeBasedHighlighting colorizer = textView.LineTransformers.OfType<ThemeBasedHighlighting>().Should().ContainSingle().Which;
+            viewer.TextEditor.SyntaxHighlighting.Name.Should().Be("Theme probe");
+            viewer.TextEditor.SyntaxHighlighting.Properties.Should().Contain("LineComment", "#");
+            definition.GetNamedColor("paired").Should().NotBeNull();
+            definition.GetNamedRuleSet("inner").Should().NotBeNull();
+            AssertColors(originalForeground, originalBackground, originalForeground, reuseForeground: false);
+
+            Apply(ThemeId.DefaultDark);
+            System.Drawing.Color darkEditorBackground = AppColor.EditorBackground.GetThemeColor();
+            System.Drawing.Color darkTokenBackground = originalBackground.AdaptBackColor();
+            AssertColors(originalForeground.AdaptForeColor(darkEditorBackground), darkTokenBackground,
+                originalForeground.AdaptForeColor(darkTokenBackground), reuseForeground: true);
+
+            ThemePathProvider paths = new();
+            Directory.CreateDirectory(paths.UserThemesDirectory!);
+            ThemeId custom = new("syntax-probe-custom-dark");
+            File.WriteAllText(paths.GetThemePath(custom), "@import url(\"dark.css\");\n.EditorBackground { color: #FFF2AE; }");
+            AppSettings.ThemeId = custom;
+            ThemeModule.TestAccessor.ReloadThemeSettings(CreateRepository(paths));
+            AvaloniaThemeResources.Apply(Application.Current!, ThemeModule.Settings);
+            Dispatcher.UIThread.RunJobs();
+            ThemeModule.Settings.Theme.Id.Should().Be(custom);
+            viewer.TextEditor.ActualThemeVariant.Should().Be(ThemeVariant.Dark);
+            AppColor.EditorBackground.GetThemeColor().ToArgb().Should().Be(System.Drawing.ColorTranslator.FromHtml("#FFF2AE").ToArgb());
+            System.Drawing.Color customTokenBackground = originalBackground.AdaptBackColor();
+            AssertColors(originalForeground.AdaptForeColor(AppColor.EditorBackground.GetThemeColor()), customTokenBackground,
+                originalForeground.AdaptForeColor(customTokenBackground), reuseForeground: false);
+            textView.LineTransformers.OfType<ThemeBasedHighlighting>().Should().ContainSingle().Which.Should().BeSameAs(colorizer);
+
+            textView.Document.Replace(0, "alpha".Length, "[beta]");
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            VisualLineElement[] edited = textView.VisualLines.Single().Elements.Where(element => ReadText(element) == "beta").ToArray();
+            edited.Should().HaveCount(2);
+            GetBrushColor(edited[0].BackgroundBrush).Should().Be(AvaloniaThemeResources.ToMediaColor(customTokenBackground));
+            GetBrushColor(edited[0].TextRunProperties.ForegroundBrush).Should().Be(
+                AvaloniaThemeResources.ToMediaColor(originalForeground.AdaptForeColor(customTokenBackground)));
+
+            void AssertColors(System.Drawing.Color plainForeground, System.Drawing.Color pairedBackground,
+                System.Drawing.Color pairedForeground, bool reuseForeground)
+            {
+                window.UpdateLayout();
+                VisualLineElement[] plain = textView.VisualLines.Single().Elements.Where(element => ReadText(element) == "alpha").ToArray();
+                plain.Should().HaveCount(2);
+                plain[0].TextRunProperties.Typeface.Weight.Should().Be(FontWeight.Bold);
+                GetBrushColor(plain[0].TextRunProperties.ForegroundBrush).Should().Be(AvaloniaThemeResources.ToMediaColor(plainForeground));
+                VisualLineElement paired = textView.VisualLines.Single().Elements.Single(element => ReadText(element) == "beta");
+                GetBrushColor(paired.TextRunProperties.ForegroundBrush).Should().Be(AvaloniaThemeResources.ToMediaColor(pairedForeground));
+                GetBrushColor(paired.BackgroundBrush).Should().Be(AvaloniaThemeResources.ToMediaColor(pairedBackground));
+                if (reuseForeground)
+                {
+                    plain[1].TextRunProperties.ForegroundBrush.Should().BeSameAs(plain[0].TextRunProperties.ForegroundBrush);
+                }
+            }
+
+            string ReadText(VisualLineElement element)
+                => textView.Document.GetText(element.RelativeTextOffset, element.DocumentLength);
+        }
+        finally
+        {
+            window.Close();
+            settings.Dispose();
+            AvaloniaThemeSettings.ApplyAppSettings();
+        }
+
+        static void Apply(ThemeId theme)
+        {
+            AppSettings.ThemeId = theme;
+            AvaloniaThemeSettings.ApplyAppSettings();
+            Dispatcher.UIThread.RunJobs();
         }
     }
 

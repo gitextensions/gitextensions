@@ -1279,6 +1279,12 @@ public partial class FileStatusList : GitModuleControl
 
     protected override void DisposeCustomResources()
     {
+        if (_formFindInCommitFilesGitGrep is { } dialog)
+        {
+            _formFindInCommitFilesGitGrep = null;
+            ((IDisposable)dialog).Dispose();
+        }
+
         _selectedIndexChangeSubscription.Stop();
         _diffListSortSubscription?.Dispose();
         _diffListSortSubscription = null;

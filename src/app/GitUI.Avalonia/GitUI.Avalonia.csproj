@@ -63,6 +63,7 @@
     <Compile Include="..\GitUI\AutoCompletion\CommitMessageMetadataProvider.cs" Link="AutoCompletion\CommitMessageMetadataProvider.cs" />
     <Compile Include="..\GitUI\AutoCompletion\IAutoCompleteProvider.cs" Link="AutoCompletion\IAutoCompleteProvider.cs" />
     <Compile Include="..\GitUI\CommandsDialogs\FormClone.RemoteActionResult.cs" Link="CommandsDialogs\FormClone.RemoteActionResult.cs" />
+    <Compile Include="..\GitUI\CommandsDialogs\FormFileHistoryController.cs" Link="CommandsDialogs\FormFileHistoryController.cs" />
     <Compile Include="..\GitUI\CommandsDialogs\BrowseDialog\ReleaseVersion.cs" Link="CommandsDialogs\BrowseDialog\ReleaseVersion.cs" />
     <Compile Include="..\GitUI\CommandsDialogs\BrowseDialog\ReleaseType.cs" Link="CommandsDialogs\BrowseDialog\ReleaseType.cs" />
     <Compile Include="..\GitUI\CommandsDialogs\BrowseDialog\GitStatusMonitorState.cs" Link="CommandsDialogs\BrowseDialog\GitStatusMonitorState.cs" />
@@ -102,6 +103,9 @@
     <Compile Include="..\GitUI\GitModuleExtensions.cs" Link="GitModuleExtensions.cs" />
     <Compile Include="..\GitUI\GitUICommandsSourceEventArgs.cs" Link="GitUICommandsSourceEventArgs.cs" />
     <Compile Include="..\GitUI\Hotkey\HotkeySettings.cs" Link="Hotkey\HotkeySettings.cs" />
+    <Compile Include="..\GitUI\Interops\Kernel32\GetLongPathNameW.cs" Link="Interops\Kernel32\GetLongPathNameW.cs" />
+    <Compile Include="..\GitUI\Interops\Kernel32\GetShortPathNameW.cs" Link="Interops\Kernel32\GetShortPathNameW.cs" />
+    <Compile Include="..\GitUI\Interops\Libraries.cs" Link="Interops\Libraries.cs" />
     <Compile Include="..\GitUI\Models\IOutputHistoryRecorder.cs" Link="Models\IOutputHistoryRecorder.cs" />
     <Compile Include="..\GitUI\Models\IOutputHistoryProvider.cs" Link="Models\IOutputHistoryProvider.cs" />
     <Compile Include="..\GitUI\Models\RunProcessInfo.cs" Link="Models\RunProcessInfo.cs" />
@@ -165,7 +169,6 @@
     <Compile Include="..\GitUI\UserControls\RevisionGrid\SuperProjectInfo.cs" Link="UserControls\RevisionGrid\SuperProjectInfo.cs" />
     <Compile Include="..\GitUI\UserManual\IProvideUserManual.cs" Link="UserManual\IProvideUserManual.cs" />
     <Compile Include="..\GitUI\UserManual\StandardHtmlUserManual.cs" Link="UserManual\StandardHtmlUserManual.cs" />
-    <Compile Include="..\GitUI\UserManual\UserManual.cs" Link="UserManual\UserManual.cs" />
     <Compile Include="..\GitUI\UserControls\RevisionGrid\Graph\BranchFinder.cs" Link="UserControls\RevisionGrid\Graph\BranchFinder.cs" />
     <Compile Include="..\GitUI\UserControls\RevisionGrid\Graph\Lane.cs" Link="UserControls\RevisionGrid\Graph\Lane.cs" />
     <Compile Include="..\GitUI\UserControls\RevisionGrid\Graph\LaneInfo.cs" Link="UserControls\RevisionGrid\Graph\LaneInfo.cs" />

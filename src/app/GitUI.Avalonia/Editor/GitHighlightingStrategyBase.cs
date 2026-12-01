@@ -19,9 +19,6 @@ internal abstract class GitHighlightingStrategyBase : DocumentColorizingTransfor
 
     private readonly char _commentChar;
 
-    // AvaloniaEdit's native Git transformer carries the source strategy's theme wrapper choice.
-    private readonly bool _useSystemVisualStyle = ThemeModule.Settings.UseSystemVisualStyle;
-
     protected GitHighlightingStrategyBase(string name, IGitModule module)
     {
         Name = name;
@@ -53,7 +50,7 @@ internal abstract class GitHighlightingStrategyBase : DocumentColorizingTransfor
     {
         if (IsComment(document, line))
         {
-            DrawingColor color = _useSystemVisualStyle
+            DrawingColor color = ThemeModule.Settings.UseSystemVisualStyle
                 ? ColorComment
                 : ColorComment.AdaptForeColor(AppColor.EditorBackground.GetThemeColor());
             SetStyle(line.Offset, line.EndOffset, AvaloniaThemeResources.ToMediaColor(color));

@@ -28,6 +28,7 @@ using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.Compat;
 using GitUI.Editor;
 using GitUI.HelperDialogs;
+using GitUI.UserControls.RevisionGrid;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -219,6 +220,59 @@ public sealed class FileHistoryTests
         finally
         {
             foreach (Window window in openedWindows)
+            {
+                window.Close();
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task File_history_command_should_preserve_the_Git_name_for_a_deleted_file(bool useBrowse)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.UseBrowseForFileHistory.Value = useBrowse;
+        AppSettings.LoadFileHistoryOnShow = true;
+        AppSettings.LoadBlameOnShow = false;
+        using GitModuleTestHelper repository = new("HistoryWorkbench");
+        GitModule module = repository.Module;
+        const string relativePath = "Sources/Old Name.txt";
+        string nativePath = relativePath.ToNativePath();
+        string fullPath = Path.Combine(module.WorkingDir, nativePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+        File.WriteAllText(fullPath, "Original contents");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", relativePath.Quote() }).Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m original").Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("rm") { "--", relativePath.Quote() }).Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m deleted").Should().BeTrue();
+
+        FormFileHistoryController pathController = new();
+        pathController.TryGetExactPath(module.WorkingDir, out string? exactWorktree).Should().BeTrue();
+        Directory.Exists(exactWorktree).Should().BeTrue();
+        pathController.TryGetExactPath(fullPath, out _).Should().BeFalse();
+
+        string requestedRoot = OperatingSystem.IsWindows() ? module.WorkingDir.ToUpperInvariant() : module.WorkingDir;
+        GitUICommands commands = new(_serviceContainer, module);
+        List<Window> windows = [];
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) => windows.Add(window));
+        try
+        {
+            commands.RunCommand(["GitExtensions.Avalonia", "filehistory", Path.Combine(requestedRoot, nativePath)]).Should().BeTrue();
+
+            Window window = windows.Should().ContainSingle().Which;
+            window.Should().BeOfType(useBrowse ? typeof(FormBrowse) : typeof(FormFileHistory));
+            RevisionGridControl grid = window.FindControl<RevisionGridControl>("RevisionGrid")!;
+            grid.CurrentFilter.PathFilter.Should().Be(relativePath.Quote());
+        }
+        finally
+        {
+            foreach (Window window in windows)
             {
                 window.Close();
             }
