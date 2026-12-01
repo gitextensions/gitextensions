@@ -14,8 +14,7 @@ public class TranslatedControl : UserControl, ITranslate
     private bool _runtimeLoadRaised;
     private bool _disposed;
 
-    // Compiled AXAML preview constructs this root from another assembly.
-    public TranslatedControl()
+    protected TranslatedControl()
     {
         _initialiser = new GitExtensionsControlInitialiser(this);
     }

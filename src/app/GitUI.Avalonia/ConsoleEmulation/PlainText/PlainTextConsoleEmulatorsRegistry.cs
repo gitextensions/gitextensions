@@ -17,7 +17,7 @@ internal sealed class PlainTextConsoleEmulatorsRegistry : IConsoleEmulatorsRegis
 
     public IConsoleCommandRunner CreateCommandController()
     {
-        return _emulator.CreateCommandRunner(GetSettings());
+        return new PlainTextConsoleCommandRunner();
     }
 
     public IConsoleShellRunner? CreateShellRunner()

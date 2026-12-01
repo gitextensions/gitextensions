@@ -1629,7 +1629,7 @@ public sealed class ParityInventoryTests
                 private TextBox editor;
                 private void InitializeComponent()
                 {
-                    editor.Text = "";
+                    editor.Text = "Search";
                 }
             }
             """);
@@ -1657,6 +1657,49 @@ public sealed class ParityInventoryTests
         report.Twin.TranslationKeys.Any(item => item.Key == "editor.Text").Should().Be(belongsToWidget);
         report.Findings.Any(item => item.Code == "translation.key.missing" && item.Path == "translation.key/editor.Text")
             .Should().Be(!belongsToWidget);
+    }
+
+    [Test]
+    public void Run_should_apply_the_runtime_translation_filters_to_authored_control_text()
+    {
+        using InventoryFixture fixture = new();
+        fixture.WriteOriginal("Widget.Designer.cs", """
+            namespace Sample;
+            public partial class Widget
+            {
+                private Label indicator;
+                private Label empty;
+                private Label _NO_TRANSLATE_version;
+                private Label caption;
+
+                private void InitializeComponent()
+                {
+                    indicator.Text = "...";
+                    empty.Text = string.Empty;
+                    _NO_TRANSLATE_version.Text = "Version";
+                    caption.Text = "Search";
+                }
+            }
+            """);
+        fixture.WriteOriginal("Widget.cs", "namespace Sample; public partial class Widget { }");
+        fixture.WriteTwin("Widget.axaml", """
+            <UserControl xmlns="https://github.com/avaloniaui"
+                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                         x:Class="Sample.Widget">
+              <TextBlock x:Name="indicator" Text="..." />
+              <TextBlock x:Name="empty" Text="" />
+              <TextBlock x:Name="_NO_TRANSLATE_version" Text="Version" />
+            </UserControl>
+            """);
+        fixture.WriteTwin("Widget.axaml.cs", "namespace Sample; public partial class Widget { }");
+        fixture.WriteEnglish("caption.Text");
+
+        InventoryReport report = fixture.Run();
+
+        report.Original.TranslationKeys.Should().ContainSingle(item => item.Key == "caption.Text" && item.InEnglishCatalog);
+        report.Twin.TranslationKeys.Should().BeEmpty();
+        report.Findings.Should().ContainSingle(item => item.Category == "translations")
+            .Which.Path.Should().Be("translation.key/caption.Text");
     }
 
     [Test]

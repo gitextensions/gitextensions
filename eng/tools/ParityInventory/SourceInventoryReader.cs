@@ -1048,6 +1048,11 @@ internal static class SourceInventoryReader
             return true;
         }
 
+        return IsStringEmpty(expression);
+    }
+
+    private static bool IsStringEmpty(ExpressionSyntax expression)
+    {
         return expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Empty" } member
             && (member.Expression is PredefinedTypeSyntax { Keyword.ValueText: "string" }
                 || member.Expression is IdentifierNameSyntax { Identifier.ValueText: "String" });
@@ -1066,7 +1071,10 @@ internal static class SourceInventoryReader
         foreach (AssignmentExpressionSyntax assignment in declaration.DescendantNodes().OfType<AssignmentExpressionSyntax>())
         {
             if (assignment.Left is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: var property } access
-                || property is not ("Text" or "HeaderText" or "Watermark"))
+                || property is not ("Text" or "HeaderText" or "Watermark")
+                || assignment.Right.IsKind(SyntaxKind.NullLiteralExpression)
+                || (GetStaticTranslationName(assignment.Right) is { } text && !text.Any(char.IsLetter))
+                || IsStringEmpty(assignment.Right))
             {
                 continue;
             }
@@ -1077,7 +1085,7 @@ internal static class SourceInventoryReader
                 MemberAccessExpressionSyntax member => member.Name.Identifier.ValueText,
                 _ => string.Empty
             };
-            if (!string.IsNullOrEmpty(control))
+            if (!string.IsNullOrEmpty(control) && !control.StartsWith("_NO_TRANSLATE_", StringComparison.Ordinal))
             {
                 part.TranslationKeys.Add(NewTranslationKey(
                     $"{control}.{(property == "Watermark" ? property : "Text")}",
@@ -1140,24 +1148,22 @@ internal static class SourceInventoryReader
             // AXAML x:Name generates the field that the WinForms Designer declares explicitly.
             part.Members.Add(NewMember(part.Path, part.Members.Count, "field", name, accessibility, $"{kind} {name}"));
             XElement[] contentChildren = element.Elements().Take(2).ToArray();
-            bool hasNestedTextContent = kind != "Panel"
+            string? nestedText = kind != "Panel"
                 && contentChildren.Length == 1
                 && (contentChildren[0].Name.LocalName == "TextBlock"
                     || (contentChildren[0].Name.LocalName == "AccessText"
                         && kind is "RadioButton" or "CheckBox" or "Button" or "ToggleButton" or "Label" or "ContentControl"))
-                && contentChildren[0].Attribute("Text") is not null;
+                ? (string?)contentChildren[0].Attribute("Text")
+                : null;
             bool translateText = !element.Attributes().Any(attribute =>
                 (attribute.Name.LocalName == "TranslateText"
                     || attribute.Name.LocalName.EndsWith(".TranslateText", StringComparison.Ordinal))
                 && string.Equals(attribute.Value, "False", StringComparison.OrdinalIgnoreCase));
-            string? translatedProperty = translateText
-                && (element.Attribute("Header") is not null
-                    || element.Attribute("Content") is not null
-                    || element.Attribute("Text") is not null
-                    || hasNestedTextContent)
-                    ? "Text"
-                    : element.Attribute("Watermark") is not null ? "Watermark" : null;
-            if (translatedProperty is not null)
+            string? text = (string?)element.Attribute("Header") ?? (string?)element.Attribute("Content")
+                ?? (string?)element.Attribute("Text") ?? nestedText;
+            string? translatedProperty = translateText && text?.Any(char.IsLetter) is true ? "Text"
+                : ((string?)element.Attribute("Watermark"))?.Any(char.IsLetter) is true ? "Watermark" : null;
+            if (translatedProperty is not null && !name.StartsWith("_NO_TRANSLATE_", StringComparison.Ordinal))
             {
                 part.TranslationKeys.Add(new TranslationKeyEntry
                 {

@@ -1087,6 +1087,38 @@ public sealed class ProcessDialogTests
     }
 
     [AvaloniaTest]
+    public void Redirected_runner_should_reject_a_restart_from_its_disposal_exit_event()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.ShowGitCommandLine = false;
+        using PlainTextConsoleCommandRunner runner = new();
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("gitextensions-redirected-dispose-");
+        const string arguments = "hash-object --stdin";
+        try
+        {
+            int exitCount = 0;
+            runner.CommandProcessExited += (_, args) =>
+            {
+                args.ExitCode.Should().Be(-1);
+                Action restart = () => runner.StartCommand(AppSettings.GitCommand, arguments, directory.FullName, []);
+                restart.Should().Throw<ObjectDisposedException>();
+                exitCount++;
+            };
+
+            runner.StartCommand(AppSettings.GitCommand, arguments, directory.FullName, []);
+            runner.Dispose();
+            runner.Dispose();
+
+            exitCount.Should().Be(1);
+        }
+        finally
+        {
+            runner.Dispose();
+            TestDirectory.Delete(directory.FullName);
+        }
+    }
+
+    [AvaloniaTest]
     public async Task Redirected_runner_should_keep_a_replacement_command_after_an_earlier_process_exits()
     {
         using AppSettingsTestScope settings = new();
