@@ -261,8 +261,14 @@ public sealed partial class FormClone : GitExtensionsDialog
 
             string dirTo = Path.Combine(destination, _NO_TRANSLATE_NewDirectory.Text ?? string.Empty);
 
+            // A trailing separator protects literal spaces from the shared URI and clone argument normalization.
+            bool needsTrailingSeparator = !OperatingSystem.IsWindows() && char.IsWhiteSpace(dirTo[^1]);
+
             // this will fail if the path is anyhow invalid
-            dirTo = PathUtil.Resolve(dirTo);
+            string repositoryPath = needsTrailingSeparator
+                ? PathUtil.Resolve(dirTo.EnsureTrailingPathSeparator()).EnsureTrailingPathSeparator()
+                : PathUtil.Resolve(dirTo);
+            dirTo = needsTrailingSeparator ? Path.TrimEndingDirectorySeparator(repositoryPath) : repositoryPath;
 
             if (!Directory.Exists(dirTo))
             {
@@ -300,12 +306,12 @@ public sealed partial class FormClone : GitExtensionsDialog
             // Use a commands instance rooted at the destination so that path conversion and
             // git-executable selection (Windows vs WSL) match the destination directory, not the
             // currently open module which may live on a different subsystem.
-            IGitUICommands destUICommands = UICommands.WithWorkingDirectory(dirTo);
+            IGitUICommands destUICommands = UICommands.WithWorkingDirectory(repositoryPath);
 
             AppSettings.CloneInitializeAllSubmodules = cbIntializeAllSubmodules.IsChecked == true;
 
             ArgumentString cloneCmd = Commands.Clone(from,
-                dirTo,
+                repositoryPath,
                 destUICommands.Module.GetPathForGitExecution,
                 CentralRepository.IsChecked == true,
                 cbIntializeAllSubmodules.IsChecked == true,
@@ -331,20 +337,20 @@ public sealed partial class FormClone : GitExtensionsDialog
 
             if (!string.IsNullOrEmpty(_puttySshKey))
             {
-                GitModule clonedGitModule = new(UICommands.GetRequiredService<IGitExecutorProvider>(), dirTo);
+                GitModule clonedGitModule = new(UICommands.GetRequiredService<IGitExecutorProvider>(), repositoryPath);
                 clonedGitModule.SetSetting(string.Format(SettingKeyString.RemotePuttySshKey, "origin"), _puttySshKey);
             }
 
             if (_openedFromProtocolHandler && AskIfNewRepositoryShouldBeOpened(dirTo))
             {
                 Hide();
-                IGitUICommands uiCommands = UICommands.WithWorkingDirectory(dirTo);
+                IGitUICommands uiCommands = UICommands.WithWorkingDirectory(repositoryPath);
                 uiCommands.StartBrowseDialog(owner: null);
             }
             else if (!ShowInTaskbar && _gitModuleChanged is not null &&
                 AskIfNewRepositoryShouldBeOpened(dirTo))
             {
-                _gitModuleChanged(this, new GitModuleEventArgs(new GitModule(UICommands.GetRequiredService<IGitExecutorProvider>(), dirTo)));
+                _gitModuleChanged(this, new GitModuleEventArgs(new GitModule(UICommands.GetRequiredService<IGitExecutorProvider>(), repositoryPath)));
             }
 
             Close();
