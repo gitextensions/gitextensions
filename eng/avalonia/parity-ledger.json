@@ -1558,15 +1558,19 @@
           "note": "P8.6i progress 69 groups 1 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 5 actionable and 6 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "eada96306732b0fc412914a9a34a0e457fc0836f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/AvatarTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "linux",
+            "windows"
+          ],
           "findingCount": 28,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-12-01 focused review: Concurrent normalized requests preserve their own avatar size and source query options while synchronizing the native provider hash. Broader user interaction and native desktop evidence remain open. The earlier finding count describes the historical inventory."
         },
         "visual": {
           "status": "notApplicable",
@@ -22022,16 +22026,20 @@
           "note": "P8.6i progress 69 groups 2 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 8 actionable and 10 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "eada96306732b0fc412914a9a34a0e457fc0836f",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/ConsoleAndOutputTests.cs",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ProcessDialogTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "linux",
+            "windows"
+          ],
           "findingCount": 39,
-          "note": "Real redirected Git tests leave the first process output pipe open after exit, start a replacement and verify that its own output and exit code survive. The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The application monospace preference is the fallback for the native output editor. The source link handler uses the platform shell and presents the original launch error. Linux portal runtime verification remains open."
+          "note": "Real redirected Git tests leave the first process output pipe open after exit, start a replacement and verify that its own output and exit code survive. The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The application monospace preference is the fallback for the native output editor. The source link handler uses the platform shell and presents the original launch error. Linux portal runtime verification remains open. 2026-12-01 focused review: Disposal releases the dispatcher throttle and native link handler before notifying subscribers of process exit. Reentrant starts after disposal are rejected. Broader user interaction and native desktop evidence remain open. The earlier finding count describes the historical inventory."
         },
         "visual": {
           "status": "notApplicable",
@@ -22088,15 +22096,19 @@
           "note": "The P0.4 source inventory found structural/member differences."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "eada96306732b0fc412914a9a34a0e457fc0836f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ConsoleAndOutputTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "linux",
+            "windows"
+          ],
           "findingCount": 16,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-12-01 focused review: Redirected process output uses the original application monospace font. The portable interactive shell retains its separately configured console font. Broader user interaction and native desktop evidence remain open. The earlier finding count describes the historical inventory."
         },
         "visual": {
           "status": "notApplicable",
@@ -40581,15 +40593,19 @@
           "note": "The P0.4 source inventory found structural/member differences."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "eada96306732b0fc412914a9a34a0e457fc0836f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileStatusListFamilyTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "linux",
+            "windows"
+          ],
           "findingCount": 17,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-12-01 focused review: Native path measurement includes literal ampersands and terminal spaces when choosing the fitting Git path caption. Broader user interaction and native desktop evidence remain open. The earlier finding count describes the historical inventory."
         },
         "visual": {
           "status": "notApplicable",
