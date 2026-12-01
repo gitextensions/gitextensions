@@ -791,21 +791,50 @@ public sealed class CloneAndInitTests
     [AvaloniaTest]
     [TestCase("exact source")]
     [TestCase("active mail patch")]
+    [TestCase("bundle")]
+    [TestCase("exact bundle")]
     public async Task FormClone_should_finish_the_selected_local_clone(string scenario)
     {
         bool literalSource = scenario == "exact source";
         bool applyingPatch = scenario == "active mail patch";
-        if (literalSource && OperatingSystem.IsWindows())
+        bool literalBundle = scenario == "exact bundle";
+        bool cloningBundle = literalBundle || scenario == "bundle";
+        if ((literalSource || literalBundle) && OperatingSystem.IsWindows())
         {
-            Assert.Ignore("Windows normalizes trailing spaces in ordinary directory names.");
+            Assert.Ignore("Windows normalizes trailing spaces in ordinary filesystem names.");
         }
 
         using AppSettingsTestScope settings = new();
         AppSettings.CloseProcessDialog = true;
         string ordinarySource = CreateSourceRepository();
-        string sourcePath = literalSource ? CreateSourceRepository("source ", "from the exact source\n") : ordinarySource;
+        string repository = scenario switch
+        {
+            "exact source" => CreateSourceRepository("source ", "from the exact source\n"),
+            "exact bundle" => CreateSourceRepository("bundle-source", "from the exact bundle\n"),
+            _ => ordinarySource,
+        };
         IGitExecutorProvider executors = _serviceContainer.GetRequiredService<IGitExecutorProvider>();
-        GitModule source = new(executors, sourcePath.EnsureTrailingPathSeparator());
+        GitModule source = new(executors, repository.EnsureTrailingPathSeparator());
+        string sourcePath = repository;
+        if (cloningBundle)
+        {
+            string bundlePath = Path.Combine(_workingDirectory, "source.bundle");
+            GitModule ordinary = literalBundle ? new GitModule(executors, ordinarySource) : source;
+            ordinary.GitExecutable.RunCommand(new GitArgumentBuilder("bundle")
+            {
+                "create", bundlePath.Quote(), "HEAD", "refs/heads/main",
+            }).Should().BeTrue();
+            sourcePath = bundlePath;
+            if (literalBundle)
+            {
+                sourcePath += " ";
+                source.GitExecutable.RunCommand(new GitArgumentBuilder("bundle")
+                {
+                    "create", sourcePath.Quote(), "HEAD", "refs/heads/main",
+                }).Should().BeTrue();
+            }
+        }
+
         if (literalSource)
         {
             source.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "exact-only" }).Should().BeTrue();
@@ -813,7 +842,7 @@ public sealed class CloneAndInitTests
 
         if (applyingPatch)
         {
-            File.WriteAllText(Path.Combine(sourcePath, "readme.txt"), "mail patch content\n");
+            File.WriteAllText(Path.Combine(repository, "readme.txt"), "mail patch content\n");
             source.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "mail patch".Quote() }).Should().BeTrue();
             string mail = Path.Combine(_workingDirectory, "mail.patch");
             File.WriteAllText(mail, source.GitExecutable.GetOutput(new GitArgumentBuilder("format-patch") { "--stdout", "-1", "HEAD" }));
@@ -837,6 +866,22 @@ public sealed class CloneAndInitTests
         {
             ShowInTaskbar = false,
         };
+        FormRemoteProcess? progress = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormRemoteProcess>((dialog, _) =>
+        {
+            if (ReferenceEquals(dialog.Owner, form))
+            {
+                progress = dialog;
+            }
+        });
+        bool deadlineExpired = false;
+        DispatcherTimer deadline = new() { Interval = TimeSpan.FromSeconds(20) };
+        deadline.Tick += (_, _) =>
+        {
+            deadline.Stop();
+            deadlineExpired = true;
+            progress?.Close();
+        };
         try
         {
             form.Show();
@@ -847,13 +892,30 @@ public sealed class CloneAndInitTests
             WorkflowViewTestSupport.CloneAccessor accessor = form.GetCloneTestAccessor();
             accessor.LoadBranches();
             await WaitUntilAsync(() => accessor.Branches.Items.OfType<string>().Contains(literalSource ? "exact-only" : "main"));
+            if (cloningBundle)
+            {
+                accessor.Branches.SelectedItem = "main";
+            }
+
             form.FindControl<TextBox>("_NO_TRANSLATE_NewDirectory")!.Text = "checkout";
             string checkout = Path.Combine(destination, "checkout").EnsureTrailingPathSeparator();
             await WaitUntilAsync(() => form.FindControl<TextBlock>("Info")!.Text?.Contains(Path.TrimEndingDirectorySeparator(checkout), StringComparison.Ordinal) == true);
+            deadline.Start();
             form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            deadline.Stop();
+            deadlineExpired.Should().BeFalse();
 
             GitModule cloned = new(executors, checkout);
             cloned.GetCurrentCheckout().Should().Be(expectedCommit);
+            if (literalBundle)
+            {
+                ExecutionResult origin = cloned.GitExecutable.Execute(new GitArgumentBuilder("config")
+                {
+                    "--null", "--local", "--get", "remote.origin.url",
+                });
+                origin.StandardOutput.Should().Be(sourcePath + "\0");
+            }
+
             form.IsVisible.Should().BeFalse();
             notified.Should().NotBeNull();
             notified!.GitModule.WorkingDir.Should().Be(checkout);
@@ -863,6 +925,8 @@ public sealed class CloneAndInitTests
         }
         finally
         {
+            deadline.Stop();
+            progress?.Close();
             form.Close();
         }
     }

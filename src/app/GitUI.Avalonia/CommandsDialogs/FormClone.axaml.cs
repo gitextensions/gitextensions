@@ -303,22 +303,32 @@ public sealed partial class FormClone : GitExtensionsDialog
 
             string from = GetFromText();
 
-            // A separator preserves a literal Unix source directory through the shared clone argument trim.
-            string sourcePath = !OperatingSystem.IsWindows() && Path.IsPathFullyQualified(from)
-                && char.IsWhiteSpace(from[^1]) && Directory.Exists(from)
-                    ? from.EnsureTrailingPathSeparator()
-                    : from;
+            // A separator preserves literal Unix source whitespace through the shared clone argument trim.
+            bool preserveSourceWhitespace = !OperatingSystem.IsWindows() && Path.IsPathFullyQualified(from)
+                && char.IsWhiteSpace(from[^1]);
+            bool literalSourceFile = preserveSourceWhitespace && File.Exists(from);
+            string sourcePath = preserveSourceWhitespace && (literalSourceFile || Directory.Exists(from))
+                ? from.EnsureTrailingPathSeparator()
+                : from;
 
             // Use a commands instance rooted at the destination so that path conversion and
             // git-executable selection (Windows vs WSL) match the destination directory, not the
             // currently open module which may live on a different subsystem.
             IGitUICommands destUICommands = UICommands.WithWorkingDirectory(repositoryPath);
 
+            Func<string?, string?> getPathForGitExecution = destUICommands.Module.GetPathForGitExecution;
+            if (literalSourceFile)
+            {
+                // Git needs the exact file path after the builder trims the operands.
+                getPathForGitExecution = path => destUICommands.Module.GetPathForGitExecution(
+                    string.Equals(path, sourcePath, StringComparison.Ordinal) ? from : path);
+            }
+
             AppSettings.CloneInitializeAllSubmodules = cbIntializeAllSubmodules.IsChecked == true;
 
             ArgumentString cloneCmd = Commands.Clone(sourcePath,
                 repositoryPath,
-                destUICommands.Module.GetPathForGitExecution,
+                getPathForGitExecution,
                 CentralRepository.IsChecked == true,
                 cbIntializeAllSubmodules.IsChecked == true,
                 branch, depth, isSingleBranch);
