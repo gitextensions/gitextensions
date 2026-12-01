@@ -1305,6 +1305,63 @@ public sealed class RepositoryHostPullRequestTests
         items[0].IsTracked.Should().BeTrue();
     }
 
+    [AvaloniaTest]
+    public async Task ViewPullRequestsForm_should_review_quoted_renames_additions_and_deletions_from_Git()
+    {
+        using GitModuleTestHelper repository = new(nameof(RepositoryHostPullRequestTests));
+        GitModule module = repository.Module;
+        string workingDirectory = module.WorkingDir;
+        const string original = "keep original.txt";
+        const string renamed = "renamed café.txt";
+        const string added = "new café.txt";
+        const string deleted = "removed original.txt";
+        const string modeChanged = "some b/mode.txt";
+        Directory.CreateDirectory(Path.Combine(workingDirectory, "some b"));
+        File.WriteAllText(Path.Combine(workingDirectory, modeChanged), "mode-only change\n");
+        File.WriteAllText(Path.Combine(workingDirectory, original), "unchanged rename content\n");
+        File.WriteAllText(Path.Combine(workingDirectory, deleted), "deleted content\n");
+        module.GitExecutable.RunCommand("add --all").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit -qm original").Should().BeTrue();
+        File.Move(Path.Combine(workingDirectory, original), Path.Combine(workingDirectory, renamed));
+        File.Delete(Path.Combine(workingDirectory, deleted));
+        File.WriteAllText(Path.Combine(workingDirectory, added), "résumé and its patch text\n");
+        module.GitExecutable.RunCommand("add --all").Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("update-index") { "--chmod=+x", "--", modeChanged.Quote() }).Should().BeTrue();
+        string patch = module.GitExecutable.GetOutput("-c core.quotepath=true diff --no-ext-diff --cached --find-renames");
+        patch.Should().Contain("rename from").And.Contain(@"\303\251");
+
+        IPullRequestInformation pullRequest = CreatePullRequest();
+        pullRequest.GetDiffDataAsync().Returns(Task.FromResult(patch));
+        using ViewPullRequestsForm form = CreateForm(Substitute.For<IRepositoryHostPlugin>(), Substitute.For<IGitModule>());
+        ViewPullRequestsFormTestSupport.Accessor accessor = form.GetTestAccessor();
+        accessor.SelectPullRequest(pullRequest);
+        await accessor.JoinOperationsAsync().WaitAsync(TimeSpan.FromSeconds(5));
+
+        accessor.DiffItems.Select(item => item.Name).Should().BeEquivalentTo(new[] { renamed, added, deleted, modeChanged });
+        GitItemStatus item = accessor.DiffItems.Single(item => item.Name == renamed);
+        item.IsRenamed.Should().BeTrue();
+        item.OldName.Should().Be(original);
+        accessor.DiffItems.Single(item => item.Name == added).IsNew.Should().BeTrue();
+        accessor.DiffItems.Single(item => item.Name == deleted).IsDeleted.Should().BeTrue();
+        accessor.DiffItems.Single(item => item.Name == modeChanged).IsChanged.Should().BeTrue();
+
+        FileStatusList files = form.FindControl<FileStatusList>("_fileStatusList")!;
+        TaskCompletionSource selected = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        files.SelectedIndexChanged += (_, _) =>
+        {
+            if (files.SelectedItem?.Item.Name == added)
+            {
+                selected.TrySetResult();
+            }
+        };
+        files.ClearSelected();
+        files.SelectFileOrFolder(RelativePath.From(added)).Should().BeTrue();
+        await selected.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        accessor.DiffText.Should().Contain("résumé and its patch text");
+        _messageBoxHost.Messages.Should().BeEmpty();
+    }
+
     [Test]
     public void ViewPullRequestsForm_should_reject_an_invalid_head_revision()
     {
