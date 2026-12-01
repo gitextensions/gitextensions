@@ -1,3 +1,4 @@
+using System.Reflection;
 using GitCommands;
 using GitUI.Compat;
 
@@ -41,10 +42,35 @@ public static class EditorHelper
             return FlatpakToolEnvironment.GetBuiltInEditorCommand();
         }
 
-        string executableName = OperatingSystem.IsWindows()
-            ? "GitExtensions.Avalonia.exe"
-            : "GitExtensions.Avalonia";
-        return $"\"{Path.Combine(AppContext.BaseDirectory, executableName)}\" fileeditor";
+        return FormatBuiltInEditorCommand(Environment.ProcessPath, Assembly.GetEntryAssembly()?.Location);
+    }
+
+    // A framework-dependent launch needs the managed application argument before the fileeditor verb.
+    internal static string FormatBuiltInEditorCommand(string? processPath, string? entryAssembly)
+    {
+        const string application = "GitExtensions.Avalonia";
+        if (processPath is not null && Path.GetFileName(entryAssembly) == application + ".dll")
+        {
+            string host = QuoteEditorPath(processPath);
+            return string.Equals(Path.GetFileNameWithoutExtension(processPath), "dotnet", StringComparison.OrdinalIgnoreCase)
+                ? $"{host} {QuoteEditorPath(entryAssembly!)} fileeditor"
+                : $"{host} fileeditor";
+        }
+
+        string executableName = OperatingSystem.IsWindows() ? application + ".exe" : application;
+        return $"{QuoteEditorPath(Path.Combine(AppContext.BaseDirectory, executableName))} fileeditor";
+
+        static string QuoteEditorPath(string path)
+        {
+            string shellPath = path.ToPosixPath();
+            if (shellPath.IndexOfAny(['$', '`', '"', '\\']) < 0)
+            {
+                return $"\"{shellPath}\"";
+            }
+
+            // Git reads this through sh. Adjacent quotes preserve apostrophes through Windows settings normalization.
+            return "'" + shellPath.Replace("'", "'\"'\"'", StringComparison.Ordinal) + "'";
+        }
     }
 
     private static string GetNotepadPlusPlus()

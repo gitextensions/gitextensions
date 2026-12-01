@@ -31,16 +31,15 @@ public sealed partial class FormEditor : GitModuleForm
     public FormEditor(IGitUICommands commands, string? fileName, bool showWarning, bool readOnly = false, int? lineNumber = null)
         : base(commands, enablePositionRestore: true)
     {
-        _fileName = fileName;
         InitializeComponent();
         fileViewer.UICommandsSource = this;
         ConfigureControls();
         InitializeComplete();
 
         // for translation form
-        if (_fileName is not null)
+        if (fileName is not null)
         {
-            OpenFile(_fileName, lineNumber);
+            _fileName = OpenFile(fileName, lineNumber);
         }
 
         panelMessage.IsVisible = showWarning;
@@ -78,16 +77,22 @@ public sealed partial class FormEditor : GitModuleForm
         }, RoutingStrategies.Tunnel);
     }
 
-    private void OpenFile(string fileName, int? line = null)
+    private string? OpenFile(string fileName, int? line = null)
     {
         try
         {
-            _ = fileViewer.ViewFileAsync(fileName, line: line);
+            // Keep the native viewer and the save command on the same absolute file.
+            string workingDirectory = Module.WorkingDir;
+            string resolvedFileName = string.IsNullOrEmpty(workingDirectory)
+                ? Path.GetFullPath(fileName)
+                : Path.GetFullPath(fileName, workingDirectory);
+            _ = fileViewer.ViewFileAsync(resolvedFileName, line: line);
             fileViewer.IsReadOnly = false;
             Text = fileName;
 
             // loading a new file from disk, the text hasn't been changed yet.
             HasChanges = false;
+            return resolvedFileName;
         }
         catch (Exception ex)
         {
@@ -98,6 +103,7 @@ public sealed partial class FormEditor : GitModuleForm
                 WinFormsShims.MessageBoxButtons.OK,
                 WinFormsShims.MessageBoxIcon.Error);
             Close();
+            return null;
         }
     }
 
