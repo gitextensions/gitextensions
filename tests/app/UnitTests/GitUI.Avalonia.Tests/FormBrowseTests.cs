@@ -1085,6 +1085,90 @@ public sealed class FormBrowseTests
     }
 
     [AvaloniaTest]
+    [TestCase("categorize")]
+    [TestCase("recategorize")]
+    [TestCase("remove")]
+    [TestCase("uncategorize")]
+    public async Task Dashboard_should_update_only_the_selected_favourite_repository(string action)
+    {
+        DirectoryInfo upper = Directory.CreateDirectory(Path.Combine(_workingDirectory, "WorkingCopy"));
+        string lowerName = OperatingSystem.IsWindows() ? "AnotherCopy" : "workingcopy";
+        DirectoryInfo lower = Directory.CreateDirectory(Path.Combine(_workingDirectory, lowerName));
+        if (!OperatingSystem.IsWindows() && Directory.EnumerateDirectories(_workingDirectory).Count() != 2)
+        {
+            Assert.Ignore("This test needs a case-sensitive workspace volume.");
+        }
+
+        IGitExecutorProvider executors = _serviceContainer.GetRequiredService<IGitExecutorProvider>();
+        string upperPath = upper.FullName.EnsureTrailingPathSeparator();
+        string lowerPath = lower.FullName.EnsureTrailingPathSeparator();
+        foreach (string path in new[] { upperPath, lowerPath })
+        {
+            GitModule module = new(executors, path);
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" }).Should().BeTrue();
+        }
+
+        const string team = "Team";
+        const string personal = "Personal";
+        bool isFavourite = action != "categorize";
+        Repository first = new(upperPath) { Category = team, Anchor = Repository.RepositoryAnchor.AnchoredInTop };
+        Repository second = new(lowerPath) { Category = personal };
+        await RepositoryHistoryManager.Locals.SaveRecentHistoryAsync(isFavourite ? [] : [new Repository(lowerPath)]);
+        await RepositoryHistoryManager.Locals.SaveFavouriteHistoryAsync(isFavourite ? [first, second] : [first]);
+
+        AppSettings.ShowRepoCurrentBranch = false;
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, new GitModule(executors, _workingDirectory)), new BrowseArguments());
+        ContextMenu? menu = null;
+        try
+        {
+            form.Show();
+            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            UserRepositoriesList list = form.GetLogicalDescendants().OfType<Dashboard>().Single().userRepositoriesList;
+            await WaitUntilAsync(() => list.listView1.Items.OfType<UserRepositoriesList.RepositoryListItem>()
+                .Any(item => item.Repository.Repo.Path == lowerPath && item.IsFavourite == isFavourite));
+            form.UpdateLayout();
+            ListBoxItem selected = list.GetVisualDescendants().OfType<ListBoxItem>().Single(item =>
+                item.Content is UserRepositoriesList.RepositoryListItem repository
+                && repository.Repository.Repo.Path == lowerPath && repository.IsFavourite == isFavourite);
+            Click(form, selected, MouseButton.Right);
+            menu = list.contextMenuStripRepository;
+            menu.IsOpen.Should().BeTrue();
+
+            if (action == "remove")
+            {
+                list.FindControl<MenuItem>("tsmiRemoveFromList")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            }
+            else
+            {
+                list.tsmiCategories.IsSubMenuOpen = true;
+                Dispatcher.UIThread.RunJobs();
+                MenuItem category = list.tsmiCategories.Items.OfType<MenuItem>().Single(item => action == "uncategorize"
+                    ? item.Name == "tsmiCategoryNone"
+                    : Equals(item.Tag, team));
+                category.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            }
+
+            IList<Repository> saved = await RepositoryHistoryManager.Locals.LoadFavouriteHistoryAsync();
+            if (action is "remove" or "uncategorize")
+            {
+                saved.Select(repository => (repository.Path, repository.Category, repository.Anchor)).Should()
+                    .Equal((upperPath, team, Repository.RepositoryAnchor.AnchoredInTop));
+            }
+            else
+            {
+                saved.Select(repository => (repository.Path, repository.Category, repository.Anchor)).Should()
+                    .Equal((upperPath, team, Repository.RepositoryAnchor.AnchoredInTop),
+                        (lowerPath, team, Repository.RepositoryAnchor.None));
+            }
+        }
+        finally
+        {
+            menu?.Close();
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [NonParallelizable]
     [TestCase(true)]
     [TestCase(false)]

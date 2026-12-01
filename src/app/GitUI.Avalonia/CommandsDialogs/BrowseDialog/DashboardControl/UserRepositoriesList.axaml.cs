@@ -92,9 +92,10 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     public event EventHandler<GitModuleEventArgs>? GitModuleChanged;
 
+    // Use the host path comparison when the Dashboard writes a category.
     private IUserRepositoriesListController Controller
         => field ??= new UserRepositoriesListController(
-            RepositoryHistoryManager.Locals,
+            LocalRepositoryHistory.Manager,
             new InvalidRepositoryRemover(),
             ServiceProvider.GetRequiredService<IRepositoryCurrentBranchNameCache>());
 
@@ -1145,7 +1146,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
         {
             ThreadHelper.JoinableTaskFactory.Run(() =>
                 selectedRepositoryItem.IsFavourite
-                    ? RepositoryHistoryManager.Locals.RemoveFavouriteAsync(selectedRepositoryItem.Repository.Path)
+                    ? LocalRepositoryHistory.Manager.RemoveFavouriteAsync(selectedRepositoryItem.Repository.Path)
                     : LocalRepositoryHistory.Manager.RemoveRecentAsync(selectedRepositoryItem.Repository.Path));
             ShowRecentRepositories();
         });
