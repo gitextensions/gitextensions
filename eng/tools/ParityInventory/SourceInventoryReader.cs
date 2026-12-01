@@ -120,6 +120,7 @@ internal static class SourceInventoryReader
             "*.cs",
             SearchOption.AllDirectories);
         string className = typeName[(typeName.LastIndexOf('.') + 1)..];
+        string? designerCategory = null;
         foreach (string file in sourceFiles.Select(Path.GetFullPath).Distinct(StringComparer.Ordinal)
                      .OrderBy(path => path, StringComparer.Ordinal))
         {
@@ -144,9 +145,22 @@ internal static class SourceInventoryReader
             {
                 return literal.Token.ValueText;
             }
+
+            if (Path.GetFileName(file) == $"{className}.Designer.cs")
+            {
+                designerCategory = declaration?.Members.OfType<MethodDeclarationSyntax>()
+                    .FirstOrDefault(method => method.Identifier.ValueText == "InitializeComponent")?.Body?.Statements
+                    .OfType<ExpressionStatementSyntax>()
+                    .Select(statement => statement.Expression)
+                    .OfType<AssignmentExpressionSyntax>()
+                    .Where(assignment => assignment.Left is IdentifierNameSyntax { Identifier.ValueText: "Name" }
+                        or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax, Name.Identifier.ValueText: "Name" })
+                    .Select(assignment => GetStaticTranslationName(assignment.Right))
+                    .FirstOrDefault(name => !string.IsNullOrEmpty(name)) ?? designerCategory;
+            }
         }
 
-        return null;
+        return designerCategory;
     }
 
     private static SourceInventory CreateInventory(
@@ -162,8 +176,12 @@ internal static class SourceInventoryReader
                 $"{className}.Designer.cs",
                 StringComparison.Ordinal));
         bool projectControlTranslations = !parts.Any(part => part.SuppressControlTranslations);
+        HashSet<string> potentiallyVisibleColumns = parts.SelectMany(part => part.PotentiallyVisibleColumns).ToHashSet(StringComparer.Ordinal);
+        HashSet<string> runtimeTranslatedCaptions = parts.SelectMany(part => part.RuntimeTranslatedCaptions).ToHashSet(StringComparer.Ordinal);
         List<TranslationKeyEntry> keys = parts.SelectMany(part => part.TranslationKeys.Concat(
-                part.ControlTranslationKeys.Where(key => projectControlTranslations
+                part.ControlTranslationKeys.Where(key => (projectControlTranslations
+                    && (!part.HiddenColumnCaptionKeys.Contains(key.Key) || potentiallyVisibleColumns.Contains(key.Key))
+                    && (isTwin || !runtimeTranslatedCaptions.Contains(key.Key) || !englishKeys.Contains($"_{key.Key}")))
                     || (!isTwin && englishKeys.Contains(key.Key)))))
             .GroupBy(entry => (entry.Key, entry.Origin))
             .Select(group => group.First() with { InEnglishCatalog = englishKeys.Contains(group.Key.Key) })
@@ -842,9 +860,35 @@ internal static class SourceInventoryReader
 
             foreach (ArgumentSyntax argument in invocation.ArgumentList.Arguments)
             {
-                part.HotkeyCommandIds.Add(Normalize(argument.Expression));
+                if (!IsSelectedHotkeyCommand(argument.Expression))
+                {
+                    part.HotkeyCommandIds.Add(Normalize(argument.Expression));
+                }
             }
         }
+    }
+
+    private static bool IsSelectedHotkeyCommand(ExpressionSyntax expression)
+    {
+        if (expression is not MemberAccessExpressionSyntax access
+            || access.Expression is not IdentifierNameSyntax selection
+            || access.Name.Identifier.ValueText != "CommandCode"
+            || access.FirstAncestorOrSelf<MethodDeclarationSyntax>()?.Body is not { } body)
+        {
+            return false;
+        }
+
+        // A configured HotkeyCommand supplies its ID at runtime, after key dispatch.
+        return body.DescendantNodes().OfType<LocalDeclarationStatementSyntax>().Any(declaration =>
+            declaration.SpanStart < access.SpanStart
+            && declaration.Parent is BlockSyntax scope && scope.Span.Contains(access.Span)
+            && IsHotkeyCommandType(declaration.Declaration.Type)
+            && declaration.Declaration.Variables.Any(variable => variable.Identifier.ValueText == selection.Identifier.ValueText));
+
+        static bool IsHotkeyCommandType(TypeSyntax type)
+            => (type is NullableTypeSyntax nullable ? nullable.ElementType : type) is
+                IdentifierNameSyntax { Identifier.ValueText: "HotkeyCommand" }
+                or QualifiedNameSyntax { Right.Identifier.ValueText: "HotkeyCommand" };
     }
 
     private static void ExtractSettings(TypeDeclarationSyntax declaration, MutablePart part)
@@ -1084,6 +1128,30 @@ internal static class SourceInventoryReader
         string className,
         MutablePart part)
     {
+        AssignmentExpressionSyntax[] assignments = declaration.DescendantNodes().OfType<AssignmentExpressionSyntax>().ToArray();
+        foreach (AssignmentExpressionSyntax assignment in assignments)
+        {
+            if (assignment.Left is not MemberAccessExpressionSyntax access
+                || GetControlName(access.Expression) is not { Length: > 0 } control)
+            {
+                continue;
+            }
+
+            if (access.Name.Identifier.ValueText == "Visible" && !assignment.Right.IsKind(SyntaxKind.FalseLiteralExpression))
+            {
+                part.PotentiallyVisibleColumns.Add($"{control}.Text");
+            }
+
+            if (access.Name.Identifier.ValueText == "Text"
+                && assignment.FirstAncestorOrSelf<ConstructorDeclarationSyntax>() is not null
+                && assignment.Right.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
+                    .Any(name => name.Identifier.ValueText == $"_{control}"))
+            {
+                // A constructor can compose a caption from its catalog-backed TranslationString.
+                part.RuntimeTranslatedCaptions.Add($"{control}.Text");
+            }
+        }
+
         if (!part.Path.EndsWith(".Designer.cs", StringComparison.Ordinal))
         {
             return;
@@ -1097,10 +1165,27 @@ internal static class SourceInventoryReader
             .Select(variable => variable.Identifier.ValueText)
             .ToHashSet(StringComparer.Ordinal) ?? [];
 
-        foreach (AssignmentExpressionSyntax assignment in declaration.DescendantNodes().OfType<AssignmentExpressionSyntax>())
+        HashSet<string> gridColumns = declaration.Members.OfType<FieldDeclarationSyntax>()
+            .Where(field => IsDataGridColumn(field.Declaration.Type))
+            .SelectMany(field => field.Declaration.Variables)
+            .Select(variable => variable.Identifier.ValueText)
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (AssignmentExpressionSyntax assignment in assignments)
         {
-            if (assignment.Left is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: var property } access
-                || property is not ("Text" or "HeaderText" or "Watermark")
+            if (assignment.Left is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: var property } access)
+            {
+                continue;
+            }
+
+            string control = GetControlName(access.Expression);
+            if (property == "Visible" && assignment.Right.IsKind(SyntaxKind.FalseLiteralExpression) && gridColumns.Contains(control))
+            {
+                // The WinForms translation service projects HeaderText only for a visible DataGridView column.
+                part.HiddenColumnCaptionKeys.Add($"{control}.Text");
+            }
+
+            if (property is not ("Text" or "HeaderText" or "Watermark")
                 || assignment.Right.IsKind(SyntaxKind.NullLiteralExpression)
                 || (GetStaticTranslationName(assignment.Right) is { } text && !text.Any(char.IsLetter))
                 || IsStringEmpty(assignment.Right))
@@ -1114,18 +1199,25 @@ internal static class SourceInventoryReader
                 continue;
             }
 
-            string control = access.Expression switch
-            {
-                IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
-                MemberAccessExpressionSyntax member => member.Name.Identifier.ValueText,
-                _ => string.Empty
-            };
             if (!string.IsNullOrEmpty(control) && !control.StartsWith("_NO_TRANSLATE_", StringComparison.Ordinal))
             {
                 part.ControlTranslationKeys.Add(NewTranslationKey(
                     $"{control}.{(property == "Watermark" ? property : "Text")}",
                     $"{part.Path}:{className}.{control}"));
             }
+        }
+
+        static string GetControlName(ExpressionSyntax expression) => expression switch
+        {
+            IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
+            MemberAccessExpressionSyntax member => member.Name.Identifier.ValueText,
+            _ => string.Empty
+        };
+
+        static bool IsDataGridColumn(TypeSyntax type)
+        {
+            string name = type is QualifiedNameSyntax qualified ? qualified.Right.Identifier.ValueText : type.ToString();
+            return name.StartsWith("DataGridView", StringComparison.Ordinal) && name.EndsWith("Column", StringComparison.Ordinal);
         }
     }
 
@@ -1364,6 +1456,12 @@ internal static class SourceInventoryReader
         public List<TranslationKeyEntry> TranslationKeys { get; } = [];
 
         public List<TranslationKeyEntry> ControlTranslationKeys { get; } = [];
+
+        public HashSet<string> PotentiallyVisibleColumns { get; } = new(StringComparer.Ordinal);
+
+        public HashSet<string> HiddenColumnCaptionKeys { get; } = new(StringComparer.Ordinal);
+
+        public HashSet<string> RuntimeTranslatedCaptions { get; } = new(StringComparer.Ordinal);
 
         public List<CommentEntry> Comments { get; } = [];
     }

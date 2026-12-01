@@ -8611,17 +8611,18 @@
         "functional": {
           "status": "partial",
           "verifiedOn": "2026-12-01",
-          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "commit": "a5434cfc0c25751f3cd1693ba9ab97c19705a4c2",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/diff-patch-16/inventory/FormDiff.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/extraction-proof.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.FormDiff.functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/DiffPatchDialogTests.cs"
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/DiffPatchDialogTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/TranslationParityTests.cs"
           ],
           "platforms": [],
           "findingCount": 121,
-          "note": "Original member ordering, handler signatures, and ToolTip component call shape are restored; the remaining scoped inventory and exhaustive action matrix stay open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. The authored merge-base control registers its original text key and the runtime comparison still appends the actual merge-base revision."
+          "note": "Original member ordering, handler signatures, and ToolTip component call shape are restored; the remaining scoped inventory and exhaustive action matrix stay open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. The authored merge-base control registers its original text key and the runtime comparison still appends the actual merge-base revision. The complete catalog sweep and populated merge-base test verify that the checkbox caption is composed from the catalog's _ckCompareToMergeBase key. The source-composed suffix stays live."
         },
         "visual": {
           "status": "gap",
@@ -24085,23 +24086,24 @@
           "note": "P8.6i progress 67 classifies exact generated lifecycle omissions, framework-only member seams, and approved framework signature substitutions while restoring original handler identities. The byte-identical Windows/Linux schema-v4 inventory records 48 ordinary findings for this mapping; every remaining structural difference stays open. 2026-10-03 batch75: Main lower-pane diff gutter retains source caret invalidation, raw inactive-border disabled background and zero-digit header-only sizing. Semantic diff overlays remain source-driven. Eleven FileViewer tooltips retain source Designer defaults before visibility and the same translation keys. This is cross-owner127 consumer evidence, not Progress126 ownership expansion or complete editor parity. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-10-03",
-          "commit": "a7cc57b0c52c939d8034c164cf78a4a63032d928",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "a5434cfc0c25751f3cd1693ba9ab97c19705a4c2",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261122/report.md",
             "eng/avalonia/parity-evidence/P8.6i/embedded-controls-62/inventory/windows/GitUI.Editor.FileViewerInternal.functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/embedded-controls-62/tests/windows/focused.trx",
             "eng/avalonia/parity-evidence/P8.6i/embedded-controls-62/tests/linux/focused.trx",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/types/GitUI.Editor.FileViewerInternal.functional-findings.json"
+            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/types/GitUI.Editor.FileViewerInternal.functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerSearchTests.cs"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 52,
-          "note": "The restored internal owner now uses the original forward/backward change-navigation algorithms, translating only AvaloniaEdit's one-based caret to the zero-based diff map at the framework boundary. The 128-test focused Windows/Linux gate passes; 52 explicit source findings and exhaustive live behavior stay open. 2026-10-03 batch75: Main lower-pane diff gutter retains source caret invalidation, raw inactive-border disabled background and zero-digit header-only sizing. Semantic diff overlays remain source-driven. Eleven FileViewer tooltips retain source Designer defaults before visibility and the same translation keys. This is cross-owner127 consumer evidence, not Progress126 ownership expansion or complete editor parity. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. The headless KeyUp and Alt-wheel cases verify the native text-area sender and top/bottom navigation scope, including wheel input on the adjacent scrollbar. Native desktop wheel routing remains open."
+          "note": "The restored internal owner now uses the original forward/backward change-navigation algorithms, translating only AvaloniaEdit's one-based caret to the zero-based diff map at the framework boundary. The 128-test focused Windows/Linux gate passes; 52 explicit source findings and exhaustive live behavior stay open. 2026-10-03 batch75: Main lower-pane diff gutter retains source caret invalidation, raw inactive-border disabled background and zero-digit header-only sizing. Semantic diff overlays remain source-driven. Eleven FileViewer tooltips retain source Designer defaults before visibility and the same translation keys. This is cross-owner127 consumer evidence, not Progress126 ownership expansion or complete editor parity. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. The headless KeyUp and Alt-wheel cases verify the native text-area sender and top/bottom navigation scope, including wheel input on the adjacent scrollbar. Native desktop wheel routing remains open. The real FileViewer search caller exercises replacement and highlight lifetime across native document changes, including retained detached-document behavior."
         },
         "visual": {
           "status": "unverified",
@@ -24254,16 +24256,16 @@
           "note": "P8.6i progress 69 groups 13 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 65 actionable and 78 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "a5434cfc0c25751f3cd1693ba9ab97c19705a4c2",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerSearchTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 210,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native search markers stay with their original text document across editor changes. Existing find and replace state is read by the test assembly through the original editor and dialog controls. The native Replace button now preserves differently cased text, partial words and selections outside the active scan region when their search options exclude them."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native search markers stay with their original text document across editor changes. Existing find and replace state is read by the test assembly through the original editor and dialog controls. The native Replace button now preserves differently cased text, partial words and selections outside the active scan region when their search options exclude them. Headless tests cover superseded and canceled file traversal, both modeless modes, the read-only option, tracked highlights and one undo group for Replace All. Native desktop and the remaining state matrix stay open."
         },
         "visual": {
           "status": "unverified",
@@ -42436,15 +42438,17 @@
           "note": "P8.6i progress 69 groups 2 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 21 actionable and 23 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "a5434cfc0c25751f3cd1693ba9ab97c19705a4c2",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ScriptsEngineTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/TranslationParityTests.cs"
           ],
           "platforms": [],
           "findingCount": 54,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The selector emits the authored action caption under the original FormQuickGitRefSelector name and keeps its caller-supplied action. The native platform appearance and other open axes remain separately tracked."
         },
         "visual": {
           "status": "unverified",
