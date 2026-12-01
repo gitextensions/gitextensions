@@ -1703,6 +1703,85 @@ public sealed class ParityInventoryTests
     }
 
     [Test]
+    public void Run_should_require_a_designer_caption_to_belong_to_a_field()
+    {
+        using InventoryFixture fixture = new();
+        fixture.WriteOriginal("Widget.Designer.cs", """
+            namespace Sample;
+            public partial class Widget
+            {
+                private Label caption;
+
+                private void InitializeComponent()
+                {
+                    Label decoration = new();
+                    decoration.Text = "Status";
+                    this.caption.Text = "Search";
+                }
+            }
+            """);
+        fixture.WriteOriginal("Widget.cs", "namespace Sample; public partial class Widget { }");
+        fixture.WriteTwin("Widget.axaml", """
+            <UserControl xmlns="https://github.com/avaloniaui"
+                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                         x:Class="Sample.Widget">
+              <StackPanel>
+                <TextBlock Text="Status" />
+                <TextBlock x:Name="caption" Text="Search" />
+              </StackPanel>
+            </UserControl>
+            """);
+        fixture.WriteTwin("Widget.axaml.cs", "namespace Sample; public partial class Widget { }");
+        fixture.WriteEnglish("caption.Text");
+
+        InventoryReport report = fixture.Run();
+
+        report.Original.TranslationKeys.Should().ContainSingle(key => key.Key == "caption.Text" && key.InEnglishCatalog);
+        report.Twin.TranslationKeys.Should().ContainSingle(key => key.Key == "caption.Text" && key.InEnglishCatalog);
+        report.Findings.Should().NotContain(finding => finding.Category == "translations");
+    }
+
+    [Test]
+    public void Run_should_recognize_a_plain_form_and_its_untranslated_native_twin()
+    {
+        using InventoryFixture fixture = new();
+        fixture.WriteOriginal("Widget.cs", "namespace Sample; public partial class Widget : Form { }");
+        fixture.WriteOriginal("Widget.Designer.cs", """
+            namespace Sample;
+            public partial class Widget
+            {
+                private Label info;
+                private Label catalogued;
+
+                private void InitializeComponent()
+                {
+                    info.Text = "Status";
+                    catalogued.Text = "Search";
+                }
+            }
+            """);
+        fixture.WriteTwin("Widget.axaml.cs", "namespace Sample; [Untranslated] public partial class Widget { }");
+        fixture.WriteTwin("Widget.axaml", """
+            <Window xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    x:Class="Sample.Widget">
+              <StackPanel>
+                <TextBlock x:Name="info" Text="Status" />
+                <TextBlock x:Name="catalogued" Text="Search" />
+              </StackPanel>
+            </Window>
+            """);
+        fixture.WriteEnglish("catalogued.Text");
+
+        InventoryReport report = fixture.Run();
+
+        report.Original.TranslationKeys.Should().ContainSingle(key => key.Key == "catalogued.Text" && key.InEnglishCatalog);
+        report.Twin.TranslationKeys.Should().BeEmpty();
+        report.Findings.Should().ContainSingle(finding => finding.Category == "translations")
+            .Which.Path.Should().Be("translation.key/catalogued.Text");
+    }
+
+    [Test]
     public void Run_should_not_report_a_shared_upstream_catalog_omission_as_port_debt()
     {
         const string code = """

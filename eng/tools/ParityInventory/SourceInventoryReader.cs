@@ -161,7 +161,10 @@ internal static class SourceInventoryReader
                 Path.GetFileName(part.Path),
                 $"{className}.Designer.cs",
                 StringComparison.Ordinal));
-        List<TranslationKeyEntry> keys = parts.SelectMany(part => part.TranslationKeys)
+        bool projectControlTranslations = !parts.Any(part => part.SuppressControlTranslations);
+        List<TranslationKeyEntry> keys = parts.SelectMany(part => part.TranslationKeys.Concat(
+                part.ControlTranslationKeys.Where(key => projectControlTranslations
+                    || (!isTwin && englishKeys.Contains(key.Key)))))
             .GroupBy(entry => (entry.Key, entry.Origin))
             .Select(group => group.First() with { InEnglishCatalog = englishKeys.Contains(group.Key.Key) })
             .OrderBy(entry => entry.Key, StringComparer.Ordinal)
@@ -239,7 +242,10 @@ internal static class SourceInventoryReader
             }
 
             string relativePath = NormalizePath(Path.GetRelativePath(root, file));
-            MutablePart part = new(relativePath);
+            MutablePart part = new(relativePath)
+            {
+                SuppressControlTranslations = SuppressesControlTranslations(declaration)
+            };
             ExtractMembers(declaration, part, classifyWinFormsOnly: !isTwin);
             ExtractEventWiring(declaration, part);
             ExtractMenus(declaration, part);
@@ -251,6 +257,21 @@ internal static class SourceInventoryReader
             ExtractComments(declaration, tree, part);
             parts.Add(part);
         }
+    }
+
+    private static bool SuppressesControlTranslations(TypeDeclarationSyntax declaration)
+    {
+        if (declaration.AttributeLists.SelectMany(list => list.Attributes)
+            .Any(attribute => attribute.Name.ToString() is "Untranslated" or "UntranslatedAttribute"))
+        {
+            return true;
+        }
+
+        return declaration.BaseList is { Types.Count: > 0 } baseList
+            && baseList.Types[0].Type.ToString() is "Form" or "UserControl"
+                or "System.Windows.Forms.Form" or "System.Windows.Forms.UserControl"
+                or "Avalonia.Controls.UserControl"
+            && !baseList.Types.Skip(1).Any(type => type.Type.ToString().Split('.')[^1] == "ITranslate");
     }
 
     private static void ExtractComments(
@@ -1068,6 +1089,14 @@ internal static class SourceInventoryReader
             return;
         }
 
+        // GenerateMember=false controls are constructor locals. The runtime extractor enumerates fields.
+        MethodDeclarationSyntax? initialize = declaration.Members.OfType<MethodDeclarationSyntax>()
+            .FirstOrDefault(method => method.Identifier.ValueText == "InitializeComponent");
+        HashSet<string> localNames = initialize?.Body?.Statements.OfType<LocalDeclarationStatementSyntax>()
+            .SelectMany(statement => statement.Declaration.Variables)
+            .Select(variable => variable.Identifier.ValueText)
+            .ToHashSet(StringComparer.Ordinal) ?? [];
+
         foreach (AssignmentExpressionSyntax assignment in declaration.DescendantNodes().OfType<AssignmentExpressionSyntax>())
         {
             if (assignment.Left is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: var property } access
@@ -1075,6 +1104,12 @@ internal static class SourceInventoryReader
                 || assignment.Right.IsKind(SyntaxKind.NullLiteralExpression)
                 || (GetStaticTranslationName(assignment.Right) is { } text && !text.Any(char.IsLetter))
                 || IsStringEmpty(assignment.Right))
+            {
+                continue;
+            }
+
+            if (access.Expression is IdentifierNameSyntax local && localNames.Contains(local.Identifier.ValueText)
+                && assignment.FirstAncestorOrSelf<MethodDeclarationSyntax>()?.Span == initialize?.Span)
             {
                 continue;
             }
@@ -1087,7 +1122,7 @@ internal static class SourceInventoryReader
             };
             if (!string.IsNullOrEmpty(control) && !control.StartsWith("_NO_TRANSLATE_", StringComparison.Ordinal))
             {
-                part.TranslationKeys.Add(NewTranslationKey(
+                part.ControlTranslationKeys.Add(NewTranslationKey(
                     $"{control}.{(property == "Watermark" ? property : "Text")}",
                     $"{part.Path}:{className}.{control}"));
             }
@@ -1165,7 +1200,7 @@ internal static class SourceInventoryReader
                 : ((string?)element.Attribute("Watermark"))?.Any(char.IsLetter) is true ? "Watermark" : null;
             if (translatedProperty is not null && !name.StartsWith("_NO_TRANSLATE_", StringComparison.Ordinal))
             {
-                part.TranslationKeys.Add(new TranslationKeyEntry
+                part.ControlTranslationKeys.Add(new TranslationKeyEntry
                 {
                     Key = $"{name}.{translatedProperty}",
                     Origin = $"{part.Path}:{kind}",
@@ -1310,6 +1345,8 @@ internal static class SourceInventoryReader
 
         public bool IsAbstractDesignerMarker { get; init; }
 
+        public bool SuppressControlTranslations { get; init; }
+
         public List<MemberEntry> Members { get; } = [];
 
         public List<EventWireEntry> EventWiring { get; } = [];
@@ -1325,6 +1362,8 @@ internal static class SourceInventoryReader
         public List<TranslationStringEntry> TranslationStrings { get; } = [];
 
         public List<TranslationKeyEntry> TranslationKeys { get; } = [];
+
+        public List<TranslationKeyEntry> ControlTranslationKeys { get; } = [];
 
         public List<CommentEntry> Comments { get; } = [];
     }
