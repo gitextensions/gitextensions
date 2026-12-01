@@ -54,6 +54,7 @@ public partial class FormVerify : GitModuleForm
     private bool _sortAscending;
     private string? _defaultFilename;
     private bool _updatingSelectionHeader;
+    private bool _refreshingRows;
     private bool _typeDetected;
 
     // https://en.wikipedia.org/wiki/List_of_file_signatures
@@ -457,29 +458,43 @@ public partial class FormVerify : GitModuleForm
 
     private void Warnings_SelectionChanged(object? sender, EventArgs e)
     {
-        _defaultFilename = null;
-        if (CurrentItem is null || ReferenceEquals(_previewedItem, CurrentItem) || !TryGetUICommands(out _))
+        // Replacing a native ItemsSource clears and restores selection before the new rows are ready.
+        if (_refreshingRows)
+        {
+            return;
+        }
+
+        LostObject? currentItem = CurrentItem;
+        if (ReferenceEquals(_previewedItem, currentItem) || !TryGetUICommands(out _))
         {
             UpdateContextMenuItems();
             return;
         }
 
-        _previewedItem = CurrentItem;
-        string content = GetLostObjectContent(_previewedItem);
-        if (_previewedItem.ObjectType is LostObjectType.Commit or LostObjectType.Tag)
+        _previewedItem = currentItem;
+        if (currentItem is null)
         {
-            _defaultFilename = "commit.patch";
-            fileViewer.ViewFixedPatch(_defaultFilename, content);
-        }
-        else if (_previewedItem.ObjectType == LostObjectType.Blob)
-        {
-            _defaultFilename = GuessFileNameWithContent(content, _previewedItem.ObjectId.ToString());
-            fileViewer.ViewText(_defaultFilename, content);
+            _defaultFilename = null;
+            fileViewer.Clear();
         }
         else
         {
-            _defaultFilename = "file.txt";
-            fileViewer.ViewText(_defaultFilename, content);
+            string content = GetLostObjectContent(Module, currentItem);
+            if (currentItem.ObjectType is LostObjectType.Commit or LostObjectType.Tag)
+            {
+                _defaultFilename = "commit.patch";
+                fileViewer.ViewFixedPatch(_defaultFilename, content);
+            }
+            else if (currentItem.ObjectType == LostObjectType.Blob)
+            {
+                _defaultFilename = GuessFileNameWithContent(content, currentItem.ObjectId.ToString());
+                fileViewer.ViewText(_defaultFilename, content);
+            }
+            else
+            {
+                _defaultFilename = "file.txt";
+                fileViewer.ViewText(_defaultFilename, content);
+            }
         }
 
         UpdateContextMenuItems();
@@ -503,6 +518,7 @@ public partial class FormVerify : GitModuleForm
 
     private void UpdateLostObjects()
     {
+        _typeDetectionSequence.CancelCurrent();
         using (WaitCursorScope.Enter())
         {
             // The embedded terminal merges Git's progress with the object records this view parses.
@@ -513,11 +529,9 @@ public partial class FormVerify : GitModuleForm
                 return;
             }
 
-            _typeDetectionSequence.CancelCurrent();
             _lostObjects.Clear();
             _lostObjects.AddRange(ParseLostObjects(Module, cmdOutput));
             _selectedObjectIds.IntersectWith(_lostObjects.Select(item => item.ObjectId));
-            _previewedItem = null;
             _typeDetected = false;
             _sortColumn = nameof(LostObject.Date);
             _sortAscending = false;
@@ -576,22 +590,33 @@ public partial class FormVerify : GitModuleForm
         }
 
         _typeDetected = true;
+        IGitModule module = Module;
+        string seemingly = _seemingly.Text;
         CancellationToken cancellationToken = _typeDetectionSequence.Next();
         LostObject[] blobs = [.. _lostObjects.Where(item => item.ObjectType == LostObjectType.Blob)];
         _loadOperations.FileAndForget(async () =>
         {
-            await Task.Run(() =>
+            List<(LostObject Item, string FileType)> detectedTypes = new(blobs.Length);
+            foreach (LostObject item in blobs)
             {
-                foreach (LostObject item in blobs)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    string content = GetLostObjectContent(item);
-                    item.RawType += $" ({_seemingly.Text}: {GuessFileTypeWithContent(content)})";
-                }
-            }, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                string content = GetLostObjectContent(module, item);
+                detectedTypes.Add((item, GuessFileTypeWithContent(content)));
+            }
 
             await _loadOperations.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
-            RefreshRows(CurrentItem);
+
+            // Native row templates and sorting read the same objects on the UI thread.
+            foreach ((LostObject item, string fileType) in detectedTypes)
+            {
+                item.RawType += $" ({seemingly}: {fileType})";
+            }
+
+            if (ShowOtherObjects.IsChecked == true)
+            {
+                ApplySort();
+                RefreshRows(CurrentItem);
+            }
         });
     }
 
@@ -600,11 +625,11 @@ public partial class FormVerify : GitModuleForm
         => (ShowCommitsAndTags.IsChecked == true && lostObject.ObjectType is LostObjectType.Commit or LostObjectType.Tag)
             || (ShowOtherObjects.IsChecked == true && lostObject.ObjectType is not LostObjectType.Commit and not LostObjectType.Tag);
 
-    private string GetLostObjectContent(LostObject item)
+    private string GetLostObjectContent(IGitModule module, LostObject item)
     {
         try
         {
-            return Module.ShowObject(item.ObjectId, returnRaw: item.ObjectType == LostObjectType.Blob) ?? string.Empty;
+            return module.ShowObject(item.ObjectId, returnRaw: item.ObjectType == LostObjectType.Blob) ?? string.Empty;
         }
         catch (ExternalOperationException ex)
         {
@@ -652,7 +677,7 @@ public partial class FormVerify : GitModuleForm
             return null;
         }
 
-        string content = GetLostObjectContent(currentItem);
+        string content = GetLostObjectContent(Module, currentItem);
         if (string.IsNullOrEmpty(content))
         {
             return null;
@@ -774,13 +799,22 @@ public partial class FormVerify : GitModuleForm
 
     private void RefreshRows(LostObject? selectedItem)
     {
-        Warnings.ItemsSource = null;
-        Warnings.ItemsSource = _filteredLostObjects.ToArray();
-        Warnings.SelectedItem = selectedItem is not null && _filteredLostObjects.Contains(selectedItem)
-            ? selectedItem
-            : _filteredLostObjects.FirstOrDefault();
+        _refreshingRows = true;
+        try
+        {
+            Warnings.ItemsSource = null;
+            Warnings.ItemsSource = _filteredLostObjects.ToArray();
+            Warnings.SelectedItem = selectedItem is not null && _filteredLostObjects.Contains(selectedItem)
+                ? selectedItem
+                : _filteredLostObjects.FirstOrDefault();
+        }
+        finally
+        {
+            _refreshingRows = false;
+        }
+
+        Warnings_SelectionChanged(Warnings, EventArgs.Empty);
         UpdateSelectionHeader();
-        UpdateContextMenuItems();
     }
 
     private void UpdateColumnLayout()

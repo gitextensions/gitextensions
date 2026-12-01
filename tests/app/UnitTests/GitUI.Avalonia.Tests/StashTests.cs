@@ -577,6 +577,33 @@ public sealed class StashTests
     }
 
     [AvaloniaTest]
+    [TestCase("stash@{0}", 1)]
+    [TestCase("stash@{42}", 0)]
+    [TestCase("stash@{2147483647}", 0)]
+    public async Task FormStash_should_resolve_an_initial_reflog_selector_against_the_displayed_entries(string initialStash, int expectedIndex)
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands();
+        module.GitExecutable.Returns(_ => CreateStashExecutable($"stash@{{0}}\0{StashId}\0On main: saved work\n"));
+        module.RevParse("HEAD").Returns(HeadId);
+        module.RevParse($"{StashId}^").Returns(StashParentId);
+        module.GetAllChangedFiles().Returns(Array.Empty<GitItemStatus>());
+        module.GetStashDiffFiles(StashId.ToString()).Returns(Array.Empty<GitItemStatus>());
+        using FormStash form = new(commands, initialStash) { ManageStashes = true };
+        try
+        {
+            form.Show();
+            await WaitUntilAsync(() => form.Stashes.IsEnabled && !form.Loading.IsVisible);
+            form.Stashes.SelectedIndex.Should().Be(expectedIndex);
+            form.GetTestAccessor().Drop.IsEnabled.Should().Be(expectedIndex > 0);
+            form.GetTestAccessor().ApplySelected.IsEnabled.Should().Be(expectedIndex > 0);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormStash_should_show_the_original_status_under_an_empty_index_group()
     {
         GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);

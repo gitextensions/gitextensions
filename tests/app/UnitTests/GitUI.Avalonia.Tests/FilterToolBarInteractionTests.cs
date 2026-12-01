@@ -33,6 +33,23 @@ namespace GitExtensionsTests;
 public sealed class FilterToolBarInteractionTests
 {
     [AvaloniaTest]
+    public void Disposing_the_filter_toolbar_should_release_its_revision_filter_subscription()
+    {
+        using FilterFixture fixture = new();
+        TemplatedControl owner = fixture.Menu("tsbtnAdvancedFilter").Owner;
+        FilterChangedEventArgs beforeClose = new(new FilterInfo { ByDateFrom = true, DateFrom = new DateTime(2026, 1, 2) });
+        fixture.RevisionGridFilter.FilterChanged += Raise.EventWith(fixture.RevisionGridFilter, beforeClose);
+        ToolTip.GetTip(owner).Should().Be(beforeClose.FilterSummary);
+
+        ((IDisposable)fixture.Toolbar).Dispose();
+        FilterChangedEventArgs afterClose = new(new FilterInfo { ByDateFrom = true, DateFrom = new DateTime(2026, 6, 15) });
+        fixture.RevisionGridFilter.FilterChanged += Raise.EventWith(fixture.RevisionGridFilter, afterClose);
+
+        fixture.RevisionGridFilter.Received(1).FilterChanged -= Arg.Any<EventHandler<FilterChangedEventArgs>>();
+        ToolTip.GetTip(owner).Should().NotBe(afterClose.FilterSummary);
+    }
+
+    [AvaloniaTest]
     [TestCase("tsmiCommitFilter", false)]
     [TestCase("tsmiCommitterFilter", false)]
     [TestCase("tsmiAuthorFilter", false)]

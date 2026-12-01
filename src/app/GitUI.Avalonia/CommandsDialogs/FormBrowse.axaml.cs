@@ -216,6 +216,9 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     private readonly IAppTitleGenerator? _appTitleGenerator;
     private readonly CancellationTokenSource _loadOperationsCancellationTokenSource = new();
 
+    // The native toolbar may have multiple asynchronous stash counts in flight.
+    private long _stashCountRequestVersion;
+
     private readonly IAheadBehindDataProvider? _aheadBehindDataProvider;
     private readonly IWindowsJumpListManager? _windowsJumpListManager;
     private readonly ISubmoduleStatusProvider? _submoduleStatusProvider;
@@ -1351,6 +1354,12 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void OnActivate()
     {
+        // The native activation can be queued until after the window closes.
+        if (_loadOperationsCancellationTokenSource.IsCancellationRequested)
+        {
+            return;
+        }
+
         // check if we are in the middle of bisect
         notificationBarBisectInProgress.RefreshBisect();
 
@@ -1361,7 +1370,10 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void UpdateStashCount()
     {
-        if (!AppSettings.ShowStashCount || !Module.IsValidGitWorkingDir() || Module.IsBareRepository())
+        // Only the latest native toolbar request owns the count, including requests that hide it.
+        long version = ++_stashCountRequestVersion;
+        IGitModule module = Module;
+        if (!AppSettings.ShowStashCount || !module.IsValidGitWorkingDir() || module.IsBareRepository())
         {
             toolStripSplitStash.Content = string.Empty;
             toolStripSplitStash.Classes.Set("gitextensions-icon-only", true);
@@ -1373,10 +1385,13 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         {
             // Add a delay to not interfere with GUI updates when switching repository
             await Task.Delay(500, cancellationToken);
-            int result = Module.GetStashes(noLocks: true).Count;
+            int result = module.GetStashes(noLocks: true).Count;
             await _loadOperations.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
-            toolStripSplitStash.Content = $"({result})";
-            toolStripSplitStash.Classes.Set("gitextensions-icon-only", false);
+            if (version == _stashCountRequestVersion && ReferenceEquals(module, Module))
+            {
+                toolStripSplitStash.Content = $"({result})";
+                toolStripSplitStash.Classes.Set("gitextensions-icon-only", false);
+            }
         });
     }
 
@@ -1770,11 +1785,18 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void QueueBranchCheckout(string branch = "")
     {
+        IGitUICommands commands = UICommands;
         BranchSelectFlyout.Hide();
 
         // MenuFlyout raises Click before it finishes dismissing its popup. The checkout flow
         // may synchronously show a modal dialog, so let the popup complete first.
-        Dispatcher.UIThread.Post(() => UICommands.StartCheckoutBranch(this, branch));
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!_loadOperationsCancellationTokenSource.IsCancellationRequested && ReferenceEquals(commands, UICommands))
+            {
+                commands.StartCheckoutBranch(this, branch);
+            }
+        });
     }
 
     private MenuFlyout BranchSelectFlyout => (MenuFlyout)branchSelect.Flyout!;
@@ -3819,7 +3841,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         ((IDisposable)fileToolStripMenuItem).Dispose();
         ToolStripMain.Dispose();
-        ToolStripFilters.Strip.Dispose();
+        ((IDisposable)ToolStripFilters).Dispose();
         ToolStripScripts.Dispose();
         base.OnClosed(e);
     }
