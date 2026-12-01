@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI.Compat;
@@ -95,16 +96,29 @@ public sealed partial class FormInit : GitExtensionsDialog
             return;
         }
 
-        // Keep literal terminal spaces when the shared executor normalizes this directory as a URI.
-        string workingDirectory = Path.GetFullPath(directoryPath).EnsureTrailingPathSeparator();
-        GitModule module = new(UICommands.GetRequiredService<IGitExecutorProvider>(), workingDirectory);
-
-        if (!System.IO.Directory.Exists(module.WorkingDir))
+        GitModule module;
+        string output;
+        try
         {
-            System.IO.Directory.CreateDirectory(module.WorkingDir);
+            // Keep literal terminal spaces when the shared executor normalizes this directory as a URI.
+            string workingDirectory = Path.GetFullPath(directoryPath).EnsureTrailingPathSeparator();
+            module = new(UICommands.GetRequiredService<IGitExecutorProvider>(), workingDirectory);
+            if (!System.IO.Directory.Exists(module.WorkingDir))
+            {
+                System.IO.Directory.CreateDirectory(module.WorkingDir);
+            }
+
+            output = module.Init(Central.IsChecked == true, Central.IsChecked == true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ExternalOperationException)
+        {
+            // Keep the selected destination available when creating the folder or running Git fails.
+            MessageBoxes.Show(this, $"{directoryPath}{Environment.NewLine}{ex.Message}", _initMsgBoxCaption.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+            _NO_TRANSLATE_Directory.Focus();
+            return;
         }
 
-        MessageBoxes.Show(this, module.Init(Central.IsChecked == true, Central.IsChecked == true), _initMsgBoxCaption.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Information);
+        MessageBoxes.Show(this, output, _initMsgBoxCaption.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Information);
 
         _gitModuleChanged?.Invoke(this, new GitModuleEventArgs(module));
 
