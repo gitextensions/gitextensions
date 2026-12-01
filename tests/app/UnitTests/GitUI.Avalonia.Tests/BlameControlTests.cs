@@ -118,6 +118,58 @@ public sealed class BlameControlTests
     }
 
     [AvaloniaTest]
+    public async Task BlameControl_should_reload_a_previous_revision_when_the_selection_returns_during_a_load()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.BlameShowAuthorAvatar = false;
+        using ManualResetEventSlim release = new();
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+        TaskCompletionSource<CancellationToken> started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        GitRevision previous = new(ObjectId.Random());
+        GitRevision next = new(ObjectId.Random());
+        GitBlame previousBlame = new([new GitBlameLine(_gitBlameLine.Commit, 1, 1, "previous line")]);
+        GitBlame nextBlame = new([new GitBlameLine(_gitBlameLine.Commit, 1, 1, "next line")]);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.Blame("file.txt", previous.Guid, Encoding.UTF8, null, Arg.Any<CancellationToken>()).Returns(previousBlame);
+        module.Blame("file.txt", next.Guid, Encoding.UTF8, null, Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                started.TrySetResult(call.Arg<CancellationToken>());
+                release.Wait(deadline.Token);
+                return nextBlame;
+            });
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        using BlameControl control = new() { UICommandsSource = source };
+        await Load(previous).WaitAsync(deadline.Token);
+        control.BlameFile.GetText().Should().Contain("previous line");
+
+        Task pending = Load(next);
+        try
+        {
+            CancellationToken pendingToken = await started.Task.WaitAsync(deadline.Token);
+            await Load(next).WaitAsync(deadline.Token);
+            module.Received(1).Blame("file.txt", next.Guid, Encoding.UTF8, null, Arg.Any<CancellationToken>());
+            await Load(previous).WaitAsync(deadline.Token);
+            pendingToken.IsCancellationRequested.Should().BeTrue();
+            module.Received(2).Blame("file.txt", previous.Guid, Encoding.UTF8, null, Arg.Any<CancellationToken>());
+        }
+        finally
+        {
+            release.Set();
+            await pending.WaitAsync(deadline.Token);
+        }
+
+        control.GetBlameTestAccessor().Blame.Should().BeSameAs(previousBlame);
+        control.BlameFile.GetText().Should().Contain("previous line");
+
+        Task Load(GitRevision revision) => control.LoadBlameAsync(revision, null, "file.txt", null, null, null, Encoding.UTF8,
+            joinableTaskFactory: ThreadHelper.JoinableTaskFactory);
+    }
+
+    [AvaloniaTest]
     [TestCase("Git error")]
     [TestCase("control cancellation")]
     [TestCase("owner cancellation")]

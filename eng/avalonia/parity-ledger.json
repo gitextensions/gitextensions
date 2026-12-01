@@ -8905,7 +8905,7 @@
         "functional": {
           "status": "partial",
           "verifiedOn": "2026-12-01",
-          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "commit": "18cefcc1ab93b7821505af2a0e94a3fc985a7602",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FileHistoryTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
@@ -8915,7 +8915,7 @@
           ],
           "platforms": [],
           "findingCount": 396,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. 2026-10-05 additional main-window menu feedback: Source FilterToolBar-owned history/blame dropdowns explicitly opt into retained pre-opening owner state without changing command logic or source dimensions. Bounded applicable gates: Windows/Linux product 704/704, additional construction3/3, capture-driver11/11, bookkeeping78/78; native Windows probes24, capture harness1. Native100/headless100 matrices45/45 in light/dark/custom, retained comparison4239 findings (image237); reviewed source2497+400=2897, raw7234+542=7776. Evidence: eng/avalonia/parity-evidence/main-window-menu-feedback-2026-10-05/verification.json; analyzed parent ec4a7563ddfe56010c886e866493ea0d49ee164c. No full-axis closure; higherDPI/macOS/full manual audit and arbitrary whole-owner redraw freezing remain open. Historical statuses/dates/hashes/counts/evidence are preserved. The original split container encloses the live revision and tab regions. The existing toolbar separator keeps its layout and the original field name. The native menu receives the revision grid Navigate and View items in their source position. Actual file and nested-repository tests verify source tab membership, initial selection and Blame toolbar visibility. Real Git selections cover deleted files, working-tree and index files, an index blob without a working copy, and an artificial folder. They verify ordered native tab membership, the selected fallback, restored tabs and the localized empty diff. Native presentation remains open. A late accepted Save As reply leaves its destination intact after the window closes for both working-tree and committed-file rows. Dragging the native Blame splitters and closing the same form saves both original settings keys. Reopening restores both dimensions. The command-line path for a deleted file is preserved as the actual revision-grid path filter in File History and Browse."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. 2026-10-05 additional main-window menu feedback: Source FilterToolBar-owned history/blame dropdowns explicitly opt into retained pre-opening owner state without changing command logic or source dimensions. Bounded applicable gates: Windows/Linux product 704/704, additional construction3/3, capture-driver11/11, bookkeeping78/78; native Windows probes24, capture harness1. Native100/headless100 matrices45/45 in light/dark/custom, retained comparison4239 findings (image237); reviewed source2497+400=2897, raw7234+542=7776. Evidence: eng/avalonia/parity-evidence/main-window-menu-feedback-2026-10-05/verification.json; analyzed parent ec4a7563ddfe56010c886e866493ea0d49ee164c. No full-axis closure; higherDPI/macOS/full manual audit and arbitrary whole-owner redraw freezing remain open. Historical statuses/dates/hashes/counts/evidence are preserved. The original split container encloses the live revision and tab regions. The existing toolbar separator keeps its layout and the original field name. The native menu receives the revision grid Navigate and View items in their source position. Actual file and nested-repository tests verify source tab membership, initial selection and Blame toolbar visibility. Real Git selections cover deleted files, working-tree and index files, an index blob without a working copy, and an artificial folder. They verify ordered native tab membership, the selected fallback, restored tabs and the localized empty diff. Native presentation remains open. A late accepted Save As reply leaves its destination intact after the window closes for both working-tree and committed-file rows. Dragging the native Blame splitters and closing the same form saves both original settings keys. Reopening restores both dimensions. The command-line path for a deleted file is preserved as the actual revision-grid path filter in File History and Browse. File History cancels the pending blame when its tab is hidden, its revision is cleared or its owner closes. Tests route those transitions through the actual native window."
         },
         "visual": {
           "status": "unverified",
@@ -35491,18 +35491,21 @@
         "note": "Progress 103 replaces the synthetic author margin with the source-named second FileViewer and restores the original split hierarchy, viewer synchronization, blame text loading, avatar ownership, context menu, and double-click route. The byte-identical Windows/Linux schema-v5 inventory records 26 ordinary findings and 95 visible framework deviations; every remaining structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-09-03",
-          "commit": "8b6d23027a459f59ecfe6c4d646946debf7f7077",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "18cefcc1ab93b7821505af2a0e94a3fc985a7602",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/BlameControlTests.cs",
             "eng/avalonia/parity-evidence/P8.6i/primary-windows-103/inventory-windows.json",
             "eng/avalonia/parity-evidence/P8.6i/primary-windows-103/tests/windows/affected-119.trx",
             "eng/avalonia/parity-evidence/P8.6i/primary-windows-103/tests/linux/affected-119.trx"
           ],
-          "platforms": ["windows", "linux"],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 26,
-          "note": "Focused Windows/Linux tests verify the two source-named FileViewer instances, split layout, scroll and selection synchronization, separate author/file text, Git-blame gutter data, avatar assignment, context-menu ownership, and source command routes. The remaining 26 source findings and exhaustive live blame actions keep functional parity open. The native load leaves the owning dispatcher before reading Git, and publishes a response only while that request remains current. The original loader field name now owns cancellation."
+          "note": "Focused Windows/Linux tests verify the two source-named FileViewer instances, split layout, scroll and selection synchronization, separate author/file text, Git-blame gutter data, avatar assignment, context-menu ownership, and source command routes. The remaining 26 source findings and exhaustive live blame actions keep functional parity open. The native load leaves the owning dispatcher before reading Git, and publishes a response only while that request remains current. The original loader field name now owns cancellation. Headless tests hold a blame request while changing back to an earlier result and verify that only the current revision owns the text and gutter. The visible and native state matrix remains open."
         },
         "visual": {
           "status": "unverified",

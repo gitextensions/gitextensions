@@ -199,8 +199,8 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         ((IDisposable)RevisionGrid).Dispose();
         Blame.CancelBackgroundTasks();
         _customDiffToolsSequence.CancelCurrent();
-        _taskManager.JoinPendingOperations();
         _viewChangesSequence.CancelCurrent();
+        _taskManager.JoinPendingOperations();
         DispatcherPump.Wait(async () =>
         {
             await CompleteViewTasksAsync();
@@ -278,6 +278,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         IReadOnlyList<GitRevision> selectedRevisions = RevisionGrid.GetSelectedRevisions();
         if (selectedRevisions.Count == 0)
         {
+            _viewChangesSequence.CancelCurrent();
             _buildReportTabPageExtension?.FillBuildReport(null);
             return;
         }
@@ -379,9 +380,14 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
                 file);
             TrackViewTask(Diff.ViewChangesAsync(item, _viewChangesSequence.Next(), defaultText: TranslatedStrings.NoChanges));
         }
-        else if (ReferenceEquals(tabControl1.SelectedItem, CommitInfoTabPage))
+        else
         {
-            CommitDiff.SetRevision(revision.ObjectId, fileName);
+            // A tab that displays no file contents should release any pending viewer load.
+            _viewChangesSequence.CancelCurrent();
+            if (ReferenceEquals(tabControl1.SelectedItem, CommitInfoTabPage))
+            {
+                CommitDiff.SetRevision(revision.ObjectId, fileName);
+            }
         }
 
         _buildReportTabPageExtension ??= new BuildReportTabPageExtension(
