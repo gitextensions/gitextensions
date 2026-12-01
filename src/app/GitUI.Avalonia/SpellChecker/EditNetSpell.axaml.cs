@@ -1005,6 +1005,8 @@ public partial class EditNetSpell : GitModuleControl
 
     public void RefreshAutoCompleteWords()
     {
+        // The native suggestion list remains visible until the owner dismisses it.
+        CloseAutoComplete();
         if (AppSettings.ProvideAutocompletion)
         {
             InitializeAutoCompleteWordsTask();
@@ -1209,6 +1211,9 @@ public partial class EditNetSpell : GitModuleControl
         _autoCompleteCancellationTokenSource.Cancel();
         AutoCompleteToolTipTimer.Stop();
         AutoCompleteTimer.Stop();
+
+        // Avalonia's attached tooltip does not hide when its timer stops.
+        ToolTip.SetIsOpen(TextBox, false);
     }
 
     private void ReplaceText(int start, int length, string replacement)
