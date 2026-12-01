@@ -803,7 +803,13 @@ public sealed class RemotesTests
         try
         {
             FormRemotesTestSupport.Accessor accessor = form.GetRemoteTestAccessor();
-            accessor.RemoteColor.Color = MediaColor.Parse("#123456");
+            accessor.RemoteColor.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await WaitUntilAsync(() => form.OwnedWindows.Any(window => window.IsVisible));
+            Window colorDialog = form.OwnedWindows.Single(window => window.IsVisible);
+            colorDialog.GetVisualDescendants().OfType<ColorView>().Single().Color = MediaColor.Parse("#123456");
+            colorDialog.GetVisualDescendants().OfType<Button>().Single(button => button.IsDefault)
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await WaitUntilAsync(() => accessor.RemoteColor.Content is Border);
             form.FindControl<TextBox>("PuttySshKey")!.Text = "C:\\keys\\origin.ppk";
             accessor.Save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
@@ -812,6 +818,11 @@ public sealed class RemotesTests
             accessor.RemoteColor.Content.Should().BeOfType<Border>()
                 .Which.Background.Should().BeAssignableTo<Avalonia.Media.ISolidColorBrush>()
                 .Which.Color.Should().Be(MediaColor.Parse("#123456"));
+
+            ITranslation translation = Substitute.For<ITranslation>();
+            form.AddTranslationItems(translation);
+            translation.Received(1).AddTranslationItem(nameof(FormRemotes), "btnRemoteColor", "Text", "Set &color");
+            accessor.RemoteColor.Content.Should().BeOfType<Border>();
 
             module.ResetRemoteColors();
             GitRef remoteRef = new(module, ObjectId.Random(), "refs/remotes/origin/main", remote: "origin");
@@ -846,6 +857,59 @@ public sealed class RemotesTests
         {
             form.Close();
             await RepositoryHistoryManager.Remotes.RemoveRecentAsync(url);
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormRemotes_should_keep_the_saved_color_when_the_picker_is_cancelled(bool escape)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.AlwaysShowAdvOpt = true;
+        GitModule module = CreateRepositoryWithCommit();
+        module.AddRemote("origin", _workingDirectory).Should().BeEmpty();
+        module.SetSetting("remote.origin.color", "#123456");
+
+        using FormRemotes form = new(CreateCommands(module));
+        form.Show();
+        FormRemotesTestSupport.Accessor accessor = form.GetRemoteTestAccessor();
+        accessor.RemoteColor.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await WaitUntilAsync(() => form.OwnedWindows.Any(window => window.IsVisible));
+        Window colorDialog = form.OwnedWindows.Single(window => window.IsVisible);
+        try
+        {
+            ColorView picker = colorDialog.GetVisualDescendants().OfType<ColorView>().Single();
+            picker.Color.Should().Be(MediaColor.Parse("#123456"));
+            picker.Color = MediaColor.Parse("#abcdef");
+
+            if (escape)
+            {
+                colorDialog.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+            }
+            else
+            {
+                colorDialog.GetVisualDescendants().OfType<Button>().Single(button => button.IsCancel)
+                    .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+
+            await WaitUntilAsync(() => !colorDialog.IsVisible);
+            accessor.Save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            module.GetSetting("remote.origin.color").Should().Be("#123456");
+            accessor.RemoteColor.Content.Should().BeOfType<Border>()
+                .Which.Background.Should().BeAssignableTo<Avalonia.Media.ISolidColorBrush>()
+                .Which.Color.Should().Be(MediaColor.Parse("#123456"));
+        }
+        finally
+        {
+            if (colorDialog.IsVisible)
+            {
+                colorDialog.Close();
+            }
+
+            form.Close();
+            await RepositoryHistoryManager.Remotes.RemoveRecentAsync(_workingDirectory);
         }
     }
 

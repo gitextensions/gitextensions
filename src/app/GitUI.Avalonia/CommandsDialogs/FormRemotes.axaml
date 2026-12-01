@@ -1,6 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:colorPicker="clr-namespace:Avalonia.Controls;assembly=Avalonia.Controls.ColorPicker"
         xmlns:compat="using:GitUI.Compat"
         xmlns:properties="using:GitUI.Properties"
         xmlns:usercontrols="clr-namespace:GitUI.UserControls"
@@ -114,11 +113,11 @@
                         Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2"
                         Orientation="Horizontal"
                         Spacing="6">
-              <colorPicker:ColorPicker x:Name="btnRemoteColor"
-                                       MinWidth="0"
-                                       Height="25"
-                                       Content="Set _color"
-                                       IsAlphaEnabled="False" />
+              <Button x:Name="btnRemoteColor"
+                      Classes="gitextensions-native-dialog-action"
+                      MinWidth="0"
+                      Height="25"
+                      Content="Set _color" />
               <Button x:Name="btnRemoteColorReset"
                       Classes="gitextensions-native-dialog-action"
                       Content="Default color"

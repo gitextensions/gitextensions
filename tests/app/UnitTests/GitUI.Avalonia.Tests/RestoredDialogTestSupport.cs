@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
+using Avalonia.Media;
 using GitExtensions.Extensibility;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;
@@ -64,7 +65,7 @@ internal static class FormRemotesTestSupport
         private ListBox Remotes => form.FindControl<ListBox>("Remotes")!;
 
         public Button Delete => form.GetTestAccessor().Delete;
-        public ColorPicker RemoteColor => form.FindControl<ColorPicker>("btnRemoteColor")!;
+        public Button RemoteColor => form.FindControl<Button>("btnRemoteColor")!;
         public Button RemoteColorReset => form.FindControl<Button>("btnRemoteColorReset")!;
         public Grid PullBehaviourDetails => form.GetTestAccessor().PullBehaviourDetails;
         public Button SaveDefaultPushPull => form.GetTestAccessor().SaveDefaultPushPull;
@@ -76,7 +77,13 @@ internal static class FormRemotesTestSupport
         public Button Save => form.GetTestAccessor().Save;
         public TabControl TabControl => form.GetTestAccessor().TabControl;
         public Button ToggleState => form.GetTestAccessor().ToggleState;
+
+        // parity-scaffolding: Seeds the same accepted-color path for the capture reader's unshown form.
+        public void SetRemoteColor(Color color) => SetRemoteColorCore(form, color);
     }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "SetRemoteColor")]
+    private static extern void SetRemoteColorCore(FormRemotes form, Color? color);
 }
 
 // parity-scaffolding: Exercises the source reset command and reads native dialog actions.
