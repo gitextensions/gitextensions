@@ -376,6 +376,103 @@ public sealed class CherryPickTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Cherry_pick_and_revert_should_run_one_process_during_a_reentrant_apply(bool revert)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        (GitModule module, GitRevision revision) = CreateRepositoryWithCherryPickSource();
+        if (revert)
+        {
+            module.GitExecutable.RunCommand("merge --ff-only pick-source").Should().BeTrue();
+        }
+
+        module.GitExecutable.RunCommand("config --local core.editor true").Should().BeTrue();
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        GitUICommands commands = new(services, module);
+        using GitModuleForm form = revert ? new FormRevertCommit(commands, revision) : new FormCherryPick(commands, revision);
+        form.Show();
+        form.FindControl<CheckBox>(revert ? "AutoCommit" : "cbxAutoCommit")!.IsChecked = true;
+        Button apply = form.FindControl<Button>(revert ? "Revert" : "btnPick")!;
+        List<FormProcess> processes = [];
+        using IDisposable opened = CaptureProcessDialogs(processes);
+        bool reentered = false;
+        using IDisposable reentry = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormProcess && !reentered)
+            {
+                reentered = true;
+                form.IsVisible.Should().BeTrue();
+                apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+        });
+
+        apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        reentered.Should().BeTrue();
+        processes.Should().ContainSingle().Which.ErrorOccurred().Should().BeFalse();
+        File.Exists(Path.Combine(_workingDirectory, "picked.txt")).Should().Be(!revert);
+        form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Cherry_pick_and_revert_should_preserve_closure_during_conflict_confirmation(bool revert)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.DontConfirmResolveConflicts.Value = false;
+        (GitModule module, GitRevision revision) = CreateRepositoryWithCherryPickSource();
+        if (revert)
+        {
+            module.GitExecutable.RunCommand("merge --ff-only pick-source").Should().BeTrue();
+        }
+
+        module.GitExecutable.RunCommand("config --local core.editor true").Should().BeTrue();
+        File.WriteAllText(Path.Combine(_workingDirectory, "picked.txt"), "conflicting version");
+        module.GitExecutable.RunCommand("add -- picked.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m conflict").Should().BeTrue();
+
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        GitUICommands commands = new(services, module);
+        using GitModuleForm form = revert ? new FormRevertCommit(commands, revision) : new FormCherryPick(commands, revision);
+        List<FormProcess> processes = [];
+        using IDisposable opened = CaptureProcessDialogs(processes);
+        Func<WinFormsShims.IWin32Window?, TaskDialogPage, TaskDialogButton> originalPresenter = MessageBoxTestSupport.TaskDialogPresenter;
+        int prompts = 0;
+        try
+        {
+            MessageBoxTestSupport.TaskDialogPresenter = (owner, _) =>
+            {
+                owner.Should().BeSameAs(form);
+                prompts++;
+                form.Close();
+                return TaskDialogButton.No;
+            };
+
+            form.Show();
+            form.FindControl<CheckBox>(revert ? "AutoCommit" : "cbxAutoCommit")!.IsChecked = true;
+            form.FindControl<Button>(revert ? "Revert" : "btnPick")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            prompts.Should().Be(1);
+            processes.Should().ContainSingle().Which.ErrorOccurred().Should().BeTrue();
+            module.InTheMiddleOfConflictedMerge().Should().BeTrue();
+            form.IsVisible.Should().BeFalse();
+            form.DialogResult.Should().NotBe(WinFormsShims.DialogResult.OK);
+        }
+        finally
+        {
+            MessageBoxTestSupport.TaskDialogPresenter = originalPresenter;
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public void FormCherryPick_should_finish_a_paused_empty_pick_with_no_unmerged_paths(bool useReftable)

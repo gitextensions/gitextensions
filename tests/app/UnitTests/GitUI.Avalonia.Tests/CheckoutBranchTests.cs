@@ -706,7 +706,7 @@ public sealed class CheckoutBranchTests
         notifications.Should().Be(1);
     }
 
-    private static (IGitUICommands Commands, IGitModule Module) CreateCommands(params string[] branchNames)
+    internal static (IGitUICommands Commands, IGitModule Module) CreateCommands(params string[] branchNames)
     {
         IReadOnlyList<IGitRef> branches = branchNames.Select(CreateBranch).ToList();
         IReadOnlyList<IGitRef> remoteBranches = branchNames.Select(name => CreateBranch($"origin/{name}")).ToList();

@@ -239,6 +239,130 @@ public sealed class RepositoryMaintenanceTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("change selection")]
+    [TestCase("repeat start")]
+    [TestCase("close during approval")]
+    public void FormBisect_should_keep_the_approved_range_with_its_original_owner(string action)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        using GitModuleTestHelper repository = new("bisect-approved-range");
+        GitModule module = repository.Module;
+        string trackedFile = Path.Combine(module.WorkingDir, "tracked.txt");
+        for (int version = 1; version <= 5; version++)
+        {
+            File.WriteAllText(trackedFile, $"version {version}");
+            module.GitExecutable.RunCommand("add -- tracked.txt").Should().BeTrue();
+            module.GitExecutable.RunCommand($"commit --quiet -m version-{version}").Should().BeTrue();
+        }
+
+        GitRevision first = new(module.RevParse("HEAD~4"));
+        GitRevision last = new(module.GetCurrentCheckout());
+        GitRevision other = new(module.RevParse("HEAD~2"));
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(PlainTextConsoleEmulatorsRegistry.Instance);
+        commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
+        IGitUICommandsSource commandSource = Substitute.For<IGitUICommandsSource>();
+        commandSource.UICommands.Returns(commands);
+        RevisionGridControl grid = new() { UICommandsSource = commandSource };
+        grid._gridView.ItemsSource = new[] { last, other, first };
+        grid._gridView.SelectedItems!.Add(last);
+        grid._gridView.SelectedItems.Add(first);
+        grid.GetSelectedRevisions().Select(revision => revision.ObjectId).Should().Equal(first.ObjectId, last.ObjectId);
+
+        using FormBisect form = new(grid);
+        Button start = form.FindControl<Button>("Start")!;
+        bool closeDuringApproval = action == "close during approval";
+        int confirmations = 0;
+        WinFormsShims.IMessageBoxHost host = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        host.Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.YesNo,
+            WinFormsShims.MessageBoxIcon.Question, Arg.Any<WinFormsShims.MessageBoxDefaultButton>()).Returns(_ =>
+        {
+            confirmations++;
+            if (closeDuringApproval)
+            {
+                form.Close();
+            }
+
+            return WinFormsShims.DialogResult.Yes;
+        });
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousHost = hostField.GetValue(null);
+        WinFormsShims.ShimHost.MessageBoxHost = host;
+        List<FormProcess> processes = [];
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is not FormProcess process)
+            {
+                return;
+            }
+
+            processes.Add(process);
+            if (processes.Count != 1)
+            {
+                return;
+            }
+
+            if (action == "change selection")
+            {
+                grid._gridView.SelectedItems.Remove(first);
+                grid._gridView.SelectedItems.Add(other);
+            }
+            else if (action == "repeat start")
+            {
+                start.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+        });
+        DateTime deadline = DateTime.UtcNow.AddSeconds(20);
+        using IDisposable closeProcess = DispatcherTimer.Run(() =>
+        {
+            if (processes.LastOrDefault() is { IsVisible: true } process)
+            {
+                if (process.GetOkButton().IsEnabled)
+                {
+                    process.GetOkButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                else if (DateTime.UtcNow >= deadline)
+                {
+                    process.GetAbortButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+            }
+
+            return true;
+        }, TimeSpan.FromMilliseconds(20));
+
+        try
+        {
+            form.Show();
+            start.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            confirmations.Should().Be(1);
+            processes.Should().HaveCount(closeDuringApproval ? 1 : 3);
+            processes.Should().OnlyContain(process => !process.ErrorOccurred());
+            string goodRef = $"refs/bisect/good-{first.ObjectId}";
+            module.GitExecutable.RunCommand($"show-ref --verify --quiet {goodRef}", throwOnErrorExit: false)
+                .Should().Be(!closeDuringApproval);
+            module.GitExecutable.RunCommand("show-ref --verify --quiet refs/bisect/bad", throwOnErrorExit: false)
+                .Should().Be(!closeDuringApproval);
+            module.GitExecutable.RunCommand($"show-ref --verify --quiet refs/bisect/good-{other.ObjectId}", throwOnErrorExit: false)
+                .Should().BeFalse();
+            if (!closeDuringApproval)
+            {
+                module.RevParse("refs/bisect/bad").Should().Be(last.ObjectId);
+            }
+
+            form.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            hostField.SetValue(null, previousHost);
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase("Start", "BISECT_START")]
     [TestCase("Stop", "index.lock")]
     [TestCase("Good", "refs/bisect/good-{0}.lock")]

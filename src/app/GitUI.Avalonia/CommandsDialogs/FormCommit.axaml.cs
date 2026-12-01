@@ -144,6 +144,7 @@ public sealed partial class FormCommit : GitModuleForm
     private CommitKind _commitKind;
     private bool _changingSelection;
     private bool _commitInProgress;
+    private bool _commitRequestInProgress;
     private bool _stageForCommitInProgress;
     private bool _indexOperationInProgress;
     private FileStatusList? _indexOperationFilesList;
@@ -154,6 +155,7 @@ public sealed partial class FormCommit : GitModuleForm
     private bool _currentItemStaged;
     private readonly ICommitMessageManager _commitMessageManager = null!;
     private bool _assigningInitialMessage;
+    private long _amendChangeVersion;
     private string? _commitTemplate;
     private bool _messageEditedByUser;
     private bool _messageConsumed;
@@ -514,6 +516,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     private async Task InitializeCommitMessageAsync()
     {
+        long amendVersion = _amendChangeVersion;
         string message;
         bool amend = false;
         switch (_commitKind)
@@ -562,7 +565,12 @@ public sealed partial class FormCommit : GitModuleForm
             _assigningInitialMessage = false;
         }
 
-        Amend.IsChecked = amend;
+        // Restoring the draft can finish after the user selects a different native Amend state.
+        if (_amendChangeVersion == amendVersion)
+        {
+            Amend.IsChecked = amend;
+        }
+
         ApplyCommitKind();
         UpdateStageButtons();
 
@@ -1176,7 +1184,24 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void CheckForStagedAndCommit(bool push)
     {
-        this.InvokeAndForget(() => CheckForStagedAndCommitAsync(push));
+        this.InvokeAndForget(async () =>
+        {
+            // A native approval dialog can dispatch another Commit action before Git starts.
+            if (_commitRequestInProgress)
+            {
+                return;
+            }
+
+            _commitRequestInProgress = true;
+            try
+            {
+                await CheckForStagedAndCommitAsync(push);
+            }
+            finally
+            {
+                _commitRequestInProgress = false;
+            }
+        });
     }
 
     /// <summary>
@@ -1955,6 +1980,9 @@ public sealed partial class FormCommit : GitModuleForm
             return;
         }
 
+        bool wasVisible = IsVisible;
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
         bool createAmendCommit = Amend.IsChecked == true;
         bool allowEmpty = createAmendCommit;
         bool pushForced = PushForced;
@@ -1967,13 +1995,19 @@ public sealed partial class FormCommit : GitModuleForm
             return;
         }
 
+        if (!OwnsCommitRequest())
+        {
+            return;
+        }
+
         if (!createAmendCommit && Staged.GitItemStatuses.Count == 0)
         {
             if (_isMergeCommit)
             {
                 // it is a merge commit, so user can commit just for merging two branches even the changeset is empty,
                 // but also user may forget to add files, so only ask for confirmation that user really wants to commit an empty changeset
-                if (MessageBoxes.Show(this, _noFilesStagedAndConfirmAnEmptyMergeCommit.Text, _noStagedChanges.Text, WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Question) != WinFormsShims.DialogResult.Yes)
+                if (MessageBoxes.Show(this, _noFilesStagedAndConfirmAnEmptyMergeCommit.Text, _noStagedChanges.Text, WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Question) != WinFormsShims.DialogResult.Yes
+                    || !OwnsCommitRequest())
                 {
                     return;
                 }
@@ -2008,7 +2042,7 @@ public sealed partial class FormCommit : GitModuleForm
 
                 // Option 2: the user just wants to make an empty commit
                 page.Buttons.Add(new TaskDialogCommandLinkButton(_noFilesStagedMakeEmptyCommitOption.Text));
-                if (TaskDialog.ShowDialog(this, page) == TaskDialogButton.Cancel)
+                if (TaskDialog.ShowDialog(this, page) == TaskDialogButton.Cancel || !OwnsCommitRequest())
                 {
                     return;
                 }
@@ -2024,7 +2058,7 @@ public sealed partial class FormCommit : GitModuleForm
                     {
                         (success, output) = await Task.Run(() =>
                         {
-                            bool staged = GitIndexPaths.StageFiles(Module, files, out string stageOutput);
+                            bool staged = GitIndexPaths.StageFiles(module, files, out string stageOutput);
                             return (staged, stageOutput);
                         });
                         await this.SwitchToMainThreadAsync();
@@ -2038,7 +2072,7 @@ public sealed partial class FormCommit : GitModuleForm
                         }
                     }
 
-                    if (!IsVisible)
+                    if (!IsVisible || !OwnsCommitRequest())
                     {
                         return;
                     }
@@ -2059,7 +2093,7 @@ public sealed partial class FormCommit : GitModuleForm
             }
         }
 
-        if (Module.InTheMiddleOfConflictedMerge())
+        if (module.InTheMiddleOfConflictedMerge())
         {
             MessageBoxes.Show(this, _mergeConflicts.Text, _mergeConflictsCaption.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
             return;
@@ -2077,7 +2111,7 @@ public sealed partial class FormCommit : GitModuleForm
             return;
         }
 
-        if (!ConfirmDetachedHead())
+        if (!ConfirmDetachedHead() || !OwnsCommitRequest())
         {
             return;
         }
@@ -2099,8 +2133,13 @@ public sealed partial class FormCommit : GitModuleForm
                     cancellationToken);
             }
 
+            if (!OwnsCommitRequest())
+            {
+                return;
+            }
+
             bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeCommit, this);
-            if (!success)
+            if (!success || !OwnsCommitRequest())
             {
                 return;
             }
@@ -2108,13 +2147,13 @@ public sealed partial class FormCommit : GitModuleForm
             ArgumentString commitArguments = CreateCommitArguments(createAmendCommit, allowEmpty);
             success = FormProcess.ShowDialog(
                 this,
-                UICommands,
+                commands,
                 arguments: commitArguments,
-                Module.WorkingDir,
+                module.WorkingDir,
                 input: null,
                 useDialogSettings: true);
 
-            UICommands.RepoChangedNotifier.Notify();
+            commands.RepoChangedNotifier.Notify();
             if (!success)
             {
                 return;
@@ -2186,6 +2225,9 @@ public sealed partial class FormCommit : GitModuleForm
                 UpdateStageButtons();
             }
         }
+
+        bool OwnsCommitRequest() => (!wasVisible || IsVisible)
+            && TryGetUICommands(out IGitUICommands? current) && ReferenceEquals(commands, current);
     }
 
     private ArgumentString CreateCommitArguments(bool amend, bool allowEmpty)
@@ -2797,6 +2839,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void Amend_CheckedChanged(object? sender, EventArgs e)
     {
+        _amendChangeVersion++;
         bool amend = Amend.IsChecked == true;
         AmendPanel.IsVisible = amend;
         if (!amend)

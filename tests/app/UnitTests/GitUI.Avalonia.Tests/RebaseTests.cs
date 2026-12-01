@@ -285,6 +285,19 @@ public sealed class RebaseTests
         GitModule module = CreateDivergedRepository(out ObjectId mainId, out ObjectId oldFeatureId);
         GitUICommands commands = new(_serviceContainer, module);
         FormRebase form = new(commands, "main");
+        int rebaseProcesses = 0;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormProcess>((process, _) =>
+        {
+            if (++rebaseProcesses == 1)
+            {
+                form.cboBranches.Text = oldFeatureId.ToShortString();
+                form.btnRebase.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+            else
+            {
+                process.Close();
+            }
+        });
         try
         {
             form.Show();
@@ -296,6 +309,7 @@ public sealed class RebaseTests
             await WaitUntilAsync(() => !form.IsVisible && module.GetCurrentCheckout() != oldFeatureId);
 
             GitRevision rebasedFeature = module.GetRevision(module.GetCurrentCheckout(), shortFormat: true, loadRefs: false);
+            rebaseProcesses.Should().Be(1);
             rebasedFeature.FirstParentId.Should().Be(mainId);
             File.ReadAllText(Path.Combine(_workingDirectory, "feature.txt")).Should().Contain("feature line");
             File.ReadAllText(Path.Combine(_workingDirectory, "main.txt")).Should().Contain("main line");
@@ -744,6 +758,77 @@ public sealed class RebaseTests
             {
                 module.GitExecutable.RunCommand("rebase --abort");
             }
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("accepted")]
+    [TestCase("typed")]
+    [TestCase("range toggled")]
+    [TestCase("closed")]
+    public async Task Rebase_from_chooser_should_keep_the_current_range_after_reentering(string change)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.ShowStashes = true;
+        GitModule module = CreateDivergedRepository(out ObjectId mainId, out ObjectId selectedId);
+        string previousFrom = selectedId.ToString();
+        string typedFrom = mainId.ToShortString();
+        using FormRebase form = new(new GitUICommands(_serviceContainer, module), previousFrom, to: null,
+            defaultBranch: "main", startRebaseImmediately: false);
+        TextBox from = form.FindControl<TextBox>("txtFrom")!;
+        CheckBox specificRange = form.FindControl<CheckBox>("chkSpecificRange")!;
+        Exception? chooserFailure = null;
+        int confirmations = 0;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormChooseCommit>((dialog, _) =>
+            dialog.InvokeAndForget(async () =>
+            {
+                try
+                {
+                    await WaitUntilAsync(() => dialog.SelectedRevision?.ObjectId == selectedId);
+                    if (change == "typed")
+                    {
+                        from.Text = typedFrom;
+                    }
+                    else if (change == "range toggled")
+                    {
+                        specificRange.IsChecked = false;
+                        specificRange.IsChecked = true;
+                    }
+
+                    confirmations++;
+                    dialog.FindControl<Button>("btnOK")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    if (change == "closed")
+                    {
+                        form.Close();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    chooserFailure = ex;
+                    dialog.Close();
+                }
+            }));
+
+        form.Show();
+        try
+        {
+            await WaitUntilAsync(() => form.cboBranches.Text == "main");
+            form.FindControl<Button>("btnChooseFromRevision")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            chooserFailure.Should().BeNull();
+            confirmations.Should().Be(1);
+            string expected = change switch
+            {
+                "accepted" => selectedId.ToShortString(),
+                "typed" => typedFrom,
+                _ => previousFrom,
+            };
+            from.Text.Should().Be(expected);
+            AppSettings.ShowStashes.Should().BeTrue();
+        }
+        finally
+        {
+            form.Close();
         }
     }
 

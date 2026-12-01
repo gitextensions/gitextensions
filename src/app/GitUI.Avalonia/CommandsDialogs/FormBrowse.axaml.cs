@@ -222,6 +222,9 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     private readonly IAheadBehindDataProvider? _aheadBehindDataProvider;
     private readonly IWindowsJumpListManager? _windowsJumpListManager;
     private readonly ISubmoduleStatusProvider? _submoduleStatusProvider;
+
+    // Native submodule windows share the process, with separate status and cancellation state.
+    private readonly bool _ownsSubmoduleStatusProvider;
     private readonly IScriptsManager? _scriptsManager;
 
     // The source adds SystemInformation.VerticalScrollBarWidth (17 pixels at 96 DPI) to its
@@ -308,7 +311,11 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         _appTitleGenerator = commands.GetRequiredService<IAppTitleGenerator>();
         _windowsJumpListManager = commands.GetService(typeof(IWindowsJumpListManager)) as IWindowsJumpListManager;
         _scriptsManager = UICommands.GetService(typeof(IScriptsManager)) as IScriptsManager;
-        _submoduleStatusProvider = UICommands.GetService(typeof(ISubmoduleStatusProvider)) as ISubmoduleStatusProvider;
+        Func<ISubmoduleStatusProvider>? createSubmoduleStatusProvider =
+            UICommands.GetService(typeof(Func<ISubmoduleStatusProvider>)) as Func<ISubmoduleStatusProvider>;
+        _ownsSubmoduleStatusProvider = createSubmoduleStatusProvider is not null;
+        _submoduleStatusProvider = createSubmoduleStatusProvider?.Invoke()
+            ?? UICommands.GetService(typeof(ISubmoduleStatusProvider)) as ISubmoduleStatusProvider;
         if (_submoduleStatusProvider is not null)
         {
             _submoduleStatusProvider.StatusUpdating += SubmoduleStatusProvider_StatusUpdating;
@@ -334,6 +341,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         _controller = new GpgInfoProvider(new GitGpgController(() => Module));
         _aheadBehindDataProvider = new AheadBehindDataProvider(() => Module.GitExecutable);
         RevisionGrid.SetAheadBehindDataProvider(_aheadBehindDataProvider);
+        repoObjectsTree.BindSubmoduleStatusProvider(_submoduleStatusProvider);
         repoObjectsTree.Initialize(_aheadBehindDataProvider, RevisionGrid.SetAndApplyBranchFilter, RevisionGrid, RevisionGrid);
         RevisionGrid.SuspendRefreshRevisions();
 
@@ -716,6 +724,11 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         revisionDiff.CancelBackgroundTasks();
         fileTree.CancelBackgroundTasks();
         _loadOperations.JoinPendingOperations();
+
+        if (_ownsSubmoduleStatusProvider)
+        {
+            _submoduleStatusProvider?.Dispose();
+        }
 
         // Avalonia does not dispose the child controls when the owner closes.
         ((IDisposable)revisionDiff).Dispose();
@@ -3304,7 +3317,8 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         ToolTip.SetTip(toolStripButtonLevelUp, string.Empty);
-        string workingDirectory = Module.WorkingDir;
+        IGitUICommands commands = UICommands;
+        string workingDirectory = commands.Module.WorkingDir;
         CancellationToken cancellationToken = _loadOperationsCancellationTokenSource.Token;
         _loadOperations.FileAndForget(async () =>
         {
@@ -3316,10 +3330,23 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
                     updateStatus: AppSettings.ShowSubmoduleStatus);
                 if (AppSettings.ShowSubmoduleStatus)
                 {
+                    await _loadOperations.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+                    if (!ReferenceEquals(commands, UICommands))
+                    {
+                        return;
+                    }
+
+                    await TaskScheduler.Default;
                     cancellationToken.ThrowIfCancellationRequested();
                     IReadOnlyList<GitItemStatus> status = new GitModule(
-                        UICommands.GetRequiredService<IGitExecutorProvider>(),
+                        commands.GetRequiredService<IGitExecutorProvider>(),
                         workingDirectory).GetAllChangedFilesWithSubmodulesStatus(cancellationToken);
+                    await _loadOperations.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+                    if (!ReferenceEquals(commands, UICommands))
+                    {
+                        return;
+                    }
+
                     await _submoduleStatusProvider.UpdateSubmodulesStatusAsync(workingDirectory, status, forceUpdate: true);
                 }
             }
@@ -3329,7 +3356,10 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
             catch (GitCommands.Config.GitConfigurationException exception)
             {
                 await _loadOperations.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
-                MessageBoxes.ShowGitConfigurationExceptionMessage(this, exception);
+                if (ReferenceEquals(commands, UICommands))
+                {
+                    MessageBoxes.ShowGitConfigurationExceptionMessage(this, exception);
+                }
             }
         });
     }
@@ -3339,8 +3369,15 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void SubmoduleStatusProvider_StatusUpdating(object? sender, EventArgs e)
     {
+        IGitUICommands commands = UICommands;
         Dispatcher.UIThread.Post(() =>
         {
+            // A native provider notification can already be queued when the window closes.
+            if (_loadOperationsCancellationTokenSource.IsCancellationRequested || !ReferenceEquals(commands, UICommands))
+            {
+                return;
+            }
+
             RemoveSubmoduleButtons();
             SubmoduleFlyout.Items.Add(new MenuItem { Header = _loading.Text });
         });
@@ -3350,7 +3387,8 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         Dispatcher.UIThread.Post(() =>
         {
-            if (e.Token.IsCancellationRequested)
+            if (_loadOperationsCancellationTokenSource.IsCancellationRequested || e.Token.IsCancellationRequested
+                || !SubmoduleTree.IsForCurrentModule(e.Info, Module))
             {
                 return;
             }

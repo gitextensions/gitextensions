@@ -449,6 +449,8 @@ public sealed class SubmodulesTests
     [TestCase("selection changed")]
     [TestCase("malformed config")]
     [TestCase("canceled")]
+    [TestCase("closed")]
+    [TestCase("repeated")]
     public async Task FormSubmodules_should_remove_only_the_confirmed_submodule_after_validating_its_config(string outcome)
     {
         using AppSettingsTestScope settings = new();
@@ -500,6 +502,14 @@ public sealed class SubmodulesTests
                     {
                         File.WriteAllText(configPath, malformedConfig);
                     }
+                    else if (outcome == "closed")
+                    {
+                        form.Close();
+                    }
+                    else if (outcome == "repeated" && confirmations == 1)
+                    {
+                        accessor.Remove.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    }
 
                     return outcome == "canceled" ? WinFormsShims.DialogResult.No : WinFormsShims.DialogResult.Yes;
                 }
@@ -519,7 +529,7 @@ public sealed class SubmodulesTests
 
             confirmations.Should().Be(1);
             module.GitExecutable.GetOutput($"ls-files -- {secondPath}").Trim().Should().Be(secondPath);
-            bool removed = outcome == "selection changed";
+            bool removed = outcome is "selection changed" or "repeated";
             module.GitExecutable.GetOutput($"ls-files -- {firstPath}").Trim().Should().Be(removed ? "" : firstPath);
             ExecutionResult firstUrl = module.GitExecutable.Execute($"config --get submodule.{firstName}.url", throwOnErrorExit: false);
             firstUrl.ExitCode.Should().Be(removed ? 1 : 0);

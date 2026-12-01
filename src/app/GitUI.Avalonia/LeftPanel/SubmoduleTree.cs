@@ -34,7 +34,7 @@ internal sealed class SubmoduleTree : Tree
 
     private void Provider_StatusUpdated(object? sender, SubmoduleStatusEventArgs e)
     {
-        if (e.Token.IsCancellationRequested)
+        if (e.Token.IsCancellationRequested || !IsForCurrentModule(e.Info, Module))
         {
             return;
         }
@@ -59,7 +59,8 @@ internal sealed class SubmoduleTree : Tree
 
     private void OnStatusUpdated(SubmoduleStatusEventArgs e)
     {
-        if (e.Token.IsCancellationRequested || !ReferenceEquals(_currentSubmoduleInfo, e) || !IsAttached || !IsEnabled)
+        if (e.Token.IsCancellationRequested || !ReferenceEquals(_currentSubmoduleInfo, e) || !IsAttached || !IsEnabled
+            || !IsForCurrentModule(e.Info, Module))
         {
             return;
         }
@@ -83,6 +84,13 @@ internal sealed class SubmoduleTree : Tree
 
         Interlocked.CompareExchange(ref _currentSubmoduleInfo, null, e);
     }
+
+    // The native toolbar and repository tree consume results published outside the dispatcher.
+    internal static bool IsForCurrentModule(SubmoduleInfoResult info, IGitModule module)
+        => info.Module is null || string.Equals(
+            Path.TrimEndingDirectorySeparator(info.Module.WorkingDir),
+            Path.TrimEndingDirectorySeparator(module.WorkingDir),
+            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
     public void Load(SubmoduleInfoResult result)
         => OwnerControl.UpdateNodes(() =>
