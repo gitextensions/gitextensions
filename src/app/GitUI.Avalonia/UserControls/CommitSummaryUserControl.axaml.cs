@@ -71,6 +71,7 @@ public partial class CommitSummaryUserControl : GitExtensionsControl
                 else
                 {
                     labelTags.Text = _notAvailable.Text;
+                    ClearRefAppearance(labelTags);
                 }
 
                 List<IGitRef> branchesList = [.. Revision.Refs.Where(r => r.IsHead)];
@@ -86,6 +87,7 @@ public partial class CommitSummaryUserControl : GitExtensionsControl
                 else
                 {
                     labelBranches.Text = _notAvailable.Text;
+                    ClearRefAppearance(labelBranches);
                 }
             }
             else
@@ -95,9 +97,9 @@ public partial class CommitSummaryUserControl : GitExtensionsControl
                 labelDate.Text = "---";
                 labelMessage.Text = "---";
                 labelTags.Text = "---";
-                labelTags.ClearValue(TextBlock.BackgroundProperty);
+                ClearRefAppearance(labelTags);
                 labelBranches.Text = "---";
-                labelBranches.ClearValue(TextBlock.BackgroundProperty);
+                ClearRefAppearance(labelBranches);
             }
         }
     }
@@ -116,5 +118,13 @@ public partial class CommitSummaryUserControl : GitExtensionsControl
         label[!TextBlock.BackgroundProperty] = new DynamicResourceExtension(backgroundResourceKey);
         label[!TextBlock.ForegroundProperty] = new DynamicResourceExtension(foregroundResourceKey);
         label.FontWeight = FontWeight.Bold;
+    }
+
+    // Avalonia stores the resolved ref emphasis on the retained label until its local values are cleared.
+    private static void ClearRefAppearance(TextBlock label)
+    {
+        label.ClearValue(TextBlock.BackgroundProperty);
+        label.ClearValue(TextBlock.ForegroundProperty);
+        label.ClearValue(TextBlock.FontWeightProperty);
     }
 }
