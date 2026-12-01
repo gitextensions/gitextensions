@@ -15,6 +15,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.CommandsDialogs.SettingsDialog;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -313,6 +314,42 @@ public sealed class FormEditorTests
 
         _stubMessageBoxHost.Messages.Should().ContainSingle()
             .Which.Should().Be("Cannot open file editor, there is no file selected.");
+    }
+
+    [AvaloniaTest]
+    [TestCase("avalonia", true)]
+    [TestCase("winforms", false)]
+    [TestCase("custom", false)]
+    public void GitUICommands_should_uninstall_only_its_own_configured_editor(string editorKind, bool remove)
+    {
+        const string globalConfigVariable = "GIT_CONFIG_GLOBAL";
+        string? previousGlobalConfig = Environment.GetEnvironmentVariable(globalConfigVariable);
+        string configPath = Path.Combine(_workingDirectory, "isolated.gitconfig");
+        File.WriteAllText(configPath, "[test]\n\tisolatedconfig = yes\n");
+        Environment.SetEnvironmentVariable(globalConfigVariable, configPath);
+        try
+        {
+            IExecutable git = _commands.Module.GitExecutable;
+            git.GetOutput("config --global --get test.isolatedconfig").Trim().Should().Be("yes");
+            string appDirectory = AppContext.BaseDirectory.Replace('\\', '/');
+            string editor = editorKind switch
+            {
+                "avalonia" => EditorHelper.GetBuiltInEditorCommand(),
+                "winforms" => $"\"{appDirectory}GitExtensions.exe\" fileeditor",
+                _ => $"\"{appDirectory}editor\" --wait",
+            };
+            GitConfigSettings settings = new(git, GitSettingLevel.Global);
+            settings.SetValue("core.editor", editor);
+            settings.Save();
+
+            _commands.RunCommand(["GitExtensions.Avalonia", "uninstall"]).Should().BeTrue();
+
+            new GitConfigSettings(git, GitSettingLevel.Global).GetValue("core.editor").Should().Be(remove ? null : editor);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(globalConfigVariable, previousGlobalConfig);
+        }
     }
 
     [AvaloniaTest]

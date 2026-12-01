@@ -589,6 +589,7 @@ public sealed partial class ChecklistSettingsPage : SettingsPageWithHeader
         bool invalid = installDirectory.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
             || !Directory.Exists(installDirectory)
             || (!Debugger.IsAttached
+                && !CheckSettingsLogic.IsExistingWinFormsInstallDirectory(installDirectory)
                 && !string.Equals(
                     Path.TrimEndingDirectorySeparator(installDirectory),
                     Path.TrimEndingDirectorySeparator(AppSettings.GetGitExtensionsDirectory()!),

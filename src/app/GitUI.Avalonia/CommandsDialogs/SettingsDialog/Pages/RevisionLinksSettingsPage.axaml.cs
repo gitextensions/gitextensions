@@ -4,7 +4,6 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using GitCommands;
 using GitCommands.ExternalLinks;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
@@ -22,6 +21,7 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
 {
     private readonly TranslationString _addTemplate = new("Add {0} templates");
     private ExternalLinksManager? _externalLinksManager;
+    private ExternalLinkDefinition? _editedDefinition;
 
     // Avalonia's designer constructs views before the application initializes ThreadHelper.
     private readonly TaskManager _templateOperations = GitUI.Compat.DesignTimeTaskManager.Create();
@@ -47,7 +47,7 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
 
     protected override void SettingsToPage()
     {
-        LoadDefinitions(CurrentSettings ?? AppSettings.SettingsContainer);
+        LoadDefinitions((DistributedSettings)GetCurrentSettings());
         base.SettingsToPage();
     }
 
@@ -65,6 +65,7 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
 
     private void LoadDefinitions(DistributedSettings settings)
     {
+        _editedDefinition = null;
         _externalLinksManager = new ExternalLinksManager(settings);
         Add.IsEnabled = true;
 
@@ -175,7 +176,11 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
         IReadOnlyList<ExternalLinkDefinition> effectiveDefinitions =
             _externalLinksManager.GetEffectiveSettings();
         _NO_TRANSLATE_Categories.ItemsSource = effectiveDefinitions;
-        _NO_TRANSLATE_Categories.SelectedItem = selected;
+
+        // The native list selects a concrete item, including an existing definition when an import is repeated.
+        _NO_TRANSLATE_Categories.SelectedItem = selected is null || effectiveDefinitions.Contains(selected)
+            ? selected
+            : effectiveDefinitions.FirstOrDefault(definition => definition.Name == selected.Name);
     }
 
     private ExternalLinkDefinition? SelectedLinkDefinition
@@ -184,6 +189,13 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
     private void CategoryChanged()
     {
         ExternalLinkDefinition? selected = SelectedLinkDefinition;
+        if (!ReferenceEquals(_editedDefinition, selected))
+        {
+            // Avalonia selection can change while a native text editor still has focus.
+            ApplyTextFields();
+            _editedDefinition = selected;
+        }
+
         _NO_TRANSLATE_DetailPanel.IsEnabled = selected is not null;
         if (selected is null)
         {
@@ -235,6 +247,7 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
             RemoteSearchInParts = { ExternalLinkDefinition.RemotePart.URL },
         };
         Validates.NotNull(_externalLinksManager);
+        ApplyTextFields();
         _externalLinksManager.Add(definition);
 
         ReloadCategories(definition);
@@ -307,11 +320,12 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
                     cancellationToken);
 
                 // Native remote loading can finish after the settings scope has changed.
-                if (!ReferenceEquals(manager, _externalLinksManager))
+                if (!ReferenceEquals(manager, _externalLinksManager) || definitions.Count == 0)
                 {
                     return;
                 }
 
+                ApplyTextFields();
                 manager.AddRange(definitions);
                 ExternalLinkDefinition? selected = definitions.FirstOrDefault();
                 ReloadCategories(selected);
@@ -405,13 +419,13 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
 
     private void ApplyTextFields()
     {
-        ExternalLinkDefinition? selected = SelectedLinkDefinition;
+        ExternalLinkDefinition? selected = _editedDefinition;
         if (selected is null)
         {
             return;
         }
 
-        selected.Name = _NO_TRANSLATE_Name.Text;
+        UpdateDefinitionName(selected);
         selected.SearchPattern = _NO_TRANSLATE_SearchPatternEdit.Text?.Trim();
         selected.NestedSearchPattern = _NO_TRANSLATE_NestedPatternEdit.Text?.Trim();
         selected.RemoteSearchPattern = _NO_TRANSLATE_RemotePatern.Text?.Trim();
@@ -420,13 +434,21 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
 
     private void _NO_TRANSLATE_Name_Leave(object? sender, EventArgs e)
     {
-        if (SelectedLinkDefinition is not { } selected)
+        if (_editedDefinition is { } selected)
         {
-            return;
+            UpdateDefinitionName(selected);
         }
+    }
 
+    private void UpdateDefinitionName(ExternalLinkDefinition selected)
+    {
         selected.Name = _NO_TRANSLATE_Name.Text;
-        ReloadCategories(selected);
+
+        // Update the realized row without replacing the native selection or moving focus.
+        if (_NO_TRANSLATE_Categories.ContainerFromItem(selected) is ListBoxItem { Presenter.Child: TextBlock label })
+        {
+            label.Text = selected.Name ?? string.Empty;
+        }
     }
 
     private void EnabledChx_CheckedChanged(object? sender, EventArgs e)
@@ -447,7 +469,7 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
 
     private void _NO_TRANSLATE_SearchPatternEdit_Leave(object? sender, EventArgs e)
     {
-        if (SelectedLinkDefinition is { } selected)
+        if (_editedDefinition is { } selected)
         {
             selected.SearchPattern = _NO_TRANSLATE_SearchPatternEdit.Text?.Trim();
         }
@@ -455,7 +477,7 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
 
     private void _NO_TRANSLATE_NestedPatternEdit_Leave(object? sender, EventArgs e)
     {
-        if (SelectedLinkDefinition is { } selected)
+        if (_editedDefinition is { } selected)
         {
             selected.NestedSearchPattern = _NO_TRANSLATE_NestedPatternEdit.Text?.Trim();
         }
@@ -479,7 +501,7 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
 
     private void _NO_TRANSLATE_RemotePatern_Leave(object? sender, EventArgs e)
     {
-        if (SelectedLinkDefinition is { } selected)
+        if (_editedDefinition is { } selected)
         {
             selected.RemoteSearchPattern = _NO_TRANSLATE_RemotePatern.Text?.Trim();
         }
@@ -503,7 +525,7 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
 
     private void _NO_TRANSLATE_UseRemotes_Leave(object? sender, EventArgs e)
     {
-        if (SelectedLinkDefinition is { } selected)
+        if (_editedDefinition is { } selected)
         {
             selected.UseRemotesPattern = _NO_TRANSLATE_UseRemotes.Text?.Trim();
         }

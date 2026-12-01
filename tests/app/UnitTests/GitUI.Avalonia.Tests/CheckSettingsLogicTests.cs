@@ -41,6 +41,50 @@ public sealed class CheckSettingsLogicTests
     }
 
     [Test]
+    [TestCase(true, true, false)]
+    [TestCase(true, false, false)]
+    [TestCase(false, true, false)]
+    [TestCase(false, false, false)]
+    [TestCase(true, true, true)]
+    [TestCase(true, false, true)]
+    public void SolveGitExtensionsDir_should_preserve_a_registered_WinForms_installation(bool applicationExists, bool winFormsExists, bool portableWindows)
+    {
+        string application = Path.Combine(_directory, "Avalonia");
+        string registered = Path.Combine(_directory, "registered");
+        if (applicationExists)
+        {
+            Directory.CreateDirectory(application);
+        }
+
+        Directory.CreateDirectory(registered);
+        if (winFormsExists)
+        {
+            File.WriteAllText(Path.Combine(registered, "GitExtensions.exe"), string.Empty);
+        }
+
+        string? persistedDirectory = null;
+        bool readRegistration = false;
+        bool valid = CheckSettingsLogic.SolveGitExtensionsDir(
+            application + Path.DirectorySeparatorChar,
+            GetInstallDirectory,
+            path => persistedDirectory = path,
+            portableWindows);
+
+        valid.Should().Be(applicationExists);
+        CheckSettingsLogic.IsExistingWinFormsInstallDirectory(registered).Should().Be(winFormsExists);
+        readRegistration.Should().Be(applicationExists && !portableWindows);
+        persistedDirectory.Should().Be(applicationExists && !winFormsExists && !portableWindows ? application : null);
+
+        return;
+
+        string GetInstallDirectory()
+        {
+            readRegistration = true;
+            return registered;
+        }
+    }
+
+    [Test]
     [Platform(Include = "Win")]
     [TestCase("bin", true)]
     [TestCase("bin", false)]
