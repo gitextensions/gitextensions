@@ -88,12 +88,14 @@ internal sealed class WorktreeNode(Tree tree, GitWorktree worktree, bool isCurre
 
             if (Worktree.IsLocked)
             {
-                toolTip += Worktree.LockReason is not null ? $"\nLocked: {Worktree.LockReason}" : "\nLocked";
+                toolTip += "\n" + (Worktree.LockReason is not null
+                    ? string.Format(TranslatedStrings.WorktreeLockedWithReason, Worktree.LockReason)
+                    : TranslatedStrings.WorktreeLocked);
             }
 
             if (Worktree.IsPrunable)
             {
-                toolTip += $"\nPrunable: {Worktree.PrunableReason}";
+                toolTip += "\n" + string.Format(TranslatedStrings.WorktreePrunable, Worktree.PrunableReason);
             }
 
             return toolTip;
