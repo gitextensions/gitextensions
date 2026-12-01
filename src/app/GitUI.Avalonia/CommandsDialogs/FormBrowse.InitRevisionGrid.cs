@@ -32,10 +32,17 @@ partial class FormBrowse
             // Evaluate the state on the UI thread, not when the notification was raised:
             // A notification from the thread pool can be applied after an inline Reset() by the refresh.
             Dispatcher.UIThread.Post(() =>
+            {
+                if (_loadOperationsCancellationTokenSource.IsCancellationRequested)
+                {
+                    return;
+                }
+
                 ((Image)RefreshButton.Content!).Source =
                     RevisionGrid.IndexWatcher.IndexChanged && AppSettings.ShowGitStatusInBrowseToolbar && Module.IsValidGitWorkingDir()
                         ? Images.ReloadRevisionsDirty
-                        : Images.ReloadRevisions);
+                        : Images.ReloadRevisions;
+            });
         };
 
         RevisionGrid.MenuCommands.MenuChanged += (sender, e) => _formBrowseMenus?.OnMenuCommandsPropertyChanged();
