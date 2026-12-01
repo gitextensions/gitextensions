@@ -5,6 +5,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
@@ -822,6 +823,46 @@ public sealed class WorkingDirectorySelectorTests
             Dispatcher.UIThread.RunJobs();
             form.contextMenuStrip1.IsOpen.Should().BeTrue();
         }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void FormRecentReposSettings_should_keep_selected_preview_rows_when_the_width_changes()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.MaxTopRepositories = 1;
+        AppSettings.RecentReposComboMinWidth = 0;
+        AppSettings.HideTopRepositoriesFromRecentList.Value = false;
+        AppSettings.ShorteningRecentRepoPathStrategy = ShorteningRecentRepoPathStrategy.None;
+        string path = Path.GetDirectoryName(settings.WindowPositionPath)!;
+        Repository repository = new(path) { Anchor = Repository.RepositoryAnchor.AnchoredInTop };
+        ThreadHelper.JoinableTaskFactory.Run(() => RepositoryHistoryManager.Locals.SaveRecentHistoryAsync([repository]));
+
+        using FormRecentReposSettings form = new();
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        form.TopLB.SelectedIndex = 0;
+        form.RecentLB.SelectedIndex = 0;
+        TextBlock topCaption = GetCaption(form.TopLB);
+        TextBlock recentCaption = GetCaption(form.RecentLB);
+        topCaption.FontWeight.Should().Be(FontWeight.Bold);
+        recentCaption.FontWeight.Should().Be(FontWeight.Normal);
+        topCaption.Width.Should().Be(double.NaN);
+        recentCaption.Width.Should().Be(double.NaN);
+
+        form.comboMinWidthEdit.Value = 140;
+        Dispatcher.UIThread.RunJobs();
+
+        form.TopLB.SelectedItem.Should().BeOfType<RecentRepoInfo>().Which.Repo.Path.Should().Be(path);
+        form.RecentLB.SelectedItem.Should().BeOfType<RecentRepoInfo>().Which.Repo.Path.Should().Be(path);
+        GetCaption(form.TopLB).Width.Should().Be(140);
+        GetCaption(form.RecentLB).Width.Should().Be(140);
+        ToolTip.GetTip(GetCaption(form.RecentLB)).Should().Be(path);
+        return;
+
+        static TextBlock GetCaption(ListBox list)
+            => list.GetVisualDescendants().OfType<ListBoxItem>().Single()
+                .GetVisualDescendants().OfType<TextBlock>().Single();
     }
 
     [AvaloniaTest]
