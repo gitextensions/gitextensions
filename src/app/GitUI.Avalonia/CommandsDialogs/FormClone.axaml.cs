@@ -303,6 +303,12 @@ public sealed partial class FormClone : GitExtensionsDialog
 
             string from = GetFromText();
 
+            // A separator preserves a literal Unix source directory through the shared clone argument trim.
+            string sourcePath = !OperatingSystem.IsWindows() && Path.IsPathFullyQualified(from)
+                && char.IsWhiteSpace(from[^1]) && Directory.Exists(from)
+                    ? from.EnsureTrailingPathSeparator()
+                    : from;
+
             // Use a commands instance rooted at the destination so that path conversion and
             // git-executable selection (Windows vs WSL) match the destination directory, not the
             // currently open module which may live on a different subsystem.
@@ -310,7 +316,7 @@ public sealed partial class FormClone : GitExtensionsDialog
 
             AppSettings.CloneInitializeAllSubmodules = cbIntializeAllSubmodules.IsChecked == true;
 
-            ArgumentString cloneCmd = Commands.Clone(from,
+            ArgumentString cloneCmd = Commands.Clone(sourcePath,
                 repositoryPath,
                 destUICommands.Module.GetPathForGitExecution,
                 CentralRepository.IsChecked == true,
@@ -324,7 +330,9 @@ public sealed partial class FormClone : GitExtensionsDialog
             fromProcess.SetUrlTryingToConnect(sourceRepo);
             fromProcess.ShowDialog(this);
             bool success = !fromProcess.ErrorOccurred();
-            if (!success || Module.InTheMiddleOfPatch())
+
+            // The destination clone completes independently of mail patches in the original repository.
+            if (!success)
             {
                 return;
             }
