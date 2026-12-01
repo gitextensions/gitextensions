@@ -5,6 +5,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
@@ -136,6 +138,60 @@ public sealed class ReleaseNotesGeneratorPluginTests
         CreateHtmlTable(form, new GitLogLineParser().Parse(result.Split('\n')))
             .Should().Contain("Fix &lt;tag&gt; &amp; output");
     }
+
+    [AvaloniaTest]
+    public async Task Release_notes_copy_should_keep_the_generated_range_after_the_inputs_change()
+    {
+        GitModule module = CreateRepository();
+        string fromRevision = module.GetCurrentCheckout().ToString();
+        module.GitExecutable.RunCommand("commit --allow-empty -m Release").Should().BeTrue();
+        const string release = "release&next";
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("tag") { release }).Should().BeTrue();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using ReleaseNotesGeneratorForm form = new(new GitUIEventArgs(ownerForm: null, commands));
+        form.Show();
+        try
+        {
+            TextBox from = form.FindControl<TextBox>("textBoxRevFrom")!;
+            TextBox to = form.FindControl<TextBox>("_NO_TRANSLATE_textBoxRevTo")!;
+            TextBox output = form.FindControl<TextBox>("textBoxResult")!;
+            TextBlock count = form.FindControl<TextBlock>("labelRevCount")!;
+            Control copyGroup = form.FindControl<Control>("groupBoxCopy")!;
+            Button generate = form.FindControl<Button>("buttonGenerate")!;
+            Button copyHtml = form.FindControl<Button>("buttonCopyAsHtml")!;
+            from.Text = fromRevision;
+            to.Text = release;
+            generate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, generate));
+            count.Text.Should().Be("1");
+            output.Text.Should().Contain("Release");
+            copyGroup.IsEnabled.Should().BeTrue();
+
+            from.Text = "HEAD";
+            to.Text = "HEAD";
+            CreateTextTable(form, new GitLogLineParser().Parse(output.Text!.Split('\n')), suppressEmptyLines: true, separateColumnWithTabInsteadOfSpaces: true)
+                .Should().Contain($"from '{fromRevision}' to '{release}'");
+            copyHtml.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, copyHtml));
+            await ClipboardOperations(form).JoinPendingOperationsAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+            IClipboard clipboard = form.Clipboard!;
+            string? html = await clipboard.TryGetTextAsync();
+            html.Should().Contain($"from '{fromRevision}' to 'release&amp;next'").And.Contain("Release");
+
+            generate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, generate));
+
+            count.Text.Should().Be("0");
+            output.Text.Should().BeEmpty();
+            copyGroup.IsEnabled.Should().BeFalse();
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    // parity-scaffolding: Waits for the real rich clipboard action.
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_operations")]
+    private static extern ref readonly TaskManager ClipboardOperations(ReleaseNotesGeneratorForm form);
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "CreateTextTable")]
     private static extern string CreateTextTable(ReleaseNotesGeneratorForm form, IEnumerable<LogLine> logLines, bool suppressEmptyLines, bool separateColumnWithTabInsteadOfSpaces);

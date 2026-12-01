@@ -23,7 +23,8 @@ public partial class ReleaseNotesGeneratorForm : GitExtensionsFormBase
 
     private const string MostRecentHint = "most recent changes are listed on top";
     private readonly GitUIEventArgs? _gitUiCommands;
-    private IEnumerable<LogLine> _lastGeneratedLogLines = [];
+    private IReadOnlyList<LogLine> _lastGeneratedLogLines = [];
+    private (string? From, string? To) _lastGeneratedRange;
 
     // Avalonia's designer constructs views before the application initializes ThreadHelper.
     private readonly TaskManager _operations = GitUI.Compat.DesignTimeTaskManager.Create();
@@ -81,16 +82,22 @@ public partial class ReleaseNotesGeneratorForm : GitExtensionsFormBase
 
     private void buttonGenerate_Click(object? sender, EventArgs e)
     {
+        _lastGeneratedLogLines = [];
+        _lastGeneratedRange = default;
+        labelRevCount.Text = "n/a";
         textBoxResult.Text = string.Empty;
+        textBoxResult_TextChanged(sender, e);
 
-        if (string.IsNullOrWhiteSpace(textBoxRevFrom.Text))
+        string? from = textBoxRevFrom.Text;
+        if (string.IsNullOrWhiteSpace(from))
         {
             MessageBoxes.ShowError(this, _fromCommitNotSpecified.Text, _caption.Text);
             textBoxRevFrom.Focus();
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(_NO_TRANSLATE_textBoxRevTo.Text))
+        string? to = _NO_TRANSLATE_textBoxRevTo.Text;
+        if (string.IsNullOrWhiteSpace(to))
         {
             MessageBoxes.ShowError(this, _toCommitNotSpecified.Text, _caption.Text);
             _NO_TRANSLATE_textBoxRevTo.Focus();
@@ -99,7 +106,7 @@ public partial class ReleaseNotesGeneratorForm : GitExtensionsFormBase
 
         GitArgumentBuilder args = new("log")
         {
-            string.Format(_NO_TRANSLATE_textBoxGitLogArguments.Text ?? string.Empty, textBoxRevFrom.Text, _NO_TRANSLATE_textBoxRevTo.Text)
+            string.Format(_NO_TRANSLATE_textBoxGitLogArguments.Text ?? string.Empty, from, to)
         };
 
         GitUIEventArgs gitUiCommands = _gitUiCommands ?? throw new InvalidOperationException($"{nameof(ReleaseNotesGeneratorForm)} was constructed incorrectly.");
@@ -114,8 +121,9 @@ public partial class ReleaseNotesGeneratorForm : GitExtensionsFormBase
         try
         {
             // Avalonia exposes the text as a string instead of a Lines property.
-            _lastGeneratedLogLines = _gitLogLineParser.Parse(result.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'));
-            labelRevCount.Text = _lastGeneratedLogLines.Count().ToString();
+            _lastGeneratedLogLines = [.. _gitLogLineParser.Parse(result.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))];
+            _lastGeneratedRange = (from, to);
+            labelRevCount.Text = _lastGeneratedLogLines.Count.ToString();
         }
         catch
         {
@@ -127,7 +135,7 @@ public partial class ReleaseNotesGeneratorForm : GitExtensionsFormBase
 
     private void textBoxResult_TextChanged(object? sender, EventArgs e)
     {
-        groupBoxCopy.IsEnabled = _lastGeneratedLogLines.Any();
+        groupBoxCopy.IsEnabled = _lastGeneratedLogLines.Count > 0;
     }
 
     private void buttonCopyOrigOutput_Click(object? sender, EventArgs e)
@@ -149,26 +157,35 @@ public partial class ReleaseNotesGeneratorForm : GitExtensionsFormBase
 
     private void buttonCopyAsHtml_Click(object? sender, EventArgs e)
     {
-        _operations.FileAndForget(CopyAsHtmlAsync);
-    }
+        if (_lastGeneratedLogLines.Count == 0)
+        {
+            return;
+        }
 
-    private async Task CopyAsHtmlAsync()
-    {
         string headerHtml = string.Format(
             "<p>Commit log from '{0}' to '{1}' ({2}):</p>",
-            textBoxRevFrom.Text,
-            _NO_TRANSLATE_textBoxRevTo.Text,
+            WebUtility.HtmlEncode(_lastGeneratedRange.From),
+            WebUtility.HtmlEncode(_lastGeneratedRange.To),
             MostRecentHint);
-        string tableHtml = CreateHtmlTable(_lastGeneratedLogLines);
-        await HtmlFragment.CopyToClipboardAsync(this, headerHtml + tableHtml);
+        string htmlFragment = headerHtml + CreateHtmlTable(_lastGeneratedLogLines);
+        _operations.FileAndForget(() => CopyAsHtmlAsync(htmlFragment));
+    }
+
+    private async Task CopyAsHtmlAsync(string htmlFragment)
+    {
+        await _operations.JoinableTaskFactory.SwitchToMainThreadAsync();
+        if (IsVisible)
+        {
+            await HtmlFragment.CopyToClipboardAsync(this, htmlFragment);
+        }
     }
 
     private string CreateTextTable(IEnumerable<LogLine> logLines, bool suppressEmptyLines = true, bool separateColumnWithTabInsteadOfSpaces = true)
     {
         string headerText = string.Format(
             _commitLogFrom.Text,
-            textBoxRevFrom.Text,
-            _NO_TRANSLATE_textBoxRevTo.Text,
+            _lastGeneratedRange.From,
+            _lastGeneratedRange.To,
             MostRecentHint);
 
         string colSeparatorFirstLine = separateColumnWithTabInsteadOfSpaces ? "\t" : " ";
