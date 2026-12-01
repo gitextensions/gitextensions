@@ -903,6 +903,75 @@ public sealed class FileHistoryTests
     }
 
     [AvaloniaTest]
+    [TestCase("commit tab")]
+    [TestCase("selection cleared")]
+    [TestCase("window closed")]
+    public async Task FormFileHistory_should_cancel_the_pending_blame_when_its_view_loses_ownership(string change)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.LoadFileHistoryOnShow = false;
+        AppSettings.LoadBlameOnShow = true;
+        AppSettings.BlameShowAuthorAvatar = false;
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+        using ManualResetEventSlim release = new();
+        TaskCompletionSource<CancellationToken> started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        GitRevision revision = new(ObjectId.Random());
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(_workingDirectory);
+        module.FilesEncoding.Returns(Encoding.UTF8);
+        module.GetEffectiveSettings().Returns(AppSettings.SettingsContainer);
+        module.GetFileBlobHash("tracked.txt", revision.ObjectId).Returns(ObjectId.Random());
+        module.Blame("tracked.txt", revision.Guid, Encoding.UTF8, null, Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                CancellationToken token = call.Arg<CancellationToken>();
+                using CancellationTokenRegistration registration = token.Register(release.Set);
+                started.TrySetResult(token);
+                release.Wait(deadline.Token);
+                token.ThrowIfCancellationRequested();
+                return new GitBlame([]);
+            });
+
+        using FormFileHistory form = new(CreateCommands(module), "tracked.txt");
+        form.Show();
+        try
+        {
+            RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")!;
+            ListBox rows = grid.FindControl<ListBox>("_gridView")!;
+            TabControl tabs = form.FindControl<TabControl>("tabControl1")!;
+            TabItem blameTab = form.FindControl<TabItem>("BlameTab")!;
+            grid.FilePathByObjectId![revision.ObjectId] = "tracked.txt";
+            grid.GetNativeTestAccessor().SetRevisions([revision]);
+            grid.IsVisible = true;
+            rows.SelectedItem = revision;
+            await WaitUntilAsync(() => tabs.Items.Contains(blameTab));
+            tabs.SelectedItem = blameTab;
+            CancellationToken request = await started.Task.WaitAsync(deadline.Token);
+
+            if (change == "commit tab")
+            {
+                tabs.SelectedItem = form.FindControl<TabItem>("CommitInfoTabPage")!;
+            }
+            else if (change == "selection cleared")
+            {
+                rows.Selection.Clear();
+            }
+            else
+            {
+                form.Close();
+            }
+
+            await WaitUntilAsync(() => request.IsCancellationRequested);
+            request.IsCancellationRequested.Should().BeTrue();
+        }
+        finally
+        {
+            release.Set();
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false, false)]
     [TestCase(true, false)]
     [TestCase(true, true)]
