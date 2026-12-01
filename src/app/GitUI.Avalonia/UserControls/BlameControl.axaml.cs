@@ -46,6 +46,7 @@ public sealed partial class BlameControl : GitModuleControl
     private IRevisionGridInfo? _revisionGridInfo;
     private IRevisionGridFileUpdate? _revisionGridFileUpdate;
     private ObjectId? _blameId;
+    private ObjectId? _requestedBlameId;
     private string? _fileName;
     private Encoding? _encoding;
 
@@ -221,6 +222,7 @@ public sealed partial class BlameControl : GitModuleControl
     {
         _blameLoader.CancelCurrent();
         _loading = false;
+        _requestedBlameId = null;
         _controlToMask?.UnMask();
         _controlToMask = null;
         BlameAuthor.ClearBlameGutter();
@@ -254,7 +256,9 @@ public sealed partial class BlameControl : GitModuleControl
         ObjectId objectId = revision.ObjectId;
 
         // refresh only when something changed
-        if (!force && objectId == _blameId && fileName == _fileName && revisionGridInfo == _revisionGridInfo && _revisionGridFileUpdate == revisionGridFileUpdate && encoding == _encoding)
+        ObjectId? activeBlameId = _loading ? _requestedBlameId : _blameId;
+        if (!force && objectId == activeBlameId && fileName == _fileName && revisionGridInfo == _revisionGridInfo
+            && _revisionGridFileUpdate == revisionGridFileUpdate && encoding == _encoding && (!_loading || initialLine is null))
         {
             if (initialLine is not null && !_loading)
             {
@@ -272,6 +276,9 @@ public sealed partial class BlameControl : GitModuleControl
         CancellationToken cancellationToken = linkedCancellation.Token;
         JoinableTaskFactory mainThreadFactory = joinableTaskFactory ?? ThreadHelper.JoinableTaskFactory;
         _loading = true;
+        _requestedBlameId = objectId;
+        _blameId = null;
+        _blame = null;
 
         int line = _clickedBlameLine?.OriginLineNumber ?? initialLine ?? (fileName == _fileName ? BlameFile.CurrentFileLine : 1);
         _revisionGridInfo = revisionGridInfo;
@@ -331,6 +338,12 @@ public sealed partial class BlameControl : GitModuleControl
                 if (!loadCancellationToken.IsCancellationRequested)
                 {
                     _loading = false;
+                    _requestedBlameId = null;
+                    if (_blameId is null)
+                    {
+                        _blame = null;
+                    }
+
                     _controlToMask?.UnMask();
                     _controlToMask = null;
                 }
@@ -547,7 +560,6 @@ public sealed partial class BlameControl : GitModuleControl
         BlameFile.GoToLine(Math.Min(lineNumber, _blame!.Lines.Count));
         _clickedBlameLine = null;
 
-        _blameId = revision.ObjectId;
         if (CommitInfo.IsVisible)
         {
             CommitInfo.SetRevisionWithChildren(revision, children);
@@ -560,6 +572,7 @@ public sealed partial class BlameControl : GitModuleControl
 
         cancellationToken.ThrowIfCancellationRequested();
         BlameAuthor.SetGitBlameGutter(gitBlameEntries);
+        _blameId = revision.ObjectId;
     }
 #pragma warning restore VSTHRD200
 
