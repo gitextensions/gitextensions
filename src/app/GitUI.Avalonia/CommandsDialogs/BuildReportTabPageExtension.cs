@@ -32,7 +32,13 @@ public class BuildReportTabPageExtension
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        _openReportLink.Click += (_, _) => OsShellUtil.OpenUrlInDefaultBrowser(_url);
+        _openReportLink.Click += (_, _) =>
+        {
+            if (!string.IsNullOrWhiteSpace(_url))
+            {
+                OsShellUtil.OpenUrlInDefaultBrowser(_url);
+            }
+        };
     }
 
     public void FillBuildReport(GitRevision? revision)
@@ -75,6 +81,11 @@ public class BuildReportTabPageExtension
 
     private void SetSelectedRevision(GitRevision? revision)
     {
+        if (ReferenceEquals(_selectedGitRevision, revision))
+        {
+            return;
+        }
+
         _selectedGitRevision?.PropertyChanged -= RevisionPropertyChanged;
         _selectedGitRevision = revision;
         _selectedGitRevision?.PropertyChanged += RevisionPropertyChanged;
@@ -82,7 +93,7 @@ public class BuildReportTabPageExtension
 
     private void RevisionPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(GitRevision.BuildStatus))
+        if (ReferenceEquals(sender, _selectedGitRevision) && e.PropertyName == nameof(GitRevision.BuildStatus))
         {
             // Refresh the selected Git revision
             FillBuildReport(_selectedGitRevision);
