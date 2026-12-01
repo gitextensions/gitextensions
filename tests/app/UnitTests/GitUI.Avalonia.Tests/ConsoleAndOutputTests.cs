@@ -997,6 +997,74 @@ public sealed class ConsoleAndOutputTests
     }
 
     [AvaloniaTest]
+    public async Task Output_history_should_keep_the_clear_result_when_an_older_read_finishes_later()
+    {
+        IOutputHistoryProvider provider = Substitute.For<IOutputHistoryProvider>();
+        provider.Enabled.Returns(true);
+        const string earlier = "Earlier command";
+        const string cleared = "###";
+        string history = earlier;
+        int holdNextRead = 0;
+        TaskCompletionSource capturedEarlierRead = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using ManualResetEventSlim releaseEarlierRead = new();
+        provider.History.Returns(_ =>
+        {
+            string captured = Volatile.Read(ref history);
+            if (Interlocked.Exchange(ref holdNextRead, 0) == 1)
+            {
+                capturedEarlierRead.TrySetResult();
+                if (!releaseEarlierRead.Wait(TimeSpan.FromSeconds(15)))
+                {
+                    throw new TimeoutException("The earlier history read was not released.");
+                }
+            }
+
+            return captured;
+        });
+        provider.When(output => output.ClearHistory()).Do(_ =>
+        {
+            Volatile.Write(ref history, cleared);
+            provider.HistoryChanged += Raise.Event<EventHandler>();
+        });
+
+        OutputHistoryControl control = new();
+        using OutputHistoryTabController controller = new(provider, control, new TabControl(), "Output");
+        control.TextBox.Text.Should().Be(earlier);
+        Volatile.Write(ref holdNextRead, 1);
+        Task olderNotification = Task.Run(() => provider.HistoryChanged += Raise.Event<EventHandler>());
+        try
+        {
+            await capturedEarlierRead.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            control.tsmiClear.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, control.tsmiClear));
+            control.TextBox.Text.Should().Be(cleared);
+        }
+        finally
+        {
+            releaseEarlierRead.Set();
+            await olderNotification.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+
+        Dispatcher.UIThread.RunJobs();
+        control.TextBox.Text.Should().Be(cleared);
+    }
+
+    [AvaloniaTest]
+    public void Output_history_should_release_the_previous_clear_handler_on_disposal()
+    {
+        IOutputHistoryProvider previous = Substitute.For<IOutputHistoryProvider>();
+        previous.History.Returns("Previous history");
+        previous.Enabled.Returns(true);
+        OutputHistoryControl control = new();
+        using OutputHistoryTabController controller = new(previous, control, new TabControl(), "Output");
+        control.tsmiClear.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, control.tsmiClear));
+
+        controller.Dispose();
+        control.tsmiClear.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, control.tsmiClear));
+
+        previous.Received(1).ClearHistory();
+    }
+
+    [AvaloniaTest]
     public void Output_history_service_should_format_notify_and_clear_history()
     {
         using ServiceContainer serviceContainer = CreateServiceContainer();

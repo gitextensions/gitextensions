@@ -311,6 +311,20 @@ public sealed class BuildServerIntegrationTests
     }
 
     [AvaloniaTest]
+    public void TeamCityBuildChooser_should_keep_its_authored_captions_outside_the_translation_catalog()
+    {
+        using TeamCityBuildChooser chooser = new();
+        ITranslation translation = Substitute.For<ITranslation>();
+
+        chooser.AddTranslationItems(translation);
+        chooser.TranslateItems(translation);
+
+        translation.ReceivedCalls().Should().BeEmpty();
+        chooser.FindControl<Button>("buttonOK")!.Content.Should().Be("OK");
+        chooser.FindControl<Button>("buttonCancel")!.Content.Should().Be("Cancel");
+    }
+
+    [AvaloniaTest]
     public async Task TeamCity_settings_control_should_be_a_native_export_and_round_trip_settings()
     {
         const string category = nameof(TeamCitySettingsUserControl);
