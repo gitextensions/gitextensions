@@ -143,6 +143,48 @@ public sealed class GitImpactPluginTests
     }
 
     [AvaloniaTest]
+    public async Task ImpactLoader_should_publish_the_main_repository_while_submodule_discovery_is_pending()
+    {
+        GitModule repository = CreateRepository();
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(repository.WorkingDir);
+        module.GitExecutable.Returns(repository.GitExecutable);
+        TaskCompletionSource discovery = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using ManualResetEventSlim releaseDiscovery = new();
+        module.GetSubmodulesLocalPaths().Returns(_ =>
+        {
+            discovery.TrySetResult();
+            if (!releaseDiscovery.Wait(TimeSpan.FromSeconds(20)))
+            {
+                throw new TimeoutException("Submodule discovery was not released.");
+            }
+
+            return [];
+        });
+
+        using ImpactLoader loader = new(module) { ShowSubmodules = true };
+        TaskCompletionSource<IList<ImpactLoader.Commit>> loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        loader.CommitLoaded += commits => loaded.TrySetResult(commits);
+        loader.Exited += (_, _) => exited.TrySetResult();
+
+        loader.Execute();
+        try
+        {
+            await discovery.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            IList<ImpactLoader.Commit> commits = await loaded.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            commits.Should().HaveCount(2);
+            exited.Task.IsCompleted.Should().BeFalse();
+        }
+        finally
+        {
+            releaseDiscovery.Set();
+        }
+
+        await exited.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    [AvaloniaTest]
     public async Task ImpactLoader_should_cancel_and_join_the_owned_Git_request_on_disposal()
     {
         IGitModule module = Substitute.For<IGitModule>();

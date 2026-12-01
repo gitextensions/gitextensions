@@ -24,6 +24,11 @@ public partial class SearchControl : UserControl
         InitializeComponent();
     }
 
+    // The non-generic AXAML shell owns the private fields used by the generic search logic.
+    protected TextBox SearchTextBox => txtSearchBox;
+
+    protected ListBox SearchResultList => listBoxSearchResult;
+
     protected Border SearchTextBoxBorder => (Border)txtSearchBox.Parent!;
 }
 
@@ -50,12 +55,14 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
     [AllowNull]
     public string Text
     {
-        get => txtSearchBox.Text ?? string.Empty;
-        set => txtSearchBox.Text = value;
+        get => SearchTextBox.Text ?? string.Empty;
+        set => SearchTextBox.Text = value;
     }
 
     public SearchControl(Func<string, IEnumerable<T>> getCandidates, Action<AvaloniaSize> onSizeChanged)
     {
+        TextBox txtSearchBox = SearchTextBox;
+        ListBox listBoxSearchResult = SearchResultList;
         txtSearchBox.LostFocus += delegate { CloseDropDownWhenLostFocus(); };
         listBoxSearchResult.LostFocus += delegate { CloseDropDownWhenLostFocus(); };
 
@@ -69,7 +76,7 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
         {
             Dispatcher.UIThread.Post(() =>
             {
-                if (!txtSearchBox.IsKeyboardFocusWithin && !listBoxSearchResult.IsKeyboardFocusWithin)
+                if (!SearchTextBox.IsKeyboardFocusWithin && !SearchResultList.IsKeyboardFocusWithin)
                 {
                     CloseDropdown();
                 }
@@ -79,7 +86,7 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
 
     public void FocusSearchBox()
     {
-        txtSearchBox.Focus();
+        SearchTextBox.Focus();
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -92,9 +99,9 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
             {
                 // WinForms Select() runs during construction and does not override a later
                 // explicit owner selection. Preserve that ordering when attachment is deferred.
-                if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is null)
+                if (!_disposed && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is null)
                 {
-                    txtSearchBox.Focus();
+                    SearchTextBox.Focus();
                 }
             },
             DispatcherPriority.Input);
@@ -109,12 +116,12 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
         }
 
         _backgroundLoader.Cancel();
-        listBoxSearchResult.IsVisible = false;
+        SearchResultList.IsVisible = false;
     }
 
     public WinFormsBorderStyle SearchBoxBorderStyle
     {
-        get => txtSearchBox.BorderThickness == new Thickness(2)
+        get => SearchTextBox.BorderThickness == new Thickness(2)
             ? WinFormsBorderStyle.Fixed3D
             : SearchTextBoxBorder.BorderThickness == default ? WinFormsBorderStyle.None : WinFormsBorderStyle.FixedSingle;
         set
@@ -126,9 +133,9 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
 
             // Native TextBoxEx paints a custom border only in FixedSingle mode. Fixed3D
             // retains TextBox chrome and its two-pixel non-client inset; None has neither.
-            txtSearchBox.BorderThickness = value == WinFormsBorderStyle.Fixed3D ? new Thickness(2) : default;
+            SearchTextBox.BorderThickness = value == WinFormsBorderStyle.Fixed3D ? new Thickness(2) : default;
             SearchTextBoxBorder.BorderThickness = value == WinFormsBorderStyle.FixedSingle ? new Thickness(1) : default;
-            txtSearchBox.Margin = value == WinFormsBorderStyle.FixedSingle ? new Thickness(-1) : default;
+            SearchTextBox.Margin = value == WinFormsBorderStyle.FixedSingle ? new Thickness(-1) : default;
             ApplySearchBoxBorderColor();
         }
     }
@@ -165,75 +172,85 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
 
     private void SearchForCandidates(IEnumerable<T> candidates)
     {
-        int selectionStart = txtSearchBox.SelectionStart;
-        int selectionEnd = txtSearchBox.SelectionEnd;
+        int selectionStart = SearchTextBox.SelectionStart;
+        int selectionEnd = SearchTextBox.SelectionEnd;
         IReadOnlyList<T> items = candidates.Take(20).ToList();
-        listBoxSearchResult.ItemsSource = items;
+        SearchResultList.ItemsSource = items;
 
         if (items.Count > 0)
         {
-            listBoxSearchResult.SelectedIndex = 0;
+            SearchResultList.SelectedIndex = 0;
         }
 
-        txtSearchBox.SelectionStart = selectionStart;
-        txtSearchBox.SelectionEnd = selectionEnd;
+        SearchTextBox.SelectionStart = selectionStart;
+        SearchTextBox.SelectionEnd = selectionEnd;
         AutoFit();
     }
 
     private void AutoFit()
     {
-        if (listBoxSearchResult.ItemCount == 0)
+        if (SearchResultList.ItemCount == 0)
         {
-            listBoxSearchResult.IsVisible = false;
+            SearchResultList.IsVisible = false;
             return;
         }
 
-        listBoxSearchResult.IsVisible = true;
+        SearchResultList.IsVisible = true;
 
         double renderScale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         Typeface typeface = new(
-            txtSearchBox.FontFamily,
-            txtSearchBox.FontStyle,
-            txtSearchBox.FontWeight,
-            txtSearchBox.FontStretch);
+            SearchTextBox.FontFamily,
+            SearchTextBox.FontStyle,
+            SearchTextBox.FontWeight,
+            SearchTextBox.FontStretch);
         double width = 300 / renderScale;
-        foreach (object? item in listBoxSearchResult.Items)
+        foreach (object? item in SearchResultList.Items)
         {
             FormattedText measuredText = new(
                 Convert.ToString(item) ?? string.Empty,
                 CultureInfo.CurrentUICulture,
                 FlowDirection.LeftToRight,
                 typeface,
-                txtSearchBox.FontSize,
+                SearchTextBox.FontSize,
                 foreground: null);
             width = Math.Max(width, Math.Ceiling(measuredText.WidthIncludingTrailingWhitespace * renderScale) / renderScale);
         }
 
         // WinForms assigns this runtime popup size in physical pixels; Avalonia sizes in DIPs.
-        double lineHeight = txtSearchBox.FontSize;
+        double lineHeight = SearchTextBox.FontSize;
         if (FontManager.Current.TryGetGlyphTypeface(typeface, out GlyphTypeface? glyphTypeface))
         {
             FontMetrics metrics = glyphTypeface.Metrics;
-            lineHeight = metrics.LineSpacing * txtSearchBox.FontSize / metrics.DesignEmHeight;
+            lineHeight = metrics.LineSpacing * SearchTextBox.FontSize / metrics.DesignEmHeight;
         }
 
         // Avalonia may substitute a shorter platform font; preserve the WinForms 96-DPI default row height while allowing configured fonts to grow.
         double itemHeight = Math.Max(15 * renderScale, Math.Floor(lineHeight * renderScale)) / renderScale;
-        double listHeight = Math.Min(800 / renderScale, itemHeight * (listBoxSearchResult.ItemCount + 1))
+        double listHeight = Math.Min(800 / renderScale, itemHeight * (SearchResultList.ItemCount + 1))
             + (2 / renderScale);
-        listBoxSearchResult.Width = width;
-        listBoxSearchResult.Height = listHeight;
+        SearchResultList.Width = width;
+        SearchResultList.Height = listHeight;
 
-        _onSizeChanged(new AvaloniaSize(width, listHeight + Math.Max(22, txtSearchBox.Bounds.Height)));
+        _onSizeChanged(new AvaloniaSize(width, listHeight + Math.Max(22, SearchTextBox.Bounds.Height)));
     }
 
-    public T? SelectedItem => (T?)listBoxSearchResult.SelectedItem;
+    public T? SelectedItem => (T?)SearchResultList.SelectedItem;
 
     void IDisposable.Dispose()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
+        // The generic control can remain in the native tree while its owner releases the search.
         _disposed = true;
-        txtSearchBox.TextChanging -= txtSearchBox_TextChange;
+        SearchTextBox.TextChanging -= txtSearchBox_TextChange;
+        SearchTextBox.KeyDown -= txtSearchBox_KeyDown;
+        SearchTextBox.KeyUp -= txtSearchBox_KeyUp;
+        SearchResultList.DoubleTapped -= listBoxSearchResult_DoubleClick;
         _backgroundLoader.Dispose();
+        SearchResultList.IsVisible = false;
         GC.SuppressFinalize(this);
     }
 
@@ -245,7 +262,7 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
             return;
         }
 
-        string selectedText = txtSearchBox.Text ?? string.Empty;
+        string selectedText = SearchTextBox.Text ?? string.Empty;
 
         PendingSearch = _backgroundLoader.LoadAsync(() => _getCandidates(selectedText), SearchForCandidates);
     }
@@ -259,7 +276,7 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
         }
         else if (e.Key == Key.Escape)
         {
-            listBoxSearchResult.SelectedItem = null;
+            SearchResultList.SelectedItem = null;
             CloseDropdown();
             e.Handled = true;
             OnCancelled?.Invoke();
@@ -268,12 +285,12 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
 
     private void ItemSelectedFromList()
     {
-        if (listBoxSearchResult.SelectedItem is not null)
+        if (SearchResultList.SelectedItem is not null)
         {
             _isUpdatingTextFromCode = true;
             try
             {
-                txtSearchBox.Text = listBoxSearchResult.SelectedItem.ToString();
+                SearchTextBox.Text = SearchResultList.SelectedItem.ToString();
             }
             finally
             {
@@ -289,24 +306,24 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
     {
         if (e.Key == Key.Down)
         {
-            if (listBoxSearchResult.ItemCount > 1)
+            if (SearchResultList.ItemCount > 1)
             {
-                listBoxSearchResult.SelectedIndex = (listBoxSearchResult.SelectedIndex + 1) % listBoxSearchResult.ItemCount;
+                SearchResultList.SelectedIndex = (SearchResultList.SelectedIndex + 1) % SearchResultList.ItemCount;
                 e.Handled = true;
             }
         }
 
         if (e.Key == Key.Up)
         {
-            if (listBoxSearchResult.ItemCount > 1)
+            if (SearchResultList.ItemCount > 1)
             {
-                int newSelectedIndex = listBoxSearchResult.SelectedIndex - 1;
+                int newSelectedIndex = SearchResultList.SelectedIndex - 1;
                 if (newSelectedIndex < 0)
                 {
-                    newSelectedIndex = listBoxSearchResult.ItemCount - 1;
+                    newSelectedIndex = SearchResultList.ItemCount - 1;
                 }
 
-                listBoxSearchResult.SelectedIndex = newSelectedIndex;
+                SearchResultList.SelectedIndex = newSelectedIndex;
                 e.Handled = true;
             }
         }
@@ -324,6 +341,9 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
 
     private void WireEvents()
     {
+        TextBox txtSearchBox = SearchTextBox;
+        ListBox listBoxSearchResult = SearchResultList;
+
         // WinForms TextChanged runs synchronously after Text is assigned. Avalonia's
         // TextChanged is deferred until rendering; TextChanging preserves the source order.
         txtSearchBox.TextChanging += txtSearchBox_TextChange;
@@ -343,7 +363,7 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
             return;
         }
 
-        DrawingColor color = txtSearchBox.IsKeyboardFocusWithin
+        DrawingColor color = SearchTextBox.IsKeyboardFocusWithin
             ? _searchBoxBorderFocusedColor
             : SearchTextBoxBorder.IsPointerOver
                 ? _searchBoxBorderHoveredColor

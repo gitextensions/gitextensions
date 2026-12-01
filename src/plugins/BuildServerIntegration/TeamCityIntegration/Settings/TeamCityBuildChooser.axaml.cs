@@ -3,12 +3,15 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using GitUI.Compat;
 using Microsoft;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace TeamCityIntegration.Settings;
 
+// The original is a plain WinForms Form with fixed button captions outside the XLF catalog.
+[Untranslated]
 public partial class TeamCityBuildChooser : GitExtensionsFormBase
 {
     private readonly TeamCityAdapter _teamCityAdapter = new();

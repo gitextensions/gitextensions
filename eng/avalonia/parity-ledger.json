@@ -14418,8 +14418,8 @@
         },
         "functional": {
           "status": "partial",
-          "verifiedOn": "2026-10-03",
-          "commit": "a7cc57b0c52c939d8034c164cf78a4a63032d928",
+          "verifiedOn": "2026-12-01",
+          "commit": "a914354a4ecfa2cf7b580bf164ff71e658359799",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/SearchControlEventTimingTests.cs",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-64/types/GitUI.CommandsDialogs.SearchControl.functional-findings.json",
@@ -14433,9 +14433,12 @@
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/types/GitUI.CommandsDialogs.SearchControl.functional-findings.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "linux",
+            "windows"
+          ],
           "findingCount": 6,
-          "note": "Whole-type reviewed source report: 6 total source diagnostics. The source default Fixed3D, FixedSingle and None border modes are preserved, including the four-pixel Fixed3D client inset, one custom tree border and HotTrack focus-color identity. Current standalone normal/focus comparisons retain image findings; complete hover/disabled/popup auditing remains open. Affected-surface regression: 175/175 each on Windows and Linux; final capture-state correction 8/8 each. This is not exhaustive six-axis coverage. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. 2026-10-03 batch75: The portable TextChanging event preserves the original synchronous TextChanged notification and candidate-load ordering; queued post-render notifications could leave native-tree criteria/search paint stale. Six standalone normal/focused cells are freshly captured on both sides; owner128 coverage remains corroborating, not added to owner126. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. The generic search uses the original AXAML control names. Explicit disposal cancels and releases the loader idempotently. Native TextChanging retains the original synchronous notification order."
+          "note": "Whole-type reviewed source report: 6 total source diagnostics. The source default Fixed3D, FixedSingle and None border modes are preserved, including the four-pixel Fixed3D client inset, one custom tree border and HotTrack focus-color identity. Current standalone normal/focus comparisons retain image findings; complete hover/disabled/popup auditing remains open. Affected-surface regression: 175/175 each on Windows and Linux; final capture-state correction 8/8 each. This is not exhaustive six-axis coverage. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. 2026-10-03 batch75: The portable TextChanging event preserves the original synchronous TextChanged notification and candidate-load ordering; queued post-render notifications could leave native-tree criteria/search paint stale. Six standalone normal/focused cells are freshly captured on both sides; owner128 coverage remains corroborating, not added to owner126. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. The generic search uses the original AXAML control names. Explicit disposal cancels and releases the loader idempotently. Native TextChanging retains the original synchronous notification order. The 2026-12-01 focused review covers this behavior. The named editor and result list are private in the compiled visual base. Disposing the native search stops pending results and disconnects keyboard and double-click actions. Broader interaction and native desktop evidence remain open. The recorded earlier finding count describes the historical inventory."
         },
         "visual": {
           "status": "partial",
@@ -40196,15 +40199,19 @@
           "note": "P8.6i progress 65 restores safely anchored source comments and moves exact native-control field type substitutions into pinned, visible reviewed-deviation evidence. The byte-identical Windows/Linux schema-v4 inventory records 1 ordinary findings for this mapping; every remaining structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "a914354a4ecfa2cf7b580bf164ff71e658359799",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ConsoleAndOutputTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "linux",
+            "windows"
+          ],
           "findingCount": 10,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. AvaloniaEdit's URI event reaches the application shell from the native text view. Disposing the controller detaches this routed handler. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. AvaloniaEdit's URI event reaches the application shell from the native text view. Disposing the controller detaches this routed handler. Windows Edit 20261126-191541-edit and Linux Edit 20261126-192208-edit record headless behavior for the affected routes. The 2026-12-01 focused review covers this behavior. An older dispatched snapshot cannot restore commands after Clear. Disposal removes the native Copy and Clear callbacks and rejects queued publications. Broader interaction and native desktop evidence remain open. The recorded earlier finding count describes the historical inventory."
         },
         "visual": {
           "status": "notApplicable",
@@ -46304,16 +46311,19 @@
           "note": "P8.6i progress 67 classifies exact generated lifecycle omissions, framework-only member seams, and approved framework signature substitutions while restoring original handler identities. The byte-identical Windows/Linux schema-v4 inventory records 11 ordinary findings for this mapping; every remaining structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "a914354a4ecfa2cf7b580bf164ff71e658359799",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/BuildServerIntegrationTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "linux",
+            "windows"
+          ],
           "findingCount": 60,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native project items use Expanded to call the original lazy-build handler. The source selected build follows the same TreeViewItem tags."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native project items use Expanded to call the original lazy-build handler. The source selected build follows the same TreeViewItem tags. The 2026-12-01 focused review covers this behavior. The TeamCity chooser preserves the fixed captions of the original plain form without emitting XLF keys through the inherited native dialog base. Broader interaction and native desktop evidence remain open. The recorded earlier finding count describes the historical inventory."
         },
         "visual": {
           "status": "unverified",
@@ -47697,15 +47707,19 @@
           "note": "P8.6i progress 69 groups 13 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 18 actionable and 31 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "a914354a4ecfa2cf7b580bf164ff71e658359799",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/GitImpactPluginTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "linux",
+            "windows"
+          ],
           "findingCount": 56,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The 2026-12-01 focused review covers this behavior. The native main repository load can publish commits while live submodule discovery is pending. Both operations remain owned by the loader and its cancellation token. Broader interaction and native desktop evidence remain open. The recorded earlier finding count describes the historical inventory."
         },
         "visual": {
           "status": "notApplicable",

@@ -22,6 +22,29 @@ public sealed class SearchControlEventTimingTests
     }
 
     [AvaloniaTest]
+    public void Disposing_the_search_control_should_disconnect_pending_result_actions()
+    {
+        SearchControl<string> search = new(_ => [], _ => { });
+        using IDisposable lifetime = search;
+        List<string> events = [];
+        search.OnTextEntered += () => events.Add("entered");
+        search.OnCancelled += () => events.Add("cancelled");
+        ListBox results = search.FindControl<ListBox>("listBoxSearchResult")!;
+        results.ItemsSource = new[] { "candidate" };
+        results.SelectedIndex = 0;
+        results.IsVisible = true;
+        TextBox input = search.FindControl<TextBox>("txtSearchBox")!;
+
+        lifetime.Dispose();
+        input.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.Enter });
+        input.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.Escape });
+
+        events.Should().BeEmpty();
+        search.Text.Should().BeEmpty();
+        results.IsVisible.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public void Text_changes_should_notify_the_owner_synchronously_once_after_the_value_changes(bool nativeTextBox)
