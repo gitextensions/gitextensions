@@ -1471,6 +1471,158 @@ public sealed class FileStatusListFamilyTests
     }
 
     [AvaloniaTest]
+    [TestCase("new query")]
+    [TestCase("clear")]
+    [TestCase("dispose")]
+    public async Task FileStatusList_should_keep_the_current_grep_view_when_the_revision_search_finishes_late(string change)
+    {
+        using GitExtensionsTests.AppSettingsTestScope settings = new();
+        using GitExtensionsTests.JoinableTaskContextTestScope context = new();
+        AppSettings.ShowFindInCommitFilesGitGrep.Value = true;
+        GitRevision revision = new(ObjectId.Random());
+        GitItemStatus oldItem = new("old.txt") { IsTracked = true };
+        GitItemStatus latestItem = new("latest.txt") { IsTracked = true };
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+        using ManualResetEventSlim releaseOld = new();
+        TaskCompletionSource startedOld = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.IsValidGitWorkingDir().Returns(true);
+        module.GetGrepFilesStatus(revision.ObjectId, Arg.Is<string>(args => args.Contains("older", StringComparison.Ordinal)),
+            applyAppSettings: true, Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            startedOld.TrySetResult();
+            releaseOld.Wait(deadline.Token);
+            return [oldItem];
+        });
+        module.GetGrepFilesStatus(revision.ObjectId, Arg.Is<string>(args => args.Contains("latest", StringComparison.Ordinal)),
+            applyAppSettings: true, Arg.Any<CancellationToken>()).Returns([latestItem]);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        using FileStatusList control = new() { CanUseFindInCommitFilesGitGrep = true, UICommandsSource = source };
+        Window window = new() { Width = 560, Height = 300, Content = control };
+        window.Show();
+        try
+        {
+            control.Bind(static () => { }, isFileTreeMode: true);
+            ComboBox search = control.FindControl<ComboBox>("cboFindInCommitFilesGitGrep")!;
+            search.Text = "older";
+            Task loadingRevision = control.SetDiffsAsync([revision], revision.ObjectId, deadline.Token);
+            try
+            {
+                await startedOld.Task.WaitAsync(deadline.Token);
+                if (change == "new query")
+                {
+                    search.Text = "latest";
+                    while (!control.AllItems.Any(item => item.Item == latestItem))
+                    {
+                        await Task.Delay(10, deadline.Token);
+                    }
+                }
+                else if (change == "clear")
+                {
+                    control.ClearDiffs();
+                }
+                else
+                {
+                    ((IDisposable)control).Dispose();
+                }
+            }
+            finally
+            {
+                releaseOld.Set();
+                await loadingRevision;
+            }
+
+            if (change == "new query")
+            {
+                control.AllItems.Should().ContainSingle().Which.Item.Should().BeSameAs(latestItem);
+            }
+            else
+            {
+                control.AllItems.Should().BeEmpty();
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FileStatusList_should_use_a_query_entered_while_the_new_diff_is_loading()
+    {
+        using AppSettingsTestScope settings = new();
+        using JoinableTaskContextTestScope context = new();
+        AppSettings.ShowFindInCommitFilesGitGrep.Value = true;
+        GitRevision olderRevision = new(ObjectId.Random());
+        GitRevision currentRevision = new(ObjectId.Random());
+        GitItemStatus olderFile = new("older.txt") { IsTracked = true };
+        GitItemStatus currentFile = new("current.txt") { IsTracked = true };
+        GitItemStatus searchMatch = new("match.txt") { IsTracked = true };
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+        using ManualResetEventSlim releaseDiff = new();
+        TaskCompletionSource currentDiffStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.IsValidGitWorkingDir().Returns(true);
+        module.GetDiffFilesWithSubmodulesStatus(default, olderRevision.ObjectId, default,
+            cancellationToken: Arg.Any<CancellationToken>()).Returns([olderFile]);
+        module.GetDiffFilesWithSubmodulesStatus(default, currentRevision.ObjectId, default,
+            cancellationToken: Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            currentDiffStarted.TrySetResult();
+            releaseDiff.Wait(deadline.Token);
+            return [currentFile];
+        });
+        module.GetGrepFilesStatus(currentRevision.ObjectId, Arg.Is<string>(arguments => arguments.Contains("latest", StringComparison.Ordinal)),
+            applyAppSettings: true, Arg.Any<CancellationToken>()).Returns([searchMatch]);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        using FileStatusList control = new() { CanUseFindInCommitFilesGitGrep = true, UICommandsSource = source };
+        Window window = new() { Width = 560, Height = 300, Content = control };
+        window.Show();
+        try
+        {
+            control.Bind(static () => { });
+            await control.SetDiffsAsync([olderRevision], olderRevision.ObjectId, deadline.Token);
+            control.AllItems.Should().ContainSingle(item => item.Item == olderFile);
+
+            ComboBox search = control.FindControl<ComboBox>("cboFindInCommitFilesGitGrep")!;
+            Control loading = control.FindControl<Control>("LoadingFiles")!;
+            Task currentDiff = control.SetDiffsAsync([currentRevision], currentRevision.ObjectId, deadline.Token);
+            try
+            {
+                await currentDiffStarted.Task.WaitAsync(deadline.Token);
+                search.Text = "latest";
+                while (!search.Items.Contains("latest"))
+                {
+                    await Task.Delay(10, deadline.Token);
+                }
+
+                loading.IsVisible.Should().BeTrue();
+                module.DidNotReceive().GetGrepFilesStatus(currentRevision.ObjectId, Arg.Any<string>(),
+                    applyAppSettings: true, Arg.Any<CancellationToken>());
+            }
+            finally
+            {
+                releaseDiff.Set();
+                await currentDiff;
+            }
+
+            control.AllItems.Select(item => item.Item).Should().BeEquivalentTo(new[] { currentFile, searchMatch });
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FileStatusList_should_restore_refresh_settings_and_file_tree_toolbar_boundaries()
     {
         using FileStatusList control = new();

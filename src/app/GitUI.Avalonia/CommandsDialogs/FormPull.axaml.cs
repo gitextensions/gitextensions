@@ -100,6 +100,9 @@ public sealed partial class FormPull : GitExtensionsDialog
     private bool _bInternalUpdate;
     private GitPullAction _pullAction;
 
+    // The native dialog owns one merge tool and its confirmation.
+    private bool _mergeToolRunning;
+
     [GeneratedRegex(@"Your configuration specifies to .* the ref '.*'[\r]?[\n]from the remote, but no such ref was fetched.", RegexOptions.ExplicitCapture)]
     private static partial Regex IsRefRemoved { get; }
 
@@ -260,23 +263,42 @@ public sealed partial class FormPull : GitExtensionsDialog
 
     private void MergetoolClick(object? sender, EventArgs e)
     {
+        // The native click can be forwarded while the previous asynchronous tool is still open.
+        if (_mergeToolRunning || !IsVisible)
+        {
+            return;
+        }
+
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
+        _mergeToolRunning = true;
         this.InvokeAndForget(async () =>
         {
-            using (FormBusyScope.Enter(this))
+            try
             {
-                await Task.Run(() => Module.RunMergeTool());
-            }
+                using (FormBusyScope.Enter(this))
+                {
+                    await Task.Run(() => module.RunMergeTool());
+                }
 
-            if (MessageBoxes.Show(
-                    this,
-                    _allMergeConflictSolvedQuestion.Text,
-                    _allMergeConflictSolvedQuestionCaption.Text,
-                    WinFormsShims.MessageBoxButtons.YesNo,
-                    WinFormsShims.MessageBoxIcon.Question) == WinFormsShims.DialogResult.Yes)
+                if (IsCurrentOwner() && MessageBoxes.Show(
+                        this,
+                        _allMergeConflictSolvedQuestion.Text,
+                        _allMergeConflictSolvedQuestionCaption.Text,
+                        WinFormsShims.MessageBoxButtons.YesNo,
+                        WinFormsShims.MessageBoxIcon.Question) == WinFormsShims.DialogResult.Yes
+                    && IsCurrentOwner())
+                {
+                    commands.StartCommitDialog(this);
+                }
+            }
+            finally
             {
-                UICommands.StartCommitDialog(this);
+                _mergeToolRunning = false;
             }
         });
+
+        bool IsCurrentOwner() => IsVisible && ReferenceEquals(commands, UICommands) && ReferenceEquals(module, Module);
     }
 
     private void BranchesDropDown(object? sender, EventArgs e)
