@@ -87,7 +87,7 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
             _laneCount = 0;
             _revisionLane = -1;
             bool hasStart = false;
-            bool hasEnd = false;
+            RevisionGraphSegment? latestEnd = null;
 
             foreach (RevisionGraphSegment segment in Segments)
             {
@@ -149,16 +149,17 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
                     //              |/       <-- segment.Parent == Revision => LaneSharing: ExclusiveOrPrimary, DifferentStart,     Entire
                     // prev end     *        <-- this.Revision                 CenterLane:  _revisionLane
                     LaneSharing laneSharing;
-                    if (!hasEnd)
+                    if (latestEnd is null || latestEnd.IsReservedLanePlaceholder)
                     {
-                        hasEnd = true;
                         segment.IsSecondarySharedLaneAtLeastSinceScore = int.MaxValue;
                         laneSharing = LaneSharing.ExclusiveOrPrimary;
                     }
                     else
                     {
-                        laneSharing = SecondarySharing(segment, Revision.Score);
+                        laneSharing = SecondarySharing(segment, null, Revision.Score);
                     }
+
+                    latestEnd = segment;
 
                     return new Lane(_revisionLane, laneSharing);
                 }
@@ -184,13 +185,13 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
                 // *
                 if (_mergeGraphLanesHavingCommonParent)
                 {
-                    foreach ((RevisionGraphSegment? otherSegment, Lane lane) in _segmentLanes)
+                    foreach ((RevisionGraphSegment? otherSegment, Lane lane) in _segmentLanes.Reverse())
                     {
                         // If there is another segment with the same parent, and it is not this row's revision, merge into one lane.
                         if (lane.Index != _revisionLane && otherSegment.Parent == segment.Parent
                             && (!otherSegment.IsReservedLanePlaceholder || segment.MayUseReservedLane))
                         {
-                            return new Lane(lane.Index, SecondarySharing(segment, Revision.Score));
+                            return new Lane(lane.Index, SecondarySharing(segment, otherSegment, Revision.Score));
                         }
                     }
                 }
@@ -202,11 +203,7 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
                         if (lane.Index != _revisionLane && otherSegment.Parent == segment.Parent
                             && otherSegment.ReservedLaneIndex == segment.ReservedLaneIndex)
                         {
-                            // This should only occur when merging a placeholder segment and the selected outgoing merge segment
-                            DebugHelpers.Assert(otherSegment.IsReservedLanePlaceholder, "Expected a reserved lane placeholder");
-
-                            // A placeholder is not the true (drawn) primary; this segment is
-                            return new Lane(lane.Index, LaneSharing.ExclusiveOrPrimary);
+                            return new Lane(lane.Index, SecondarySharing(segment, otherSegment, Revision.Score));
                         }
                     }
                 }
@@ -223,8 +220,16 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
 
                 return result;
 
-                static LaneSharing SecondarySharing(RevisionGraphSegment segment, int revisionScore)
+                // Returns the LaneSharing value for 'segment'.
+                // 'otherSegment' is the last segment that was assigned to the same lane as 'segment', or null if this is the first segment in the lane.
+                static LaneSharing SecondarySharing(RevisionGraphSegment segment, RevisionGraphSegment? otherSegment, int revisionScore)
                 {
+                    if (otherSegment?.IsReservedLanePlaceholder == true)
+                    {
+                        // A placeholder cannot be the true primary, so this segment is
+                        return LaneSharing.ExclusiveOrPrimary;
+                    }
+
                     if (revisionScore > segment.IsSecondarySharedLaneAtLeastSinceScore)
                     {
                         return LaneSharing.Entire;

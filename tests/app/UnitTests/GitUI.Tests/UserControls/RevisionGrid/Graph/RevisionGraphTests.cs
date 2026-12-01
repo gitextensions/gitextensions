@@ -1014,6 +1014,37 @@ public class RevisionGraphTests
                 mostVerticalSegment.Parent.GitRevision!.Subject.Should().Be(row.Revision.Parents.First().GitRevision!.Subject);
             }
         }
+
+        // Verify that lane sharing is set correctly
+        for (int rowIndex = 0; rowIndex < graph.GetCachedCount(); ++rowIndex)
+        {
+            IRevisionGraphRow row = graph.GetSegmentsForRow(rowIndex)!;
+            for (int laneIndex = 0; laneIndex < row.GetLaneCount(); ++laneIndex)
+            {
+                IEnumerable<RevisionGraphSegment> segments = row.GetSegmentsForIndex(laneIndex);
+
+                // If there is a placeholder, it should be ExclusiveOrPrimary
+                if (segments.FirstOrDefault()?.IsReservedLanePlaceholder == true)
+                {
+                    row.GetLaneForSegment(segments.First()).Sharing.Should().Be(LaneSharing.ExclusiveOrPrimary);
+                    segments = segments.Skip(1);
+                }
+
+                // At a revision node, check independently above and below node
+                VerifyLaneSharing(row, segments.Where(s => s.Parent == row.Revision));
+                VerifyLaneSharing(row, segments.Where(s => s.Parent != row.Revision));
+
+                static void VerifyLaneSharing(IRevisionGraphRow row, IEnumerable<RevisionGraphSegment> segments)
+                {
+                    // The first segment only in a lane should be ExclusiveOrPrimary
+                    if (segments.Any())
+                    {
+                        row.GetLaneForSegment(segments.First()).Sharing.Should().Be(LaneSharing.ExclusiveOrPrimary);
+                        segments.Skip(1).Any(s => row.GetLaneForSegment(s).Sharing == LaneSharing.ExclusiveOrPrimary).Should().BeFalse();
+                    }
+                }
+            }
+        }
     }
 
     private static async Task VerifyGraphLayoutAsync(RevisionGraph revisionGraph, string? title = null, [CallerMemberName] string callerMemberName = null!)
