@@ -81,7 +81,7 @@ public sealed partial class FormInit : GitExtensionsDialog
 
     private void InitClick(object sender, EventArgs e)
     {
-        string directoryPath = _NO_TRANSLATE_Directory.SelectedItem as string ?? _NO_TRANSLATE_Directory.Text ?? string.Empty;
+        string directoryPath = (_NO_TRANSLATE_Directory.SelectedItem as string ?? _NO_TRANSLATE_Directory.Text ?? string.Empty).TrimStart();
 
         if (!IsRootedDirectoryPath(directoryPath))
         {
@@ -95,7 +95,9 @@ public sealed partial class FormInit : GitExtensionsDialog
             return;
         }
 
-        GitModule module = new(UICommands.GetRequiredService<IGitExecutorProvider>(), directoryPath);
+        // Keep literal terminal spaces when the shared executor normalizes this directory as a URI.
+        string workingDirectory = Path.GetFullPath(directoryPath).EnsureTrailingPathSeparator();
+        GitModule module = new(UICommands.GetRequiredService<IGitExecutorProvider>(), workingDirectory);
 
         if (!System.IO.Directory.Exists(module.WorkingDir))
         {
@@ -106,7 +108,7 @@ public sealed partial class FormInit : GitExtensionsDialog
 
         _gitModuleChanged?.Invoke(this, new GitModuleEventArgs(module));
 
-        ThreadHelper.JoinableTaskFactory.Run(() => LocalRepositoryHistory.Manager.AddAsMostRecentAsync(directoryPath));
+        ThreadHelper.JoinableTaskFactory.Run(() => LocalRepositoryHistory.Manager.AddAsMostRecentAsync(module.WorkingDir));
         Close();
     }
 
@@ -122,7 +124,8 @@ public sealed partial class FormInit : GitExtensionsDialog
             // this is going to throw if it's an invalid path (e.g. contains special chars)
             DirectoryInfo info = new(path);
 
-            return Path.IsPathRooted(path.Trim());
+            // A drive-relative Windows path has a root designator but depends on a current directory.
+            return Path.IsPathFullyQualified(path);
         }
         catch (Exception)
         {
