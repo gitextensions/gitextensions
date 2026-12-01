@@ -50,6 +50,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
     private IReadOnlyList<IGitRef>? _localBranches;
     private IReadOnlyList<IGitRef>? _remoteBranches;
+    private long _branchStatusRequestVersion;
 
     public FormCheckoutBranch()
     {
@@ -477,6 +478,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
     private void Branches_SelectedIndexChanged(object? sender, EventArgs e)
     {
+        long request = ++_branchStatusRequestVersion;
         lbChanges.Text = "";
 
         string branch = GetBranchText();
@@ -514,20 +516,24 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         }
         else
         {
+            // Native selection changes can start another lookup before the earlier Git query returns.
+            IGitUICommands commands = UICommands;
+            IGitModule module = commands.Module;
             ThreadHelper.FileAndForget(async () =>
             {
                 // not applicable if there is no checkout yet
                 string aheadBehindInfo = "";
 
-                ObjectId currentCheckout = Module.GetCurrentCheckout();
+                ObjectId currentCheckout = module.GetCurrentCheckout();
                 if (!currentCheckout.IsZero)
                 {
-                    aheadBehindInfo = Module.GetCommitCountString(currentCheckout, branch);
+                    aheadBehindInfo = module.GetCommitCountString(currentCheckout, branch);
                 }
 
                 await this.SwitchToMainThreadAsync();
 
-                if (GetBranchText() == branch)
+                if (request == _branchStatusRequestVersion && GetBranchText() == branch
+                    && TryGetUICommands(out IGitUICommands? current) && ReferenceEquals(commands, current))
                 {
                     lbChanges.Text = aheadBehindInfo;
                 }
@@ -540,6 +546,12 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         {
             return GetLocalBranches().Any(head => head.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _branchStatusRequestVersion++;
+        base.OnClosed(e);
     }
 
     private IEnumerable<IGitRef> GetLocalBranches()

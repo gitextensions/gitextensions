@@ -32,6 +32,7 @@ public partial class FormSubmodules : GitModuleForm
     private readonly ObservableCollection<IGitSubmoduleInfo> _modules = [];
     private readonly CancellationTokenSequence _loadSequence = new();
     private bool _splitterRegistered;
+    private bool _isRemoving;
 
     public FormSubmodules()
     {
@@ -210,17 +211,42 @@ public partial class FormSubmodules : GitModuleForm
     private void RemoveSubmoduleClick(object? sender, EventArgs e)
     {
         // The native confirmation can dispatch a selection update. Keep the row that was confirmed.
-        if (Submodules.SelectedItem is not IGitSubmoduleInfo submodule
-            || MessageBoxes.Show(
-                this,
-                _removeSelectedSubmodule.Text,
-                _removeSelectedSubmoduleCaption.Text,
-                WinFormsShims.MessageBoxButtons.YesNo,
-                WinFormsShims.MessageBoxIcon.Warning) != WinFormsShims.DialogResult.Yes)
+        if (_isRemoving || !IsVisible || Submodules.SelectedItem is not IGitSubmoduleInfo submodule)
         {
             return;
         }
 
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
+        _isRemoving = true;
+        try
+        {
+            if (MessageBoxes.Show(
+                    this,
+                    _removeSelectedSubmodule.Text,
+                    _removeSelectedSubmoduleCaption.Text,
+                    WinFormsShims.MessageBoxButtons.YesNo,
+                    WinFormsShims.MessageBoxIcon.Warning) != WinFormsShims.DialogResult.Yes
+                || !IsVisible || !ReferenceEquals(commands, UICommands) || !ReferenceEquals(module, Module))
+            {
+                return;
+            }
+
+            if (RemoveConfirmedSubmodule(module, submodule)
+                && IsVisible && ReferenceEquals(commands, UICommands) && ReferenceEquals(module, Module))
+            {
+                Initialize();
+            }
+        }
+        finally
+        {
+            _isRemoving = false;
+        }
+    }
+
+    // The native confirmation hands its captured repository and row to the synchronous Git operation.
+    private bool RemoveConfirmedSubmodule(IGitModule module, IGitSubmoduleInfo submodule)
+    {
         using (WaitCursorScope.Enter())
         {
             string localPath = submodule.LocalPath;
@@ -229,34 +255,34 @@ public partial class FormSubmodules : GitModuleForm
             try
             {
                 // Git rejects unfinished config sections that the shared config editor can skip.
-                ExecutionResult validation = Module.GitExecutable.Execute("config --file .gitmodules --list", throwOnErrorExit: false);
+                ExecutionResult validation = module.GitExecutable.Execute("config --file .gitmodules --list", throwOnErrorExit: false);
                 if (!validation.ExitedSuccessfully)
                 {
-                    throw new GitConfigurationException(Path.Join(Module.WorkingDir, ".gitmodules"), validation.StandardError, innerException: null);
+                    throw new GitConfigurationException(Path.Join(module.WorkingDir, ".gitmodules"), validation.StandardError, innerException: null);
                 }
 
-                submoduleConfigFile = Module.GetSubmodulesConfigFile();
+                submoduleConfigFile = module.GetSubmodulesConfigFile();
             }
             catch (GitConfigurationException ex)
             {
                 MessageBoxes.ShowGitConfigurationExceptionMessage(this, ex);
-                return;
+                return false;
             }
 
-            Module.UnstageFile(localPath);
+            module.UnstageFile(localPath);
             submoduleConfigFile.RemoveConfigSection("submodule \"" + name + "\"");
             if (submoduleConfigFile.ConfigSections.Count > 0)
             {
                 submoduleConfigFile.Save();
-                Module.StageFile(".gitmodules");
+                module.StageFile(".gitmodules");
             }
             else
             {
-                Module.UnstageFile(".gitmodules");
+                module.UnstageFile(".gitmodules");
             }
 
-            Module.RemoveConfigSection("submodule", name);
-            Initialize();
+            module.RemoveConfigSection("submodule", name);
+            return true;
         }
     }
 

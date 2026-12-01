@@ -20,6 +20,9 @@ public partial class FormRevertCommit : GitExtensionsDialog
     private readonly TranslationString _noneParentSelectedText = new("None parent is selected!");
 
     private bool _isMerge;
+
+    // The process and conflict dialogs pump the native dispatcher while this operation runs.
+    private bool _operationInProgress;
     private int _parentsLabelControlHeight = 15;
     private int _lvParentsListControlHeight = 54;
 
@@ -151,6 +154,11 @@ public partial class FormRevertCommit : GitExtensionsDialog
 
     private void Revert_Click(object? sender, EventArgs e)
     {
+        if (!IsVisible || _operationInProgress)
+        {
+            return;
+        }
+
         if (_isMerge && lvParentsList.SelectedItem is null)
         {
             MessageBoxes.Show(
@@ -168,54 +176,73 @@ public partial class FormRevertCommit : GitExtensionsDialog
             return;
         }
 
-        using WinFormsShims.Control commitMessageManagerOwner = new();
-        CommitMessageManager commitMessageManager = new(
-            commitMessageManagerOwner,
-            Module.WorkingDirGitDir,
-            Module.CommitEncoding);
-        string existingCommitMessage = ThreadHelper.JoinableTaskFactory.Run(
-            () => commitMessageManager.GetMergeOrCommitMessageAsync());
-
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
+        bool autoCommit = AutoCommit.IsChecked == true;
         const string operationHead = "REVERT_HEAD";
-        bool wasPending = IsOperationPending();
-
-        // Don't require the command to succeed.
-        // If it fails, likely there is a conflict that needs to be resolved.
-        bool succeeded = FormProcess.ShowDialog(this, UICommands, arguments: command.Value, Module.WorkingDir, input: null, useDialogSettings: true);
-        if (!succeeded && (wasPending || !IsOperationPending()))
+        _operationInProgress = true;
+        try
         {
-            return;
-        }
+            using WinFormsShims.Control commitMessageManagerOwner = new();
+            CommitMessageManager commitMessageManager = new(
+                commitMessageManagerOwner,
+                module.WorkingDirGitDir,
+                module.CommitEncoding);
+            string existingCommitMessage = ThreadHelper.JoinableTaskFactory.Run(
+                () => commitMessageManager.GetMergeOrCommitMessageAsync());
 
-        if (!string.IsNullOrWhiteSpace(existingCommitMessage))
-        {
-            ThreadHelper.JoinableTaskFactory.Run(async () =>
+            bool wasPending = IsOperationPending();
+
+            // Don't require the command to succeed.
+            // If it fails, likely there is a conflict that needs to be resolved.
+            bool succeeded = FormProcess.ShowDialog(this, commands, arguments: command.Value, module.WorkingDir, input: null, useDialogSettings: true);
+            if (!OwnsOperation() || (!succeeded && (wasPending || !IsOperationPending())))
             {
-                try
-                {
-                    await TaskScheduler.Default;
+                return;
+            }
 
-                    string message = await commitMessageManager.GetMergeOrCommitMessageAsync();
-                    string newCommitMessageContent = $"{existingCommitMessage}\n\n{message}";
-                    await commitMessageManager.WriteCommitMessageToFileAsync(
-                        newCommitMessageContent,
-                        CommitMessageType.Merge,
-                        usingCommitTemplate: false,
-                        ensureCommitMessageSecondLineEmpty: false);
-                }
-                catch (Exception)
+            if (!string.IsNullOrWhiteSpace(existingCommitMessage))
+            {
+                ThreadHelper.JoinableTaskFactory.Run(async () =>
                 {
-                }
-            });
+                    try
+                    {
+                        await TaskScheduler.Default;
+
+                        string message = await commitMessageManager.GetMergeOrCommitMessageAsync();
+                        string newCommitMessageContent = $"{existingCommitMessage}\n\n{message}";
+                        await commitMessageManager.WriteCommitMessageToFileAsync(
+                            newCommitMessageContent,
+                            CommitMessageType.Merge,
+                            usingCommitTemplate: false,
+                            ensureCommitMessageSecondLineEmpty: false);
+                    }
+                    catch (Exception)
+                    {
+                    }
+                });
+            }
+
+            MergeConflictHandler.HandleMergeConflicts(commands, this, autoCommit);
+            if (!OwnsOperation())
+            {
+                return;
+            }
+
+            DialogResult = WinFormsShims.DialogResult.OK;
+            Close();
+        }
+        finally
+        {
+            _operationInProgress = false;
         }
 
-        MergeConflictHandler.HandleMergeConflicts(UICommands, this, AutoCommit.IsChecked == true);
-        DialogResult = WinFormsShims.DialogResult.OK;
-        Close();
+        bool OwnsOperation() => IsVisible && ReferenceEquals(Module, module);
 
         bool IsOperationPending()
-            => Module.InTheMiddleOfConflictedMerge(throwOnErrorExit: false)
-                || Module.GitExecutable.Execute(
+
+            => module.InTheMiddleOfConflictedMerge(throwOnErrorExit: false)
+                || module.GitExecutable.Execute(
                     $"-c core.warnAmbiguousRefs=false rev-parse --symbolic-full-name --verify {operationHead}",
                     throwOnErrorExit: false).StandardOutput.Trim() == operationHead;
     }

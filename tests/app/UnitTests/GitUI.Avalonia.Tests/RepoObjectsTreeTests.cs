@@ -2147,15 +2147,16 @@ public sealed class RepoObjectsTreeTests
         {
             settings.EnableAllTrees();
             ISubmoduleStatusProvider provider = Substitute.For<ISubmoduleStatusProvider>();
+            SubmoduleInfoResult result = CreateSubmoduleResult(
+                Path.Combine(Path.GetTempPath(), "repo"),
+                new SubmoduleInfo("child", Path.Combine(Path.GetTempPath(), "repo", "child"), bold: false));
             IGitUICommands commands = Substitute.For<IGitUICommands>();
+            commands.Module.Returns(result.Module!);
             commands.GetService(typeof(ISubmoduleStatusProvider)).Returns(provider);
             IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
             source.UICommands.Returns(commands);
             RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create(source);
             control.SetRefs([], []);
-            SubmoduleInfoResult result = CreateSubmoduleResult(
-                Path.Combine(Path.GetTempPath(), "repo"),
-                new SubmoduleInfo("child", Path.Combine(Path.GetTempPath(), "repo", "child"), bold: false));
 
             provider.StatusUpdated += Raise.Event<EventHandler<SubmoduleStatusEventArgs>>(
                 provider,

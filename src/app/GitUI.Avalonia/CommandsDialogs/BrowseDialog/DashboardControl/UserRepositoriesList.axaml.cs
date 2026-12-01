@@ -89,6 +89,8 @@ public partial class UserRepositoriesList : GitExtensionsControl
     private RepositoryGroupItem[] _groups = [];
     private bool _isSubscribed;
     private IRepositoryHistoryUIService? _repositoryHistoryUIService;
+    private long _metadataRequestVersion;
+    private bool _refreshRepositoriesOnAttach;
 
     public event EventHandler<GitModuleEventArgs>? GitModuleChanged;
 
@@ -337,6 +339,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
         if (_repositoryHistoryUIService is not null && _isSubscribed)
         {
             _repositoryHistoryUIService.HistoryChanged -= RepositoryHistoryUIService_HistoryChanged;
+            _isSubscribed = false;
         }
 
         _repositoryHistoryUIService = repositoryHistoryUIService;
@@ -350,6 +353,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     public void ShowRecentRepositories(bool reloadData = true)
     {
+        long request = Interlocked.Increment(ref _metadataRequestVersion);
         if (reloadData)
         {
             Controller.ClearCache();
@@ -358,6 +362,12 @@ public partial class UserRepositoriesList : GitExtensionsControl
         IReadOnlyList<RecentRepoInfo> recentRepositories;
         IReadOnlyList<RecentRepoInfo> favouriteRepositories;
         (recentRepositories, favouriteRepositories) = Controller.PreRenderRepositories(textBoxSearch.Text ?? string.Empty);
+
+        // The native retained list can detach or start a later refresh while history is being read.
+        if (request != Volatile.Read(ref _metadataRequestVersion))
+        {
+            return;
+        }
 
         Size tileSize = recentRepositories.Count > 0 || favouriteRepositories.Count > 0
             ? GetTileSize(recentRepositories, favouriteRepositories)
@@ -406,10 +416,20 @@ public partial class UserRepositoriesList : GitExtensionsControl
         {
             ThreadHelper.FileAndForget(async () =>
             {
+                if (request != Volatile.Read(ref _metadataRequestVersion))
+                {
+                    return;
+                }
+
                 bool isValidGitDir = controller.IsValidGitWorkingDir(item.Repository.Repo.Path);
+                if (request != Volatile.Read(ref _metadataRequestVersion))
+                {
+                    return;
+                }
+
                 string branchName = isValidGitDir ? controller.GetCurrentBranchName(item.Repository.Repo.Path) : string.Empty;
                 await this.SwitchToMainThreadAsync();
-                if (ReferenceEquals(listView1.ItemsSource, rows))
+                if (request == Volatile.Read(ref _metadataRequestVersion) && ReferenceEquals(listView1.ItemsSource, rows))
                 {
                     _hasInvalidRepos |= !isValidGitDir;
                     item.SetMetadata(branchName, isValidGitDir);
@@ -440,6 +460,8 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     protected override void OnDetachedFromLogicalTree(Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs e)
     {
+        Interlocked.Increment(ref _metadataRequestVersion);
+        _refreshRepositoriesOnAttach = listView1.ItemsSource is not null;
         if (_repositoryHistoryUIService is not null && _isSubscribed)
         {
             _repositoryHistoryUIService.HistoryChanged -= RepositoryHistoryUIService_HistoryChanged;
@@ -452,15 +474,16 @@ public partial class UserRepositoriesList : GitExtensionsControl
     protected override void OnAttachedToLogicalTree(Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs e)
     {
         base.OnAttachedToLogicalTree(e);
+        bool refresh = _refreshRepositoriesOnAttach;
+        _refreshRepositoriesOnAttach = false;
         ResourceManager.GitExtensionsFormBase? owner = this.GetLogicalAncestors()
             .OfType<ResourceManager.GitExtensionsFormBase>().FirstOrDefault();
         if (owner is not null && owner.TryGetUICommands(out IGitUICommands? commands)
             && commands.GetService(typeof(IRepositoryHistoryUIService)) is IRepositoryHistoryUIService history)
         {
-            bool refresh = false;
             if (!ReferenceEquals(_repositoryHistoryUIService, history))
             {
-                refresh = _repositoryHistoryUIService is not null;
+                refresh |= _repositoryHistoryUIService is not null;
                 Initialize(history);
             }
             else if (_repositoryHistoryUIService is not null && !_isSubscribed)
@@ -469,20 +492,17 @@ public partial class UserRepositoriesList : GitExtensionsControl
                 _isSubscribed = true;
                 refresh = true;
             }
-
-            if (refresh)
-            {
-                Controller.ClearCache();
-                ShowRecentRepositories(reloadData: false);
-            }
-
-            return;
         }
-
-        if (_repositoryHistoryUIService is not null && !_isSubscribed)
+        else if (_repositoryHistoryUIService is not null && !_isSubscribed)
         {
             _repositoryHistoryUIService.HistoryChanged += RepositoryHistoryUIService_HistoryChanged;
             _isSubscribed = true;
+        }
+
+        if (refresh)
+        {
+            Controller.ClearCache();
+            ShowRecentRepositories(reloadData: false);
         }
     }
 
@@ -1305,7 +1325,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
     private void RepositoryHistoryUIService_HistoryChanged(object? sender, EventArgs e)
         => this.InvokeAndForget(() =>
         {
-            if (!_isSubscribed)
+            if (!_isSubscribed || (sender is not null && !ReferenceEquals(sender, _repositoryHistoryUIService)))
             {
                 return Task.CompletedTask;
             }

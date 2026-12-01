@@ -26,9 +26,13 @@ public sealed class DashboardMetadataThreadingTests
 {
     [Test]
     public async Task Dashboard_should_show_the_tile_before_its_repository_metadata_finishes()
-        => await DedicatedHeadlessTestSession.RunAsync(VerifyMetadataAsync);
+        => await DedicatedHeadlessTestSession.RunAsync(() => VerifyMetadataAsync(closeBeforeMetadata: false));
 
-    private static async Task VerifyMetadataAsync()
+    [Test]
+    public async Task Dashboard_should_discard_pending_metadata_when_the_window_closes()
+        => await DedicatedHeadlessTestSession.RunAsync(() => VerifyMetadataAsync(closeBeforeMetadata: true));
+
+    private static async Task VerifyMetadataAsync(bool closeBeforeMetadata)
     {
         using JoinableTaskContextTestScope context = new();
         using AppSettingsTestScope settings = new(useSharedCache: true);
@@ -75,11 +79,23 @@ public sealed class DashboardMetadataThreadingTests
             form.UpdateLayout();
             ListBoxItem tile = list.GetVisualDescendants().OfType<ListBoxItem>()
                 .Single(item => item.Content is UserRepositoriesList.RepositoryListItem);
-            object? beforeMetadata = tile.Content;
+            UserRepositoriesList.RepositoryListItem beforeMetadata = (UserRepositoriesList.RepositoryListItem)tile.Content!;
             HasBranchText().Should().BeFalse();
+
+            if (closeBeforeMetadata)
+            {
+                form.Close();
+            }
 
             releaseMetadata.Set();
             using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            if (closeBeforeMetadata)
+            {
+                await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+                beforeMetadata.BranchName.Should().BeEmpty();
+                return;
+            }
+
             while (!HasBranchText())
             {
                 await Task.Delay(10, deadline.Token);
