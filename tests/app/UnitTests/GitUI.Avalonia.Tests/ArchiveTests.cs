@@ -64,6 +64,9 @@ public sealed class ArchiveTests
     [TestCase("Blocked publication")]
     [TestCase("Cancel")]
     [TestCase("Dismissed while choosing")]
+    [TestCase("Revision changed")]
+    [TestCase("Filter changed")]
+    [TestCase("Format changed then restored")]
     [TestCase("Repeated activation")]
     public async Task FormArchive_should_preserve_an_existing_destination_until_Git_succeeds(string action)
     {
@@ -91,6 +94,7 @@ public sealed class ArchiveTests
         int pickerCalls = 0;
         bool dismissed = action == "Dismissed while choosing";
         bool repeated = action == "Repeated activation";
+        bool superseded = action is "Revision changed" or "Filter changed" or "Format changed then restored";
         FormArchive? choosingForm = null;
 
         IStorageProvider storage = Substitute.For<IStorageProvider>();
@@ -180,11 +184,11 @@ public sealed class ArchiveTests
             }
 
             pickerCalls.Should().Be(1);
-            if (dismissed)
+            if (dismissed || superseded)
             {
                 File.ReadAllText(destination).Should().Be(previousArchive);
                 operations.Should().BeEmpty();
-                form.IsVisible.Should().BeFalse();
+                form.IsVisible.Should().Be(superseded);
                 Directory.EnumerateFiles(_workingDirectory, ".gitextensions-*.tmp").Should().BeEmpty();
                 return;
             }
@@ -270,11 +274,107 @@ public sealed class ArchiveTests
             {
                 choosingForm!.Close();
             }
+            else if (superseded)
+            {
+                ArchiveControls current = new(choosingForm!);
+                if (action == "Revision changed")
+                {
+                    choosingForm!.SelectedRevision = new GitRevision(module.GetRevision(module.GetCurrentCheckout(), shortFormat: true, loadRefs: false).ParentIds!.Single());
+                }
+                else if (action == "Filter changed")
+                {
+                    choosingForm!.SetPathArgument("tracked.txt");
+                }
+                else
+                {
+                    current.Tar.IsChecked = true;
+                    current.Zip.IsChecked = true;
+                }
+            }
             else if (repeated && pickerCalls == 1)
             {
                 IconButton archive = choosingForm!.FindControl<IconButton>("buttonArchiveRevision")!;
                 archive.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             }
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false, "accept")]
+    [TestCase(true, "accept")]
+    [TestCase(false, "filter changed")]
+    [TestCase(true, "filter changed")]
+    [TestCase(false, "close")]
+    [TestCase(true, "close")]
+    public void FormArchive_should_apply_a_revision_chooser_reply_only_to_its_current_filter(bool comparison, string action)
+    {
+        GitModule module = CreateRepositoryWithTwoCommits();
+        GitRevision latest = module.GetRevision(module.GetCurrentCheckout(), shortFormat: true, loadRefs: false);
+        GitRevision previous = module.GetRevision(latest.ParentIds!.Single(), shortFormat: true, loadRefs: false);
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        using FormArchive form = new(new GitUICommands(services, module)) { SelectedRevision = previous };
+        form.SetDiffSelectedRevision(previous);
+        ArchiveControls controls = new(form);
+        Exception? pickerFailure = null;
+        int accepted = 0;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormChooseCommit>((chooser, _) =>
+            chooser.InvokeAndForget(async () =>
+            {
+                try
+                {
+                    using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+                    RevisionGridControl grid = chooser.FindControl<RevisionGridControl>("revisionGrid")!;
+                    while (chooser.SelectedRevision?.ObjectId != previous.ObjectId)
+                    {
+                        await Task.Delay(20, deadline.Token);
+                    }
+
+                    grid.SetSelectedRevision(latest.ObjectId).Should().BeTrue();
+                    while (chooser.SelectedRevision?.ObjectId != latest.ObjectId)
+                    {
+                        await Task.Delay(20, deadline.Token);
+                    }
+
+                    if (action == "filter changed")
+                    {
+                        form.SetPathArgument("tracked.txt");
+                    }
+
+                    chooser.FindControl<Button>("btnOK")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    accepted++;
+                    if (action == "close")
+                    {
+                        form.Close();
+                    }
+                }
+                catch (Exception exception)
+                {
+                    pickerFailure = exception;
+                    chooser.Close();
+                }
+            }));
+
+        form.Show();
+        try
+        {
+            Button choose = comparison ? controls.ChooseDiffRevision : form.FindControl<Button>("btnChooseRevision")!;
+            choose.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            pickerFailure.Should().BeNull();
+            accepted.Should().Be(1);
+            form.SelectedRevision!.ObjectId.Should().Be(action == "accept" && !comparison ? latest.ObjectId : previous.ObjectId);
+            controls.DiffHeader.Should().Be(action == "accept" && comparison ? latest.ObjectId.ToShortString() : previous.ObjectId.ToShortString());
+            if (action == "filter changed")
+            {
+                controls.PathFilter.IsChecked.Should().BeTrue();
+                controls.Paths.Text.Should().Be("tracked.txt");
+            }
+        }
+        finally
+        {
+            form.Close();
         }
     }
 
@@ -499,6 +599,7 @@ public sealed class ArchiveTests
         public CheckBox PathFilter => form.FindControl<CheckBox>("checkBoxPathFilter")!;
         public CheckBox RevisionFilter => form.FindControl<CheckBox>("checkboxRevisionFilter")!;
         public TextBox Paths => form.FindControl<TextBox>("textBoxPaths")!;
+        public RadioButton Zip => form.FindControl<RadioButton>("_NO_TRANSLATE_radioButtonFormatZip")!;
         public RadioButton Tar => form.FindControl<RadioButton>("_NO_TRANSLATE_radioButtonFormatTar")!;
         public string? DiffAuthor => form.FindControl<TextBlock>("labelAuthor")!.Text;
         public object? DiffHeader => form.FindControl<HeaderedContentControl>("gbDiffRevision")!.Header;

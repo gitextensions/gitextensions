@@ -281,6 +281,57 @@ public sealed class FormEditorTests
     }
 
     [AvaloniaTest]
+    [TestCase(WinFormsShims.DialogResult.Yes)]
+    [TestCase(WinFormsShims.DialogResult.No)]
+    [TestCase(WinFormsShims.DialogResult.Cancel)]
+    public async Task FormEditor_should_follow_the_close_answer_while_a_save_shortcut_is_queued(WinFormsShims.DialogResult answer)
+    {
+        string path = Path.Combine(_workingDirectory, "draft.txt");
+        const string original = "original text";
+        const string draft = "edited text";
+        File.WriteAllText(path, original, _commands.Module.FilesEncoding);
+        using FormEditor form = new(_commands, path, showWarning: false);
+        WorkflowViewTestSupport.EditorAccessor controls = form.GetEditorTestAccessor();
+        form.Show();
+        await WaitUntilAsync(() => controls.FileViewer.GetText() == original);
+
+        controls.FileViewer.TextEditor.Text = draft;
+        _stubMessageBoxHost.Respond = () =>
+        {
+            if (_stubMessageBoxHost.Messages.Count != 1)
+            {
+                return WinFormsShims.DialogResult.No;
+            }
+
+            form.KeyPress(Key.S, RawInputModifiers.Control, PhysicalKey.S, keySymbol: null);
+            form.Close();
+            return answer;
+        };
+
+        try
+        {
+            form.Close();
+
+            _stubMessageBoxHost.Messages.Should().ContainSingle().Which.Should().Be("Do you want to save changes?");
+            form.IsVisible.Should().Be(answer == WinFormsShims.DialogResult.Cancel);
+            form.DialogResult.Should().Be(answer switch
+            {
+                WinFormsShims.DialogResult.Yes => WinFormsShims.DialogResult.OK,
+                WinFormsShims.DialogResult.No => WinFormsShims.DialogResult.Cancel,
+                _ => WinFormsShims.DialogResult.None,
+            });
+            controls.FileViewer.GetText().Should().Be(draft);
+            File.ReadAllText(path, _commands.Module.FilesEncoding).Should().Be(answer == WinFormsShims.DialogResult.Yes ? draft : original);
+        }
+        finally
+        {
+            _stubMessageBoxHost.Respond = null;
+            _stubMessageBoxHost.Result = WinFormsShims.DialogResult.No;
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormEditor_should_emit_only_the_existing_translation_keys()
     {
         using FormEditor form = new();
@@ -389,6 +440,7 @@ public sealed class FormEditorTests
         public List<string> Messages { get; } = [];
 
         public WinFormsShims.DialogResult Result { get; set; }
+        public Func<WinFormsShims.DialogResult>? Respond { get; set; }
 
         public WinFormsShims.DialogResult Show(
             WinFormsShims.IWin32Window? owner,
@@ -399,7 +451,7 @@ public sealed class FormEditorTests
             WinFormsShims.MessageBoxDefaultButton defaultButton)
         {
             Messages.Add(text ?? string.Empty);
-            return Result;
+            return Respond?.Invoke() ?? Result;
         }
     }
 }

@@ -205,6 +205,8 @@ public sealed class CommitInfoBodyFontTests
             window = new Window { Width = 1200, Height = 900, Content = control };
             window.Show();
             RunLayout(window);
+            control.FontFamily.Name.Should().Be("Segoe UI");
+            control.FontSize.Should().Be(AvaloniaFontSettings.ToDeviceIndependentPixels(11));
             accessor.CommitMessage.FontFamily.Name.Should().Be("Consolas");
             accessor.CommitMessage.FontSize.Should().Be(AvaloniaFontSettings.ToDeviceIndependentPixels(18));
             accessor.RevisionInfo.FontFamily.Name.Should().Be("Segoe UI");
@@ -221,6 +223,8 @@ public sealed class CommitInfoBodyFontTests
             AppSettings.CommitFont = new WinFormsShims.Font("Segoe UI", 9);
             AvaloniaFontSettings.ApplyAppSettings();
             RunLayout(window);
+            control.FontFamily.Name.Should().Be("Consolas");
+            control.FontSize.Should().Be(AvaloniaFontSettings.ToDeviceIndependentPixels(22));
             accessor.CommitMessage.FontFamily.Name.Should().Be("Segoe UI");
             accessor.RevisionInfo.FontFamily.Name.Should().Be("Consolas");
             AssertSourceFontHeight(accessor.CommitMessage, 15);
