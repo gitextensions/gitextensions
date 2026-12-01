@@ -1957,6 +1957,87 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    public void Revision_links_settings_should_keep_edits_on_the_category_that_owned_the_fields()
+    {
+        using AppSettingsTestScope settingsScope = new();
+        using GitModuleTestHelper repository = new(nameof(SettingsDialogTests));
+        using CommonLogic logic = new(repository.Module);
+        DistributedSettings settings = logic.DistributedSettingsSet.LocalSettings;
+        new ExternalLinksStorage().Save(settings,
+        [
+            new ExternalLinkDefinition { Name = "First", SearchPattern = "first" },
+            new ExternalLinkDefinition { Name = "Second", SearchPattern = "second" },
+        ]);
+        using RevisionLinksSettingsPage page = CreateEditableRevisionLinksPage(logic, repository.Module);
+        RevisionLinksSettingsTestSupport.Accessor accessor = page.GetTestAccessor();
+        Window window = new() { Content = page.GuiControl, Width = 900, Height = 620 };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            accessor.SelectedDefinition.Should().NotBeNull();
+            ExternalLinkDefinition first = accessor.SelectedDefinition!;
+            accessor.Name.Focus().Should().BeTrue();
+            accessor.Name.Text = "Renamed";
+            accessor.SearchPattern.Text = "  issue-(\\d+)  ";
+            accessor.NestedPattern.Text = "  capture  ";
+            accessor.RemotePattern.Text = "  github  ";
+            accessor.UseRemotes.Text = "  upstream  ";
+
+            accessor.Categories.SelectedIndex = 1;
+
+            accessor.SelectedDefinition!.Name.Should().Be("Second");
+            accessor.SearchPattern.Text.Should().Be("second");
+            accessor.Categories.ContainerFromItem(first).Should().BeOfType<ListBoxItem>().Subject
+                .Presenter!.Child.Should().BeOfType<TextBlock>().Subject.Text.Should().Be("Renamed");
+            page.SaveSettings();
+
+            ExternalLinkDefinition saved = new ExternalLinksStorage().Load(settings)!.Single(definition => definition.Name == "Renamed");
+            saved.SearchPattern.Should().Be("issue-(\\d+)");
+            saved.NestedSearchPattern.Should().Be("capture");
+            saved.RemoteSearchPattern.Should().Be("github");
+            saved.UseRemotesPattern.Should().Be("upstream");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Revision_links_templates_should_keep_pending_edits_and_select_the_installed_definition()
+    {
+        using AppSettingsTestScope settingsScope = new();
+        using GitModuleTestHelper repository = new(nameof(SettingsDialogTests));
+        using CommonLogic logic = new(repository.Module);
+        IGitModule module = Substitute.For<IGitModule>();
+        TaskCompletionSource<IReadOnlyList<Remote>> pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        module.GetRemotesAsync().Returns(pending.Task);
+        using RevisionLinksSettingsPage page = CreateEditableRevisionLinksPage(logic, module);
+        RevisionLinksSettingsTestSupport.Accessor accessor = page.GetTestAccessor();
+        accessor.AddCategory();
+        MenuItem gitHub = accessor.TemplateItems.Single(item => item.Tag is GitHubExternalLinkDefinitionExtractor);
+        gitHub.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        accessor.Name.Text = "My issues";
+        accessor.SearchPattern.Text = "  ticket  ";
+
+        const string url = "https://github.com/upstream/project.git";
+        pending.SetResult([new Remote("upstream", url, url)]);
+        await accessor.JoinTemplateOperationsAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        accessor.SelectedDefinition.Should().NotBeNull();
+        ExternalLinkDefinition installed = accessor.SelectedDefinition!;
+        installed.Name.Should().NotBe("My issues");
+        accessor.Categories.Items.OfType<ExternalLinkDefinition>().Single(definition => definition.Name == "My issues")
+            .SearchPattern.Should().Be("ticket");
+
+        gitHub.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await accessor.JoinTemplateOperationsAsync().WaitAsync(TimeSpan.FromSeconds(10));
+
+        accessor.SelectedDefinition.Should().BeSameAs(installed);
+        accessor.Categories.ItemCount.Should().Be(4);
+    }
+
+    [AvaloniaTest]
     public void Revision_links_settings_should_preserve_original_translation_identities()
     {
         ITranslation translation = Substitute.For<ITranslation>();

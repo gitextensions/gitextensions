@@ -11,7 +11,9 @@ public static class UserManual
     {
         // or local singlehtml help / TODO: put manual to GitExt setup
         // return new SingleHtmlUserManual(anchorName);
-        return For(subFolder, anchorName, SingleHtmlUserManual.Location, useLinuxPortal: OperatingSystem.IsLinux());
+        return OperatingSystem.IsLinux()
+            ? new StandardHtmlUserManual(subFolder, anchorName)
+            : For(subFolder, anchorName, SingleHtmlUserManual.Location, useLinuxPortal: false);
     }
 
     internal static IProvideUserManual For(string subFolder, string anchorName, string location, bool useLinuxPortal)
