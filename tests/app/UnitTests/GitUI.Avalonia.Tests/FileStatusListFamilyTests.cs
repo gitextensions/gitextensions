@@ -119,6 +119,17 @@ public sealed class FileStatusListFamilyTests
     }
 
     [AvaloniaTest]
+    public void MeasureString_should_include_literal_mnemonics_and_trailing_spaces_in_git_paths()
+    {
+        PathFormatter formatter = new(new Typeface(FontFamily.Default), 12);
+        double plain = formatter.MeasureString("path/file").Width;
+        double withAmpersand = formatter.MeasureString("path/&file").Width;
+
+        withAmpersand.Should().BeGreaterThan(plain);
+        formatter.MeasureString("path/", "&file ", null).Width.Should().BeGreaterThan(withAmpersand);
+    }
+
+    [AvaloniaTest]
     public void SortDiffListContextMenuItem_should_requery_and_write_all_six_sort_modes()
     {
         IDiffListSortService service = Substitute.For<IDiffListSortService>();
