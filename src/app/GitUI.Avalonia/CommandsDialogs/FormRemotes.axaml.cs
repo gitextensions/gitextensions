@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -50,8 +52,6 @@ public sealed partial class FormRemotes : GitModuleForm
         }
     }
 
-    private const string BtnRemoteColorText = "Set &color";
-
     private readonly FormRemotesController _formRemotesController = new();
     private IConfigFileRemoteSettingsManager? _remotesManager;
     private string? _remoteBranchSortProperty;
@@ -63,7 +63,6 @@ public sealed partial class FormRemotes : GitModuleForm
     private string _displayedMergeWith = string.Empty;
     private IList<Repository>? _repositoryHistory;
     private MediaColor? _remoteColor;
-    private bool _settingRemoteColor;
     private bool _updatingPullBehaviorControls;
 
     private string[] _genericRemotesNames = ["origin", "upstream", "fork", "remote", "internal", .. AppSettings.CustomGenericRemoteNames];
@@ -230,7 +229,7 @@ Inactive remote is completely invisible to git.");
         checkBoxSepPushUrl.IsCheckedChanged += checkBoxSepPushUrl_CheckedChanged;
         folderBrowserButtonUrl.PathShowingControl = Url;
         folderBrowserButtonPushUrl.PathShowingControl = comboBoxPushUrl;
-        btnRemoteColor.ColorChanged += btnRemoteColor_Click;
+        btnRemoteColor.Click += btnRemoteColor_Click;
         btnRemoteColorReset.Click += btnRemoteColorReset_Click;
         SshBrowse.Click += SshBrowseClick;
         LoadSSHKey.Click += LoadSshKeyClick;
@@ -479,28 +478,18 @@ Inactive remote is completely invisible to git.");
 
     private void SetRemoteColor(MediaColor? color)
     {
-        _settingRemoteColor = true;
-        try
-        {
-            _remoteColor = color;
-            MediaColor pickerColor = color ?? GetDefaultRemoteColor();
-            btnRemoteColor.Color = pickerColor;
-            btnRemoteColor.Content = color is null
-                ? btnRemoteColor.Tag
-                : new Border
-                {
-                    Width = 32,
-                    Height = 14,
-                    Background = new SolidColorBrush(pickerColor),
-                    BorderBrush = Brushes.Gray,
-                    BorderThickness = new Avalonia.Thickness(1),
-                };
-            btnRemoteColorReset.IsVisible = color is not null;
-        }
-        finally
-        {
-            _settingRemoteColor = false;
-        }
+        _remoteColor = color;
+        btnRemoteColor.Content = color is { } value
+            ? new Border
+            {
+                Width = 32,
+                Height = 14,
+                Background = new SolidColorBrush(value),
+                BorderBrush = Brushes.Gray,
+                BorderThickness = new Avalonia.Thickness(1),
+            }
+            : btnRemoteColor.Tag;
+        btnRemoteColorReset.IsVisible = color is not null;
     }
 
     protected override void OnRuntimeLoad(EventArgs e)
@@ -559,12 +548,52 @@ Inactive remote is completely invisible to git.");
         return MediaColor.FromArgb(color.A, color.R, color.G, color.B);
     }
 
-    private void btnRemoteColor_Click(object? sender, ColorChangedEventArgs e)
+    private void btnRemoteColor_Click(object? sender, RoutedEventArgs e)
     {
-        if (!_settingRemoteColor)
+        this.InvokeAndForget(async () =>
         {
-            SetRemoteColor(e.NewColor);
-        }
+            // Avalonia provides the color editor as a control. Own it in a modal so only OK changes the remote draft.
+            ConfigFileRemote? remote = _selectedRemote;
+            ColorView picker = new() { Color = _remoteColor ?? GetDefaultRemoteColor(), IsAlphaEnabled = false };
+            Button btnOK = new() { Content = TranslatedStrings.OK, IsDefault = true, MinWidth = 75 };
+            Button btnCancel = new() { Content = TranslatedStrings.Cancel, IsCancel = true, MinWidth = 75 };
+            btnOK.Classes.Add("gitextensions-dialog-action");
+            btnCancel.Classes.Add("gitextensions-dialog-action");
+
+            Window colorDialog = new()
+            {
+                Title = lblRemoteColor.Content?.ToString() ?? string.Empty,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                ShowInTaskbar = false,
+                SizeToContent = SizeToContent.WidthAndHeight,
+                CanResize = false,
+                MinWidth = 360,
+                Content = new StackPanel
+                {
+                    Margin = new Avalonia.Thickness(12),
+                    Spacing = 8,
+                    Children =
+                    {
+                        picker,
+                        new StackPanel
+                        {
+                            Orientation = Orientation.Horizontal,
+                            HorizontalAlignment = HorizontalAlignment.Right,
+                            Spacing = 6,
+                            Children = { btnOK, btnCancel },
+                        },
+                    },
+                },
+            };
+            btnOK.Click += (_, _) => colorDialog.Close(picker.Color);
+            btnCancel.Click += (_, _) => colorDialog.Close();
+
+            if (await colorDialog.ShowDialog<MediaColor?>(this) is { } accepted
+                && IsVisible && ReferenceEquals(remote, _selectedRemote))
+            {
+                SetRemoteColor(accepted);
+            }
+        });
     }
 
     private void btnRemoteColorReset_Click(object? sender, EventArgs e)
@@ -1127,8 +1156,17 @@ Inactive remote is completely invisible to git.");
 
     public override void AddTranslationItems(GitExtensions.Extensibility.Translations.ITranslation translation)
     {
-        base.AddTranslationItems(translation);
-        translation.AddTranslationItem(nameof(FormRemotes), nameof(btnRemoteColor), "Text", BtnRemoteColorText);
+        // The native button must expose its label while registering its original Text key.
+        object? colorContent = btnRemoteColor.Content;
+        btnRemoteColor.Content = btnRemoteColor.Tag ?? colorContent;
+        try
+        {
+            base.AddTranslationItems(translation);
+        }
+        finally
+        {
+            btnRemoteColor.Content = colorContent;
+        }
 
         // The WinForms columns of the default-pull grid store their captions as HeaderText.
         translation.AddTranslationItem(nameof(FormRemotes), nameof(BranchName), "HeaderText", "Local branch name");
@@ -1138,21 +1176,10 @@ Inactive remote is completely invisible to git.");
 
     public override void TranslateItems(GitExtensions.Extensibility.Translations.ITranslation translation)
     {
+        btnRemoteColor.Content = btnRemoteColor.Tag ?? btnRemoteColor.Content;
         base.TranslateItems(translation);
-
-        string? remoteColorText = translation.TranslateItem(
-            nameof(FormRemotes),
-            nameof(btnRemoteColor),
-            "Text",
-            () => BtnRemoteColorText);
-        if (!string.IsNullOrEmpty(remoteColorText))
-        {
-            btnRemoteColor.Tag = AvaloniaTranslationUtils.ToAvaloniaMnemonics(remoteColorText);
-            if (_remoteColor is null)
-            {
-                btnRemoteColor.Content = btnRemoteColor.Tag;
-            }
-        }
+        btnRemoteColor.Tag = btnRemoteColor.Content;
+        SetRemoteColor(_remoteColor);
 
         TranslateHeader(translation, nameof(BranchName), BranchName, "Local branch name");
         TranslateHeader(translation, nameof(RemoteCombo), RemoteCombo, "Remote repository");
