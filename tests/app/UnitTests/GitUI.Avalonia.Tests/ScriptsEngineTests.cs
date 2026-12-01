@@ -336,7 +336,8 @@ public sealed class ScriptsEngineTests
         using FormQuickItemSelector designer = new();
         ITranslation translation = Substitute.For<ITranslation>();
         designer.AddTranslationItems(translation);
-        translation.Received(1).AddTranslationItem(nameof(FormQuickItemSelector), "btnAction", "Text", "Action");
+        translation.Received(1).AddTranslationItem(nameof(FormQuickGitRefSelector), "btnAction", "Text", "Action");
+        translation.DidNotReceive().AddTranslationItem(Arg.Any<string>(), "$this", "Text", Arg.Any<string>());
         FormQuickStringSelector selector = new();
 
         selector.Init(["zeta", "alpha"]);

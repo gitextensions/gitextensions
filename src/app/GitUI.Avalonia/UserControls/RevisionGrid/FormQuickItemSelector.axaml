@@ -4,6 +4,7 @@
         SizeToContent="WidthAndHeight"
         MinWidth="160" CanResize="False"
         WindowDecorations="None"
+        Title=""
         ShowInTaskbar="False">
   <Border BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
           BorderThickness="1"
