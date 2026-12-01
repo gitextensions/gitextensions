@@ -1,6 +1,7 @@
 ﻿using GitExtensions.Extensibility.Git;
 using GitUI;
 using GitUI.LeftPanel;
+using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 
 namespace GitUITests.LeftPanel;
@@ -234,6 +235,21 @@ public sealed class WorktreeTreeTests
     }
 
     [Test]
+    public void FillTree_should_give_folders_their_directory()
+    {
+        FillTree(
+            Main,
+            Worktree(Main, "main"),
+            Worktree(@"C:\repos\project.worktrees\agent\one", "one"),
+            Worktree(@"C:\repos\project.worktrees\agent\two", "two"),
+            Worktree(@"C:\repos\project.worktrees\a\b\c\three", "three"),
+            Worktree(@"C:\repos\project.worktrees\a\b\c\four", "four"));
+
+        ((WorktreeFolderNode)FindFolder("agent").Tag!).Directory.Should().Be(@"C:\repos\project.worktrees\agent");
+        ((WorktreeFolderNode)FindFolder("a/b/c").Tag!).Directory.Should().Be(@"C:\repos\project.worktrees\a\b\c");
+    }
+
+    [Test]
     public void Refresh_should_split_a_compacted_folder_when_a_worktree_is_created_beside_it()
     {
         GitWorktree[] worktrees =
@@ -244,8 +260,11 @@ public sealed class WorktreeTreeTests
         ];
         FillTree(Main, worktrees);
         FindFolder("a/b/c").Expand();
+        _treeView.SelectedNode = FindFolder("a/b/c").Nodes[0];
 
         RefreshTree(Main, [.. worktrees, Worktree(@"C:\repos\project.worktrees\a\x\three", "three")]);
+
+        SelectedWorktreePath().Should().Be(@"C:\repos\project.worktrees\a\b\c\one");
 
         DumpTree().Should().Equal(
             "project (main)",
@@ -271,8 +290,11 @@ public sealed class WorktreeTreeTests
         FillTree(Main, worktrees);
         FindFolder("a").Expand();
         FindFolder("a", "b/c").Expand();
+        _treeView.SelectedNode = FindFolder("a", "b/c").Nodes[0];
 
         RefreshTree(Main, [.. worktrees.Where(worktree => worktree.Branch != "three")]);
+
+        SelectedWorktreePath().Should().Be(@"C:\repos\project.worktrees\a\b\c\one");
 
         DumpTree().Should().Equal(
             "project (main)",
@@ -306,8 +328,90 @@ public sealed class WorktreeTreeTests
             "  three (three)");
     }
 
+    [Test]
+    public void Refresh_should_keep_the_folder_state_and_selection_when_the_common_prefix_changes()
+    {
+        GitWorktree[] worktrees =
+        [
+            Worktree(Main, "main"),
+            Worktree(@"C:\repos\project.worktrees\a\b\c\one", "one"),
+            Worktree(@"C:\repos\project.worktrees\d\two", "two"),
+        ];
+        FillTree(Main, worktrees);
+        FindFolder("a/b/c").Expand();
+        _treeView.SelectedNode = FindFolder("a/b/c");
+
+        // A worktree outside project.worktrees ends the common prefix, so the folders get it in their path.
+        RefreshTree(Main, [.. worktrees, Worktree(@"C:\repos\scratch", "scratch")]);
+
+        DumpTree().Should().Equal(
+            "project (main)",
+            "project.worktrees/ +",
+            "  a/b/c/ +",
+            "    one (one)",
+            "  d/",
+            "    two (two)",
+            "scratch (scratch)");
+        _treeView.SelectedNode.Should().BeSameAs(FindFolder("project.worktrees", "a/b/c"));
+
+        RefreshTree(Main, worktrees);
+
+        DumpTree().Should().Equal(
+            "project (main)",
+            "a/b/c/ +",
+            "  one (one)",
+            "d/",
+            "  two (two)");
+        _treeView.SelectedNode.Should().BeSameAs(FindFolder("a/b/c"));
+    }
+
+    [Test]
+    public void Reload_should_keep_a_folder_collapsed_when_it_is_collapsed_while_the_worktrees_load()
+    {
+        GitWorktree[] worktrees =
+        [
+            Worktree(Main, "main"),
+            Worktree(@"C:\repos\project.worktrees\agent\one", "one"),
+            Worktree(@"C:\repos\project.worktrees\release\two", "two"),
+        ];
+        using ManualResetEventSlim loading = new();
+        using ManualResetEventSlim loaded = new(initialState: true);
+        IGitModule module = _tree.UICommands.Module;
+        module.IsValidGitWorkingDir().Returns(true);
+        module.WorkingDir.Returns(Main);
+        module.GetWorktrees().Returns(_ =>
+        {
+            loading.Set();
+            loaded.Wait(TimeSpan.FromSeconds(10));
+            return worktrees;
+        });
+        _tree.Attached();
+
+        // The first load after opening the repository does not restore the folders.
+        ThreadHelper.JoinableTaskFactory.Run(() => _tree.GetTestAccessor().Reload().JoinAsync());
+        FindFolder("agent").Expand();
+        loading.Reset();
+        loaded.Reset();
+
+        JoinableTask reload = _tree.GetTestAccessor().Reload();
+        loading.Wait(TimeSpan.FromSeconds(10)).Should().BeTrue();
+        FindFolder("agent").Collapse();
+        loaded.Set();
+        ThreadHelper.JoinableTaskFactory.Run(() => reload.JoinAsync());
+
+        DumpTree().Should().Equal(
+            "project (main)",
+            "agent/",
+            "  one (one)",
+            "release/",
+            "  two (two)");
+    }
+
     private void FillTree(string workingDir, params GitWorktree[] worktrees)
         => _tree.GetTestAccessor().FillTree(worktrees, workingDir);
+
+    private string? SelectedWorktreePath()
+        => (_treeView.SelectedNode?.Tag as WorktreeNode)?.Worktree.Path;
 
     private void RefreshTree(string workingDir, GitWorktree[] worktrees)
         => _tree.GetTestAccessor().FillTree(worktrees, workingDir, firstTime: false);

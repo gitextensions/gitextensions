@@ -124,6 +124,8 @@ internal abstract class Tree : NodeBase, IDisposable
                     return;
                 }
 
+                OnNodesReplacing();
+
                 // remember multi-selected nodes
                 HashSet<int> multiSelected = [.. GetSelectedNodes().Select(node => node.GetHashCode())];
 
@@ -194,7 +196,7 @@ internal abstract class Tree : NodeBase, IDisposable
         void OnIdle(object? sender, EventArgs e) => idle.TrySetResult();
     }
 
-    private void FillTreeViewNode(string? originalSelectedNodeFullNamePath, bool firstTime)
+    private protected void FillTreeViewNode(string? originalSelectedNodeFullNamePath, bool firstTime)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
@@ -214,6 +216,12 @@ internal abstract class Tree : NodeBase, IDisposable
         PostFillTreeViewNode(firstTime);
 
         TreeViewNode.RestoreExpandedNodesState(expandedNodesState);
+    }
+
+    // Called on the UI thread when the reloaded nodes are about to replace Nodes, while the TreeView still shows the old ones.
+    // A good place to remember state of the old nodes that PostFillTreeViewNode restores.
+    protected virtual void OnNodesReplacing()
+    {
     }
 
     // Called after the TreeView has been populated from Nodes. A good place to update properties

@@ -10,8 +10,11 @@ namespace GitUI.LeftPanel;
 
 internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCommands) : Tree(treeNode, uiCommands)
 {
-    // Whether each folder was expanded before the refresh, by full path.
-    private Dictionary<string, bool>? _foldersBeforeRefresh;
+    // Whether each folder was expanded before the reload, by directory.
+    private Dictionary<string, bool>? _foldersBeforeReload;
+
+    // The worktree or folder selected before the reload, by path.
+    private (bool IsFolder, string Path)? _selectedBeforeReload;
 
     internal void Refresh()
     {
@@ -20,39 +23,46 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
             return;
         }
 
-        RememberFolders();
         ReloadNodesDetached((_, cancellationToken) => LoadNodesAsync(cancellationToken), getRefs: null!);
     }
 
     /// <summary>
-    ///  Remembers the expanded folders by their full path, which stays the same when a compacted chain is split or merged
-    ///  by a refresh, unlike their display path, which the expanded state of the tree view is restored by.
+    ///  Remembers the expanded folders and the selected node by their path on disk. Unlike their path in the tree, which
+    ///  the base tree restores them by, it stays the same when a refresh splits or compacts a folder chain, or when
+    ///  a worktree added or deleted elsewhere changes the common prefix of the paths shown.
     /// </summary>
-    private void RememberFolders()
+    protected override void OnNodesReplacing()
     {
-        _foldersBeforeRefresh = TreeViewNode.TreeView is { InvokeRequired: false }
-            ? DepthEnumerator<WorktreeFolderNode>().ToDictionary(
-                folder => folder.FullPath,
-                folder => folder.TreeViewNode.IsExpanded,
-                StringComparer.OrdinalIgnoreCase)
-            : null;
+        Dictionary<string, bool> folders = new(StringComparer.OrdinalIgnoreCase);
+        foreach (WorktreeFolderNode folder in DepthEnumerator<WorktreeFolderNode>())
+        {
+            folders[folder.Directory] = folder.TreeViewNode.IsExpanded;
+        }
+
+        _foldersBeforeReload = folders;
+        _selectedBeforeReload = TreeViewNode.TreeView?.SelectedNode?.Tag switch
+        {
+            WorktreeNode worktree => (IsFolder: false, worktree.Worktree.Path),
+            WorktreeFolderNode folder => (IsFolder: true, folder.Directory),
+            _ => null
+        };
     }
 
     private void RestoreFolders()
     {
-        if (_foldersBeforeRefresh is not { } foldersBefore)
+        if (_foldersBeforeReload is not { } foldersBefore)
         {
             return;
         }
 
-        _foldersBeforeRefresh = null;
+        _foldersBeforeReload = null;
 
         foreach (WorktreeFolderNode folder in DepthEnumerator<WorktreeFolderNode>())
         {
             // A folder split out of an expanded chain stays expanded.
-            bool expand = foldersBefore.TryGetValue(folder.FullPath, out bool wasExpanded)
+            bool expand = foldersBefore.TryGetValue(folder.Directory, out bool wasExpanded)
                 ? wasExpanded
-                : foldersBefore.Any(pair => pair.Value && pair.Key.StartsWith($"{folder.FullPath}/", StringComparison.OrdinalIgnoreCase));
+                : foldersBefore.Any(pair => pair.Value && IsInDirectory(pair.Key, folder.Directory));
 
             if (expand)
             {
@@ -62,6 +72,30 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
             {
                 folder.TreeViewNode.Collapse(ignoreChildren: true);
             }
+        }
+
+        static bool IsInDirectory(string path, string directory)
+            => path.Length > directory.Length
+                && path[directory.Length] == Path.DirectorySeparatorChar
+                && path.StartsWith(directory, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void RestoreSelection()
+    {
+        if (_selectedBeforeReload is not (bool isFolder, string path) || TreeViewNode.TreeView is not { } treeView)
+        {
+            return;
+        }
+
+        _selectedBeforeReload = null;
+
+        // Where the node is gone, e.g. a deleted worktree, the base tree's choice stays.
+        NodeBase? node = isFolder
+            ? DepthEnumerator<WorktreeFolderNode>().FirstOrDefault(folder => string.Equals(folder.Directory, path, StringComparison.OrdinalIgnoreCase))
+            : DepthEnumerator<WorktreeNode>().FirstOrDefault(worktree => string.Equals(worktree.Worktree.Path, path, StringComparison.OrdinalIgnoreCase));
+        if (node is not null && treeView.SelectedNode != node.TreeViewNode)
+        {
+            treeView.SelectedNode = node.TreeViewNode;
         }
     }
 
@@ -176,7 +210,8 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
 
                 if (!folders.TryGetValue(folderPath, out WorktreeFolderNode? folder))
                 {
-                    folder = new WorktreeFolderNode(this, folderPath, folderName);
+                    // The segments are the last directories of the worktree path.
+                    folder = new WorktreeFolderNode(this, folderPath, folderName, GetAncestorDirectory(worktree.Path, levels: segments.Length - 1 - s));
                     folders.Add(folderPath, folder);
                     parentNodes.AddNode(folder);
                 }
@@ -189,6 +224,17 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         }
 
         return nodes;
+    }
+
+    private static string GetAncestorDirectory(string path, int levels)
+    {
+        string directory = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        for (int i = 0; i < levels; i++)
+        {
+            directory = Path.GetDirectoryName(directory) ?? directory;
+        }
+
+        return directory;
     }
 
     /// <summary>
@@ -366,10 +412,12 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         if (!firstTime)
         {
             RestoreFolders();
+            RestoreSelection();
             return;
         }
 
-        _foldersBeforeRefresh = null;
+        _foldersBeforeReload = null;
+        _selectedBeforeReload = null;
 
         if (TreeViewNode.Nodes.Count > 1)
         {
@@ -429,19 +477,26 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
 
     internal readonly struct TestAccessor(WorktreeTree tree)
     {
+        /// <summary>
+        ///  Replaces the nodes like a reload does once the worktrees are loaded.
+        /// </summary>
         public void FillTree(IReadOnlyList<GitWorktree> worktrees, string workingDir, bool firstTime = true)
         {
-            if (!firstTime)
-            {
-                tree.RememberFolders();
-            }
+            Nodes newNodes = tree.FillWorktreeTree(worktrees, workingDir, CancellationToken.None);
 
-            HashSet<string> expandedNodesState = firstTime ? [] : tree.TreeViewNode.GetExpandedNodesState();
+            tree.OnNodesReplacing();
             tree.Nodes.Clear();
-            tree.Nodes.AddNodes(tree.FillWorktreeTree(worktrees, workingDir, CancellationToken.None));
-            tree.Nodes.FillTreeViewNode(tree.TreeViewNode);
-            tree.PostFillTreeViewNode(firstTime);
-            tree.TreeViewNode.RestoreExpandedNodesState(expandedNodesState);
+            tree.Nodes.AddNodes(newNodes);
+            tree.FillTreeViewNode(tree.TreeViewNode.TreeView?.SelectedNode?.GetFullNamePath(), firstTime);
+        }
+
+        /// <summary>
+        ///  Reloads the worktrees from the module asynchronously, like <see cref="Refresh"/>.
+        /// </summary>
+        public JoinableTask Reload()
+        {
+            WorktreeTree worktreeTree = tree;
+            return tree.ReloadNodesDetached((_, cancellationToken) => worktreeTree.LoadNodesAsync(cancellationToken), getRefs: null!);
         }
     }
 }
