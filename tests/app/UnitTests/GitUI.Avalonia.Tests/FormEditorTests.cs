@@ -99,6 +99,40 @@ public sealed class FormEditorTests
     }
 
     [AvaloniaTest]
+    [TestCase(".txt")]
+    [TestCase(" %25.txt ")]
+    public async Task FormEditor_should_save_the_repository_relative_file_it_opened(string suffix)
+    {
+        if (OperatingSystem.IsWindows() && suffix.EndsWith(' '))
+        {
+            Assert.Ignore("Windows does not preserve trailing spaces in ordinary file paths.");
+        }
+
+        string relativePath = $"message-{Guid.NewGuid():N}{suffix}";
+        string filePath = Path.Combine(_workingDirectory, relativePath);
+        File.WriteAllText(filePath, "original", _commands.Module.FilesEncoding);
+
+        using FormEditor form = new(_commands, relativePath, showWarning: false);
+        WorkflowViewTestSupport.EditorAccessor accessor = form.GetEditorTestAccessor();
+        await WaitUntilAsync(() => accessor.FileViewer.GetText() == "original");
+
+        string processRelativePath = Path.GetFullPath(relativePath);
+        try
+        {
+            accessor.FileViewer.TextEditor.Text = "edited";
+            form.ProcessHotkey(WinFormsShims.Keys.Control | WinFormsShims.Keys.S).Should().BeTrue();
+
+            File.ReadAllText(filePath, _commands.Module.FilesEncoding).Should().Be("edited");
+            File.Exists(processRelativePath).Should().BeFalse();
+            accessor.HasChanges.Should().BeFalse();
+        }
+        finally
+        {
+            File.Delete(processRelativePath);
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormEditor_should_save_and_close_from_the_focused_editor()
     {
         string filePath = Path.Combine(_workingDirectory, "keyboard.txt");
