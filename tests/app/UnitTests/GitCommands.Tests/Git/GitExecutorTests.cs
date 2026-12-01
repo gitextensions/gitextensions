@@ -17,10 +17,12 @@ public class GitExecutorTests
     // Passing `--exec` makes wsl.exe invoke git directly, without a shell in between, matching
     // how the equivalent native Windows git invocation already behaves.
     //
-    // The `bash -c` wrapper sources the user's `~/.bashrc` before running git, so that
+    // The `-c` wrapper sources the user's shell rc file before running git, so that
     // shell-level configuration (e.g. an auto-launched ssh-agent) is available to the git
-    // process. The git command and its arguments are passed as separate argv entries ($0 and
-    // $@) rather than as a shell string, so they are not re-parsed or glob-expanded.
+    // process. The shell is the distro's default (probed, e.g. /bin/bash) rather than a
+    // hardcoded bash, so users of other shells get their own rc file sourced. The git command
+    // and its arguments are passed as separate argv entries ($0 and $@, or $argv for fish)
+    // rather than as a shell string, so they are not re-parsed or glob-expanded.
     [TestCase(@"\\wsl$\Ubuntu\home\user\repo\", "Ubuntu")]
     [TestCase(@"\\wsl.localhost\Ubuntu-20.04\home\user\repo\", "Ubuntu-20.04")]
     public void GitExecutable_for_wsl_working_dir_uses_exec_to_bypass_the_distro_shell(string workingDir, string expectedDistro)
@@ -28,22 +30,26 @@ public class GitExecutorTests
         GitExecutor executor = new(new GitDirectoryResolver(), workingDir);
 
         executor.WslDistro.Should().Be(expectedDistro);
+        // The shell is the distro's default (probed), so match a shell path rather than a
+        // hardcoded shell name.
         executor.GitExecutable.PrefixArguments.Should().Contain("--exec")
-            .And.MatchRegex(@"--cd\s+\S+\s+--exec\s+bash\s+-c\s+.+\s+git\s*$");
+            .And.MatchRegex(@"--cd\s+\S+\s+--exec\s+\S+\s+-i\s+-c\s+.+\s+git\s*$");
     }
 
     [Test]
-    public void GitExecutable_for_wsl_working_dir_sources_bashrc_before_running_git()
+    public void GitExecutable_for_wsl_working_dir_sources_rc_file_before_running_git()
     {
         GitExecutor executor = new(new GitDirectoryResolver(), @"\\wsl$\Ubuntu\home\user\repo\");
 
-        // The prefix must source ~/.bashrc so that shell-level config (e.g. an auto-launched
-        // ssh-agent) is available to the git process, and must pass the git command and its
-        // arguments as separate argv entries ($0 and $@) to avoid re-parsing/glob expansion.
-        // The quotes around $0 and $@ are escaped (\"), so that Windows' command-line parser
-        // passes them to bash as literal quotes.
-        executor.GitExecutable.PrefixArguments.Should().Contain("source ~/.bashrc")
-            .And.Contain("exec \\\"$0\\\" \\\"$@\\\"");
+        // The prefix must source the user's rc file (with its output redirected away) so that
+        // shell-level config (e.g. an auto-launched ssh-agent) is available to the git process,
+        // and must pass the git command and its arguments as separate argv entries ($0 and $@,
+        // or $argv for fish) to avoid re-parsing/glob expansion. The quotes around $0 and $@
+        // are escaped (\") so that Windows' command-line parser passes them to the shell as
+        // literal quotes. The wrapper runs the shell interactively (-i) because bash's .bashrc
+        // is guarded by `case $-` and would otherwise skip the user's shell-level setup.
+        executor.GitExecutable.PrefixArguments.Should()
+            .MatchRegex(@"--exec\s+\S+\s+-i\s+-c\s+""(?:source|\.)\s+\S+ 2>/dev/null >/dev/null; exec .+""\s+git\s*$");
     }
 
     [Test]
@@ -54,5 +60,33 @@ public class GitExecutorTests
         executor.WslDistro.Should().BeEmpty();
         executor.GitExecutable.PrefixArguments.Should().BeEmpty();
         executor.GitExecutable.Should().BeSameAs(executor.GitWindowsExecutable);
+    }
+
+    [TestCase("/bin/bash", "~/.bashrc")]
+    [TestCase("bash", "~/.bashrc")]
+    [TestCase("/usr/bin/zsh", "~/.zshrc")]
+    [TestCase("ksh", "~/.kshrc")]
+    [TestCase("ksh93", "~/.kshrc")]
+    [TestCase("/bin/sh", "~/.profile")]
+    [TestCase("/bin/dash", "~/.profile")]
+    [TestCase("tcsh", "~/.profile")]
+    public void GetConfigFileAndWrapper_maps_shell_to_rc_file(string shell, string expectedConfigFile)
+    {
+        (string configFile, _) = WslCommandBuilder.GetConfigFileAndWrapper(shell);
+
+        configFile.Should().Be(expectedConfigFile);
+    }
+
+    [TestCase("/bin/bash", "source ~/.bashrc 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/usr/bin/zsh", "source ~/.zshrc 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/bin/sh", ". ~/.profile 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/bin/dash", ". ~/.profile 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/usr/bin/fish", "source ~/.config/fish/config.fish 2>/dev/null >/dev/null; exec $argv")]
+    [TestCase("tcsh", "source ~/.profile 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
+    public void GetConfigFileAndWrapper_generates_shell_specific_wrapper(string shell, string expectedWrapper)
+    {
+        (_, string wrapper) = WslCommandBuilder.GetConfigFileAndWrapper(shell);
+
+        wrapper.Should().Be(expectedWrapper);
     }
 }
