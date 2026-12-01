@@ -12,6 +12,7 @@ using Avalonia.VisualTree;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtensionsTests;
 using GitExtUtils.GitUI.Theming;
 using GitUI;
 using GitUI.CommandsDialogs;
@@ -94,6 +95,20 @@ public sealed class FileStatusListFamilyTests
         {
             AppSettings.TruncatePathMethod = original;
         }
+    }
+
+    [TestCase(4, "...")]
+    [TestCase(5, ".../")]
+    [TestCase(14, ".../filena...")]
+    [TestCase(18, "a.../filename.ext")]
+    [TestCase(24, "alpha/b.../filename.ext")]
+    public void PathFormatter_should_compact_the_directory_before_the_filename(int capacity, string expected)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.TruncatePathMethod = TruncatePathMethod.Compact;
+        const string path = "alpha/beta/gamma/filename.ext";
+        (string? prefix, string? name, string? suffix) = PathFormatter.TestAccessor.FormatString(path, oldName: null, path.Length - capacity);
+        (prefix + name + suffix).Should().Be(expected);
     }
 
     [TestCase("path/name.ext", null, "name.ext", null)]
@@ -714,14 +729,7 @@ public sealed class FileStatusListFamilyTests
             wideLabel.Should().Contain(originalDirectory);
 
             Resize(250);
-            if (pathMethod == TruncatePathMethod.Compact && !OperatingSystem.IsWindows())
-            {
-                ReadLabelText(row).Should().Be(wideLabel);
-            }
-            else
-            {
-                ReadLabelText(row).Should().Contain("new.txt").And.Contain("...").And.NotContain(originalDirectory);
-            }
+            ReadLabelText(row).Should().Contain("new.txt").And.Contain("...").And.NotContain(originalDirectory);
 
             control.SelectedGitItem.Should().BeSameAs(rename);
 

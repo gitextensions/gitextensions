@@ -1881,6 +1881,42 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    public async Task Revision_links_templates_should_leave_the_new_settings_scope_selected()
+    {
+        using AppSettingsTestScope settingsScope = new();
+        using GitModuleTestHelper repository = new(nameof(SettingsDialogTests));
+        using CommonLogic logic = new(repository.Module);
+        IGitModule module = Substitute.For<IGitModule>();
+        TaskCompletionSource<IReadOnlyList<Remote>> pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        module.GetRemotesAsync().Returns(pending.Task);
+        using RevisionLinksSettingsPage page = CreateEditableRevisionLinksPage(logic, module);
+        RevisionLinksSettingsTestSupport.Accessor accessor = page.GetTestAccessor();
+        MenuItem gitHub = accessor.TemplateItems.Single(item => item.Tag is GitHubExternalLinkDefinitionExtractor);
+        IconSplitButton add = page.FindControl<IconSplitButton>("Add")!;
+
+        gitHub.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        try
+        {
+            add.IsEnabled.Should().BeFalse();
+            page.SetDistributedSettings();
+            add.IsEnabled.Should().BeTrue();
+            accessor.AddCategory();
+        }
+        finally
+        {
+            const string url = "https://github.com/upstream/project.git";
+            pending.TrySetResult([new Remote("upstream", url, url)]);
+        }
+
+        ExternalLinkDefinition? draft = accessor.SelectedDefinition;
+        draft.Should().NotBeNull();
+        await accessor.JoinTemplateOperationsAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        accessor.Categories.Items.Should().ContainSingle().Which.Should().BeSameAs(draft);
+        accessor.SelectedDefinition.Should().BeSameAs(draft);
+        add.IsEnabled.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
     public void Revision_links_settings_should_preserve_original_translation_identities()
     {
         ITranslation translation = Substitute.For<ITranslation>();

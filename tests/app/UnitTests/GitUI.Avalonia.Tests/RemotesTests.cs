@@ -713,6 +713,51 @@ public sealed class RemotesTests
     }
 
     [AvaloniaTest]
+    public void FormRemotes_should_keep_the_selected_tracking_edit_when_Git_rejects_it()
+    {
+        GitModule module = CreateRepositoryWithCommit();
+        module.AddRemote("origin", Path.Combine(_workingDirectory, "other")).Should().BeEmpty();
+        module.GitExecutable.RunCommand("branch release").Should().BeTrue();
+        string lockPath = Path.Combine(_workingDirectory, ".git", "config.lock");
+        using FormRemotes form = new(CreateCommands(module)) { PreselectLocalOnLoad = "main" };
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        SourceDataGridView branches = form.FindControl<SourceDataGridView>("RemoteBranches")!;
+        ComboBox remote = form.FindControl<ComboBox>("RemoteRepositoryCombo")!;
+        ComboBox merge = form.FindControl<ComboBox>("DefaultMergeWithCombo")!;
+        IGitRef main = (IGitRef)branches.SelectedItem!;
+        IGitRef release = branches.Items.Cast<IGitRef>().Single(branch => branch.LocalName == "release");
+        File.WriteAllText(lockPath, string.Empty);
+        try
+        {
+            remote.SelectedItem = "origin";
+            branches.SelectedItem = release;
+
+            branches.SelectedItem.Should().BeSameAs(main);
+            remote.SelectedItem.Should().Be("origin");
+            module.GetSetting("branch.main.remote").Should().BeEmpty();
+            module.GetSetting("branch.release.remote").Should().BeEmpty();
+            _messageBoxes.Messages.Should().ContainSingle().Which.Replace('\\', '/').Should().Contain(".git/config");
+        }
+        finally
+        {
+            File.Delete(lockPath);
+        }
+
+        remote.Focus().Should().BeTrue();
+        form.FindControl<TextBox>("LocalBranchNameEdit")!.Focus().Should().BeTrue();
+        Dispatcher.UIThread.RunJobs();
+        module.GetSetting("branch.main.remote").Should().Be("origin");
+        module.GetSetting("branch.main.merge").Should().Be("refs/heads/main");
+        module.GetSetting("branch.release.remote").Should().BeEmpty();
+        merge.Text.Should().Be("main");
+        ListBoxItem row = (ListBoxItem)branches.ContainerFromItem(main)!;
+        ((Grid)row.Presenter!.Child!).Children.OfType<TextBlock>().Select(cell => cell.Text)
+            .Should().Equal("main", "origin", "main");
+    }
+
+    [AvaloniaTest]
     public async Task FormRemotes_should_keep_the_default_merge_ref_when_only_the_remote_changes()
     {
         GitModule module = CreateRepositoryWithCommit();
