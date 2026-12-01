@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
@@ -47,6 +48,8 @@ public partial class FindAndReplaceForm : GitExtensionsForm
     private bool _lastSearchLoopedAround;
     private bool _lastSearchWasBackward;
     private GetNextFileFnc? _fileLoader;
+    private Task? _pendingFileLoad;
+    private long _searchRequestVersion;
 
     public FindAndReplaceForm()
     {
@@ -57,6 +60,9 @@ public partial class FindAndReplaceForm : GitExtensionsForm
         btnReplaceAll.Click += btnReplaceAll_Click;
         btnHighlightAll.Click += btnHighlightAll_Click;
         btnCancel.Click += btnCancel_Click;
+        txtLookFor.PropertyChanged += SearchTextChanged;
+        chkMatchCase.IsCheckedChanged += SearchOptionChanged;
+        chkMatchWholeWord.IsCheckedChanged += SearchOptionChanged;
         Closing += FindAndReplaceForm_FormClosing;
         Closed += Dispose;
         InitializeComplete();
@@ -72,6 +78,11 @@ public partial class FindAndReplaceForm : GitExtensionsForm
         get => txtReplaceWith.IsVisible;
         set
         {
+            if (ReplaceMode != value)
+            {
+                _searchRequestVersion++;
+            }
+
             btnReplace.IsVisible = value;
             btnReplaceAll.IsVisible = value;
             lblReplaceWith.IsVisible = value;
@@ -183,6 +194,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
 
     public async Task<TextRange?> FindNextAsync(bool viaF3, bool searchBackward, string? messageIfNotFound)
     {
+        long requestVersion = ++_searchRequestVersion;
         if (string.IsNullOrEmpty(LookFor))
         {
             MessageBoxes.Show(
@@ -196,6 +208,13 @@ public partial class FindAndReplaceForm : GitExtensionsForm
 
         TextEditor editor = _editor ?? throw new InvalidOperationException("The search window has no text editor.");
 
+        // A second Find while a file is loading starts from that file when it arrives.
+        if (_pendingFileLoad is { } pending && !await WaitForFileLoadAsync(pending, requestVersion))
+        {
+            return null;
+        }
+
+        _search.Document = editor.Document;
         _lastSearchWasBackward = searchBackward;
         _search.LookFor = LookFor;
         _search.MatchCase = chkMatchCase.IsChecked == true;
@@ -242,14 +261,13 @@ public partial class FindAndReplaceForm : GitExtensionsForm
                 if (_fileLoader!(searchBackward, true, out FileStatusItem? selectedItem, out Task loadFileContent))
                 {
                     currentItem = selectedItem;
-                    try
+                    _pendingFileLoad = loadFileContent;
+                    if (!await WaitForFileLoadAsync(loadFileContent, requestVersion) || !IsVisible)
                     {
-                        await loadFileContent;
+                        return null;
                     }
-                    catch (OperationCanceledException)
-                    {
-                        break;
-                    }
+
+                    _search.Document = editor.Document;
                 }
                 else
                 {
@@ -272,6 +290,34 @@ public partial class FindAndReplaceForm : GitExtensionsForm
         return range;
     }
 
+    // A native file load can finish after the modeless search was changed or closed.
+    private async Task<bool> WaitForFileLoadAsync(Task loadFileContent, long requestVersion)
+    {
+        try
+        {
+#pragma warning disable VSTHRD003 // The modeless editor starts this task on its dispatcher and all search callers await it asynchronously.
+            await loadFileContent;
+#pragma warning restore VSTHRD003
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (Exception) when (requestVersion != _searchRequestVersion)
+        {
+            return false;
+        }
+        finally
+        {
+            if (ReferenceEquals(_pendingFileLoad, loadFileContent))
+            {
+                _pendingFileLoad = null;
+            }
+        }
+
+        return requestVersion == _searchRequestVersion;
+    }
+
     private void SelectResult(TextRange range)
     {
         TextEditor editor = _editor ?? throw new InvalidOperationException("The search window has no text editor.");
@@ -292,8 +338,9 @@ public partial class FindAndReplaceForm : GitExtensionsForm
     private void btnHighlightAll_Click(object sender, EventArgs e)
     {
         TextEditor editor = _editor ?? throw new InvalidOperationException("The search window has no text editor.");
-        if (!_highlightGroups.TryGetValue(editor, out HighlightGroup? group))
+        if (!_highlightGroups.TryGetValue(editor, out HighlightGroup? group) || !group.BelongsTo(editor.Document))
         {
+            group?.Dispose();
             group = new HighlightGroup(editor);
             _highlightGroups[editor] = group;
         }
@@ -366,6 +413,13 @@ public partial class FindAndReplaceForm : GitExtensionsForm
     private async Task ReplaceAsync()
     {
         TextEditor editor = _editor ?? throw new InvalidOperationException("The search window has no text editor.");
+        _searchRequestVersion++;
+        if (editor.IsReadOnly || _pendingFileLoad is not null)
+        {
+            return;
+        }
+
+        _search.Document = editor.Document;
         _search.LookFor = LookFor;
         _search.MatchCase = chkMatchCase.IsChecked == true;
         _search.MatchWholeWordOnly = chkMatchWholeWord.IsChecked == true;
@@ -381,12 +435,19 @@ public partial class FindAndReplaceForm : GitExtensionsForm
 
     private void btnReplaceAll_Click(object sender, EventArgs e)
     {
-        this.InvokeAndForget(ReplaceAllAsync);
-    }
-
-    private async Task ReplaceAllAsync()
-    {
         TextEditor editor = _editor ?? throw new InvalidOperationException("The search window has no text editor.");
+        _searchRequestVersion++;
+        if (editor.IsReadOnly || _pendingFileLoad is not null)
+        {
+            return;
+        }
+
+        _search.Document = editor.Document;
+        _search.LookFor = LookFor;
+        _search.MatchCase = chkMatchCase.IsChecked == true;
+        _search.MatchWholeWordOnly = chkMatchWholeWord.IsChecked == true;
+        string replacement = txtReplaceWith.Text ?? string.Empty;
+        _lastSearchWasBackward = false;
 
         // BUG FIX: if the replacement string contains the original search string
         // (e.g. replace "red" with "very red") we must avoid looping around and
@@ -397,7 +458,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
         int count = 0;
         using (editor.Document.RunUpdate())
         {
-            while (await FindNextAsync(viaF3: false, searchBackward: false, messageIfNotFound: null) is not null)
+            while (_search.FindNext(editor.CaretOffset, searchBackward: false, out _lastSearchLoopedAround) is { } range)
             {
                 if (_lastSearchLoopedAround)
                 {
@@ -406,7 +467,8 @@ public partial class FindAndReplaceForm : GitExtensionsForm
 
                 // Replace
                 count++;
-                InsertText(txtReplaceWith.Text ?? string.Empty);
+                SelectResult(range);
+                InsertText(replacement);
             }
         }
 
@@ -451,6 +513,12 @@ public partial class FindAndReplaceForm : GitExtensionsForm
 
     private void SetEditor(TextEditor editor)
     {
+        _searchRequestVersion++;
+        if (!ReferenceEquals(_editor, editor))
+        {
+            _pendingFileLoad = null;
+        }
+
         _editor = editor;
         _search.Document = editor.Document;
         _search.Editor = editor;
@@ -459,6 +527,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
 
     private void HideAndClearSearch()
     {
+        _searchRequestVersion++;
         Hide();
 
         // Discard search region
@@ -468,6 +537,12 @@ public partial class FindAndReplaceForm : GitExtensionsForm
 
     internal void SetFileLoader(GetNextFileFnc fileLoader)
     {
+        if (_fileLoader != fileLoader)
+        {
+            _searchRequestVersion++;
+            _pendingFileLoad = null;
+        }
+
         _fileLoader = fileLoader;
     }
 
@@ -477,6 +552,11 @@ public partial class FindAndReplaceForm : GitExtensionsForm
     /// <remarks>Avalonia releases these managed resources through the native Closed event.</remarks>
     protected void Dispose(object? sender, EventArgs e)
     {
+        _searchRequestVersion++;
+        _pendingFileLoad = null;
+        txtLookFor.PropertyChanged -= SearchTextChanged;
+        chkMatchCase.IsCheckedChanged -= SearchOptionChanged;
+        chkMatchWholeWord.IsCheckedChanged -= SearchOptionChanged;
         _search.Dispose();
         foreach (HighlightGroup group in _highlightGroups.Values)
         {
@@ -488,7 +568,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
 
     internal void GoToOccurrence(TextEditor editor, bool searchBackward)
     {
-        if (!_highlightGroups.TryGetValue(editor, out HighlightGroup? group) || group.Markers.Count == 0)
+        if (!_highlightGroups.TryGetValue(editor, out HighlightGroup? group) || !group.BelongsTo(editor.Document))
         {
             return;
         }
@@ -505,6 +585,16 @@ public partial class FindAndReplaceForm : GitExtensionsForm
         editor.TextArea.Caret.Offset = marker.Offset;
         editor.ScrollToLine(editor.Document.GetLineByOffset(marker.Offset).LineNumber);
     }
+
+    private void SearchTextChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == TextBox.TextProperty)
+        {
+            _searchRequestVersion++;
+        }
+    }
+
+    private void SearchOptionChanged(object? sender, RoutedEventArgs e) => _searchRequestVersion++;
 
     // parity-scaffolding: exposes search state without broadening the product API.
     internal TestAccessor GetTestAccessor() => new(this);
@@ -926,7 +1016,7 @@ public sealed class HighlightGroup : IDisposable
 {
     private readonly TextDocument? _document;
     private readonly TextEditor _editor;
-    private readonly List<TextRange> _markers = [];
+    private readonly TextSegmentCollection<TextRange> _markers = new();
     private readonly SearchHighlightRenderer _renderer;
 
     /// <summary>Initializes a marker group for one editor.</summary>
@@ -939,12 +1029,23 @@ public sealed class HighlightGroup : IDisposable
         // AvaloniaEdit paints markers through the native text view rather than a document marker strategy.
         _renderer = new SearchHighlightRenderer(editor, _document, _markers);
         editor.TextArea.TextView.BackgroundRenderers.Add(_renderer);
+        if (_document is not null)
+        {
+            _document.Changed += DocumentChanged;
+        }
     }
 
-    internal IReadOnlyList<TextRange> Markers => _markers;
+    internal IEnumerable<TextRange> Markers => _markers;
+
+    internal bool BelongsTo(TextDocument? document) => ReferenceEquals(_document, document);
 
     public void Dispose()
     {
+        if (_document is not null)
+        {
+            _document.Changed -= DocumentChanged;
+        }
+
         _editor.TextArea.TextView.BackgroundRenderers.Remove(_renderer);
         ClearMarkers();
         GC.SuppressFinalize(this);
@@ -962,6 +1063,24 @@ public sealed class HighlightGroup : IDisposable
     public void ClearMarkers()
     {
         _markers.Clear();
+        _editor.TextArea.TextView.Redraw();
+    }
+
+    // AvaloniaEdit needs its native segment tracking enabled for offsets to follow edits.
+    private void DocumentChanged(object? sender, DocumentChangeEventArgs e)
+    {
+        if (e.Offset == 0 && e.InsertionLength == _document!.TextLength)
+        {
+            ClearMarkers();
+            return;
+        }
+
+        _markers.UpdateOffsets(e);
+        foreach (TextRange marker in _markers.Where(marker => marker.Length == 0).ToArray())
+        {
+            _markers.Remove(marker);
+        }
+
         _editor.TextArea.TextView.Redraw();
     }
 }

@@ -1,3 +1,4 @@
+using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -14,6 +15,7 @@ using GitExtensions.Extensibility.Translations;
 using GitUI;
 using GitUI.Editor;
 using GitUI.UserControls;
+using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 using ResourceManager;
@@ -288,6 +290,223 @@ public sealed class FileViewerSearchTests
         finally
         {
             form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("hide")]
+    [TestCase("close")]
+    [TestCase("new query")]
+    [TestCase("new query in replace mode")]
+    [TestCase("new options")]
+    [TestCase("new editor")]
+    [TestCase("cancel load")]
+    public async Task FindAndReplaceForm_should_only_publish_the_current_search_after_loading_another_file(string change)
+    {
+        using AppSettingsTestScope settings = new();
+        using FileViewer viewer = new();
+        Window owner = new() { Content = viewer };
+        TaskCompletionSource loadCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        GitRevision revision = new(ObjectId.Random());
+        FileStatusItem item = new(null, revision, new GitItemStatus("after.txt"));
+        int loads = 0;
+        viewer.SetFileLoader((bool backward, bool loop, out FileStatusItem? selected, out Task load) =>
+        {
+            selected = ++loads == 1 ? item : null;
+            load = selected is null ? Task.CompletedTask : loadCompletion.Task;
+            return selected is not null;
+        });
+
+        owner.Show();
+        try
+        {
+            await viewer.ViewTextAsync("before.txt", "unrelated");
+            FindAndReplaceForm form = viewer.GetAvaloniaTestAccessor().FindAndReplaceForm;
+            form.ShowFor(viewer.TextEditor, replaceMode: change == "new query in replace mode");
+            TextBox query = form.GetTestAccessor().TxtLookFor;
+            query.Text = "before";
+            Task<TextRange?> earlier = form.FindNextAsync(viaF3: false, searchBackward: false, messageIfNotFound: null);
+            earlier.IsCompleted.Should().BeFalse();
+            loads.Should().Be(1);
+
+            Task<TextRange?>? current = null;
+            TextEditor other = new() { Text = "before in another editor" };
+            switch (change)
+            {
+                case "hide":
+                    Button cancel = form.FindControl<Button>("btnCancel")!;
+                    cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, cancel));
+                    form.IsVisible.Should().BeFalse();
+                    break;
+                case "close":
+                    form.Close();
+                    break;
+                case "new query":
+                case "new query in replace mode":
+                    query.Text = "current";
+                    current = form.FindNextAsync(viaF3: false, searchBackward: false, messageIfNotFound: null);
+                    current.IsCompleted.Should().BeFalse();
+                    loads.Should().Be(1);
+                    break;
+                case "new options":
+                    form.FindControl<CheckBox>("chkMatchCase")!.IsChecked = true;
+                    break;
+                case "new editor":
+                    form.ShowFor(other, replaceMode: false);
+                    break;
+                case "cancel load":
+                    loadCompletion.SetCanceled();
+                    break;
+            }
+
+            await viewer.ViewTextAsync("after.txt", "before current");
+            loadCompletion.TrySetResult();
+            (await earlier.WaitAsync(TimeSpan.FromSeconds(5))).Should().BeNull();
+            if (current is not null)
+            {
+                (await current.WaitAsync(TimeSpan.FromSeconds(5))).Should().NotBeNull();
+                viewer.TextEditor.SelectedText.Should().Be("current");
+            }
+            else
+            {
+                viewer.TextEditor.SelectionLength.Should().Be(0);
+            }
+
+            other.SelectionLength.Should().Be(0);
+            loads.Should().Be(1);
+        }
+        finally
+        {
+            loadCompletion.TrySetCanceled();
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Replace_all_should_use_the_current_document_and_keep_the_entire_edit_undoable(bool restrictToSelection)
+    {
+        const string originalText = "red\nred red\nred";
+        using AppSettingsTestScope settings = new();
+        using FileViewer viewer = new() { IsReadOnly = false };
+        Window owner = new() { Content = viewer };
+        int loads = 0;
+        viewer.SetFileLoader((bool backward, bool loop, out FileStatusItem? selected, out Task load) =>
+        {
+            loads++;
+            selected = null;
+            load = Task.CompletedTask;
+            return false;
+        });
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        FieldInfo messageBoxHost = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? originalHost = messageBoxHost.GetValue(null);
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            owner.Show();
+            await viewer.ViewTextAsync("sample.txt", originalText);
+            FindAndReplaceForm form = viewer.GetAvaloniaTestAccessor().FindAndReplaceForm;
+            form.ShowFor(viewer.TextEditor, replaceMode: true);
+            FindAndReplaceForm.TestAccessor accessor = form.GetTestAccessor();
+            accessor.TxtLookFor.Text = "red";
+            form.GetReplacementTextBox().Text = "very red";
+            if (restrictToSelection)
+            {
+                accessor.Search.SetScanRegion(4, 7);
+            }
+
+            Button replaceAll = form.FindControl<Button>("btnReplaceAll")!;
+            replaceAll.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, replaceAll));
+
+            viewer.TextEditor.Text.Should().Be(restrictToSelection ? "red\nvery red very red\nred" : "very red\nvery red very red\nvery red");
+            loads.Should().Be(0);
+            messages.ReceivedCalls().Single().GetArguments()[1].Should().Be($"Replaced {(restrictToSelection ? 2 : 4)} occurrences.");
+            viewer.TextEditor.Document.UndoStack.Undo();
+            viewer.TextEditor.Text.Should().Be(originalText);
+        }
+        finally
+        {
+            owner.Close();
+            messageBoxHost.SetValue(null, originalHost);
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Read_only_editor_should_ignore_a_late_replace_command()
+    {
+        using FileViewer viewer = new() { IsReadOnly = true };
+        await viewer.ViewTextAsync("sample.txt", "needle");
+        FindAndReplaceForm form = viewer.GetAvaloniaTestAccessor().FindAndReplaceForm;
+        form.GetTestAccessor().SetEditor(viewer.TextEditor);
+        form.GetTestAccessor().TxtLookFor.Text = "needle";
+        form.GetReplacementTextBox().Text = "changed";
+        viewer.TextEditor.Select(0, "needle".Length);
+
+        await form.ReplaceSelectionAsync();
+
+        viewer.TextEditor.Text.Should().Be("needle");
+        viewer.TextEditor.SelectedText.Should().Be("needle");
+    }
+
+    [AvaloniaTest]
+    public async Task Search_highlights_should_follow_edits_and_clear_when_the_existing_buffer_is_replaced()
+    {
+        using FileViewer viewer = new();
+        await viewer.ViewTextAsync("previous.txt", "A needle and text");
+        TextEditor editor = viewer.TextEditor;
+        TextDocument previous = editor.Document;
+        using HighlightGroup group = new(editor);
+        TextRange original = new(2, 6);
+        group.AddMarker(original);
+
+        previous.Insert(0, "new ");
+        group.Markers.Should().ContainSingle().Which.Should().BeSameAs(original);
+        original.Offset.Should().Be(6);
+        previous.GetText(original.Offset, original.Length).Should().Be("needle");
+        previous.Remove(original.Offset, original.Length);
+        group.Markers.Should().BeEmpty();
+
+        group.AddMarker(new TextRange(0, 3));
+        await viewer.ViewTextAsync("next.txt", "new file");
+        editor.Document.Should().BeSameAs(previous);
+        group.Markers.Should().BeEmpty();
+    }
+
+    [AvaloniaTest]
+    public async Task Highlight_all_should_add_markers_to_the_replacement_document()
+    {
+        using AppSettingsTestScope settings = new();
+        using FileViewer viewer = new();
+        Window owner = new() { Content = viewer };
+        owner.Show();
+        try
+        {
+            await viewer.ViewTextAsync("sample.txt", "first needle");
+            TextEditor editor = viewer.TextEditor;
+            FindAndReplaceForm form = viewer.GetAvaloniaTestAccessor().FindAndReplaceForm;
+            IBackgroundRenderer[] knownRenderers = [.. editor.TextArea.TextView.BackgroundRenderers];
+            form.ShowFor(editor, replaceMode: false);
+            form.GetTestAccessor().TxtLookFor.Text = "needle";
+            Button highlight = form.FindControl<Button>("btnHighlightAll")!;
+            highlight.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, highlight));
+            IBackgroundRenderer original = editor.TextArea.TextView.BackgroundRenderers.Except(knownRenderers).Single();
+
+            editor.Document = new TextDocument("different target");
+            form.ShowFor(editor, replaceMode: false);
+            form.GetTestAccessor().TxtLookFor.Text = "target";
+            highlight.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, highlight));
+
+            editor.TextArea.TextView.BackgroundRenderers.Except(knownRenderers).Should().ContainSingle()
+                .Which.Should().NotBeSameAs(original);
+            form.GoToOccurrence(editor, searchBackward: false);
+            editor.CaretOffset.Should().Be("different ".Length);
+        }
+        finally
+        {
+            owner.Close();
         }
     }
 

@@ -1,6 +1,7 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using GitExtensions.Extensibility.Translations;
 using GitUI.Compat;
 using ResourceManager;
 using DrawingPoint = System.Drawing.Point;
@@ -21,6 +22,13 @@ internal partial class FormQuickItemSelector : GitExtensionsForm
         btnAction.Click += (_, _) => AcceptSelection();
         InitializeComplete();
     }
+
+    // The WinForms designer names the base form FormQuickGitRefSelector.
+    public override void AddTranslationItems(ITranslation translation)
+        => AvaloniaTranslationUtils.AddTranslationItemsFromFields(nameof(FormQuickGitRefSelector), this, translation);
+
+    public override void TranslateItems(ITranslation translation)
+        => AvaloniaTranslationUtils.TranslateItemsFromFields(nameof(FormQuickGitRefSelector), this, translation);
 
     /// <summary>
     /// Gets the item selected by the user.
