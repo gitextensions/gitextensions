@@ -333,10 +333,15 @@ public sealed class ScriptsEngineTests
     [AvaloniaTest]
     public void Quick_string_selector_should_sort_and_preselect_the_first_value()
     {
+        using FormQuickItemSelector designer = new();
+        ITranslation translation = Substitute.For<ITranslation>();
+        designer.AddTranslationItems(translation);
+        translation.Received(1).AddTranslationItem(nameof(FormQuickItemSelector), "btnAction", "Text", "Action");
         FormQuickStringSelector selector = new();
 
         selector.Init(["zeta", "alpha"]);
 
+        selector.FindControl<Button>("btnAction")!.Content.Should().Be("Select");
         selector.SelectedString.Should().Be("alpha");
         selector.FindControl<ListBox>("lbxRefs")!.Height.Should().Be(48);
     }

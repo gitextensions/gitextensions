@@ -59,6 +59,8 @@ three act in the most recently used Browse window (or start Git Extensions when 
 and Close all windows closes every running instance.
 Dialogs that originally expose context help provide a Help icon in their footer and the F1 key.
 Both open the same manual section; an invalid section disables the help action.
+On Windows and macOS, an installed single-page manual at `help/index.html` next to the application provides offline Help and F1.
+Linux opens the matching online section through its desktop portal, which accepts local files by descriptor without a section anchor.
 Splitter settings retain the container size, logical DPI, font size and collapsed states as
 well as the distance. Restoring a layout follows its ratio or fixed pane; distances rejected
 during opening are retried after layout. Earlier native handle-sized records are converted

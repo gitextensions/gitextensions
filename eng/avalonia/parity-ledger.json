@@ -8609,18 +8609,19 @@
           "note": "P8.6i progress 67 classifies exact generated lifecycle omissions, framework-only member seams, and approved framework signature substitutions while restoring original handler identities. The byte-identical Windows/Linux schema-v4 inventory records 3 ordinary findings for this mapping; every remaining structural difference stays open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-10-02",
-          "commit": "03cea46cf1b98dda17993dbf7d6ddb23a4241773",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/diff-patch-16/inventory/FormDiff.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/extraction-proof.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.FormDiff.functional-findings.json"
+            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.FormDiff.functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/DiffPatchDialogTests.cs"
           ],
           "platforms": [],
           "findingCount": 121,
-          "note": "Original member ordering, handler signatures, and ToolTip component call shape are restored; the remaining scoped inventory and exhaustive action matrix stay open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open."
+          "note": "Original member ordering, handler signatures, and ToolTip component call shape are restored; the remaining scoped inventory and exhaustive action matrix stay open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. The authored merge-base control registers its original text key and the runtime comparison still appends the actual merge-base revision."
         },
         "visual": {
           "status": "gap",
@@ -8901,9 +8902,9 @@
           "note": "P8.6i progress 77 restores the original revision-grid, blame-navigation, manipulate, revert, cherry-pick, history-toggle, translation-context, and test-accessor contracts. The byte-identical Windows/Linux schema-v5 inventory records 22 actionable and 22 total differences for this mapping; every remaining structural difference stays open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-10-02",
-          "commit": "03cea46cf1b98dda17993dbf7d6ddb23a4241773",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FileHistoryTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
@@ -8913,7 +8914,7 @@
           ],
           "platforms": [],
           "findingCount": 396,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. 2026-10-05 additional main-window menu feedback: Source FilterToolBar-owned history/blame dropdowns explicitly opt into retained pre-opening owner state without changing command logic or source dimensions. Bounded applicable gates: Windows/Linux product 704/704, additional construction3/3, capture-driver11/11, bookkeeping78/78; native Windows probes24, capture harness1. Native100/headless100 matrices45/45 in light/dark/custom, retained comparison4239 findings (image237); reviewed source2497+400=2897, raw7234+542=7776. Evidence: eng/avalonia/parity-evidence/main-window-menu-feedback-2026-10-05/verification.json; analyzed parent ec4a7563ddfe56010c886e866493ea0d49ee164c. No full-axis closure; higherDPI/macOS/full manual audit and arbitrary whole-owner redraw freezing remain open. Historical statuses/dates/hashes/counts/evidence are preserved. The original split container encloses the live revision and tab regions. The existing toolbar separator keeps its layout and the original field name. The native menu receives the revision grid Navigate and View items in their source position. Actual file and nested-repository tests verify source tab membership, initial selection and Blame toolbar visibility. Real Git selections cover deleted files, working-tree and index files, an index blob without a working copy, and an artificial folder. They verify ordered native tab membership, the selected fallback, restored tabs and the localized empty diff. Native presentation remains open. A late accepted Save As reply leaves its destination intact after the window closes for both working-tree and committed-file rows. Dragging the native Blame splitters and closing the same form saves both original settings keys. Reopening restores both dimensions."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. 2026-10-05 additional main-window menu feedback: Source FilterToolBar-owned history/blame dropdowns explicitly opt into retained pre-opening owner state without changing command logic or source dimensions. Bounded applicable gates: Windows/Linux product 704/704, additional construction3/3, capture-driver11/11, bookkeeping78/78; native Windows probes24, capture harness1. Native100/headless100 matrices45/45 in light/dark/custom, retained comparison4239 findings (image237); reviewed source2497+400=2897, raw7234+542=7776. Evidence: eng/avalonia/parity-evidence/main-window-menu-feedback-2026-10-05/verification.json; analyzed parent ec4a7563ddfe56010c886e866493ea0d49ee164c. No full-axis closure; higherDPI/macOS/full manual audit and arbitrary whole-owner redraw freezing remain open. Historical statuses/dates/hashes/counts/evidence are preserved. The original split container encloses the live revision and tab regions. The existing toolbar separator keeps its layout and the original field name. The native menu receives the revision grid Navigate and View items in their source position. Actual file and nested-repository tests verify source tab membership, initial selection and Blame toolbar visibility. Real Git selections cover deleted files, working-tree and index files, an index blob without a working copy, and an artificial folder. They verify ordered native tab membership, the selected fallback, restored tabs and the localized empty diff. Native presentation remains open. A late accepted Save As reply leaves its destination intact after the window closes for both working-tree and committed-file rows. Dragging the native Blame splitters and closing the same form saves both original settings keys. Reopening restores both dimensions. The command-line path for a deleted file is preserved as the actual revision-grid path filter in File History and Browse."
         },
         "visual": {
           "status": "unverified",
@@ -24386,16 +24387,17 @@
           "note": "P8.6i progress 69 groups 1 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 9 actionable and 10 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/EditorCoreTests.cs",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs"
           ],
           "platforms": [],
           "findingCount": 85,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Bare Escape runs the original close route through native tunneled key events, including from the editable search input. The test assembly uses the original named fields."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Bare Escape runs the original close route through native tunneled key events, including from the editable search input. The test assembly uses the original named fields. The File Status control tears down its active Git grep dialog and the native close callback disconnects its pending search and setting changes. The containing Browse remains usable."
         },
         "visual": {
           "status": "unverified",
@@ -24651,16 +24653,16 @@
           "note": "P8.6i progress 64 restores exact common-member order for every safely movable declaration in this twin. The byte-identical Windows/Linux schema-v4 inventory records 11 ordinary findings for this mapping; cross-part or preprocessor-guarded order and every other reported structural difference remain open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerContentTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 28,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Avalonia invokes the original token classifiers for each native document line. The Git comment character and theme semantics are unchanged."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Avalonia invokes the original token classifiers for each native document line. The Git comment character and theme semantics are unchanged. The Git syntax path retains its dedicated repository-backed native transformer and reads the current theme style when formatting comments."
         },
         "visual": {
           "status": "notApplicable",
@@ -25451,17 +25453,18 @@
           "note": "P8.6i progress 77 restores the original working-directory guard and format-patch, gitignore, revert/reset, clone/init, difftool, and remote-command routes with source-shaped wrappers and a test accessor. The byte-identical Windows/Linux schema-v5 inventory records 43 actionable and 43 total differences for this mapping; every remaining structural difference stays open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-10-04",
-          "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/UpstreamDialogSyncTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
+            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileHistoryTests.cs"
           ],
           "platforms": [],
           "findingCount": 319,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Confirmed worktree deletion calls the shared Git removal route and retains its guarded direct-directory fallback and original error dialog. Repository shortcut decoding prefers a literal directory name and retains the original first-line fallback. The native command opens the real Unix repository when a trimmed sibling also exists. Real command-line Reset and Revert cases verify that a chosen directory and its descendants reset while tracked and untracked changes in a same-prefix sibling survive. A real command-line Reset case retains an unselected staged neighbor whose name matches the selected filename as a pattern."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Confirmed worktree deletion calls the shared Git removal route and retains its guarded direct-directory fallback and original error dialog. Repository shortcut decoding prefers a literal directory name and retains the original first-line fallback. The native command opens the real Unix repository when a trimmed sibling also exists. Real command-line Reset and Revert cases verify that a chosen directory and its descendants reset while tracked and untracked changes in a same-prefix sibling survive. A real command-line Reset case retains an unselected staged neighbor whose name matches the selected filename as a pattern. Both normal command windows receive the worktree-relative historical path without recasing its Git spelling. The Windows comparison accepts a differently cased root, and the existing submodule routing still has headless regression coverage."
         },
         "visual": {
           "status": "notApplicable",
@@ -38956,8 +38959,8 @@
         },
         "functional": {
           "status": "partial",
-          "verifiedOn": "2026-10-04",
-          "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261123/report.md",
             "eng/avalonia/parity-evidence/P8.6i/embedded-controls-63/inventory/windows/GitUI.FileStatusList.functional-findings.json",
@@ -38976,14 +38979,15 @@
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-72/types/GitUI.FileStatusList.functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/types/GitUI.FileStatusList.functional-findings.json",
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
+            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 121,
-          "note": "The current Windows/Linux gate retains the source-shaped FileStatusList contracts and the semantic capture reader now resolves its splitter as the original PanelBackground rather than a text foreground. The 121 total source differences and exhaustive live interactions remain open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. 2026-10-02 batch69: Shared native tree selection paints only the icon/label presenter, excluding the expander and dotted hierarchy. Focused/unfocused tests and representative Browse/tree/Settings renders cover the changed template; these are not exhaustive consumer state audits. Native palette, connector/font and residual image findings remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch70: Native-drawn tree selection is separated from owner-drawn file trees, with measured Explorer roles and real focus-transfer coverage. PictureBox Zoom applies source integer client destination sizing. CommitInfoHeader uses the original RichEdit tab/contents path rather than incompatible text-width compensations. Browse Commands/Plugins follow original AutoSize for font and translation changes. Stale generated Designer metadata is refreshed; that is measurement repair, not evidence of pixel closure. Paired native100 three-theme captures, focused tests and actual runtime gates are recorded; full-state and higher-DPI coverage remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch71: Menu AutoSize uses the original preferred-text sizing inputs rather than Fluent desired width; commit-header native formatting origin moves painted text, links and hit testing together, and contents sizing includes the final paragraph rather than counting newline separators. Dashboard client clipping and source minimum-size behavior retain source runtime geometry. Actual gate counts, source inventory, paired native100 captures and remaining debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch72: Windows96-DPI supported ASCII header HFONT character advances and SelectedRtf font conversion govern measured widths, painting and selection foreground; removed the port-only letter-spacing fudge. Unsupported/native-unavailable paths use the framework fallback, not claimed raster-identical. Browse tab captions use native advances, source image gap and fixed sibling allocations. Dashboard retains source hover timing, caption active/cursor/focus regions and integer image placement; headings and captions share source font quantization/baseline paint. RepoObjectsTree Explorer selection-part fill/edge compose over the live PanelBackground; labels use ambient-control HFONT advances plus source text-slot padding, with a portable measurement fallback. Settings trees and ownerdrawn FileStatusList are corroborating consumers, not newly repaired by this tree change. Actual gate counts, native100 images and unresolved raster/state/selection debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-03 batch73: Native-width commit-header anchors are real selectable decorated text with actual URI identity; partial keyboard/context Copy, source press activation, forward/reverse smart-word/link drag and X-button routing are exercised. Generic XHTML keeps its existing control route; complex shaping, punctuation/backtracking and exact glyph raster remain debt. Image-free/empty Browse tabs retain source font-based minimum and height without sibling reflow. Dashboard client-clipped descenders, viewport-anchored tile and source caption non-left-button state routes are exercised; heading advance and raster remain open. Explorer tree corners composite measured native image-part samples over live PanelBackground; regular NodeFont inherits ambient tree font and styled nodes retain source settings fonts. Search Button uses source flat light/dark fill/edge and inset3 solid/dotted keyboard focus, live theme/state styles, unchanged26x26/2px/16px layout; rounded raster/full physical-state coverage remains open. Settings trees/FileStatusList are corroborating consumers, not complete components. Actual tests/captures and unresolved platform/coverage debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. 2026-10-04 bounded Browse-threading correction, working-tree basis 98c70f00101020b60e923810afa1767f4d21db90: Clear invokes the existing ClearSelected boundary before emptying the list, preserving the original clear-selection contract when a renderer reset would otherwise hide its retained selected node. The pre-fix regressions exposed a retained hidden SelectedItem; the implementation restores selection reset rather than suppressing the caller's thread-access failure. Actual verification outcomes and coverage limitations are recorded in eng/avalonia/parity-evidence/browse-threading-2026-10-04/verification.json; this note does not assert a test, capture or runtime pass. Historical source/visual/theming/state/platform findings and uncaptured states remain open in their original owners; no complete axis/component claim. 2026-10-05 additional main-window menu feedback: Source ToolStripEx-owned settings dropdown explicitly opts into retained pre-opening owner state without changing command logic or source dimensions; generic standalone dropdowns remain unchanged. Bounded applicable gates: Windows/Linux product 704/704, additional construction3/3, capture-driver11/11, bookkeeping78/78; native Windows probes24, capture harness1. Native100/headless100 matrices45/45 in light/dark/custom, retained comparison4239 findings (image237); reviewed source2497+400=2897, raw7234+542=7776. Evidence: eng/avalonia/parity-evidence/main-window-menu-feedback-2026-10-05/verification.json; analyzed parent ec4a7563ddfe56010c886e866493ea0d49ee164c. No full-axis closure; higherDPI/macOS/full manual audit and arbitrary whole-owner redraw freezing remain open. Historical statuses/dates/hashes/counts/evidence are preserved. 2026-11-21: Headless File tree loading keeps the filename filter available during enumeration. Search activation preserves input in another control, focuses its active presenter when appropriate, and toggles in both directions through the actual checked context-menu item. Real tree-menu activation restores the caret after Expand All and Select All, independently of selection. Collapse Root Folders selects and focuses the original caret root. The Control and Command Select All routes select all tree rows and move the caret to the first root. The file list and grouped tree use the active caret for adjacent-file navigation, including group boundaries and wrapping. The same navigation continues from the remembered caret while editing elsewhere. Native desktop presentation remains open. Typed repository paths preserve the host filesystem's case rules. Ordinary grep patterns retain literal quotes and regex backslashes in Git's argument, and explicit -e arguments keep the existing route."
+          "note": "The current Windows/Linux gate retains the source-shaped FileStatusList contracts and the semantic capture reader now resolves its splitter as the original PanelBackground rather than a text foreground. The 121 total source differences and exhaustive live interactions remain open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. 2026-10-02 batch69: Shared native tree selection paints only the icon/label presenter, excluding the expander and dotted hierarchy. Focused/unfocused tests and representative Browse/tree/Settings renders cover the changed template; these are not exhaustive consumer state audits. Native palette, connector/font and residual image findings remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch70: Native-drawn tree selection is separated from owner-drawn file trees, with measured Explorer roles and real focus-transfer coverage. PictureBox Zoom applies source integer client destination sizing. CommitInfoHeader uses the original RichEdit tab/contents path rather than incompatible text-width compensations. Browse Commands/Plugins follow original AutoSize for font and translation changes. Stale generated Designer metadata is refreshed; that is measurement repair, not evidence of pixel closure. Paired native100 three-theme captures, focused tests and actual runtime gates are recorded; full-state and higher-DPI coverage remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch71: Menu AutoSize uses the original preferred-text sizing inputs rather than Fluent desired width; commit-header native formatting origin moves painted text, links and hit testing together, and contents sizing includes the final paragraph rather than counting newline separators. Dashboard client clipping and source minimum-size behavior retain source runtime geometry. Actual gate counts, source inventory, paired native100 captures and remaining debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch72: Windows96-DPI supported ASCII header HFONT character advances and SelectedRtf font conversion govern measured widths, painting and selection foreground; removed the port-only letter-spacing fudge. Unsupported/native-unavailable paths use the framework fallback, not claimed raster-identical. Browse tab captions use native advances, source image gap and fixed sibling allocations. Dashboard retains source hover timing, caption active/cursor/focus regions and integer image placement; headings and captions share source font quantization/baseline paint. RepoObjectsTree Explorer selection-part fill/edge compose over the live PanelBackground; labels use ambient-control HFONT advances plus source text-slot padding, with a portable measurement fallback. Settings trees and ownerdrawn FileStatusList are corroborating consumers, not newly repaired by this tree change. Actual gate counts, native100 images and unresolved raster/state/selection debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-03 batch73: Native-width commit-header anchors are real selectable decorated text with actual URI identity; partial keyboard/context Copy, source press activation, forward/reverse smart-word/link drag and X-button routing are exercised. Generic XHTML keeps its existing control route; complex shaping, punctuation/backtracking and exact glyph raster remain debt. Image-free/empty Browse tabs retain source font-based minimum and height without sibling reflow. Dashboard client-clipped descenders, viewport-anchored tile and source caption non-left-button state routes are exercised; heading advance and raster remain open. Explorer tree corners composite measured native image-part samples over live PanelBackground; regular NodeFont inherits ambient tree font and styled nodes retain source settings fonts. Search Button uses source flat light/dark fill/edge and inset3 solid/dotted keyboard focus, live theme/state styles, unchanged26x26/2px/16px layout; rounded raster/full physical-state coverage remains open. Settings trees/FileStatusList are corroborating consumers, not complete components. Actual tests/captures and unresolved platform/coverage debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. 2026-10-04 bounded Browse-threading correction, working-tree basis 98c70f00101020b60e923810afa1767f4d21db90: Clear invokes the existing ClearSelected boundary before emptying the list, preserving the original clear-selection contract when a renderer reset would otherwise hide its retained selected node. The pre-fix regressions exposed a retained hidden SelectedItem; the implementation restores selection reset rather than suppressing the caller's thread-access failure. Actual verification outcomes and coverage limitations are recorded in eng/avalonia/parity-evidence/browse-threading-2026-10-04/verification.json; this note does not assert a test, capture or runtime pass. Historical source/visual/theming/state/platform findings and uncaptured states remain open in their original owners; no complete axis/component claim. 2026-10-05 additional main-window menu feedback: Source ToolStripEx-owned settings dropdown explicitly opts into retained pre-opening owner state without changing command logic or source dimensions; generic standalone dropdowns remain unchanged. Bounded applicable gates: Windows/Linux product 704/704, additional construction3/3, capture-driver11/11, bookkeeping78/78; native Windows probes24, capture harness1. Native100/headless100 matrices45/45 in light/dark/custom, retained comparison4239 findings (image237); reviewed source2497+400=2897, raw7234+542=7776. Evidence: eng/avalonia/parity-evidence/main-window-menu-feedback-2026-10-05/verification.json; analyzed parent ec4a7563ddfe56010c886e866493ea0d49ee164c. No full-axis closure; higherDPI/macOS/full manual audit and arbitrary whole-owner redraw freezing remain open. Historical statuses/dates/hashes/counts/evidence are preserved. 2026-11-21: Headless File tree loading keeps the filename filter available during enumeration. Search activation preserves input in another control, focuses its active presenter when appropriate, and toggles in both directions through the actual checked context-menu item. Real tree-menu activation restores the caret after Expand All and Select All, independently of selection. Collapse Root Folders selects and focuses the original caret root. The Control and Command Select All routes select all tree rows and move the caret to the first root. The file list and grouped tree use the active caret for adjacent-file navigation, including group boundaries and wrapping. The same navigation continues from the remembered caret while editing elsewhere. Native desktop presentation remains open. Typed repository paths preserve the host filesystem's case rules. Ordinary grep patterns retain literal quotes and regex backslashes in Git's argument, and explicit -e arguments keep the existing route. Disposing the native File Status control closes its separate Git grep window and prevents later input in that window from reaching the disposed owner."
         },
         "visual": {
           "status": "partial",
@@ -42365,15 +42369,16 @@
           "note": "P8.6i progress 69 groups 2 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 21 actionable and 23 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ScriptsEngineTests.cs"
           ],
           "platforms": [],
           "findingCount": 54,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The base action captions expose the authored Action text key. A derived quick selector still supplies its translated action as part of initialization."
         },
         "visual": {
           "status": "unverified",
@@ -45041,15 +45046,16 @@
           "note": "This mapping could not be represented by the class-oriented P0.4 inventory."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/UserManualTests.cs"
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "This mapping is outside the class-oriented P0.4 inventory."
+          "note": "This mapping is outside the class-oriented P0.4 inventory. The normal help URL provider selects an installed file with an escaped section when supported and the standard section URL when the file is absent or the Linux portal owns launching."
         },
         "visual": {
           "status": "notApplicable",
@@ -51921,6 +51927,570 @@
           "platforms": [],
           "findingCount": 0,
           "note": "Native renderer effects and all desktop platform states remain pending."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI/CommandsDialogs/FormFileHistoryController.cs",
+      "twin": "src/app/GitUI/CommandsDialogs/FormFileHistoryController.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "verified",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "src/app/GitUI.Avalonia/GitUI.Avalonia.csproj"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The original source is compiled under its original relative path through an MSBuild Link."
+        },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileHistoryTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The history and blame commands use the linked controller to resolve an existing worktree on Windows. A missing historical filename remains the exact Git operand; other platforms preserve the supplied existing path."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This path component declares no visual surface."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This path component declares no theme roles."
+        },
+        "behavioralState": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This path component declares no interactive state."
+        },
+        "platform": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileHistoryTests.cs"
+          ],
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 0,
+          "note": "Windows and Linux path routes are exercised headlessly. macOS execution remains open."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI/Interops/Kernel32/GetLongPathNameW.cs",
+      "twin": "src/app/GitUI/Interops/Kernel32/GetLongPathNameW.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "verified",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "src/app/GitUI.Avalonia/GitUI.Avalonia.csproj"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The original source is compiled under its original relative path through an MSBuild Link."
+        },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileHistoryTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The unchanged declaration supplies original Windows long-path resolution inside the controller. Linux tests exercise the portable route without invoking kernel32."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This path component declares no visual surface."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This path component declares no theme roles."
+        },
+        "behavioralState": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This path component declares no interactive state."
+        },
+        "platform": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileHistoryTests.cs"
+          ],
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 0,
+          "note": "Windows and Linux path routes are exercised headlessly. macOS execution remains open."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI/Interops/Kernel32/GetShortPathNameW.cs",
+      "twin": "src/app/GitUI/Interops/Kernel32/GetShortPathNameW.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "verified",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "src/app/GitUI.Avalonia/GitUI.Avalonia.csproj"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The original source is compiled under its original relative path through an MSBuild Link."
+        },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileHistoryTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The unchanged declaration supplies original Windows short-path resolution inside the controller. Linux tests exercise the portable route without invoking kernel32."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This path component declares no visual surface."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This path component declares no theme roles."
+        },
+        "behavioralState": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This path component declares no interactive state."
+        },
+        "platform": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileHistoryTests.cs"
+          ],
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 0,
+          "note": "Windows and Linux path routes are exercised headlessly. macOS execution remains open."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI/Interops/Libraries.cs",
+      "twin": "src/app/GitUI/Interops/Libraries.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "verified",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "src/app/GitUI.Avalonia/GitUI.Avalonia.csproj"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The original source is compiled under its original relative path through an MSBuild Link."
+        },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileHistoryTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The two linked path imports consume the original kernel32 library name. The remaining constants are unchanged declarations."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This path component declares no visual surface."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This path component declares no theme roles."
+        },
+        "behavioralState": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This path component declares no interactive state."
+        },
+        "platform": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileHistoryTests.cs"
+          ],
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 0,
+          "note": "Windows and Linux path routes are exercised headlessly. macOS execution remains open."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI/Theming/HighlightingExtension.cs",
+      "twin": "src/app/GitUI.Avalonia/Theming/HighlightingExtension.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "eng/avalonia/framework-adaptations.json"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The named twin uses AvaloniaEdit visual runs and retains exact reviewed source deviations."
+        },
+        "functional": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ThemeCapabilityTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Literal named foregrounds adapt against either the source editor background or an explicit adapted token background. The native formatter retains authored bold text."
+        },
+        "visual": {
+          "status": "unverified",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Native paired editor rendering for the adjusted syntax palette remains open."
+        },
+        "themingAndColor": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ThemeCapabilityTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Headless live syntax spans follow the source AppColor and theme adaptation in light, dark and custom CSS."
+        },
+        "behavioralState": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ThemeCapabilityTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The existing native editor reapplies the syntax palette after settings changes and document edits."
+        },
+        "platform": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ThemeCapabilityTests.cs"
+          ],
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 0,
+          "note": "Windows and Linux headless syntax cases cover the shared editor path. macOS and native desktop presentation remain open."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI/Theming/SystemBrushesCache.cs",
+      "twin": "src/app/GitUI.Avalonia/Theming/SystemBrushesCache.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "eng/avalonia/framework-adaptations.json"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The named twin uses AvaloniaEdit visual runs and retains exact reviewed source deviations."
+        },
+        "functional": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ThemeCapabilityTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The live editor reuses the immutable native brush identity for repeated transformed tokens and releases the previous palette as configuration changes."
+        },
+        "visual": {
+          "status": "unverified",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Native paired editor rendering for the adjusted syntax palette remains open."
+        },
+        "themingAndColor": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ThemeCapabilityTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Headless live syntax spans follow the source AppColor and theme adaptation in light, dark and custom CSS."
+        },
+        "behavioralState": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ThemeCapabilityTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The existing native editor reapplies the syntax palette after settings changes and document edits."
+        },
+        "platform": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ThemeCapabilityTests.cs"
+          ],
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 0,
+          "note": "Windows and Linux headless syntax cases cover the shared editor path. macOS and native desktop presentation remain open."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI/Theming/ThemeBasedHighlighting.cs",
+      "twin": "src/app/GitUI.Avalonia/Theming/ThemeBasedHighlighting.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "eng/avalonia/framework-adaptations.json"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The named twin uses AvaloniaEdit visual runs and retains exact reviewed source deviations."
+        },
+        "functional": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ThemeCapabilityTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The native colorizer delegates grammar properties, nested rules and tokenization to AvaloniaEdit. Initial formatting and edits apply the source palette in system light, dark and a live same-variant custom theme."
+        },
+        "visual": {
+          "status": "unverified",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Native paired editor rendering for the adjusted syntax palette remains open."
+        },
+        "themingAndColor": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ThemeCapabilityTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Headless live syntax spans follow the source AppColor and theme adaptation in light, dark and custom CSS."
+        },
+        "behavioralState": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ThemeCapabilityTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The existing native editor reapplies the syntax palette after settings changes and document edits."
+        },
+        "platform": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ThemeCapabilityTests.cs"
+          ],
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 0,
+          "note": "Windows and Linux headless syntax cases cover the shared editor path. macOS and native desktop presentation remain open."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI/UserManual/SingleHtmlUserManual.cs",
+      "twin": "src/app/GitUI.Avalonia/UserManual/SingleHtmlUserManual.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "src/app/GitUI.Avalonia/UserManual/SingleHtmlUserManual.cs"
+          ],
+          "platforms": [],
+          "findingCount": 1,
+          "note": "The corresponding source type, constructor, anchor and URL API are present. The launchable-file selection supplies portable installation and portal boundaries."
+        },
+        "functional": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/UserManualTests.cs"
+          ],
+          "platforms": [],
+          "findingCount": 1,
+          "note": "The provider emits an escaped local file URI with its anchor. The actual help selector retains the online section for an absent manual and the Linux descriptor portal."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The provider returns a browser target and declares no UI chrome."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The provider declares no theme roles."
+        },
+        "behavioralState": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The provider declares no native interaction state."
+        },
+        "platform": {
+          "status": "partial",
+          "verifiedOn": "2026-12-01",
+          "commit": "82cd69da040fd0789e77aedd14d56c6cbd598f06",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/UserManualTests.cs"
+          ],
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 0,
+          "note": "The URI and Linux fallback are tested headlessly. Native file activation in Windows and macOS browsers remains open."
         }
       }
     }
