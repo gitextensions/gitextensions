@@ -758,11 +758,73 @@ public sealed class FormPullTests
         publisher.GitExecutable.RunCommand(new GitArgumentBuilder("push") { "--quiet", "origin", module.GetSelectedBranch() });
     }
 
+    [AvaloniaTest]
+    [TestCase("repeat", 1)]
+    [TestCase("close while running", 0)]
+    [TestCase("close during confirmation", 1)]
+    public async Task FormPull_should_keep_merge_tool_completion_with_the_original_dialog(string change, int expectedQuestions)
+    {
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(_workingDirectory);
+        module.GetSelectedBranch().Returns("main");
+        module.GetRemoteNames().Returns(Array.Empty<string>());
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(8));
+        using ManualResetEventSlim releaseTool = new();
+        TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        module.When(candidate => candidate.RunMergeTool()).Do(_ =>
+        {
+            started.TrySetResult();
+            releaseTool.Wait(deadline.Token);
+        });
+
+        using FormPull form = new(new GitUICommands(_serviceContainer, module), null, null, GitPullAction.Merge);
+        bool commitOpened = false;
+        using IDisposable windowOpened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormCommit)
+            {
+                commitOpened = true;
+                Dispatcher.UIThread.Post(window.Close);
+            }
+        });
+        form.Show();
+        try
+        {
+            form.Mergetool.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await started.Task.WaitAsync(deadline.Token);
+            if (change == "repeat")
+            {
+                form.Mergetool.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+            else if (change == "close while running")
+            {
+                form.Close();
+            }
+            else
+            {
+                _messageBoxes.OnQuestion = form.Close;
+                _messageBoxes.Result = WinFormsShims.DialogResult.Yes;
+            }
+        }
+        finally
+        {
+            releaseTool.Set();
+        }
+
+        await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+        module.Received(1).RunMergeTool();
+        _messageBoxes.Messages.Count(message => message.Contains("Are all merge conflicts solved?", StringComparison.Ordinal))
+            .Should().Be(expectedQuestions);
+        commitOpened.Should().BeFalse();
+        form.Close();
+    }
+
     private sealed class StubMessageBoxHost : WinFormsShims.IMessageBoxHost
     {
         public List<string> Messages { get; } = [];
 
         public WinFormsShims.DialogResult Result { get; set; }
+        public Action? OnQuestion { get; set; }
 
         public WinFormsShims.DialogResult Show(
             WinFormsShims.IWin32Window? owner,
@@ -773,9 +835,13 @@ public sealed class FormPullTests
             WinFormsShims.MessageBoxDefaultButton defaultButton)
         {
             Messages.Add(text ?? string.Empty);
-            return buttons is WinFormsShims.MessageBoxButtons.YesNo or WinFormsShims.MessageBoxButtons.YesNoCancel
-                ? Result
-                : WinFormsShims.DialogResult.OK;
+            if (buttons is WinFormsShims.MessageBoxButtons.YesNo or WinFormsShims.MessageBoxButtons.YesNoCancel)
+            {
+                OnQuestion?.Invoke();
+                return Result;
+            }
+
+            return WinFormsShims.DialogResult.OK;
         }
     }
 }

@@ -665,6 +665,80 @@ public sealed class MergeBranchTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormMergeBranch_should_keep_the_confirmed_input_while_the_native_dialog_reenters(bool closeBeforeGit)
+    {
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.DontCommitMerge = false;
+        GitModule module = CreateRepositoryWithFeatureBranch(out ObjectId featureId);
+        module.GitExecutable.RunCommand("config --local core.editor true").Should().BeTrue();
+        ObjectId originalHead = module.GetCurrentCheckout();
+        IScriptsRunner scripts = Substitute.For<IScriptsRunner>();
+        _serviceContainer.RemoveService(typeof(IScriptsRunner));
+        _serviceContainer.AddService(typeof(IScriptsRunner), scripts);
+        using FormMergeBranch form = new(new GitUICommands(_serviceContainer, module), "feature");
+        List<FormProcess> processes = [];
+        using IDisposable opened = CaptureProcessDialogs(processes);
+        List<ScriptEvent> events = [];
+        scripts.RunEventScripts(Arg.Any<ScriptEvent>(), form).Returns(call =>
+        {
+            ScriptEvent scriptEvent = call.Arg<ScriptEvent>();
+            events.Add(scriptEvent);
+            if (events.Count == 1 && scriptEvent == ScriptEvent.BeforeMerge)
+            {
+                if (closeBeforeGit)
+                {
+                    form.Close();
+                }
+                else
+                {
+                    form.Branches.SetSelectedText(module.GetSelectedBranch());
+                    form.mergeMessage.Text = "New draft";
+                    form.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+            }
+
+            return true;
+        });
+
+        try
+        {
+            form.Show();
+            await WaitUntilAsync(() => form.Branches.GetSelectedText() == "feature");
+            form.advanced.IsChecked = true;
+            form.noFastForward.IsChecked = true;
+            form.addMergeMessage.IsChecked = true;
+            const string originalMessage = "Confirmed merge message";
+            form.mergeMessage.Text = originalMessage;
+            form.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await WaitUntilAsync(() => !form.IsVisible || form.Ok.IsEnabled);
+
+            if (closeBeforeGit)
+            {
+                processes.Should().BeEmpty();
+                module.GetCurrentCheckout().Should().Be(originalHead);
+                events.Should().Equal(ScriptEvent.BeforeMerge);
+            }
+            else
+            {
+                FormProcess merge = processes.Should().ContainSingle().Subject;
+                merge.ErrorOccurred().Should().BeFalse(merge.GetOutputString());
+                module.GetCurrentCheckout().Should().NotBe(originalHead).And.NotBe(featureId);
+                module.GitExecutable.GetOutput("log -1 --format=%s").Trim().Should().Be(originalMessage);
+                File.ReadAllText(Path.Combine(_workingDirectory, "tracked.txt")).Should().Contain("feature line");
+                events.Should().Equal(ScriptEvent.BeforeMerge, ScriptEvent.AfterMerge);
+            }
+
+            Directory.EnumerateDirectories(module.WorkingDirGitDir, ".gitextensions-*").Should().BeEmpty();
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormMergeBranch_should_fast_forward_a_real_repository()
     {
         AppSettings.CloseProcessDialog = true;

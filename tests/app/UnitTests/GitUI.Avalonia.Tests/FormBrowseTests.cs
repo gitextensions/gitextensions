@@ -123,7 +123,63 @@ public sealed class FormBrowseTests
     }
 
     [AvaloniaTest]
-    public void RefreshButton_should_use_the_current_index_state_when_the_watcher_notification_reaches_the_dispatcher()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormBrowse_stash_button_should_keep_the_latest_count_request(bool hideCount)
+    {
+        AppSettings.ShowStashCount = true;
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(_workingDirectory);
+        bool repositoryIsValid = false;
+        module.IsValidGitWorkingDir().Returns(_ => repositoryIsValid);
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(8));
+        using ManualResetEventSlim releaseFirstCount = new();
+        TaskCompletionSource firstCountStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        int requestCount = 0;
+        module.GetStashes(noLocks: true).Returns(_ =>
+        {
+            if (Interlocked.Increment(ref requestCount) == 1)
+            {
+                firstCountStarted.TrySetResult();
+                releaseFirstCount.Wait(deadline.Token);
+                return new[] { new GitStash(0, "old") };
+            }
+
+            return new[] { new GitStash(0, "current"), new GitStash(1, "previous") };
+        });
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.RepoChangedNotifier.Returns(Substitute.For<ILockableNotifier>());
+        commands.GetService(Arg.Any<Type>()).Returns(call => _serviceContainer.GetService(call.Arg<Type>()));
+        using FormBrowse form = new(commands, new BrowseArguments());
+        IconSplitButton stash = form.FindControl<IconSplitButton>("toolStripSplitStash")!;
+        repositoryIsValid = true;
+
+        try
+        {
+            form.stashToolStripMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            await firstCountStarted.Task.WaitAsync(deadline.Token);
+            AppSettings.ShowStashCount = !hideCount;
+            form.stashToolStripMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            if (!hideCount)
+            {
+                await WaitUntilAsync(() => Equals(stash.Content, "(2)"));
+            }
+        }
+        finally
+        {
+            releaseFirstCount.Set();
+        }
+
+        await form.JoinLoadOperationsForTestAsync(deadline.Token);
+        stash.Content.Should().Be(hideCount ? string.Empty : "(2)");
+        stash.Classes.Contains("gitextensions-icon-only").Should().Be(hideCount);
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void RefreshButton_should_apply_a_queued_index_notification_only_to_the_active_window(bool close)
     {
         AppSettings.ShowGitStatusInBrowseToolbar = true;
         CreateRepositoryWithInitialCommit();
@@ -163,7 +219,15 @@ public sealed class FormBrowseTests
             _ = Task.Run(() => DeliverIndexChange(fileWatcher, notification));
             changed.Wait(TimeSpan.FromSeconds(5)).Should().BeTrue();
 
-            watcher.Reset();
+            if (close)
+            {
+                form.Close();
+            }
+            else
+            {
+                watcher.Reset();
+            }
+
             Dispatcher.UIThread.RunJobs();
 
             showedDirty.Should().BeFalse();
@@ -3264,6 +3328,58 @@ public sealed class FormBrowseTests
             AppSettings.AlwaysShowCheckoutBranchDlg = originalAlwaysShowCheckout;
             AppSettings.CheckForUncommittedChangesInCheckoutBranch = originalCheckForUncommittedChanges;
             AppSettings.CloseProcessDialog = originalCloseProcessDialog;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormBrowse_branch_selector_should_discard_a_checkout_after_its_window_or_repository_changes(bool close)
+    {
+        AppSettings.AlwaysShowCheckoutBranchDlg = false;
+        AppSettings.CheckForUncommittedChangesInCheckoutBranch = false;
+        AppSettings.CloseProcessDialog = true;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        module.GitExecutable.RunCommand("branch feature").Should().BeTrue();
+        using GitModuleTestHelper replacement = new(nameof(FormBrowseTests));
+        replacement.Module.GitExecutable.RunCommand("commit --allow-empty -m replacement").Should().BeTrue();
+        replacement.Module.GitExecutable.RunCommand("branch feature").Should().BeTrue();
+        string originalBranch = module.GetSelectedBranch();
+        string replacementBranch = replacement.Module.GetSelectedBranch();
+
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        try
+        {
+            form.Show();
+            ObjectId originalHead = module.GetCurrentCheckout();
+            await WaitUntilAsync(() => form.RevisionGrid.GetRevision(originalHead) is not null);
+            IconSplitButton branchSelector = form.FindControl<IconSplitButton>("branchSelect")!;
+            MenuFlyout flyout = (MenuFlyout)branchSelector.Flyout!;
+            branchSelector.ShowDropDown();
+            Dispatcher.UIThread.RunJobs();
+            flyout.IsOpen.Should().BeTrue();
+            MenuItem feature = flyout.Items.OfType<MenuItem>().Single(item => item.Header as string == "feature");
+            feature.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, feature));
+
+            if (close)
+            {
+                form.Close();
+            }
+            else
+            {
+                form.SetWorkingDir(replacement.Module.WorkingDir);
+                form.UICommands.Module.WorkingDir.Should().Be(replacement.Module.WorkingDir);
+            }
+
+            Dispatcher.UIThread.RunJobs();
+
+            module.GetSelectedBranch().Should().Be(originalBranch);
+            replacement.Module.GetSelectedBranch().Should().Be(replacementBranch);
+        }
+        finally
+        {
+            form.Close();
         }
     }
 

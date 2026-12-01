@@ -21,6 +21,7 @@ using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Editor;
 using GitUI.HelperDialogs;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
@@ -231,6 +232,76 @@ public sealed class VerifyTests
     }
 
     [AvaloniaTest]
+    public async Task FormVerify_should_clear_the_preview_when_the_filter_has_no_objects()
+    {
+        GitModule module = CreateRepositoryWithUnreachableCommit();
+        using FormVerify form = new(new GitUICommands(_serviceContainer, module));
+        try
+        {
+            form.Show();
+            FormVerifyTestSupport.Accessor accessor = form.GetTestAccessor();
+            FileViewer viewer = form.FindControl<FileViewer>("fileViewer")!;
+            await WaitForWarningsAsync(accessor.Warnings);
+            viewer.GetText().Should().NotBeEmpty();
+
+            accessor.ShowCommits.IsChecked = false;
+
+            accessor.ShowOther.IsChecked.Should().BeTrue();
+            accessor.Warnings.Items.Should().BeEmpty();
+            viewer.GetText().Should().BeEmpty();
+            accessor.CreateCurrentItemView().Should().BeNull();
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormVerify_should_sort_completed_blob_types_without_losing_the_preview()
+    {
+        GitModule module = CreateRepositoryWithUnreachableCommit();
+        WriteBlob("details.json", "{}");
+        WriteBlob("details.cpp", "#include <stdio.h>");
+        using FormVerify form = new(new GitUICommands(_serviceContainer, module));
+        try
+        {
+            form.Show();
+            FormVerifyTestSupport.Accessor accessor = form.GetTestAccessor();
+            accessor.ShowOther.IsChecked = true;
+            accessor.ShowCommits.IsChecked = false;
+            accessor.Warnings.Items.Should().HaveCount(2);
+            FileViewer viewer = form.FindControl<FileViewer>("fileViewer")!;
+            object firstBlob = accessor.Warnings.Items[0]!;
+            accessor.Warnings.SelectedItem = firstBlob;
+            string expected = viewer.GetText();
+            expected.Should().NotBeEmpty();
+            accessor.SortByType();
+
+            for (int attempt = 0; attempt < 100 && accessor.RawTypes.Any(rawType => !rawType.Contains("seemingly", StringComparison.Ordinal)); attempt++)
+            {
+                await Task.Delay(20);
+            }
+
+            accessor.RawTypes.Should().Equal("dangling blob (seemingly: cpp)", "dangling blob (seemingly: json)");
+            accessor.Warnings.SelectedItem.Should().BeSameAs(firstBlob);
+            viewer.GetText().Should().Be(expected);
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        void WriteBlob(string fileName, string content)
+        {
+            string path = Path.Combine(module.WorkingDir, fileName);
+            File.WriteAllText(path, content);
+            string hash = module.GitExecutable.GetOutput(new GitArgumentBuilder("hash-object") { "-w", "--", path.Quote() }).Trim();
+            ObjectId.TryParse(hash, out _).Should().BeTrue();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public async Task FormVerify_should_view_objects_only_when_double_clicking_a_data_column(bool useEmbeddedTerminal)
@@ -332,8 +403,8 @@ public sealed class VerifyTests
         string targetPath = Path.Combine(_workingDirectory, "recovered.txt");
         const string content = "An unattached blob";
         File.WriteAllText(originalPath, content);
-        module.GitExecutable.GetOutput(new GitArgumentBuilder("hash-object") { "-w", "--", originalPath.Quote() })
-            .Should().NotBeNullOrWhiteSpace();
+        string blob = module.GitExecutable.GetOutput(new GitArgumentBuilder("hash-object") { "-w", "--", originalPath.Quote() }).Trim();
+        ObjectId.TryParse(blob, out _).Should().BeTrue();
 
         IStorageProvider storage = Substitute.For<IStorageProvider>();
         IStorageFolder repository = Substitute.For<IStorageFolder>();
@@ -358,12 +429,14 @@ public sealed class VerifyTests
             accessor.ShowCommits.IsChecked = false;
             await WaitForWarningsAsync(accessor.Warnings);
             accessor.RawTypes.Should().ContainSingle().Which.Should().StartWith("dangling blob");
+            accessor.SortByType();
             form.FindControl<Button>("btnCloseDialog")!.Focus().Should().BeTrue();
             accessor.Warnings.ContextMenu!.IsOpen.Should().BeFalse();
             form.KeyPressQwerty(PhysicalKey.S, RawInputModifiers.Control);
 
             request.Should().NotBeNull();
             request!.SuggestedStartLocation.Should().BeSameAs(repository);
+            request.SuggestedFileName.Should().Be($"LOST_FOUND_{blob}.txt");
             File.ReadAllText(targetPath).Should().Be(content);
         }
         finally
