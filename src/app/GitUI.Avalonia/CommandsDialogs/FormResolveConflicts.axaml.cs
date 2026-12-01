@@ -145,6 +145,8 @@ public partial class FormResolveConflicts : GitModuleForm
     private int _filesModifiedLocallyAndDeletedRemotelySolved;
     private int _conflictItemsCount;
     private readonly CancellationTokenSequence _customDiffToolsSequence = new();
+    private readonly CancellationTokenSequence _mergeToolSequence = new();
+    private bool _mergeToolRunning;
     private bool _inTheMiddleOfRebase;
     private bool _sortAscending = true;
     private Action<TaskDialogPage>? _solveMergeConflictDialogPageCreatedForTests;
@@ -265,18 +267,19 @@ public partial class FormResolveConflicts : GitModuleForm
 
     protected override void OnClosed(EventArgs e)
     {
+        _mergeToolSequence.Dispose();
         _customDiffToolsSequence.Dispose();
         base.OnClosed(e);
     }
 
     private void Mergetool_Click(object sender, EventArgs e)
     {
-        this.InvokeAndForget(async () =>
+        RunMergeToolOperation(async (module, cancellationToken) =>
         {
-            using (FormBusyScope.Enter(this))
+            // The captured Git executable already supplies the repository working directory.
+            await Task.Run(() => module.RunMergeTool(), cancellationToken);
+            if (IsCurrentMergeToolOperation(module, cancellationToken))
             {
-                Directory.SetCurrentDirectory(Module.WorkingDir);
-                await Task.Run(() => Module.RunMergeTool());
                 Initialize();
             }
         });
@@ -628,44 +631,49 @@ public partial class FormResolveConflicts : GitModuleForm
         progressBar.IsVisible = true;
     }
 
-    private async Task ResolveItemConflictAsync(ConflictData item)
+    private async Task ResolveItemConflictAsync(ConflictData item, IGitModule module, CancellationToken cancellationToken)
     {
         ItemType itemType = GetItemType(item.Filename);
         if (itemType == ItemType.Submodule)
         {
             using FormMergeSubmodule form = new(UICommands, item.Filename);
-            if (form.ShowDialog(this) == WinFormsShims.DialogResult.OK)
+            if (form.ShowDialog(this) == WinFormsShims.DialogResult.OK && IsCurrentMergeToolOperation(module, cancellationToken))
             {
                 StageFile(item.Filename);
             }
         }
         else if (itemType == ItemType.File)
         {
-            await ResolveFilesConflictAsync(item);
+            await ResolveFilesConflictAsync(item, module, cancellationToken);
         }
     }
 
-    private async Task ResolveFilesConflictAsync(ConflictData item)
+    private async Task ResolveFilesConflictAsync(ConflictData item, IGitModule module, CancellationToken cancellationToken)
     {
-        (string? baseFile, string? localFile, string? remoteFile) = Module.CheckoutConflictedFiles(item);
+        (string? baseFile, string? localFile, string? remoteFile) = module.CheckoutConflictedFiles(item);
 
         try
         {
-            if (CheckForLocalRevision(item) &&
-                CheckForRemoteRevision(item))
+            if (CheckForLocalRevision(item) && IsCurrentMergeToolOperation(module, cancellationToken)
+                && CheckForRemoteRevision(item) && IsCurrentMergeToolOperation(module, cancellationToken))
             {
-                if (TryMergeWithScript(item.Filename, baseFile, localFile, remoteFile))
+                if (TryMergeWithScript(item.Filename, baseFile, localFile, remoteFile)
+                    || !IsCurrentMergeToolOperation(module, cancellationToken))
                 {
                     return;
                 }
 
-                if (FileHelper.IsBinaryFileName(Module, item.Local.Filename))
+                if (FileHelper.IsBinaryFileName(module, item.Local.Filename))
                 {
                     if (MessageBoxes.Show(this, string.Format(_fileIsBinary.Text, _mergetool),
                             TranslatedStrings.Warning, WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Warning,
                             WinFormsShims.MessageBoxDefaultButton.Button2) == WinFormsShims.DialogResult.No)
                     {
-                        BinaryFilesChooseLocalBaseRemote(item);
+                        if (IsCurrentMergeToolOperation(module, cancellationToken))
+                        {
+                            BinaryFilesChooseLocalBaseRemote(item);
+                        }
+
                         return;
                     }
                 }
@@ -675,7 +683,7 @@ public partial class FormResolveConflicts : GitModuleForm
                     using (FormBusyScope.Enter(this))
                     {
                         // mergetool is set, but arguments cannot be manipulated
-                        await Task.Run(() => Module.RunMergeTool(item.Filename));
+                        await Task.Run(() => module.RunMergeTool(item.Filename), cancellationToken);
                     }
 
                     // git-mergetool does not provide exit status, do not stage
@@ -699,7 +707,7 @@ public partial class FormResolveConflicts : GitModuleForm
                         Use2WayMerge(ref arguments);
                     }
 
-                    if (result == WinFormsShims.DialogResult.Cancel)
+                    if (result == WinFormsShims.DialogResult.Cancel || !IsCurrentMergeToolOperation(module, cancellationToken))
                     {
                         return;
                     }
@@ -719,19 +727,32 @@ public partial class FormResolveConflicts : GitModuleForm
                 {
                     using (FormBusyScope.Enter(this))
                     {
-                        res = await ExternalToolLauncher.Current.CreateExecutable(_mergetoolPath, Module.WorkingDir, ref arguments).ExecuteAsync(arguments, throwOnErrorExit: false);
+                        res = await ExternalToolLauncher.Current.CreateExecutable(_mergetoolPath, module.WorkingDir, ref arguments).ExecuteAsync(arguments, throwOnErrorExit: false);
                     }
                 }
                 catch (PlatformNotSupportedException exception)
                 {
-                    MessageBoxes.FailedToRunShell(this, _mergetoolPath, exception);
+                    if (IsCurrentMergeToolOperation(module, cancellationToken))
+                    {
+                        MessageBoxes.FailedToRunShell(this, _mergetoolPath, exception);
+                    }
+
                     return;
                 }
                 catch (Exception)
                 {
-                    string text = string.Format(_errorStartingMergetool.Text, _mergetoolPath);
-                    MessageBoxes.Show(this, text, _noBaseFileMergeCaption.Text,
-                        WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+                    if (IsCurrentMergeToolOperation(module, cancellationToken))
+                    {
+                        string text = string.Format(_errorStartingMergetool.Text, _mergetoolPath);
+                        MessageBoxes.Show(this, text, _noBaseFileMergeCaption.Text,
+                            WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+                    }
+
+                    return;
+                }
+
+                if (!IsCurrentMergeToolOperation(module, cancellationToken))
+                {
                     return;
                 }
 
@@ -756,7 +777,8 @@ public partial class FormResolveConflicts : GitModuleForm
                     (res.ExitCode == 0 && lastWriteTimeBeforeMerge == lastWriteTimeAfterMerge))
                 {
                     if (MessageBoxes.Show(this, _askMergeConflictSolved.Text, _askMergeConflictSolvedCaption.Text,
-                        WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Question) == WinFormsShims.DialogResult.Yes)
+                        WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Question) == WinFormsShims.DialogResult.Yes
+                        && IsCurrentMergeToolOperation(module, cancellationToken))
                     {
                         StageFile(item.Filename);
                     }
@@ -1401,45 +1423,63 @@ public partial class FormResolveConflicts : GitModuleForm
 
     private void OpenMergeTool()
     {
-        this.InvokeAndForget(async () =>
+        RunMergeToolOperation(async (module, cancellationToken) =>
         {
-            using (FormBusyScope.Enter(this))
+            try
             {
-                try
+                (IReadOnlyList<ConflictData> conflictItems,
+                    IReadOnlyList<ConflictData> filesDeletedLocallyAndModifiedRemotely,
+                    IReadOnlyList<ConflictData> filesModifiedLocallyAndDeletedRemotely,
+                    IReadOnlyList<ConflictData> filesRemaining)
+                    = GetConflicts();
+
+                _solveMergeConflictApplyToAll = false;
+                foreach (ConflictData conflictData in filesDeletedLocallyAndModifiedRemotely)
                 {
-                    (IReadOnlyList<ConflictData> conflictItems,
-                        IReadOnlyList<ConflictData> filesDeletedLocallyAndModifiedRemotely,
-                        IReadOnlyList<ConflictData> filesModifiedLocallyAndDeletedRemotely,
-                        IReadOnlyList<ConflictData> filesRemaining)
-                        = GetConflicts();
-
-                    _solveMergeConflictApplyToAll = false;
-                    foreach (ConflictData conflictData in filesDeletedLocallyAndModifiedRemotely)
+                    if (!IsCurrentMergeToolOperation(module, cancellationToken))
                     {
-                        IncrementProgressBarValue();
-                        await ResolveItemConflictAsync(conflictData);
+                        return;
                     }
 
-                    _solveMergeConflictApplyToAll = false;
-                    foreach (ConflictData conflictData in filesModifiedLocallyAndDeletedRemotely)
-                    {
-                        IncrementProgressBarValue();
-                        await ResolveItemConflictAsync(conflictData);
-                    }
-
-                    _solveMergeConflictDialogCheckboxText = string.Empty; // Hide checkbox "apply to all"
-                    _solveMergeConflictApplyToAll = false;
-                    foreach (ConflictData conflictData in filesRemaining)
-                    {
-                        IncrementProgressBarValue();
-                        await ResolveItemConflictAsync(conflictData);
-                    }
+                    IncrementProgressBarValue();
+                    await ResolveItemConflictAsync(conflictData, module, cancellationToken);
                 }
-                finally
+
+                _solveMergeConflictApplyToAll = false;
+                foreach (ConflictData conflictData in filesModifiedLocallyAndDeletedRemotely)
                 {
-                    _solveMergeConflictApplyToAll = false;
+                    if (!IsCurrentMergeToolOperation(module, cancellationToken))
+                    {
+                        return;
+                    }
+
+                    IncrementProgressBarValue();
+                    await ResolveItemConflictAsync(conflictData, module, cancellationToken);
+                }
+
+                _solveMergeConflictDialogCheckboxText = string.Empty; // Hide checkbox "apply to all"
+                _solveMergeConflictApplyToAll = false;
+                foreach (ConflictData conflictData in filesRemaining)
+                {
+                    if (!IsCurrentMergeToolOperation(module, cancellationToken))
+                    {
+                        return;
+                    }
+
+                    IncrementProgressBarValue();
+                    await ResolveItemConflictAsync(conflictData, module, cancellationToken);
+                }
+            }
+            finally
+            {
+                _solveMergeConflictApplyToAll = false;
+                if (!cancellationToken.IsCancellationRequested)
+                {
                     StopAndHideProgressBar();
-                    Initialize();
+                    if (ReferenceEquals(Module, module))
+                    {
+                        Initialize();
+                    }
                 }
             }
         });
@@ -1452,23 +1492,57 @@ public partial class FormResolveConflicts : GitModuleForm
 
     private void customMergetool_Click(object? sender, EventArgs e)
     {
-        this.InvokeAndForget(async () =>
+        string? customTool = (sender as MenuItem)?.Tag as string;
+        RunMergeToolOperation(async (module, cancellationToken) =>
         {
-            using (FormBusyScope.Enter(this))
+            foreach (ConflictData conflict in GetConflicts().conflicts)
             {
-                string? customTool = (sender as MenuItem)?.Tag as string;
-
-                foreach (ConflictData conflict in GetConflicts().conflicts)
+                if (!IsCurrentMergeToolOperation(module, cancellationToken))
                 {
-                    Directory.SetCurrentDirectory(Module.WorkingDir);
-                    await Task.Run(() => Module.RunMergeTool(fileName: conflict.Filename, customTool: customTool));
-
-                    // "main menu" clicked, cancel dropdown manually, invoke default mergetool
-                    Initialize();
+                    return;
                 }
+
+                await Task.Run(() => module.RunMergeTool(fileName: conflict.Filename, customTool: customTool), cancellationToken);
+                if (!IsCurrentMergeToolOperation(module, cancellationToken))
+                {
+                    return;
+                }
+
+                // "main menu" clicked, cancel dropdown manually, invoke default mergetool
+                Initialize();
             }
         });
     }
+
+    // Keep the native window and repository that own an external tool request through all awaits.
+    private void RunMergeToolOperation(Func<IGitModule, CancellationToken, Task> operation)
+    {
+        if (_mergeToolRunning || !IsVisible)
+        {
+            return;
+        }
+
+        IGitModule module = Module;
+        _mergeToolRunning = true;
+        this.InvokeAndForget(async () =>
+        {
+            try
+            {
+                CancellationToken cancellationToken = _mergeToolSequence.Next();
+                using (FormBusyScope.Enter(this))
+                {
+                    await operation(module, cancellationToken);
+                }
+            }
+            finally
+            {
+                _mergeToolRunning = false;
+            }
+        });
+    }
+
+    private bool IsCurrentMergeToolOperation(IGitModule module, CancellationToken cancellationToken)
+        => !cancellationToken.IsCancellationRequested && ReferenceEquals(Module, module);
 
     private void ContextOpenBaseWith_Click(object sender, EventArgs e)
     {
