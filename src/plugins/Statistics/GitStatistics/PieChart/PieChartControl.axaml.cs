@@ -137,6 +137,10 @@ public partial class PieChartControl : UserControl
     public void SetValues(decimal[] value)
     {
         _values = value;
+
+        // Avalonia defers rendering to the compositor; queued pointer input can still see the previous chart.
+        _pieChart = null;
+        UpdateHover(index: -1);
         InvalidateVisual();
     }
 

@@ -54,6 +54,9 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
     private string? _sortColumn;
     private bool _sortAscending = true;
     private bool _updatingHeader;
+    private bool _isClosed;
+    private bool _isDeleting;
+    private bool _isConfirmingDeletion;
 
     public bool HasDeletedBranch { get; internal set; }
 
@@ -125,8 +128,13 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
 
     protected override void OnClosed(EventArgs e)
     {
+        _isClosed = true;
         _refreshCancellation?.Cancel();
-        _operations.JoinPendingOperations();
+        if (!_isConfirmingDeletion)
+        {
+            _operations.JoinPendingOperations();
+        }
+
         _refreshCancellation?.Dispose();
         _refreshCancellation = null;
         base.OnClosed(e);
@@ -286,11 +294,35 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
 
     private void Delete_Click(object? sender, EventArgs e)
     {
-        _operations.FileAndForget(DeleteSelectedBranchesAsync);
+        if (!_isClosed && !_isDeleting && !IsRefreshing)
+        {
+            _operations.FileAndForget(DeleteSelectedBranchesAsync);
+        }
+    }
+
+    private async Task DeleteSelectedBranchesAsync()
+    {
+        await _operations.JoinableTaskFactory.SwitchToMainThreadAsync();
+        if (_isClosed || _isDeleting || IsRefreshing)
+        {
+            return;
+        }
+
+        // Avalonia can dispatch another request while the first confirmation is open.
+        _isDeleting = true;
+        try
+        {
+            await DeleteSelectedBranchesCoreAsync();
+        }
+        finally
+        {
+            await _operations.JoinableTaskFactory.SwitchToMainThreadAsync();
+            _isDeleting = false;
+        }
     }
 
     // Avalonia pumps pending filter changes during modal confirmation, so retain the reviewed rows and filters.
-    private async Task DeleteSelectedBranchesAsync()
+    private async Task DeleteSelectedBranchesCoreAsync()
     {
         List<Branch> selectedBranches = [.. _branches.Where(branch => branch.Delete)];
         if (selectedBranches.Count == 0)
@@ -318,23 +350,8 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         Dictionary<string, string> branchTips = _branchTips;
         bool includeUnmerged = includeUnmergedBranches.IsChecked == true;
 
-        if (MessageBoxes.Show(
-                this,
-                confirmation,
-                _deleteCaption.Text,
-                WinFormsShims.MessageBoxButtons.YesNo,
-                WinFormsShims.MessageBoxIcon.Warning) != WinFormsShims.DialogResult.Yes)
-        {
-            return;
-        }
-
-        if (remoteBranches.Count > 0
-            && MessageBoxes.Show(
-                this,
-                string.Format(_dangerousAction.Text, remoteName),
-                _deleteCaption.Text,
-                WinFormsShims.MessageBoxButtons.YesNo,
-                WinFormsShims.MessageBoxIcon.Warning) != WinFormsShims.DialogResult.Yes)
+        if (!ConfirmDeletion(confirmation)
+            || (remoteBranches.Count > 0 && !ConfirmDeletion(string.Format(_dangerousAction.Text, remoteName))))
         {
             return;
         }
@@ -397,7 +414,10 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         catch (Exception ex)
         {
             await _operations.JoinableTaskFactory.SwitchToMainThreadAsync();
-            MessageBoxes.ShowError(this, ex.Message);
+            if (!_isClosed)
+            {
+                MessageBoxes.ShowError(this, ex.Message);
+            }
         }
 
         if (deleted)
@@ -408,10 +428,15 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
 
         await _operations.JoinableTaskFactory.SwitchToMainThreadAsync();
         HasDeletedBranch |= deleted;
+        if (_isClosed)
+        {
+            return;
+        }
+
         SetWorkingState(isWorking: false);
         await RefreshObsoleteBranchesAsync();
 
-        if (failedSessionRefs.Count > 0)
+        if (!_isClosed && failedSessionRefs.Count > 0)
         {
             MessageBoxes.ShowError(this, string.Join(Environment.NewLine, failedSessionRefs), _deleteCaption.Text);
         }
@@ -453,6 +478,26 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
                 log.LogProcessEnd(ex);
                 throw;
             }
+        }
+    }
+
+    private bool ConfirmDeletion(string message)
+    {
+        // Closing can run inside the native modal pump and must release the confirmation before joining it.
+        _isConfirmingDeletion = true;
+        try
+        {
+            return MessageBoxes.Show(
+                this,
+                message,
+                _deleteCaption.Text,
+                WinFormsShims.MessageBoxButtons.YesNo,
+                WinFormsShims.MessageBoxIcon.Warning) == WinFormsShims.DialogResult.Yes
+                && !_isClosed;
+        }
+        finally
+        {
+            _isConfirmingDeletion = false;
         }
     }
 
@@ -572,23 +617,32 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
 
     private async Task RefreshObsoleteBranchesAsync()
     {
-        if (IsRefreshing)
+        await _operations.JoinableTaskFactory.SwitchToMainThreadAsync();
+        if (_isClosed)
         {
-            Validates.NotNull(_refreshCancellation);
-            await _refreshCancellation.CancelAsync();
-            IsRefreshing = false;
+            return;
+        }
+
+        if (_refreshCancellation is { } pending)
+        {
+            await pending.CancelAsync();
+            if (ReferenceEquals(_refreshCancellation, pending))
+            {
+                IsRefreshing = false;
+            }
+
             return;
         }
 
         Validates.NotNull(_gitUiCommands);
         Validates.NotNull(_gitCommands);
         IGitModule gitCommands = _gitCommands;
+        IGitModule currentBranchModule = _gitUiCommands.Module;
 
         // IsRefreshing will set _refreshCancellation
         IsRefreshing = true;
         Validates.NotNull(_refreshCancellation);
 
-        string curBranch = _gitUiCommands.Module.GetSelectedBranch();
         RefreshContext context = new(
             gitCommands,
             IncludeRemoteBranches.IsChecked == true,
@@ -606,6 +660,8 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         Branch[] branches;
         try
         {
+            context.CancellationToken.ThrowIfCancellationRequested();
+            string curBranch = currentBranchModule.GetSelectedBranch();
             branches = [.. GetObsoleteBranches(context, curBranch)];
         }
         catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested)
