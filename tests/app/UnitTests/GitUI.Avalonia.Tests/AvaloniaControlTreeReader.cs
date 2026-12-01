@@ -7096,9 +7096,9 @@ internal sealed class AvaloniaControlTreeReader
     {
         CaptureColors colors = ReadColors(control);
         string? background = ResolveSourceAncestorBackground(control, "GitExtensionsControlBackgroundBrush");
-        if (control.Name == "btnRemoteColor")
+        if (control.Name == "btnRemoteColor" && control is Button { Content: Border swatch })
         {
-            background = BrushToArgb(GetPropertyValue(control, "Color"));
+            background = BrushToArgb(swatch.Background);
         }
 
         return colors with
