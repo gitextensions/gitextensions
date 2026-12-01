@@ -120,6 +120,29 @@ public sealed class GitImpactPluginTests
     }
 
     [AvaloniaTest]
+    public async Task ImpactLoader_should_discover_submodules_off_the_dispatcher()
+    {
+        GitModule repository = CreateRepository();
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(repository.WorkingDir);
+        module.GitExecutable.Returns(repository.GitExecutable);
+        TaskCompletionSource<bool> discovery = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        module.GetSubmodulesLocalPaths().Returns(_ =>
+        {
+            discovery.TrySetResult(Dispatcher.UIThread.CheckAccess());
+            return [];
+        });
+
+        using ImpactLoader loader = new(module) { ShowSubmodules = true };
+        TaskCompletionSource<bool> published = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        loader.CommitLoaded += _ => published.TrySetResult(Dispatcher.UIThread.CheckAccess());
+
+        loader.Execute();
+        (await discovery.Task.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeFalse();
+        (await published.Task.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeTrue();
+    }
+
+    [AvaloniaTest]
     public async Task ImpactLoader_should_cancel_and_join_the_owned_Git_request_on_disposal()
     {
         IGitModule module = Substitute.For<IGitModule>();

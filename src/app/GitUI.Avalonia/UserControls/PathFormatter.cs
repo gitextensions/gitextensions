@@ -40,7 +40,6 @@ internal sealed class PathFormatter
                 return (prefix, text, suffix);
 
             case TruncatePathMethod.None:
-            case TruncatePathMethod.Compact when !OperatingSystem.IsWindows():
                 (prefix, text, suffix) = FormatString(name, oldName, step: 0);
                 return (prefix, text, suffix);
 
@@ -126,8 +125,13 @@ internal sealed class PathFormatter
             // The win32 method PathCompactPathEx is only supported on Windows
             TruncatePathMethod truncatePathMethod = AppSettings.TruncatePathMethod;
 
-            if (truncatePathMethod == TruncatePathMethod.Compact && OperatingSystem.IsWindows())
+            if (truncatePathMethod == TruncatePathMethod.Compact)
             {
+                if (!OperatingSystem.IsWindows())
+                {
+                    return CompactPath(path, length - 1);
+                }
+
                 StringBuilder result = new(length);
                 NativeMethods.PathCompactPathEx(result, path, length, 0);
                 return result.ToString();
@@ -140,6 +144,45 @@ internal sealed class PathFormatter
 
             return path;
         }
+    }
+
+    // The Win32 compact-path API is unavailable on Unix. Keep its filename-first truncation for Git paths.
+    private static string CompactPath(string path, int maximumLength)
+    {
+        const string ellipsis = "...";
+        if (maximumLength <= ellipsis.Length)
+        {
+            return ellipsis[..maximumLength];
+        }
+
+        char separator = PathUtil.PosixDirectorySeparatorChar;
+        int separatorIndex = path.TrimEnd(separator).LastIndexOf(separator);
+        if (separatorIndex < 0)
+        {
+            return TruncateName(path, maximumLength);
+        }
+
+        string name = path[(separatorIndex + 1)..];
+        int available = maximumLength - ellipsis.Length - 1;
+        if (name.Length > available)
+        {
+            return $"{ellipsis}{separator}{TruncateName(name, available)}";
+        }
+
+        return $"{Prefix(path, available - name.Length)}{ellipsis}{separator}{name}";
+
+        static string Prefix(string value, int length)
+        {
+            if (length > 0 && length < value.Length && char.IsHighSurrogate(value[length - 1]))
+            {
+                length--;
+            }
+
+            return value[..length];
+        }
+
+        static string TruncateName(string name, int length)
+            => length <= ellipsis.Length ? ellipsis[..length] : Prefix(name, length - ellipsis.Length) + ellipsis;
     }
 
     private static string? FormatOldName(string oldName)

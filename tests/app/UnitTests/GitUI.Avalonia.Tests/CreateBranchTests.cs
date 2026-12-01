@@ -184,6 +184,13 @@ public sealed class CreateBranchTests
             tags.FontWeight.Should().Be(FontWeight.Bold);
             tags.Background.Should().NotBeNull();
 
+            control.Revision = new GitRevision(RevisionId);
+            branches.Text.Should().Be("n/a");
+            branches.Background.Should().BeNull();
+            tags.Text.Should().Be("n/a");
+            tags.Background.Should().BeNull();
+
+            control.Revision = revision;
             control.Revision = null;
 
             branches.Text.Should().Be("---");

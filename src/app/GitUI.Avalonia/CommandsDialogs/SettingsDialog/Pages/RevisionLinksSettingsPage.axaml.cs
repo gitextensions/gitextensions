@@ -66,6 +66,7 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
     private void LoadDefinitions(DistributedSettings settings)
     {
         _externalLinksManager = new ExternalLinksManager(settings);
+        Add.IsEnabled = true;
 
         ReloadCategories();
         if (_NO_TRANSLATE_Categories.ItemCount > 0)
@@ -304,6 +305,13 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
 
                 await _templateOperations.JoinableTaskFactory.SwitchToMainThreadAsync(
                     cancellationToken);
+
+                // Native remote loading can finish after the settings scope has changed.
+                if (!ReferenceEquals(manager, _externalLinksManager))
+                {
+                    return;
+                }
+
                 manager.AddRange(definitions);
                 ExternalLinkDefinition? selected = definitions.FirstOrDefault();
                 ReloadCategories(selected);
@@ -314,7 +322,10 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
                 if (!cancellationToken.IsCancellationRequested)
                 {
                     await _templateOperations.JoinableTaskFactory.SwitchToMainThreadAsync();
-                    Add.IsEnabled = true;
+                    if (ReferenceEquals(manager, _externalLinksManager))
+                    {
+                        Add.IsEnabled = true;
+                    }
                 }
             }
         });
