@@ -1,7 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Config;
@@ -42,6 +41,7 @@ public sealed partial class FormClone : GitExtensionsDialog
     private readonly EventHandler<GitModuleEventArgs>? _gitModuleChanged;
     private readonly IReadOnlyList<string> _defaultBranchItems;
     private string? _puttySshKey;
+    private long _pickerRequestVersion;
 
     public FormClone()
     {
@@ -241,6 +241,7 @@ public sealed partial class FormClone : GitExtensionsDialog
         try
         {
             Cursor = null;
+            _pickerRequestVersion++;
             _branchLoaderSequence.CancelCurrent();
 
             // validate if destination path is supplied
@@ -388,7 +389,20 @@ public sealed partial class FormClone : GitExtensionsDialog
 
     private void FromBrowseClick(object sender, EventArgs e)
     {
-        string? userSelectedPath = OsShellUtil.PickFolder(this, GetFromText());
+        if (!IsVisible)
+        {
+            return;
+        }
+
+        // The native folder chooser pumps the dispatcher and can return to changed input.
+        long request = ++_pickerRequestVersion;
+        IGitUICommands commands = UICommands;
+        string current = GetFromText();
+        string? userSelectedPath = OsShellUtil.PickFolder(this, current);
+        if (!IsVisible || request != _pickerRequestVersion || !ReferenceEquals(commands, UICommands) || GetFromText() != current)
+        {
+            return;
+        }
 
         if (userSelectedPath is not null)
         {
@@ -400,7 +414,20 @@ public sealed partial class FormClone : GitExtensionsDialog
 
     private void ToBrowseClick(object sender, EventArgs e)
     {
-        string? userSelectedPath = OsShellUtil.PickFolder(this, GetToText());
+        if (!IsVisible)
+        {
+            return;
+        }
+
+        // The native folder chooser pumps the dispatcher and can return to changed input.
+        long request = ++_pickerRequestVersion;
+        IGitUICommands commands = UICommands;
+        string current = GetToText();
+        string? userSelectedPath = OsShellUtil.PickFolder(this, current);
+        if (!IsVisible || request != _pickerRequestVersion || !ReferenceEquals(commands, UICommands) || GetToText() != current)
+        {
+            return;
+        }
 
         if (userSelectedPath is not null)
         {
@@ -412,36 +439,28 @@ public sealed partial class FormClone : GitExtensionsDialog
 
     private void LoadSshKeyClick(object sender, EventArgs e)
     {
-        this.InvokeAndForget(LoadSshKeyAsync);
-
-        return;
-
-        async Task LoadSshKeyAsync()
+        this.InvokeAndForget(() =>
         {
-            if (!await PortalPickerGuard.IsAvailableAsync())
+            if (!IsVisible || !LoadSSHKey.IsVisible || !GitSshHelpers.IsPlink)
             {
                 return;
             }
 
-            FilePickerOpenOptions options = new()
+            // Check the same source after the native chooser before loading a key into Pageant.
+            long request = ++_pickerRequestVersion;
+            IGitUICommands commands = UICommands;
+            string source = GetFromText();
+            string? sshKeyFile = BrowseForPrivateKey.Browse(this);
+            if (!IsVisible || request != _pickerRequestVersion || !ReferenceEquals(commands, UICommands)
+                || GetFromText() != source || !GitSshHelpers.IsPlink)
             {
-                AllowMultiple = false,
-                Title = "Browse for key",
-                FileTypeFilter =
-                [
-                    new FilePickerFileType("PuTTY private key") { Patterns = ["*.ppk"] },
-                    FilePickerFileTypes.All,
-                ],
-            };
-            options.SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(".");
-            IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(StorageProvider, options);
-            string? sshKeyFile = files.FirstOrDefault()?.TryGetLocalPath();
-            if (!string.IsNullOrEmpty(sshKeyFile)
-                && PuttyHelpers.StartPageantIfConfigured(() => sshKeyFile))
-            {
-                _puttySshKey = sshKeyFile;
+                return;
             }
-        }
+
+            _puttySshKey = !string.IsNullOrEmpty(sshKeyFile) && PuttyHelpers.StartPageantIfConfigured(() => sshKeyFile)
+                ? sshKeyFile
+                : null;
+        });
     }
 
     private void FormCloneLoad(object sender, EventArgs e)

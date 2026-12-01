@@ -30,6 +30,9 @@ public partial class FormGitAttributes : GitModuleForm
     public string GitAttributesFile = string.Empty;
     private readonly IFullPathResolver _fullPathResolver = null!;
 
+    // The native confirmation and write-error dialogs can dispatch another file action.
+    private bool _fileOperationInProgress;
+
     // parity-scaffolding: Avalonia's view inventory and designer require a parameterless constructor.
     public FormGitAttributes()
     {
@@ -79,8 +82,24 @@ public partial class FormGitAttributes : GitModuleForm
 
     private void SaveClick(object sender, EventArgs e)
     {
+        if (_fileOperationInProgress)
+        {
+            return;
+        }
+
         // Keep the native editor open after a failed write so its draft can be retried.
-        if (SaveFile())
+        bool saved;
+        _fileOperationInProgress = true;
+        try
+        {
+            saved = SaveFile();
+        }
+        finally
+        {
+            _fileOperationInProgress = false;
+        }
+
+        if (saved)
         {
             Close();
         }
@@ -130,32 +149,46 @@ public partial class FormGitAttributes : GitModuleForm
     // Avalonia exposes WindowClosingEventArgs at the original FormClosing event boundary.
     private void FormGitAttributesClosing(object sender, WindowClosingEventArgs e)
     {
-        bool needToClose = false;
-
-        if (!IsFileUpToDate())
-        {
-            switch (MessageBoxes.Show(this, _saveFileQuestion.Text, _saveFileQuestionCaption.Text, WinFormsShims.MessageBoxButtons.YesNoCancel, WinFormsShims.MessageBoxIcon.Question))
-            {
-                case WinFormsShims.DialogResult.Yes:
-                    if (SaveFile())
-                    {
-                        needToClose = true;
-                    }
-
-                    break;
-                case WinFormsShims.DialogResult.No:
-                    needToClose = true;
-                    break;
-            }
-        }
-        else
-        {
-            needToClose = true;
-        }
-
-        if (!needToClose)
+        if (_fileOperationInProgress)
         {
             e.Cancel = true;
+            return;
+        }
+
+        _fileOperationInProgress = true;
+        try
+        {
+            bool needToClose = false;
+
+            if (!IsFileUpToDate())
+            {
+                switch (MessageBoxes.Show(this, _saveFileQuestion.Text, _saveFileQuestionCaption.Text, WinFormsShims.MessageBoxButtons.YesNoCancel, WinFormsShims.MessageBoxIcon.Question))
+                {
+                    case WinFormsShims.DialogResult.Yes:
+                        if (SaveFile())
+                        {
+                            needToClose = true;
+                        }
+
+                        break;
+                    case WinFormsShims.DialogResult.No:
+                        needToClose = true;
+                        break;
+                }
+            }
+            else
+            {
+                needToClose = true;
+            }
+
+            if (!needToClose)
+            {
+                e.Cancel = true;
+            }
+        }
+        finally
+        {
+            _fileOperationInProgress = false;
         }
     }
 

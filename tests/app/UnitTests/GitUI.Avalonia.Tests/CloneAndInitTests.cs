@@ -146,6 +146,58 @@ public sealed class CloneAndInitTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("FromBrowse", "accepted")]
+    [TestCase("FromBrowse", "typed")]
+    [TestCase("ToBrowse", "accepted")]
+    [TestCase("ToBrowse", "closed")]
+    public void Clone_folder_picker_should_keep_the_current_input(string buttonName, string change)
+    {
+        using FormClone form = new(CreateCommands().Commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+        string previousPath = Path.Combine(_workingDirectory, "previous repository");
+        string selectedPath = Path.Combine(_workingDirectory, "selected repository");
+        string typedPath = Path.Combine(_workingDirectory, "typed repository");
+        ComboBox input = form.FindControl<ComboBox>(buttonName == "FromBrowse" ? "_NO_TRANSLATE_From" : "_NO_TRANSLATE_To")!;
+        WinFormsShims.IFolderPicker picker = Substitute.For<WinFormsShims.IFolderPicker>();
+        picker.PickFolder(form, previousPath).Returns(_ =>
+        {
+            if (change == "typed")
+            {
+                input.Text = typedPath;
+            }
+            else if (change == "closed")
+            {
+                form.Close();
+            }
+
+            return selectedPath;
+        });
+        FieldInfo pickerField = typeof(WinFormsShims.ShimHost).GetField("_folderPicker", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousPicker = pickerField.GetValue(null);
+        WinFormsShims.ShimHost.FolderPicker = picker;
+        try
+        {
+            form.Show();
+            input.Text = previousPath;
+            form.FindControl<Button>(buttonName)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            picker.Received(1).PickFolder(form, previousPath);
+            string expected = change switch
+            {
+                "accepted" => selectedPath,
+                "typed" => typedPath,
+                _ => previousPath,
+            };
+            input.Text.Should().Be(expected);
+        }
+        finally
+        {
+            form.Close();
+            pickerField.SetValue(null, previousPicker);
+        }
+    }
+
+    [AvaloniaTest]
     public void FormInit_should_reject_a_relative_directory()
     {
         FormInit form = new(CreateCommands().Commands, dir: "", gitModuleChanged: null);

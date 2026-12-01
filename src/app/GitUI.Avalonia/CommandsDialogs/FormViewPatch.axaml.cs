@@ -30,6 +30,7 @@ public partial class FormViewPatch : GitModuleForm
     private IReadOnlyList<Patch> _patches = [];
     private string? _sortColumn;
     private bool _sortAscending = true;
+    private long _patchPickerRequestVersion;
 
     public FormViewPatch()
     {
@@ -78,6 +79,7 @@ public partial class FormViewPatch : GitModuleForm
 
     public void LoadPatch(string patch)
     {
+        _patchPickerRequestVersion++;
         PatchFileNameEdit.Text = patch;
         LoadPatchFile();
     }
@@ -100,12 +102,16 @@ public partial class FormViewPatch : GitModuleForm
     private async Task BrowsePatchAsync()
     {
         TopLevel? topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null)
+        if (topLevel is null || !IsVisible)
         {
             return;
         }
 
-        if (!await PortalPickerGuard.IsAvailableAsync())
+        long request = ++_patchPickerRequestVersion;
+        string? previous = PatchFileNameEdit.Text;
+        TryGetUICommands(out IGitUICommands? commands);
+        IXdgDesktopPortal portal = commands?.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
+        if (!await PortalPickerGuard.IsAvailableAsync(portal))
         {
             return;
         }
@@ -124,7 +130,18 @@ public partial class FormViewPatch : GitModuleForm
                         Patterns = ["*.patch"],
                     },
                 ],
-            });
+            },
+            portal,
+            OperatingSystem.IsLinux);
+        TryGetUICommands(out IGitUICommands? current);
+
+        // A native patch can be opened through another route while the chooser is pending.
+        if (request != _patchPickerRequestVersion || !IsVisible || !ReferenceEquals(commands, current)
+            || PatchFileNameEdit.Text != previous)
+        {
+            return;
+        }
+
         string? path = files.FirstOrDefault()?.TryGetLocalPath();
         if (!string.IsNullOrEmpty(path))
         {

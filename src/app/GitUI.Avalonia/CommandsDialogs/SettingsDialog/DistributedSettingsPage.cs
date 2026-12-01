@@ -1,4 +1,3 @@
-using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Settings;
 using GitUI.SettingControlBindings;
@@ -36,7 +35,7 @@ public partial class DistributedSettingsPage : SettingsPageWithHeader, IDistribu
     }
 
     protected override SettingsSource GetCurrentSettings()
-        => CurrentSettings ?? AppSettings.SettingsContainer;
+        => CurrentSettings ?? base.GetCurrentSettings();
 
     public void SetEffectiveSettings()
     {

@@ -231,6 +231,95 @@ public sealed class IgnoreAttributesMailmapTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(".gitignore", WinFormsShims.DialogResult.Yes)]
+    [TestCase(".gitignore", WinFormsShims.DialogResult.No)]
+    [TestCase(".gitignore", WinFormsShims.DialogResult.Cancel)]
+    [TestCase(".gitattributes", WinFormsShims.DialogResult.Yes)]
+    [TestCase(".gitattributes", WinFormsShims.DialogResult.No)]
+    [TestCase(".gitattributes", WinFormsShims.DialogResult.Cancel)]
+    [TestCase(".mailmap", WinFormsShims.DialogResult.Yes)]
+    [TestCase(".mailmap", WinFormsShims.DialogResult.No)]
+    [TestCase(".mailmap", WinFormsShims.DialogResult.Cancel)]
+    public async Task Repository_editor_should_keep_the_original_close_decision(string fileName, WinFormsShims.DialogResult answer)
+    {
+        const string original = "# original file";
+        string draft = "# updated draft" + Environment.NewLine;
+        using GitModuleTestHelper repository = new(nameof(IgnoreAttributesMailmapTests));
+        string path = Path.Combine(repository.Module.WorkingDir, fileName);
+        File.WriteAllText(path, original);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(repository.Module);
+        using GitModuleForm form = fileName switch
+        {
+            ".gitignore" => new FormGitIgnore(commands, localExclude: false),
+            ".gitattributes" => new FormGitAttributes(commands),
+            ".mailmap" => new FormMailMap(commands),
+            _ => throw new ArgumentOutOfRangeException(nameof(fileName)),
+        };
+        (FileViewer viewer, Button save) = form switch
+        {
+            FormGitIgnore ignore => (ignore.GetTestAccessor().Editor, ignore.GetTestAccessor().Save),
+            FormGitAttributes attributes => (attributes.GetTestAccessor().Editor, attributes.GetTestAccessor().Save),
+            FormMailMap mailmap => (mailmap.GetTestAccessor().Editor, mailmap.GetTestAccessor().Save),
+            _ => throw new InvalidOperationException(),
+        };
+        WinFormsShims.IMessageBoxHost host = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        int prompts = 0;
+        host.Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.YesNoCancel,
+            WinFormsShims.MessageBoxIcon.Question, WinFormsShims.MessageBoxDefaultButton.Button1).Returns(_ =>
+        {
+            if (++prompts != 1)
+            {
+                return WinFormsShims.DialogResult.No;
+            }
+
+            save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.Close();
+            return answer;
+        });
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousHost = hostField.GetValue(null);
+        TaskCompletionSource textLoaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        viewer.TextLoaded += OnTextLoaded;
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = host;
+            form.Show();
+            if (viewer.GetText() != original || !save.IsEnabled)
+            {
+                await textLoaded.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            }
+
+            viewer.TextEditor.Document.Text = draft;
+            form.Close();
+
+            prompts.Should().Be(1);
+            form.IsVisible.Should().Be(answer == WinFormsShims.DialogResult.Cancel);
+            viewer.GetText().Should().Be(draft);
+            File.ReadAllText(path).Should().Be(answer == WinFormsShims.DialogResult.Yes ? draft : original);
+            if (fileName == ".mailmap")
+            {
+                commands.RepoChangedNotifier.Received(answer == WinFormsShims.DialogResult.Yes ? 1 : 0).Notify();
+            }
+        }
+        finally
+        {
+            viewer.TextLoaded -= OnTextLoaded;
+            form.Close();
+            hostField.SetValue(null, previousHost);
+        }
+
+        void OnTextLoaded(object? sender, EventArgs e)
+        {
+            if (viewer.GetText() == original)
+            {
+                textLoaded.TrySetResult();
+            }
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(".gitignore", false)]
     [TestCase(".gitignore", true)]
     [TestCase(".gitattributes", false)]

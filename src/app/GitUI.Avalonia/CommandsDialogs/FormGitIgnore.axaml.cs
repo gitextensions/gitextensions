@@ -23,6 +23,9 @@ public sealed partial class FormGitIgnore : GitModuleForm
     private readonly bool _localExclude;
     private string _originalGitIgnoreFileContent = string.Empty;
 
+    // The native confirmation and write-error dialogs can dispatch another file action.
+    private bool _fileOperationInProgress;
+
     #region default patterns
 
     private static readonly string DefaultIgnorePatternsFile = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GitExtensions/DefaultIgnorePatterns.txt");
@@ -161,8 +164,24 @@ public sealed partial class FormGitIgnore : GitModuleForm
 
     private void SaveClick(object sender, EventArgs e)
     {
+        if (_fileOperationInProgress)
+        {
+            return;
+        }
+
         // Keep the native editor open after a failed write so its draft can be retried.
-        if (!HasUnsavedChanges() || SaveGitIgnore())
+        bool saved;
+        _fileOperationInProgress = true;
+        try
+        {
+            saved = !HasUnsavedChanges() || SaveGitIgnore();
+        }
+        finally
+        {
+            _fileOperationInProgress = false;
+        }
+
+        if (saved)
         {
             Close();
         }
@@ -213,22 +232,36 @@ public sealed partial class FormGitIgnore : GitModuleForm
     // Avalonia exposes WindowClosingEventArgs at the original FormClosing event boundary.
     private void FormGitIgnoreFormClosing(object sender, WindowClosingEventArgs e)
     {
-        if (HasUnsavedChanges())
+        if (_fileOperationInProgress)
         {
-            switch (MessageBoxes.Show(this, _dialogModel.SaveFileQuestion, _saveFileQuestionCaption.Text,
-                                WinFormsShims.MessageBoxButtons.YesNoCancel, WinFormsShims.MessageBoxIcon.Question))
-            {
-                case WinFormsShims.DialogResult.Yes:
-                    if (!SaveGitIgnore())
-                    {
-                        e.Cancel = true;
-                    }
+            e.Cancel = true;
+            return;
+        }
 
-                    break;
-                case WinFormsShims.DialogResult.Cancel:
-                    e.Cancel = true;
-                    break;
+        _fileOperationInProgress = true;
+        try
+        {
+            if (HasUnsavedChanges())
+            {
+                switch (MessageBoxes.Show(this, _dialogModel.SaveFileQuestion, _saveFileQuestionCaption.Text,
+                                    WinFormsShims.MessageBoxButtons.YesNoCancel, WinFormsShims.MessageBoxIcon.Question))
+                {
+                    case WinFormsShims.DialogResult.Yes:
+                        if (!SaveGitIgnore())
+                        {
+                            e.Cancel = true;
+                        }
+
+                        break;
+                    case WinFormsShims.DialogResult.Cancel:
+                        e.Cancel = true;
+                        break;
+                }
             }
+        }
+        finally
+        {
+            _fileOperationInProgress = false;
         }
     }
 
@@ -245,7 +278,7 @@ public sealed partial class FormGitIgnore : GitModuleForm
 
     private void AddDefaultClick(object sender, EventArgs e)
     {
-        if (!AddDefault.IsEnabled || (!_NO_TRANSLATE_GitIgnoreEdit.HasFileName && File.Exists(ExcludeFile)))
+        if (_fileOperationInProgress || !AddDefault.IsEnabled || (!_NO_TRANSLATE_GitIgnoreEdit.HasFileName && File.Exists(ExcludeFile)))
         {
             return;
         }
@@ -273,14 +306,27 @@ public sealed partial class FormGitIgnore : GitModuleForm
 
     private void AddPattern_Click(object sender, EventArgs e)
     {
-        // The native presenter can only reload the draft after the draft has been saved.
-        if (HasUnsavedChanges() && !SaveGitIgnore())
+        if (_fileOperationInProgress)
         {
             return;
         }
 
-        UICommands.StartAddToGitIgnoreDialog(this, _localExclude, "*.dll");
-        LoadGitIgnore();
+        _fileOperationInProgress = true;
+        try
+        {
+            // The native presenter can only reload the draft after the draft has been saved.
+            if (HasUnsavedChanges() && !SaveGitIgnore())
+            {
+                return;
+            }
+
+            UICommands.StartAddToGitIgnoreDialog(this, _localExclude, "*.dll");
+            LoadGitIgnore();
+        }
+        finally
+        {
+            _fileOperationInProgress = false;
+        }
     }
 
     private bool HasUnsavedChanges()

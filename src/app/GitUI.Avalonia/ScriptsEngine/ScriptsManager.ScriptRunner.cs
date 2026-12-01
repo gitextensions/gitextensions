@@ -277,8 +277,10 @@ partial class ScriptsManager
 
             if (IsGitExtensionsCommand(originalCommand))
             {
-                return Environment.ProcessPath
-                    ?? throw new ExternalOperationException(originalCommand, string.Empty, AppContext.BaseDirectory);
+                // The shared executable-path guard expects a Windows application name.
+                return OperatingSystem.IsWindows()
+                    ? AppSettings.GetGitExtensionsFullPath()
+                    : Environment.ProcessPath ?? throw new ExternalOperationException(originalCommand, string.Empty, AppContext.BaseDirectory);
             }
 
             // Prefix should be {plugin:pluginname},{plugin=pluginname}

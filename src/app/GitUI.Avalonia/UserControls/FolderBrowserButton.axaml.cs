@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using GitCommands;
 using GitExtensions.Extensibility.Translations.Xliff;
@@ -13,6 +14,9 @@ namespace GitUI.UserControls;
 public partial class FolderBrowserButton : GitExtensionsControl
 {
     private string _text = string.Empty;
+
+    // The native folder dialog can process another click or input edit before returning.
+    private long _pickerRequestVersion;
 
     public FolderBrowserButton()
     {
@@ -50,10 +54,18 @@ public partial class FolderBrowserButton : GitExtensionsControl
     /// </summary>
     public void ShowFolderBrowserDialogWithPreselectedPath(Func<string> getter, Action<string> setter)
     {
+        TopLevel? topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is not WinFormsShims.IWin32Window owner || !topLevel.IsVisible)
+        {
+            return;
+        }
+
+        long requestVersion = ++_pickerRequestVersion;
+        string initialPath = getter();
         string? directoryInfoPath = null;
         try
         {
-            directoryInfoPath = new DirectoryInfo(getter()).FullName;
+            directoryInfoPath = new DirectoryInfo(initialPath).FullName;
         }
         catch
         {
@@ -61,13 +73,17 @@ public partial class FolderBrowserButton : GitExtensionsControl
         }
 
         // if we do not use the DirectoryInfo then a path with slashes instead of backslashes won't work
-        directoryInfoPath ??= getter();
+        directoryInfoPath ??= initialPath;
 
         // TODO: do we need ParentForm or is "this" ok?
         // The owning TopLevel is Avalonia's ParentForm equivalent.
-        string? userSelectedPath = OsShellUtil.PickFolder((TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window)!, directoryInfoPath);
+        string? userSelectedPath = OsShellUtil.PickFolder(owner, directoryInfoPath);
 
-        if (userSelectedPath is not null)
+        if (userSelectedPath is not null
+            && requestVersion == _pickerRequestVersion
+            && topLevel.IsVisible
+            && ReferenceEquals(TopLevel.GetTopLevel(this), topLevel)
+            && string.Equals(getter(), initialPath, StringComparison.Ordinal))
         {
             setter(userSelectedPath);
         }
@@ -81,28 +97,48 @@ public partial class FolderBrowserButton : GitExtensionsControl
             return;
         }
 
-        Validates.NotNull(PathShowingControl);
+        Control? pathControl = PathShowingControl;
+        Validates.NotNull(pathControl);
 
-        ShowFolderBrowserDialogWithPreselectedPath(
-            () => PathShowingControl switch
-            {
-                ComboBox comboBox => comboBox.SelectedItem as string ?? comboBox.Text ?? string.Empty,
-                TextBox textBox => textBox.Text ?? string.Empty,
-                _ => throw new InvalidOperationException($"{PathShowingControl.GetType().Name} does not expose editable text."),
-            },
-            path =>
-            {
-                switch (PathShowingControl)
+        pathControl.PropertyChanged += PathChanged;
+        try
+        {
+            ShowFolderBrowserDialogWithPreselectedPath(
+                () => pathControl switch
                 {
-                    case ComboBox comboBox:
-                        comboBox.Text = path;
-                        break;
-                    case TextBox textBox:
-                        textBox.Text = path;
-                        break;
-                    default:
-                        throw new InvalidOperationException($"{PathShowingControl.GetType().Name} does not expose editable text.");
-                }
-            });
+                    ComboBox comboBox => comboBox.SelectedItem as string ?? comboBox.Text ?? string.Empty,
+                    TextBox textBox => textBox.Text ?? string.Empty,
+                    _ => throw new InvalidOperationException($"{pathControl.GetType().Name} does not expose editable text."),
+                },
+                path =>
+                {
+                    if (!ReferenceEquals(pathControl, PathShowingControl))
+                    {
+                        return;
+                    }
+
+                    switch (pathControl)
+                    {
+                        case ComboBox comboBox:
+                            comboBox.Text = path;
+                            break;
+                        case TextBox textBox:
+                            textBox.Text = path;
+                            break;
+                    }
+                });
+        }
+        finally
+        {
+            pathControl.PropertyChanged -= PathChanged;
+        }
+
+        void PathChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+        {
+            if (args.Property == TextBox.TextProperty || args.Property == ComboBox.TextProperty || args.Property == ComboBox.SelectedItemProperty)
+            {
+                _pickerRequestVersion++;
+            }
+        }
     }
 }
