@@ -11,6 +11,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.Git.Extensions;
@@ -1776,6 +1777,91 @@ public sealed class FormCommitTests
             {
                 form.Close();
             }
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("child", false, true)]
+    [TestCase("-child", false, true)]
+    [TestCase("child", true, true)]
+    [TestCase("child", true, false)]
+    public async Task Commit_should_stage_the_exact_gitlink_and_report_a_rejected_superproject_update(string submodulePath, bool indexLocked, bool showStageErrors)
+    {
+        using GitModuleTestHelper source = new("submodule-source");
+        using GitModuleTestHelper parent = new("submodule-parent");
+        File.WriteAllText(Path.Combine(source.Module.WorkingDir, "tracked.txt"), "original");
+        source.Module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "tracked.txt" }).Should().BeTrue();
+        source.Module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "initial child".Quote() }).Should().BeTrue();
+        const string initialPath = "child";
+        parent.Module.GitExecutable.RunCommand(new GitArgumentBuilder("submodule", gitOptions: "-c protocol.file.allow=always")
+        {
+            "add", "--quiet", "--", source.Module.WorkingDir.RemoveTrailingPathSeparator().Quote(), initialPath,
+        }).Should().BeTrue();
+        if (submodulePath != initialPath)
+        {
+            parent.Module.GitExecutable.RunCommand(new GitArgumentBuilder("mv") { "--", initialPath, submodulePath }).Should().BeTrue();
+        }
+
+        parent.Module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "add child".Quote() }).Should().BeTrue();
+        ObjectId parentHead = parent.Module.GetCurrentCheckout();
+        IGitModule child = parent.Module.GetSubmodule(submodulePath);
+        child.SuperprojectModule.Should().NotBeNull();
+        child.SubmodulePath.Should().Be(submodulePath);
+        child.GitExecutable.RunCommand(new GitArgumentBuilder("config") { "--local", "user.name", "Avalonia Test".Quote() }).Should().BeTrue();
+        child.GitExecutable.RunCommand(new GitArgumentBuilder("config") { "--local", "user.email", "avalonia@example.invalid" }).Should().BeTrue();
+        ObjectId initialChild = child.GetCurrentCheckout();
+        File.WriteAllText(Path.Combine(child.WorkingDir, "tracked.txt"), "updated");
+        child.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "tracked.txt" }).Should().BeTrue();
+        if (indexLocked)
+        {
+            File.WriteAllText(Path.Combine(parent.Module.WorkingDirGitDir, "index.lock"), string.Empty);
+        }
+
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseCommitDialogAfterCommit = true;
+        AppSettings.UseFormCommitMessage = true;
+        AppSettings.StageInSuperprojectAfterCommit = true;
+        AppSettings.ShowErrorsWhenStagingFiles = showStageErrors;
+        StubMessageBoxHost messageBoxes = new() { Result = WinFormsShims.DialogResult.OK };
+        WinFormsShims.ShimHost.MessageBoxHost = messageBoxes;
+        using FormCommit form = new(new GitUICommands(_serviceContainer, child));
+        try
+        {
+            form.Show();
+            FileStatusList staged = form.FindControl<FileStatusList>("Staged")!;
+            await WaitUntilAsync(() => staged.GitItemStatuses.Count == 1);
+            CheckBox stageInSuperproject = form.FindControl<CheckBox>("StageInSuperproject")!;
+            stageInSuperproject.IsVisible.Should().BeTrue();
+            stageInSuperproject.IsChecked.Should().BeTrue();
+            form.GetTestAccessor().Message.Text = "Update child";
+            Button commit = form.FindControl<Button>("Commit")!;
+            await WaitUntilAsync(() => commit.IsEnabled);
+            commit.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            await WaitUntilAsync(() => child.GetCurrentCheckout() != initialChild);
+            await WaitUntilAsync(() => !form.IsVisible || messageBoxes.Messages.Count > 0);
+
+            ObjectId childHead = child.GetCurrentCheckout();
+            parent.Module.GetCurrentCheckout().Should().Be(parentHead);
+            ExecutionResult index = parent.Module.GitExecutable.Execute(new GitArgumentBuilder("ls-files")
+            {
+                "--stage", "--", submodulePath.Quote(),
+            });
+            index.StandardOutput.Trim().Should().Be($"160000 {(indexLocked ? initialChild : childHead)} 0\t{submodulePath}");
+            if (indexLocked && showStageErrors)
+            {
+                messageBoxes.Messages.Should().ContainSingle(message => message.Contains("index.lock", StringComparison.Ordinal));
+            }
+            else
+            {
+                messageBoxes.Messages.Should().BeEmpty();
+            }
+
+            form.IsVisible.Should().BeFalse("the requested close follows the successful child commit");
+        }
+        finally
+        {
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
         }
     }
 
