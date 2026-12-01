@@ -9,7 +9,7 @@ namespace GitUI.Compat;
 internal sealed class SearchHighlightRenderer(
     TextEditor editor,
     TextDocument? document,
-    IReadOnlyList<TextRange> markers) : IBackgroundRenderer
+    IEnumerable<TextRange> markers) : IBackgroundRenderer
 {
     public KnownLayer Layer => KnownLayer.Selection;
 
