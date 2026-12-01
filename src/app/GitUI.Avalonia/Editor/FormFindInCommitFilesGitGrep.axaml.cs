@@ -38,7 +38,7 @@ internal partial class FormFindInCommitFilesGitGrep : GitExtensionsDialog
         chkShowSearchBox.IsCheckedChanged += chkShowSearchBox_CheckedChanged;
         txtOptions.TextChanged += txtOptions_TextChanged;
         Closing += FormFindInCommitFilesGitGrep_FormClosing;
-        AddHandler(KeyDownEvent, (_, e) => e.Handled = ProcessCmdKey(e), RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, HandleKeyDown, RoutingStrategies.Tunnel);
         AcceptButton = btnSearch;
         ManualSectionAnchorName = "diff";
         ManualSectionSubfolder = "browse_repository";
@@ -98,6 +98,24 @@ internal partial class FormFindInCommitFilesGitGrep : GitExtensionsDialog
         return false;
     }
 
+    /// <summary>
+    /// Clean up any resources being used.
+    /// </summary>
+    // Avalonia supplies OnClosed for both window close and native disposal.
+    protected override void OnClosed(EventArgs e)
+    {
+        btnSearch.Click -= btnSearch_Click;
+        chkMatchCase.IsCheckedChanged -= chkMatchCase_CheckedChanged;
+        chkMatchWholeWord.IsCheckedChanged -= chkMatchWholeWord_CheckedChanged;
+        chkShowSearchBox.IsCheckedChanged -= chkShowSearchBox_CheckedChanged;
+        txtOptions.TextChanged -= txtOptions_TextChanged;
+        Closing -= FormFindInCommitFilesGitGrep_FormClosing;
+        RemoveHandler(KeyDownEvent, HandleKeyDown);
+        FilesGitGrepLocator = null!;
+        FindInCommitFilesGitGrepToggle = null!;
+        base.OnClosed(e);
+    }
+
     private void FormFindInCommitFilesGitGrep_FormClosing(object? sender, WindowClosingEventArgs e)
     {
         // Close the search if search is not visible (or user has cleared input)
@@ -151,4 +169,6 @@ internal partial class FormFindInCommitFilesGitGrep : GitExtensionsDialog
     {
         AppSettings.GitGrepUserArguments.Value = txtOptions.Text ?? string.Empty;
     }
+
+    private void HandleKeyDown(object? sender, KeyEventArgs e) => e.Handled = ProcessCmdKey(e);
 }

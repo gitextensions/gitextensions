@@ -8,8 +8,6 @@ using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.UserControls.RevisionGrid;
 
-// The original has no emitted translation keys; its title and action text are supplied by callers.
-[Untranslated]
 internal partial class FormQuickItemSelector : GitExtensionsForm
 {
     private const short MaxVisibleItemsWithoutScroll = 8;
