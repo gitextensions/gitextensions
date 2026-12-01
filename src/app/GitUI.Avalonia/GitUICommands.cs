@@ -2087,7 +2087,33 @@ public sealed class GitUICommands : IGitUICommands
     private string NormalizeFileName(string fileName)
     {
         fileName = fileName.ToPosixPath();
-        return string.IsNullOrEmpty(Module.WorkingDir) ? fileName : fileName.Replace(Module.WorkingDir.ToPosixPath(), string.Empty);
+        string workingDirectory = Module.WorkingDir.ToPosixPath().EnsureTrailingPathSeparator(posix: true);
+        if (workingDirectory.Length == 0 || !Path.IsPathFullyQualified(fileName))
+        {
+            return fileName;
+        }
+
+        // Compare the worktree prefix using platform path semantics and retain the Git filename verbatim.
+        StringComparison pathComparison = OperatingSystem.IsWindows()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+        if (fileName.StartsWith(workingDirectory, pathComparison))
+        {
+            return fileName[workingDirectory.Length..];
+        }
+
+        // Windows can expose the same worktree under an 8.3 alias. Resolve only the existing root.
+        if (OperatingSystem.IsWindows() && new FormFileHistoryController().TryGetExactPath(
+            Path.TrimEndingDirectorySeparator(Module.WorkingDir), out string? exactWorkingDirectory))
+        {
+            string exactPrefix = exactWorkingDirectory.ToPosixPath().EnsureTrailingPathSeparator(posix: true);
+            if (fileName.StartsWith(exactPrefix, pathComparison))
+            {
+                return fileName[exactPrefix.Length..];
+            }
+        }
+
+        return fileName;
     }
 
     /// <returns>false on error.</returns>

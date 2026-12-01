@@ -69,7 +69,6 @@
                   Spacing="0"
                   TabIndex="14">
         <CheckBox x:Name="ckCompareToMergeBase"
-                  compat:TranslationCompat.TranslateText="False"
                   Margin="3"
                   Width="213"
                   TabIndex="9"

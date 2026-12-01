@@ -7506,6 +7506,46 @@ public sealed class FormBrowseTests
     }
 
     [AvaloniaTest]
+    public async Task Disposing_file_status_should_close_its_git_grep_dialog_and_release_pending_input()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        using AppSettingsTestScope settings = new();
+        AppSettings.ShowFindInCommitFilesGitGrep.Value = true;
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1200, Height = 800 };
+        try
+        {
+            form.Show();
+            form.CommitInfoTabControl.SelectedItem = form.DiffTabPage;
+            await WaitUntilAsync(() => form.revisionDiff.DisplayedRevision is not null);
+            FileStatusList files = form.revisionDiff.FileStatusList;
+            files.ExecuteCommand(RevisionDiffControl.Command.FindInCommitFilesUsingGitGrep_DiffTab).Should().BeTrue();
+            FormFindInCommitFilesGitGrep dialog = form.OwnedWindows.OfType<FormFindInCommitFilesGitGrep>().Single();
+            Button search = dialog.FindControl<Button>("btnSearch")!;
+            TextBox options = dialog.FindControl<TextBox>("txtOptions")!;
+            int searches = 0;
+            dialog.FilesGitGrepLocator = _ => searches++;
+            options.Text = "--max-count=2";
+            Dispatcher.UIThread.RunJobs();
+            AppSettings.GitGrepUserArguments.Value.Should().Be("--max-count=2");
+
+            ((IDisposable)files).Dispose();
+            dialog.IsVisible.Should().BeFalse();
+            form.IsVisible.Should().BeTrue();
+            form.OwnedWindows.OfType<FormFindInCommitFilesGitGrep>().Should().BeEmpty();
+            search.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, search));
+            options.Text = "--max-count=9";
+            Dispatcher.UIThread.RunJobs();
+
+            searches.Should().Be(0);
+            AppSettings.GitGrepUserArguments.Value.Should().Be("--max-count=2");
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task Browse_git_grep_dialog_should_open_at_the_original_owner_offset()
     {
         GitModule module = CreateRepositoryWithInitialCommit();

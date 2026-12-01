@@ -1696,9 +1696,10 @@ public sealed class FileViewerContentTests
 
     [AvaloniaTest]
     [TestCase("COMMIT_EDITMSG", "Summarize the change", "#000000", "#F0F0F0")]
+    [TestCase("COMMIT_EDITMSG", "# Repository comment", "#006400", null)]
     [TestCase("git-rebase-todo", "pick 89abcdef Summarize the change", "#000000", "#BEBEBE")]
     [TestCase("git-rebase-todo", "x deadbeef example", "#6D6D6D", "#969696")]
-    public async Task Git_syntax_should_use_live_source_theme_roles(string fileName, string text, string lightColor, string darkColor)
+    public async Task Git_syntax_should_use_live_source_theme_roles(string fileName, string text, string lightColor, string? darkColor)
     {
         ThemeId originalThemeId = AppSettings.ThemeId;
         string[] originalVariations = AppSettings.ThemeVariations;
@@ -1717,7 +1718,10 @@ public sealed class FileViewerContentTests
             ReadForeground(textView).Should().Be(Color.Parse(lightColor));
 
             ApplyTheme(ThemeId.DefaultDark);
-            ReadForeground(textView).Should().Be(Color.Parse(darkColor));
+            Color expectedDark = darkColor is null
+                ? AvaloniaThemeResources.ToMediaColor(System.Drawing.Color.DarkGreen.AdaptForeColor(AppColor.EditorBackground.GetThemeColor()))
+                : Color.Parse(darkColor);
+            ReadForeground(textView).Should().Be(expectedDark);
             textView.LineTransformers.OfType<GitHighlightingStrategyBase>().Should().ContainSingle()
                 .Which.Should().BeSameAs(strategy);
 
@@ -1895,6 +1899,7 @@ public sealed class FileViewerContentTests
 
         await viewer.ViewTextAsync(name, "pick fb42c9e example\n");
 
+        viewer.TextEditor.SyntaxHighlighting.Should().BeNull();
         viewer.TextEditor.TextArea.TextView.LineTransformers.OfType<GitHighlightingStrategyBase>()
             .Should().ContainSingle().Which.Should().BeOfType(expected);
     }
