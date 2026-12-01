@@ -2,7 +2,9 @@ using System.ComponentModel.Design;
 using System.IO.Abstractions;
 using GitCommands;
 using GitCommands.Git;
+using GitCommands.Submodules;
 using GitCommands.UserRepositoryHistory;
+using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI.CommandsDialogs.BrowseDialog;
 using ResourceManager;
@@ -26,6 +28,8 @@ internal static class ServiceContainerRegistry
         serviceContainer.AddService<ILinkFactory>(new LinkFactory());
 
         GitCommands.ServiceContainerRegistry.RegisterServices(serviceContainer);
+        serviceContainer.AddService<Func<ISubmoduleStatusProvider>>(
+            () => new SubmoduleStatusProvider(serviceContainer.GetRequiredService<IGitExecutorProvider>()));
         GitUI.ServiceContainerRegistry.RegisterServices(serviceContainer);
         serviceContainer.AddService<IUpdateCheckService>(new UpdateCheckService());
     }

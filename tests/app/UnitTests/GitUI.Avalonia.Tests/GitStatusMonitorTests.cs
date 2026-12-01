@@ -1,5 +1,9 @@
 using System.Runtime.CompilerServices;
+using System.Text;
 using Avalonia.Headless.NUnit;
+using CommonTestUtils;
+using GitCommands.Git;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI;
@@ -126,4 +130,98 @@ public sealed class GitStatusMonitorTests
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "OnCreated")]
     private static extern void RaiseCreated(FileSystemWatcher watcher, FileSystemEventArgs e);
+
+    [AvaloniaTest]
+    public async Task Changing_repository_should_start_its_status_while_a_superseded_command_is_still_finishing()
+    {
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        string root = Directory.CreateTempSubdirectory("GitExtensions.Avalonia.StatusSwitch-").FullName;
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(12));
+        using ManualResetEventSlim releaseOld = new();
+        TaskCompletionSource<CancellationToken> oldStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IExecutable oldExecutable = Substitute.For<IExecutable>();
+        oldExecutable.Start(Arg.Any<ArgumentString>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<bool>(),
+                Arg.Any<Encoding?>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                oldStarted.TrySetResult(call.ArgAt<CancellationToken>(7));
+                releaseOld.Wait(deadline.Token);
+                throw new IOException("Previous repository status command failed.");
+            });
+        MockExecutable currentExecutable = new();
+        string command = Commands.GetAllChangedFiles(excludeIgnoredFiles: true, UntrackedFilesMode.Default, noLocks: true);
+        _ = currentExecutable.StageOutput(command, "? current.txt\0");
+        try
+        {
+            IGitUICommands oldCommands = CreateCommands("previous", oldExecutable);
+            IGitUICommands currentCommands = CreateCommands("current", currentExecutable);
+            IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+            source.UICommands.Returns(oldCommands);
+            using GitStatusMonitor monitor = new(source, () => false);
+            TaskCompletionSource<IReadOnlyList<GitItemStatus>> updated = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            monitor.GitWorkingDirectoryStatusChanged += (_, e) =>
+            {
+                if (e?.ItemStatuses is { Count: > 0 } statuses)
+                {
+                    updated.TrySetResult(statuses);
+                }
+            };
+
+            try
+            {
+                monitor.RequestRefresh();
+                DeliverDueTimerTick(monitor);
+                CancellationToken oldToken = await oldStarted.Task.WaitAsync(deadline.Token);
+                source.UICommands.Returns(currentCommands);
+                source.UICommandsChanged += Raise.EventWith(source, new GitUICommandsChangedEventArgs(oldCommands));
+                oldToken.IsCancellationRequested.Should().BeTrue();
+                (GetNextUpdateTime(monitor) - Environment.TickCount).Should().BeLessThan(5000);
+                DeliverDueTimerTick(monitor);
+                (await updated.Task.WaitAsync(deadline.Token)).Should().ContainSingle().Which.Name.Should().Be("current.txt");
+            }
+            finally
+            {
+                releaseOld.Set();
+                await GetTaskManager(monitor).JoinPendingOperationsAsync(deadline.Token);
+            }
+
+            monitor.Active.Should().BeTrue();
+            GetConsecutiveErrorCount(monitor).Should().Be(0);
+            currentExecutable.Verify();
+        }
+        finally
+        {
+            TestDirectory.Delete(root);
+        }
+
+        IGitUICommands CreateCommands(string name, IExecutable executable)
+        {
+            string workTree = Path.Join(root, name);
+            string git = Path.Join(workTree, ".git");
+            Directory.CreateDirectory(git);
+            IGitModule module = Substitute.For<IGitModule>();
+            module.WorkingDir.Returns(workTree);
+            module.WorkingDirGitDir.Returns(git);
+            module.GitExecutable.Returns(executable);
+            IGitUICommands commands = Substitute.For<IGitUICommands>();
+            commands.Module.Returns(module);
+            commands.RepoChangedNotifier.Returns(Substitute.For<ILockableNotifier>());
+            return commands;
+        }
+
+        static void DeliverDueTimerTick(GitStatusMonitor monitor)
+        {
+            GetNextUpdateTime(monitor) = Environment.TickCount;
+            RaiseTimerTick(monitor, null, EventArgs.Empty);
+        }
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_taskManager")]
+    private static extern ref readonly TaskManager GetTaskManager(GitStatusMonitor monitor);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_consecutiveErrorCount")]
+    private static extern ref int GetConsecutiveErrorCount(GitStatusMonitor monitor);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "TimerRefreshTick")]
+    private static extern void RaiseTimerTick(GitStatusMonitor monitor, object? sender, EventArgs e);
 }

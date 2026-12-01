@@ -416,6 +416,8 @@ public sealed partial class GitStatusMonitor : IDisposable
 
             if (sender is IGitUICommandsSource source)
             {
+                // Native status work from the previous repository must release the running slot.
+                CurrentStatus = GitStatusMonitorState.Stopped;
                 commandsSource_activate(source);
             }
         }
@@ -597,18 +599,23 @@ public sealed partial class GitStatusMonitor : IDisposable
                     command,
                     cancellationToken: cancellationToken);
 
-                if (result.ExitedSuccessfully && ReferenceEquals(module, Module))
+                IReadOnlyList<GitItemStatus>? changedFiles = result.ExitedSuccessfully
+                    ? _getAllChangedFilesOutputParser.Parse(result.StandardOutput)
+                    : null;
+                await _taskManager.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+                if (!ReferenceEquals(module, Module))
                 {
-                    // Update callers also if cancelled, this is for the correct module
-                    IReadOnlyList<GitItemStatus> changedFiles =
-                        _getAllChangedFilesOutputParser.Parse(result.StandardOutput);
-                    await _taskManager.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+                    return;
+                }
+
+                _consecutiveErrorCount = 0;
+                if (changedFiles is not null)
+                {
+                    // Update callers only while the native status request still belongs to the correct module.
                     GitWorkingDirectoryStatusChanged?.Invoke(
                         this,
                         new GitWorkingDirectoryStatusEventArgs(changedFiles));
                 }
-
-                _consecutiveErrorCount = 0;
             }
             catch (OperationCanceledException)
             {
@@ -616,25 +623,29 @@ public sealed partial class GitStatusMonitor : IDisposable
             }
             catch (Exception exception)
             {
-                if (exception.Message?.Contains(BugReportInvoker.DubiousOwnershipSecurityConfigString) is true)
-                {
-                    BugReportInvoker.Report(exception, isTerminating: false);
-                }
-                else
-                {
-                    Trace.WriteLine(exception.Message);
-                }
-
                 try
                 {
+                    await _taskManager.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+                    if (!ReferenceEquals(module, Module))
+                    {
+                        return;
+                    }
+
+                    if (exception.Message?.Contains(BugReportInvoker.DubiousOwnershipSecurityConfigString) is true)
+                    {
+                        BugReportInvoker.Report(exception, isTerminating: false);
+                    }
+                    else
+                    {
+                        Trace.WriteLine(exception.Message);
+                    }
+
                     if (++_consecutiveErrorCount < _maxConsecutiveErrors)
                     {
                         // Try again
                         ScheduleNextInteractiveTime();
                         return;
                     }
-
-                    await _taskManager.JoinableTaskFactory.SwitchToMainThreadAsync();
 
                     // Avoid possible popups on every file changes
                     CurrentStatus = GitStatusMonitorState.Stopped;
