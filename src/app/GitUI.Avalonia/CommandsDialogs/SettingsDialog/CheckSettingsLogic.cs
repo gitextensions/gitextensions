@@ -134,16 +134,32 @@ public class CheckSettingsLogic
     }
 
     public static bool SolveGitExtensionsDir()
+        => SolveGitExtensionsDir(
+            AppContext.BaseDirectory,
+            () => OperatingSystem.IsWindows() ? AppSettings.GetInstallDir() : null,
+            AppSettings.SetInstallDir,
+            portableWindows: OperatingSystem.IsWindows() && AppSettings.IsPortable());
+
+    internal static bool SolveGitExtensionsDir(
+        string appDirectory, Func<string?> getInstallDirectory, Action<string> setInstallDirectory, bool portableWindows)
     {
-        string directory = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+        string directory = Path.TrimEndingDirectorySeparator(appDirectory);
         if (!Directory.Exists(directory))
         {
             return false;
         }
 
-        AppSettings.SetInstallDir(directory);
+        // The Windows install setting is shared with the side-by-side WinForms app.
+        if (!portableWindows && !IsExistingWinFormsInstallDirectory(getInstallDirectory()))
+        {
+            setInstallDirectory(directory);
+        }
+
         return true;
     }
+
+    internal static bool IsExistingWinFormsInstallDirectory(string? directory)
+        => !string.IsNullOrEmpty(directory) && File.Exists(Path.Join(directory, "GitExtensions.exe"));
 
     public static bool SolveGitCommand(string? possibleNewPath = null)
     {

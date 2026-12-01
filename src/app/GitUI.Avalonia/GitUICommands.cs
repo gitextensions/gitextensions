@@ -1906,9 +1906,15 @@ public sealed class GitUICommands : IGitUICommands
     {
         GitConfigSettings globalSettings = new(new Executable(AppSettings.GitCommand), GitSettingLevel.Global);
         string? coreEditor = globalSettings.GetValue("core.editor");
-        string? path = AppSettings.GetInstallDir().ToPosixPath();
-        if ((path is not null && coreEditor?.Contains(path, StringComparison.InvariantCultureIgnoreCase) is true)
-            || (FlatpakEnvironment.IsFlatpak() && coreEditor == CommandsDialogs.SettingsDialog.EditorHelper.GetBuiltInEditorCommand()))
+        StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+        // The shared install directory can belong to WinForms. Match the portable command that configured this editor.
+        string currentCommand = CommandsDialogs.SettingsDialog.EditorHelper.GetBuiltInEditorCommand();
+        string? appHostCommand = FlatpakEnvironment.IsFlatpak()
+            ? null
+            : CommandsDialogs.SettingsDialog.EditorHelper.FormatBuiltInEditorCommand(processPath: null, entryAssembly: null);
+        if (coreEditor is not null && (string.Equals(coreEditor, currentCommand, comparison)
+            || string.Equals(coreEditor, appHostCommand, comparison)))
         {
             globalSettings.SetValue("core.editor", value: null);
             globalSettings.Save();
