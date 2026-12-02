@@ -284,6 +284,44 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormSettings_should_use_the_save_notice_of_the_latest_page_after_reentrant_navigation(bool latestSavesImmediately)
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new("settings-navigation");
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(repository.Module);
+        using FormSettings form = new(commands);
+        FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
+        TestPage latest = new("Latest settings") { IsInstantSavePage = latestSavesImmediately };
+        TestPage initial = new("Initial settings")
+        {
+            IsInstantSavePage = !latestSavesImmediately,
+            WhenShown = () => form.GotoPage(latest.PageReference),
+        };
+        accessor.SettingsTreeView.AddSettingsPage(initial, parentPageReference: null, icon: null);
+        accessor.SettingsTreeView.AddSettingsPage(latest, parentPageReference: null, icon: null);
+
+        System.Reflection.FieldInfo lastPage = typeof(FormSettings).GetField("_lastSelectedSettingsPageType",
+            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        object? previous = lastPage.GetValue(null);
+        try
+        {
+            form.GotoPage(initial.PageReference);
+
+            accessor.CurrentPage.Should().BeSameAs(latest.GuiControl);
+            accessor.InstantSaveNotice.IsVisible.Should().Be(latestSavesImmediately);
+            form.Title.Should().Be("Settings - Latest settings");
+        }
+        finally
+        {
+            lastPage.SetValue(null, previous);
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormSettings_should_report_expected_page_validation_failures_and_propagate_unexpected_ones()
     {
         WinFormsShims.IMessageBoxHost? originalMessageBoxHost = TryGetMessageBoxHost();
@@ -1806,6 +1844,77 @@ public sealed class SettingsDialogTests
         SettingsPageHeader header = accessor.CurrentPage.Should().BeOfType<SettingsPageHeader>().Subject;
         header.GetTestAccessor().Page.Should().BeSameAs(revisionLinks);
         revisionLinks.GetTitle().Should().Be("Revision links");
+    }
+
+    [AvaloniaTest]
+    public async Task Build_server_settings_should_preserve_pending_scopes_and_unavailable_provider()
+    {
+        using AppSettingsTestScope settingsScope = new();
+        using GitModuleTestHelper repository = new(nameof(SettingsDialogTests));
+        using CommonLogic logic = new(repository.Module);
+        SettingsPageHostMock host = new(new CheckSettingsLogic(logic));
+        GitUI.GitUICommands commands = new(EmptyServiceProvider.Instance, repository.Module);
+        BuildServerIntegrationSettingsPage page = SettingsPageBase.Create<BuildServerIntegrationSettingsPage>(host, commands);
+        DistributedSettings local = logic.DistributedSettingsSet.LocalSettings;
+        DistributedSettings distributed = logic.DistributedSettingsSet.DistributedSettings;
+        const string unavailableProvider = "Unavailable test provider";
+        BuildServerSettings.ServerName[local] = unavailableProvider;
+        BuildServerSettings.IntegrationEnabled[local] = true;
+        BuildServerSettings.ShowBuildResultPage[local] = false;
+        BuildServerSettings.IntegrationEnabled[distributed] = false;
+        BuildServerSettings.ShowBuildResultPage[distributed] = true;
+
+        SettingsPageHeader header = (SettingsPageHeader)page.GuiControl;
+        RadioButton localScope = header.FindControl<RadioButton>("LocalRB")!;
+        RadioButton distributedScope = header.FindControl<RadioButton>("DistributedRB")!;
+        BuildServerIntegrationSettingsPage.TestAccessor accessor = page.GetTestAccessor();
+        ComboBox serverTypes = accessor.BuildServerType;
+        TaskCompletionSource loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        serverTypes.PropertyChanged += (_, args) =>
+        {
+            if (args.Property == InputElement.IsEnabledProperty && serverTypes.IsEnabled)
+            {
+                loaded.TrySetResult();
+            }
+        };
+
+        Dictionary<Type, string> rememberedLayers = (Dictionary<Type, string>)typeof(SettingsPageHeader).GetField(
+            "_lastSelectedLayerByPageType", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.GetValue(null)!;
+        Type pageType = typeof(BuildServerIntegrationSettingsPage);
+        rememberedLayers.TryGetValue(pageType, out string? previousLayer);
+        try
+        {
+            localScope.IsChecked = true;
+            page.SaveSettings();
+            distributedScope.IsChecked = true;
+            page.SaveSettings();
+            localScope.IsChecked = true;
+            await loaded.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            BuildServerSettings.ServerName[local].Should().Be(unavailableProvider);
+            BuildServerSettings.IntegrationEnabled[local].Should().BeTrue();
+            BuildServerSettings.ShowBuildResultPage[local].Should().BeFalse();
+            BuildServerSettings.IntegrationEnabled[distributed].Should().BeFalse();
+            BuildServerSettings.ShowBuildResultPage[distributed].Should().BeTrue();
+            accessor.checkBoxEnableBuildServerIntegration.IsChecked.Should().BeTrue();
+            accessor.checkBoxShowBuildResultPage.IsChecked.Should().BeFalse();
+            serverTypes.SelectedIndex.Should().Be(-1);
+            page.SaveSettings();
+            BuildServerSettings.ServerName[local].Should().Be(unavailableProvider);
+            serverTypes.SelectedIndex = 0;
+            page.SaveSettings();
+            BuildServerSettings.ServerName[local].Should().BeNull();
+        }
+        finally
+        {
+            if (previousLayer is null)
+            {
+                rememberedLayers.Remove(pageType);
+            }
+            else
+            {
+                rememberedLayers[pageType] = previousLayer;
+            }
+        }
     }
 
     [AvaloniaTest]
@@ -3358,6 +3467,48 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Settings_tree_should_publish_the_first_page_inside_nested_groups_once(bool goToPage)
+    {
+        SettingsTreeViewUserControl control = new();
+        RootGroup root = new();
+        InnerGroup inner = new();
+        TestPage leaf = new("Leaf settings");
+        control.AddSettingsPage(root, parentPageReference: null, icon: null);
+        control.AddSettingsPage(inner, root.PageReference, icon: null);
+        control.AddSettingsPage(leaf, inner.PageReference, icon: null);
+        List<SettingsPageSelectedEventArgs> selections = [];
+        control.SettingsPageSelected += (_, args) => selections.Add(args);
+        Window window = new() { Content = control, Width = 320, Height = 300 };
+        try
+        {
+            window.Show();
+            TreeView tree = control.FindControl<TreeView>("treeView1")!;
+            TreeViewItem rootNode = (TreeViewItem)tree.Items[0]!;
+            TreeViewItem innerNode = (TreeViewItem)rootNode.Items[0]!;
+            TreeViewItem leafNode = (TreeViewItem)innerNode.Items[0]!;
+            if (goToPage)
+            {
+                control.GotoPage(root.PageReference);
+            }
+            else
+            {
+                tree.SelectedItem = rootNode;
+            }
+
+            SettingsPageSelectedEventArgs selected = selections.Should().ContainSingle().Which;
+            selected.SettingsPage.Should().BeSameAs(leaf);
+            selected.IsTriggeredByGoto.Should().Be(goToPage);
+            tree.SelectedItem.Should().BeSameAs(leafNode);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void SettingsPageBase_should_run_shared_bindings_and_track_loading_state()
     {
         TestSettingsPage page = new();
@@ -3435,11 +3586,21 @@ public sealed class SettingsDialogTests
         }
     }
 
+    private sealed class InnerGroup : GroupSettingsPage
+    {
+        public InnerGroup()
+            : base("Inner group")
+        {
+        }
+    }
+
     private sealed class TestPage(string title, params string[] keywords) : ISettingsPage
     {
         public Control GuiControl { get; } = new Border();
 
-        public bool IsInstantSavePage => false;
+        public bool IsInstantSavePage { get; init; }
+
+        public Action? WhenShown { get; init; }
 
         public SettingsPageReference PageReference { get; } = new TestPageReference(Guid.NewGuid());
 
@@ -3455,6 +3616,7 @@ public sealed class SettingsDialogTests
 
         public void OnPageShown()
         {
+            WhenShown?.Invoke();
         }
 
         public void LoadSettings()

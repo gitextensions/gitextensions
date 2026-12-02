@@ -12,6 +12,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
+using GitCommands.Config;
 using GitCommands.Git;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
@@ -28,6 +29,7 @@ using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.Compat;
 using GitUI.Theming;
+using GitUI.UserControls;
 using GitUI.UserControls.RevisionGrid.Columns;
 using GitUIPluginInterfaces;
 using GitUIPluginInterfaces.BuildServerIntegration;
@@ -71,6 +73,140 @@ public sealed class BuildServerAutoDetectionColumnTests
         }
     }
 
+    [AvaloniaTest]
+    [TestCase("cancel-during-query")]
+    [TestCase("switch-during-query")]
+    [TestCase("dispose-during-query")]
+    [TestCase("switch-after-subscribe")]
+    [TestCase("initialization-fails")]
+    public async Task Build_server_launch_should_keep_its_adapter_and_updates_with_the_original_repository(string interruption)
+    {
+        AvaloniaSynchronizationContext.InstallIfNeeded();
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        FieldInfo providerField = typeof(ManagedExtensibility).GetField("_exportProvider", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousProvider = providerField.GetValue(null);
+        using ExportProvider provider = await CreateProviderAsync(typeof(ExportedAdapter));
+        IGitModule first = CreateModule("first", enabled: true);
+        IGitModule replacement = CreateModule("replacement", enabled: false);
+        IGitModule current = first;
+        RevisionGridControl grid = new();
+        using BuildServerWatcher watcher = new(grid, grid, () => current);
+        ObjectId objectId = ObjectId.Parse("bbad763ed4111e94e030927a704e8131ab1a0d08");
+        GitRevision originalRevision = new(objectId);
+        GitRevision replacementRevision = new(objectId);
+        grid.GetNativeTestAccessor().SetRevisions([originalRevision]);
+        IBuildServerAdapter adapter = Substitute.For<IBuildServerAdapter>();
+        TaskCompletionSource<IBuildServerWatcher> initialized = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource queryStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using ManualResetEventSlim releaseQuery = new();
+        using Subject<BuildInfo> running = new();
+        bool interruptPendingQuery = interruption.EndsWith("-during-query", StringComparison.Ordinal);
+
+        adapter.When(instance => instance.Initialize(Arg.Any<IBuildServerWatcher>(), Arg.Any<SettingsSource>(),
+            Arg.Any<Action>(), Arg.Any<Func<ObjectId, bool>?>())).Do(call =>
+        {
+            if (interruption == "initialization-fails")
+            {
+                throw new InvalidOperationException("The configured project no longer exists.");
+            }
+
+            initialized.TrySetResult(call.Arg<IBuildServerWatcher>());
+        });
+        adapter.GetRunningBuilds(Arg.Any<IScheduler>()).Returns(_ =>
+        {
+            queryStarted.TrySetResult();
+            if (interruptPendingQuery && !releaseQuery.Wait(TimeSpan.FromSeconds(15)))
+            {
+                throw new TimeoutException("The test did not release the blocked build query.");
+            }
+
+            return running;
+        });
+        adapter.GetFinishedBuildsSince(Arg.Any<IScheduler>(), Arg.Any<DateTime?>()).Returns(Observable.Never<BuildInfo>());
+        Task launch = Task.CompletedTask;
+
+        try
+        {
+            ExportedAdapter.Adapter = adapter;
+            ManagedExtensibility.SetTestExportProvider(provider);
+            launch = watcher.LaunchBuildServerInfoFetchOperationAsync();
+            if (interruption == "initialization-fails")
+            {
+                await launch.WaitAsync(TimeSpan.FromSeconds(15));
+                adapter.Received(1).Dispose();
+                running.HasObservers.Should().BeFalse();
+                return;
+            }
+
+            IBuildServerWatcher adapterWatcher = await initialized.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            await queryStarted.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            adapterWatcher.ReplaceVariables("{cRepoShortName}").Should().Be("first");
+            if (interruptPendingQuery)
+            {
+                switch (interruption)
+                {
+                    case "cancel-during-query":
+                        watcher.CancelBuildStatusFetchOperation();
+                        break;
+                    case "switch-during-query":
+                        current = replacement;
+                        await watcher.LaunchBuildServerInfoFetchOperationAsync().WaitAsync(TimeSpan.FromSeconds(15));
+                        break;
+                    default:
+                        watcher.Dispose();
+                        break;
+                }
+
+                releaseQuery.Set();
+                await launch.WaitAsync(TimeSpan.FromSeconds(15));
+                running.HasObservers.Should().BeFalse();
+                adapter.Received(1).Dispose();
+                return;
+            }
+
+            await launch.WaitAsync(TimeSpan.FromSeconds(15));
+            running.HasObservers.Should().BeTrue();
+            BuildInfo active = new() { Id = "active", StartDate = DateTime.Today, CommitHashList = [objectId] };
+            running.OnNext(active);
+            await WaitUntilAsync(() => ReferenceEquals(originalRevision.BuildStatus, active));
+
+            current = replacement;
+            grid.GetNativeTestAccessor().SetRevisions([replacementRevision]);
+            running.OnNext(new BuildInfo { Id = "late", StartDate = DateTime.Today.AddMinutes(1), CommitHashList = [objectId] });
+            Dispatcher.UIThread.RunJobs();
+            replacementRevision.BuildStatus.Should().BeNull();
+            adapterWatcher.ReplaceVariables("{cRepoShortName}").Should().Be("first");
+        }
+        finally
+        {
+            releaseQuery.Set();
+            try
+            {
+                await launch.WaitAsync(TimeSpan.FromSeconds(15));
+            }
+            finally
+            {
+                watcher.Dispose();
+                grid.CancelBackgroundTasks();
+                providerField.SetValue(null, previousProvider);
+                ExportedAdapter.Adapter = null!;
+            }
+        }
+
+        static IGitModule CreateModule(string name, bool enabled)
+        {
+            IGitModule module = Substitute.For<IGitModule>();
+            SettingsSource settings = Substitute.For<SettingsSource>();
+            settings.GetValue(BuildServerSettings.ServerName.Name).Returns(GitHubActionsAdapter.PluginName);
+            settings.GetValue(BuildServerSettings.IntegrationEnabled.Name).Returns(enabled ? "true" : "false");
+            module.GetEffectiveSettings().Returns(settings);
+            module.GetCurrentRemote().Returns("origin");
+            module.GetRemoteNames().Returns(["origin"]);
+            module.GetSetting(string.Format(SettingKeyString.RemoteUrl, "origin")).Returns($"https://example.test/team/{name}.git");
+            return module;
+        }
+    }
+
     internal static async Task VerifyDetectedAdapterAsync(bool showIcon, bool showText, bool verifyPalette, bool verifyFont = false)
     {
         AvaloniaSynchronizationContext.InstallIfNeeded();
@@ -92,30 +228,20 @@ public sealed class BuildServerAutoDetectionColumnTests
         bool previousRegistered = PluginRegistry.PluginsRegistered;
         IGitPlugin[] previousPlugins = [.. PluginRegistry.Plugins];
         IRepositoryHostPlugin[] previousHosters = [.. PluginRegistry.GitHosters];
-        TaskCompletionSource<(IBuildServerWatcher Watcher, SettingsSource Config)> initialized = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        TaskCompletionSource queried = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<SettingsSource> initialized = new(TaskCreationOptions.RunContinuationsAsynchronously);
         using Subject<BuildInfo> running = new();
         using Subject<BuildInfo> finished = new();
         IBuildServerAdapter adapter = Substitute.For<IBuildServerAdapter>();
         adapter.When(instance => instance.Initialize(Arg.Any<IBuildServerWatcher>(), Arg.Any<SettingsSource>(),
             Arg.Any<Action>(), Arg.Any<Func<ObjectId, bool>?>())).Do(call =>
             {
-                initialized.TrySetResult((call.Arg<IBuildServerWatcher>(), call.Arg<SettingsSource>()));
+                initialized.TrySetResult(call.Arg<SettingsSource>());
             });
-        adapter.GetRunningBuilds(Arg.Any<IScheduler>()).Returns(_ =>
-        {
-            queried.TrySetResult();
-            return running;
-        });
+        adapter.GetRunningBuilds(Arg.Any<IScheduler>()).Returns(running);
         adapter.GetFinishedBuildsSince(Arg.Any<IScheduler>(), Arg.Any<DateTime?>()).Returns(finished);
         Type detector = typeof(GitHubActionsIntegrationMetadataAttribute).Assembly.GetType(
             "GitExtensions.Plugins.GitHubActionsIntegration.GitHubActionsAutoDetector", throwOnError: true)!;
-        AttributedPartDiscoveryV1 discovery = new(Resolver.DefaultInstance);
-        DiscoveredParts parts = await discovery.CreatePartsAsync([detector, typeof(ExportedAdapter)]);
-        ComposableCatalog catalog = ComposableCatalog.Create(Resolver.DefaultInstance).AddParts(parts);
-        CompositionConfiguration configuration = CompositionConfiguration.Create(catalog);
-        configuration.ThrowOnErrors();
-        using ExportProvider provider = RuntimeComposition.CreateRuntimeComposition(configuration).CreateExportProviderFactory().CreateExportProvider();
+        using ExportProvider provider = await CreateProviderAsync(detector, typeof(ExportedAdapter));
         FormBrowse? form = null;
         try
         {
@@ -144,11 +270,10 @@ public sealed class BuildServerAutoDetectionColumnTests
             column.Column.IsVisible.Should().BeFalse("discovery has not yet published an available adapter");
             form.Show();
             await WaitUntilAsync(() => initialized.Task.IsCompleted);
-            (IBuildServerWatcher watcher, SettingsSource configurationSource) = await initialized.Task;
-            ((BuildServerWatcher)watcher).ColumnProvider.Should().BeSameAs(column);
+            SettingsSource configurationSource = await initialized.Task;
             configurationSource.GetString("GitHubActionsOwner", null).Should().Be("parity-owner");
             configurationSource.GetString("GitHubActionsRepository", null).Should().Be("parity-repository");
-            await WaitUntilAsync(() => queried.Task.IsCompleted);
+            await WaitUntilAsync(() => running.HasObservers && finished.HasObservers);
             Settle(form);
 
             column.Column.IsVisible.Should().Be(showIcon || showText);
@@ -271,6 +396,16 @@ public sealed class BuildServerAutoDetectionColumnTests
 
         System.Drawing.Color adapted = original.AdaptForeColor(background);
         return Color.FromArgb(adapted.A, adapted.R, adapted.G, adapted.B);
+    }
+
+    private static async Task<ExportProvider> CreateProviderAsync(params Type[] types)
+    {
+        AttributedPartDiscoveryV1 discovery = new(Resolver.DefaultInstance);
+        DiscoveredParts parts = await discovery.CreatePartsAsync(types);
+        ComposableCatalog catalog = ComposableCatalog.Create(Resolver.DefaultInstance).AddParts(parts);
+        CompositionConfiguration configuration = CompositionConfiguration.Create(catalog);
+        configuration.ThrowOnErrors();
+        return RuntimeComposition.CreateRuntimeComposition(configuration).CreateExportProviderFactory().CreateExportProvider();
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition)

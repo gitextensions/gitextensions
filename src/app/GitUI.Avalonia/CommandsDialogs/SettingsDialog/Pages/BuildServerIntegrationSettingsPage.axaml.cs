@@ -17,6 +17,8 @@ public partial class BuildServerIntegrationSettingsPage : DistributedSettingsPag
     private readonly TranslationString _noneItem = new("None");
     private IConfigFileRemoteSettingsManager? _remotesManager;
     private JoinableTask<string[]>? _populateBuildServerTypeTask;
+    private SettingsSource? _loadedSettings;
+    private int _settingsLoadVersion;
 
     public BuildServerIntegrationSettingsPage()
         : this(EmptyServiceProvider.Instance)
@@ -53,15 +55,7 @@ public partial class BuildServerIntegrationSettingsPage : DistributedSettingsPag
                     }),
                 ];
 
-                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-
-                checkBoxEnableBuildServerIntegration.IsEnabled = true;
-                checkBoxShowBuildResultPage.IsEnabled = true;
-                BuildServerType.IsEnabled = true;
-
-                string[] items = [.. new[] { _noneItem.Text }.Concat(buildServerTypes)];
-                BuildServerType.ItemsSource = items;
-                return items;
+                return buildServerTypes;
             });
     }
 
@@ -69,16 +63,27 @@ public partial class BuildServerIntegrationSettingsPage : DistributedSettingsPag
 
     protected override void SettingsToPage()
     {
+        // Native scope changes can save or load another scope while adapter discovery is pending.
+        SettingsSource currentSettings = GetCurrentSettings();
+        int settingsLoadVersion = ++_settingsLoadVersion;
+        _loadedSettings = null;
+        checkBoxEnableBuildServerIntegration.IsEnabled = false;
+        checkBoxShowBuildResultPage.IsEnabled = false;
+        BuildServerType.IsEnabled = false;
         ThreadHelper.FileAndForget(
             async () =>
             {
                 Validates.NotNull(_populateBuildServerTypeTask);
 
-                await _populateBuildServerTypeTask.JoinAsync();
+                string[] buildServerTypes = await _populateBuildServerTypeTask.JoinAsync();
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
 
-                SettingsSource currentSettings = GetCurrentSettings();
+                if (settingsLoadVersion != _settingsLoadVersion)
+                {
+                    return;
+                }
 
+                BuildServerType.ItemsSource ??= new[] { _noneItem.Text }.Concat(buildServerTypes).ToArray();
                 checkBoxEnableBuildServerIntegration.IsChecked = BuildServerSettings.IntegrationEnabled[currentSettings];
                 checkBoxShowBuildResultPage.IsChecked = BuildServerSettings.ShowBuildResultPage[currentSettings];
 
@@ -86,14 +91,26 @@ public partial class BuildServerIntegrationSettingsPage : DistributedSettingsPag
                 ActivateBuildServerSettingsControl();
 
                 base.SettingsToPage();
+                _loadedSettings = currentSettings;
+                checkBoxEnableBuildServerIntegration.IsEnabled = true;
+                checkBoxShowBuildResultPage.IsEnabled = true;
+                BuildServerType.IsEnabled = true;
             });
     }
 
     protected override void PageToSettings()
     {
         SettingsSource currentSettings = GetCurrentSettings();
+        if (!ReferenceEquals(_loadedSettings, currentSettings))
+        {
+            return;
+        }
 
-        BuildServerSettings.ServerName[currentSettings] = GetSelectedBuildServerType();
+        if (BuildServerType.SelectedIndex >= 0)
+        {
+            BuildServerSettings.ServerName[currentSettings] = GetSelectedBuildServerType();
+        }
+
         BuildServerSettings.IntegrationEnabled[currentSettings] = checkBoxEnableBuildServerIntegration.IsChecked;
         BuildServerSettings.ShowBuildResultPage[currentSettings] = checkBoxShowBuildResultPage.IsChecked;
 
@@ -168,7 +185,12 @@ public partial class BuildServerIntegrationSettingsPage : DistributedSettingsPag
     }
 
     private void BuildServerType_SelectedIndexChanged(object? sender, EventArgs e)
-        => ActivateBuildServerSettingsControl();
+    {
+        if (_loadedSettings is not null)
+        {
+            ActivateBuildServerSettingsControl();
+        }
+    }
 
     internal TestAccessor GetTestAccessor() => new(this);
 
