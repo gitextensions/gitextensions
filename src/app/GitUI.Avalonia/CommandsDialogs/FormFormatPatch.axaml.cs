@@ -21,8 +21,6 @@ public partial class FormFormatPatch : GitModuleForm
         new("Patch result");
     private readonly TranslationString _failCreatePatch =
         new("Unable to create patch file(s)");
-    private long _browseRequestVersion;
-    private bool _formatting;
 
     public FormFormatPatch(IGitUICommands commands)
         : base(commands, enablePositionRestore: true)
@@ -35,22 +33,9 @@ public partial class FormFormatPatch : GitModuleForm
 
     private void Browse_Click(object sender, EventArgs e)
     {
-        if (_formatting)
-        {
-            return;
-        }
-
-        // The native picker can return after another browse, a typed path or closing.
-        long request = ++_browseRequestVersion;
-        bool wasVisible = IsVisible;
-        string? previousPath = OutputPath.Text;
-        TryGetUICommands(out IGitUICommands? commands);
         string? userSelectedPath = OsShellUtil.PickFolder(this);
-        TryGetUICommands(out IGitUICommands? current);
 
-        if (userSelectedPath is not null && request == _browseRequestVersion
-            && (!wasVisible || IsVisible) && ReferenceEquals(commands, current)
-            && OutputPath.Text == previousPath)
+        if (userSelectedPath is not null)
         {
             OutputPath.Text = userSelectedPath;
         }
@@ -80,26 +65,6 @@ public partial class FormFormatPatch : GitModuleForm
 
     private void FormatPatch_Click(object sender, EventArgs e)
     {
-        if (_formatting)
-        {
-            return;
-        }
-
-        // The native result and error dialogs pump the dispatcher while the export is active.
-        _formatting = true;
-        _browseRequestVersion++;
-        try
-        {
-            FormatSelectedRevisions();
-        }
-        finally
-        {
-            _formatting = false;
-        }
-    }
-
-    private void FormatSelectedRevisions()
-    {
         string? outputPath = OutputPath.Text;
         if (string.IsNullOrEmpty(outputPath))
         {
@@ -110,7 +75,6 @@ public partial class FormFormatPatch : GitModuleForm
         string rev1;
         string rev2;
         string result = "";
-        bool wasVisible = IsVisible;
 
         IReadOnlyList<GitRevision> revisions = RevisionGrid.GetSelectedRevisions(SortDirection.Descending);
         if (revisions.Count == 0)
@@ -158,16 +122,7 @@ public partial class FormFormatPatch : GitModuleForm
                 error += Environment.NewLine + result;
             }
 
-            if (!wasVisible || IsVisible)
-            {
-                MessageBoxes.Show(this, error, _revisionsNeededCaption.Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-
-            return;
-        }
-
-        if (wasVisible && !IsVisible)
-        {
+            MessageBoxes.Show(this, error, _revisionsNeededCaption.Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
 
@@ -178,10 +133,7 @@ public partial class FormFormatPatch : GitModuleForm
         else
         {
             MessageBoxes.Show(this, result, _patchResultCaption.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
-            if (!wasVisible || IsVisible)
-            {
-                Close();
-            }
+            Close();
         }
     }
 

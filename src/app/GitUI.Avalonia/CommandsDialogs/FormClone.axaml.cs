@@ -41,7 +41,6 @@ public sealed partial class FormClone : GitExtensionsDialog
     private readonly EventHandler<GitModuleEventArgs>? _gitModuleChanged;
     private readonly IReadOnlyList<string> _defaultBranchItems;
     private string? _puttySshKey;
-    private long _pickerRequestVersion;
 
     public FormClone()
     {
@@ -241,7 +240,6 @@ public sealed partial class FormClone : GitExtensionsDialog
         try
         {
             Cursor = null;
-            _pickerRequestVersion++;
             _branchLoaderSequence.CancelCurrent();
 
             // validate if destination path is supplied
@@ -389,20 +387,7 @@ public sealed partial class FormClone : GitExtensionsDialog
 
     private void FromBrowseClick(object sender, EventArgs e)
     {
-        if (!IsVisible)
-        {
-            return;
-        }
-
-        // The native folder chooser pumps the dispatcher and can return to changed input.
-        long request = ++_pickerRequestVersion;
-        IGitUICommands commands = UICommands;
-        string current = GetFromText();
-        string? userSelectedPath = OsShellUtil.PickFolder(this, current);
-        if (!IsVisible || request != _pickerRequestVersion || !ReferenceEquals(commands, UICommands) || GetFromText() != current)
-        {
-            return;
-        }
+        string? userSelectedPath = OsShellUtil.PickFolder(this, GetFromText());
 
         if (userSelectedPath is not null)
         {
@@ -414,20 +399,7 @@ public sealed partial class FormClone : GitExtensionsDialog
 
     private void ToBrowseClick(object sender, EventArgs e)
     {
-        if (!IsVisible)
-        {
-            return;
-        }
-
-        // The native folder chooser pumps the dispatcher and can return to changed input.
-        long request = ++_pickerRequestVersion;
-        IGitUICommands commands = UICommands;
-        string current = GetToText();
-        string? userSelectedPath = OsShellUtil.PickFolder(this, current);
-        if (!IsVisible || request != _pickerRequestVersion || !ReferenceEquals(commands, UICommands) || GetToText() != current)
-        {
-            return;
-        }
+        string? userSelectedPath = OsShellUtil.PickFolder(this, GetToText());
 
         if (userSelectedPath is not null)
         {
@@ -446,13 +418,8 @@ public sealed partial class FormClone : GitExtensionsDialog
                 return;
             }
 
-            // Check the same source after the native chooser before loading a key into Pageant.
-            long request = ++_pickerRequestVersion;
-            IGitUICommands commands = UICommands;
-            string source = GetFromText();
             string? sshKeyFile = BrowseForPrivateKey.Browse(this);
-            if (!IsVisible || request != _pickerRequestVersion || !ReferenceEquals(commands, UICommands)
-                || GetFromText() != source || !GitSshHelpers.IsPlink)
+            if (!GitSshHelpers.IsPlink)
             {
                 return;
             }

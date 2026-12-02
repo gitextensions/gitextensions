@@ -1,9 +1,11 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.Reflection;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
@@ -148,22 +150,24 @@ public sealed class CloneAndInitTests
     [AvaloniaTest]
     [NonParallelizable]
     [TestCase("FromBrowse", "accepted")]
-    [TestCase("FromBrowse", "typed")]
+    [TestCase("FromBrowse", "blocked edit")]
     [TestCase("ToBrowse", "accepted")]
     [TestCase("ToBrowse", "closed")]
-    public void Clone_folder_picker_should_keep_the_current_input(string buttonName, string change)
+    public void Clone_folder_picker_should_block_an_edit_and_cancel_when_the_form_closes(string buttonName, string change)
     {
         using FormClone form = new(CreateCommands().Commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
         string previousPath = Path.Combine(_workingDirectory, "previous repository");
         string selectedPath = Path.Combine(_workingDirectory, "selected repository");
-        string typedPath = Path.Combine(_workingDirectory, "typed repository");
         ComboBox input = form.FindControl<ComboBox>(buttonName == "FromBrowse" ? "_NO_TRANSLATE_From" : "_NO_TRANSLATE_To")!;
-        WinFormsShims.IFolderPicker picker = Substitute.For<WinFormsShims.IFolderPicker>();
-        picker.PickFolder(form, previousPath).Returns(_ =>
+        int requests = 0;
+        using IDisposable picker = DialogTestSupport.UseNativeFolderPicker(form, initialPath =>
         {
-            if (change == "typed")
+            requests++;
+            initialPath.Should().Be(previousPath);
+            if (change == "blocked edit")
             {
-                input.Text = typedPath;
+                form.TypeText(input, "blocked");
+                input.Text.Should().Be(previousPath);
             }
             else if (change == "closed")
             {
@@ -172,29 +176,13 @@ public sealed class CloneAndInitTests
 
             return selectedPath;
         });
-        FieldInfo pickerField = typeof(WinFormsShims.ShimHost).GetField("_folderPicker", BindingFlags.Static | BindingFlags.NonPublic)!;
-        object? previousPicker = pickerField.GetValue(null);
-        WinFormsShims.ShimHost.FolderPicker = picker;
-        try
-        {
-            form.Show();
-            input.Text = previousPath;
-            form.FindControl<Button>(buttonName)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        form.Show();
+        input.Text = previousPath;
+        Dispatcher.UIThread.RunJobs();
+        form.ClickControl(form.FindControl<Button>(buttonName)!);
 
-            picker.Received(1).PickFolder(form, previousPath);
-            string expected = change switch
-            {
-                "accepted" => selectedPath,
-                "typed" => typedPath,
-                _ => previousPath,
-            };
-            input.Text.Should().Be(expected);
-        }
-        finally
-        {
-            form.Close();
-            pickerField.SetValue(null, previousPicker);
-        }
+        requests.Should().Be(1);
+        input.Text.Should().Be(change == "closed" ? previousPath : selectedPath);
     }
 
     [AvaloniaTest]
@@ -325,27 +313,24 @@ public sealed class CloneAndInitTests
     [AvaloniaTest]
     [NonParallelizable]
     [TestCase("accepted")]
-    [TestCase("edited")]
-    [TestCase("edited and restored")]
+    [TestCase("blocked edit")]
     [TestCase("closed")]
-    public void FormInit_should_keep_an_edited_initialization_directory_while_its_picker_returns(string outcome)
+    public void FormInit_should_block_directory_edits_and_cancel_the_picker_when_closed(string outcome)
     {
         string current = Path.Combine(_workingDirectory, "current");
-        string typed = Path.Combine(_workingDirectory, "typed");
         string selection = Path.Combine(_workingDirectory, "selected");
         using FormInit form = new(CreateCommands().Commands, current, gitModuleChanged: null);
         ComboBox input = form.GetTestAccessor().DirectoryCombo;
-        WinFormsShims.IFolderPicker picker = Substitute.For<WinFormsShims.IFolderPicker>();
-        picker.PickFolder(form, null).Returns(_ =>
+        int requests = 0;
+        using IDisposable picker = DialogTestSupport.UseNativeFolderPicker(form, initialPath =>
         {
+            requests++;
+            initialPath.Should().BeNull();
             switch (outcome)
             {
-                case "edited":
-                    input.Text = typed;
-                    break;
-                case "edited and restored":
-                    input.Text = typed;
-                    input.Text = current;
+                case "blocked edit":
+                    form.TypeText(input, "blocked");
+                    input.Text.Should().Be(current);
                     break;
                 case "closed":
                     form.Close();
@@ -355,28 +340,13 @@ public sealed class CloneAndInitTests
             return selection;
         });
 
-        FieldInfo field = typeof(WinFormsShims.ShimHost).GetField("_folderPicker", BindingFlags.Static | BindingFlags.NonPublic)!;
-        object? previous = field.GetValue(null);
-        WinFormsShims.ShimHost.FolderPicker = picker;
-        try
-        {
-            form.Show();
-            FolderBrowserButton browse = form.FindControl<FolderBrowserButton>("Browse")!;
-            browse.FindControl<Button>("buttonBrowse")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        FolderBrowserButton browse = form.FindControl<FolderBrowserButton>("Browse")!;
+        form.ClickControl(browse.FindControl<Button>("buttonBrowse")!);
 
-            picker.Received(1).PickFolder(form, null);
-            input.Text.Should().Be(outcome switch
-            {
-                "accepted" => selection,
-                "edited" => typed,
-                _ => current,
-            });
-        }
-        finally
-        {
-            field.SetValue(null, previous);
-            form.Close();
-        }
+        requests.Should().Be(1);
+        input.Text.Should().Be(outcome == "closed" ? current : selection);
     }
 
     [AvaloniaTest]
@@ -392,22 +362,37 @@ public sealed class CloneAndInitTests
         form.Show();
         Button init = form.FindControl<Button>("Init")!;
         int successMessages = 0;
-        _messageBoxes.DuringShow = icon =>
+        Control directory = form.GetTestAccessor().DirectoryCombo;
+        using IDisposable prompt = DialogTestSupport.OnMessageBoxOpened(dialog =>
         {
-            if (icon != WinFormsShims.MessageBoxIcon.Information || ++successMessages != 1)
+            try
             {
-                return;
+                successMessages++;
+                form.TypeText(directory, later);
+                form.ClickControl(init);
+                form.GetTestAccessor().DirectoryCombo.Text.Should().Be(approved);
+                if (close)
+                {
+                    form.Close();
+                }
             }
-
-            form.GetTestAccessor().DirectoryCombo.Text = later;
-            init.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            if (close)
+            finally
             {
-                form.Close();
+                if (dialog.IsVisible)
+                {
+                    dialog.ClickControl(dialog.GetLogicalDescendants().OfType<Button>().Single());
+                }
             }
-        };
-
-        init.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        });
+        WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
+        try
+        {
+            form.ClickControl(init);
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = _messageBoxes;
+        }
 
         Directory.Exists(Path.Combine(approved, ".git")).Should().BeTrue();
         Directory.Exists(later).Should().BeFalse();
@@ -1164,8 +1149,6 @@ public sealed class CloneAndInitTests
     /// <summary>Answers every message box with its default-affirmative result.</summary>
     private sealed class StubMessageBoxHost : WinFormsShims.IMessageBoxHost
     {
-        public Action<WinFormsShims.MessageBoxIcon>? DuringShow { get; set; }
-
         public List<string> Messages { get; } = [];
         public bool ConfirmYes { get; set; } = true;
         public int Confirmations { get; private set; }
@@ -1179,7 +1162,6 @@ public sealed class CloneAndInitTests
             WinFormsShims.MessageBoxDefaultButton defaultButton)
         {
             Messages.Add(text ?? string.Empty);
-            DuringShow?.Invoke(icon);
             if (buttons is WinFormsShims.MessageBoxButtons.YesNo or WinFormsShims.MessageBoxButtons.YesNoCancel)
             {
                 Confirmations++;

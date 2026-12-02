@@ -36,20 +36,17 @@ public static class BrowseForPrivateKey
         // Avalonia exposes the picker asynchronously through the owning top level.
         return DispatcherPump.Wait(async () =>
         {
-            if (parent is not TopLevel owner || !await PortalPickerGuard.IsAvailableAsync())
+            if (parent is not TopLevel owner)
             {
                 return null;
             }
 
             FilePickerOpenOptions options = new()
             {
-                AllowMultiple = false,
                 FileTypeFilter = [new FilePickerFileType(" (*.ppk)") { Patterns = ["*.ppk"] }],
-                SuggestedStartLocation = await owner.StorageProvider.TryGetFolderFromPathAsync(Path.GetFullPath(".")),
                 Title = "Browse for key",
             };
-            IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(owner.StorageProvider, options);
-            return files.FirstOrDefault()?.TryGetLocalPath();
+            return await PortalPickerGuard.PickPathAsync(owner, options, Path.GetFullPath("."), new XdgDesktopPortal());
         });
     }
 }
