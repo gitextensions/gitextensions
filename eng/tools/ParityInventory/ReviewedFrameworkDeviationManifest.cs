@@ -9,6 +9,7 @@ internal sealed class ReviewedFrameworkDeviationManifest
     private const string WinFormsOnlyReason = "winFormsOnly";
     private const string NativeEquivalentReason = "nativeEquivalent";
     private const string DesignerLifecycleReason = "designerLifecycle";
+    private const string OwnerDeferredReason = "ownerDeferred";
 
     private readonly IReadOnlyList<ReviewedFrameworkDeviationEntry> _entries;
 
@@ -69,9 +70,19 @@ internal sealed class ReviewedFrameworkDeviationManifest
             {
                 ValidateNativeEquivalent(entry, path);
             }
+            else if (entry.Reason == OwnerDeferredReason)
+            {
+                if ((entry.Category, entry.Code) is not ((null or "members", "member.missing") or ("settings", "setting.missing"))
+                    || entry.IsCommentDeviation)
+                {
+                    throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' uses ownerDeferred for an unsupported finding.");
+                }
+
+                NativeEquivalentEvidence.Validate(path, entry.Identity, entry.NativeImplementation, entry.NativeTest);
+            }
             else if (entry.NativeImplementation is not null || entry.NativeTest is not null)
             {
-                throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' has evidence links outside a nativeEquivalent pin.");
+                throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' has evidence links outside a nativeEquivalent or ownerDeferred pin.");
             }
 
             if (entry.Reason == DesignerLifecycleReason && !IsUnusedDesignerFieldEntry(entry))
@@ -125,7 +136,7 @@ internal sealed class ReviewedFrameworkDeviationManifest
 
             if (!entry.IsMemberDeviation)
             {
-                ApplyExactFinding(entry, original, findings, deviations, appliedEntries);
+                ApplyExactFinding(entry, original, twin, findings, deviations, appliedEntries);
                 continue;
             }
 
@@ -140,9 +151,8 @@ internal sealed class ReviewedFrameworkDeviationManifest
             }
 
             string memberKey = entry.Path["member/".Length..];
-            if (entry.Code is "member.signature" or "member.partial")
+            if (entry.MemberDetailSuffix is { } suffix)
             {
-                string suffix = entry.Code == "member.signature" ? "/signature" : "/part";
                 memberKey = memberKey[..^suffix.Length];
             }
 
@@ -189,7 +199,7 @@ internal sealed class ReviewedFrameworkDeviationManifest
 
             MemberEntry? originalMember = entry.Code == "member.missing" ? member : null;
             MemberEntry? twinMember = entry.Code == "member.missing" ? null : member;
-            if (entry.Code is "member.signature" or "member.partial")
+            if (entry.MemberDetailSuffix is not null)
             {
                 MemberEntry[] originalMembers = matchedMembers.Select(match => match.Original).OfType<MemberEntry>().ToArray();
                 if (originalMembers.Length != 1)
@@ -242,8 +252,12 @@ internal sealed class ReviewedFrameworkDeviationManifest
     private static void ValidateNativeEquivalent(ReviewedFrameworkDeviationEntry entry, string manifestPath)
     {
         bool supportedFinding = (entry.Category, entry.Code) is
-            (null or "members", "member.missing") or ("events", "event.wiring.missing" or "event.handler.missing");
-        if (!supportedFinding || entry.IsCommentDeviation)
+            (null or "members", "member.missing" or "member.accessibility" or "member.signature")
+            or ("events", "event.wiring.missing" or "event.handler.missing")
+            or ("settings", "setting.missing" or "setting.extra")
+            or ("structure", "partial.missing")
+            or ("comments", "comment.missing" or "comment.changed");
+        if (!supportedFinding || (entry.IsCommentDeviation && entry.Category != "comments"))
         {
             throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' uses nativeEquivalent for an unsupported finding.");
         }
@@ -261,7 +275,8 @@ internal sealed class ReviewedFrameworkDeviationManifest
             && (entry.OriginalValue.Length == 0 || !string.IsNullOrWhiteSpace(entry.OriginalValue))
             && entry.OriginalAccessibility is null && entry.OriginalSignature is null
             && entry.TwinAccessibility is null && entry.TwinSignature is null;
-        bool isAbsent = entry.Code is "comment.missing" or "comment.drifted" && entry.Reason == "codeAbsent"
+        bool isAbsent = ((entry.Code is "comment.missing" or "comment.drifted" && entry.Reason == "codeAbsent")
+                || (entry.Code == "comment.missing" && entry.Reason == NativeEquivalentReason))
             && !string.IsNullOrWhiteSpace(entry.OriginalValue)
             && entry.TwinPart is null
             && (entry.Code == "comment.missing" ? entry.TwinValue is null : entry.TwinValue == entry.OriginalValue)
@@ -276,7 +291,7 @@ internal sealed class ReviewedFrameworkDeviationManifest
             && (entry.TargetCommentOrder is null || entry.TargetCommentOrder >= 0)
             && (entry.OriginalValue?.Length != 0 || (entry.TargetCommentOrder is not null && entry.TargetText is null or ""))
             && (entry.Code == "comment.missing" ? entry.TwinValue is null : entry.TwinValue == entry.OriginalValue);
-        bool isAdapted = entry.Reason == "adaptedMinimal" && entry.Code == "comment.changed"
+        bool isAdapted = entry.Reason is "adaptedMinimal" or NativeEquivalentReason && entry.Code == "comment.changed"
             && !string.IsNullOrWhiteSpace(entry.OriginalValue)
             && !string.IsNullOrWhiteSpace(entry.TwinPart) && !string.IsNullOrWhiteSpace(entry.TwinValue)
             && entry.TwinValue != entry.OriginalValue && entry.TargetMember is null && entry.TargetText is null
@@ -284,7 +299,7 @@ internal sealed class ReviewedFrameworkDeviationManifest
         if (!isComment || (!isAbsent && !isMoved && !isAdapted))
         {
             throw new InvalidDataException(
-                $"Reviewed comment adaptation '{entry.Identity}' must pin an exact handwritten comment: codeAbsent/codeMoved with its destination, or comment.changed/adaptedMinimal with both texts and parts.");
+                $"Reviewed comment adaptation '{entry.Identity}' must pin an exact handwritten comment with its reviewed reason and source facts.");
         }
     }
 
@@ -345,7 +360,7 @@ internal sealed class ReviewedFrameworkDeviationManifest
             throw new InvalidDataException($"Reviewed comment adaptation '{entry.Identity}' target member, part or comment drifted.");
         }
 
-        if (entry.Reason == "adaptedMinimal" && matches[0].TwinPart != entry.TwinPart)
+        if (entry.Code == "comment.changed" && matches[0].TwinPart != entry.TwinPart)
         {
             throw new InvalidDataException($"Reviewed comment adaptation '{entry.Identity}' twin part drifted.");
         }
@@ -362,6 +377,8 @@ internal sealed class ReviewedFrameworkDeviationManifest
             TwinValue = entry.TwinValue,
             Rationale = entry.Rationale,
             Reason = entry.Reason,
+            NativeImplementation = entry.NativeImplementation,
+            NativeTest = entry.NativeTest,
             TargetMember = entry.TargetMember,
             TargetTypeName = entry.TargetTypeName,
             TargetCommentOrder = entry.TargetCommentOrder,
@@ -373,15 +390,15 @@ internal sealed class ReviewedFrameworkDeviationManifest
     private static void ValidateMemberEntry(ReviewedFrameworkDeviationEntry entry)
     {
         if (!entry.Path.StartsWith("member/", StringComparison.Ordinal)
-            || (entry.Code == "member.signature" && !entry.Path.EndsWith("/signature", StringComparison.Ordinal))
-            || (entry.Code == "member.partial" && !entry.Path.EndsWith("/part", StringComparison.Ordinal)))
+            || (entry.MemberDetailSuffix is { } suffix && !entry.Path.EndsWith(suffix, StringComparison.Ordinal))
+            || (entry.Code == "member.accessibility" && entry.Reason != NativeEquivalentReason))
         {
             throw new InvalidDataException(
                 $"Reviewed adaptation '{entry.Identity}' is not an exact supported member finding.");
         }
 
-        bool requiresOriginal = entry.Code is "member.missing" or "member.signature" or "member.partial";
-        bool requiresTwin = entry.Code is "member.extra" or "member.signature" or "member.partial";
+        bool requiresOriginal = entry.Code == "member.missing" || entry.MemberDetailSuffix is not null;
+        bool requiresTwin = entry.Code == "member.extra" || entry.MemberDetailSuffix is not null;
         bool hasOriginal = entry.OriginalPart is not null
             || entry.OriginalAccessibility is not null
             || entry.OriginalSignature is not null;
@@ -404,7 +421,7 @@ internal sealed class ReviewedFrameworkDeviationManifest
         }
 
         if (entry.Code == "member.missing"
-            && entry.Reason is not (WinFormsOnlyReason or NativeEquivalentReason or DesignerLifecycleReason)
+            && entry.Reason is not (WinFormsOnlyReason or NativeEquivalentReason or DesignerLifecycleReason or OwnerDeferredReason)
             && !IsGeneratedDesignerMember(entry))
         {
             throw new InvalidDataException(
@@ -459,16 +476,27 @@ internal sealed class ReviewedFrameworkDeviationManifest
             && entry.OriginalValue is null
             && entry.TwinPart is null
             && entry.TwinValue is not null;
-        if (!isDesignerComment && !isMissingEventWire && !isNativeMissingEventHandler && !isExtraEventWire && !isExtraEventHandler)
+        bool isReviewedSetting = entry.Category == "settings" && entry.Path.StartsWith("setting/", StringComparison.Ordinal)
+            && ((entry.Reason is NativeEquivalentReason or OwnerDeferredReason && entry.Code == "setting.missing"
+                    && entry.OriginalPart is not null && entry.OriginalValue is not null && entry.TwinPart is null && entry.TwinValue is null)
+                || (entry.Reason == NativeEquivalentReason && entry.Code == "setting.extra"
+                    && entry.OriginalPart is null && entry.OriginalValue is null && entry.TwinPart is not null && entry.TwinValue is not null));
+        bool isNativePartial = entry.Reason == NativeEquivalentReason && entry.Category == "structure"
+            && entry.Code == "partial.missing" && entry.Path.StartsWith("part/", StringComparison.Ordinal)
+            && entry.OriginalPart is not null && entry.OriginalPart == entry.OriginalValue
+            && entry.TwinPart is null && entry.TwinValue is null;
+        if (!isDesignerComment && !isMissingEventWire && !isNativeMissingEventHandler && !isExtraEventWire && !isExtraEventHandler
+            && !isReviewedSetting && !isNativePartial)
         {
             throw new InvalidDataException(
-                $"Reviewed adaptation '{entry.Identity}' is not an exact supported generated-comment or event finding.");
+                $"Reviewed adaptation '{entry.Identity}' is not an exact supported generated-comment, event, setting or partial finding.");
         }
     }
 
     private static void ApplyExactFinding(
         ReviewedFrameworkDeviationEntry entry,
         SourceInventory original,
+        SourceInventory twin,
         List<FunctionalFinding> findings,
         List<AcceptedFrameworkDeviation> deviations,
         ISet<string>? appliedEntries)
@@ -509,6 +537,21 @@ internal sealed class ReviewedFrameworkDeviationManifest
                  && !ValuePinsPart(entry.TwinValue!, entry.TwinPart!))
         {
             throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' twin part drifted.");
+        }
+        else if (entry.Code == "setting.missing" && !original.Settings.Any(setting =>
+                     setting.Part == entry.OriginalPart && setting.ToString() == entry.OriginalValue))
+        {
+            throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' original setting part drifted.");
+        }
+        else if (entry.Code == "setting.extra" && !twin.Settings.Any(setting =>
+                     setting.Part == entry.TwinPart && setting.ToString() == entry.TwinValue))
+        {
+            throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' twin setting part drifted.");
+        }
+        else if (entry.Code == "partial.missing" && !original.Parts.Any(part =>
+                     part.Path == entry.OriginalPart && entry.Path == $"part/{part.ExpectedTwinPath}"))
+        {
+            throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' original or expected twin part drifted.");
         }
 
         findings.Remove(matches[0]);
@@ -600,9 +643,18 @@ internal sealed class ReviewedFrameworkDeviationManifest
     {
         public string Identity => $"{TypeName}/{Code}/{Path}";
 
-        public bool IsMemberDeviation => Code is "member.missing" or "member.extra" or "member.signature" or "member.partial";
+        public bool IsMemberDeviation => Code is "member.missing" or "member.extra" || MemberDetailSuffix is not null;
 
-        public bool IsCommentDeviation => Reason is not (null or WinFormsOnlyReason or NativeEquivalentReason or DesignerLifecycleReason)
+        public string? MemberDetailSuffix => Code switch
+        {
+            "member.signature" => "/signature",
+            "member.partial" => "/part",
+            "member.accessibility" => "/accessibility",
+            _ => null,
+        };
+
+        public bool IsCommentDeviation => (Reason == NativeEquivalentReason && Category == "comments")
+            || Reason is not (null or WinFormsOnlyReason or NativeEquivalentReason or DesignerLifecycleReason or OwnerDeferredReason)
             || TargetMember is not null || TargetText is not null
             || TargetTypeName is not null || TargetCommentOrder is not null;
     }

@@ -48,6 +48,12 @@ internal static class Program
             return LinuxLauncherShell.RunDesktopAction(desktopAction);
         }
 
+        // is this exception caused by the configuration?
+        if (StartupSettingsRepair.Detect() is { } settingsRepair)
+        {
+            return HandleConfigurationException(settingsRepair, args);
+        }
+
         ServiceContainerRegistry.RegisterServices(_serviceContainer);
 
         InitializeDocumentationBaseUrl();
@@ -76,8 +82,11 @@ internal static class Program
     ///  Also used by the Avalonia designer/previewer tooling, which discovers it by name.
     /// </summary>
     public static AppBuilder BuildAvaloniaApp()
+        => CreateAvaloniaAppBuilder(() => new App());
+
+    private static AppBuilder CreateAvaloniaAppBuilder(Func<App> createApplication)
     {
-        AppBuilder builder = AppBuilder.Configure<App>()
+        AppBuilder builder = AppBuilder.Configure(createApplication)
             .UsePlatformDetect();
 
         if (ShouldUseWayland(OperatingSystem.IsLinux(), Environment.GetEnvironmentVariable("WAYLAND_DISPLAY")))
@@ -299,6 +308,14 @@ internal static class Program
 
             return GitModule.TryFindGitWorkingDir(path);
         }
+    }
+
+    /// <summary>
+    /// Used in the rare event that the configuration file for the application is corrupted.
+    /// </summary>
+    private static int HandleConfigurationException(StartupSettingsRepair repair, string[] args)
+    {
+        return CreateAvaloniaAppBuilder(() => new App(repair)).StartWithClassicDesktopLifetime(args);
     }
 
     private static bool LocateMissingGit(Func<bool> solveGitCommand)

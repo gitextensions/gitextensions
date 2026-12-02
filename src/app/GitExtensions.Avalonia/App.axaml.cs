@@ -11,15 +11,55 @@ namespace GitExtensions;
 
 public partial class App : Application
 {
+    private readonly StartupSettingsRepair? _settingsRepair;
+
+    public App()
+    {
+    }
+
+    internal App(StartupSettingsRepair settingsRepair)
+    {
+        _settingsRepair = settingsRepair;
+    }
+
     public override void Initialize()
     {
-        Program.InitializeDocumentationBaseUrl();
+        if (_settingsRepair is null)
+        {
+            Program.InitializeDocumentationBaseUrl();
+        }
+
         AvaloniaXamlLoader.Load(this);
         AvaloniaFontSettings.InstallPlatformDefaults(this);
     }
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // Avalonia needs a running dispatcher for the recovery dialogs, before normal settings startup.
+        if (_settingsRepair is { } settingsRepair && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime repairDesktop)
+        {
+            repairDesktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnExplicitShutdown;
+            AvaloniaSynchronizationContext.InstallIfNeeded();
+            Dispatcher.UIThread.Post(() =>
+            {
+                try
+                {
+                    settingsRepair.Show(new AvaloniaMessageBoxHost(repairDesktop), StartupSettingsRepair.Restart);
+                }
+                catch (Exception exception)
+                {
+                    // If the recovery dialog fails, write the error before shutdown.
+                    Console.Error.WriteLine(exception);
+                }
+                finally
+                {
+                    repairDesktop.Shutdown(1);
+                }
+            });
+            base.OnFrameworkInitializationCompleted();
+            return;
+        }
+
         // Avalonia reports recoverable UI failures through its dispatcher instead of WinForms ThreadException.
         Dispatcher.UIThread.UnhandledException += (_, e) =>
         {
