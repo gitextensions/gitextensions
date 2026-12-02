@@ -975,11 +975,11 @@ public sealed class RemotesTests
     [AvaloniaTest]
     [NonParallelizable]
     [TestCase("accept")]
-    [TestCase("edit then restore")]
+    [TestCase("blocked edit")]
     [TestCase("different target")]
     [TestCase("close")]
-    [TestCase("newer cancelled")]
-    public void FolderBrowserButton_should_apply_the_current_Remotes_folder_reply(string action)
+    [TestCase("blocked second browse")]
+    public void FolderBrowserButton_should_block_owner_input_and_keep_the_associated_target(string action)
     {
         GitModule module = CreateRepositoryWithCommit();
         string original = Path.Combine(_workingDirectory, "original");
@@ -996,10 +996,10 @@ public sealed class RemotesTests
         string? originalPushUrl = pushUrl.Text;
         string originalUrl = url.Text!;
         Path.GetFullPath(originalUrl).Should().Be(original);
-        WinFormsShims.IFolderPicker picker = Substitute.For<WinFormsShims.IFolderPicker>();
         int pickerCalls = 0;
-        picker.PickFolder(form, original).Returns(_ =>
+        using IDisposable picker = DialogTestSupport.UseNativeFolderPicker(form, initialPath =>
         {
+            initialPath.Should().Be(original);
             if (++pickerCalls > 1)
             {
                 return null;
@@ -1007,9 +1007,9 @@ public sealed class RemotesTests
 
             switch (action)
             {
-                case "edit then restore":
-                    url.Text = Path.Combine(_workingDirectory, "manual");
-                    url.Text = originalUrl;
+                case "blocked edit":
+                    form.TypeText(url, "blocked");
+                    url.Text.Should().Be(originalUrl);
                     break;
                 case "different target":
                     browser.PathShowingControl = pushUrl;
@@ -1017,30 +1017,19 @@ public sealed class RemotesTests
                 case "close":
                     form.Close();
                     break;
-                case "newer cancelled":
-                    browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                case "blocked second browse":
+                    form.ClickControl(browse);
                     break;
             }
 
             return chosen;
         });
-        System.Reflection.FieldInfo pickerField = typeof(WinFormsShims.ShimHost).GetField(
-            "_folderPicker", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
-        object? previousPicker = pickerField.GetValue(null);
-        try
-        {
-            WinFormsShims.ShimHost.FolderPicker = picker;
-            browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        form.ClickControl(browse);
 
-            pickerCalls.Should().Be(action == "newer cancelled" ? 2 : 1);
-            url.Text.Should().Be(action == "accept" ? chosen : originalUrl);
-            pushUrl.Text.Should().Be(originalPushUrl);
-        }
-        finally
-        {
-            pickerField.SetValue(null, previousPicker);
-            form.Close();
-        }
+        pickerCalls.Should().Be(1);
+        url.Text.Should().Be(action is "different target" or "close" ? originalUrl : chosen);
+        pushUrl.Text.Should().Be(originalPushUrl);
     }
 
     [AvaloniaTest]

@@ -34,7 +34,6 @@ public partial class FormApplyPatch : GitModuleForm
 
     private static readonly List<PatchFile> Skipped = [];
     private bool? _usePatchDirectory;
-    private long _patchPickerRequestVersion;
 
     public FormApplyPatch()
     {
@@ -70,7 +69,6 @@ public partial class FormApplyPatch : GitModuleForm
     // setters so a pre-show selection has the same immediate exclusivity as WinForms.
     public void SetPatchFile(string name)
     {
-        _patchPickerRequestVersion++;
         _usePatchDirectory = false;
         PatchDirMode.IsChecked = false;
         PatchFileMode.IsChecked = true;
@@ -79,7 +77,6 @@ public partial class FormApplyPatch : GitModuleForm
 
     public void SetPatchDir(string name)
     {
-        _patchPickerRequestVersion++;
         _usePatchDirectory = true;
         PatchFileMode.IsChecked = false;
         PatchDirMode.IsChecked = true;
@@ -181,18 +178,11 @@ public partial class FormApplyPatch : GitModuleForm
 
     // The native storage provider returns its picker result asynchronously.
 #pragma warning disable VSTHRD200 // Preserve the original picker member name.
-    private async Task<string?> SelectPatchFile(string initialDirectory)
+    private Task<string?> SelectPatchFile(string initialDirectory)
 #pragma warning restore VSTHRD200
     {
-        TopLevel? topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null)
-        {
-            return null;
-        }
-
         FilePickerOpenOptions options = new()
         {
-            AllowMultiple = false,
             Title = _selectPatchFileCaption.Text,
             FileTypeFilter =
             [
@@ -202,38 +192,15 @@ public partial class FormApplyPatch : GitModuleForm
                 },
             ],
         };
-        if (!string.IsNullOrEmpty(initialDirectory))
-        {
-            options.SuggestedStartLocation = await topLevel.StorageProvider.TryGetFolderFromPathAsync(initialDirectory);
-        }
-
         IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        if (!await PortalPickerGuard.IsAvailableAsync(portal))
-        {
-            return null;
-        }
-
-        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(
-            topLevel.StorageProvider, options, portal, OperatingSystem.IsLinux);
-        return files.FirstOrDefault()?.TryGetLocalPath();
+        return PortalPickerGuard.PickPathAsync(this, options, initialDirectory, portal);
     }
 
     private void BrowsePatch_Click(object? sender, EventArgs e)
         => this.InvokeAndForget(async () =>
         {
-            if (!IsVisible || !BrowsePatch.IsEnabled)
-            {
-                return;
-            }
-
-            // The native chooser can return after the source mode, repository or editable path changes.
-            long request = ++_patchPickerRequestVersion;
-            IGitUICommands commands = UICommands;
-            string? previous = PatchFile.Text;
             string? selected = await SelectPatchFile(Environment.CurrentDirectory);
-            if (!string.IsNullOrEmpty(selected) && request == _patchPickerRequestVersion
-                && IsVisible && BrowsePatch.IsEnabled && ReferenceEquals(commands, UICommands)
-                && PatchFile.Text == previous)
+            if (selected is not null)
             {
                 PatchFile.Text = selected;
             }
@@ -259,7 +226,6 @@ public partial class FormApplyPatch : GitModuleForm
             return;
         }
 
-        _patchPickerRequestVersion++;
         using (WaitCursorScope.Enter())
         {
             Skipped.Clear();
@@ -379,19 +345,8 @@ public partial class FormApplyPatch : GitModuleForm
 
     private void BrowseDir_Click(object? sender, EventArgs e)
     {
-        if (!IsVisible || !BrowseDir.IsEnabled)
-        {
-            return;
-        }
-
-        // The compatibility folder picker pumps the native dispatcher while awaiting a reply.
-        long request = ++_patchPickerRequestVersion;
-        IGitUICommands commands = UICommands;
-        string? previous = PatchDir.Text;
         string? userSelectedPath = OsShellUtil.PickFolder(this);
-        if (userSelectedPath is not null && request == _patchPickerRequestVersion
-            && IsVisible && BrowseDir.IsEnabled && ReferenceEquals(commands, UICommands)
-            && PatchDir.Text == previous)
+        if (userSelectedPath is not null)
         {
             PatchDir.Text = userSelectedPath;
         }
@@ -399,7 +354,6 @@ public partial class FormApplyPatch : GitModuleForm
 
     private void PatchFileMode_CheckedChanged(object? sender, EventArgs e)
     {
-        _patchPickerRequestVersion++;
         if (TryGetUICommands(out _))
         {
             EnableButtons();

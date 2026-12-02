@@ -1,16 +1,23 @@
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Platform;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.Editor;
+using NSubstitute;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -39,6 +46,16 @@ internal static class DialogTestSupport
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
     }
+
+    public static void TypeText(this Window window, Control input, string text)
+    {
+        TextBox editor = input as TextBox ?? input.GetVisualDescendants().OfType<TextBox>().Single();
+        editor.Focus().Should().BeTrue();
+        window.KeyTextInput(text);
+    }
+
+    public static IDisposable UseNativeFolderPicker(Window owner, Func<string?, string?> selectPath)
+        => new NativeFolderPickerScope(owner, selectPath);
 
     public static FormatPatchAccessor GetTestAccessor(this FormFormatPatch form) => new(form);
 
@@ -144,4 +161,55 @@ internal static class DialogTestSupport
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "LoadRevisionInfo")]
     private static extern void LoadRevisionInfo(FormRevertCommit form);
+
+    private sealed class NativeFolderPickerScope : IDisposable
+    {
+        private static readonly FieldInfo PickerField = typeof(WinFormsShims.ShimHost)
+            .GetField("_folderPicker", BindingFlags.Static | BindingFlags.NonPublic)!;
+
+        private readonly object? _previousPicker = PickerField.GetValue(null);
+        private readonly IDisposable _storageScope;
+
+        public NativeFolderPickerScope(Window owner, Func<string?, string?> selectPath)
+        {
+            IStorageProvider storage = Substitute.For<IStorageProvider>();
+            storage.TryGetFolderFromPathAsync(Arg.Any<Uri>()).Returns(call =>
+                CreateFolder(new Uri(Path.TrimEndingDirectorySeparator(call.Arg<Uri>().LocalPath))));
+            storage.OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>()).Returns(call =>
+            {
+                string? selected = selectPath(call.Arg<FolderPickerOpenOptions>().SuggestedStartLocation?.TryGetLocalPath());
+                return Task.FromResult<IReadOnlyList<IStorageFolder>>(selected is null ? [] : [CreateFolder(new Uri(selected))]);
+            });
+
+            IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+            portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+            portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(call =>
+            {
+                XdgFileChooserRequest request = call.Arg<XdgFileChooserRequest>();
+                request.Directory.Should().BeTrue();
+                string? selected = selectPath(request.CurrentFolder);
+                return selected is null ? new XdgFileChooserResult(1, []) : new XdgFileChooserResult(0, [new Uri(selected)]);
+            });
+
+            IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+            factory.CreateProvider(owner).Returns(storage);
+            _storageScope = FileRevealTests.InstallStorageFactory(factory);
+            IClassicDesktopStyleApplicationLifetime desktop = Substitute.For<IClassicDesktopStyleApplicationLifetime>();
+            desktop.MainWindow.Returns(owner);
+            WinFormsShims.ShimHost.FolderPicker = new AvaloniaFolderPicker(desktop, portal);
+        }
+
+        public void Dispose()
+        {
+            PickerField.SetValue(null, _previousPicker);
+            _storageScope.Dispose();
+        }
+
+        private static IStorageFolder CreateFolder(Uri path)
+        {
+            IStorageFolder folder = Substitute.For<IStorageFolder>();
+            folder.Path.Returns(path);
+            return folder;
+        }
+    }
 }
