@@ -25,7 +25,8 @@ internal sealed class StashTree : BaseRevisionTree
 
     private async Task<Nodes> LoadNodesAsync(Lazy<IReadOnlyCollection<GitRevision>> getStashRevs, CancellationToken token)
     {
-        await TaskScheduler.Default;
+        // The shared lazy stash read must leave the Avalonia dispatcher.
+        await TaskScheduler.Default.SwitchTo(alwaysYield: true);
         token.ThrowIfCancellationRequested();
 
         return FillStashTree(getStashRevs.Value, token);

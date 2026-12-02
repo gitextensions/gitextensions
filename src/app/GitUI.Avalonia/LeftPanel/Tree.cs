@@ -146,12 +146,17 @@ internal abstract class Tree : NodeBase, IDisposable
                 return;
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // A cancelled native reload can finish after its replacement starts.
+            TaskCompletionSource loadingCompleted = new();
+            LoadingCompleted = loadingCompleted;
             try
             {
-                LoadingCompleted = new TaskCompletionSource();
+                IGitModule module = Module;
 
                 // Module is invalid in Dashboard
-                Nodes newNodes = Module.IsValidGitWorkingDir()
+                Nodes newNodes = module.IsValidGitWorkingDir()
                     ? await loadNodesTask(getRefs, cancellationToken)
                     : new Nodes(tree: null);
 
@@ -165,7 +170,7 @@ internal abstract class Tree : NodeBase, IDisposable
                     cancellationToken.ThrowIfCancellationRequested();
 
                     // Check again after switch to main thread
-                    if (!IsAttached)
+                    if (!IsAttached || !ReferenceEquals(LoadingCompleted, loadingCompleted) || !ReferenceEquals(Module, module))
                     {
                         return;
                     }
@@ -189,7 +194,7 @@ internal abstract class Tree : NodeBase, IDisposable
             }
             finally
             {
-                LoadingCompleted.TrySetResult();
+                loadingCompleted.TrySetResult();
             }
         });
 
