@@ -22,30 +22,12 @@ public sealed class AvaloniaFolderPicker(IClassicDesktopStyleApplicationLifetime
 
     public string? PickFolder(IWin32Window? owner, string? selectedPath)
     {
-        return DispatcherPump.Wait(PickAsync);
-
-        async Task<string?> PickAsync()
+        return DispatcherPump.Wait(() =>
         {
-            if (!await PortalPickerGuard.IsAvailableAsync(_desktopPortal))
-            {
-                return null;
-            }
-
             Window? ownerWindow = ModalDialog.ResolveOwner(owner, desktop) ?? desktop.MainWindow;
-            if (ownerWindow?.StorageProvider is not { } storageProvider)
-            {
-                return null;
-            }
-
-            FolderPickerOpenOptions options = new() { AllowMultiple = false };
-            if (selectedPath is not null)
-            {
-                options.SuggestedStartLocation = await storageProvider.TryGetFolderFromPathAsync(selectedPath);
-            }
-
-            IReadOnlyList<IStorageFolder> folders = await PortalPickerGuard.OpenFolderPickerAsync(
-                storageProvider, options, _desktopPortal, OperatingSystem.IsLinux, ownerWindow);
-            return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
-        }
+            return ownerWindow is null
+                ? Task.FromResult<string?>(null)
+                : PortalPickerGuard.PickPathAsync(ownerWindow, new FolderPickerOpenOptions(), selectedPath, _desktopPortal);
+        });
     }
 }

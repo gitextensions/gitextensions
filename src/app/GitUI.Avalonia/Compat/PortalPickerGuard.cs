@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using GitExtensions.Shims.WinForms;
 
@@ -11,7 +12,7 @@ public static class PortalPickerGuard
     private const string ErrorCaption = "Git Extensions";
 
     // Framework constraint: the native provider discards .app bundles when filtering IStorageFile results.
-    internal static Task<string?> OpenApplicationPickerAsync(Avalonia.Controls.TopLevel owner)
+    internal static Task<string?> OpenApplicationPickerAsync(TopLevel owner)
     {
         using ModalDialog? modal = ModalDialog.ForPicker(owner);
         return Task.FromResult(MacApplicationPicker.Pick(owner));
@@ -45,16 +46,63 @@ public static class PortalPickerGuard
         FilePickerSaveOptions options)
         => SaveFilePickerAsync(storageProvider, options, new XdgDesktopPortal(), OperatingSystem.IsLinux);
 
+    internal static string? PickPath(TopLevel owner, PickerOptions options, string? initialDirectory, IXdgDesktopPortal portal)
+        => DispatcherPump.Wait(() => PickPathAsync(owner, options, initialDirectory, portal));
+
+    internal static async Task<string?> PickPathAsync(TopLevel owner, PickerOptions options, string? initialDirectory, IXdgDesktopPortal portal)
+    {
+        using ModalDialog? modal = ModalDialog.ForPicker(owner);
+        using CancellationTokenSource cancellation = new();
+        CancellationToken token = cancellation.Token;
+        owner.Closed += OwnerClosed;
+        try
+        {
+            if (!await IsAvailableAsync(portal, OperatingSystem.IsLinux, ReportUnavailable, token))
+            {
+                return null;
+            }
+
+            IStorageProvider storage = owner.StorageProvider;
+            if (initialDirectory is not null)
+            {
+                options.SuggestedStartLocation = await storage.TryGetFolderFromPathAsync(initialDirectory).WaitAsync(token);
+            }
+
+            token.ThrowIfCancellationRequested();
+            IReadOnlyList<IStorageItem> items = options switch
+            {
+                FilePickerOpenOptions file => await OpenFilePickerCoreAsync(storage, file, portal, OperatingSystem.IsLinux, token),
+                FolderPickerOpenOptions folder => await OpenFolderPickerCoreAsync(storage, folder, portal, OperatingSystem.IsLinux, token),
+                _ => throw new ArgumentException("An open file or folder picker is required.", nameof(options)),
+            };
+
+            return cancellation.IsCancellationRequested ? null : items.FirstOrDefault()?.TryGetLocalPath();
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            return null;
+        }
+        finally
+        {
+            owner.Closed -= OwnerClosed;
+        }
+
+        // Native providers can complete asynchronously after a programmatic request closes the owner.
+        void OwnerClosed(object? sender, EventArgs e) => cancellation.Cancel();
+    }
+
     internal static async Task<bool> IsAvailableAsync(
         IXdgDesktopPortal portal,
         Func<bool> isLinux,
-        Action reportUnavailable)
+        Action reportUnavailable,
+        CancellationToken cancellationToken = default)
     {
-        if (!isLinux() || await portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface))
+        if (!isLinux() || await portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).WaitAsync(cancellationToken))
         {
             return true;
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         reportUnavailable();
         return false;
     }
@@ -66,12 +114,23 @@ public static class PortalPickerGuard
         Func<bool> isLinux)
     {
         using ModalDialog? modal = ModalDialog.ForPicker();
+        return await OpenFilePickerCoreAsync(storageProvider, options, portal, isLinux, CancellationToken.None);
+    }
+
+    private static async Task<IReadOnlyList<IStorageFile>> OpenFilePickerCoreAsync(
+        IStorageProvider storageProvider,
+        FilePickerOpenOptions options,
+        IXdgDesktopPortal portal,
+        Func<bool> isLinux,
+        CancellationToken cancellationToken)
+    {
         if (!isLinux())
         {
-            return await storageProvider.OpenFilePickerAsync(options);
+            return await storageProvider.OpenFilePickerAsync(options).WaitAsync(cancellationToken);
         }
 
-        XdgFileChooserResult result = await portal.ShowFileChooserAsync(CreateRequest(options));
+        XdgFileChooserResult result = await portal.ShowFileChooserAsync(CreateRequest(options)).WaitAsync(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         if (!result.Accepted)
         {
             return [];
@@ -80,7 +139,7 @@ public static class PortalPickerGuard
         List<IStorageFile> files = [];
         foreach (Uri uri in result.Uris.Where(uri => uri.IsFile))
         {
-            IStorageFile? file = await storageProvider.TryGetFileFromPathAsync(uri.LocalPath);
+            IStorageFile? file = await storageProvider.TryGetFileFromPathAsync(uri.LocalPath).WaitAsync(cancellationToken);
             if (file is not null)
             {
                 files.Add(file);
@@ -94,13 +153,22 @@ public static class PortalPickerGuard
         IStorageProvider storageProvider,
         FolderPickerOpenOptions options,
         IXdgDesktopPortal portal,
-        Func<bool> isLinux,
-        Avalonia.Controls.TopLevel? owner = null)
+        Func<bool> isLinux)
     {
-        using ModalDialog? modal = ModalDialog.ForPicker(owner);
+        using ModalDialog? modal = ModalDialog.ForPicker();
+        return await OpenFolderPickerCoreAsync(storageProvider, options, portal, isLinux, CancellationToken.None);
+    }
+
+    private static async Task<IReadOnlyList<IStorageFolder>> OpenFolderPickerCoreAsync(
+        IStorageProvider storageProvider,
+        FolderPickerOpenOptions options,
+        IXdgDesktopPortal portal,
+        Func<bool> isLinux,
+        CancellationToken cancellationToken)
+    {
         if (!isLinux())
         {
-            return await storageProvider.OpenFolderPickerAsync(options);
+            return await storageProvider.OpenFolderPickerAsync(options).WaitAsync(cancellationToken);
         }
 
         XdgFileChooserResult result = await portal.ShowFileChooserAsync(new XdgFileChooserRequest(
@@ -110,7 +178,8 @@ public static class PortalPickerGuard
             Save: false,
             options.SuggestedStartLocation?.TryGetLocalPath(),
             SuggestedFileName: null,
-            Filters: []));
+            Filters: [])).WaitAsync(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         if (!result.Accepted)
         {
             return [];
@@ -119,7 +188,7 @@ public static class PortalPickerGuard
         List<IStorageFolder> folders = [];
         foreach (Uri uri in result.Uris.Where(uri => uri.IsFile))
         {
-            IStorageFolder? folder = await storageProvider.TryGetFolderFromPathAsync(uri.LocalPath);
+            IStorageFolder? folder = await storageProvider.TryGetFolderFromPathAsync(uri.LocalPath).WaitAsync(cancellationToken);
             if (folder is not null)
             {
                 folders.Add(folder);

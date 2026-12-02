@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -67,7 +68,7 @@ public sealed class RepositoryMaintenanceTests
 
     [AvaloniaTest]
     [NonParallelizable]
-    [TestCase("settings changed")]
+    [TestCase("change settings")]
     [TestCase("repeat")]
     [TestCase("close")]
     [TestCase("cancel")]
@@ -89,28 +90,28 @@ public sealed class RepositoryMaintenanceTests
         CheckBox include = form.FindControl<CheckBox>("checkBoxIncludePathFilter")!;
         TextBox paths = form.FindControl<TextBox>("textBoxIncludePaths")!;
         int confirmations = 0;
-        WinFormsShims.IMessageBoxHost host = Substitute.For<WinFormsShims.IMessageBoxHost>();
-        host.Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.YesNo,
-            WinFormsShims.MessageBoxIcon.Question, Arg.Any<WinFormsShims.MessageBoxDefaultButton>()).Returns(_ =>
+        using IDisposable confirmation = DialogTestSupport.OnMessageBoxOpened(dialog =>
         {
-            if (++confirmations == 1)
+            if (++confirmations > 1)
             {
-                switch (action)
-                {
-                    case "settings changed":
-                        paths.Text = "second.txt";
-                        form.GetTestAccessor().CleanSubmodules.IsChecked = true;
-                        break;
-                    case "repeat":
-                        cleanup.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                        break;
-                    case "close":
-                        form.Close();
-                        break;
-                }
+                dialog.AnswerMessageBox(accept: false);
+                return;
             }
 
-            return action == "cancel" ? WinFormsShims.DialogResult.No : WinFormsShims.DialogResult.Yes;
+            switch (action)
+            {
+                case "change settings":
+                    form.ClickControl(form.GetTestAccessor().CleanSubmodules);
+                    break;
+                case "repeat":
+                    form.ClickControl(cleanup);
+                    break;
+                case "close":
+                    form.Close();
+                    return;
+            }
+
+            dialog.AnswerMessageBox(action != "cancel");
         });
         FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
         object? previousHost = hostField.GetValue(null);
@@ -136,14 +137,15 @@ public sealed class RepositoryMaintenanceTests
 
         try
         {
-            WinFormsShims.ShimHost.MessageBoxHost = host;
+            WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
             form.Show();
             include.IsChecked = true;
             paths.Text = "first.txt";
-            cleanup.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.ClickControl(cleanup);
 
-            bool accepted = action is "settings changed" or "repeat";
+            bool accepted = action is "change settings" or "repeat";
             confirmations.Should().Be(1);
+            form.GetTestAccessor().CleanSubmodules.IsChecked.Should().BeFalse();
             processes.Should().HaveCount(accepted ? 1 : 0);
             processes.Should().OnlyContain(process => !process.ErrorOccurred());
             File.Exists(first).Should().Be(!accepted);
@@ -161,11 +163,11 @@ public sealed class RepositoryMaintenanceTests
     [NonParallelizable]
     [TestCase(false, "accept")]
     [TestCase(true, "accept")]
-    [TestCase(false, "edit")]
-    [TestCase(true, "edit and restore")]
+    [TestCase(false, "blocked edit")]
+    [TestCase(true, "blocked edit")]
     [TestCase(false, "close")]
     [TestCase(true, "close")]
-    public void FormCleanupRepository_should_apply_the_picker_only_to_the_current_path_filter(bool include, string action)
+    public void FormCleanupRepository_should_block_filter_input_and_discard_a_late_reply_after_close(bool include, string action)
     {
         using GitModuleTestHelper repository = new("cleanup-current-path-picker");
         GitModule module = repository.Module;
@@ -184,26 +186,14 @@ public sealed class RepositoryMaintenanceTests
         storage.TryGetFileFromPathAsync(filePath).Returns(file);
         Action? beforeReply = null;
         int pickerCalls = 0;
-        storage.OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>()).Returns(_ =>
-        {
-            pickerCalls++;
-            beforeReply?.Invoke();
-            return Task.FromResult<IReadOnlyList<IStorageFolder>>([folder]);
-        });
-        storage.OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>()).Returns(_ =>
-        {
-            pickerCalls++;
-            beforeReply?.Invoke();
-            return Task.FromResult<IReadOnlyList<IStorageFile>>([file]);
-        });
+        storage.OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>()).Returns(_ => ReplyAsync<IReadOnlyList<IStorageFolder>>([folder]));
+        storage.OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>()).Returns(_ => ReplyAsync<IReadOnlyList<IStorageFile>>([file]));
         IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
         portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
         portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(call =>
         {
             call.Arg<XdgFileChooserRequest>().Directory.Should().Be(include);
-            pickerCalls++;
-            beforeReply?.Invoke();
-            return new XdgFileChooserResult(0, [include ? folderUri : fileUri]);
+            return ReplyAsync(new XdgFileChooserResult(0, [include ? folderUri : fileUri]));
         });
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
@@ -217,16 +207,14 @@ public sealed class RepositoryMaintenanceTests
         CheckBox filter = form.FindControl<CheckBox>(include ? "checkBoxIncludePathFilter" : "checkBoxExcludePathFilter")!;
         Button browse = form.FindControl<Button>(include ? "AddInclusivePath" : "AddExclusivePath")!;
         input.Text = "kept";
+        bool filterChanged = false;
         beforeReply = () =>
         {
             switch (action)
             {
-                case "edit":
-                    input.Text = "typed";
-                    break;
-                case "edit and restore":
-                    input.Text = "typed";
-                    input.Text = "kept";
+                case "blocked edit":
+                    form.ClickControl(filter);
+                    filterChanged = filter.IsChecked == true;
                     break;
                 case "close":
                     form.Close();
@@ -234,16 +222,22 @@ public sealed class RepositoryMaintenanceTests
             }
         };
 
-        browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        form.ClickControl(browse);
 
         pickerCalls.Should().Be(1);
-        filter.IsChecked.Should().Be(action == "accept");
-        input.Text.Should().Be(action switch
+        filterChanged.Should().BeFalse();
+        filter.IsChecked.Should().Be(action != "close");
+        input.Text.Should().Be(action == "close"
+            ? "kept"
+            : "kept" + Environment.NewLine + (include ? folderPath : "picked file"));
+
+        async Task<T> ReplyAsync<T>(T value)
         {
-            "accept" => "kept" + Environment.NewLine + (include ? folderPath : "picked file"),
-            "edit" => "typed",
-            _ => "kept",
-        });
+            pickerCalls++;
+            Dispatcher.UIThread.Post(() => beforeReply?.Invoke());
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            return value;
+        }
     }
 
     [AvaloniaTest]
@@ -459,21 +453,21 @@ public sealed class RepositoryMaintenanceTests
         Button start = form.FindControl<Button>("Start")!;
         bool closeDuringApproval = action == "close during approval";
         int confirmations = 0;
-        WinFormsShims.IMessageBoxHost host = Substitute.For<WinFormsShims.IMessageBoxHost>();
-        host.Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.YesNo,
-            WinFormsShims.MessageBoxIcon.Question, Arg.Any<WinFormsShims.MessageBoxDefaultButton>()).Returns(_ =>
+        using IDisposable confirmation = DialogTestSupport.OnMessageBoxOpened(dialog =>
         {
             confirmations++;
             if (closeDuringApproval)
             {
                 form.Close();
             }
-
-            return WinFormsShims.DialogResult.Yes;
+            else
+            {
+                dialog.AnswerMessageBox(accept: true);
+            }
         });
         FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
         object? previousHost = hostField.GetValue(null);
-        WinFormsShims.ShimHost.MessageBoxHost = host;
+        WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
         List<FormProcess> processes = [];
         using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
         {
@@ -495,7 +489,7 @@ public sealed class RepositoryMaintenanceTests
             }
             else if (action == "repeat start")
             {
-                start.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                form.ClickControl(start);
             }
         });
         DateTime deadline = DateTime.UtcNow.AddSeconds(20);

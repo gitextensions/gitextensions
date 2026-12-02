@@ -55,12 +55,18 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     /// <summary>
     ///  The WinForms dialog result: assigning a value other than <c>None</c> while the window
     ///  is shown modally closes it, and <see cref="ShowDialog"/> returns the assigned value.
+    ///  A nested dialog can return after a programmatic close has already ended this form's lifetime.
     /// </summary>
     public WinFormsShims.DialogResult DialogResult
     {
         get => _dialogResult;
         set
         {
+            if (_closed)
+            {
+                return;
+            }
+
             _dialogResult = value;
             if (value is not WinFormsShims.DialogResult.None && _isShownModally)
             {
