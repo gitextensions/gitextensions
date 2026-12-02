@@ -1,4 +1,3 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using GitCommands;
@@ -19,10 +18,6 @@ public partial class FormCleanupRepository : GitModuleForm
         new("Are you sure you want to cleanup the repository?");
     private readonly TranslationString _reallyCleanupQuestionCaption = new("Cleanup");
 
-    // The native confirmation and process can dispatch another action while the cleanup is active.
-    private bool _cleanupInProgress;
-    private long _pathPickerVersion;
-
     // parity-scaffolding: Avalonia's view inventory and designer require a parameterless constructor.
     public FormCleanupRepository()
     {
@@ -41,8 +36,6 @@ public partial class FormCleanupRepository : GitModuleForm
         checkBoxIncludePathFilter.IsCheckedChanged += checkBoxPathFilter_CheckedChanged;
         checkBoxExcludePathFilter.IsCheckedChanged += checkBoxExcludePathFilter_CheckedChanged;
         AddExclusivePath.Click += AddExcludePath_Click;
-        textBoxIncludePaths.PropertyChanged += PathTextChanged;
-        textBoxExcludePaths.PropertyChanged += PathTextChanged;
         InitializeComplete();
         PreviewOutput.IsReadOnly = true;
 
@@ -72,60 +65,22 @@ public partial class FormCleanupRepository : GitModuleForm
 
     private void CleanUp(bool dryRun)
     {
-        if (!IsVisible || _cleanupInProgress)
-        {
-            return;
-        }
-
-        IGitUICommands commands = UICommands;
-        IGitModule module = commands.Module;
         string? includePathArgument = GetInclusivePathArgumentFromGui();
         string? excludePathArguments = GetExclusivePathArgumentFromGui();
         CleanMode mode = GetCleanMode();
         bool directories = RemoveDirectories.IsChecked == true;
-        bool cleanSubmodules = CleanSubmodules.IsChecked == true;
         ArgumentString cleanUpCmd = Commands.Clean(mode, dryRun, directories, paths: includePathArgument, excludes: excludePathArguments);
 
-        _cleanupInProgress = true;
-        _pathPickerVersion++;
-        try
+        bool cleanSucceeded = FormProcess.ShowDialog(this, UICommands, arguments: cleanUpCmd, Module.WorkingDir, input: null, useDialogSettings: true, out string cmdOutput);
+        PreviewOutput.Text = EnvUtils.ReplaceLinuxNewLinesDependingOnPlatform(cmdOutput);
+
+        // Continue into submodules only after the repository command reports success.
+        if (cleanSucceeded && CleanSubmodules.IsChecked == true)
         {
-            if (!dryRun
-                && MessageBoxes.Show(this, _reallyCleanupQuestion.Text, _reallyCleanupQuestionCaption.Text, WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Question) != WinFormsShims.DialogResult.Yes)
-            {
-                return;
-            }
-
-            if (!OwnsCleanup())
-            {
-                return;
-            }
-
-            bool cleanSucceeded = FormProcess.ShowDialog(this, commands, arguments: cleanUpCmd, module.WorkingDir, input: null, useDialogSettings: true, out string cmdOutput);
-            if (!OwnsCleanup())
-            {
-                return;
-            }
-
-            PreviewOutput.Text = EnvUtils.ReplaceLinuxNewLinesDependingOnPlatform(cmdOutput);
-
-            // Continue into submodules only after the repository command reports success.
-            if (cleanSucceeded && cleanSubmodules)
-            {
-                ArgumentString cleanSubmodulesCmd = Commands.CleanSubmodules(mode, dryRun, directories, paths: includePathArgument);
-                cmdOutput = FormProcess.ReadDialog(this, commands, arguments: cleanSubmodulesCmd, module.WorkingDir, input: null, useDialogSettings: true);
-                if (OwnsCleanup())
-                {
-                    PreviewOutput.Text += EnvUtils.ReplaceLinuxNewLinesDependingOnPlatform(cmdOutput);
-                }
-            }
+            ArgumentString cleanSubmodulesCmd = Commands.CleanSubmodules(mode, dryRun, directories, paths: includePathArgument);
+            cmdOutput = FormProcess.ReadDialog(this, UICommands, arguments: cleanSubmodulesCmd, Module.WorkingDir, input: null, useDialogSettings: true);
+            PreviewOutput.Text += EnvUtils.ReplaceLinuxNewLinesDependingOnPlatform(cmdOutput);
         }
-        finally
-        {
-            _cleanupInProgress = false;
-        }
-
-        bool OwnsCleanup() => IsVisible && ReferenceEquals(Module, module);
     }
 
     private void Preview_Click(object? sender, EventArgs e)
@@ -135,7 +90,10 @@ public partial class FormCleanupRepository : GitModuleForm
 
     private void Cleanup_Click(object? sender, EventArgs e)
     {
-        CleanUp(dryRun: false);
+        if (MessageBoxes.Show(this, _reallyCleanupQuestion.Text, _reallyCleanupQuestionCaption.Text, WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Question) == WinFormsShims.DialogResult.Yes)
+        {
+            CleanUp(dryRun: false);
+        }
     }
 
     private CleanMode GetCleanMode()
@@ -192,7 +150,6 @@ public partial class FormCleanupRepository : GitModuleForm
 
     private void checkBoxPathFilter_CheckedChanged(object? sender, EventArgs e)
     {
-        _pathPickerVersion++;
         bool filterByPath = checkBoxIncludePathFilter.IsChecked == true;
         textBoxIncludePaths.IsEnabled = filterByPath;
         labelPathHintInclude.IsVisible = filterByPath;
@@ -200,7 +157,6 @@ public partial class FormCleanupRepository : GitModuleForm
 
     private void checkBoxExcludePathFilter_CheckedChanged(object? sender, EventArgs e)
     {
-        _pathPickerVersion++;
         bool filterByPath = checkBoxExcludePathFilter.IsChecked == true;
         textBoxExcludePaths.IsEnabled = filterByPath;
         labelPathHintExclude.IsVisible = filterByPath;
@@ -218,56 +174,23 @@ public partial class FormCleanupRepository : GitModuleForm
 
     private void AddExcludePath_Click(object? sender, EventArgs e)
     {
-        string workingDirectory = Module.WorkingDir;
         string? path = RequestUserFilePath();
 
         if (path is not null)
         {
-            path = path.Replace(workingDirectory, "");
+            path = path.Replace(Module.WorkingDir, "");
             textBoxExcludePaths.Text += path;
         }
     }
 
     private string? RequestUserFolderPath()
     {
-        if (!IsVisible || _cleanupInProgress)
-        {
-            return null;
-        }
-
-        long version = ++_pathPickerVersion;
-        IGitUICommands commands = UICommands;
-        IGitModule module = commands.Module;
-        IXdgDesktopPortal portal = commands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        if (!PortalPickerGuard.IsAvailable(portal) || !OwnsPathPicker(version, module))
-        {
-            return null;
-        }
-
-        FolderPickerOpenOptions options = new()
-        {
-            AllowMultiple = false,
-        };
-        if (Directory.Exists(module.WorkingDir))
-        {
-            options.SuggestedStartLocation = DispatcherPump.Wait(() => StorageProvider.TryGetFolderFromPathAsync(module.WorkingDir));
-        }
-
-        if (!OwnsPathPicker(version, module))
-        {
-            return null;
-        }
-
-        IReadOnlyList<IStorageFolder> folders = DispatcherPump.Wait(() =>
-            PortalPickerGuard.OpenFolderPickerAsync(StorageProvider, options, portal, OperatingSystem.IsLinux));
-        string? selectedPath = folders.FirstOrDefault()?.TryGetLocalPath();
-
-        string? subFoldersToClean;
-        if (!OwnsPathPicker(version, module)
-            || string.IsNullOrEmpty(selectedPath)
-            || !(subFoldersToClean = selectedPath).StartsWith(module.WorkingDir)
+        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
+        string? subFoldersToClean = PortalPickerGuard.PickPath(this, new FolderPickerOpenOptions(), Module.WorkingDir, portal);
+        if (string.IsNullOrEmpty(subFoldersToClean)
+            || !subFoldersToClean.StartsWith(Module.WorkingDir)
             || !Directory.Exists(subFoldersToClean)
-            || subFoldersToClean.Equals(PathUtil.RemoveTrailingPathSeparator(module.WorkingDirGitDir)))
+            || subFoldersToClean.Equals(PathUtil.RemoveTrailingPathSeparator(Module.WorkingDirGitDir)))
         {
             return null;
         }
@@ -285,42 +208,9 @@ public partial class FormCleanupRepository : GitModuleForm
 
     private string? RequestUserFilePath()
     {
-        if (!IsVisible || _cleanupInProgress)
-        {
-            return null;
-        }
-
-        long version = ++_pathPickerVersion;
-        IGitUICommands commands = UICommands;
-        IGitModule module = commands.Module;
-        IXdgDesktopPortal portal = commands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        if (!PortalPickerGuard.IsAvailable(portal) || !OwnsPathPicker(version, module))
-        {
-            return null;
-        }
-
-        FilePickerOpenOptions options = new()
-        {
-            AllowMultiple = false,
-        };
-        if (Directory.Exists(module.WorkingDir))
-        {
-            options.SuggestedStartLocation = DispatcherPump.Wait(() => StorageProvider.TryGetFolderFromPathAsync(module.WorkingDir));
-        }
-
-        if (!OwnsPathPicker(version, module))
-        {
-            return null;
-        }
-
-        IReadOnlyList<IStorageFile> files = DispatcherPump.Wait(() =>
-            PortalPickerGuard.OpenFilePickerAsync(StorageProvider, options, portal, OperatingSystem.IsLinux));
-        string? selectedPath = files.FirstOrDefault()?.TryGetLocalPath();
-
-        string? fileToExclude;
-        if (!OwnsPathPicker(version, module)
-            || string.IsNullOrEmpty(selectedPath)
-            || !(fileToExclude = selectedPath).StartsWith(module.WorkingDir))
+        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
+        string? fileToExclude = PortalPickerGuard.PickPath(this, new FilePickerOpenOptions(), Module.WorkingDir, portal);
+        if (string.IsNullOrEmpty(fileToExclude) || !fileToExclude.StartsWith(Module.WorkingDir))
         {
             return null;
         }
@@ -335,18 +225,6 @@ public partial class FormCleanupRepository : GitModuleForm
 
         string userPath = string.Join(Environment.NewLine, fileToExclude);
         return userPath;
-    }
-
-    private bool OwnsPathPicker(long version, IGitModule module)
-        => IsVisible && version == _pathPickerVersion && ReferenceEquals(Module, module);
-
-    // The native property event records an edit before the picker returns.
-    private void PathTextChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
-    {
-        if (args.Property == TextBox.TextProperty)
-        {
-            _pathPickerVersion++;
-        }
     }
 
     // WinForms TextBox.Lines has no Avalonia equivalent; split the text on newline boundaries.
