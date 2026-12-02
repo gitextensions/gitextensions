@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Avalonia;
 using Avalonia.Controls;
 using GitCommands;
 using GitCommands.Config;
@@ -102,6 +103,21 @@ public sealed partial class FormPull : GitExtensionsDialog
 
     // The native dialog owns one merge tool and its confirmation.
     private bool _mergeToolRunning;
+    private PullRequest? _pullRequest;
+
+    private sealed record PullRequest(IGitUICommands Commands, IGitModule Module, Func<bool> IsCurrentOwner);
+
+    private readonly record struct PullOptions(
+        bool Fetch,
+        bool Merge,
+        bool Rebase,
+        bool FromRemote,
+        bool AllRemotes,
+        bool AutoStash,
+        bool? Tags,
+        bool Unshallow,
+        bool Prune,
+        bool PruneTags);
 
     [GeneratedRegex(@"Your configuration specifies to .* the ref '.*'[\r]?[\n]from the remote, but no such ref was fetched.", RegexOptions.ExplicitCapture)]
     private static partial Regex IsRefRemoved { get; }
@@ -237,21 +253,45 @@ public sealed partial class FormPull : GitExtensionsDialog
         string? remote,
         GitPullAction pullAction)
     {
-        // This path executes before the window is attached, so preserve the requested radio selection explicitly.
-        SetPullAction(pullAction, remote);
-
-        // Special case for "Fetch and prune" and "Fetch and prune all" to make sure user confirms the action.
-        if (pullAction == GitPullAction.FetchPruneAll)
+        if (_pullRequest is not null)
         {
-            string messageBoxTitle = string.Format(_pruneFromCaption.Text, string.IsNullOrEmpty(remote) ? AllRemotes : remote);
-            bool isActionConfirmed = MessageBoxes.ConfirmSuppressible(owner ?? this, _pullFetchPruneAllConfirmation.Text, messageBoxTitle, AppSettings.DontConfirmFetchAndPruneAll);
-            if (!isActionConfirmed)
-            {
-                return WinFormsShims.DialogResult.Cancel;
-            }
+            return WinFormsShims.DialogResult.No;
         }
 
-        WinFormsShims.DialogResult result = PullChanges(owner);
+        PullRequest request = CapturePullRequest(owner);
+        _pullRequest = request;
+        WinFormsShims.DialogResult result;
+        try
+        {
+            // This path executes before the window is attached, so preserve the requested radio selection explicitly.
+            SetPullAction(pullAction, remote);
+
+            // Special case for "Fetch and prune" and "Fetch and prune all" to make sure user confirms the action.
+            if (pullAction == GitPullAction.FetchPruneAll)
+            {
+                string messageBoxTitle = string.Format(_pruneFromCaption.Text, string.IsNullOrEmpty(remote) ? AllRemotes : remote);
+                bool isActionConfirmed = MessageBoxes.ConfirmSuppressible(owner ?? this, _pullFetchPruneAllConfirmation.Text, messageBoxTitle, AppSettings.DontConfirmFetchAndPruneAll);
+                if (!isActionConfirmed || !request.IsCurrentOwner())
+                {
+                    return WinFormsShims.DialogResult.Cancel;
+                }
+
+                // The native confirmation can dispatch edits to the form before the approved command runs.
+                SetPullAction(pullAction, remote);
+            }
+
+            result = PullChangesCore(owner, request);
+        }
+        finally
+        {
+            _pullRequest = null;
+        }
+
+        if (!request.IsCurrentOwner())
+        {
+            return result;
+        }
+
         if (result == WinFormsShims.DialogResult.No)
         {
             return ShowDialog(owner);
@@ -352,14 +392,60 @@ public sealed partial class FormPull : GitExtensionsDialog
 
     private void PullClick(object? sender, EventArgs e)
     {
+        PullRequest request = CapturePullRequest(this);
         WinFormsShims.DialogResult dialogResult = PullChanges(this);
-        if (dialogResult != WinFormsShims.DialogResult.No)
+        if (dialogResult != WinFormsShims.DialogResult.No && request.IsCurrentOwner())
         {
             DialogResult = dialogResult;
         }
     }
 
     public WinFormsShims.DialogResult PullChanges(WinFormsShims.IWin32Window? owner)
+    {
+        if (_pullRequest is not null)
+        {
+            return WinFormsShims.DialogResult.No;
+        }
+
+        PullRequest request = CapturePullRequest(owner);
+        _pullRequest = request;
+        try
+        {
+            return PullChangesCore(owner, request);
+        }
+        finally
+        {
+            _pullRequest = null;
+        }
+    }
+
+    // Native modal dialogs can reenter the originating Browse and pull windows.
+    private PullRequest CapturePullRequest(WinFormsShims.IWin32Window? owner)
+    {
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
+        bool wasVisible = IsVisible;
+        Visual? ownerVisual = owner as Visual;
+        TopLevel? ownerTopLevel = GetOwnerTopLevel();
+        bool ownerWasVisible = ownerVisual?.IsEffectivelyVisible is true;
+        GitExtensionsForm? ownerForm = ownerTopLevel as GitExtensionsForm;
+        IGitUICommands? ownerCommands = ownerForm is not null && ownerForm.TryGetUICommands(out IGitUICommands? original)
+            ? original
+            : null;
+        IGitModule? ownerModule = ownerCommands?.Module;
+        return new PullRequest(commands, module, IsCurrentOwner);
+
+        TopLevel? GetOwnerTopLevel() => owner as TopLevel
+            ?? (ownerVisual is null ? null : TopLevel.GetTopLevel(ownerVisual));
+
+        bool IsCurrentOwner() => (!wasVisible || IsVisible)
+            && TryGetUICommands(out IGitUICommands? current) && ReferenceEquals(commands, current) && ReferenceEquals(module, current.Module)
+            && (!ownerWasVisible || ownerVisual?.IsEffectivelyVisible is true) && ReferenceEquals(ownerTopLevel, GetOwnerTopLevel())
+            && (ownerCommands is null || (ownerForm!.TryGetUICommands(out IGitUICommands? currentOwner)
+                && ReferenceEquals(ownerCommands, currentOwner) && ReferenceEquals(ownerModule, currentOwner.Module)));
+    }
+
+    private WinFormsShims.DialogResult PullChangesCore(WinFormsShims.IWin32Window? owner, PullRequest request)
     {
         ErrorOccurred = false;
         if (!ShouldPullChanges(owner))
@@ -374,7 +460,12 @@ public sealed partial class FormPull : GitExtensionsDialog
             return rebaseChoice;
         }
 
-        if (Fetch.IsChecked != true && string.IsNullOrWhiteSpace(Branches.Text) && Module.IsDetachedHead())
+        if (!request.IsCurrentOwner())
+        {
+            return WinFormsShims.DialogResult.Cancel;
+        }
+
+        if (Fetch.IsChecked != true && string.IsNullOrWhiteSpace(Branches.Text) && request.Module.IsDetachedHead())
         {
             TaskDialogPage page = new()
             {
@@ -391,63 +482,105 @@ public sealed partial class FormPull : GitExtensionsDialog
             page.Buttons.Add(btnCheckout);
             page.Buttons.Add(btnContinue);
             TaskDialogButton result = TaskDialog.ShowDialog(owner, page);
-            if (result == TaskDialogButton.Cancel)
+            if (result == TaskDialogButton.Cancel || !request.IsCurrentOwner())
             {
                 return WinFormsShims.DialogResult.Cancel;
             }
 
-            if (result == btnCheckout && !UICommands.StartCheckoutBranch(owner))
+            if (result == btnCheckout && (!request.Commands.StartCheckoutBranch(owner) || !request.IsCurrentOwner()))
             {
                 return WinFormsShims.DialogResult.Cancel;
             }
         }
 
-        if (PullFromUrl.IsChecked == true && Directory.Exists(comboBoxPullSource.Text))
+        string? url = comboBoxPullSource.Text;
+        if (PullFromUrl.IsChecked == true && Directory.Exists(url))
         {
-            ThreadHelper.JoinableTaskFactory.Run(() => RepositoryHistoryManager.Remotes.AddAsMostRecentAsync(comboBoxPullSource.Text!));
+            ThreadHelper.JoinableTaskFactory.Run(() => RepositoryHistoryManager.Remotes.AddAsMostRecentAsync(url!));
+            if (!request.IsCurrentOwner())
+            {
+                return WinFormsShims.DialogResult.Cancel;
+            }
         }
 
         string source = CalculateSource();
+        if (!request.IsCurrentOwner())
+        {
+            return WinFormsShims.DialogResult.Cancel;
+        }
+
         if (!CalculateLocalBranch(owner, source, out string? curLocalBranch, out string? curRemoteBranch))
         {
             return WinFormsShims.DialogResult.No;
         }
 
+        if (!request.IsCurrentOwner())
+        {
+            return WinFormsShims.DialogResult.Cancel;
+        }
+
+        PullOptions options = new(
+            Fetch.IsChecked == true,
+            Merge.IsChecked == true,
+            Rebase.IsChecked == true,
+            PullFromRemote.IsChecked == true,
+            IsPullAll(),
+            AutoStash.IsChecked == true,
+            AllTags.IsChecked == true ? true : NoTags.IsChecked == true ? false : null,
+            Unshallow.IsChecked == true,
+            Prune.IsChecked == true,
+            PruneTags.IsChecked == true);
         if (!ExecuteBeforeScripts())
         {
-            return WinFormsShims.DialogResult.No;
+            return request.IsCurrentOwner() ? WinFormsShims.DialogResult.No : WinFormsShims.DialogResult.Cancel;
         }
 
-        ObjectId stashed = CalculateStashedValue(owner);
-        using FormProcess form = CreateFormProcess(source, curLocalBranch, curRemoteBranch);
-        if (!IsPullAll())
+        if (!request.IsCurrentOwner())
         {
-            form.Remote = source;
+            return WinFormsShims.DialogResult.Cancel;
         }
 
-        form.ShowDialog(owner);
-        ErrorOccurred = form.ErrorOccurred();
-        Module.InvalidateGitSettings();
+        ObjectId stashed = default;
         bool executeScripts = false;
         try
         {
+            stashed = CalculateStashedValue(owner, request, options);
+            if (!request.IsCurrentOwner())
+            {
+                return WinFormsShims.DialogResult.Cancel;
+            }
+
+            using FormProcess form = CreateFormProcess(source, curLocalBranch, curRemoteBranch, request, options);
+            if (!options.AllRemotes)
+            {
+                form.Remote = source;
+            }
+
+            form.ShowDialog(owner);
+            ErrorOccurred = form.ErrorOccurred();
+            request.Module.InvalidateGitSettings();
+            if (!request.IsCurrentOwner())
+            {
+                return WinFormsShims.DialogResult.OK;
+            }
+
             bool aborted = form.DialogResult == WinFormsShims.DialogResult.Abort;
             executeScripts = !aborted && !ErrorOccurred;
-            if (!aborted && Fetch.IsChecked != true)
+            if (!aborted && !options.Fetch)
             {
                 if (!ErrorOccurred)
                 {
                     // If the "Update submodules on checkout" option is `true`, initialize and update
                     // all submodules. If it's `false` don't initialize/update the submodules. If it's
                     // indeterminate, ask the user what they'd like to do.
-                    if (!InitModules(owner))
+                    if (!InitModules(owner, request) && request.IsCurrentOwner())
                     {
-                        UICommands.UpdateSubmodules(owner);
+                        request.Commands.UpdateSubmodules(owner);
                     }
                 }
                 else
                 {
-                    executeScripts |= CheckMergeConflictsOnError(owner);
+                    executeScripts |= CheckMergeConflictsOnError(owner, request, options.Rebase);
                 }
             }
         }
@@ -458,7 +591,7 @@ public sealed partial class FormPull : GitExtensionsDialog
                 PopStash(owner, stashed);
             }
 
-            if (executeScripts)
+            if (executeScripts && request.IsCurrentOwner())
             {
                 ExecuteAfterScripts();
             }
@@ -471,7 +604,7 @@ public sealed partial class FormPull : GitExtensionsDialog
             ScriptsRunner.RunEventScripts(ScriptEvent.AfterFetch, this);
 
             // Request to pull/merge in addition to the fetch
-            if (Fetch.IsChecked != true)
+            if (!options.Fetch && request.IsCurrentOwner())
             {
                 ScriptsRunner.RunEventScripts(ScriptEvent.AfterPull, this);
             }
@@ -480,13 +613,13 @@ public sealed partial class FormPull : GitExtensionsDialog
         bool ExecuteBeforeScripts()
         {
             // Request to pull/merge in addition to the fetch
-            if (Fetch.IsChecked != true
+            if (!options.Fetch
                 && !ScriptsRunner.RunEventScripts(ScriptEvent.BeforePull, this))
             {
                 return false;
             }
 
-            return ScriptsRunner.RunEventScripts(ScriptEvent.BeforeFetch, this);
+            return request.IsCurrentOwner() && ScriptsRunner.RunEventScripts(ScriptEvent.BeforeFetch, this);
         }
     }
 
@@ -524,7 +657,7 @@ public sealed partial class FormPull : GitExtensionsDialog
         return IsPullAll() ? "--all" : GetSelectedRemoteName();
     }
 
-    private bool InitModules(WinFormsShims.IWin32Window? owner)
+    private bool InitModules(WinFormsShims.IWin32Window? owner, PullRequest request)
     {
         if (!File.Exists(_fullPathResolver.Resolve(".gitmodules")))
         {
@@ -532,8 +665,8 @@ public sealed partial class FormPull : GitExtensionsDialog
         }
 
         // Fast submodules check
-        bool initialized = Module.GetSubmodulesLocalPaths()
-            .Select(submoduleName => Module.GetSubmodule(submoduleName))
+        bool initialized = request.Module.GetSubmodulesLocalPaths()
+            .Select(submoduleName => request.Module.GetSubmodule(submoduleName))
             .All(submodule => submodule.IsValidGitWorkingDir());
         if (initialized)
         {
@@ -548,28 +681,31 @@ public sealed partial class FormPull : GitExtensionsDialog
                 _questionInitSubmodulesCaption.Text,
                 WinFormsShims.MessageBoxButtons.YesNo,
                 WinFormsShims.MessageBoxIcon.Question) == WinFormsShims.DialogResult.Yes;
-        if (shouldInitialize)
+        if (shouldInitialize && request.IsCurrentOwner())
         {
-            UICommands.StartUpdateSubmodulesDialog(owner);
+            request.Commands.StartUpdateSubmodulesDialog(owner);
         }
 
         return true;
     }
 
-    private bool CheckMergeConflictsOnError(WinFormsShims.IWin32Window? owner)
+    private bool CheckMergeConflictsOnError(WinFormsShims.IWin32Window? owner, PullRequest request, bool rebase)
     {
         // Rebase failed -> special 'rebase' merge conflict
-        if (Rebase.IsChecked == true && Module.InTheMiddleOfRebase())
+        if (rebase && request.Module.InTheMiddleOfRebase())
         {
-            return UICommands.StartTheContinueRebaseDialog(owner);
+            return request.Commands.StartTheContinueRebaseDialog(owner);
         }
 
-        return Module.InTheMiddleOfAction() && MergeConflictHandler.HandleMergeConflicts(UICommands, owner);
+        return request.Module.InTheMiddleOfAction() && MergeConflictHandler.HandleMergeConflicts(request.Commands, owner);
     }
 
     private void PopStash(WinFormsShims.IWin32Window? owner, ObjectId stashId)
     {
-        if (ErrorOccurred || Module.InTheMiddleOfAction())
+        PullRequest? request = _pullRequest;
+        IGitUICommands commands = request?.Commands ?? UICommands;
+        IGitModule module = request?.Module ?? commands.Module;
+        if (ErrorOccurred || module.InTheMiddleOfAction())
         {
             return;
         }
@@ -577,6 +713,11 @@ public sealed partial class FormPull : GitExtensionsDialog
         bool? popStash = AppSettings.AutoPopStashAfterPull;
         if (popStash is null)
         {
+            if (!IsCurrentOwner())
+            {
+                return;
+            }
+
             TaskDialogPage page = new()
             {
                 Text = _applyStashedItemsAgain.Text,
@@ -588,6 +729,11 @@ public sealed partial class FormPull : GitExtensionsDialog
                 SizeToContent = true,
             };
             TaskDialogButton answer = TaskDialog.ShowDialog(owner, page);
+            if (!IsCurrentOwner())
+            {
+                return;
+            }
+
             popStash = answer == TaskDialogButton.Yes;
 
             // Dismissing the dialog is not an answer, so it must not be remembered as one
@@ -599,8 +745,12 @@ public sealed partial class FormPull : GitExtensionsDialog
 
         if (popStash == true)
         {
-            StashSelection.PopAutomaticallySaved(UICommands, owner, stashId);
+            StashSelection.PopAutomaticallySaved(commands, IsCurrentOwner() ? owner : null, stashId);
         }
+
+        return;
+
+        bool IsCurrentOwner() => request?.IsCurrentOwner() ?? true;
     }
 
     private void UpdateSettingsDuringPull()
@@ -632,56 +782,51 @@ public sealed partial class FormPull : GitExtensionsDialog
         return WinFormsShims.DialogResult.Yes;
     }
 
-    private ObjectId CalculateStashedValue(WinFormsShims.IWin32Window? owner)
+    private ObjectId CalculateStashedValue(WinFormsShims.IWin32Window? owner, PullRequest request, PullOptions options)
     {
-        if (Fetch.IsChecked != true
-            && AutoStash.IsChecked == true
-            && !Module.IsBareRepository()
-            && Module.GitStatus(UntrackedFilesMode.No, IgnoreSubmodulesMode.All).Count > 0)
+        if (!options.Fetch
+            && options.AutoStash
+            && !request.Module.IsBareRepository()
+            && request.Module.GitStatus(UntrackedFilesMode.No, IgnoreSubmodulesMode.All).Count > 0)
         {
             // A successful stash request can leave the reflog unchanged.
-            return StashSelection.SaveForAutomaticRestore(UICommands, owner, AppSettings.IncludeUntrackedFilesInAutoStash);
+            return StashSelection.SaveForAutomaticRestore(request.Commands, owner, AppSettings.IncludeUntrackedFilesInAutoStash);
         }
 
         return default;
     }
 
-    private FormProcess CreateFormProcess(string source, string? curLocalBranch, string? curRemoteBranch)
+    private FormProcess CreateFormProcess(string source, string? curLocalBranch, string? curRemoteBranch, PullRequest request, PullOptions options)
     {
-        if (Fetch.IsChecked == true)
+        if (options.Fetch)
         {
             return new FormRemoteProcess(
-                UICommands,
-                Module.FetchCmd(source, curRemoteBranch, curLocalBranch, GetTagsArgument(), Unshallow.IsChecked == true, Prune.IsChecked == true, PruneTags.IsChecked == true));
+                request.Commands,
+                request.Module.FetchCmd(source, curRemoteBranch, curLocalBranch, options.Tags, options.Unshallow, options.Prune, options.PruneTags));
         }
 
-        ArgumentString arguments = Module.PullCmd(
+        ArgumentString arguments = request.Module.PullCmd(
             source,
             curRemoteBranch,
-            Rebase.IsChecked == true,
-            GetTagsArgument(),
-            Unshallow.IsChecked == true);
-        if (Merge.IsChecked == true)
+            options.Rebase,
+            options.Tags,
+            options.Unshallow);
+        if (options.Merge)
         {
             arguments = $"-c pull.rebase=false {arguments}";
         }
 
         FormRemoteProcess form = new(
-            UICommands,
+            request.Commands,
             arguments)
         {
             HandleOnExitCallback = HandlePullOnExit,
         };
         return form;
 
-        bool? GetTagsArgument()
-            => AllTags.IsChecked == true
-                ? true
-                : NoTags.IsChecked == true ? false : null;
-
         bool HandlePullOnExit(ref bool isError, FormProcess process)
         {
-            if (!isError || PullFromRemote.IsChecked != true || string.IsNullOrWhiteSpace(GetSelectedRemoteName()))
+            if (!isError || !options.FromRemote || string.IsNullOrWhiteSpace(source) || !request.IsCurrentOwner())
             {
                 return false;
             }
@@ -699,18 +844,17 @@ public sealed partial class FormPull : GitExtensionsDialog
                     DefaultButton = TaskDialogButton.No,
                     SizeToContent = true,
                 };
-                if (TaskDialog.ShowDialog(process, page) == TaskDialogButton.Yes)
+                if (TaskDialog.ShowDialog(process, page) == TaskDialogButton.Yes && request.IsCurrentOwner())
                 {
-                    string remote = GetSelectedRemoteName();
                     GitArgumentBuilder pruneArguments = new("remote")
                     {
                         "prune",
-                        remote.QuoteNE(),
+                        source.QuoteNE(),
                     };
-                    using FormRemoteProcess formPrune = new(UICommands, pruneArguments)
+                    using FormRemoteProcess formPrune = new(request.Commands, pruneArguments)
                     {
-                        Remote = remote,
-                        Text = string.Format(_pruneFromCaption.Text, remote),
+                        Remote = source,
+                        Text = string.Format(_pruneFromCaption.Text, source),
                     };
                     formPrune.ShowDialog(process);
                 }
