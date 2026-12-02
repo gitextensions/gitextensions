@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
@@ -51,6 +52,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     private IReadOnlyList<IGitRef>? _localBranches;
     private IReadOnlyList<IGitRef>? _remoteBranches;
     private long _branchStatusRequestVersion;
+    private bool _checkoutInProgress;
 
     public FormCheckoutBranch()
     {
@@ -274,15 +276,34 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
     private void OkClick(object? sender, EventArgs e)
     {
-        DialogResult result = PerformCheckout(this);
-        if (result == DialogResult.OK)
+        // The native confirmation or process dialog can dispatch another accepted click.
+        if (_checkoutInProgress)
         {
-            DialogResult = result;
+            return;
+        }
+
+        _checkoutInProgress = true;
+        try
+        {
+            DialogResult result = PerformCheckout(this);
+            if (result == DialogResult.OK)
+            {
+                DialogResult = result;
+            }
+        }
+        finally
+        {
+            _checkoutInProgress = false;
         }
     }
 
     private DialogResult PerformCheckout(IWin32Window? owner)
     {
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
+        bool wasVisible = IsVisible;
+        bool ownerWasVisible = owner is Visual { IsEffectivelyVisible: true };
+
         // Ok button set as the "AcceptButton" for the form
         // if the user hits [Enter] at any point, we need to trigger txtCustomBranchName Leave event
         Ok.Focus();
@@ -294,11 +315,13 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
         System.ComponentModel.CancelEventArgs validation = new();
         Branches_Validating(Branches, validation);
-        if (validation.Cancel)
+        if (validation.Cancel || !IsCurrent())
         {
             return DialogResult.None;
         }
 
+        LocalChangesAction localChanges = ChangesMode;
+        bool rememberLocalChanges = chkSetLocalChangesActionAsDefault.IsChecked == true;
         if (isRemote)
         {
             if (rbCreateBranchWithCustomName.IsChecked == true)
@@ -311,7 +334,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
                     return DialogResult.None;
                 }
 
-                if (!Module.CheckBranchFormat(newBranchName))
+                if (!module.CheckBranchFormat(newBranchName))
                 {
                     MessageBoxes.Show(string.Format(_customBranchNameIsNotValid.Text, newBranchName), Text ?? string.Empty, MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return DialogResult.None;
@@ -319,30 +342,38 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             }
             else if (rbResetBranch.IsChecked == true)
             {
-                IGitRef? localBranchRef = GetLocalBranchRef(_localBranchName);
-                IGitRef? remoteBranchRef = GetRemoteBranchRef(branchName);
-                if (localBranchRef is not null && remoteBranchRef is not null && !localBranchRef.ObjectId.IsZero && !remoteBranchRef.ObjectId.IsZero)
+                string resetBranchName = _localBranchName;
+                while (GetLocalBranchRef(resetBranchName) is { ObjectId.IsZero: false } localBranchRef
+                       && GetRemoteBranchRef(branchName) is { ObjectId.IsZero: false } remoteBranchRef)
                 {
-                    ObjectId mergeBaseId = Module.GetMergeBase(localBranchRef.ObjectId, remoteBranchRef.ObjectId);
+                    ObjectId mergeBaseId = module.GetMergeBase(localBranchRef.ObjectId, remoteBranchRef.ObjectId);
                     bool isResetFastForward = localBranchRef.ObjectId == mergeBaseId;
-
-                    if (!isResetFastForward)
+                    if (isResetFastForward)
                     {
-                        string mergeBaseText = mergeBaseId.IsZero
-                            ? "merge base"
-                            : mergeBaseId.ToShortString();
+                        break;
+                    }
 
-                        string warningMessage = string.Format(_resetNonFastForwardBranch.Text, _localBranchName, mergeBaseText);
+                    string mergeBaseText = mergeBaseId.IsZero
+                        ? "merge base"
+                        : mergeBaseId.ToShortString();
 
-                        if (MessageBoxes.Show(this, warningMessage, _resetCaption.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Exclamation) == DialogResult.No)
-                        {
-                            return DialogResult.None;
-                        }
+                    string warningMessage = string.Format(_resetNonFastForwardBranch.Text, resetBranchName, mergeBaseText);
+                    if (MessageBoxes.Show(this, warningMessage, _resetCaption.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Exclamation) != DialogResult.Yes
+                        || !IsCurrent())
+                    {
+                        return DialogResult.None;
+                    }
+
+                    // Recheck the exact tips after native modal dispatch before using the approval.
+                    if (GetLocalBranchRef(resetBranchName)?.ObjectId == localBranchRef.ObjectId
+                        && GetRemoteBranchRef(branchName)?.ObjectId == remoteBranchRef.ObjectId)
+                    {
+                        break;
                     }
                 }
 
                 newBranchMode = CheckoutNewBranchMode.Reset;
-                newBranchName = _localBranchName;
+                newBranchName = resetBranchName;
             }
             else
             {
@@ -350,8 +381,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             }
         }
 
-        LocalChangesAction localChanges = ChangesMode;
-        if (localChanges != LocalChangesAction.Reset && chkSetLocalChangesActionAsDefault.IsChecked == true)
+        if (localChanges != LocalChangesAction.Reset && rememberLocalChanges)
         {
             AppSettings.CheckoutBranchAction = localChanges;
         }
@@ -366,28 +396,38 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         {
             if (_isDirtyDir is null && IsVisible)
             {
-                _isDirtyDir = Module.IsDirtyDir();
+                _isDirtyDir = module.IsDirtyDir();
             }
 
             if (_isDirtyDir == true)
             {
                 // A successful stash request can leave the reflog unchanged.
-                stash = StashSelection.SaveForAutomaticRestore(UICommands, owner, AppSettings.IncludeUntrackedFilesInAutoStash);
+                stash = StashSelection.SaveForAutomaticRestore(commands, owner, AppSettings.IncludeUntrackedFilesInAutoStash);
             }
         }
 
-        ObjectId originalId = Module.GetCurrentCheckout();
+        if (!IsCurrent())
+        {
+            return DialogResult.Cancel;
+        }
+
+        ObjectId originalId = module.GetCurrentCheckout();
 
         bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeCheckout, this);
-        if (!success)
+        if (!success || !IsCurrent())
         {
             return DialogResult.Cancel;
         }
 
         // The short remote display name can also name a tag or a local branch.
         string checkoutBranch = isRemote ? GitRefName.RefsRemotesPrefix + branchName : branchName;
-        if (UICommands.StartCommandLineProcessDialog(owner, Commands.CheckoutBranch(checkoutBranch, isRemote, localChanges, newBranchMode, newBranchName)))
+        if (commands.StartCommandLineProcessDialog(owner, Commands.CheckoutBranch(checkoutBranch, isRemote, localChanges, newBranchMode, newBranchName)))
         {
+            if (!IsCurrent())
+            {
+                return DialogResult.Cancel;
+            }
+
             if (!stash.IsZero)
             {
                 bool? messageBoxResult = AppSettings.AutoPopStashAfterCheckoutBranch;
@@ -408,6 +448,11 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
                     };
 
                     TaskDialogButton answer = TaskDialog.ShowDialog(this, page);
+                    if (!IsCurrent())
+                    {
+                        return DialogResult.Cancel;
+                    }
+
                     messageBoxResult = answer == TaskDialogButton.Yes;
 
                     // Dismissing the dialog is not an answer, so it must not be remembered as one
@@ -419,20 +464,28 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
                 if (messageBoxResult is true)
                 {
-                    StashSelection.PopAutomaticallySaved(UICommands, this, stash);
+                    StashSelection.PopAutomaticallySaved(commands, this, stash);
                 }
             }
 
-            ObjectId currentId = Module.GetCurrentCheckout();
+            if (!IsCurrent())
+            {
+                return DialogResult.Cancel;
+            }
+
+            ObjectId currentId = module.GetCurrentCheckout();
 
             if (originalId != currentId)
             {
-                UICommands.UpdateSubmodules(this);
+                commands.UpdateSubmodules(this);
             }
 
-            ScriptsRunner.RunEventScripts(ScriptEvent.AfterCheckout, this);
+            if (IsCurrent())
+            {
+                ScriptsRunner.RunEventScripts(ScriptEvent.AfterCheckout, this);
+            }
 
-            return DialogResult.OK;
+            return IsCurrent() ? DialogResult.OK : DialogResult.Cancel;
         }
 
         return DialogResult.None;
@@ -440,13 +493,19 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         // Git's reset warning needs the latest exact refs because either tip can move while the dialog is open.
         IGitRef? GetLocalBranchRef(string name)
         {
-            return Module.GetRefs(RefsFilter.Heads).FirstOrDefault(head => head.Name == name);
+            return module.GetRefs(RefsFilter.Heads).FirstOrDefault(head => head.Name == name);
         }
 
         IGitRef? GetRemoteBranchRef(string name)
         {
-            return Module.GetRefs(RefsFilter.Remotes).FirstOrDefault(head => head.Name == name);
+            return module.GetRefs(RefsFilter.Remotes).FirstOrDefault(head => head.Name == name);
         }
+
+        // Keep the source operation with its native dialog or fast-checkout caller through modal dispatch.
+        bool IsCurrent() => (!wasVisible || IsVisible)
+            && (!ownerWasVisible || owner is Visual { IsEffectivelyVisible: true })
+            && TryGetUICommands(out IGitUICommands? current) && ReferenceEquals(commands, current)
+            && ReferenceEquals(module, current.Module);
     }
 
     private void LocalBranchCheckedChanged(object? sender, EventArgs e)

@@ -9,6 +9,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI.Compat;
 using GitUI.HelperDialogs;
+using Microsoft.VisualStudio.Threading;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -23,6 +24,7 @@ public sealed partial class FormAddSubmodule : GitModuleForm
     // Native folder selection and progress dispatch events within the active input and Git operation.
     private long _directoryPickerVersion;
     private bool _addInProgress;
+    private readonly CancellationTokenSequence _branchLoads = new();
 
     public FormAddSubmodule()
     {
@@ -80,6 +82,12 @@ public sealed partial class FormAddSubmodule : GitModuleForm
     private string GetBranchText()
         => Branch.SelectedItem as string ?? Branch.Text ?? string.Empty;
 
+    protected override void OnClosed(EventArgs e)
+    {
+        _branchLoads.Dispose();
+        base.OnClosed(e);
+    }
+
     private void BrowseClick(object? sender, EventArgs e)
     {
         if (!IsVisible || _addInProgress)
@@ -129,6 +137,7 @@ public sealed partial class FormAddSubmodule : GitModuleForm
 
         _addInProgress = true;
         _directoryPickerVersion++;
+        _branchLoads.CancelCurrent();
         try
         {
             IGitModule module = Module;
@@ -170,13 +179,48 @@ public sealed partial class FormAddSubmodule : GitModuleForm
 
     private void BranchDropDown(object? sender, EventArgs e)
     {
-        Branch.ItemsSource = LoadRemoteRepoBranches(Module.GitExecutable, GetDirectoryText()).ToArray();
+        if (!IsVisible || _addInProgress || !TryGetUICommands(out IGitUICommands? commands))
+        {
+            return;
+        }
+
+        // Start Git off the native popup dispatcher and keep its reply with the same remote and window.
+        IGitModule module = commands.Module;
+        string url = GetDirectoryText();
+        CancellationToken cancellationToken = _branchLoads.Next();
+        this.InvokeAndForget(async () =>
+        {
+            try
+            {
+                await TaskScheduler.Default.SwitchTo(alwaysYield: true);
+                string[] branches = LoadRemoteRepoBranches(module.GitExecutable, url, cancellationToken).ToArray();
+                await this.SwitchToMainThreadAsync(cancellationToken);
+                if (IsVisible && TryGetUICommands(out IGitUICommands? current) && ReferenceEquals(commands, current)
+                    && ReferenceEquals(module, current.Module) && GetDirectoryText() == url)
+                {
+                    string draft = GetBranchText();
+                    Branch.ItemsSource = branches;
+                    Branch.Text = draft;
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+            }
+        });
     }
 
     private void DirectoryTextUpdate(object? sender, EventArgs e)
     {
         // Both source selection and source text invalidate a native picker reply.
         _directoryPickerVersion++;
+        _branchLoads.CancelCurrent();
+        if (Branch.ItemsSource is not null)
+        {
+            string draft = GetBranchText();
+            Branch.ItemsSource = null;
+            Branch.Text = draft;
+        }
+
         string path = PathUtil.GetRepositoryName(GetDirectoryText());
 
         if (path != string.Empty)
@@ -192,7 +236,8 @@ public sealed partial class FormAddSubmodule : GitModuleForm
     /// Hence there is no need for a GitModule.
     /// <param name="gitExecutable">the git executable.</param>
     /// <param name="url">the repo URL; can also be a local path.</param>
-    private static IEnumerable<string> LoadRemoteRepoBranches(IExecutable gitExecutable, string url)
+    /// <param name="cancellationToken">Cancels a native branch lookup after its remote changes or its dialog closes.</param>
+    private static IEnumerable<string> LoadRemoteRepoBranches(IExecutable gitExecutable, string url, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(url))
         {
@@ -201,7 +246,7 @@ public sealed partial class FormAddSubmodule : GitModuleForm
 
         string normalizedUrl = url.Replace('\\', '/');
         GitArgumentBuilder gitArguments = new("ls-remote") { "--heads", normalizedUrl.Quote() };
-        string heads = gitExecutable.GetOutput(gitArguments);
+        string heads = gitExecutable.Execute(gitArguments, throwOnErrorExit: false, cancellationToken: cancellationToken).StandardOutput;
         return heads.LazySplit('\n', StringSplitOptions.RemoveEmptyEntries)
                     .Select(head =>
                     {

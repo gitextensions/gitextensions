@@ -6,6 +6,7 @@ using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI.NBugReports;
+using Microsoft.VisualStudio.Threading;
 
 namespace GitUI.CommandsDialogs.BrowseDialog;
 
@@ -350,6 +351,17 @@ public sealed partial class GitStatusMonitor : IDisposable
                     _timerRefresh.Stop();
                     _workTreeWatcher.EnableRaisingEvents = false;
                     _gitDirWatcher.EnableRaisingEvents = false;
+
+                    // An in-flight native status command can finish while checkout is changing the worktree.
+                    lock (_statusSequenceLock)
+                    {
+                        if (_commandIsRunningAndNotCancelled)
+                        {
+                            _statusSequence.CancelCurrent();
+                            _commandIsRunningAndNotCancelled = false;
+                        }
+                    }
+
                     break;
 
                 case GitStatusMonitorState.Inactive:
@@ -446,16 +458,30 @@ public sealed partial class GitStatusMonitor : IDisposable
 
         void GitUICommands_PreCheckout(object? sender, GitUIEventArgs e)
         {
-            CurrentStatus = GitStatusMonitorState.Paused;
+            // The native modal can switch command sources before the original checkout finishes.
+            if (ReferenceEquals(e.GitUICommands, UICommandsSource?.UICommands)
+                && CurrentStatus is GitStatusMonitorState.Running or GitStatusMonitorState.Inactive)
+            {
+                CurrentStatus = GitStatusMonitorState.Paused;
+            }
         }
 
         void GitUICommands_PostCheckout(object? sender, GitUIPostActionEventArgs e)
         {
-            CurrentStatus = GitStatusMonitorState.Running;
+            if (ReferenceEquals(e.GitUICommands, UICommandsSource?.UICommands)
+                && CurrentStatus != GitStatusMonitorState.Stopped)
+            {
+                CurrentStatus = GitStatusMonitorState.Running;
+            }
         }
 
         void GitUICommands_PostRepositoryChanged(object? sender, GitUIEventArgs e)
         {
+            if (!ReferenceEquals(e.GitUICommands, UICommandsSource?.UICommands))
+            {
+                return;
+            }
+
             lock (_statusSequenceLock)
             {
                 // First time after open a repo, trigger an update with locked buffers (to speed up subsequent updates)
@@ -591,6 +617,10 @@ public sealed partial class GitStatusMonitor : IDisposable
         {
             try
             {
+                // Starting Git can block before its asynchronous result is available.
+                await TaskScheduler.Default.SwitchTo(alwaysYield: true);
+                cancellationToken.ThrowIfCancellationRequested();
+
                 ArgumentString command = Commands.GetAllChangedFiles(
                     excludeIgnoredFiles: true,
                     UntrackedFilesMode.Default,

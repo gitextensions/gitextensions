@@ -109,6 +109,7 @@ public sealed class GitStatusMonitorTests
         using GitStatusMonitor monitor = new(source, () => false);
         source.UICommands.Returns(newCommands);
         source.UICommandsChanged += Raise.EventWith(source, new GitUICommandsChangedEventArgs(oldCommands));
+        monitor.Active = true;
         int changes = 0;
         monitor.GitStatusMonitorStateChanged += (_, _) => changes++;
 
@@ -132,7 +133,9 @@ public sealed class GitStatusMonitorTests
     private static extern void RaiseCreated(FileSystemWatcher watcher, FileSystemEventArgs e);
 
     [AvaloniaTest]
-    public async Task Changing_repository_should_start_its_status_while_a_superseded_command_is_still_finishing()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Status_refresh_should_replace_a_pending_request_after_repository_switch_or_checkout(bool checkout)
     {
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
         string root = Directory.CreateTempSubdirectory("GitExtensions.Avalonia.StatusSwitch-").FullName;
@@ -172,8 +175,19 @@ public sealed class GitStatusMonitorTests
                 monitor.RequestRefresh();
                 DeliverDueTimerTick(monitor);
                 CancellationToken oldToken = await oldStarted.Task.WaitAsync(deadline.Token);
-                source.UICommands.Returns(currentCommands);
-                source.UICommandsChanged += Raise.EventWith(source, new GitUICommandsChangedEventArgs(oldCommands));
+                if (checkout)
+                {
+                    oldCommands.PreCheckoutBranch += Raise.EventWith(oldCommands, new GitUIEventArgs(null, oldCommands));
+                    oldToken.IsCancellationRequested.Should().BeTrue("the running status command must stop while checkout owns the worktree");
+                    oldCommands.Module.GitExecutable.Returns(currentExecutable);
+                    oldCommands.PostCheckoutBranch += Raise.EventWith(oldCommands, new GitUIPostActionEventArgs(null, oldCommands, actionDone: true));
+                }
+                else
+                {
+                    source.UICommands.Returns(currentCommands);
+                    source.UICommandsChanged += Raise.EventWith(source, new GitUICommandsChangedEventArgs(oldCommands));
+                }
+
                 oldToken.IsCancellationRequested.Should().BeTrue();
                 (GetNextUpdateTime(monitor) - Environment.TickCount).Should().BeLessThan(5000);
                 DeliverDueTimerTick(monitor);
@@ -214,6 +228,51 @@ public sealed class GitStatusMonitorTests
             GetNextUpdateTime(monitor) = Environment.TickCount;
             RaiseTimerTick(monitor, null, EventArgs.Empty);
         }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Checkout_notifications_should_leave_status_monitoring_disabled(bool disableDuringCheckout)
+    {
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        using GitStatusMonitor monitor = new(source, () => false) { Active = disableDuringCheckout };
+        List<GitStatusMonitorState> states = [];
+        monitor.GitStatusMonitorStateChanged += (_, args) => states.Add(args.State);
+
+        commands.PreCheckoutRevision += Raise.EventWith(commands, new GitUIEventArgs(null, commands));
+        if (disableDuringCheckout)
+        {
+            monitor.Active = false;
+        }
+
+        commands.PostCheckoutRevision += Raise.EventWith(commands, new GitUIPostActionEventArgs(null, commands, actionDone: true));
+
+        monitor.Active.Should().BeFalse();
+        states.Should().Equal(disableDuringCheckout ? [GitStatusMonitorState.Paused, GitStatusMonitorState.Stopped] : []);
+    }
+
+    [AvaloniaTest]
+    public void Status_monitor_should_ignore_checkout_notifications_for_a_previous_command_owner()
+    {
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        IGitUICommands previous = Substitute.For<IGitUICommands>();
+        IGitUICommands current = Substitute.For<IGitUICommands>();
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(current);
+        using GitStatusMonitor monitor = new(source, () => false) { Active = true };
+        List<GitStatusMonitorState> states = [];
+        monitor.GitStatusMonitorStateChanged += (_, args) => states.Add(args.State);
+
+        current.PreCheckoutBranch += Raise.EventWith(current, new GitUIEventArgs(null, previous));
+        current.PostCheckoutBranch += Raise.EventWith(current, new GitUIPostActionEventArgs(null, previous, actionDone: false));
+        current.PostRepositoryChanged += Raise.EventWith(current, new GitUIEventArgs(null, previous));
+
+        states.Should().BeEmpty();
+        monitor.Active.Should().BeTrue();
     }
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_taskManager")]
