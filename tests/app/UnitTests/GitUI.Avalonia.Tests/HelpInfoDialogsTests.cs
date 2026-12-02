@@ -289,7 +289,8 @@ public sealed class HelpInfoDialogsTests
     [TestCase("edited")]
     [TestCase("closed")]
     [TestCase("repeated")]
-    public void FormOpenDirectory_folder_picker_should_apply_only_the_current_choice(string change)
+    [TestCase("canceled")]
+    public void FormOpenDirectory_folder_picker_should_block_browse_input(string change)
     {
         using AppSettingsTestScope settings = new();
         using GitModuleTestHelper chosen = new("picked-directory");
@@ -297,14 +298,15 @@ public sealed class HelpInfoDialogsTests
         using FormOpenDirectory form = new(executors, currentModule: null);
         ComboBox path = form.FindControl<ComboBox>("_NO_TRANSLATE_Directory")!;
         Button browse = form.FindControl<Button>("folderBrowserButton")!;
-        string previousPath = chosen.TemporaryPath;
-        string newInput = Path.Combine(previousPath, "newly typed path");
-        WinFormsShims.IFolderPicker picker = Substitute.For<WinFormsShims.IFolderPicker>();
+        string previousPath = Path.Combine(chosen.TemporaryPath, "start");
+        Directory.CreateDirectory(previousPath);
+        string? startingFolder = null;
+        string? draftDuringPicker = null;
         int launches = 0;
-        picker.PickFolder(form, previousPath).Returns(_ =>
+        using IDisposable picker = DialogTestSupport.UseNativeFolderPicker(form, initialDirectory =>
         {
-            launches++;
-            if (launches != 1)
+            startingFolder = initialDirectory;
+            if (++launches != 1)
             {
                 return null;
             }
@@ -312,42 +314,31 @@ public sealed class HelpInfoDialogsTests
             switch (change)
             {
                 case "edited":
-                    path.Text = newInput;
+                    form.TypeText(path, "newly typed path");
                     break;
                 case "closed":
                     form.Close();
                     break;
                 case "repeated":
-                    browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    form.ClickControl(browse);
                     break;
             }
 
-            return chosen.Module.WorkingDir;
+            draftDuringPicker = path.Text;
+            return change == "canceled" ? null : chosen.Module.WorkingDir;
         });
 
-        FieldInfo pickerField = typeof(WinFormsShims.ShimHost).GetField("_folderPicker", BindingFlags.Static | BindingFlags.NonPublic)!;
-        object? previousPicker = pickerField.GetValue(null);
-        WinFormsShims.ShimHost.FolderPicker = picker;
-        try
-        {
-            form.Show();
-            path.Text = previousPath;
-            browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        form.Show();
+        path.Text = previousPath;
+        Dispatcher.UIThread.RunJobs();
+        form.ClickControl(browse);
 
-            launches.Should().Be(1);
-            path.Text.Should().Be(change switch
-            {
-                "edited" => newInput,
-                "closed" => previousPath,
-                _ => chosen.Module.WorkingDir,
-            });
-            form.IsVisible.Should().Be(change == "edited");
-        }
-        finally
-        {
-            form.Close();
-            pickerField.SetValue(null, previousPicker);
-        }
+        launches.Should().Be(1);
+        startingFolder.Should().Be(previousPath);
+        draftDuringPicker.Should().Be(previousPath);
+        string expected = change is "closed" or "canceled" ? previousPath : chosen.Module.WorkingDir;
+        Path.TrimEndingDirectorySeparator(path.Text!).Should().Be(Path.TrimEndingDirectorySeparator(expected));
+        form.IsVisible.Should().Be(change == "canceled");
     }
 
     [AvaloniaTest]

@@ -56,7 +56,6 @@ public partial class FormRebase : GitExtensionsDialog
     private readonly string? _defaultToBranch;
     private readonly bool _startRebaseImmediately;
     private bool _startingRebase;
-    private long _fromRevisionRequestVersion;
 
     public FormRebase()
     {
@@ -449,7 +448,6 @@ public partial class FormRebase : GitExtensionsDialog
 
         // The native process window can dispatch another click while this rebase is running.
         _startingRebase = true;
-        _fromRevisionRequestVersion++;
         try
         {
             StartRebase();
@@ -598,7 +596,6 @@ public partial class FormRebase : GitExtensionsDialog
 
     private void chkUseFromOnto_CheckedChanged(object? sender, EventArgs e)
     {
-        _fromRevisionRequestVersion++;
         bool enabled = chkSpecificRange.IsChecked == true;
         txtFrom.IsEnabled = enabled;
         cboTo.IsEnabled = enabled;
@@ -607,19 +604,6 @@ public partial class FormRebase : GitExtensionsDialog
 
     private void btnChooseFromRevision_Click(object? sender, EventArgs e)
     {
-        if (_startingRebase || !btnChooseFromRevision.IsEnabled)
-        {
-            return;
-        }
-
-        // Keep a returned commit with the range that opened the native chooser.
-        long request = ++_fromRevisionRequestVersion;
-        bool wasVisible = IsVisible;
-        IGitUICommands commands = UICommands;
-        IGitModule module = commands.Module;
-        string? previousFrom = txtFrom.Text;
-        string onto = GetComboText(cboBranches);
-        string to = GetComboText(cboTo);
         bool previousValueBranchFilterEnabled = AppSettings.BranchFilterEnabled;
         bool previousValueShowCurrentBranchOnly = AppSettings.ShowCurrentBranchOnly;
         bool previousValueShowReflogReferences = AppSettings.ShowReflogReferences;
@@ -628,21 +612,19 @@ public partial class FormRebase : GitExtensionsDialog
         try
         {
             AppSettings.ShowStashes = false;
-            ObjectId firstParent = module.RevParse("HEAD~");
-            string preSelectedCommit = !string.IsNullOrWhiteSpace(previousFrom)
-                ? previousFrom
-                : firstParent.IsZero
-                    ? string.Empty
-                    : firstParent.ToString();
+            ObjectId firstParent = UICommands.Module.RevParse("HEAD~");
+            string preSelectedCommit = !string.IsNullOrWhiteSpace(txtFrom.Text) ? txtFrom.Text : firstParent.IsZero ? string.Empty : firstParent.ToString();
+
             string? mergeBaseCommitId = null;
 
+            string onto = GetComboText(cboBranches);
             if (!string.IsNullOrWhiteSpace(onto))
             {
                 try
                 {
-                    ObjectId commit1 = module.RevParse(onto);
-                    ObjectId commit2 = module.RevParse("HEAD");
-                    ObjectId mergeBase = module.GetMergeBase(commit1, commit2);
+                    ObjectId commit1 = UICommands.Module.RevParse(onto);
+                    ObjectId commit2 = UICommands.Module.RevParse("HEAD");
+                    ObjectId mergeBase = UICommands.Module.GetMergeBase(commit1, commit2);
                     mergeBaseCommitId = mergeBase.IsZero ? null : mergeBase.ToString();
                 }
                 catch (Exception)
@@ -651,16 +633,8 @@ public partial class FormRebase : GitExtensionsDialog
                 }
             }
 
-            using FormChooseCommit chooseForm = new(
-                commands,
-                preSelectedCommit,
-                showCurrentBranchOnly: true,
-                lastRevisionToDisplayHash: mergeBaseCommitId);
-            if (chooseForm.ShowDialog(this) == WinFormsShims.DialogResult.OK
-                && chooseForm.SelectedRevision is not null && request == _fromRevisionRequestVersion
-                && (!wasVisible || IsVisible) && txtFrom.Text == previousFrom
-                && GetComboText(cboBranches) == onto && GetComboText(cboTo) == to
-                && TryGetUICommands(out IGitUICommands? current) && ReferenceEquals(commands, current))
+            using FormChooseCommit chooseForm = new(UICommands, preSelectedCommit, showCurrentBranchOnly: true, lastRevisionToDisplayHash: mergeBaseCommitId);
+            if (chooseForm.ShowDialog(this) == WinFormsShims.DialogResult.OK && chooseForm.SelectedRevision is not null)
             {
                 txtFrom.Text = chooseForm.SelectedRevision.ObjectId.ToShortString();
             }
