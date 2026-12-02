@@ -16,7 +16,31 @@ internal static class ApplicationForms
     private static Func<nint>? _activeWindowForTesting;
 
     private static readonly ConditionalWeakTable<TopLevel, StrongBox<nint>> StandInHandles = new();
+    private static readonly List<Window> OpenWindows = [];
     private static long _lastStandInHandle;
+
+    static ApplicationForms()
+    {
+        Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (!OpenWindows.Contains(window))
+            {
+                OpenWindows.Add(window);
+            }
+
+            ModalDialog.WindowOpened(window);
+        });
+        Window.WindowClosedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            OpenWindows.Remove(window);
+            ModalDialog.WindowClosed(window);
+        });
+    }
+
+    // Register before any windows are shown, including in a host without a desktop lifetime.
+    internal static void TrackWindows()
+    {
+    }
 
     /// <summary>
     /// Gets the application's window that is currently active, like WinForms <c>Form.ActiveForm</c>.
@@ -68,16 +92,10 @@ internal static class ApplicationForms
             : StandInHandles.GetValue(window, static _ => new StrongBox<nint>((nint)Interlocked.Decrement(ref _lastStandInHandle))).Value;
     }
 
-    private static IEnumerable<Window> GetWindows()
-    {
-        IEnumerable<Window> windows = WindowsCloseRequests.GetOpenForms();
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-        {
-            windows = desktop.Windows.Concat(windows).Distinct();
-        }
-
-        return windows;
-    }
+    internal static IEnumerable<Window> GetWindows()
+        => Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
+            ? desktop.Windows.Concat(OpenWindows).Distinct()
+            : OpenWindows;
 
     [DllImport("user32.dll", ExactSpelling = true)]
     private static extern nint GetActiveWindow();

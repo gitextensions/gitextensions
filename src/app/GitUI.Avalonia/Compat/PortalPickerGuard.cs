@@ -12,7 +12,10 @@ public static class PortalPickerGuard
 
     // Framework constraint: the native provider discards .app bundles when filtering IStorageFile results.
     internal static Task<string?> OpenApplicationPickerAsync(Avalonia.Controls.TopLevel owner)
-        => Task.FromResult(MacApplicationPicker.Pick(owner));
+    {
+        using ModalDialog? modal = ModalDialog.ForPicker(owner);
+        return Task.FromResult(MacApplicationPicker.Pick(owner));
+    }
 
     public static bool IsAvailable()
         => IsAvailable(new XdgDesktopPortal());
@@ -62,6 +65,7 @@ public static class PortalPickerGuard
         IXdgDesktopPortal portal,
         Func<bool> isLinux)
     {
+        using ModalDialog? modal = ModalDialog.ForPicker();
         if (!isLinux())
         {
             return await storageProvider.OpenFilePickerAsync(options);
@@ -90,8 +94,10 @@ public static class PortalPickerGuard
         IStorageProvider storageProvider,
         FolderPickerOpenOptions options,
         IXdgDesktopPortal portal,
-        Func<bool> isLinux)
+        Func<bool> isLinux,
+        Avalonia.Controls.TopLevel? owner = null)
     {
+        using ModalDialog? modal = ModalDialog.ForPicker(owner);
         if (!isLinux())
         {
             return await storageProvider.OpenFolderPickerAsync(options);
@@ -129,6 +135,7 @@ public static class PortalPickerGuard
         IXdgDesktopPortal portal,
         Func<bool> isLinux)
     {
+        using ModalDialog? modal = ModalDialog.ForPicker();
         if (!isLinux())
         {
             return await storageProvider.SaveFilePickerAsync(options);
@@ -155,9 +162,12 @@ public static class PortalPickerGuard
         FilePickerSaveOptions options,
         IXdgDesktopPortal portal,
         Func<bool> isLinux)
-        => isLinux()
+    {
+        using ModalDialog? modal = ModalDialog.ForPicker();
+        return isLinux()
             ? await GetPortalSavePathAsync(options, portal)
             : (await storageProvider.SaveFilePickerAsync(options))?.TryGetLocalPath();
+    }
 
     private static async Task<string?> GetPortalSavePathAsync(FilePickerSaveOptions options, IXdgDesktopPortal portal)
     {

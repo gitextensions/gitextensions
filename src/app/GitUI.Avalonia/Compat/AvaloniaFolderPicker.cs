@@ -1,4 +1,3 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
@@ -32,9 +31,8 @@ public sealed class AvaloniaFolderPicker(IClassicDesktopStyleApplicationLifetime
                 return null;
             }
 
-            TopLevel? ownerWindow = owner as TopLevel
-                ?? (owner is Visual visual ? TopLevel.GetTopLevel(visual) : null);
-            if ((ownerWindow ?? desktop.MainWindow)?.StorageProvider is not { } storageProvider)
+            Window? ownerWindow = ModalDialog.ResolveOwner(owner, desktop) ?? desktop.MainWindow;
+            if (ownerWindow?.StorageProvider is not { } storageProvider)
             {
                 return null;
             }
@@ -46,7 +44,7 @@ public sealed class AvaloniaFolderPicker(IClassicDesktopStyleApplicationLifetime
             }
 
             IReadOnlyList<IStorageFolder> folders = await PortalPickerGuard.OpenFolderPickerAsync(
-                storageProvider, options, _desktopPortal, OperatingSystem.IsLinux);
+                storageProvider, options, _desktopPortal, OperatingSystem.IsLinux, ownerWindow);
             return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
         }
     }
