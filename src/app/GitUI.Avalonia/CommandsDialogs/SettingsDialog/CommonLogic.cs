@@ -139,32 +139,16 @@ public sealed class CommonLogic : Translate, IDisposable
 #pragma warning disable VSTHRD200 // Preserve the original settings picker member name.
     public async Task<string?> SelectFile(Control owner, string initialDirectory, FilePickerFileType filter, string? prev, string? title = null)
     {
-        TopLevel? topLevel = TopLevel.GetTopLevel(owner);
-        if (topLevel is null)
-        {
-            return prev;
-        }
-
         FilePickerOpenOptions options = new()
         {
             Title = title ?? _selectFile.Text,
             AllowMultiple = false,
             FileTypeFilter = [filter, FilePickerFileTypes.All],
         };
-        if (Directory.Exists(initialDirectory))
-        {
-            options.SuggestedStartLocation = await topLevel.StorageProvider.TryGetFolderFromPathAsync(initialDirectory);
-        }
 
         IXdgDesktopPortal portal = (owner as SettingsPageBase)?.ServiceProvider.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal
             ?? new XdgDesktopPortal();
-        if (!await PortalPickerGuard.IsAvailableAsync(portal))
-        {
-            return prev;
-        }
-
-        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(topLevel.StorageProvider, options, portal, OperatingSystem.IsLinux);
-        return files.FirstOrDefault()?.TryGetLocalPath() ?? prev;
+        return await PortalPickerGuard.PickPathAsync(owner, options, Directory.Exists(initialDirectory) ? initialDirectory : null, portal) ?? prev;
     }
 #pragma warning restore VSTHRD200
 

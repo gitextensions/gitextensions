@@ -314,7 +314,8 @@ public sealed class ModalDialogTests
         int clicks = 0;
         Button action = new() { Content = "Popup action" };
         action.Click += (_, _) => clicks++;
-        Popup popup = new() { Child = action, IsLightDismissEnabled = false };
+        OwnerControl popupOwner = new() { Child = action };
+        Popup popup = new() { Child = popupOwner, IsLightDismissEnabled = false };
         using TestForm owner = new() { Content = new StackPanel { Children = { popup } } };
         using TestForm dialog = new() { ShowActivated = false };
         owner.Show();
@@ -338,8 +339,10 @@ public sealed class ModalDialogTests
         Click(action);
         int clicksWhileModal = -1;
         bool popupWasOpen = false;
+        WindowBase? assignedOwner = null;
         Dispatcher.UIThread.Post(() =>
         {
+            assignedOwner = dialog.Owner;
             popupWasOpen = popup.IsOpen;
             if (popup.IsOpen)
             {
@@ -350,8 +353,9 @@ public sealed class ModalDialogTests
             dialog.DialogResult = WinFormsShims.DialogResult.OK;
         });
 
-        dialog.ShowDialog(owner);
+        dialog.ShowDialog(popupOwner);
 
+        assignedOwner.Should().BeSameAs(owner);
         popupWasOpen.Should().BeTrue();
         clicksWhileModal.Should().Be(1);
         popup.IsOpen = true;
@@ -442,6 +446,38 @@ public sealed class ModalDialogTests
         Click(ownerAction);
         Click(otherAction);
         clicks.Should().Be(2);
+    }
+
+    [AvaloniaTest]
+    [Platform("Linux")]
+    public async Task Closing_the_picker_owner_during_portal_detection_should_restore_input_without_opening_a_chooser()
+    {
+        using TestForm owner = new();
+        using TestForm other = new();
+        int clicks = 0;
+        Button otherAction = AddAction(other, () => clicks++);
+        owner.Show();
+        other.Show();
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        TaskCompletionSource<bool> available = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(available.Task);
+        Task<string?> picker = PortalPickerGuard.PickPathAsync(owner, new FilePickerSaveOptions(), initialDirectory: null, portal);
+        try
+        {
+            Click(otherAction);
+            clicks.Should().Be(0);
+
+            owner.Close();
+            (await picker.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeNull();
+            await portal.DidNotReceive().ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>());
+
+            Click(otherAction);
+            clicks.Should().Be(1);
+        }
+        finally
+        {
+            available.TrySetResult(true);
+        }
     }
 
     [AvaloniaTest]
