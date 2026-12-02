@@ -174,6 +174,38 @@ public sealed class WorktreeTreeTests
             @"C:\worktrees\project\one (one)");
     }
 
+    [Test]
+    public void FillTree_should_keep_the_full_path_of_worktrees_outside_the_parent_folder_which_share_a_prefix()
+    {
+        // Their relative paths share "..\worktrees\project\", which must not be stripped like a common prefix inside the parent folder.
+        FillTree(
+            Main,
+            Worktree(Main, "main"),
+            Worktree(@"C:\worktrees\project\a", "a"),
+            Worktree(@"C:\worktrees\project\b", "b"));
+
+        DumpTree().Should().Equal(
+            "project (main)",
+            @"C:\worktrees\project\a (a)",
+            @"C:\worktrees\project\b (b)");
+    }
+
+    [Test]
+    public void FillTree_should_keep_the_full_path_of_worktrees_on_another_drive_which_share_a_prefix()
+    {
+        // Their relative paths are rooted and share "D:\worktrees\".
+        FillTree(
+            Main,
+            Worktree(Main, "main"),
+            Worktree(@"D:\worktrees\a", "a"),
+            Worktree(@"D:\worktrees\b", "b"));
+
+        DumpTree().Should().Equal(
+            "project (main)",
+            @"D:\worktrees\a (a)",
+            @"D:\worktrees\b (b)");
+    }
+
     [TestCase("TEMP")]
     [TestCase("LOCALAPPDATA")]
     [TestCase("APPDATA")]

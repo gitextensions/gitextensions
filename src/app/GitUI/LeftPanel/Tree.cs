@@ -196,7 +196,7 @@ internal abstract class Tree : NodeBase, IDisposable
         void OnIdle(object? sender, EventArgs e) => idle.TrySetResult();
     }
 
-    private protected void FillTreeViewNode(string? originalSelectedNodeFullNamePath, bool firstTime)
+    private void FillTreeViewNode(string? originalSelectedNodeFullNamePath, bool firstTime)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
@@ -241,5 +241,23 @@ internal abstract class Tree : NodeBase, IDisposable
         // If no selected node, just make sure that the first node is visible
         TreeNode node = TreeViewNode.TreeView.SelectedNode ?? TreeViewNode.TreeView.Nodes[0];
         node.EnsureVerticallyVisible();
+    }
+
+    // Not named GetTestAccessor, which derived trees use for their own.
+    internal TreeTestAccessor GetTreeTestAccessor()
+        => new(this);
+
+    internal readonly struct TreeTestAccessor(Tree tree)
+    {
+        /// <summary>
+        ///  Replaces the nodes like <see cref="ReloadNodesDetached"/> does once they are loaded.
+        /// </summary>
+        public void ReplaceNodes(Nodes newNodes, bool firstTime)
+        {
+            tree.OnNodesReplacing();
+            tree.Nodes.Clear();
+            tree.Nodes.AddNodes(newNodes);
+            tree.FillTreeViewNode(tree.TreeViewNode.TreeView?.SelectedNode?.GetFullNamePath(), firstTime);
+        }
     }
 }

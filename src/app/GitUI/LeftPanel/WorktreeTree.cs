@@ -23,8 +23,12 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
             return;
         }
 
-        ReloadNodesDetached((_, cancellationToken) => LoadNodesAsync(cancellationToken), getRefs: null!);
+        ReloadWorktrees();
     }
+
+    // The worktrees are not loaded from refs, so there are no refs to get.
+    private JoinableTask ReloadWorktrees()
+        => ReloadNodesDetached((_, cancellationToken) => LoadNodesAsync(cancellationToken), getRefs: _ => []);
 
     /// <summary>
     ///  Remembers the expanded folders and the selected node by their path on disk. Unlike their path in the tree, which
@@ -161,14 +165,8 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         {
             (GitWorktree worktree, _, string relativePath) = worktreeInfos[i];
 
-            string displayPath = i > 0
-                && commonPrefix.Length > 0
-                && relativePath.StartsWith(commonPrefix, StringComparison.OrdinalIgnoreCase)
-                ? relativePath[commonPrefix.Length..]
-                : relativePath;
-
             // The main worktree always stays first and at the top level.
-            string[] segments = i == 0 ? [displayPath] : GetPathSegments(displayPath, worktree.Path);
+            string[] segments = i == 0 ? [relativePath] : GetPathSegments(relativePath, commonPrefix, worktree.Path);
             worktreeSegments.Add(segments);
 
             string folderPath = "";
@@ -238,20 +236,35 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
     }
 
     /// <summary>
-    ///  Splits a display path into its folders and the worktree's own name.
+    ///  Splits the relative path of a linked worktree, without the common prefix, into its folders and the worktree's own name.
     /// </summary>
     /// <remarks>
-    ///  A path outside the common root (on another drive or through "..") is not split: it is shown in full at the top level.
+    ///  A path outside the common root (on another drive or through "..") is neither stripped nor split: it is shown in full
+    ///  at the top level. Several such paths can share a prefix, like "..\worktrees\", which must not be stripped.
     /// </remarks>
-    private static string[] GetPathSegments(string displayPath, string worktreePath)
+    private static string[] GetPathSegments(string relativePath, string commonPrefix, string worktreePath)
     {
-        string[] segments = displayPath.Split(
-            [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
-            StringSplitOptions.RemoveEmptyEntries);
-
-        if (segments.Length > 0 && !Path.IsPathRooted(displayPath) && !segments.Contains(".."))
+        if (!IsOutsideCommonRoot(relativePath))
         {
-            return segments;
+            ReadOnlySpan<char> displayPath = relativePath;
+            if (commonPrefix.Length > 0 && displayPath.StartsWith(commonPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                displayPath = displayPath[commonPrefix.Length..];
+            }
+
+            List<string> segments = [];
+            foreach (Range range in displayPath.SplitAny(DirectorySeparatorChars))
+            {
+                if (!displayPath[range].IsEmpty)
+                {
+                    segments.Add(displayPath[range].ToString());
+                }
+            }
+
+            if (segments.Count > 0)
+            {
+                return [.. segments];
+            }
         }
 
         try
@@ -262,6 +275,24 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         {
             return [worktreePath];
         }
+    }
+
+    private static bool IsOutsideCommonRoot(ReadOnlySpan<char> relativePath)
+    {
+        if (Path.IsPathRooted(relativePath))
+        {
+            return true;
+        }
+
+        foreach (Range range in relativePath.SplitAny(DirectorySeparatorChars))
+        {
+            if (relativePath[range] is "..")
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -483,20 +514,13 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         public void FillTree(IReadOnlyList<GitWorktree> worktrees, string workingDir, bool firstTime = true)
         {
             Nodes newNodes = tree.FillWorktreeTree(worktrees, workingDir, CancellationToken.None);
-
-            tree.OnNodesReplacing();
-            tree.Nodes.Clear();
-            tree.Nodes.AddNodes(newNodes);
-            tree.FillTreeViewNode(tree.TreeViewNode.TreeView?.SelectedNode?.GetFullNamePath(), firstTime);
+            tree.GetTreeTestAccessor().ReplaceNodes(newNodes, firstTime);
         }
 
         /// <summary>
         ///  Reloads the worktrees from the module asynchronously, like <see cref="Refresh"/>.
         /// </summary>
         public JoinableTask Reload()
-        {
-            WorktreeTree worktreeTree = tree;
-            return tree.ReloadNodesDetached((_, cancellationToken) => worktreeTree.LoadNodesAsync(cancellationToken), getRefs: null!);
-        }
+            => tree.ReloadWorktrees();
     }
 }
