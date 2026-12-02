@@ -461,6 +461,7 @@ public sealed class StashTests
     [TestCase("apply after another stash is added")]
     [TestCase("drop after another stash is added")]
     [TestCase("drop while the selected stash is still current")]
+    [TestCase("drop after the manager is hidden")]
     [TestCase("open after another stash is added")]
     [TestCase("open after the selected stash is removed")]
     [TestCase("open through the current ordinal")]
@@ -492,11 +493,17 @@ public sealed class StashTests
             }
         }
 
+        FormStash? openManager = null;
         using UpstreamTaskDialogObserver confirmation = new(window =>
         {
             if (action == "drop after another stash is added")
             {
                 newest = Push("newer change");
+            }
+
+            if (action == "drop after the manager is hidden")
+            {
+                openManager!.Hide();
             }
 
             UpstreamTaskDialogObserver.Click(window, "Yes");
@@ -511,6 +518,7 @@ public sealed class StashTests
         {
             ManageStashes = true,
         };
+        openManager = form;
         try
         {
             form.Show();
@@ -553,6 +561,11 @@ public sealed class StashTests
             if (action == "drop while the selected stash is still current")
             {
                 module.GetStashes().Should().BeEmpty();
+            }
+            else if (action == "drop after the manager is hidden")
+            {
+                module.GetStashes().Should().ContainSingle();
+                module.RevParse("refs/stash@{0}").Should().Be(selected);
             }
             else
             {

@@ -1925,6 +1925,125 @@ public sealed class RepoObjectsTreeTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Stash_tree_should_keep_each_reload_completion_with_its_own_background_read(bool switchRepository)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.RepoObjectsTreeShowStashes = true;
+        IGitModule module = Substitute.For<IGitModule>();
+        module.IsValidGitWorkingDir().Returns(true);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        using RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create(source);
+        control.SetRefs([], []);
+        TreeViewItem root = control.GetTestAccessor().TreeView.Items.OfType<TreeViewItem>().Single(item => item.Tag is StashTree);
+        StashTree tree = (StashTree)root.Tag!;
+        FieldInfo completion = typeof(Tree).GetField("LoadingCompleted", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        TimeSpan timeout = TimeSpan.FromSeconds(10);
+        using ManualResetEventSlim releaseFirst = new();
+        using ManualResetEventSlim releaseSecond = new();
+        TaskCompletionSource<bool> firstEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<bool> secondEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            tree.Refresh(new Lazy<IReadOnlyCollection<GitRevision>>(() => ReadStashes(firstEntered, releaseFirst, [CreateStash()], timeout)));
+            (await firstEntered.Task.WaitAsync(timeout)).Should().BeTrue("the shared stash read must leave the dispatcher");
+            Task firstCompletion = ((TaskCompletionSource)completion.GetValue(tree)!).Task;
+            firstCompletion.IsCompleted.Should().BeFalse();
+
+            if (switchRepository)
+            {
+                commands.Module.Returns(Substitute.For<IGitModule>());
+                releaseFirst.Set();
+                await firstCompletion.WaitAsync(timeout);
+                root.Items.Should().BeEmpty();
+                return;
+            }
+
+            tree.Refresh(new Lazy<IReadOnlyCollection<GitRevision>>(() => ReadStashes(secondEntered, releaseSecond, [CreateStash()], timeout)));
+            (await secondEntered.Task.WaitAsync(timeout)).Should().BeTrue();
+            Task secondCompletion = ((TaskCompletionSource)completion.GetValue(tree)!).Task;
+            secondCompletion.IsCompleted.Should().BeFalse();
+
+            releaseFirst.Set();
+            Task completed = await Task.WhenAny(firstCompletion, secondCompletion).WaitAsync(timeout);
+            completed.Should().BeSameAs(firstCompletion);
+            secondCompletion.IsCompleted.Should().BeFalse();
+            root.Items.Should().BeEmpty();
+
+            releaseSecond.Set();
+            await secondCompletion.WaitAsync(timeout);
+            root.Items.OfType<TreeViewItem>().Should().ContainSingle().Which.Tag.Should().BeOfType<StashNode>();
+        }
+        finally
+        {
+            releaseFirst.Set();
+            releaseSecond.Set();
+            RepoObjectsTreeTestExtensions.WaitForLoading(control);
+        }
+
+        static IReadOnlyCollection<GitRevision> ReadStashes(
+            TaskCompletionSource<bool> entered,
+            ManualResetEventSlim release,
+            IReadOnlyCollection<GitRevision> result,
+            TimeSpan timeout)
+        {
+            bool background = !Dispatcher.UIThread.CheckAccess();
+            entered.SetResult(background);
+            if (background && !release.Wait(timeout))
+            {
+                throw new TimeoutException("The test did not release the stash read.");
+            }
+
+            return result;
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Tree_stash_drop_should_keep_the_repository_that_offered_the_stash(bool switchRepository)
+    {
+        using AppSettingsTestScope settings = new();
+        using TranslationTestScope translation = new("");
+        AppSettings.RepoObjectsTreeShowStashes = true;
+        AppSettings.DontConfirmStashDrop.Value = false;
+        const string selector = "refs/stash@{0}";
+        IGitModule module = Substitute.For<IGitModule>();
+        module.RevParse(selector).Returns(StashId);
+        IGitModule otherModule = Substitute.For<IGitModule>();
+        otherModule.RevParse(selector).Returns(StashId);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        using RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create(source);
+        control.SetRefs([], [CreateStash()]);
+        RepoObjectsTree.TestAccessor accessor = control.GetTestAccessor();
+        TreeViewItem root = accessor.TreeView.Items.OfType<TreeViewItem>().Single(item => item.Tag is StashTree);
+        SelectNode<StashNode>(accessor, root.Items.OfType<TreeViewItem>().Single());
+        using UpstreamTaskDialogObserver confirmation = new(window =>
+        {
+            if (switchRepository)
+            {
+                commands.Module.Returns(otherModule);
+            }
+
+            UpstreamTaskDialogObserver.Click(window, "Yes");
+        });
+
+        accessor.OpenContextMenu();
+        Click(control.mnubtnDropStash);
+
+        confirmation.Count.Should().Be(1);
+        confirmation.Failure.Should().BeNull();
+        commands.Received(switchRepository ? 0 : 1).StashDrop(control, selector);
+    }
+
+    [AvaloniaTest]
     public void Worktrees_should_preserve_display_state_and_select_their_revision()
     {
         SettingsSnapshot settings = SettingsSnapshot.Capture();

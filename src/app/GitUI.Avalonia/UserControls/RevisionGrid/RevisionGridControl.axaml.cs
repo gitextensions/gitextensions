@@ -191,6 +191,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     //// _baseCommitToCompare not disposable
     private GitRevision? _baseCommitToCompare;
     private string? _rebaseOnTopOf;
+    private Func<bool>? _isCurrentRefMenuOwner;
     private bool _isRefreshingRevisions;
     //// _superprojectCurrentCheckout not disposable
     private SuperProjectInfo? _superprojectCurrentCheckout;
@@ -2798,6 +2799,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         tsmiSelectInLeftPanel.Items.Clear();
         tsmiSelectInLeftPanel.Tag = null;
         _rebaseOnTopOf = null;
+        _isCurrentRefMenuOwner = null;
 
         if (revision is { IsArtificial: false } && hasCommands)
         {
@@ -2904,8 +2906,12 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     private void PopulateRefMenus(GitRevision revision, IGitUICommands commands, Func<IEnumerable<IGitRef>, IEnumerable<IGitRef>> filterRefs, Func<IEnumerable<IGitRef>, IEnumerable<IGitRef>> filterRefsByTracking)
     {
+        // A native menu item can dispatch its Click after Browse changes repositories.
+        Window? ownerWindow = _ownerWindow;
+        IGitModule module = commands.Module;
+        _isCurrentRefMenuOwner = IsCurrentRefMenuOwner;
         GitRefListsForRevision refLists = new(revision);
-        string currentBranchRef = GitRefName.RefsHeadsPrefix + commands.Module.GetSelectedBranch();
+        string currentBranchRef = GitRefName.RefsHeadsPrefix + module.GetSelectedBranch();
         IGitRef[] allBranches = [.. filterRefs(refLists.AllBranches)];
         IGitRef[] selectableRefs = [.. filterRefs(refLists.AllTags).Concat(allBranches)];
         tsmiSelectInLeftPanel.Tag = selectableRefs.FirstOrDefault()?.Name;
@@ -2919,7 +2925,10 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                     (_, _) =>
                     {
                         mainContextMenu.Close();
-                        SelectInLeftPanel?.Invoke(gitRef.Name);
+                        if (IsCurrentRefMenuOwner())
+                        {
+                            SelectInLeftPanel?.Invoke(gitRef.Name);
+                        }
                     });
             }
         }
@@ -3029,7 +3038,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         if (mergeBranchToolStripMenuItem.Items.Count == 0 && !currentBranchPointsToRevision)
         {
             MenuItem mergeCommit = new() { Header = revision.Guid };
-            mergeCommit.Click += delegate { commands.StartMergeBranchDialog(GetOwner(), revision.Guid); };
+            AttachRefClick(mergeCommit, (_, _) => commands.StartMergeBranchDialog(GetOwner(), revision.Guid));
             mergeBranchToolStripMenuItem.Items.Add(mergeCommit);
             _rebaseOnTopOf = revision.Guid;
         }
@@ -3054,15 +3063,25 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                     Source = gitRef.IsRemote ? Properties.Images.BranchRemote : Properties.Images.BranchLocal,
                 },
             };
-            menuItem.Click += action;
-            menuItem.Click += (_, e) =>
-            {
-                // Native menu children do not bubble a second command through their parent.
-                e.Handled = true;
-            };
+            AttachRefClick(menuItem, action);
             menu.Items.Add(menuItem);
             return menuItem;
         }
+
+        void AttachRefClick(MenuItem menuItem, EventHandler<RoutedEventArgs> action)
+        {
+            menuItem.Click += (sender, e) =>
+            {
+                // Native menu children do not bubble a second command through their parent.
+                e.Handled = true;
+                if (IsCurrentRefMenuOwner())
+                {
+                    action(sender, e);
+                }
+            };
+        }
+
+        bool IsCurrentRefMenuOwner() => IsCurrentDialogOwner(ownerWindow, commands, module);
     }
 
     // Avalonia controls have one logical parent; detach both collections before regrouping.
@@ -3126,23 +3145,26 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     private void StartRebase(bool interactive)
     {
-        if (_rebaseOnTopOf is null)
+        if (_rebaseOnTopOf is not { } rebaseTarget
+            || _isCurrentRefMenuOwner is not { } isCurrent
+            || !isCurrent())
         {
             return;
         }
 
-        if (!MessageBoxes.ConfirmSuppressible(GetOwner(), _areYouSureRebase.Text, _rebaseConfirmTitle.Text, AppSettings.DontConfirmRebase, heading: interactive ? _rebaseBranchInteractive.Text : _rebaseBranch.Text))
+        if (!MessageBoxes.ConfirmSuppressible(GetOwner(), _areYouSureRebase.Text, _rebaseConfirmTitle.Text, AppSettings.DontConfirmRebase, heading: interactive ? _rebaseBranchInteractive.Text : _rebaseBranch.Text)
+            || !isCurrent())
         {
             return;
         }
 
         if (interactive)
         {
-            UICommands.StartInteractiveRebase(GetOwner(), _rebaseOnTopOf);
+            UICommands.StartInteractiveRebase(GetOwner(), rebaseTarget);
         }
         else
         {
-            UICommands.StartRebase(GetOwner(), _rebaseOnTopOf);
+            UICommands.StartRebase(GetOwner(), rebaseTarget);
         }
     }
 
@@ -3212,7 +3234,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     private void OnRebaseWithAdvOptionsClicked(object sender, EventArgs e)
     {
-        if (_rebaseOnTopOf is not null)
+        if (_rebaseOnTopOf is { } rebaseTarget && _isCurrentRefMenuOwner?.Invoke() == true)
         {
             IReadOnlyList<GitRevision> selectedRevisions = GetSelectedRevisions();
 
@@ -3220,7 +3242,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             string from = selectedRevisions.Count == 2
                 ? selectedRevisions[1].ObjectId.ToShortString()
                 : string.Empty;
-            UICommands.StartRebaseDialogWithAdvOptions(GetOwner(), _rebaseOnTopOf, from);
+            UICommands.StartRebaseDialogWithAdvOptions(GetOwner(), rebaseTarget, from);
         }
     }
 
@@ -3354,11 +3376,13 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     {
         GitRevision? revision = LatestSelectedRevision;
         string? stashName = revision?.ReflogSelector;
-        if (revision is null || string.IsNullOrEmpty(stashName))
+        if (revision is null || string.IsNullOrEmpty(stashName) || !TryGetUICommandsDirect(out IGitUICommands? commands))
         {
             return;
         }
 
+        Window? ownerWindow = _ownerWindow;
+        IGitModule module = commands.Module;
         if (!AppSettings.DontConfirmStashDrop)
         {
             TaskDialogPage page = new()
@@ -3383,12 +3407,20 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             }
         }
 
-        if (StashSelection.IsCurrent(Module, stashName, revision.ObjectId))
+        if (!IsCurrentDialogOwner(ownerWindow, commands, module))
         {
-            UICommands.StashDrop(GetOwner(), stashName);
+            return;
         }
 
-        ReloadCurrentView();
+        if (StashSelection.IsCurrent(module, stashName, revision.ObjectId))
+        {
+            commands.StashDrop(GetOwner(), stashName);
+        }
+
+        if (IsCurrentDialogOwner(ownerWindow, commands, module))
+        {
+            ReloadCurrentView();
+        }
     }
 
     private void FixupCommitToolStripMenuItemClick(object sender, EventArgs e)
@@ -3451,11 +3483,12 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     private void SelectInLeftPanel_Click(object? sender, EventArgs e)
     {
-        mainContextMenu.Close();
+        Func<bool>? isCurrent = _isCurrentRefMenuOwner;
         string? gitRef = sender != tsmiSelectInLeftPanel && sender is MenuItem item
             ? item.Header?.ToString()
             : tsmiSelectInLeftPanel.Tag as string;
-        if (!string.IsNullOrEmpty(gitRef))
+        mainContextMenu.Close();
+        if (!string.IsNullOrEmpty(gitRef) && isCurrent?.Invoke() == true)
         {
             SelectInLeftPanel?.Invoke(gitRef);
         }
