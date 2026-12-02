@@ -23,7 +23,6 @@ public partial class FormOpenDirectory : GitExtensionsForm
     private readonly IGitExecutorProvider _executorProvider = null!;
     private IGitModule? _chosenModule;
     private Func<bool>? _ownsOpenRequest;
-    private bool _choosingFolder;
 
     // parity-scaffolding: Avalonia's view inventory and designer require a parameterless constructor.
     public FormOpenDirectory()
@@ -174,28 +173,11 @@ public partial class FormOpenDirectory : GitExtensionsForm
 
     private void folderBrowserButton_Click(object? sender, EventArgs e)
     {
-        if (_choosingFolder)
+        string? userSelectedPath = OsShellUtil.PickFolder(this, _NO_TRANSLATE_Directory.Text);
+        if (!string.IsNullOrEmpty(userSelectedPath))
         {
-            return;
-        }
-
-        _choosingFolder = true;
-        try
-        {
-            // The native picker can return after a new directory edit or after its window closes.
-            string? previousPath = _NO_TRANSLATE_Directory.Text;
-            bool wasVisible = IsVisible;
-            string? userSelectedPath = OsShellUtil.PickFolder(this, previousPath);
-            if (!string.IsNullOrEmpty(userSelectedPath) && (!wasVisible || IsVisible)
-                && _NO_TRANSLATE_Directory.Text == previousPath && _ownsOpenRequest?.Invoke() is not false)
-            {
-                _NO_TRANSLATE_Directory.Text = userSelectedPath;
-                LoadClick(this, EventArgs.Empty);
-            }
-        }
-        finally
-        {
-            _choosingFolder = false;
+            _NO_TRANSLATE_Directory.Text = userSelectedPath;
+            LoadClick(this, EventArgs.Empty);
         }
     }
 
