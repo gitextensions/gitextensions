@@ -66,8 +66,8 @@ internal sealed class MinttyControl : Panel
             && (keyData & Keys.Control) == Keys.None
             && ((keyData & Keys.KeyCode) is (>= Keys.A and <= Keys.Z) or (>= Keys.D0 and <= Keys.D9)))
         {
-            ProcessDialogChar((char)(keyData & Keys.KeyCode));
-            if (FindForm() is { IsHandleCreated: true } form)
+            if (ProcessDialogChar((char)(keyData & Keys.KeyCode))
+                && FindForm() is { IsHandleCreated: true } form)
             {
                 form.ActiveControl = null;
                 NativeMethods.MoveFocusFromForeignThread((HWND)form.Handle);
@@ -152,13 +152,13 @@ internal sealed class MinttyControl : Panel
         {
             if (c is '\r' or '\n')
             {
-                PInvoke.PostMessage(hwnd, NativeMethods.WM_KEYDOWN, (nuint)VIRTUAL_KEY.VK_RETURN, (nint)0);
-                PInvoke.PostMessage(hwnd, NativeMethods.WM_CHAR, (nuint)'\r', (nint)0);
-                PInvoke.PostMessage(hwnd, NativeMethods.WM_KEYUP, (nuint)VIRTUAL_KEY.VK_RETURN, (nint)0);
+                PInvoke.PostMessage(hwnd, (uint)System.NativeMethods.WM_KEYDOWN, (nuint)VIRTUAL_KEY.VK_RETURN, (nint)0);
+                PInvoke.PostMessage(hwnd, (uint)System.NativeMethods.WM_CHAR, (nuint)'\r', (nint)0);
+                PInvoke.PostMessage(hwnd, (uint)System.NativeMethods.WM_KEYUP, (nuint)VIRTUAL_KEY.VK_RETURN, (nint)0);
             }
             else
             {
-                PInvoke.PostMessage(hwnd, NativeMethods.WM_CHAR, (nuint)c, (nint)0);
+                PInvoke.PostMessage(hwnd, (uint)System.NativeMethods.WM_CHAR, (nuint)c, (nint)0);
             }
         }
     }

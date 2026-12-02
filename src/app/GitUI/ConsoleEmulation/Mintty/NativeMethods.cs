@@ -7,10 +7,6 @@ namespace GitUI.ConsoleEmulation.Mintty;
 
 internal static class NativeMethods
 {
-    internal const uint WM_CHAR = 0x0102;
-    internal const uint WM_KEYDOWN = 0x0100;
-    internal const uint WM_KEYUP = 0x0101;
-
     internal static HWND FindMinttyWindowForProcess(int processId)
     {
         HWND found = HWND.Null;
@@ -100,9 +96,9 @@ internal static class NativeMethods
     /// <summary>
     ///  Moves keyboard focus from the window currently holding it, which may belong to another thread, to <paramref name="hwnd"/>.
     /// </summary>
-    internal static void MoveFocusFromForeignThread(HWND hwnd)
+    internal static unsafe void MoveFocusFromForeignThread(HWND hwnd)
     {
-        GUITHREADINFO info = new() { cbSize = (uint)System.Runtime.InteropServices.Marshal.SizeOf<GUITHREADINFO>() };
+        GUITHREADINFO info = new() { cbSize = (uint)sizeof(GUITHREADINFO) };
         if (!PInvoke.GetGUIThreadInfo(0, ref info) || info.hwndFocus.IsNull)
         {
             FocusWindowWithAttachedInput(hwnd);

@@ -15,12 +15,7 @@ namespace GitUI.ConsoleEmulation.Mintty;
 /// </summary>
 internal sealed class MinttyKeyboardHook : IDisposable
 {
-    private const uint _wmApp = 0x8000;
-    internal const uint InterceptedKeyMessage = _wmApp + 1;
-    private const nuint _keyDownMessage = 0x0100;
-    private const nuint _keyUpMessage = 0x0101;
-    private const nuint _sysKeyDownMessage = 0x0104;
-    private const nuint _sysKeyUpMessage = 0x0105;
+    internal const uint InterceptedKeyMessage = System.NativeMethods.WM_APP + 1;
 
     private readonly HashSet<VIRTUAL_KEY> _consumedKeyDowns = [];
     private readonly Func<HWND> _getFormWindow;
@@ -28,8 +23,7 @@ internal sealed class MinttyKeyboardHook : IDisposable
     private HHOOK _hook;
     private readonly HOOKPROC _hookProc;
     private readonly bool _interceptTabPress;
-    private bool _ctrlDown;
-    private bool _shiftDown;
+    private readonly HashSet<VIRTUAL_KEY> _pressedModifiers = [];
 
     public MinttyKeyboardHook(Func<HWND> getFormWindow, Func<HWND> getMinttyWindow, bool interceptTabPress)
     {
@@ -66,9 +60,12 @@ internal sealed class MinttyKeyboardHook : IDisposable
         PInvoke.UnhookWindowsHookEx(_hook);
         _hook = HHOOK.Null;
         _consumedKeyDowns.Clear();
-        _ctrlDown = false;
-        _shiftDown = false;
+        _pressedModifiers.Clear();
     }
+
+    private bool IsCtrlDown => _pressedModifiers.Contains(VIRTUAL_KEY.VK_LCONTROL) || _pressedModifiers.Contains(VIRTUAL_KEY.VK_RCONTROL);
+
+    private bool IsShiftDown => _pressedModifiers.Contains(VIRTUAL_KEY.VK_LSHIFT) || _pressedModifiers.Contains(VIRTUAL_KEY.VK_RSHIFT);
 
     private LRESULT HookProc(int code, WPARAM messageId, LPARAM hookData)
     {
@@ -80,16 +77,16 @@ internal sealed class MinttyKeyboardHook : IDisposable
         return PInvoke.CallNextHookEx(_hook, code, messageId, hookData);
     }
 
-    private static bool IsFocusedWindow(HWND window)
+    private static unsafe bool IsFocusedWindow(HWND window)
     {
-        GUITHREADINFO info = new() { cbSize = (uint)Marshal.SizeOf<GUITHREADINFO>() };
+        GUITHREADINFO info = new() { cbSize = (uint)sizeof(GUITHREADINFO) };
 
         // Thread id 0 queries the foreground thread.
         return PInvoke.GetGUIThreadInfo(0, ref info) && info.hwndFocus == window;
     }
 
     private Keys GetModifiers(bool altDown)
-        => (_ctrlDown ? Keys.Control : Keys.None) | (_shiftDown ? Keys.Shift : Keys.None) | (altDown ? Keys.Alt : Keys.None);
+        => (IsCtrlDown ? Keys.Control : Keys.None) | (IsShiftDown ? Keys.Shift : Keys.None) | (altDown ? Keys.Alt : Keys.None);
 
     private bool ShouldIntercept(VIRTUAL_KEY key, bool altDown)
     {
@@ -97,7 +94,7 @@ internal sealed class MinttyKeyboardHook : IDisposable
         {
             // Unmodified Tab must reach the shell for tab completion; Ctrl+Tab switches tabs.
             // Alt+Tab is handled by the OS.
-            return !altDown && (_interceptTabPress || _ctrlDown);
+            return !altDown && (_interceptTabPress || IsCtrlDown);
         }
 
         if (key is >= VIRTUAL_KEY.VK_F1 and <= VIRTUAL_KEY.VK_F24)
@@ -106,18 +103,18 @@ internal sealed class MinttyKeyboardHook : IDisposable
         }
 
         // Ctrl + digit is used for focus control. Ctrl+Alt is AltGr, i.e. text input.
-        if (key is >= VIRTUAL_KEY.VK_0 and <= VIRTUAL_KEY.VK_9 && _ctrlDown && !altDown)
+        if (key is >= VIRTUAL_KEY.VK_0 and <= VIRTUAL_KEY.VK_9 && IsCtrlDown && !altDown)
         {
             return true;
         }
 
         // Alt + character (mnemonic). Ctrl+Alt is AltGr, i.e. text input.
-        return altDown && !_ctrlDown && key is (>= VIRTUAL_KEY.VK_A and <= VIRTUAL_KEY.VK_Z) or (>= VIRTUAL_KEY.VK_0 and <= VIRTUAL_KEY.VK_9);
+        return altDown && !IsCtrlDown && key is (>= VIRTUAL_KEY.VK_A and <= VIRTUAL_KEY.VK_Z) or (>= VIRTUAL_KEY.VK_0 and <= VIRTUAL_KEY.VK_9);
     }
 
     private unsafe bool TryHandle(WPARAM messageId, LPARAM hookData)
     {
-        if (messageId.Value is not (_keyDownMessage or _sysKeyDownMessage or _keyUpMessage or _sysKeyUpMessage))
+        if (messageId.Value is not ((nuint)System.NativeMethods.WM_KEYDOWN or (nuint)System.NativeMethods.WM_SYSKEYDOWN or (nuint)System.NativeMethods.WM_KEYUP or (nuint)System.NativeMethods.WM_SYSKEYUP))
         {
             return false;
         }
@@ -128,13 +125,22 @@ internal sealed class MinttyKeyboardHook : IDisposable
         bool isKeyUp = (data->flags & KBDLLHOOKSTRUCT_FLAGS.LLKHF_UP) != 0;
 
         // The low-level hook observes all keyboard input, unlike GetKeyState which is per thread.
-        if (key is VIRTUAL_KEY.VK_CONTROL or VIRTUAL_KEY.VK_LCONTROL or VIRTUAL_KEY.VK_RCONTROL)
+        VIRTUAL_KEY modifier = key switch
         {
-            _ctrlDown = !isKeyUp;
-        }
-        else if (key is VIRTUAL_KEY.VK_SHIFT or VIRTUAL_KEY.VK_LSHIFT or VIRTUAL_KEY.VK_RSHIFT)
+            VIRTUAL_KEY.VK_CONTROL => VIRTUAL_KEY.VK_LCONTROL,
+            VIRTUAL_KEY.VK_SHIFT => VIRTUAL_KEY.VK_LSHIFT,
+            _ => key,
+        };
+        if (modifier is VIRTUAL_KEY.VK_LCONTROL or VIRTUAL_KEY.VK_RCONTROL or VIRTUAL_KEY.VK_LSHIFT or VIRTUAL_KEY.VK_RSHIFT)
         {
-            _shiftDown = !isKeyUp;
+            if (isKeyUp)
+            {
+                _pressedModifiers.Remove(modifier);
+            }
+            else
+            {
+                _pressedModifiers.Add(modifier);
+            }
         }
 
         // Swallow the matching key-up independent of current focus and modifiers
@@ -163,7 +169,7 @@ internal sealed class MinttyKeyboardHook : IDisposable
         // Posting (not sending) avoids re-entering the hook. The modifiers are carried explicitly,
         // as WinForms reads them from the keyboard state of its own thread, which mintty does not update.
         Keys keyData = (Keys)(int)key | GetModifiers(altDown);
-        nuint message = altDown ? _sysKeyDownMessage : _keyDownMessage;
+        nuint message = (nuint)(altDown ? System.NativeMethods.WM_SYSKEYDOWN : System.NativeMethods.WM_KEYDOWN);
         PInvoke.PostMessage(formWindow, InterceptedKeyMessage, (nuint)(uint)keyData, (nint)message);
 
         return true;
