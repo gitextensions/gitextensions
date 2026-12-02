@@ -17,6 +17,7 @@ Usage:
   eng/avalonia/wsl-gate.sh sync
   eng/avalonia/wsl-gate.sh build
   eng/avalonia/wsl-gate.sh test <dotnet-test-filter>
+  eng/avalonia/wsl-gate.sh test-project <project> [dotnet test arguments...]
   eng/avalonia/wsl-gate.sh gate <dotnet-test-filter>
   eng/avalonia/wsl-gate.sh runtime
   eng/avalonia/wsl-gate.sh flatpak
@@ -110,6 +111,14 @@ build_solution()
     dotnet build GitExtensions.Avalonia.slnx -m:1 --no-restore -v:minimal
 }
 
+run_in_test_temp()
+(
+    test_temp="$(mktemp -d "${TMPDIR:-/tmp}/ge-XXXXXXXX")"
+    trap 'rm -rf -- "$test_temp" || exit 1' EXIT
+    export TMPDIR="$test_temp"
+    "$@"
+)
+
 run_tests()
 {
     local filter=$1
@@ -121,7 +130,7 @@ run_tests()
     fi
 
     cd "$mirror_root"
-    dotnet test tests/app/UnitTests/GitUI.Avalonia.Tests/GitUI.Avalonia.Tests.csproj \
+    run_in_test_temp dotnet test tests/app/UnitTests/GitUI.Avalonia.Tests/GitUI.Avalonia.Tests.csproj \
         -p:BuildAvalonia=true \
         --filter "$filter" \
         -m:1 \
@@ -162,6 +171,13 @@ case "$command_name" in
         [[ $# -eq 2 ]] || { usage >&2; exit 2; }
         sync_source
         run_tests "$2"
+        ;;
+    test-project)
+        [[ $# -ge 2 ]] || { usage >&2; exit 2; }
+        shift
+        sync_source
+        cd "$mirror_root"
+        run_in_test_temp dotnet test "$@"
         ;;
     gate)
         [[ $# -eq 2 ]] || { usage >&2; exit 2; }
