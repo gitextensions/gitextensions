@@ -215,6 +215,67 @@ public sealed class ReflogTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    [TestCase("repeat")]
+    [TestCase("switch")]
+    [TestCase("close")]
+    public async Task FormReflog_should_open_only_the_reset_approved_for_the_current_checkout(string action)
+    {
+        GitModule module = CreateRepositoryWithTwoCommits();
+        string originalBranch = module.GetSelectedBranch();
+        module.GitExecutable.RunCommand("branch other").Should().BeTrue();
+        ObjectId head = module.GetCurrentCheckout();
+        string path = Path.Combine(_workingDirectory, "tracked.txt");
+        File.AppendAllText(path, "unsaved");
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        StubMessageBoxHost messages = new() { Result = WinFormsShims.DialogResult.Yes };
+        WinFormsShims.IMessageBoxHost? previousHost = GetMessageBoxHost();
+        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        using FormReflog form = new(commands);
+        try
+        {
+            form.Show();
+            FormReflogTestSupport.Accessor controls = form.GetTestAccessor();
+            await WaitUntilAsync(() => controls.RefLines.Count >= 2);
+            controls.Reflog.SelectedItem = controls.RefLines[1];
+            messages.Respond = () =>
+            {
+                if (messages.Messages.Count == 1)
+                {
+                    switch (action)
+                    {
+                        case "repeat":
+                            controls.Reset.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                            break;
+                        case "switch":
+                            module.GitExecutable.RunCommand("checkout --quiet other").Should().BeTrue();
+                            break;
+                        case "close":
+                            form.Close();
+                            break;
+                    }
+                }
+
+                return WinFormsShims.DialogResult.Yes;
+            };
+
+            controls.Reset.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+            messages.Messages.Should().ContainSingle();
+            commands.Received(action == "repeat" ? 1 : 0).DoActionOnRepo(Arg.Any<Func<bool>>());
+            module.GetSelectedBranch().Should().Be(action == "switch" ? "other" : originalBranch);
+            module.GetCurrentCheckout().Should().Be(head);
+            File.ReadAllText(path).Should().Be("firstsecondunsaved");
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = previousHost!;
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     [TestCase(false)]
     [TestCase(true)]
     public async Task FormReflog_should_recheck_the_working_copy_before_offering_a_reset(bool detach)
@@ -583,6 +644,7 @@ public sealed class ReflogTests
     {
         public List<string> Messages { get; } = [];
         public WinFormsShims.DialogResult Result { get; set; }
+        public Func<WinFormsShims.DialogResult>? Respond { get; set; }
 
         public WinFormsShims.DialogResult Show(
             WinFormsShims.IWin32Window? owner,
@@ -593,7 +655,7 @@ public sealed class ReflogTests
             WinFormsShims.MessageBoxDefaultButton defaultButton)
         {
             Messages.Add(text ?? string.Empty);
-            return Result;
+            return Respond?.Invoke() ?? Result;
         }
     }
 }

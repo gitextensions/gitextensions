@@ -32,6 +32,10 @@ public partial class FormDiff : GitModuleForm
     private readonly CancellationTokenSequence _viewChangesSequence = new();
     private long _comparisonPickerRequestVersion;
 
+    // The native lists and file viewer can still have Git work when their window is closed.
+    private readonly TaskManager _comparisonOperations = DesignTimeTaskManager.Create();
+    private bool _closed;
+
     private readonly ToolTip _toolTipControl = new();
 
     private readonly TranslationString _anotherBranchTooltip = new("Select another branch");
@@ -89,6 +93,11 @@ public partial class FormDiff : GitModuleForm
 
     private void PopulateDiffFiles()
     {
+        if (_closed)
+        {
+            return;
+        }
+
         // Avalonia Label exposes its text through Content instead of WinForms Label.Text.
         lblFirstCommit.Content = _firstCommitDisplayStr;
         lblSecondCommit.Content = _secondCommitDisplayStr;
@@ -113,13 +122,23 @@ public partial class FormDiff : GitModuleForm
             revisions = [_secondRevision, _firstRevision];
         }
 
-        DiffFiles.InvokeAndForget(() => DiffFiles.SetDiffsAsync(revisions, _currentHead.Value, _populateDiffFilesSequence.Next()));
+        _viewChangesSequence.CancelCurrent();
+
+        // Start on the owner dispatcher before tracking the asynchronous Git work.
+        Task populate = DiffFiles.SetDiffsAsync(revisions, _currentHead.Value, _populateDiffFilesSequence.Next());
+        _comparisonOperations.FileAndForget(populate);
     }
 
     private void ShowSelectedFileDiff()
     {
-        _ = DiffText.ViewChangesAsync(DiffFiles.SelectedFileStatusItem,
+        if (_closed)
+        {
+            return;
+        }
+
+        Task view = DiffText.ViewChangesAsync(DiffFiles.SelectedFileStatusItem,
             cancellationToken: _viewChangesSequence.Next());
+        _comparisonOperations.FileAndForget(view);
     }
 
     private void btnSwap_Click(object sender, EventArgs e)
@@ -271,7 +290,15 @@ public partial class FormDiff : GitModuleForm
     /// </summary>
     protected override void OnClosed(EventArgs e)
     {
+        _closed = true;
         _comparisonPickerRequestVersion++;
+        _populateDiffFilesSequence.CancelCurrent();
+        _viewChangesSequence.CancelCurrent();
+        DispatcherPump.Wait(async () =>
+        {
+            await _comparisonOperations.JoinPendingOperationsAsync(CancellationToken.None);
+            return true;
+        });
         _populateDiffFilesSequence.Dispose();
         _viewChangesSequence.Dispose();
         base.OnClosed(e);

@@ -80,6 +80,9 @@ partial class FileStatusList
     private readonly IFindFilePredicateProvider _findFilePredicateProvider = new FindFilePredicateProvider();
     private readonly IFileStatusListContextMenuController _itemContextMenuController = new FileStatusListContextMenuController();
     private readonly CancellationTokenSequence _interactiveAddResetChunkSequence = new();
+
+    // The native reset confirmation can dispatch a second reset from the same list.
+    private bool _resetInProgress;
     private readonly RememberFileContextMenuController _rememberFileContextMenuController = RememberFileContextMenuController.Default;
     private readonly TranslationString _aiCaption = new("AI prompt");
     private readonly TranslationString _aiNoChanges = new("No changes found for the selected files.");
@@ -1058,6 +1061,11 @@ partial class FileStatusList
 
     public void ResetSelectedItemsWithConfirmation(bool resetToParent)
     {
+        if (_resetInProgress)
+        {
+            return;
+        }
+
         FileStatusItem[] items = [.. SelectedItems];
         if (items.Length == 0)
         {
@@ -1065,6 +1073,7 @@ partial class FileStatusList
         }
 
         IGitModule module = Module;
+        TopLevel? topLevel = TopLevel.GetTopLevel(this);
         FullPathResolver fullPathResolver = new(() => module.WorkingDir);
 
         // The "new" state could change when resetting, allow user to tick the checkbox.
@@ -1074,18 +1083,26 @@ partial class FileStatusList
         string description = resetToParent
             ? $"{_firstRevision.Text}{DescribeRevisions([.. items.FirstRevs()])}"
             : $"{_selectedRevision.Text}{DescribeRevisions([.. items.SecondRevs()])}";
-        FormResetChanges.ActionEnum resetType = FormResetChanges.ShowResetDialog(
-            GetOwner(),
-            hasExistingFiles,
-            hasNewFiles,
-            string.Format(_resetSelectedChangesText.Text, description));
-        if (resetType == FormResetChanges.ActionEnum.Cancel)
+        _resetInProgress = true;
+        try
         {
-            return;
-        }
+            FormResetChanges.ActionEnum resetType = FormResetChanges.ShowResetDialog(
+                GetOwner(),
+                hasExistingFiles,
+                hasNewFiles,
+                string.Format(_resetSelectedChangesText.Text, description));
+            if (resetType == FormResetChanges.ActionEnum.Cancel || !OwnsReset(topLevel, module))
+            {
+                return;
+            }
 
-        bool resetAndDelete = resetType == FormResetChanges.ActionEnum.ResetAndDelete;
-        ResetSelectedItemsTo(resetToParent, resetAndDelete);
+            bool resetAndDelete = resetType == FormResetChanges.ActionEnum.ResetAndDelete;
+            ResetSelectedItemsTo(resetToParent, resetAndDelete);
+        }
+        finally
+        {
+            _resetInProgress = false;
+        }
 
         return;
 
@@ -1098,6 +1115,11 @@ partial class FileStatusList
             {
                 foreach (ObjectId id in resetToParent ? items.FirstIds() : items.SecondIds())
                 {
+                    if (!OwnsReset(topLevel, module))
+                    {
+                        return;
+                    }
+
                     FileStatusItem[] group = [.. items.Where(item =>
                         (resetToParent ? item.FirstRevision?.ObjectId : item.SecondRevision.ObjectId) == id)];
                     if (resetToParent ? !CanResetToFirst(id, group) : !CanResetToSecond(id))
@@ -1117,7 +1139,7 @@ partial class FileStatusList
                         fullPathResolver,
                         out System.Text.StringBuilder output,
                         progressAction: null);
-                    if (output.Length > 0)
+                    if (output.Length > 0 && OwnsReset(topLevel, module))
                     {
                         MessageBoxes.Show(
                             GetOwner(),
@@ -1130,27 +1152,51 @@ partial class FileStatusList
             }
             finally
             {
-                RequestRefresh();
+                if (OwnsReset(topLevel, module))
+                {
+                    RequestRefresh();
+                }
             }
         }
     }
 
     private void ResetSubmoduleChanges_Click(object sender, EventArgs e)
     {
-        // Show a form asking the user if they want to reset the changes.
-        FormResetChanges.ActionEnum resetType = FormResetChanges.ShowResetDialog(GetOwner(), true, true);
-        if (resetType == FormResetChanges.ActionEnum.Cancel)
+        if (_resetInProgress)
         {
             return;
         }
 
-        foreach (string name in SelectedItems.Where(item => item.Item.IsSubmodule).Select(item => item.Item.Name).Distinct())
+        // The native confirmation can dispatch a selection or repository change before resetting.
+        string[] submodules = [.. SelectedItems.Where(item => item.Item.IsSubmodule).Select(item => item.Item.Name).Distinct()];
+        IGitModule module = Module;
+        TopLevel? topLevel = TopLevel.GetTopLevel(this);
+        _resetInProgress = true;
+        try
         {
-            Module.GetSubmodule(name).ResetAllChanges(clean: resetType == FormResetChanges.ActionEnum.ResetAndDelete);
-        }
+            // Show a form asking the user if they want to reset the changes.
+            FormResetChanges.ActionEnum resetType = FormResetChanges.ShowResetDialog(GetOwner(), true, true);
+            if (resetType == FormResetChanges.ActionEnum.Cancel || !OwnsReset(topLevel, module))
+            {
+                return;
+            }
 
-        RequestRefresh();
+            foreach (string name in submodules)
+            {
+                module.GetSubmodule(name).ResetAllChanges(clean: resetType == FormResetChanges.ActionEnum.ResetAndDelete);
+            }
+
+            RequestRefresh();
+        }
+        finally
+        {
+            _resetInProgress = false;
+        }
     }
+
+    // An Avalonia list can detach or change repositories during a native confirmation.
+    private bool OwnsReset(TopLevel? topLevel, IGitModule module)
+        => ReferenceEquals(TopLevel.GetTopLevel(this), topLevel) && ReferenceEquals(Module, module);
 
     private void SaveAs_Click(object sender, EventArgs e)
     {

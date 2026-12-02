@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AwesomeAssertions.Execution;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
@@ -858,6 +859,46 @@ public sealed class RebaseTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormChooseCommit_should_keep_the_accepted_revision_through_native_closing(bool cancelFirstClose)
+    {
+        GitModule module = CreateLinearRepository(out ObjectId other, out ObjectId approved, out _);
+        using FormChooseCommit form = new(new GitUICommands(_serviceContainer, module), approved.ToString(), showCurrentBranchOnly: true);
+        RevisionGridControl grid = form.FindControl<RevisionGridControl>("revisionGrid")!;
+        TextBlock load = grid.FindControl<TextBlock>("lblLoadingStatus")!;
+        Button ok = form.FindControl<Button>("btnOK")!;
+        form.Show();
+        await WaitUntilAsync(() => form.SelectedRevision?.ObjectId == approved && load.Text == "3 revisions");
+
+        int closingNotifications = 0;
+        bool selectionMoved = false;
+        form.Closing += (_, args) =>
+        {
+            if (++closingNotifications == 1)
+            {
+                selectionMoved = grid.SetSelectedRevision(other);
+                args.Cancel = cancelFirstClose;
+            }
+        };
+
+        ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        selectionMoved.Should().BeTrue();
+        if (cancelFirstClose)
+        {
+            form.IsVisible.Should().BeTrue();
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
+            form.SelectedRevision!.ObjectId.Should().Be(other);
+            ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+
+        form.IsVisible.Should().BeFalse();
+        form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+        form.SelectedRevision!.ObjectId.Should().Be(cancelFirstClose ? other : approved);
+    }
+
+    [AvaloniaTest]
     public async Task FormChooseCommit_should_open_the_existing_go_to_commit_dialog()
     {
         GitModule module = CreateLinearRepository(out _, out ObjectId selectedId, out _);
@@ -982,6 +1023,62 @@ public sealed class RebaseTests
         translation.Received(1).AddTranslationItem(nameof(FormChooseCommit), "labelParents", "Text", "Parent(s):");
         translation.Received(1).AddTranslationItem(nameof(FormChooseCommit), "linkLabelParent", "Text", "sha parent 1");
         translation.Received(1).AddTranslationItem(nameof(FormChooseCommit), "linkLabelParent2", "Text", "sha parent 2");
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void FormAddFiles_should_finish_the_preview_before_staging_an_edited_path()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        using GitModuleTestHelper repository = new("add-files-native-process");
+        repository.CreateRepoFile("approved.txt", "original");
+        repository.CreateRepoFile("later.txt", "updated");
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        using FormAddFiles form = new(new GitUICommands(services, repository.Module), "approved.txt");
+        form.Show();
+        TextBox filter = form.FindControl<TextBox>("Filter")!;
+        Button preview = form.FindControl<Button>("ShowFiles")!;
+        Button add = form.FindControl<Button>("AddFiles")!;
+        List<FormProcess> processes = [];
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is not FormProcess process)
+            {
+                return;
+            }
+
+            processes.Add(process);
+            Button ok = process.GetOkButton();
+            ok.PropertyChanged += (_, args) =>
+            {
+                if (args.Property == Button.IsEnabledProperty && ok.IsEnabled)
+                {
+                    Dispatcher.UIThread.Post(process.Close);
+                }
+            };
+            if (processes.Count == 1)
+            {
+                filter.Text = "later.txt";
+                preview.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+        });
+
+        preview.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        FormProcess previewProcess = processes.Should().ContainSingle().Which;
+        previewProcess.ProcessArguments.Should().Be("add --dry-run approved.txt");
+        previewProcess.ErrorOccurred().Should().BeFalse();
+        repository.Module.GitExecutable.GetOutput("diff --cached --name-only").Should().BeNullOrWhiteSpace();
+        form.IsVisible.Should().BeTrue();
+
+        add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        processes.Should().HaveCount(2);
+        repository.Module.GitExecutable.GetOutput("diff --cached --name-only").Trim().Should().Be("later.txt");
+        form.IsVisible.Should().BeFalse();
     }
 
     [AvaloniaTest]

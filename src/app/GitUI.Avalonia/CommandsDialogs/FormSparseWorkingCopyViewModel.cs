@@ -17,6 +17,9 @@ public class FormSparseWorkingCopyViewModel : INotifyPropertyChanged
 
     private readonly IGitUICommands _gitCommands;
 
+    // The native working copy refresh retains the settings window that requested it.
+    private readonly WinFormsShims.IWin32Window? _owner;
+
     private bool _isRefreshWorkingCopyOnSave = true /* on by default, otherwise index bitmap won't be updated */;
 
     private bool _isSparseCheckoutEnabled;
@@ -35,8 +38,14 @@ public class FormSparseWorkingCopyViewModel : INotifyPropertyChanged
     private string? _sRulesTextAsOnDisk;
 
     public FormSparseWorkingCopyViewModel(IGitUICommands gitCommands)
+        : this(gitCommands, owner: null)
+    {
+    }
+
+    internal FormSparseWorkingCopyViewModel(IGitUICommands gitCommands, WinFormsShims.IWin32Window? owner)
     {
         _gitCommands = gitCommands ?? throw new ArgumentNullException(nameof(gitCommands));
+        _owner = owner;
         _isSparseCheckoutEnabled = _isSparseCheckoutEnabledAsSaved = GetCurrentSparseEnabledState();
     }
 
@@ -151,9 +160,9 @@ public class FormSparseWorkingCopyViewModel : INotifyPropertyChanged
     {
         // Re-apply tree to the index
         // TODO: check how it affects the uncommitted working copy changes
-        // Cross-platform constraint: WinForms Form.ActiveForm has no Avalonia equivalent; resolve the active desktop window as the modal owner.
-        WinFormsShims.IWin32Window? owner = null;
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        // Cross-platform constraint: WinForms Form.ActiveForm has no Avalonia equivalent; use the settings window, or resolve the active desktop window for standalone models.
+        WinFormsShims.IWin32Window? owner = _owner;
+        if (owner is null && Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             owner = desktop.Windows.FirstOrDefault(window => window.IsActive) as WinFormsShims.IWin32Window
                 ?? desktop.MainWindow as WinFormsShims.IWin32Window;
