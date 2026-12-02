@@ -59,6 +59,9 @@ public sealed partial class FormReflog : GitModuleForm
     private string? _sortColumn;
     private bool _sortAscending = true;
     private bool _isDirtyDir;
+
+    // The native dirty-working-copy prompt can process queued reset requests.
+    private bool _resetInProgress;
     private int _lastHitRowIndex = -1;
 
     public FormReflog()
@@ -318,37 +321,61 @@ public sealed partial class FormReflog : GitModuleForm
 
     private void resetCurrentBranchOnThisCommitToolStripMenuItem_Click(object? sender, EventArgs e)
     {
-        if (GetSelectedRefLine() is not RefLine refLine)
+        if (_resetInProgress || GetSelectedRefLine() is not RefLine refLine)
         {
             return;
         }
 
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
+        string branch = module.GetSelectedBranch();
+
         // Another Git process can change the working directory or checkout while this dialog is open.
-        SetRepositoryState(Module.IsDirtyDir(), Module.GetSelectedBranch());
+        SetRepositoryState(module.IsDirtyDir(), branch);
         if (!_isBranchCheckedOut)
         {
             return;
         }
 
-        if (_isDirtyDir
-            && MessageBoxes.Show(
-                this,
-                _continueResetCurrentBranchEvenWithChangesText.Text,
-                _continueResetCurrentBranchCaptionText.Text,
-                WinFormsShims.MessageBoxButtons.YesNo,
-                WinFormsShims.MessageBoxIcon.Warning,
-                WinFormsShims.MessageBoxDefaultButton.Button2) == WinFormsShims.DialogResult.No)
-        {
-            return;
-        }
-
-        GitRevision gitRevision = Module.GetRevision(refLine.Sha);
         FormResetCurrentBranch.ResetType resetType = GetResetType();
-        UICommands.DoActionOnRepo(() =>
+        _resetInProgress = true;
+        try
         {
-            using FormResetCurrentBranch form = FormResetCurrentBranch.Create(UICommands, gitRevision, resetType);
-            return form.ShowDialog(this) == WinFormsShims.DialogResult.OK;
-        });
+            if (_isDirtyDir
+                && MessageBoxes.Show(
+                    this,
+                    _continueResetCurrentBranchEvenWithChangesText.Text,
+                    _continueResetCurrentBranchCaptionText.Text,
+                    WinFormsShims.MessageBoxButtons.YesNo,
+                    WinFormsShims.MessageBoxIcon.Warning,
+                    WinFormsShims.MessageBoxDefaultButton.Button2) != WinFormsShims.DialogResult.Yes)
+            {
+                return;
+            }
+
+            if (!IsVisible || !ReferenceEquals(Module, module))
+            {
+                return;
+            }
+
+            string currentBranch = module.GetSelectedBranch();
+            if (currentBranch != branch)
+            {
+                SetRepositoryState(module.IsDirtyDir(), currentBranch);
+                return;
+            }
+
+            GitRevision gitRevision = module.GetRevision(refLine.Sha);
+            commands.DoActionOnRepo(() =>
+            {
+                using FormResetCurrentBranch form = FormResetCurrentBranch.Create(commands, gitRevision, resetType);
+                return form.ShowDialog(this) == WinFormsShims.DialogResult.OK;
+            });
+        }
+        finally
+        {
+            _resetInProgress = false;
+        }
     }
 
     private void copySha1ToolStripMenuItem_Click(object? sender, EventArgs e)

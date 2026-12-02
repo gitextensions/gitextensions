@@ -32,6 +32,7 @@ using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 using Color = Avalonia.Media.Color;
 using WinFormsControls = GitUI.Compat.WinFormsControls;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -2177,6 +2178,60 @@ public sealed class DashboardTests
 
         form.Category.Should().Be("Release");
         form.DialogResult.Should().Be(GitExtensions.Shims.WinForms.DialogResult.OK);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("", "Category name is required")]
+    [TestCase("Personal", "Category name already exists")]
+    public void Category_title_should_validate_one_native_attempt_and_keep_the_current_name(string rejected, string message)
+    {
+        using FormDashboardCategoryTitle form = new(["Team", "Personal"], "Team");
+        Button ok = form.FindControl<Button>("btnOk")!;
+        TextBox name = form.FindControl<TextBox>("txtCategoryName")!;
+        WinFormsShims.IMessageBoxHost host = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        FieldInfo field = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? original = field.GetValue(null);
+        host.Show(Arg.Is<WinFormsShims.IWin32Window>(value => ReferenceEquals(value, form)),
+                  message, Arg.Any<string>(), WinFormsShims.MessageBoxButtons.OK,
+                  WinFormsShims.MessageBoxIcon.Error, Arg.Any<WinFormsShims.MessageBoxDefaultButton>())
+            .Returns(_ =>
+            {
+                name.Text = "Release";
+                ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                return WinFormsShims.DialogResult.OK;
+            });
+
+        WinFormsShims.ShimHost.MessageBoxHost = host;
+        try
+        {
+            form.Show();
+            name.Text = "Some edit";
+            ok.IsEnabled.Should().BeTrue();
+            name.Text = "Team";
+            ok.IsEnabled.Should().BeFalse();
+            ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
+
+            name.Text = rejected;
+            ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            host.ReceivedCalls().Should().ContainSingle();
+            form.Category.Should().Be("Team");
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
+            name.Text.Should().Be("Release");
+            ok.IsEnabled.Should().BeTrue();
+
+            ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            form.Category.Should().Be("Release");
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+        }
+        finally
+        {
+            form.Close();
+            field.SetValue(null, original);
+        }
     }
 
     [AvaloniaTest]

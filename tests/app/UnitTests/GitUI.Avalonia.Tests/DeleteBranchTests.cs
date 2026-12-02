@@ -234,6 +234,8 @@ public sealed class DeleteBranchTests
     [TestCase(null, true)]
     [TestCase("directory", true)]
     [TestCase("branch", true)]
+    [TestCase("closed", true)]
+    [TestCase("repeat", true)]
     public void Delete_click_should_remove_only_the_confirmed_linked_worktree(string? changedWhileConfirming, bool accept)
     {
         using TranslationTestScope translation = new("");
@@ -255,8 +257,15 @@ public sealed class DeleteBranchTests
         string protectedFile = Path.Combine(linked, "unrelated.txt");
         string moved = Path.Combine(repository.TemporaryPath, "moved checkout");
         using FormDeleteBranch form = new(commands, ["linked"]);
+        bool repeated = false;
         using UpstreamTaskDialogObserver dialogs = new(window =>
         {
+            if (changedWhileConfirming == "repeat" && !repeated)
+            {
+                repeated = true;
+                form.FindControl<Button>("Delete")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+
             if (changedWhileConfirming == "directory")
             {
                 Directory.Move(linked, moved);
@@ -271,6 +280,10 @@ public sealed class DeleteBranchTests
             }
 
             UpstreamTaskDialogObserver.Click(window, accept ? "Yes" : "No");
+            if (changedWhileConfirming == "closed")
+            {
+                form.Close();
+            }
         });
 
         try
@@ -281,7 +294,7 @@ public sealed class DeleteBranchTests
 
             dialogs.Failure.Should().BeNull();
             dialogs.Count.Should().Be(1);
-            bool worktreeRemains = !accept || changedWhileConfirming is not null;
+            bool worktreeRemains = !accept || changedWhileConfirming is "directory" or "branch" or "closed";
             Directory.Exists(linked).Should().Be(worktreeRemains);
             module.GetRefs(RefsFilter.Heads).Any(branch => branch.Name == "linked").Should().Be(worktreeRemains);
 
@@ -291,7 +304,7 @@ public sealed class DeleteBranchTests
                 File.Exists(Path.Combine(moved, ".git")).Should().BeTrue();
             }
 
-            if (changedWhileConfirming is not null)
+            if (changedWhileConfirming is "directory" or "branch")
             {
                 _messageBoxes.Messages.Should().ContainSingle().Which.Should().Contain(linked);
             }

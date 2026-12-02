@@ -14,6 +14,9 @@ internal sealed class SubmoduleTree : Tree
     private ISubmoduleStatusProvider? _submoduleStatusProvider;
     private SubmoduleStatusEventArgs? _currentSubmoduleInfo;
     private Nodes? _currentNodes;
+
+    // The native reset confirmation can dispatch another request for this tree.
+    private bool _resetInProgress;
     private readonly StringComparer _pathComparer = OperatingSystem.IsWindows()
         ? StringComparer.OrdinalIgnoreCase
         : StringComparer.Ordinal;
@@ -431,14 +434,32 @@ internal sealed class SubmoduleTree : Tree
 
     public void ResetSubmodule(IWin32Window owner, SubmoduleNode node)
     {
-        CommandsDialogs.FormResetChanges.ActionEnum resetType = CommandsDialogs.FormResetChanges.ShowResetDialog(owner, true, true);
-        if (resetType == CommandsDialogs.FormResetChanges.ActionEnum.Cancel)
+        if (_resetInProgress)
         {
             return;
         }
 
-        GitModule module = new(UICommands.GetRequiredService<IGitExecutorProvider>(), node.Info.Path);
-        module.ResetAllChanges(clean: resetType == CommandsDialogs.FormResetChanges.ActionEnum.ResetAndDelete);
+        // Native status updates can replace the node's information while the confirmation is open.
+        IGitUICommands commands = UICommands;
+        IGitModule ownerModule = commands.Module;
+        string path = node.Info.Path;
+        _resetInProgress = true;
+        try
+        {
+            CommandsDialogs.FormResetChanges.ActionEnum resetType = CommandsDialogs.FormResetChanges.ShowResetDialog(owner, true, true);
+            if (resetType == CommandsDialogs.FormResetChanges.ActionEnum.Cancel
+                || !ReferenceEquals(UICommands, commands) || !ReferenceEquals(Module, ownerModule))
+            {
+                return;
+            }
+
+            GitModule module = new(commands.GetRequiredService<IGitExecutorProvider>(), path);
+            module.ResetAllChanges(clean: resetType == CommandsDialogs.FormResetChanges.ActionEnum.ResetAndDelete);
+        }
+        finally
+        {
+            _resetInProgress = false;
+        }
     }
 
     public void StashSubmodule(IWin32Window owner, SubmoduleNode node)

@@ -2,12 +2,14 @@ using System.Diagnostics;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -61,6 +63,187 @@ public sealed class RepositoryMaintenanceTests
 
         // RemoveAll is checked by default, mirroring the original.
         accessor.RemoveAll.IsChecked.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("settings changed")]
+    [TestCase("repeat")]
+    [TestCase("close")]
+    [TestCase("cancel")]
+    public void FormCleanupRepository_should_clean_only_the_approved_paths_while_open(string action)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        using GitModuleTestHelper repository = new("cleanup-approved-paths");
+        GitModule module = repository.Module;
+        string first = Path.Combine(module.WorkingDir, "first.txt");
+        string second = Path.Combine(module.WorkingDir, "second.txt");
+        File.WriteAllText(first, "approved cleanup");
+        File.WriteAllText(second, "keep this file");
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(PlainTextConsoleEmulatorsRegistry.Instance);
+        using FormCleanupRepository form = new(commands);
+        Button cleanup = form.FindControl<Button>("Cleanup")!;
+        CheckBox include = form.FindControl<CheckBox>("checkBoxIncludePathFilter")!;
+        TextBox paths = form.FindControl<TextBox>("textBoxIncludePaths")!;
+        int confirmations = 0;
+        WinFormsShims.IMessageBoxHost host = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        host.Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.YesNo,
+            WinFormsShims.MessageBoxIcon.Question, Arg.Any<WinFormsShims.MessageBoxDefaultButton>()).Returns(_ =>
+        {
+            if (++confirmations == 1)
+            {
+                switch (action)
+                {
+                    case "settings changed":
+                        paths.Text = "second.txt";
+                        form.GetTestAccessor().CleanSubmodules.IsChecked = true;
+                        break;
+                    case "repeat":
+                        cleanup.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        break;
+                    case "close":
+                        form.Close();
+                        break;
+                }
+            }
+
+            return action == "cancel" ? WinFormsShims.DialogResult.No : WinFormsShims.DialogResult.Yes;
+        });
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousHost = hostField.GetValue(null);
+        List<FormProcess> processes = [];
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormProcess>((process, _) => processes.Add(process));
+        DateTime deadline = DateTime.UtcNow.AddSeconds(20);
+        using IDisposable closeProcess = DispatcherTimer.Run(() =>
+        {
+            if (processes.LastOrDefault() is { IsVisible: true } process)
+            {
+                if (process.GetOkButton().IsEnabled)
+                {
+                    process.GetOkButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                else if (DateTime.UtcNow >= deadline)
+                {
+                    process.Close();
+                }
+            }
+
+            return true;
+        }, TimeSpan.FromMilliseconds(20));
+
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = host;
+            form.Show();
+            include.IsChecked = true;
+            paths.Text = "first.txt";
+            cleanup.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            bool accepted = action is "settings changed" or "repeat";
+            confirmations.Should().Be(1);
+            processes.Should().HaveCount(accepted ? 1 : 0);
+            processes.Should().OnlyContain(process => !process.ErrorOccurred());
+            File.Exists(first).Should().Be(!accepted);
+            File.ReadAllText(second).Should().Be("keep this file");
+            form.IsVisible.Should().Be(action != "close");
+        }
+        finally
+        {
+            form.Close();
+            hostField.SetValue(null, previousHost);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false, "accept")]
+    [TestCase(true, "accept")]
+    [TestCase(false, "edit")]
+    [TestCase(true, "edit and restore")]
+    [TestCase(false, "close")]
+    [TestCase(true, "close")]
+    public void FormCleanupRepository_should_apply_the_picker_only_to_the_current_path_filter(bool include, string action)
+    {
+        using GitModuleTestHelper repository = new("cleanup-current-path-picker");
+        GitModule module = repository.Module;
+        string folderPath = Path.Combine(module.WorkingDir, "picked folder");
+        string filePath = Path.Combine(module.WorkingDir, "picked file");
+        Directory.CreateDirectory(folderPath);
+        File.WriteAllText(filePath, "contents");
+        Uri folderUri = new(folderPath);
+        Uri fileUri = new(filePath);
+        IStorageFolder folder = Substitute.For<IStorageFolder>();
+        folder.Path.Returns(folderUri);
+        IStorageFile file = Substitute.For<IStorageFile>();
+        file.Path.Returns(fileUri);
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        storage.TryGetFolderFromPathAsync(folderPath).Returns(folder);
+        storage.TryGetFileFromPathAsync(filePath).Returns(file);
+        Action? beforeReply = null;
+        int pickerCalls = 0;
+        storage.OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>()).Returns(_ =>
+        {
+            pickerCalls++;
+            beforeReply?.Invoke();
+            return Task.FromResult<IReadOnlyList<IStorageFolder>>([folder]);
+        });
+        storage.OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>()).Returns(_ =>
+        {
+            pickerCalls++;
+            beforeReply?.Invoke();
+            return Task.FromResult<IReadOnlyList<IStorageFile>>([file]);
+        });
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(call =>
+        {
+            call.Arg<XdgFileChooserRequest>().Directory.Should().Be(include);
+            pickerCalls++;
+            beforeReply?.Invoke();
+            return new XdgFileChooserResult(0, [include ? folderUri : fileUri]);
+        });
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+        using FormCleanupRepository form = new(commands);
+        form.Show();
+        TextBox input = form.FindControl<TextBox>(include ? "textBoxIncludePaths" : "textBoxExcludePaths")!;
+        CheckBox filter = form.FindControl<CheckBox>(include ? "checkBoxIncludePathFilter" : "checkBoxExcludePathFilter")!;
+        Button browse = form.FindControl<Button>(include ? "AddInclusivePath" : "AddExclusivePath")!;
+        input.Text = "kept";
+        beforeReply = () =>
+        {
+            switch (action)
+            {
+                case "edit":
+                    input.Text = "typed";
+                    break;
+                case "edit and restore":
+                    input.Text = "typed";
+                    input.Text = "kept";
+                    break;
+                case "close":
+                    form.Close();
+                    break;
+            }
+        };
+
+        browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        pickerCalls.Should().Be(1);
+        filter.IsChecked.Should().Be(action == "accept");
+        input.Text.Should().Be(action switch
+        {
+            "accept" => "kept" + Environment.NewLine + (include ? folderPath : "picked file"),
+            "edit" => "typed",
+            _ => "kept",
+        });
     }
 
     [AvaloniaTest]

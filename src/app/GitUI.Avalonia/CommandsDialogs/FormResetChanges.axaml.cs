@@ -87,9 +87,11 @@ public partial class FormResetChanges : GitExtensionsForm
     /// <param name="confirmationMessage">Optional confirmation message replacing the default.</param>
     public static ActionEnum ShowResetDialog(IWin32Window? owner, bool hasExistingFiles, bool hasNewFiles, string? confirmationMessage = null)
     {
+        // A native owner can close from a queued event while the confirmation is still returning.
+        bool ownerWasVisible = owner is Window { IsVisible: true };
         using FormResetChanges form = new(hasExistingFiles, hasNewFiles, confirmationMessage);
         form.ShowDialog(owner);
-        return form.SelectedAction;
+        return ownerWasVisible && owner is Window { IsVisible: false } ? ActionEnum.Cancel : form.SelectedAction;
     }
 
     private void btnCancel_Click(object sender, EventArgs e)

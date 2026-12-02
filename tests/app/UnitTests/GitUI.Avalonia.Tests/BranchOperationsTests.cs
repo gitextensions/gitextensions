@@ -119,6 +119,122 @@ public sealed class BranchOperationsTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    [TestCase("confirmed", true)]
+    [TestCase("confirmed", false)]
+    [TestCase("closed", true)]
+    [TestCase("declined", true)]
+    public void FormDeleteRemoteBranch_should_keep_the_approved_remote_and_tracking_candidates(string outcome, bool deleteTracking)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(Path.GetTempPath());
+        module.GetRemoteNames().Returns(["origin"]);
+        IGitRef reviewed = new GitRef(module, ObjectId.Random(), "refs/remotes/origin/reviewed", "origin");
+        IGitRef other = new GitRef(module, ObjectId.Random(), "refs/remotes/origin/other", "origin");
+        module.GetRefs(RefsFilter.Remotes).Returns([reviewed, other]);
+        module.GetMergedRemoteBranches().Returns([]);
+        IGitRef originalTracking = TrackingRef("local-review");
+        IGitRef addedTracking = TrackingRef("added-during-confirmation");
+        IReadOnlyList<IGitRef> tracking = [originalTracking];
+        module.GetRefs(RefsFilter.Heads).Returns(_ => tracking);
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IScriptsRunner scripts = Substitute.For<IScriptsRunner>();
+        scripts.RunEventScripts(Arg.Any<ScriptEvent>(), Arg.Any<FormDeleteRemoteBranch>()).Returns(true);
+        commands.GetService(typeof(IScriptsRunner)).Returns(scripts);
+        IConsoleEmulatorsRegistry registry = Substitute.For<IConsoleEmulatorsRegistry>();
+        IConsoleCommandRunner runner = Substitute.For<IConsoleCommandRunner>();
+        UserControl console = new();
+        runner.Control.Returns(console);
+        registry.CreateCommandController().Returns(runner);
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(registry);
+        runner.WhenForAnyArgs(value => value.StartCommand(default!, default!, default!, default!)).Do(_ =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                FormRemoteProcess process = (FormRemoteProcess)TopLevel.GetTopLevel(console)!;
+                runner.CommandProcessExited += Raise.EventWith(runner, new ConsoleProcessExitEventArgs(0));
+                if (process.IsVisible)
+                {
+                    process.Close();
+                }
+            }));
+
+        using FormDeleteRemoteBranch form = new(commands, reviewed.Name);
+        BranchWorkflowTestSupport.DeleteRemoteAccessor accessor = form.GetTestAccessor();
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? originalHost = hostField.GetValue(null);
+        WinFormsShims.IMessageBoxHost host = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        int confirmations = 0;
+        host.Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.YesNo,
+                  WinFormsShims.MessageBoxIcon.Question, WinFormsShims.MessageBoxDefaultButton.Button2)
+            .Returns(_ =>
+            {
+                if (++confirmations != 1)
+                {
+                    return WinFormsShims.DialogResult.No;
+                }
+
+                accessor.Branches.SetSelectedText(other.Name);
+                accessor.DeleteLocalTrackingBranch.IsChecked = !deleteTracking;
+                tracking = [originalTracking, addedTracking];
+                accessor.Delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (outcome == "closed")
+                {
+                    form.Close();
+                }
+
+                return outcome == "declined" ? WinFormsShims.DialogResult.No : WinFormsShims.DialogResult.Yes;
+            });
+
+        WinFormsShims.ShimHost.MessageBoxHost = host;
+        try
+        {
+            form.Show();
+            accessor.Branches.GetSelectedBranches().Should().Equal(reviewed);
+            accessor.DeleteRemote.IsChecked = true;
+            accessor.DeleteLocalTrackingBranch.IsEnabled.Should().BeTrue();
+            accessor.DeleteLocalTrackingBranch.IsChecked = deleteTracking;
+
+            accessor.Delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            confirmations.Should().Be(1);
+            bool confirmed = outcome == "confirmed";
+            string expected = $"push --force-with-lease=refs/heads/reviewed:{reviewed.ObjectId} \"origin\" :refs/heads/reviewed";
+            runner.Received(confirmed ? 1 : 0).StartCommand(
+                Arg.Any<string>(), expected, module.WorkingDir, Arg.Any<Dictionary<string, string>>());
+            runner.DidNotReceive().StartCommand(
+                Arg.Any<string>(), Arg.Is<string>(command => command.EndsWith(":refs/heads/other", StringComparison.Ordinal)), Arg.Any<string>(), Arg.Any<Dictionary<string, string>>());
+            scripts.Received(confirmed ? 1 : 0).RunEventScripts(ScriptEvent.AfterPush, form);
+            if (confirmed && deleteTracking)
+            {
+                commands.Received(1).StartDeleteBranchDialog(form, Arg.Is<IEnumerable<string>>(names => names.SequenceEqual(new[] { "local-review" })));
+            }
+            else
+            {
+                commands.DidNotReceive().StartDeleteBranchDialog(form, Arg.Any<IEnumerable<string>>());
+            }
+
+            form.IsVisible.Should().Be(outcome == "declined");
+        }
+        finally
+        {
+            hostField.SetValue(null, originalHost);
+            form.Close();
+        }
+
+        IGitRef TrackingRef(string name)
+        {
+            IGitRef trackingRef = Substitute.For<IGitRef>();
+            trackingRef.LocalName.Returns(name);
+            trackingRef.IsTrackingRemote(reviewed).Returns(true);
+            return trackingRef;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     [TestCase(true, 1)]
     [TestCase(false, 1)]
     [TestCase(true, 0)]

@@ -13,6 +13,9 @@ namespace GitUI.CommandsDialogs;
 
 public sealed partial class FormDeleteTag : GitModuleForm
 {
+    // Native script and progress dialogs dispatch other events while one tag deletion is still active.
+    private bool _deleteInProgress;
+
     public FormDeleteTag()
     {
         InitializeComponent();
@@ -56,31 +59,49 @@ public sealed partial class FormDeleteTag : GitModuleForm
 
     private void OkClick(object? sender, EventArgs e)
     {
+        if (!IsVisible || _deleteInProgress)
+        {
+            return;
+        }
+
+        _deleteInProgress = true;
         try
         {
             string tagName = Tags.Text ?? string.Empty;
-            Module.DeleteTag(tagName);
+            string? remote = deleteTag.IsChecked == true ? remotesComboboxControl1.SelectedRemote : null;
+            IGitModule module = Module;
+            module.DeleteTag(tagName);
 
-            if (deleteTag.IsChecked == true && !string.IsNullOrEmpty(tagName))
+            if (remote is not null && tagName.Length != 0 && IsVisible && ReferenceEquals(Module, module))
             {
-                RemoveRemoteTag(tagName);
+                RemoveRemoteTag(tagName, remote, module);
             }
 
-            DialogResult = WinFormsShims.DialogResult.OK;
-            Close();
+            if (IsVisible && ReferenceEquals(Module, module))
+            {
+                DialogResult = WinFormsShims.DialogResult.OK;
+                Close();
+            }
         }
         catch (Exception ex)
         {
             Trace.WriteLine(ex.Message);
 
             // Use the same modal error presentation as the native Create Tag dialog.
-            MessageBoxes.Show(this, ex.Message, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+            if (IsVisible)
+            {
+                MessageBoxes.Show(this, ex.Message, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+            }
+        }
+        finally
+        {
+            _deleteInProgress = false;
         }
     }
 
-    private void RemoveRemoteTag(string tagName)
+    // The native script dialog can leave another remote selected or close this window before push.
+    private void RemoveRemoteTag(string tagName, string remote, IGitModule module)
     {
-        string remote = remotesComboboxControl1.SelectedRemote;
         ArgumentString pushCommand = new GitArgumentBuilder("push")
         {
             remote.Quote(),
@@ -88,7 +109,7 @@ public sealed partial class FormDeleteTag : GitModuleForm
         };
 
         bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
-        if (!success)
+        if (!success || !IsVisible || !ReferenceEquals(Module, module))
         {
             return;
         }
@@ -109,7 +130,7 @@ public sealed partial class FormDeleteTag : GitModuleForm
         ////Text = string.Format(_deleteFromCaption.Text, currentRemote),
         form.ShowDialog(this);
 
-        if (remotePushSucceeded && !Module.InTheMiddleOfAction() && !form.ErrorOccurred())
+        if (remotePushSucceeded && IsVisible && ReferenceEquals(Module, module) && !module.InTheMiddleOfAction() && !form.ErrorOccurred())
         {
             ScriptsRunner.RunEventScripts(ScriptEvent.AfterPush, this);
         }

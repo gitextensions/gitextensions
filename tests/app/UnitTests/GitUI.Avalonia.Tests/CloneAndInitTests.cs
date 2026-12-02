@@ -323,6 +323,103 @@ public sealed class CloneAndInitTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("accepted")]
+    [TestCase("edited")]
+    [TestCase("edited and restored")]
+    [TestCase("closed")]
+    public void FormInit_should_keep_an_edited_initialization_directory_while_its_picker_returns(string outcome)
+    {
+        string current = Path.Combine(_workingDirectory, "current");
+        string typed = Path.Combine(_workingDirectory, "typed");
+        string selection = Path.Combine(_workingDirectory, "selected");
+        using FormInit form = new(CreateCommands().Commands, current, gitModuleChanged: null);
+        ComboBox input = form.GetTestAccessor().DirectoryCombo;
+        WinFormsShims.IFolderPicker picker = Substitute.For<WinFormsShims.IFolderPicker>();
+        picker.PickFolder(form, null).Returns(_ =>
+        {
+            switch (outcome)
+            {
+                case "edited":
+                    input.Text = typed;
+                    break;
+                case "edited and restored":
+                    input.Text = typed;
+                    input.Text = current;
+                    break;
+                case "closed":
+                    form.Close();
+                    break;
+            }
+
+            return selection;
+        });
+
+        FieldInfo field = typeof(WinFormsShims.ShimHost).GetField("_folderPicker", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previous = field.GetValue(null);
+        WinFormsShims.ShimHost.FolderPicker = picker;
+        try
+        {
+            form.Show();
+            FolderBrowserButton browse = form.FindControl<FolderBrowserButton>("Browse")!;
+            browse.FindControl<Button>("buttonBrowse")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            picker.Received(1).PickFolder(form, null);
+            input.Text.Should().Be(outcome switch
+            {
+                "accepted" => selection,
+                "edited" => typed,
+                _ => current,
+            });
+        }
+        finally
+        {
+            field.SetValue(null, previous);
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormInit_should_only_create_the_approved_repository_during_its_success_message(bool close)
+    {
+        using AppSettingsTestScope settings = new();
+        string approved = Path.Combine(_workingDirectory, "approved");
+        string later = Path.Combine(_workingDirectory, "later");
+        List<string> activations = [];
+        using FormInit form = new(CreateCommands().Commands, approved, (_, args) => activations.Add(args.GitModule.WorkingDir));
+        form.Show();
+        Button init = form.FindControl<Button>("Init")!;
+        int successMessages = 0;
+        _messageBoxes.DuringShow = icon =>
+        {
+            if (icon != WinFormsShims.MessageBoxIcon.Information || ++successMessages != 1)
+            {
+                return;
+            }
+
+            form.GetTestAccessor().DirectoryCombo.Text = later;
+            init.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (close)
+            {
+                form.Close();
+            }
+        };
+
+        init.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        Directory.Exists(Path.Combine(approved, ".git")).Should().BeTrue();
+        Directory.Exists(later).Should().BeFalse();
+        successMessages.Should().Be(1);
+        activations.Count.Should().Be(close ? 0 : 1);
+        activations.Should().OnlyContain(path => path == approved.EnsureTrailingPathSeparator());
+        (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).Select(repository => repository.Path)
+            .Should().Equal(approved.EnsureTrailingPathSeparator());
+        form.IsVisible.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
     public void FormInit_should_reject_a_drive_relative_directory()
     {
         if (!OperatingSystem.IsWindows())
@@ -1067,6 +1164,8 @@ public sealed class CloneAndInitTests
     /// <summary>Answers every message box with its default-affirmative result.</summary>
     private sealed class StubMessageBoxHost : WinFormsShims.IMessageBoxHost
     {
+        public Action<WinFormsShims.MessageBoxIcon>? DuringShow { get; set; }
+
         public List<string> Messages { get; } = [];
         public bool ConfirmYes { get; set; } = true;
         public int Confirmations { get; private set; }
@@ -1080,6 +1179,7 @@ public sealed class CloneAndInitTests
             WinFormsShims.MessageBoxDefaultButton defaultButton)
         {
             Messages.Add(text ?? string.Empty);
+            DuringShow?.Invoke(icon);
             if (buttons is WinFormsShims.MessageBoxButtons.YesNo or WinFormsShims.MessageBoxButtons.YesNoCancel)
             {
                 Confirmations++;
