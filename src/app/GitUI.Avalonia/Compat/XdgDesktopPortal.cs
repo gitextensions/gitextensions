@@ -28,7 +28,10 @@ public sealed record XdgFileChooserRequest(
     bool Save,
     string? CurrentFolder,
     string? SuggestedFileName,
-    IReadOnlyList<XdgFileChooserFilter> Filters);
+    IReadOnlyList<XdgFileChooserFilter> Filters)
+{
+    internal string ParentWindow { get; init; } = string.Empty;
+}
 
 /// <summary>
 ///  Describes one XDG FileChooser filter and its glob and MIME rules.
@@ -101,7 +104,7 @@ public sealed class XdgDesktopPortal : IXdgDesktopPortal
             FileChooserInterface,
             request.Save ? "SaveFile" : "OpenFile",
             "ssa{sv}");
-        writer.WriteString(string.Empty);
+        writer.WriteString(request.ParentWindow);
         writer.WriteString(request.Title);
         string requestPath = WriteFileChooserOptions(connection, ref writer, request);
         return await WaitForFileChooserResponseAsync(connection, writer.CreateMessage(), requestPath);

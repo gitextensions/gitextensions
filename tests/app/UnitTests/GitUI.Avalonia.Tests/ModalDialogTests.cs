@@ -2,6 +2,7 @@ using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -282,6 +283,26 @@ public sealed class ModalDialogTests
         typeof(RawDragEvent).GetProperty("Effects").Should().NotBeNull("the shared modal input gate rejects the native drop effect");
     }
 
+    [Test]
+    public void AvaloniaModalInput_should_bind_the_pinned_wayland_portal_parent_contract()
+    {
+        Type? windowType = Type.GetType("Avalonia.Wayland.WindowImpl, Avalonia.Wayland");
+        windowType.Should().NotBeNull("the shared Linux picker exports the Wayland owner through this backend");
+        (MethodInfo acquire, PropertyInfo result, PropertyInfo handle) =
+            AvaloniaModalInput.GetWaylandPortalContract(windowType!);
+        typeof(Task).IsAssignableFrom(acquire.ReturnType).Should().BeTrue("acquiring the native export must be asynchronous");
+        typeof(IAsyncDisposable).IsAssignableFrom(result.PropertyType).Should().BeTrue("the native export must have a bounded lifetime");
+        handle.PropertyType.Should().Be(typeof(string));
+    }
+
+    [TestCase("XID", 0x12ab, "x11:12ab")]
+    [TestCase("XID", 0, null)]
+    [TestCase("HWND", 0x12ab, null)]
+    public void AvaloniaModalInput_should_use_only_a_valid_X11_window_identifier(string descriptor, int handle, string? expected)
+    {
+        AvaloniaModalInput.GetX11PortalParent(new PlatformHandle(handle, descriptor)).Should().Be(expected);
+    }
+
     [AvaloniaTest]
     public void ShowDialog_should_leave_child_disabled_states_and_owner_rendering_unchanged()
     {
@@ -414,33 +435,40 @@ public sealed class ModalDialogTests
         owner.Show();
         other.Show();
         IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        TaskCompletionSource<XdgFileChooserResult> response = new();
-        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(response.Task);
-        Task<IReadOnlyList<IStorageFile>> picker = PortalPickerGuard.OpenFilePickerAsync(
-            owner.StorageProvider, new FilePickerOpenOptions(), portal, () => true);
+        TaskCompletionSource<XdgFileChooserResult> portalResponse = new();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(portalResponse.Task);
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        TaskCompletionSource<IReadOnlyList<IStorageFile>> nativeResponse = new();
+        storage.OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>()).Returns(nativeResponse.Task);
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(owner).Returns(storage);
+        using IDisposable storageScope = FileRevealTests.InstallStorageFactory(factory);
+        Task<string?> picker = PortalPickerGuard.PickPathAsync(owner, new FilePickerOpenOptions(), initialDirectory: null, portal);
 
         Click(ownerAction);
         Click(otherAction);
         clicks.Should().Be(0);
         if (fail)
         {
-            response.SetException(new IOException("File picker failed."));
-            IOException? failure = null;
-            try
+            IOException expected = new("File picker failed.");
+            if (OperatingSystem.IsLinux())
             {
-                await picker;
+                portalResponse.SetException(expected);
             }
-            catch (IOException exception)
+            else
             {
-                failure = exception;
+                nativeResponse.SetException(expected);
             }
 
-            failure.Should().BeSameAs(response.Task.Exception!.InnerException);
+            Func<Task> wait = () => picker.WaitAsync(TimeSpan.FromSeconds(10));
+            (await wait.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(expected);
         }
         else
         {
-            response.SetResult(new XdgFileChooserResult(1, []));
-            (await picker).Should().BeEmpty();
+            portalResponse.SetResult(new XdgFileChooserResult(1, []));
+            nativeResponse.SetResult([]);
+            (await picker.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeNull();
         }
 
         Click(ownerAction);
