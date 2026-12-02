@@ -5,18 +5,30 @@ namespace GitUI.Compat;
 
 internal static class LocalRepositoryHistory
 {
-    internal static ILocalRepositoryManager Manager { get; } = OperatingSystem.IsWindows()
-        ? RepositoryHistoryManager.Locals
-        : new UnixLocalRepositoryManager(RepositoryHistoryManager.Locals);
+    private static readonly PortableLocalRepositoryManager _manager = new(RepositoryHistoryManager.Locals);
 
-    // The shared manager compares paths case-insensitively for WinForms. Keep its storage and
-    // history limits while letting separate Unix repository names keep their own entries.
-    private sealed class UnixLocalRepositoryManager(ILocalRepositoryManager manager) : ILocalRepositoryManager
+    internal static ILocalRepositoryManager Manager => _manager;
+
+    internal static StringComparer PathComparer => OperatingSystem.IsWindows()
+        ? StringComparer.CurrentCultureIgnoreCase
+        : StringComparer.Ordinal;
+
+    internal static Task SaveRecentAnchorsAsync(IReadOnlyDictionary<string, Repository.RepositoryAnchor> anchors)
+        => _manager.SaveRecentAnchorsAsync(anchors);
+
+    // Serialize the portable application's history changes. Keep the shared manager's Windows
+    // path rules and the same storage limits while preserving separate Unix paths.
+    private sealed class PortableLocalRepositoryManager(ILocalRepositoryManager manager) : ILocalRepositoryManager
     {
         private static readonly SemaphoreSlim _mutation = new(initialCount: 1, maxCount: 1);
 
         public Task<IList<Repository>> AddAsMostRecentAsync(string repositoryPath)
         {
+            if (OperatingSystem.IsWindows())
+            {
+                return WriteAsync(() => manager.AddAsMostRecentAsync(repositoryPath));
+            }
+
             ArgumentException.ThrowIfNullOrWhiteSpace(repositoryPath);
             if (Uri.IsWellFormedUriString(repositoryPath, UriKind.Absolute))
             {
@@ -44,6 +56,11 @@ internal static class LocalRepositoryHistory
 
         public Task<IList<Repository>> AssignCategoryAsync(Repository repository, string? category)
         {
+            if (OperatingSystem.IsWindows())
+            {
+                return WriteAsync(() => manager.AssignCategoryAsync(repository, category));
+            }
+
             ArgumentNullException.ThrowIfNull(repository);
             return UpdateHistoryAsync(manager.LoadFavouriteHistoryAsync, manager.SaveFavouriteHistoryAsync, history =>
             {
@@ -70,6 +87,11 @@ internal static class LocalRepositoryHistory
 
         public Task<IList<Repository>> RemoveFavouriteAsync(string repositoryPath)
         {
+            if (OperatingSystem.IsWindows())
+            {
+                return WriteAsync(() => manager.RemoveFavouriteAsync(repositoryPath));
+            }
+
             ArgumentException.ThrowIfNullOrWhiteSpace(repositoryPath);
             return UpdateHistoryAsync(manager.LoadFavouriteHistoryAsync, manager.SaveFavouriteHistoryAsync,
                 history => Find(history, repositoryPath) is { } selected && history.Remove(selected));
@@ -77,6 +99,11 @@ internal static class LocalRepositoryHistory
 
         public Task<IList<Repository>> RemoveRecentAsync(string repositoryPath)
         {
+            if (OperatingSystem.IsWindows())
+            {
+                return WriteAsync(() => manager.RemoveRecentAsync(repositoryPath));
+            }
+
             ArgumentException.ThrowIfNullOrWhiteSpace(repositoryPath);
             return UpdateHistoryAsync(manager.LoadRecentHistoryAsync, manager.SaveRecentHistoryAsync,
                 history => Find(history, repositoryPath) is { } selected && history.Remove(selected));
@@ -88,19 +115,32 @@ internal static class LocalRepositoryHistory
         public Task SaveRecentHistoryAsync(IEnumerable<Repository> history)
             => WriteAsync(() => manager.SaveRecentHistoryAsync(history));
 
+        public Task SaveRecentAnchorsAsync(IReadOnlyDictionary<string, Repository.RepositoryAnchor> anchors)
+            => WriteAsync(async () =>
+            {
+                IList<Repository> history = await manager.LoadRecentHistoryAsync();
+                foreach (Repository repository in history)
+                {
+                    if (anchors.TryGetValue(repository.Path, out Repository.RepositoryAnchor anchor))
+                    {
+                        repository.Anchor = anchor;
+                    }
+                }
+
+                await manager.SaveRecentHistoryAsync(history);
+            });
+
         public Task RemoveInvalidRepositoriesAsync(Func<string, bool> predicate)
             => WriteAsync(() => manager.RemoveInvalidRepositoriesAsync(predicate));
 
         private static Repository? Find(IEnumerable<Repository> history, string path)
             => history.FirstOrDefault(repository => string.Equals(repository.Path, path, StringComparison.Ordinal));
 
-        private async Task<IList<Repository>> UpdateHistoryAsync(
+        private Task<IList<Repository>> UpdateHistoryAsync(
             Func<Task<IList<Repository>>> load,
             Func<IEnumerable<Repository>, Task> save,
             Func<IList<Repository>, bool> update)
-        {
-            await _mutation.WaitAsync();
-            try
+            => WriteAsync(async () =>
             {
                 IList<Repository> history = await load();
                 if (update(history))
@@ -109,6 +149,14 @@ internal static class LocalRepositoryHistory
                 }
 
                 return history;
+            });
+
+        private async Task<T> WriteAsync<T>(Func<Task<T>> write)
+        {
+            await _mutation.WaitAsync();
+            try
+            {
+                return await write();
             }
             finally
             {

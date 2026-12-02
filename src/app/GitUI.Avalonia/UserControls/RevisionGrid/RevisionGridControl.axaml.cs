@@ -3980,8 +3980,12 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             return;
         }
 
-        using FormCompareToBranch form = new(UICommands, headCommit.ObjectId);
-        if (form.ShowDialog(GetOwner()) == WinFormsShims.DialogResult.OK)
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
+        Window? ownerWindow = _ownerWindow;
+        using FormCompareToBranch form = new(commands, headCommit.ObjectId);
+        if (form.ShowDialog(GetOwner()) == WinFormsShims.DialogResult.OK
+            && IsCurrentDialogOwner(ownerWindow, commands, module))
         {
             Validates.NotNull(form.BranchName);
             ObjectId baseCommit = form.BranchCommit;
