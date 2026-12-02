@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Avalonia;
 using Avalonia.Automation;
@@ -775,10 +775,14 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
             // Application close is requested, e.g. using the Taskbar context menu.
             // This request is directed to the main form also if a modal form like FormCommit is on top.
             // So forward the request and try to close the modal form.
-            GitExtensionsFormBase? modalForm = WindowsCloseRequests.FindModalForm();
+            Window? modalForm = WindowsCloseRequests.FindModalForm();
             modalForm?.Close();
 
-            Close();
+            if (modalForm?.IsVisible != true)
+            {
+                Close();
+            }
+
             handled = true;
         }
 

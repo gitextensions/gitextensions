@@ -43,8 +43,10 @@ the in-application report flow.
 If the startup settings XML is damaged, an installed copy offers to delete its settings
 directory after confirmation and then offers to restart. A portable copy shows the damaged
 file and repair guidance.
-On Windows, Browse forwards registered close-all and taskbar close requests to an open modal
-before closing itself. Its taskbar thumbnail toolbar offers Commit, Push, Pull and Close all
+Modal dialogs and file choosers block input to the other Git Extensions windows while open.
+Closing a nested dialog restores input to the previous dialog and closing the last one restores
+the available windows. On Windows, Browse forwards registered close-all and taskbar close
+requests to the active modal before closing itself. Its taskbar thumbnail toolbar offers Commit, Push, Pull and Close all
 windows, and opened repositories are added to the Recent category of the jump list. The Avalonia
 application uses its own taskbar identity, so it does not share a taskbar group or jump list with
 the WinForms application. The taskbar button shows the progress of running commands, and a
