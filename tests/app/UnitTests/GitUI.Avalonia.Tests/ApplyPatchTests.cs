@@ -117,14 +117,13 @@ public sealed class ApplyPatchTests
 
     [AvaloniaTest]
     [TestCase("accepted")]
-    [TestCase("typed")]
-    [TestCase("mode switched")]
+    [TestCase("blocked edit")]
+    [TestCase("blocked mode change")]
     [TestCase("closed")]
-    public async Task FormApplyPatch_should_ignore_a_picker_reply_after_the_patch_source_changes(string change)
+    public async Task FormApplyPatch_file_picker_should_block_source_input_and_cancel_when_closed(string change)
     {
         GitModule module = CreateRepository();
         string previousPath = Path.Combine(_workingDirectory, "previous.patch");
-        string newerPath = Path.Combine(_workingDirectory, "newer.patch");
         string selectedPath = Path.Combine(_workingDirectory, "late.patch");
         TaskCompletionSource opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
         using IDisposable picker = InstallDeferredPatchPicker(selectedPath, opened, out Action<bool> reply);
@@ -137,14 +136,15 @@ public sealed class ApplyPatchTests
             TextBox path = form.FindControl<TextBox>("PatchFile")!;
             form.FindControl<Button>("BrowsePatch")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await opened.Task.WaitAsync(deadline.Token);
-            if (change == "typed")
+            if (change == "blocked edit")
             {
-                path.Text = newerPath;
+                form.TypeText(path, "blocked");
+                path.Text.Should().Be(previousPath);
             }
-            else if (change == "mode switched")
+            else if (change == "blocked mode change")
             {
-                form.PatchDirMode.IsChecked = true;
-                form.PatchFileMode.IsChecked = true;
+                form.ClickControl(form.PatchDirMode);
+                form.PatchFileMode.IsChecked.Should().BeTrue();
             }
             else if (change == "closed")
             {
@@ -153,13 +153,7 @@ public sealed class ApplyPatchTests
 
             reply(true);
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
-            string expected = change switch
-            {
-                "accepted" => selectedPath,
-                "typed" => newerPath,
-                _ => previousPath,
-            };
-            path.Text.Should().Be(expected);
+            path.Text.Should().Be(change == "closed" ? previousPath : selectedPath);
         }
         finally
         {

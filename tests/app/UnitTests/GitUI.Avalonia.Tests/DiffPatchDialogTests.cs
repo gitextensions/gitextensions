@@ -1,9 +1,11 @@
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -18,6 +20,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.Editor;
 using GitUI.Editor.Diff;
 using GitUI.HelperDialogs;
@@ -49,49 +52,41 @@ public sealed class DiffPatchDialogTests
 
     [AvaloniaTest]
     [TestCase("accepted")]
-    [TestCase("typed")]
+    [TestCase("blocked edit")]
     [TestCase("closed")]
-    public void Apply_patch_folder_picker_should_keep_the_current_directory_input(string change)
+    public void Apply_patch_folder_picker_should_block_directory_edits_and_cancel_when_closed(string change)
     {
         (IGitUICommands commands, IGitModule module) = CreateCommands();
         module.GetRebaseDir().Returns(Path.Combine(module.WorkingDir, "rebase-apply") + Path.DirectorySeparatorChar);
         string previousPath = Path.Combine(module.WorkingDir, "previous patch folder");
         string selectedPath = Path.Combine(module.WorkingDir, "picked patch folder");
-        string typedPath = Path.Combine(module.WorkingDir, "typed patch folder");
         using FormApplyPatch form = new(commands);
         form.SetPatchDir(previousPath);
+        TextBox directory = form.FindControl<TextBox>("PatchDir")!;
+        int requests = 0;
+        using IDisposable picker = DialogTestSupport.UseNativeFolderPicker(form, initialPath =>
+        {
+            requests++;
+            initialPath.Should().BeNull();
+            if (change == "blocked edit")
+            {
+                form.TypeText(directory, "blocked");
+                directory.Text.Should().Be(previousPath);
+            }
+            else if (change == "closed")
+            {
+                form.Close();
+            }
+
+            return selectedPath;
+        });
+
         form.Show();
-        try
-        {
-            TextBox directory = form.FindControl<TextBox>("PatchDir")!;
-            _folderPicker.Result = selectedPath;
-            _folderPicker.DuringPick = () =>
-            {
-                if (change == "typed")
-                {
-                    directory.Text = typedPath;
-                }
-                else if (change == "closed")
-                {
-                    form.Close();
-                }
-            };
+        Dispatcher.UIThread.RunJobs();
+        form.ClickControl(form.FindControl<Button>("BrowseDir")!);
 
-            form.FindControl<Button>("BrowseDir")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-
-            _folderPicker.Owners.Should().ContainSingle().Which.Should().BeSameAs(form);
-            string expected = change switch
-            {
-                "accepted" => selectedPath,
-                "typed" => typedPath,
-                _ => previousPath,
-            };
-            directory.Text.Should().Be(expected);
-        }
-        finally
-        {
-            form.Close();
-        }
+        requests.Should().Be(1);
+        directory.Text.Should().Be(change == "closed" ? previousPath : selectedPath);
     }
 
     [AvaloniaTest]
@@ -935,48 +930,45 @@ public sealed class DiffPatchDialogTests
     }
 
     [AvaloniaTest]
-    [TestCase("typed")]
+    [TestCase("blocked edit")]
     [TestCase("closed")]
-    public void Format_patch_should_keep_the_current_output_after_a_late_folder_reply(string change)
+    public void Format_patch_picker_should_block_output_edits_and_cancel_when_closed(string change)
     {
         using AppSettingsTestScope settings = new();
         using GitModuleTestHelper repository = new(nameof(DiffPatchDialogTests));
         (IGitUICommands commands, _) = CreateCommands();
         commands.Module.Returns(repository.Module);
         string previousPath = Directory.CreateDirectory(Path.Combine(repository.TemporaryPath, "previous")).FullName;
-        string currentPath = Directory.CreateDirectory(Path.Combine(repository.TemporaryPath, "current")).FullName;
         string selectedPath = Directory.CreateDirectory(Path.Combine(repository.TemporaryPath, "late reply")).FullName;
         using FormFormatPatch form = new(commands);
         DialogTestSupport.FormatPatchAccessor accessor = form.GetTestAccessor();
-        form.Show();
-        try
+        int requests = 0;
+        using IDisposable picker = DialogTestSupport.UseNativeFolderPicker(form, initialPath =>
         {
-            accessor.OutputPath.Text = previousPath;
-            _folderPicker.Result = selectedPath;
-            _folderPicker.DuringPick = () =>
+            requests++;
+            initialPath.Should().BeNull();
+            if (change == "blocked edit")
             {
-                if (change == "typed")
-                {
-                    accessor.OutputPath.Text = currentPath;
-                }
-                else
-                {
-                    form.Close();
-                }
-            };
+                form.TypeText(accessor.OutputPath, "blocked");
+                accessor.OutputPath.Text.Should().Be(previousPath);
+            }
+            else
+            {
+                form.Close();
+            }
 
-            accessor.Browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Dispatcher.UIThread.RunJobs();
+            return selectedPath;
+        });
+        form.Show();
+        accessor.OutputPath.Text = previousPath;
+        Dispatcher.UIThread.RunJobs();
+        form.ClickControl(accessor.Browse);
+        Dispatcher.UIThread.RunJobs();
 
-            _folderPicker.Owners.Should().ContainSingle().Which.Should().BeSameAs(form);
-            string expected = change == "typed" ? currentPath : previousPath;
-            accessor.OutputPath.Text.Should().Be(expected);
-            AppSettings.LastFormatPatchDir.Should().Be(expected);
-        }
-        finally
-        {
-            form.Close();
-        }
+        requests.Should().Be(1);
+        string expected = change == "closed" ? previousPath : selectedPath;
+        accessor.OutputPath.Text.Should().Be(expected);
+        AppSettings.LastFormatPatchDir.Should().Be(expected);
     }
 
     [AvaloniaTest]
@@ -1114,17 +1106,38 @@ public sealed class DiffPatchDialogTests
                 _messageBoxes.Requests.Clear();
             }
 
-            string repeatedOutput = Path.Combine(repository.Module.WorkingDir, "unapproved-folder");
-            _messageBoxes.DuringShow = () =>
+            string? result = null;
+            int prompts = 0;
+            using IDisposable prompt = DialogTestSupport.OnMessageBoxOpened(dialog =>
             {
-                _messageBoxes.DuringShow = null;
-                accessor.OutputPath.Text = repeatedOutput;
+                try
+                {
+                    if (++prompts == 1)
+                    {
+                        result = dialog.GetLogicalDescendants().OfType<SelectableTextBlock>().Single().Text;
+                        form.TypeText(accessor.OutputPath, "blocked");
+                        accessor.OutputPath.Text.Should().Be(outputPath);
+                        form.ClickControl(accessor.FormatPatch);
+                    }
+                }
+                finally
+                {
+                    dialog.ClickControl(dialog.GetLogicalDescendants().OfType<Button>().Single());
+                }
+            });
+            WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
+            try
+            {
                 accessor.FormatPatch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            };
-            accessor.FormatPatch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+            finally
+            {
+                WinFormsShims.ShimHost.MessageBoxHost = _messageBoxes;
+            }
 
-            Directory.Exists(repeatedOutput).Should().BeFalse();
-            string[] reportedPaths = _messageBoxes.Messages.Single().Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+            prompts.Should().Be(1);
+            result.Should().NotBeNull();
+            string[] reportedPaths = result!.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
             reportedPaths.Should().HaveCount(3);
             reportedPaths.Select(Path.GetFullPath).Should().Equal(
                 Path.Combine(outputPath, "0001-first.patch"),
@@ -1239,7 +1252,6 @@ public sealed class DiffPatchDialogTests
     {
         public List<string> Messages { get; } = [];
         public List<MessageRequest> Requests { get; } = [];
-        public Action? DuringShow { get; set; }
 
         public WinFormsShims.DialogResult Show(
             WinFormsShims.IWin32Window? owner,
@@ -1251,7 +1263,6 @@ public sealed class DiffPatchDialogTests
         {
             Messages.Add(text ?? string.Empty);
             Requests.Add(new MessageRequest(owner, text, caption, icon));
-            DuringShow?.Invoke();
             return WinFormsShims.DialogResult.OK;
         }
     }
@@ -1266,12 +1277,10 @@ public sealed class DiffPatchDialogTests
     {
         public List<WinFormsShims.IWin32Window?> Owners { get; } = [];
         public string? Result { get; set; }
-        public Action? DuringPick { get; set; }
 
         public string? PickFolder(WinFormsShims.IWin32Window? owner, string? selectedPath)
         {
             Owners.Add(owner);
-            DuringPick?.Invoke();
             return Result;
         }
     }

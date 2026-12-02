@@ -29,10 +29,6 @@ public sealed partial class FormInit : GitExtensionsDialog
 
     private readonly EventHandler<GitModuleEventArgs>? _gitModuleChanged;
 
-    // The native chooser and message boxes dispatch while a directory choice or initialization is active.
-    private long _directoryPickerVersion;
-    private bool _initializingRepository;
-
     public FormInit()
     {
         InitializeComponent();
@@ -75,15 +71,6 @@ public sealed partial class FormInit : GitExtensionsDialog
         Browse.Click += BrowseClick;
         Init.Click += InitClick;
 
-        // Native property notifications are synchronous even when the editable text event is posted.
-        _NO_TRANSLATE_Directory.PropertyChanged += (_, args) =>
-        {
-            if (args.Property == ComboBox.TextProperty || args.Property == ComboBox.SelectedItemProperty)
-            {
-                _directoryPickerVersion++;
-            }
-        };
-
         EventHandler? focusInitialControl = null;
         focusInitialControl = (_, _) =>
         {
@@ -95,73 +82,56 @@ public sealed partial class FormInit : GitExtensionsDialog
 
     private void InitClick(object sender, EventArgs e)
     {
-        if (!IsVisible || _initializingRepository)
+        string directoryPath = (_NO_TRANSLATE_Directory.SelectedItem as string ?? _NO_TRANSLATE_Directory.Text ?? string.Empty).TrimStart();
+
+        if (!IsRootedDirectoryPath(directoryPath))
         {
+            MessageBoxes.Show(this, _chooseDirectory.Text, _chooseDirectoryCaption.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
             return;
         }
 
-        _initializingRepository = true;
-        _directoryPickerVersion++;
+        if (File.Exists(directoryPath))
+        {
+            MessageBoxes.Show(this, _chooseDirectoryNotFile.Text, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+            return;
+        }
+
+        GitModule module;
+        string output;
         try
         {
-            string directoryPath = (_NO_TRANSLATE_Directory.SelectedItem as string ?? _NO_TRANSLATE_Directory.Text ?? string.Empty).TrimStart();
-
-            if (!IsRootedDirectoryPath(directoryPath))
+            // Keep literal terminal spaces when the shared executor normalizes this directory as a URI.
+            string workingDirectory = Path.GetFullPath(directoryPath).EnsureTrailingPathSeparator();
+            module = new(UICommands.GetRequiredService<IGitExecutorProvider>(), workingDirectory);
+            if (!System.IO.Directory.Exists(module.WorkingDir))
             {
-                MessageBoxes.Show(this, _chooseDirectory.Text, _chooseDirectoryCaption.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
-                return;
+                System.IO.Directory.CreateDirectory(module.WorkingDir);
             }
 
-            if (File.Exists(directoryPath))
-            {
-                MessageBoxes.Show(this, _chooseDirectoryNotFile.Text, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
-                return;
-            }
-
-            GitModule module;
-            string output;
-            try
-            {
-                // Keep literal terminal spaces when the shared executor normalizes this directory as a URI.
-                string workingDirectory = Path.GetFullPath(directoryPath).EnsureTrailingPathSeparator();
-                module = new(UICommands.GetRequiredService<IGitExecutorProvider>(), workingDirectory);
-                if (!System.IO.Directory.Exists(module.WorkingDir))
-                {
-                    System.IO.Directory.CreateDirectory(module.WorkingDir);
-                }
-
-                output = module.Init(Central.IsChecked == true, Central.IsChecked == true);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ExternalOperationException)
-            {
-                // Keep the selected destination available when creating the folder or running Git fails.
-                MessageBoxes.Show(this, $"{directoryPath}{Environment.NewLine}{ex.Message}", _initMsgBoxCaption.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
-                if (IsVisible)
-                {
-                    _NO_TRANSLATE_Directory.Focus();
-                }
-
-                return;
-            }
-
-            MessageBoxes.Show(this, output, _initMsgBoxCaption.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Information);
-
-            // A completed initialization still enters history if its native window was dismissed.
-            if (IsVisible)
-            {
-                _gitModuleChanged?.Invoke(this, new GitModuleEventArgs(module));
-            }
-
-            ThreadHelper.JoinableTaskFactory.Run(() => LocalRepositoryHistory.Manager.AddAsMostRecentAsync(module.WorkingDir));
-            if (IsVisible)
-            {
-                Close();
-            }
+            output = module.Init(Central.IsChecked == true, Central.IsChecked == true);
         }
-        finally
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ExternalOperationException)
         {
-            _initializingRepository = false;
+            // Keep the selected destination available when creating the folder or running Git fails.
+            MessageBoxes.Show(this, $"{directoryPath}{Environment.NewLine}{ex.Message}", _initMsgBoxCaption.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+            if (IsVisible)
+            {
+                _NO_TRANSLATE_Directory.Focus();
+            }
+
+            return;
         }
+
+        MessageBoxes.Show(this, output, _initMsgBoxCaption.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Information);
+
+        // A completed initialization still enters history if its native window was dismissed.
+        if (IsVisible)
+        {
+            _gitModuleChanged?.Invoke(this, new GitModuleEventArgs(module));
+        }
+
+        ThreadHelper.JoinableTaskFactory.Run(() => LocalRepositoryHistory.Manager.AddAsMostRecentAsync(module.WorkingDir));
+        Close();
     }
 
     private static bool IsRootedDirectoryPath(string path)
@@ -191,15 +161,9 @@ public sealed partial class FormInit : GitExtensionsDialog
 
     private void BrowseClick(object sender, EventArgs e)
     {
-        if (!IsVisible || _initializingRepository)
-        {
-            return;
-        }
-
-        long version = ++_directoryPickerVersion;
         string? userSelectedPath = OsShellUtil.PickFolder(this);
 
-        if (userSelectedPath is not null && IsVisible && version == _directoryPickerVersion)
+        if (userSelectedPath is not null)
         {
             _NO_TRANSLATE_Directory.SelectedIndex = -1;
             _NO_TRANSLATE_Directory.Text = userSelectedPath;
