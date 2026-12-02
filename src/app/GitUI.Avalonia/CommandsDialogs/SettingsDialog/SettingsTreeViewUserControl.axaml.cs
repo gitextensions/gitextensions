@@ -117,8 +117,14 @@ public sealed partial class SettingsTreeViewUserControl : UserControl
                 TreeViewItem? firstSubNode = node.Items.OfType<TreeViewItem>().FirstOrDefault();
                 if (firstSubNode is not null)
                 {
-                    firstSubNode.IsSelected = true;
+                    node.IsExpanded = true;
                     treeView1.SelectedItem = firstSubNode;
+                    if (_isSelectionChangeTriggeredByGoto)
+                    {
+                        // An explicit native navigation suppresses SelectionChanged until the selected page is published.
+                        FireSettingsPageSelectedEvent(firstSubNode);
+                    }
+
                     return;
                 }
             }
@@ -219,18 +225,18 @@ public sealed partial class SettingsTreeViewUserControl : UserControl
                 parent.IsExpanded = true;
             }
 
+            bool wasNavigating = _isSelectionChangeTriggeredByGoto;
             _isSelectionChangeTriggeredByGoto = true;
             try
             {
-                node.IsSelected = true;
                 treeView1.SelectedItem = node;
                 node.IsExpanded = true;
                 FireSettingsPageSelectedEvent(node);
-                node.BringIntoView();
+                (treeView1.SelectedItem as TreeViewItem)?.BringIntoView();
             }
             finally
             {
-                _isSelectionChangeTriggeredByGoto = false;
+                _isSelectionChangeTriggeredByGoto = wasNavigating;
             }
         }
     }
