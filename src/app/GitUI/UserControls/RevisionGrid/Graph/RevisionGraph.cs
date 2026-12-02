@@ -142,7 +142,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
     public int GetCachedCount()
     {
         int cachedCount = _orderedRowCache.Count;
-        if (cachedCount == 0 || IsRowCacheDirty(BuildOrderedNodesCache(int.MaxValue)))
+        if (cachedCount == 0 || IsRowCacheDirty(BuildOrderedNodesCache(int.MaxValue), _orderedRowCacheInvalidFromScore))
         {
             return 0;
         }
@@ -200,8 +200,12 @@ public class RevisionGraph : IRevisionGraphRowProvider
             lastToCacheRowIndex = Math.Min(lastToCacheRowIndex, maxRowIndex);
         }
 
+        // Take over the pending row cache invalidation before the ordered nodes are fetched.
+        // The ordered nodes then reflect all score changes covered by invalidFromScore.
+        // Score changes by a concurrent Add() after this point are kept for the next call.
+        int invalidFromScore = Interlocked.Exchange(ref _orderedRowCacheInvalidFromScore, int.MaxValue);
         ImmutableArray<RevisionGraphRevision> orderedNodesCache = BuildOrderedNodesCache(currentRowIndex);
-        BuildOrderedRowCache(orderedNodesCache, lastToCacheRowIndex, cancellationToken);
+        BuildOrderedRowCache(orderedNodesCache, lastToCacheRowIndex, invalidFromScore, cancellationToken);
     }
 
     public bool IsRowRelative(int row)
@@ -247,7 +251,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
     public IRevisionGraphRow? GetSegmentsForRow(int row)
     {
         ImmutableArray<RevisionGraphRevision> localOrderedNodesCache = BuildOrderedNodesCache(row);
-        if (IsRowCacheDirty(localOrderedNodesCache) || row < 0 || row >= _orderedRowCache.Count)
+        if (IsRowCacheDirty(localOrderedNodesCache, _orderedRowCacheInvalidFromScore) || row < 0 || row >= _orderedRowCache.Count)
         {
             return null;
         }
@@ -411,19 +415,19 @@ public class RevisionGraph : IRevisionGraphRowProvider
     /// Check if the row cache is dirty by comparing to the ordered node cache.
     /// </summary>
     /// <param name="orderedNodesCache">The ordered nodes cache.</param>
+    /// <param name="invalidFromScore">The row cache is dirty if it contains scores at or above this value.</param>
     /// <returns><see langword="true"/> if the row cache is dirty; otherwise <see langword="false"/>.</returns>
-    private bool IsRowCacheDirty(ImmutableArray<RevisionGraphRevision> orderedNodesCache)
+    private bool IsRowCacheDirty(ImmutableArray<RevisionGraphRevision> orderedNodesCache, int invalidFromScore)
     {
         if (_orderedRowCache.Count == 0)
         {
-            _orderedRowCacheInvalidFromScore = int.MaxValue;
             return false;
         }
 
         // We need bounds checking on orderedNodesCache. It should be always larger then the orderedRowCache,
         // but another thread could clear the orderedNodesCache while another is building orderedRowCache.
         // This is not a problem, since all methods use local instances of those caches. We do need to invalidate.
-        if (_orderedRowCacheInvalidFromScore <= _orderedRowCache[^1].Revision.Score || _orderedRowCache.Count > orderedNodesCache.Length)
+        if (invalidFromScore <= _orderedRowCache[^1].Revision.Score || _orderedRowCache.Count > orderedNodesCache.Length)
         {
             return true;
         }
@@ -437,7 +441,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
             || _orderedRowCache[0].Revision != orderedNodesCache[0];
     }
 
-    private void BuildOrderedRowCache(ImmutableArray<RevisionGraphRevision> orderedNodesCache, int lastToCacheRowIndex, CancellationToken cancellationToken)
+    private void BuildOrderedRowCache(ImmutableArray<RevisionGraphRevision> orderedNodesCache, int lastToCacheRowIndex, int invalidFromScore, CancellationToken cancellationToken)
     {
         bool orderSegments = Config.ReduceGraphCrossings;
 
@@ -445,9 +449,8 @@ public class RevisionGraph : IRevisionGraphRowProvider
         int lastOrderedNodeIndex = orderedNodesCount - 1;
         bool loadingCompleted = _loadingCompleted;
         _orderedRowCache.Capacity = orderedNodesCount;
-        if (IsRowCacheDirty(orderedNodesCache))
+        if (IsRowCacheDirty(orderedNodesCache, invalidFromScore))
         {
-            _orderedRowCacheInvalidFromScore = int.MaxValue;
             _orderedRowCache.Clear();
         }
 
