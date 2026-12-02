@@ -26,6 +26,7 @@ public partial class FormRecentReposSettings : GitExtensionsForm
     private const int MinComboWidthAllowed = 30;
     private IList<Repository>? _repositoryHistory;
     private decimal _previousValue;
+    private readonly Dictionary<string, Repository.RepositoryAnchor> _anchorChanges = new(LocalRepositoryHistory.PathComparer);
 
     public FormRecentReposSettings()
         : base(enablePositionRestore: true)
@@ -128,7 +129,8 @@ public partial class FormRecentReposSettings : GitExtensionsForm
         AppSettings.RecentRepositoriesHistorySize = Convert.ToInt32(_NO_TRANSLATE_RecentRepositoriesHistorySize.Value);
         if (!Design.IsDesignMode)
         {
-            ThreadHelper.JoinableTaskFactory.Run(() => LocalRepositoryHistory.Manager.SaveRecentHistoryAsync(_repositoryHistory));
+            Dictionary<string, Repository.RepositoryAnchor> anchors = new(_anchorChanges, _anchorChanges.Comparer);
+            ThreadHelper.JoinableTaskFactory.Run(() => LocalRepositoryHistory.SaveRecentAnchorsAsync(anchors));
         }
     }
 
@@ -340,7 +342,7 @@ public partial class FormRecentReposSettings : GitExtensionsForm
         {
             foreach (RecentRepoInfo repo in repos)
             {
-                repo.Repo.Anchor = Repository.RepositoryAnchor.AnchoredInTop;
+                SetAnchor(repo.Repo, Repository.RepositoryAnchor.AnchoredInTop);
             }
 
             RefreshRepos();
@@ -356,7 +358,7 @@ public partial class FormRecentReposSettings : GitExtensionsForm
         {
             foreach (RecentRepoInfo repo in repos)
             {
-                repo.Repo.Anchor = Repository.RepositoryAnchor.AnchoredInRecent;
+                SetAnchor(repo.Repo, Repository.RepositoryAnchor.AnchoredInRecent);
             }
 
             RefreshRepos();
@@ -369,10 +371,20 @@ public partial class FormRecentReposSettings : GitExtensionsForm
         {
             foreach (RecentRepoInfo repo in repos)
             {
-                repo.Repo.Anchor = Repository.RepositoryAnchor.None;
+                SetAnchor(repo.Repo, Repository.RepositoryAnchor.None);
             }
 
             RefreshRepos();
+        }
+    }
+
+    // Keep only the changed anchors so a different Browse window can update the saved history.
+    private void SetAnchor(Repository repository, Repository.RepositoryAnchor anchor)
+    {
+        if (repository.Anchor != anchor)
+        {
+            repository.Anchor = anchor;
+            _anchorChanges[repository.Path] = anchor;
         }
     }
 
@@ -390,8 +402,18 @@ public partial class FormRecentReposSettings : GitExtensionsForm
             foreach (RecentRepoInfo repo in repos)
             {
                 _repositoryHistory = await LocalRepositoryHistory.Manager.RemoveRecentAsync(repo.Repo.Path);
+                _anchorChanges.Remove(repo.Repo.Path);
             }
         });
+
+        // The original removal saves immediately. Keep unsaved anchors on the surviving rows.
+        foreach (Repository repository in _repositoryHistory ?? [])
+        {
+            if (_anchorChanges.TryGetValue(repository.Path, out Repository.RepositoryAnchor anchor))
+            {
+                repository.Anchor = anchor;
+            }
+        }
 
         RefreshRepos();
     }

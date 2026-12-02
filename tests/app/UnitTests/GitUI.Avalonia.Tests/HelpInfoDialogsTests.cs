@@ -6,10 +6,13 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CommonTestUtils;
 using GitCommands;
+using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
@@ -278,6 +281,73 @@ public sealed class HelpInfoDialogsTests
 
         FormOpenDirectory.TestAccessor.OpenGitRepository(executorProvider, missing, localRepositoryManager)
             .Should().BeNull();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("accepted")]
+    [TestCase("edited")]
+    [TestCase("closed")]
+    [TestCase("repeated")]
+    public void FormOpenDirectory_folder_picker_should_apply_only_the_current_choice(string change)
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper chosen = new("picked-directory");
+        IGitExecutorProvider executors = new GitExecutorProvider(new GitDirectoryResolver());
+        using FormOpenDirectory form = new(executors, currentModule: null);
+        ComboBox path = form.FindControl<ComboBox>("_NO_TRANSLATE_Directory")!;
+        Button browse = form.FindControl<Button>("folderBrowserButton")!;
+        string previousPath = chosen.TemporaryPath;
+        string newInput = Path.Combine(previousPath, "newly typed path");
+        WinFormsShims.IFolderPicker picker = Substitute.For<WinFormsShims.IFolderPicker>();
+        int launches = 0;
+        picker.PickFolder(form, previousPath).Returns(_ =>
+        {
+            launches++;
+            if (launches != 1)
+            {
+                return null;
+            }
+
+            switch (change)
+            {
+                case "edited":
+                    path.Text = newInput;
+                    break;
+                case "closed":
+                    form.Close();
+                    break;
+                case "repeated":
+                    browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    break;
+            }
+
+            return chosen.Module.WorkingDir;
+        });
+
+        FieldInfo pickerField = typeof(WinFormsShims.ShimHost).GetField("_folderPicker", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousPicker = pickerField.GetValue(null);
+        WinFormsShims.ShimHost.FolderPicker = picker;
+        try
+        {
+            form.Show();
+            path.Text = previousPath;
+            browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            launches.Should().Be(1);
+            path.Text.Should().Be(change switch
+            {
+                "edited" => newInput,
+                "closed" => previousPath,
+                _ => chosen.Module.WorkingDir,
+            });
+            form.IsVisible.Should().Be(change == "edited");
+        }
+        finally
+        {
+            form.Close();
+            pickerField.SetValue(null, previousPicker);
+        }
     }
 
     [AvaloniaTest]
