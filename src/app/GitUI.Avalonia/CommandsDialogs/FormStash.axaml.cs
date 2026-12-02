@@ -458,17 +458,27 @@ public sealed partial class FormStash : GitModuleForm
 
         string stashName = GetStashName();
         int selectedIndex = Stashes.SelectedIndex;
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
         using (WaitCursorScope.Enter())
         {
             if (MessageBoxes.ConfirmSuppressible(this, TranslatedStrings.AreYouSure, TranslatedStrings.StashDropConfirmTitle, AppSettings.DontConfirmStashDrop, heading: TranslatedStrings.CannotBeUndone, icon: TaskDialogIcon.Information))
             {
-                if (StashSelection.IsCurrent(Module, stashName, stashId))
+                if (!IsVisible || !ReferenceEquals(commands.Module, module))
                 {
-                    _lastSelectedStashIndex = selectedIndex;
-                    UICommands.StashDrop(this, stashName);
+                    return;
                 }
 
-                Initialize();
+                if (StashSelection.IsCurrent(module, stashName, stashId))
+                {
+                    _lastSelectedStashIndex = selectedIndex;
+                    commands.StashDrop(this, stashName);
+                }
+
+                if (IsVisible && ReferenceEquals(commands.Module, module))
+                {
+                    Initialize();
+                }
             }
         }
     }

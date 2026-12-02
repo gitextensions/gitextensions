@@ -275,6 +275,106 @@ public sealed class RevisionGridContextSourceActionTests
     }
 
     [AvaloniaTest]
+    [TestCase("checkout", false)]
+    [TestCase("checkout", true)]
+    [TestCase("checkout-remote", false)]
+    [TestCase("checkout-remote", true)]
+    [TestCase("push", false)]
+    [TestCase("push", true)]
+    [TestCase("merge-commit", false)]
+    [TestCase("merge-commit", true)]
+    [TestCase("rename", false)]
+    [TestCase("rename", true)]
+    [TestCase("delete", false)]
+    [TestCase("delete", true)]
+    [TestCase("delete-remote", false)]
+    [TestCase("delete-remote", true)]
+    [TestCase("delete-tag", false)]
+    [TestCase("delete-tag", true)]
+    [TestCase("select-single", false)]
+    [TestCase("select-single", true)]
+    public void Revision_ref_menu_should_keep_its_offered_actions_with_the_opening_repository(string action, bool switchRepository)
+    {
+        string refs = action switch
+        {
+            "merge-commit" => "none",
+            "select-single" => "local",
+            _ => "mixed",
+        };
+        using GridFixture fixture = new(bare: false, refs: refs);
+        fixture.OpenContextMenu();
+        (string parent, string? command, string target) = action switch
+        {
+            "checkout" => ("checkoutBranchToolStripMenuItem", nameof(IGitUICommands.StartCheckoutBranch), "other"),
+            "checkout-remote" => ("checkoutBranchToolStripMenuItem", nameof(IGitUICommands.StartCheckoutRemoteBranch), "origin/other"),
+            "push" => ("tsmiPushBranch", nameof(IGitUICommands.StartPushDialog), "other"),
+            "merge-commit" => ("mergeBranchToolStripMenuItem", nameof(IGitUICommands.StartMergeBranchDialog), fixture.Revisions[0].Guid),
+            "rename" => ("renameBranchToolStripMenuItem", nameof(IGitUICommands.StartRenameDialog), "other"),
+            "delete" => ("deleteBranchToolStripMenuItem", nameof(IGitUICommands.StartDeleteBranchDialog), "other"),
+            "delete-remote" => ("deleteBranchToolStripMenuItem", nameof(IGitUICommands.StartDeleteRemoteBranchDialog), "origin/other"),
+            "delete-tag" => ("deleteTagToolStripMenuItem", nameof(IGitUICommands.StartDeleteTagDialog), "release"),
+            _ => ("tsmiSelectInLeftPanel", null, "other"),
+        };
+        MenuItem menu = fixture.Item(parent);
+        MenuItem selected = command is null
+            ? menu
+            : menu.Items.OfType<MenuItem>().Single(item => item.Header?.ToString() == target);
+        if (switchRepository)
+        {
+            fixture.Commands.Module.Returns(Substitute.For<IGitModule>());
+        }
+
+        selected.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+        if (command is null)
+        {
+            fixture.SelectedRefs.Should().Equal(switchRepository ? [] : [target]);
+        }
+        else
+        {
+            var calls = fixture.Commands.ReceivedCalls().Where(call => call.GetMethodInfo().Name == command);
+            calls.Should().HaveCount(switchRepository ? 0 : 1);
+            if (!switchRepository)
+            {
+                calls.Single().GetArguments().Should().Contain(target);
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void Revision_rebase_confirmation_should_use_the_repository_that_offered_the_target(bool interactive, bool switchRepository)
+    {
+        using AppSettingsTestScope settings = new();
+        using TranslationTestScope translation = new("");
+        AppSettings.DontConfirmRebase.Value = false;
+        using GridFixture fixture = new(bare: false, refs: "local");
+        fixture.OpenContextMenu();
+        using UpstreamTaskDialogObserver confirmation = new(window =>
+        {
+            if (switchRepository)
+            {
+                fixture.Commands.Module.Returns(Substitute.For<IGitModule>());
+            }
+
+            UpstreamTaskDialogObserver.Click(window, "Yes");
+        });
+
+        string item = interactive ? "rebaseInteractivelyToolStripMenuItem" : "rebaseToolStripMenuItem";
+        fixture.Item(item).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+        confirmation.Count.Should().Be(1);
+        confirmation.Failure.Should().BeNull();
+        fixture.Commands.Received(!interactive && !switchRepository ? 1 : 0)
+            .StartRebase(Arg.Any<WinFormsShims.IWin32Window?>(), "other");
+        fixture.Commands.Received(interactive && !switchRepository ? 1 : 0)
+            .StartInteractiveRebase(Arg.Any<WinFormsShims.IWin32Window?>(), "other");
+    }
+
+    [AvaloniaTest]
     public void DiffSelectedCommitsWithDifftool_should_keep_the_source_null_base_for_a_root_commit()
     {
         using GridFixture fixture = new(bare: false);
@@ -418,6 +518,38 @@ public sealed class RevisionGridContextSourceActionTests
 
         opened.Should().Be(1);
         fixture.Grid.CurrentFilter.Message.Should().Be(outcome == "accept" ? "new query" : "original query");
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Grid_stash_drop_should_keep_the_repository_that_offered_the_stash(bool switchRepository)
+    {
+        using AppSettingsTestScope settings = new();
+        using TranslationTestScope translation = new("");
+        AppSettings.DontConfirmStashDrop.Value = false;
+        using GridFixture fixture = new(bare: false, kind: "stash");
+        string selector = fixture.Revisions[0].ReflogSelector!;
+        ObjectId objectId = fixture.Revisions[0].ObjectId;
+        fixture.Module.RevParse(selector).Returns(objectId);
+        IGitModule otherModule = Substitute.For<IGitModule>();
+        otherModule.RevParse(selector).Returns(objectId);
+        using UpstreamTaskDialogObserver confirmation = new(window =>
+        {
+            if (switchRepository)
+            {
+                fixture.Commands.Module.Returns(otherModule);
+            }
+
+            UpstreamTaskDialogObserver.Click(window, "Yes");
+        });
+
+        fixture.OpenContextMenu();
+        fixture.Item("dropStashToolStripMenuItem").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+        confirmation.Count.Should().Be(1);
+        confirmation.Failure.Should().BeNull();
+        fixture.Commands.Received(switchRepository ? 0 : 1).StashDrop(Arg.Any<WinFormsShims.IWin32Window?>(), selector);
     }
 
     [AvaloniaTest]
