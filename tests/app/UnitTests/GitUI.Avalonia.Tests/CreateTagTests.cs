@@ -196,10 +196,11 @@ public sealed class CreateTagTests
     }
 
     [AvaloniaTest]
-    [TestCase(false, false)]
-    [TestCase(true, false)]
-    [TestCase(true, true)]
-    public void FormCreateTag_should_own_one_create_and_its_original_push_choice(bool requestPush, bool close)
+    [TestCase(false, false, false)]
+    [TestCase(true, false, false)]
+    [TestCase(true, true, false)]
+    [TestCase(true, false, true)]
+    public void FormCreateTag_should_own_one_create_and_its_original_push_choice(bool requestPush, bool close, bool replaceRepository)
     {
         (IGitUICommands commands, _) = CreateCommands();
         TestScriptEventRecorder scripts = (TestScriptEventRecorder)commands.GetRequiredService<IScriptsRunner>();
@@ -221,6 +222,10 @@ public sealed class CreateTagTests
                 {
                     form.Close();
                 }
+                else if (replaceRepository)
+                {
+                    commands.Module.Returns(Substitute.For<IGitModule>());
+                }
                 else
                 {
                     tagName.Text = "later-tag";
@@ -237,8 +242,8 @@ public sealed class CreateTagTests
             create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             creations.Should().ContainSingle().Which.Arguments.ToString().Should().Be($"tag \"approved-tag\" -- {RevisionId}");
-            form.DialogResult.Should().Be(close ? WinFormsShims.DialogResult.None : WinFormsShims.DialogResult.OK);
-            if (requestPush && !close)
+            form.DialogResult.Should().Be(close || replaceRepository ? WinFormsShims.DialogResult.None : WinFormsShims.DialogResult.OK);
+            if (requestPush && !close && !replaceRepository)
             {
                 scripts.Events.Should().Equal(ScriptEvent.BeforePush);
             }

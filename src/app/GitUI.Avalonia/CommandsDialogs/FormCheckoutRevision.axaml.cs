@@ -16,6 +16,7 @@ public partial class FormCheckoutRevision : GitExtensionsDialog
 {
     private readonly TranslationString _noRevisionSelectedMsgBox = new("Select 1 revision to checkout.");
     private readonly TranslationString _noRevisionSelectedMsgBoxCaption = new("Checkout");
+    private bool _checkoutInProgress;
 
     public FormCheckoutRevision()
     {
@@ -41,8 +42,19 @@ public partial class FormCheckoutRevision : GitExtensionsDialog
 
     private void OkClick(object? sender, EventArgs e)
     {
+        // The native script and process dialogs can dispatch a second checkout request.
+        if (_checkoutInProgress)
+        {
+            return;
+        }
+
+        _checkoutInProgress = true;
         try
         {
+            IGitUICommands commands = UICommands;
+            IGitModule module = commands.Module;
+            bool wasVisible = IsVisible;
+
             ObjectId selectedObjectId = commitPickerSmallControl1.SelectedObjectId;
 
             if (selectedObjectId.IsZero)
@@ -51,38 +63,56 @@ public partial class FormCheckoutRevision : GitExtensionsDialog
                 return;
             }
 
-            ObjectId checkedOutObjectId = Module.GetCurrentCheckout();
+            LocalChangesAction localChanges = Force.IsChecked == true ? LocalChangesAction.Reset : 0;
+            ObjectId checkedOutObjectId = module.GetCurrentCheckout();
 
             DebugHelpers.Assert(!checkedOutObjectId.IsZero, "checkedOutObjectId is not zero");
 
             bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeCheckout, this);
-            if (!success)
+            if (!success || !IsCurrent())
             {
                 return;
             }
 
-            string command = Commands.Checkout(selectedObjectId.ToString(), Force.IsChecked == true ? LocalChangesAction.Reset : 0);
-            success = FormProcess.ShowDialog(this, UICommands, arguments: command, Module.WorkingDir, input: null, useDialogSettings: true);
+            string command = Commands.Checkout(selectedObjectId.ToString(), localChanges);
+            success = FormProcess.ShowDialog(this, commands, arguments: command, module.WorkingDir, input: null, useDialogSettings: true);
 
             // Preserve the selected revision when the native Git process rejects the checkout.
-            if (!success)
+            if (!success || !IsCurrent())
             {
                 return;
             }
 
             if (selectedObjectId != checkedOutObjectId)
             {
-                UICommands.UpdateSubmodules(this);
+                commands.UpdateSubmodules(this);
+            }
+
+            if (!IsCurrent())
+            {
+                return;
             }
 
             ScriptsRunner.RunEventScripts(ScriptEvent.AfterCheckout, this);
 
-            DialogResult = DialogResult.OK;
-            Close();
+            if (IsCurrent())
+            {
+                DialogResult = DialogResult.OK;
+                Close();
+            }
+
+            // Native modal completion must still belong to the source project's dialog.
+            bool IsCurrent() => (!wasVisible || IsVisible)
+                && TryGetUICommands(out IGitUICommands? current) && ReferenceEquals(commands, current)
+                && ReferenceEquals(module, current.Module);
         }
         catch (Exception ex)
         {
             Trace.WriteLine(ex.Message);
+        }
+        finally
+        {
+            _checkoutInProgress = false;
         }
     }
 

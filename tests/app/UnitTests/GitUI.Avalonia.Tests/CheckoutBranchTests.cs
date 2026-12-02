@@ -622,6 +622,86 @@ public sealed class CheckoutBranchTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("approved")]
+    [TestCase("dismissed")]
+    [TestCase("move-local")]
+    [TestCase("move-remote")]
+    [TestCase("repeat")]
+    public void Remote_checkout_should_keep_one_request_and_only_reset_the_reviewed_refs(string change)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        using GitModuleTestHelper repository = new("checkout-modal-reset");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --allow-empty -m base").Should().BeTrue();
+        string startingBranch = module.GetSelectedBranch();
+        ObjectId baseTip = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("commit --allow-empty -m middle").Should().BeTrue();
+        ObjectId middleTip = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("commit --allow-empty -m newest").Should().BeTrue();
+        ObjectId newestTip = module.GetCurrentCheckout();
+        ObjectId localTip = change == "move-local" ? middleTip : newestTip;
+        module.GitExecutable.RunCommand($"update-ref refs/heads/topic {localTip}").Should().BeTrue();
+        module.GitExecutable.RunCommand($"update-ref refs/remotes/origin/topic {baseTip}").Should().BeTrue();
+        module.SetSetting("remote.origin.url", module.WorkingDir);
+        module.SetSetting("branch.topic.remote", "origin");
+        module.SetSetting("branch.topic.merge", "refs/heads/topic");
+
+        using ServiceContainer services = CreateServiceContainer();
+        using FormCheckoutBranch form = new(new GitUICommands(services, module), "origin/topic", remote: true);
+        Button checkout = form.FindControl<Button>("Ok")!;
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previous = hostField.GetValue(null);
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        int approvals = 0;
+        messages.Show(Arg.Any<WinFormsShims.IWin32Window?>(), Arg.Any<string?>(), Arg.Any<string?>(),
+            WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Exclamation,
+            Arg.Any<WinFormsShims.MessageBoxDefaultButton>()).Returns(_ =>
+            {
+                if (++approvals > 1)
+                {
+                    return WinFormsShims.DialogResult.No;
+                }
+
+                switch (change)
+                {
+                    case "dismissed":
+                        return WinFormsShims.DialogResult.Cancel;
+                    case "move-local":
+                        module.GitExecutable.RunCommand($"update-ref refs/heads/topic {newestTip} {middleTip}").Should().BeTrue();
+                        break;
+                    case "move-remote":
+                        module.GitExecutable.RunCommand($"update-ref refs/remotes/origin/topic {middleTip} {baseTip}").Should().BeTrue();
+                        break;
+                    case "repeat":
+                        checkout.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        break;
+                }
+
+                return WinFormsShims.DialogResult.Yes;
+            });
+
+        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        try
+        {
+            form.Show();
+            form.FindControl<RadioButton>("rbResetBranch")!.IsChecked = true;
+
+            checkout.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            bool didReset = change is "approved" or "repeat";
+            approvals.Should().Be(change is "move-local" or "move-remote" ? 2 : 1);
+            module.RevParse("refs/heads/topic").Should().Be(didReset ? baseTip : newestTip);
+            module.GetSelectedBranch().Should().Be(didReset ? "topic" : startingBranch);
+        }
+        finally
+        {
+            hostField.SetValue(null, previous);
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase("rbDontCreate", "")]
     [TestCase("rbCreateBranchWithCustomName", "origin_topic")]
     [TestCase("rbResetBranch", "topic")]

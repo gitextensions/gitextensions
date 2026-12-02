@@ -1,5 +1,6 @@
 using System.ComponentModel.Design;
 using System.Reflection;
+using System.Text;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Headless;
@@ -202,6 +203,101 @@ public sealed class SubmodulesTests
                     form.Close();
                     break;
             }
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Submodule_branch_picker_should_cancel_obsolete_lookups_and_keep_the_new_draft(bool close)
+    {
+        using AppSettingsTestScope scope = new();
+        const string previous = "previous-repository";
+        const string current = "current-repository";
+        const string previousArguments = "ls-remote --heads \"previous-repository\"";
+        const string currentArguments = "ls-remote --heads \"current-repository\"";
+        const string draft = "typed-branch";
+        using ManualResetEventSlim releasePrevious = new();
+        TaskCompletionSource<(CancellationToken Token, bool OnDispatcher)> previousStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource previousReturned = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        MockExecutable replies = new();
+        using IDisposable previousOutput = replies.StageOutput(previousArguments, $"{CommitId}\trefs/heads/obsolete\n");
+        using IDisposable? currentOutput = close ? null : replies.StageOutput(currentArguments, $"{CommitId}\trefs/heads/active\n");
+        IExecutable stagedReplies = replies;
+        IExecutable executable = Substitute.For<IExecutable>();
+        executable.Start(Arg.Any<ArgumentString>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<bool>(),
+                Arg.Any<Encoding?>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                ArgumentString arguments = call.ArgAt<ArgumentString>(0);
+                CancellationToken token = call.ArgAt<CancellationToken>(7);
+                bool previousRequest = arguments.ToString() == previousArguments;
+                try
+                {
+                    if (previousRequest)
+                    {
+                        previousStarted.TrySetResult((token, Dispatcher.UIThread.CheckAccess()));
+                        releasePrevious.Wait(TimeSpan.FromSeconds(5));
+                    }
+
+                    return stagedReplies.Start(arguments, redirectOutput: true, outputEncoding: call.ArgAt<Encoding?>(4), cancellationToken: token);
+                }
+                finally
+                {
+                    if (previousRequest)
+                    {
+                        previousReturned.TrySetResult();
+                    }
+                }
+            });
+        IGitModule module = Substitute.For<IGitModule>();
+        module.GitExecutable.Returns(executable);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormAddSubmodule form = new(commands);
+        ComboBox directory = form.FindControl<ComboBox>("Directory")!;
+        ComboBox branches = form.FindControl<ComboBox>("Branch")!;
+        form.Show();
+        try
+        {
+            directory.Text = previous;
+            branches.IsDropDownOpen = true;
+            (CancellationToken token, bool onDispatcher) = await previousStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            onDispatcher.Should().BeFalse();
+            token.CanBeCanceled.Should().BeTrue();
+            branches.Text = draft;
+
+            if (close)
+            {
+                form.Close();
+                token.IsCancellationRequested.Should().BeTrue();
+                branches.ItemCount.Should().Be(0);
+            }
+            else
+            {
+                directory.Text = current;
+                token.IsCancellationRequested.Should().BeTrue();
+                branches.IsDropDownOpen = false;
+                branches.IsDropDownOpen = true;
+                await WaitUntilAsync(() => branches.Items.OfType<string>().Contains("active"));
+                branches.Text.Should().Be(draft);
+                branches.Items.Should().ContainSingle().Which.Should().Be("active");
+            }
+
+            releasePrevious.Set();
+            await previousReturned.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            branches.Items.Should().NotContain("obsolete");
+        }
+        finally
+        {
+            releasePrevious.Set();
+            if (previousStarted.Task.IsCompleted)
+            {
+                await previousReturned.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            }
+
+            form.Close();
         }
     }
 
@@ -625,7 +721,10 @@ public sealed class SubmodulesTests
         {
             WinFormsShims.ShimHost.MessageBoxHost = messages;
             form.Show();
-            await WaitUntilAsync(() => accessor.Submodules.ItemCount == 2);
+            Dispatcher.UIThread.RunJobs();
+            using CancellationTokenSource loadDeadline = new(TimeSpan.FromSeconds(30));
+            await ThreadHelper.JoinPendingOperationsAsync(loadDeadline.Token).WaitAsync(loadDeadline.Token);
+            accessor.Submodules.ItemCount.Should().Be(2);
             accessor.Submodules.SelectedItem = accessor.Submodules.Items.Cast<IGitSubmoduleInfo>()
                 .Single(item => item.Name == firstName);
             accessor.Remove.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
