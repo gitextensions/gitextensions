@@ -2,8 +2,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Controls.Templates;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
@@ -433,39 +435,36 @@ public sealed class BlameAndLogTests
     [NonParallelizable]
     [TestCase(false)]
     [TestCase(true)]
-    public async Task Save_to_file_should_reject_a_reply_from_a_superseded_log_export(bool secondCancelled)
+    public async Task Save_to_file_should_block_a_second_save_while_the_picker_is_open(bool cancel)
     {
         using AppSettingsTestScope settings = new();
         using GitModuleTestHelper repository = new("command-log-repeated-export");
-        string older = Path.Combine(repository.TemporaryPath, "earlier.txt");
-        string later = Path.Combine(repository.TemporaryPath, "later.txt");
-        File.WriteAllText(older, "retained export");
-        IStorageFile olderFile = Substitute.For<IStorageFile>();
-        IStorageFile laterFile = Substitute.For<IStorageFile>();
-        olderFile.Path.Returns(new Uri(older));
-        laterFile.Path.Returns(new Uri(later));
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(8));
+        string destination = Path.Combine(repository.TemporaryPath, "log.txt");
+        const string previousExport = "retained export";
+        File.WriteAllText(destination, previousExport);
+        Uri destinationUri = new(destination);
+        IStorageFile file = Substitute.For<IStorageFile>();
+        file.Path.Returns(destinationUri);
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+        TaskCompletionSource opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource reply = new(TaskCreationOptions.RunContinuationsAsynchronously);
         int chooserCalls = 0;
-        bool returnOlder = false;
         IStorageProvider storage = Substitute.For<IStorageProvider>();
-        storage.SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>()).Returns(async _ => (await ChooseAsync()) switch
+        storage.SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>()).Returns(async _ =>
         {
-            1 => olderFile,
-            2 => laterFile,
-            _ => null,
+            await ChooseAsync();
+            return cancel ? null : file;
         });
         IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
         portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(async _ => (await ChooseAsync()) switch
+        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(async _ =>
         {
-            1 => new XdgFileChooserResult(0, [new Uri(older)]),
-            2 => new XdgFileChooserResult(0, [new Uri(later)]),
-            _ => new XdgFileChooserResult(1, []),
+            await ChooseAsync();
+            return cancel ? new XdgFileChooserResult(1, []) : new XdgFileChooserResult(0, [destinationUri]);
         });
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
-
         using FormGitCommandLog form = new() { DesktopPortal = portal };
         CommandLog.Clear();
         try
@@ -474,52 +473,36 @@ public sealed class BlameAndLogTests
             repository.Module.GitExecutable.RunCommand(arguments).Should().BeTrue();
             CommandLogEntry entry = CommandLog.Commands.Single(item => item.Arguments == arguments);
             form.Show();
-            TabItem tab = (TabItem)form.TabControl.Items[0]!;
-            MenuItem save = tab.ContextMenu!.Items.OfType<MenuItem>().Single(item => item.Name == "mnuSaveToFile");
+            form.FindControl<ListBox>("LogItems")!.Focus();
 
-            save.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-            while (chooserCalls == 0)
+            form.KeyPress(Key.S, RawInputModifiers.Control, PhysicalKey.S, "s");
+            await opened.Task.WaitAsync(deadline.Token);
+            form.KeyPress(Key.S, RawInputModifiers.Control, PhysicalKey.S, "s");
+            reply.TrySetResult();
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+
+            chooserCalls.Should().Be(1);
+            if (cancel)
             {
-                await Task.Delay(10, timeout.Token);
+                File.ReadAllText(destination).Should().Be(previousExport);
             }
-
-            save.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-            while (chooserCalls == 1)
+            else
             {
-                await Task.Delay(10, timeout.Token);
-            }
-
-            returnOlder = true;
-            await ThreadHelper.JoinPendingOperationsAsync(timeout.Token);
-
-            chooserCalls.Should().Be(2);
-            File.ReadAllText(older).Should().Be("retained export");
-            File.Exists(later).Should().Be(!secondCancelled);
-            if (!secondCancelled)
-            {
-                File.ReadAllLines(later).Should().Contain(entry.FullLine("\t"));
+                File.ReadAllLines(destination).Should().Contain(entry.FullLine("\t"));
             }
         }
         finally
         {
-            returnOlder = true;
+            reply.TrySetResult();
             form.Close();
             CommandLog.Clear();
         }
 
-        async Task<int> ChooseAsync()
+        async Task ChooseAsync()
         {
-            if (++chooserCalls == 1)
-            {
-                while (!returnOlder)
-                {
-                    await Task.Delay(10, timeout.Token);
-                }
-
-                return 1;
-            }
-
-            return secondCancelled ? 0 : 2;
+            chooserCalls++;
+            opened.TrySetResult();
+            await reply.Task.WaitAsync(deadline.Token);
         }
     }
 

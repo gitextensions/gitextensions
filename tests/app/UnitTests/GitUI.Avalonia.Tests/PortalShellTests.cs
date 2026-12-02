@@ -171,6 +171,7 @@ public sealed class PortalShellTests
         string[] sourceRoots =
         [
             Path.Combine(repositoryRoot, "src", "app", "GitUI.Avalonia"),
+            Path.Combine(repositoryRoot, "src", "app", "GitExtensions.Avalonia"),
             Path.Combine(repositoryRoot, "src", "plugins"),
         ];
         string[] pickerMethods =
@@ -178,6 +179,9 @@ public sealed class PortalShellTests
             "OpenFilePickerAsync",
             "OpenFolderPickerAsync",
             "SaveFilePickerAsync",
+            "PickPath",
+            "PickPathAsync",
+            "PickPathsAsync",
         ];
         List<string> pickerCalls = [];
         List<string> unguardedCalls = [];
@@ -192,7 +196,7 @@ public sealed class PortalShellTests
                 string[] lines = File.ReadAllLines(file);
                 for (int index = 0; index < lines.Length; index++)
                 {
-                    if (!pickerMethods.Any(lines[index].Contains))
+                    if (!pickerMethods.Any(method => lines[index].Contains($"{method}(", StringComparison.Ordinal)))
                     {
                         continue;
                     }

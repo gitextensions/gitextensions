@@ -1035,12 +1035,14 @@ public sealed class RemotesTests
     [AvaloniaTest]
     [NonParallelizable]
     [TestCase("accept")]
-    [TestCase("manual edit")]
-    [TestCase("rename draft")]
-    [TestCase("switch and return")]
+    [TestCase("blocked key edit", IncludePlatform = "Win")]
+    [TestCase("blocked rename")]
+    [TestCase("blocked remote change")]
     [TestCase("close")]
-    public async Task FormRemotes_should_apply_an_SSH_key_only_to_its_active_draft(string action)
+    public async Task FormRemotes_should_block_draft_input_during_SSH_key_selection(string action)
     {
+        using AppSettingsTestScope settings = new();
+        string previousSshPath = AppSettings.SshPath;
         GitModule module = CreateRepositoryWithCommit();
         module.AddRemote("origin", _workingDirectory).Should().BeEmpty();
         module.AddRemote("upstream", _workingDirectory).Should().BeEmpty();
@@ -1073,48 +1075,50 @@ public sealed class RemotesTests
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
         using FormRemotes form = new(commands);
-        form.Show();
-        Button browse = form.FindControl<Button>("SshBrowse")!;
-        TextBox keyText = form.FindControl<TextBox>("PuttySshKey")!;
-        ListBox remotes = form.FindControl<ListBox>("Remotes")!;
-        int originalIndex = remotes.SelectedIndex;
-
-        beforePickerReply = () =>
-        {
-            switch (action)
-            {
-                case "manual edit":
-                    keyText.Text = "manual.ppk";
-                    break;
-                case "rename draft":
-                    form.GetRemoteTestAccessor().RemoteName.Text = "renamed";
-                    break;
-                case "switch and return":
-                    remotes.SelectedIndex = remotes.ItemCount - 1;
-                    remotes.SelectedIndex = originalIndex;
-                    break;
-                case "close":
-                    form.Close();
-                    break;
-            }
-        };
-
         try
         {
+            AppSettings.SshPath = "plink.exe";
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            Button browse = form.FindControl<Button>("SshBrowse")!;
+            TextBox keyText = form.FindControl<TextBox>("PuttySshKey")!;
+            ListBox remotes = form.FindControl<ListBox>("Remotes")!;
+            int originalIndex = remotes.SelectedIndex;
+            TextBox remoteName = form.GetRemoteTestAccessor().RemoteName;
+
+            beforePickerReply = () =>
+            {
+                switch (action)
+                {
+                    case "blocked key edit":
+                        form.TypeText(keyText, "manual.ppk");
+                        keyText.Text.Should().Be("original.ppk");
+                        break;
+                    case "blocked rename":
+                        form.TypeText(remoteName, "renamed");
+                        remoteName.Text.Should().Be("origin");
+                        break;
+                    case "blocked remote change":
+                        form.ClickControl(remotes.ContainerFromIndex(remotes.ItemCount - 1)!);
+                        remotes.SelectedIndex.Should().Be(originalIndex);
+                        break;
+                    case "close":
+                        form.Close();
+                        break;
+                }
+            };
+
             browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token).WaitAsync(deadline.Token);
 
             pickerCalls.Should().Be(1);
-            keyText.Text.Should().Be(action switch
-            {
-                "accept" => keyPath,
-                "manual edit" => "manual.ppk",
-                _ => "original.ppk",
-            });
+            keyText.Text.Should().Be(action == "close" ? "original.ppk" : keyPath);
         }
         finally
         {
+            AppSettings.SshPath = previousSshPath;
             form.Close();
         }
     }
@@ -1122,7 +1126,7 @@ public sealed class RemotesTests
     [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
-    public async Task FormRemotes_should_preserve_a_newer_color_choice_while_the_picker_is_open(bool reset)
+    public async Task FormRemotes_should_block_color_reset_and_remote_selection_while_the_picker_is_open(bool reset)
     {
         using AppSettingsTestScope settings = new();
         AppSettings.AlwaysShowAdvOpt = true;
@@ -1135,6 +1139,8 @@ public sealed class RemotesTests
         form.Show();
         FormRemotesTestSupport.Accessor accessor = form.GetRemoteTestAccessor();
         ListBox remotes = form.FindControl<ListBox>("Remotes")!;
+        Dispatcher.UIThread.RunJobs();
+        form.UpdateLayout();
         int originalIndex = remotes.SelectedIndex;
         accessor.RemoteColor.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await WaitUntilAsync(() => form.OwnedWindows.Any(window => window.IsVisible));
@@ -1144,29 +1150,25 @@ public sealed class RemotesTests
             colorDialog.GetVisualDescendants().OfType<ColorView>().Single().Color = MediaColor.Parse("#abcdef");
             if (reset)
             {
-                accessor.RemoteColorReset.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                form.ClickControl(accessor.RemoteColorReset);
+                accessor.RemoteColorReset.IsVisible.Should().BeTrue();
             }
             else
             {
-                remotes.SelectedIndex = remotes.ItemCount - 1;
-                remotes.SelectedIndex = originalIndex;
+                form.ClickControl(remotes.ContainerFromIndex(remotes.ItemCount - 1)!);
+                remotes.SelectedIndex.Should().Be(originalIndex);
             }
 
-            colorDialog.GetVisualDescendants().OfType<Button>().Single(button => button.IsDefault)
-                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            accessor.RemoteColor.Content.Should().BeOfType<Border>()
+                .Which.Background.Should().BeAssignableTo<Avalonia.Media.ISolidColorBrush>()
+                .Which.Color.Should().Be(originalColor);
+            colorDialog.ClickControl(colorDialog.GetVisualDescendants().OfType<Button>().Single(button => button.IsDefault));
             using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token).WaitAsync(deadline.Token);
 
-            if (reset)
-            {
-                accessor.RemoteColorReset.IsVisible.Should().BeFalse();
-            }
-            else
-            {
-                accessor.RemoteColor.Content.Should().BeOfType<Border>()
-                    .Which.Background.Should().BeAssignableTo<Avalonia.Media.ISolidColorBrush>()
-                    .Which.Color.Should().Be(originalColor);
-            }
+            accessor.RemoteColor.Content.Should().BeOfType<Border>()
+                .Which.Background.Should().BeAssignableTo<Avalonia.Media.ISolidColorBrush>()
+                .Which.Color.Should().Be(MediaColor.Parse("#abcdef"));
         }
         finally
         {

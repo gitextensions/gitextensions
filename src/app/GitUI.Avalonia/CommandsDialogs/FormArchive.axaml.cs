@@ -28,15 +28,12 @@ public sealed partial class FormArchive : GitModuleForm
     private readonly TranslationString _noRevisionSelected =
         new("You need to choose a target revision.");
 
-    // Native choosers can return after the archive input changed.
-    private long _archiveInputVersion;
     private GitRevision? _selectedRevision;
     public GitRevision? SelectedRevision
     {
         get { return _selectedRevision; }
         set
         {
-            _archiveInputVersion++;
             _selectedRevision = value;
             commitSummaryUserControl1.Revision = _selectedRevision;
         }
@@ -48,7 +45,6 @@ public sealed partial class FormArchive : GitModuleForm
         get { return _diffSelectedRevision; }
         set
         {
-            _archiveInputVersion++;
             _diffSelectedRevision = value;
             ////commitSummaryUserControl2.Revision = _diffSelectedRevision;
             if (_diffSelectedRevision is null)
@@ -117,16 +113,6 @@ public sealed partial class FormArchive : GitModuleForm
         btnDiffChooseRevision.Click += btnDiffChooseRevision_Click;
         checkBoxPathFilter.IsCheckedChanged += checkBoxPathFilter_CheckedChanged;
         checkboxRevisionFilter.IsCheckedChanged += checkboxRevisionFilter_CheckedChanged;
-        checkBoxPathFilter.IsCheckedChanged += (_, _) => _archiveInputVersion++;
-        checkboxRevisionFilter.IsCheckedChanged += (_, _) => _archiveInputVersion++;
-        _NO_TRANSLATE_radioButtonFormatTar.IsCheckedChanged += (_, _) => _archiveInputVersion++;
-        textBoxPaths.PropertyChanged += (_, args) =>
-        {
-            if (args.Property == TextBox.TextProperty)
-            {
-                _archiveInputVersion++;
-            }
-        };
         AcceptButton = buttonArchiveRevision;
         UpdateFilterState();
 
@@ -143,26 +129,7 @@ public sealed partial class FormArchive : GitModuleForm
     }
 
     private void Save_Click(object? sender, EventArgs e)
-    {
-        if (!IsVisible || !buttonArchiveRevision.IsEnabled)
-        {
-            return;
-        }
-
-        // The native chooser completes asynchronously. Keep the original single Save action active.
-        buttonArchiveRevision.IsEnabled = false;
-        this.InvokeAndForget(async () =>
-        {
-            try
-            {
-                await SaveAsync();
-            }
-            finally
-            {
-                buttonArchiveRevision.IsEnabled = true;
-            }
-        });
-    }
+        => this.InvokeAndForget(SaveAsync);
 
     private async Task SaveAsync()
     {
@@ -193,17 +160,11 @@ public sealed partial class FormArchive : GitModuleForm
         }
 
         FilePickerSaveOptions options = CreateSaveFileOptions();
-        long inputVersion = _archiveInputVersion;
         IGitUICommands commands = UICommands;
         IGitModule module = commands.Module;
         IXdgDesktopPortal portal = commands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        if (!await PortalPickerGuard.IsAvailableAsync(portal) || !OwnsArchiveInput())
-        {
-            return;
-        }
-
-        string? fileName = await PortalPickerGuard.SaveFilePathAsync(StorageProvider, options, portal, OperatingSystem.IsLinux);
-        if (!OwnsArchiveInput() || string.IsNullOrWhiteSpace(fileName))
+        string? fileName = await PortalPickerGuard.PickPathAsync(this, options, initialDirectory: null, portal);
+        if (string.IsNullOrWhiteSpace(fileName))
         {
             return;
         }
@@ -238,8 +199,6 @@ public sealed partial class FormArchive : GitModuleForm
         }
 
         Close();
-
-        bool OwnsArchiveInput() => IsVisible && inputVersion == _archiveInputVersion && ReferenceEquals(Module, module);
     }
 
     private FilePickerSaveOptions CreateSaveFileOptions()
@@ -324,12 +283,8 @@ public sealed partial class FormArchive : GitModuleForm
 
     private void btnChooseRevision_Click(object? sender, EventArgs e)
     {
-        long inputVersion = ++_archiveInputVersion;
         using FormChooseCommit chooseForm = new(UICommands, SelectedRevision?.Guid);
-        if (chooseForm.ShowDialog(this) == WinFormsShims.DialogResult.OK
-            && IsVisible
-            && inputVersion == _archiveInputVersion
-            && chooseForm.SelectedRevision is not null)
+        if (chooseForm.ShowDialog(this) == WinFormsShims.DialogResult.OK && chooseForm.SelectedRevision is not null)
         {
             SelectedRevision = chooseForm.SelectedRevision;
         }
@@ -347,12 +302,8 @@ public sealed partial class FormArchive : GitModuleForm
 
     private void btnDiffChooseRevision_Click(object? sender, EventArgs e)
     {
-        long inputVersion = ++_archiveInputVersion;
         using FormChooseCommit chooseForm = new(UICommands, DiffSelectedRevision?.Guid ?? string.Empty);
-        if (chooseForm.ShowDialog(this) == WinFormsShims.DialogResult.OK
-            && IsVisible
-            && inputVersion == _archiveInputVersion
-            && chooseForm.SelectedRevision is not null)
+        if (chooseForm.ShowDialog(this) == WinFormsShims.DialogResult.OK && chooseForm.SelectedRevision is not null)
         {
             DiffSelectedRevision = chooseForm.SelectedRevision;
         }

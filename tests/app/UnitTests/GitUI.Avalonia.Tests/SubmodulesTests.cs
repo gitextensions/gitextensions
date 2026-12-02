@@ -119,11 +119,11 @@ public sealed class SubmodulesTests
     [AvaloniaTest]
     [NonParallelizable]
     [TestCase("accept")]
-    [TestCase("edit local path")]
-    [TestCase("edit remote")]
-    [TestCase("edit and restore")]
+    [TestCase("blocked local edit")]
+    [TestCase("blocked remote edit")]
+    [TestCase("blocked second browse")]
     [TestCase("close")]
-    public void FormAddSubmodule_should_apply_the_folder_only_to_the_current_draft(string outcome)
+    public void FormAddSubmodule_should_block_draft_input_during_folder_selection(string outcome)
     {
         using GitModuleTestHelper repository = new("submodule-current-folder");
         string folderPath = Path.Combine(repository.Module.WorkingDir, "picked repo");
@@ -169,35 +169,28 @@ public sealed class SubmodulesTests
         Dispatcher.UIThread.RunJobs();
 
         requests.Should().Be(1);
-        remote.Text.Should().Be(outcome switch
-        {
-            "accept" => folderPath,
-            "edit remote" => "https://example.invalid/replacement.git",
-            _ => oldRemote,
-        });
-        local.Text.Should().Be(outcome switch
-        {
-            "accept" => "picked repo",
-            "edit local path" => "edited target",
-            "edit remote" => "replacement",
-            _ => "custom target",
-        });
+        remote.Text.Should().Be(outcome == "close" ? oldRemote : folderPath);
+        local.Text.Should().Be(outcome == "close" ? "custom target" : "picked repo");
 
         void EditDraft()
         {
-            requests++;
+            if (++requests != 1)
+            {
+                return;
+            }
+
             switch (outcome)
             {
-                case "edit local path":
-                    local.Text = "edited target";
+                case "blocked local edit":
+                    form.TypeText(local, "edited target");
+                    local.Text.Should().Be("custom target");
                     break;
-                case "edit remote":
-                    remote.SelectedIndex = -1;
-                    remote.Text = "https://example.invalid/replacement.git";
+                case "blocked remote edit":
+                    form.TypeText(remote, "https://example.invalid/replacement.git");
+                    remote.Text.Should().Be(oldRemote);
                     break;
-                case "edit and restore":
-                    local.Text = "edited target";
-                    local.Text = "custom target";
+                case "blocked second browse":
+                    form.ClickControl(form.FindControl<Button>("Browse")!);
                     break;
                 case "close":
                     form.Close();

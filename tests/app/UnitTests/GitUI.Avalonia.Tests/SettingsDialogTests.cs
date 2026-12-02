@@ -2333,14 +2333,14 @@ public sealed class SettingsDialogTests
     [AvaloniaTest]
     [NonParallelizable]
     [TestCase(false, "same script")]
-    [TestCase(false, "selection changed")]
-    [TestCase(false, "path edited")]
+    [TestCase(false, "blocked selection")]
+    [TestCase(false, "blocked edit")]
     [TestCase(false, "page detached")]
     [TestCase(true, "same script")]
-    [TestCase(true, "selection changed")]
-    [TestCase(true, "path edited")]
+    [TestCase(true, "blocked selection")]
+    [TestCase(true, "blocked edit")]
     [TestCase(true, "page detached")]
-    public async Task Scripts_settings_picker_should_keep_the_original_editor_context(bool icon, string change)
+    public async Task Scripts_settings_picker_should_block_input_and_cancel_when_detached(bool icon, string change)
     {
         using AppSettingsTestScope settings = new();
         using JoinableTaskContextTestScope threading = new();
@@ -2384,6 +2384,8 @@ public sealed class SettingsDialogTests
         {
             window.Show();
             page.LoadSettings();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
             ListBox list = page.FindControl<ListBox>("lvScripts")!;
             TextBox pathEditor = page.FindControl<TextBox>(icon ? "txtIconFilePath" : "txtCommand")!;
             Button browse = page.FindControl<Button>(icon ? "btnBrowseIcon" : "btnBrowseCommand")!;
@@ -2392,14 +2394,15 @@ public sealed class SettingsDialogTests
 
             browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await pickerOpened.Task.WaitAsync(TimeSpan.FromSeconds(10));
-            if (change == "selection changed")
+            if (change == "blocked selection")
             {
-                list.SelectedIndex = 1;
+                window.ClickControl((ListBoxItem)list.Items[1]!);
+                list.SelectedIndex.Should().Be(0);
             }
-            else if (change == "path edited")
+            else if (change == "blocked edit")
             {
-                pathEditor.Text = editedPath;
-                Dispatcher.UIThread.RunJobs();
+                window.TypeText(pathEditor, editedPath);
+                pathEditor.Text.Should().Be(originalPath);
             }
             else if (change == "page detached")
             {
@@ -2413,12 +2416,7 @@ public sealed class SettingsDialogTests
             Dispatcher.UIThread.RunJobs();
             page.SaveSettings();
 
-            string expectedFirstPath = change switch
-            {
-                "same script" => pickedPath,
-                "path edited" => editedPath,
-                _ => originalPath,
-            };
+            string expectedFirstPath = change == "page detached" ? originalPath : pickedPath;
             (icon ? scripts[0].IconFilePath : scripts[0].Command).Should().Be(expectedFirstPath);
             (icon ? scripts[1].IconFilePath : scripts[1].Command).Should().Be(otherPath);
         }
@@ -2433,13 +2431,13 @@ public sealed class SettingsDialogTests
     [AvaloniaTest]
     [NonParallelizable]
     [TestCase(true, "unchanged")]
-    [TestCase(true, "edited")]
+    [TestCase(true, "blocked edit")]
     [TestCase(true, "detached")]
     [TestCase(false, "unchanged")]
-    [TestCase(false, "edited")]
+    [TestCase(false, "blocked edit")]
     [TestCase(false, "detached")]
-    [TestCase(false, "disabled")]
-    public async Task Executable_settings_picker_should_keep_the_current_editor_context(bool git, string change)
+    [TestCase(false, "blocked SSH mode")]
+    public async Task Executable_settings_picker_should_block_input_and_cancel_when_detached(bool git, string change)
     {
         using AppSettingsTestScope settings = new();
         using JoinableTaskContextTestScope threading = new();
@@ -2484,15 +2482,16 @@ public sealed class SettingsDialogTests
             await opened.Task.WaitAsync(TimeSpan.FromSeconds(10));
             switch (change)
             {
-                case "edited":
-                    target.Text = editedPath;
+                case "blocked edit":
+                    owner.TypeText(target, editedPath);
+                    target.Text.Should().Be(originalPath);
                     break;
                 case "detached":
                     owner.Content = null;
                     break;
-                case "disabled":
-                    page.FindControl<RadioButton>("OpenSSH")!.IsChecked = true;
-                    target.IsEnabled.Should().BeFalse();
+                case "blocked SSH mode":
+                    owner.ClickControl(page.FindControl<RadioButton>("OpenSSH")!);
+                    page.FindControl<RadioButton>("Other")!.IsChecked.Should().BeTrue();
                     break;
             }
 
@@ -2501,12 +2500,7 @@ public sealed class SettingsDialogTests
             using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
             Dispatcher.UIThread.RunJobs();
-            string expected = change switch
-            {
-                "unchanged" => pickedPath,
-                "edited" => editedPath,
-                _ => originalPath,
-            };
+            string expected = change == "detached" ? originalPath : pickedPath;
             target.Text.Should().Be(expected);
         }
         finally

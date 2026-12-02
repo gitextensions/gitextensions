@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
-using GitExtensions.Shims.WinForms;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.Compat;
 
@@ -18,18 +18,6 @@ public static class PortalPickerGuard
         return Task.FromResult(MacApplicationPicker.Pick(owner));
     }
 
-    public static bool IsAvailable()
-        => IsAvailable(new XdgDesktopPortal());
-
-    internal static bool IsAvailable(IXdgDesktopPortal portal)
-        => DispatcherPump.Wait(() => IsAvailableAsync(portal));
-
-    public static Task<bool> IsAvailableAsync()
-        => IsAvailableAsync(new XdgDesktopPortal());
-
-    internal static Task<bool> IsAvailableAsync(IXdgDesktopPortal portal)
-        => IsAvailableAsync(portal, OperatingSystem.IsLinux, ReportUnavailable);
-
     // Framework constraint: Avalonia 12.1's portal provider assumes a cancelled response contains "uris" and can hang.
     public static Task<IReadOnlyList<IStorageFile>> OpenFilePickerAsync(
         IStorageProvider storageProvider,
@@ -46,49 +34,65 @@ public static class PortalPickerGuard
         FilePickerSaveOptions options)
         => SaveFilePickerAsync(storageProvider, options, new XdgDesktopPortal(), OperatingSystem.IsLinux);
 
-    internal static string? PickPath(TopLevel owner, PickerOptions options, string? initialDirectory, IXdgDesktopPortal portal)
+    /// <summary>Runs the native picker with the same input blocking as other dialogs.</summary>
+    public static string? PickPath(Control owner, PickerOptions options, string? initialDirectory, IXdgDesktopPortal portal)
         => DispatcherPump.Wait(() => PickPathAsync(owner, options, initialDirectory, portal));
 
-    internal static async Task<string?> PickPathAsync(TopLevel owner, PickerOptions options, string? initialDirectory, IXdgDesktopPortal portal)
+    internal static async Task<string?> PickPathAsync(Control owner, PickerOptions options, string? initialDirectory, IXdgDesktopPortal portal)
+        => (await PickPathsAsync(owner, options, initialDirectory, portal)).FirstOrDefault();
+
+    internal static async Task<IReadOnlyList<string>> PickPathsAsync(Control owner, PickerOptions options, string? initialDirectory, IXdgDesktopPortal portal)
     {
-        using ModalDialog? modal = ModalDialog.ForPicker(owner);
+        TopLevel? topLevel = ApplicationForms.FindTopLevel(owner);
+        if (topLevel is null)
+        {
+            return [];
+        }
+
+        using ModalDialog? modal = ModalDialog.ForPicker(topLevel);
         using CancellationTokenSource cancellation = new();
         CancellationToken token = cancellation.Token;
-        owner.Closed += OwnerClosed;
+        topLevel.Closed += OwnerUnavailable;
+        owner.DetachedFromVisualTree += OwnerUnavailable;
         try
         {
-            if (!await IsAvailableAsync(portal, OperatingSystem.IsLinux, ReportUnavailable, token))
+            if (!await IsAvailableAsync(portal, OperatingSystem.IsLinux, () => ReportUnavailable(topLevel), token))
             {
-                return null;
+                return [];
             }
 
-            IStorageProvider storage = owner.StorageProvider;
-            if (initialDirectory is not null)
+            IStorageProvider storage = topLevel.StorageProvider;
+            if (!string.IsNullOrEmpty(initialDirectory))
             {
                 options.SuggestedStartLocation = await storage.TryGetFolderFromPathAsync(initialDirectory).WaitAsync(token);
             }
 
             token.ThrowIfCancellationRequested();
-            IReadOnlyList<IStorageItem> items = options switch
+            string[] paths = options switch
             {
-                FilePickerOpenOptions file => await OpenFilePickerCoreAsync(storage, file, portal, OperatingSystem.IsLinux, token),
-                FolderPickerOpenOptions folder => await OpenFolderPickerCoreAsync(storage, folder, portal, OperatingSystem.IsLinux, token),
-                _ => throw new ArgumentException("An open file or folder picker is required.", nameof(options)),
+                FilePickerOpenOptions file => GetPaths(await OpenFilePickerCoreAsync(storage, file, portal, OperatingSystem.IsLinux, token)),
+                FolderPickerOpenOptions folder => GetPaths(await OpenFolderPickerCoreAsync(storage, folder, portal, OperatingSystem.IsLinux, token)),
+                FilePickerSaveOptions save => await GetSaveFilePathAsync(storage, save, portal, OperatingSystem.IsLinux, token) is string path ? [path] : [],
+                _ => throw new ArgumentException("A file or folder picker is required.", nameof(options)),
             };
-
-            return cancellation.IsCancellationRequested ? null : items.FirstOrDefault()?.TryGetLocalPath();
+            token.ThrowIfCancellationRequested();
+            return paths;
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            return null;
+            return [];
         }
         finally
         {
-            owner.Closed -= OwnerClosed;
+            owner.DetachedFromVisualTree -= OwnerUnavailable;
+            topLevel.Closed -= OwnerUnavailable;
         }
 
-        // Native providers can complete asynchronously after a programmatic request closes the owner.
-        void OwnerClosed(object? sender, EventArgs e) => cancellation.Cancel();
+        // A native provider can reply after its window closes or the requesting control is replaced.
+        void OwnerUnavailable(object? sender, EventArgs e) => cancellation.Cancel();
+
+        static string[] GetPaths(IEnumerable<IStorageItem> items)
+            => [.. items.Select(item => item.TryGetLocalPath()).OfType<string>()];
     }
 
     internal static async Task<bool> IsAvailableAsync(
@@ -226,19 +230,20 @@ public static class PortalPickerGuard
     }
 
     // A portal save URI can designate a new file. Keep path selection separate from storage-file materialization.
-    internal static async Task<string?> SaveFilePathAsync(
+    private static async Task<string?> GetSaveFilePathAsync(
         IStorageProvider storageProvider,
         FilePickerSaveOptions options,
         IXdgDesktopPortal portal,
-        Func<bool> isLinux)
-    {
-        using ModalDialog? modal = ModalDialog.ForPicker();
-        return isLinux()
-            ? await GetPortalSavePathAsync(options, portal)
-            : (await storageProvider.SaveFilePickerAsync(options))?.TryGetLocalPath();
-    }
+        Func<bool> isLinux,
+        CancellationToken cancellationToken)
+        => isLinux()
+            ? await GetPortalSavePathAsync(options, portal, cancellationToken)
+            : (await storageProvider.SaveFilePickerAsync(options).WaitAsync(cancellationToken))?.TryGetLocalPath();
 
-    private static async Task<string?> GetPortalSavePathAsync(FilePickerSaveOptions options, IXdgDesktopPortal portal)
+    private static async Task<string?> GetPortalSavePathAsync(
+        FilePickerSaveOptions options,
+        IXdgDesktopPortal portal,
+        CancellationToken cancellationToken = default)
     {
         XdgFileChooserResult result = await portal.ShowFileChooserAsync(new XdgFileChooserRequest(
             options.Title ?? string.Empty,
@@ -247,7 +252,7 @@ public static class PortalPickerGuard
             Save: true,
             options.SuggestedStartLocation?.TryGetLocalPath(),
             options.SuggestedFileName,
-            CreateFilters(options.FileTypeChoices)));
+            CreateFilters(options.FileTypeChoices))).WaitAsync(cancellationToken);
         return result.Accepted ? result.Uris.FirstOrDefault(uri => uri.IsFile)?.LocalPath : null;
     }
 
@@ -269,14 +274,14 @@ public static class PortalPickerGuard
                 fileType.Patterns ?? [],
                 fileType.MimeTypes ?? []))];
 
-    private static void ReportUnavailable()
+    private static void ReportUnavailable(TopLevel owner)
     {
-        _ = ShimHost.MessageBoxHost.Show(
-            owner: null,
+        _ = WinFormsShims.ShimHost.MessageBoxHost.Show(
+            owner as WinFormsShims.IWin32Window,
             "A file dialog could not be opened because no XDG desktop portal backend is available.",
             ErrorCaption,
-            MessageBoxButtons.OK,
-            MessageBoxIcon.Error,
-            MessageBoxDefaultButton.Button1);
+            WinFormsShims.MessageBoxButtons.OK,
+            WinFormsShims.MessageBoxIcon.Error,
+            WinFormsShims.MessageBoxDefaultButton.Button1);
     }
 }

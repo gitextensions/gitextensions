@@ -7,6 +7,7 @@ using System.Xml.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
@@ -237,41 +238,87 @@ public sealed class GourcePluginTests
     }
 
     [AvaloniaTest]
-    public async Task Gource_picker_contract_should_preserve_filters_start_locations_selection_and_cancel()
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Gource_pickers_should_keep_their_filters_start_locations_and_cancel_behavior(bool accept)
     {
-        using GourceStart form = new();
-        GourceStartTestSupport.Accessor accessor = form.GetTestAccessor();
-        IStorageProvider storageProvider = Substitute.For<IStorageProvider>();
-        IStorageFolder executableFolder = Substitute.For<IStorageFolder>();
-        IStorageFolder repositoryFolder = Substitute.For<IStorageFolder>();
-        string executablePath = Path.Combine(_workingDirectory, "tools", OperatingSystem.IsWindows() ? "gource.exe" : "gource");
-        string executableDirectory = Path.GetDirectoryName(executablePath)!;
-        accessor.GourcePath.Text = executablePath;
-        accessor.WorkingDir.Text = _workingDirectory;
-        storageProvider.TryGetFolderFromPathAsync(executableDirectory).Returns(executableFolder);
-        storageProvider.TryGetFolderFromPathAsync(_workingDirectory).Returns(repositoryFolder);
-
-        FilePickerOpenOptions executableOptions = await accessor.CreateGourcePickerOptionsAsync(storageProvider);
-        FolderPickerOpenOptions repositoryOptions = await accessor.CreateWorkingDirectoryPickerOptionsAsync(storageProvider);
-
-        executableOptions.AllowMultiple.Should().BeFalse();
-        executableOptions.FileTypeFilter.Should().ContainSingle().Which.Patterns
-            .Should().Equal(OperatingSystem.IsWindows() ? "gource.exe" : "gource");
-        executableOptions.SuggestedStartLocation.Should().BeSameAs(executableFolder);
-        repositoryOptions.AllowMultiple.Should().BeFalse();
-        repositoryOptions.SuggestedStartLocation.Should().BeSameAs(repositoryFolder);
-
-        accessor.ApplyGourceSelection(null);
-        accessor.ApplyWorkingDirectorySelection(string.Empty);
-        accessor.GourcePath.Text.Should().Be(executablePath);
-        accessor.WorkingDir.Text.Should().Be(_workingDirectory);
-
+        string executableName = OperatingSystem.IsWindows() ? "gource.exe" : "gource";
+        string executableDirectory = Path.Combine(_workingDirectory, "tools");
+        string executablePath = Path.Combine(executableDirectory, executableName);
         string selectedExecutable = Path.Combine(_workingDirectory, "selected-gource");
         string selectedRepository = Path.Combine(_workingDirectory, "selected-repository");
-        accessor.ApplyGourceSelection(selectedExecutable);
-        accessor.ApplyWorkingDirectorySelection(selectedRepository);
-        accessor.GourcePath.Text.Should().Be(selectedExecutable);
-        accessor.WorkingDir.Text.Should().Be(selectedRepository);
+        IStorageFolder executableFolder = Substitute.For<IStorageFolder>();
+        executableFolder.Path.Returns(new Uri(executableDirectory));
+        IStorageFolder repositoryFolder = Substitute.For<IStorageFolder>();
+        repositoryFolder.Path.Returns(new Uri(_workingDirectory));
+        IStorageFolder chosenFolder = Substitute.For<IStorageFolder>();
+        chosenFolder.Path.Returns(new Uri(selectedRepository));
+        IStorageFile chosenFile = Substitute.For<IStorageFile>();
+        chosenFile.Path.Returns(new Uri(selectedExecutable));
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        storage.TryGetFolderFromPathAsync(executableDirectory).Returns(executableFolder);
+        storage.TryGetFolderFromPathAsync(_workingDirectory).Returns(repositoryFolder);
+        storage.TryGetFolderFromPathAsync(selectedRepository).Returns(chosenFolder);
+        storage.TryGetFileFromPathAsync(selectedExecutable).Returns(chosenFile);
+        storage.OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>()).Returns(call =>
+        {
+            FilePickerOpenOptions options = call.Arg<FilePickerOpenOptions>();
+            options.AllowMultiple.Should().BeFalse();
+            options.FileTypeFilter.Should().ContainSingle().Which.Patterns.Should().Equal(executableName);
+            options.SuggestedStartLocation.Should().BeSameAs(executableFolder);
+            return Task.FromResult<IReadOnlyList<IStorageFile>>(accept ? [chosenFile] : []);
+        });
+        storage.OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>()).Returns(call =>
+        {
+            FolderPickerOpenOptions options = call.Arg<FolderPickerOpenOptions>();
+            options.AllowMultiple.Should().BeFalse();
+            options.SuggestedStartLocation.Should().BeSameAs(repositoryFolder);
+            return Task.FromResult<IReadOnlyList<IStorageFolder>>(accept ? [chosenFolder] : []);
+        });
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(call =>
+        {
+            XdgFileChooserRequest request = call.Arg<XdgFileChooserRequest>();
+            request.Multiple.Should().BeFalse();
+            request.CurrentFolder.Should().Be(request.Directory ? _workingDirectory : executableDirectory);
+            if (!request.Directory)
+            {
+                request.Filters.Should().ContainSingle().Which.Patterns.Should().Equal(executableName);
+            }
+
+            return accept
+                ? new XdgFileChooserResult(0, [new Uri(request.Directory ? selectedRepository : selectedExecutable)])
+                : new XdgFileChooserResult(1, []);
+        });
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(_workingDirectory);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
+        using GourceStart form = new(executablePath, new GitUIEventArgs(ownerForm: null, commands), "");
+        GourceStartTestSupport.Accessor accessor = form.GetTestAccessor();
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        form.ClickControl(form.FindControl<Button>("GourceBrowse")!);
+        form.ClickControl(form.FindControl<Button>("WorkingDirBrowse")!);
+
+        accessor.GourcePath.Text.Should().Be(accept ? selectedExecutable : executablePath);
+        accessor.WorkingDir.Text.Should().Be(accept ? selectedRepository : _workingDirectory);
+        if (OperatingSystem.IsLinux())
+        {
+            _ = portal.Received(2).ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>());
+        }
+        else
+        {
+            _ = storage.Received(1).OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>());
+            _ = storage.Received(1).OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>());
+        }
     }
 
     [AvaloniaTest]
