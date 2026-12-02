@@ -767,7 +767,7 @@ public sealed class RebaseTests
     [TestCase("typed")]
     [TestCase("range toggled")]
     [TestCase("closed")]
-    public async Task Rebase_from_chooser_should_keep_the_current_range_after_reentering(string change)
+    public async Task Rebase_from_chooser_should_block_changes_to_the_range(string change)
     {
         using AppSettingsTestScope settings = new();
         AppSettings.ShowStashes = true;
@@ -780,6 +780,8 @@ public sealed class RebaseTests
         CheckBox specificRange = form.FindControl<CheckBox>("chkSpecificRange")!;
         Exception? chooserFailure = null;
         int confirmations = 0;
+        string? fromDuringChooser = null;
+        bool? rangeDuringChooser = null;
         using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormChooseCommit>((dialog, _) =>
             dialog.InvokeAndForget(async () =>
             {
@@ -788,20 +790,24 @@ public sealed class RebaseTests
                     await WaitUntilAsync(() => dialog.SelectedRevision?.ObjectId == selectedId);
                     if (change == "typed")
                     {
-                        from.Text = typedFrom;
+                        from.Focus();
+                        form.KeyTextInput(typedFrom);
                     }
                     else if (change == "range toggled")
                     {
-                        specificRange.IsChecked = false;
-                        specificRange.IsChecked = true;
+                        form.ClickControl(specificRange);
                     }
 
-                    confirmations++;
-                    dialog.FindControl<Button>("btnOK")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    fromDuringChooser = from.Text;
+                    rangeDuringChooser = specificRange.IsChecked;
                     if (change == "closed")
                     {
                         form.Close();
+                        return;
                     }
+
+                    confirmations++;
+                    dialog.ClickControl(dialog.FindControl<Button>("btnOK")!);
                 }
                 catch (Exception ex)
                 {
@@ -814,17 +820,14 @@ public sealed class RebaseTests
         try
         {
             await WaitUntilAsync(() => form.cboBranches.Text == "main");
-            form.FindControl<Button>("btnChooseFromRevision")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            form.ClickControl(form.FindControl<Button>("btnChooseFromRevision")!);
 
             chooserFailure.Should().BeNull();
-            confirmations.Should().Be(1);
-            string expected = change switch
-            {
-                "accepted" => selectedId.ToShortString(),
-                "typed" => typedFrom,
-                _ => previousFrom,
-            };
-            from.Text.Should().Be(expected);
+            fromDuringChooser.Should().Be(previousFrom);
+            rangeDuringChooser.Should().BeTrue();
+            confirmations.Should().Be(change == "closed" ? 0 : 1);
+            from.Text.Should().Be(change == "closed" ? previousFrom : selectedId.ToShortString());
             AppSettings.ShowStashes.Should().BeTrue();
         }
         finally
