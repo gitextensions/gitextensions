@@ -1,10 +1,13 @@
-﻿using System.Reflection;
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using GitCommands;
 using GitUI;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;
+using GitUI.Compat;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -254,61 +257,64 @@ public sealed class FormFixHomeDiscoveryTests
 
     [AvaloniaTest]
     [TestCase("accepted")]
-    [TestCase("edited")]
-    [TestCase("mode returned")]
+    [TestCase("account home")]
+    [TestCase("blocked edit")]
+    [TestCase("blocked mode")]
+    [TestCase("canceled")]
     [TestCase("closed")]
-    public void Home_picker_should_keep_the_current_mode_and_input(string action)
+    public void Home_picker_should_start_in_the_profile_and_block_home_input(string action)
     {
         using FormFixHome form = new();
         FormFixHomeTestSupport.Accessor controls = form.GetTestAccessor();
         string chosen = Path.Combine(_directory, "chosen");
-        string typed = Path.Combine(_directory, "typed");
-        WinFormsShims.IFolderPicker picker = Substitute.For<WinFormsShims.IFolderPicker>();
-        picker.PickFolder(form, _currentHome).Returns(_ =>
+        string expectedStart = _candidates[2];
+        if (action == "account home")
         {
+            _environment.GetEnvironmentVariable("USERPROFILE").Returns((string?)null);
+            _environment.GetFolderPath(Environment.SpecialFolder.UserProfile).Returns(expectedStart);
+        }
+
+        Directory.CreateDirectory(expectedStart);
+        Directory.CreateDirectory(chosen);
+        string? startingFolder = null;
+        string? draftDuringPicker = null;
+        bool? otherDuringPicker = null;
+        using IDisposable picker = DialogTestSupport.UseNativeFolderPicker(form, initialDirectory =>
+        {
+            startingFolder = initialDirectory;
             switch (action)
             {
-                case "edited":
-                    controls.OtherHomeDirectory.Text = typed;
+                case "blocked edit":
+                    controls.OtherHomeDirectory.Focus();
+                    form.KeyTextInput("new directory");
                     break;
-                case "mode returned":
-                    controls.DefaultHome.IsChecked = true;
-                    controls.OtherHome.IsChecked = true;
+                case "blocked mode":
+                    form.ClickControl(controls.DefaultHome);
                     break;
                 case "closed":
                     form.Close();
                     break;
             }
 
-            return chosen;
+            draftDuringPicker = controls.OtherHomeDirectory.Text;
+            otherDuringPicker = controls.OtherHome.IsChecked;
+            return action == "canceled" ? null : chosen;
         });
-        FieldInfo field = typeof(WinFormsShims.ShimHost).GetField("_folderPicker", BindingFlags.Static | BindingFlags.NonPublic)!;
-        object? previous = field.GetValue(null);
-        WinFormsShims.ShimHost.FolderPicker = picker;
-        try
-        {
-            form.Show();
-            controls.OtherHome.IsChecked = true;
-            controls.OtherHomeDirectory.Text = _currentHome;
-            form.FindControl<Button>("otherHomeBrowse")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
-            picker.Received(1).PickFolder(form, _currentHome);
-            controls.OtherHomeDirectory.Text.Should().Be(action switch
-            {
-                "accepted" => chosen,
-                "edited" => typed,
-                _ => _currentHome,
-            });
-        }
-        finally
-        {
-            form.Close();
-            field.SetValue(null, previous);
-        }
+        form.Show();
+        controls.OtherHome.IsChecked = true;
+        controls.OtherHomeDirectory.Text = _currentHome;
+        Dispatcher.UIThread.RunJobs();
+        form.ClickControl(form.FindControl<Button>("otherHomeBrowse")!);
+
+        startingFolder.Should().Be(expectedStart);
+        draftDuringPicker.Should().Be(_currentHome);
+        otherDuringPicker.Should().BeTrue();
+        controls.OtherHomeDirectory.Text.Should().Be(action is "closed" or "canceled" ? _currentHome : chosen);
     }
 
     [AvaloniaTest]
-    public void Home_validation_should_finish_before_a_second_acceptance_can_change_the_setting()
+    public void Home_validation_should_block_input_until_the_error_is_dismissed()
     {
         using FormFixHome form = new();
         form.Show();
@@ -317,23 +323,32 @@ public sealed class FormFixHomeDiscoveryTests
         controls.OtherHomeDirectory.Text = string.Empty;
         Button accept = form.FindControl<Button>("ok")!;
         WinFormsShims.IMessageBoxHost original = WinFormsShims.ShimHost.MessageBoxHost;
-        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
-        messages.Show(form, Arg.Any<string?>(), Arg.Any<string?>(), WinFormsShims.MessageBoxButtons.OK,
-                      WinFormsShims.MessageBoxIcon.Error, Arg.Any<WinFormsShims.MessageBoxDefaultButton>())
-            .Returns(_ =>
+        IClassicDesktopStyleApplicationLifetime desktop = Substitute.For<IClassicDesktopStyleApplicationLifetime>();
+        desktop.MainWindow.Returns(form);
+        int errors = 0;
+        using IDisposable message = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            errors++;
+            try
             {
-                controls.OtherHomeDirectory.Text = _currentHome;
-                accept.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                return WinFormsShims.DialogResult.OK;
-            });
+                controls.OtherHomeDirectory.Focus();
+                form.KeyTextInput(_currentHome);
+                form.ClickControl(accept);
+            }
+            finally
+            {
+                dialog.Close();
+            }
+        });
 
-        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(desktop);
         try
         {
-            accept.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            form.ClickControl(accept);
 
-            messages.ReceivedCalls().Should().ContainSingle();
-            controls.OtherHomeDirectory.Text.Should().Be(_currentHome);
+            errors.Should().Be(1);
+            controls.OtherHomeDirectory.Text.Should().BeEmpty();
             AppSettings.CustomHomeDir.Should().BeEmpty();
             form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
             form.IsVisible.Should().BeTrue();
