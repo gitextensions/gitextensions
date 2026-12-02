@@ -64,9 +64,9 @@ public sealed class ArchiveTests
     [TestCase("Blocked publication")]
     [TestCase("Cancel")]
     [TestCase("Dismissed while choosing")]
-    [TestCase("Revision changed")]
-    [TestCase("Filter changed")]
-    [TestCase("Format changed then restored")]
+    [TestCase("Blocked revision change")]
+    [TestCase("Blocked filter change")]
+    [TestCase("Blocked format change")]
     [TestCase("Repeated activation")]
     public async Task FormArchive_should_preserve_an_existing_destination_until_Git_succeeds(string action)
     {
@@ -94,7 +94,7 @@ public sealed class ArchiveTests
         int pickerCalls = 0;
         bool dismissed = action == "Dismissed while choosing";
         bool repeated = action == "Repeated activation";
-        bool superseded = action is "Revision changed" or "Filter changed" or "Format changed then restored";
+        bool blockedInput = action.StartsWith("Blocked ", StringComparison.Ordinal) && !blockedDestination;
         FormArchive? choosingForm = null;
 
         IStorageProvider storage = Substitute.For<IStorageProvider>();
@@ -121,8 +121,15 @@ public sealed class ArchiveTests
         services.AddService<IXdgDesktopPortal>(portal);
 
         List<FormProcess> operations = [];
+        int revisionChoosers = 0;
         using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
         {
+            if (window is FormChooseCommit chooser)
+            {
+                revisionChoosers++;
+                Dispatcher.UIThread.Post(chooser.Close);
+            }
+
             if (window is FormProcess process)
             {
                 operations.Add(process);
@@ -184,11 +191,12 @@ public sealed class ArchiveTests
             }
 
             pickerCalls.Should().Be(1);
-            if (dismissed || superseded)
+            revisionChoosers.Should().Be(0);
+            if (dismissed)
             {
                 File.ReadAllText(destination).Should().Be(previousArchive);
                 operations.Should().BeEmpty();
-                form.IsVisible.Should().Be(superseded);
+                form.IsVisible.Should().BeFalse();
                 Directory.EnumerateFiles(_workingDirectory, ".gitextensions-*.tmp").Should().BeEmpty();
                 return;
             }
@@ -218,7 +226,7 @@ public sealed class ArchiveTests
                 return;
             }
 
-            if (action is "Success" or "Repeated activation")
+            if (blockedInput || action is "Success" or "Repeated activation")
             {
                 using ZipArchive archive = ZipFile.OpenRead(destination);
                 ZipArchiveEntry entry = archive.GetEntry("tracked.txt")
@@ -274,27 +282,20 @@ public sealed class ArchiveTests
             {
                 choosingForm!.Close();
             }
-            else if (superseded)
+            else if (blockedInput || repeated)
             {
-                ArchiveControls current = new(choosingForm!);
-                if (action == "Revision changed")
+                FormArchive form = choosingForm!;
+                ArchiveControls current = new(form);
+                Control input = action switch
                 {
-                    choosingForm!.SelectedRevision = new GitRevision(module.GetRevision(module.GetCurrentCheckout(), shortFormat: true, loadRefs: false).ParentIds!.Single());
-                }
-                else if (action == "Filter changed")
-                {
-                    choosingForm!.SetPathArgument("tracked.txt");
-                }
-                else
-                {
-                    current.Tar.IsChecked = true;
-                    current.Zip.IsChecked = true;
-                }
-            }
-            else if (repeated && pickerCalls == 1)
-            {
-                IconButton archive = choosingForm!.FindControl<IconButton>("buttonArchiveRevision")!;
-                archive.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    "Blocked revision change" => form.FindControl<Button>("btnChooseRevision")!,
+                    "Blocked filter change" => current.PathFilter,
+                    "Blocked format change" => current.Tar,
+                    _ => current.Archive,
+                };
+                form.ClickControl(input);
+                current.PathFilter.IsChecked.Should().BeFalse();
+                current.Zip.IsChecked.Should().BeTrue();
             }
         }
     }
@@ -303,11 +304,11 @@ public sealed class ArchiveTests
     [NonParallelizable]
     [TestCase(false, "accept")]
     [TestCase(true, "accept")]
-    [TestCase(false, "filter changed")]
-    [TestCase(true, "filter changed")]
+    [TestCase(false, "blocked filter")]
+    [TestCase(true, "blocked filter")]
     [TestCase(false, "close")]
     [TestCase(true, "close")]
-    public void FormArchive_should_apply_a_revision_chooser_reply_only_to_its_current_filter(bool comparison, string action)
+    public void FormArchive_should_keep_filter_input_blocked_during_revision_selection(bool comparison, string action)
     {
         GitModule module = CreateRepositoryWithTwoCommits();
         GitRevision latest = module.GetRevision(module.GetCurrentCheckout(), shortFormat: true, loadRefs: false);
@@ -337,17 +338,20 @@ public sealed class ArchiveTests
                         await Task.Delay(20, deadline.Token);
                     }
 
-                    if (action == "filter changed")
-                    {
-                        form.SetPathArgument("tracked.txt");
-                    }
-
-                    chooser.FindControl<Button>("btnOK")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    accepted++;
                     if (action == "close")
                     {
                         form.Close();
+                        return;
                     }
+
+                    if (action == "blocked filter")
+                    {
+                        form.ClickControl(controls.PathFilter);
+                        controls.PathFilter.IsChecked.Should().BeFalse();
+                    }
+
+                    chooser.ClickControl(chooser.FindControl<Button>("btnOK")!);
+                    accepted++;
                 }
                 catch (Exception exception)
                 {
@@ -363,14 +367,11 @@ public sealed class ArchiveTests
             choose.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             pickerFailure.Should().BeNull();
-            accepted.Should().Be(1);
-            form.SelectedRevision!.ObjectId.Should().Be(action == "accept" && !comparison ? latest.ObjectId : previous.ObjectId);
-            controls.DiffHeader.Should().Be(action == "accept" && comparison ? latest.ObjectId.ToShortString() : previous.ObjectId.ToShortString());
-            if (action == "filter changed")
-            {
-                controls.PathFilter.IsChecked.Should().BeTrue();
-                controls.Paths.Text.Should().Be("tracked.txt");
-            }
+            bool chose = action != "close";
+            accepted.Should().Be(chose ? 1 : 0);
+            form.SelectedRevision!.ObjectId.Should().Be(chose && !comparison ? latest.ObjectId : previous.ObjectId);
+            controls.DiffHeader.Should().Be(chose && comparison ? latest.ObjectId.ToShortString() : previous.ObjectId.ToShortString());
+            form.IsVisible.Should().Be(chose);
         }
         finally
         {

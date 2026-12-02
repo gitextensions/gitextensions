@@ -30,7 +30,7 @@ public partial class FormViewPatch : GitModuleForm
     private IReadOnlyList<Patch> _patches = [];
     private string? _sortColumn;
     private bool _sortAscending = true;
-    private long _patchPickerRequestVersion;
+    private readonly CancellationTokenSequence _patchLoads = new();
 
     public FormViewPatch()
     {
@@ -79,7 +79,7 @@ public partial class FormViewPatch : GitModuleForm
 
     public void LoadPatch(string patch)
     {
-        _patchPickerRequestVersion++;
+        _patchLoads.CancelCurrent();
         PatchFileNameEdit.Text = patch;
         LoadPatchFile();
     }
@@ -101,54 +101,37 @@ public partial class FormViewPatch : GitModuleForm
 
     private async Task BrowsePatchAsync()
     {
-        TopLevel? topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null || !IsVisible)
-        {
-            return;
-        }
-
-        long request = ++_patchPickerRequestVersion;
-        string? previous = PatchFileNameEdit.Text;
+        CancellationToken request = _patchLoads.Next();
         TryGetUICommands(out IGitUICommands? commands);
         IXdgDesktopPortal portal = commands?.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        if (!await PortalPickerGuard.IsAvailableAsync(portal))
+        string? path = await PortalPickerGuard.PickPathAsync(this, new FilePickerOpenOptions
+        {
+            AllowMultiple = false,
+            Title = _patchFileFilterTitle.Text,
+            FileTypeFilter =
+            [
+                new FilePickerFileType(_patchFileFilterString.Text) { Patterns = ["*.patch"] },
+            ],
+        }, Environment.CurrentDirectory, portal);
+
+        // A caller can load a different patch programmatically while a native chooser is open.
+        if (request.IsCancellationRequested)
         {
             return;
         }
 
-        IStorageProvider storageProvider = topLevel.StorageProvider;
-        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(storageProvider,
-            new FilePickerOpenOptions
-            {
-                AllowMultiple = false,
-                SuggestedStartLocation = await storageProvider.TryGetFolderFromPathAsync(Environment.CurrentDirectory),
-                Title = _patchFileFilterTitle.Text,
-                FileTypeFilter =
-                [
-                    new FilePickerFileType(_patchFileFilterString.Text)
-                    {
-                        Patterns = ["*.patch"],
-                    },
-                ],
-            },
-            portal,
-            OperatingSystem.IsLinux);
-        TryGetUICommands(out IGitUICommands? current);
-
-        // A native patch can be opened through another route while the chooser is pending.
-        if (request != _patchPickerRequestVersion || !IsVisible || !ReferenceEquals(commands, current)
-            || PatchFileNameEdit.Text != previous)
-        {
-            return;
-        }
-
-        string? path = files.FirstOrDefault()?.TryGetLocalPath();
         if (!string.IsNullOrEmpty(path))
         {
             PatchFileNameEdit.Text = path;
         }
 
         LoadPatchFile();
+    }
+
+    protected override void OnFormClosed(EventArgs e)
+    {
+        _patchLoads.CancelCurrent();
+        base.OnFormClosed(e);
     }
 
     private void LoadPatchFile()

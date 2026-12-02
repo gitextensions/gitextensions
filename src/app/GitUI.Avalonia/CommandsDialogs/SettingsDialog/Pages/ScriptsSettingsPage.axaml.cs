@@ -524,10 +524,7 @@ Diff selection:
 
     private async Task BrowseFileAsync(TextBox target, string title, IReadOnlyList<FilePickerFileType> fileTypes)
     {
-        TopLevel? topLevel = TopLevel.GetTopLevel(this);
-        ScriptInfoProxy? script = SelectedScript;
-        string? previousPath = target.Text;
-        if (topLevel is null || script is null)
+        if (SelectedScript is null)
         {
             return;
         }
@@ -538,25 +535,9 @@ Diff selection:
             Title = title,
             FileTypeFilter = fileTypes,
         };
-        string? currentDirectory = Path.GetDirectoryName(previousPath);
-        if (!string.IsNullOrEmpty(currentDirectory))
-        {
-            options.SuggestedStartLocation = await topLevel.StorageProvider.TryGetFolderFromPathAsync(currentDirectory);
-        }
-
         IXdgDesktopPortal portal = ServiceProvider.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        if (!await PortalPickerGuard.IsAvailableAsync(portal))
-        {
-            return;
-        }
-
-        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(topLevel.StorageProvider, options, portal, OperatingSystem.IsLinux);
-        string? path = files.FirstOrDefault()?.TryGetLocalPath();
-
-        // Avalonia's asynchronous picker can return after the script, path editor, or owner has changed.
-        if (!string.IsNullOrWhiteSpace(path)
-            && ReferenceEquals(script, SelectedScript) && target.Text == previousPath
-            && ReferenceEquals(topLevel, TopLevel.GetTopLevel(this)))
+        string? path = await PortalPickerGuard.PickPathAsync(this, options, Path.GetDirectoryName(target.Text), portal);
+        if (!string.IsNullOrWhiteSpace(path))
         {
             target.Text = path;
         }

@@ -878,11 +878,6 @@ public partial class FormVerify : GitModuleForm
         }
 
         IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        if (!PortalPickerGuard.IsAvailable(portal) || !IsVisible)
-        {
-            return;
-        }
-
         IGitModule module = Module;
         string fileName = _defaultFilename ?? lostObject.ObjectId + "_LOST_FOUND.txt";
         string extension = Path.GetExtension(fileName).TrimStart('.');
@@ -893,20 +888,15 @@ public partial class FormVerify : GitModuleForm
         }
 
         fileTypes.Add(FilePickerFileTypes.All);
-        IStorageProvider storageProvider = StorageProvider;
-        IStorageFolder? startLocation = Directory.Exists(module.WorkingDir)
-            ? DispatcherPump.Wait(() => storageProvider.TryGetFolderFromPathAsync(module.WorkingDir))
-            : null;
-        string? targetPath = DispatcherPump.Wait(() => PortalPickerGuard.SaveFilePathAsync(storageProvider, new FilePickerSaveOptions
+        string? initialDirectory = Directory.Exists(module.WorkingDir) ? module.WorkingDir : null;
+        string? targetPath = PortalPickerGuard.PickPath(this, new FilePickerSaveOptions
         {
-            SuggestedStartLocation = startLocation,
             SuggestedFileName = fileName,
             DefaultExtension = extension,
             FileTypeChoices = fileTypes,
-        }, portal, OperatingSystem.IsLinux));
+        }, initialDirectory, portal);
 
-        // The native chooser can report a path after the recovery window closes.
-        if (IsVisible && !string.IsNullOrWhiteSpace(targetPath))
+        if (!string.IsNullOrWhiteSpace(targetPath))
         {
             // The object may have been pruned while the native picker was open.
             ExecutionResult available = module.GitExecutable.Execute(

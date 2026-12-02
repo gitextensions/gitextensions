@@ -1550,8 +1550,7 @@ partial class FileStatusList
     private async Task SaveAsAsync()
     {
         FileStatusItem[] selected = [.. SelectedItems];
-        TopLevel? topLevel = TopLevel.GetTopLevel(this);
-        if (selected.Length == 0 || topLevel is null)
+        if (selected.Length == 0)
         {
             return;
         }
@@ -1560,25 +1559,13 @@ partial class FileStatusList
         string commonDirectory = StatusSorter.GetCommonDirectory(selected.Select(item => item.Item.Path)).Value;
         string? sourceDirectory = _fullPathResolver.Resolve(commonDirectory.Length == 0 ? "." : commonDirectory);
         IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        if (!await PortalPickerGuard.IsAvailableAsync(portal) || !IsPickerOwnerCurrent())
-        {
-            return;
-        }
-
-        IStorageProvider storageProvider = topLevel.StorageProvider;
-        IStorageFolder? startLocation = sourceDirectory is null ? null : await storageProvider.TryGetFolderFromPathAsync(sourceDirectory);
-        if (!IsPickerOwnerCurrent())
-        {
-            return;
-        }
 
         if (selected.Length == 1)
         {
             FileStatusItem item = selected[0];
             string extension = Path.GetExtension(item.Item.Name);
-            string? target = await PortalPickerGuard.SaveFilePathAsync(storageProvider, new FilePickerSaveOptions
+            string? target = await PortalPickerGuard.PickPathAsync(this, new FilePickerSaveOptions
             {
-                SuggestedStartLocation = startLocation,
                 SuggestedFileName = Path.GetFileName(item.Item.Name),
                 DefaultExtension = extension.Length == 0 ? null : extension[1..],
                 FileTypeChoices =
@@ -1592,8 +1579,8 @@ partial class FileStatusList
                         Patterns = ["*"]
                     }
                 ]
-            }, portal, OperatingSystem.IsLinux);
-            if (target is not null && IsPickerOwnerCurrent())
+            }, sourceDirectory, portal);
+            if (target is not null && IsPickerRepositoryCurrent())
             {
                 await SaveFileAsync(item, target, createDirectory: false);
             }
@@ -1601,12 +1588,8 @@ partial class FileStatusList
             return;
         }
 
-        IReadOnlyList<IStorageFolder> folders = await PortalPickerGuard.OpenFolderPickerAsync(storageProvider, new FolderPickerOpenOptions
-        {
-            AllowMultiple = false,
-            SuggestedStartLocation = startLocation,
-        }, portal, OperatingSystem.IsLinux);
-        if (folders is not [IStorageFolder folder] || !IsPickerOwnerCurrent())
+        IReadOnlyList<string> folders = await PortalPickerGuard.PickPathsAsync(this, new FolderPickerOpenOptions(), sourceDirectory, portal);
+        if (folders is not [string folder] || !IsPickerRepositoryCurrent())
         {
             return;
         }
@@ -1615,14 +1598,13 @@ partial class FileStatusList
         int relativeStart = commonDirectory.Length == 0 ? 0 : commonDirectory.Length + 1;
         foreach (FileStatusItem item in selected)
         {
-            string target = Path.Combine(folder.Path.LocalPath, item.Item.Name[relativeStart..].ToNativePath());
+            string target = Path.Combine(folder, item.Item.Name[relativeStart..].ToNativePath());
             await SaveFileAsync(item, target, createDirectory: true);
         }
 
-        // A native picker can reply after this control detaches or its repository changes.
-        bool IsPickerOwnerCurrent()
-            => topLevel is { IsVisible: true } && ReferenceEquals(topLevel, TopLevel.GetTopLevel(this))
-                && TryGetUICommandsDirect(out IGitUICommands? commands) && ReferenceEquals(module, commands.Module);
+        // A repository switch can replace the command source while this view stays attached.
+        bool IsPickerRepositoryCurrent()
+            => TryGetUICommandsDirect(out IGitUICommands? commands) && ReferenceEquals(module, commands.Module);
 
         async Task SaveFileAsync(FileStatusItem item, string target, bool createDirectory)
         {

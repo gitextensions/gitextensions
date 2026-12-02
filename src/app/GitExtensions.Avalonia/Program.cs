@@ -362,13 +362,8 @@ internal static class Program
 
         return located;
 
-        static async Task<string?> PickGitExecutableAsync(Window owner)
+        static Task<string?> PickGitExecutableAsync(Window owner)
         {
-            if (!await PortalPickerGuard.IsAvailableAsync())
-            {
-                return null;
-            }
-
             FilePickerOpenOptions options = new()
             {
                 AllowMultiple = false,
@@ -380,8 +375,7 @@ internal static class Program
                     ]
                     : [new FilePickerFileType("git") { Patterns = ["git"] }],
             };
-            IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(owner.StorageProvider, options);
-            return files.FirstOrDefault()?.TryGetLocalPath();
+            return PortalPickerGuard.PickPathAsync(owner, options, initialDirectory: null, new XdgDesktopPortal());
         }
     }
 }

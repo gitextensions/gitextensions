@@ -1,4 +1,3 @@
-using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using GitCommands;
 using GitExtUtils;
@@ -10,8 +9,6 @@ namespace GitUI.ScriptsEngine;
 
 internal sealed partial class FormFilePrompt : GitExtensionsForm, IUserInputPrompt
 {
-    private long _browseRequestVersion;
-
     public string UserInput { get; private set; } = string.Empty;
 
     // parity-scaffolding: supply the asynchronous Linux picker to the native prompt fixture.
@@ -41,30 +38,9 @@ internal sealed partial class FormFilePrompt : GitExtensionsForm, IUserInputProm
 
     private async Task BrowseAsync()
     {
-        TopLevel? topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null || !IsVisible)
-        {
-            return;
-        }
-
-        long request = ++_browseRequestVersion;
-        string? previousInput = txtFilePath.Text;
-        FilePickerOpenOptions options = new()
-        {
-            AllowMultiple = true,
-            Title = Text,
-            SuggestedStartLocation = await topLevel.StorageProvider.TryGetFolderFromPathAsync(Environment.CurrentDirectory),
-        };
-        if (!await PortalPickerGuard.IsAvailableAsync(DesktopPortal) || !IsVisible || request != _browseRequestVersion)
-        {
-            return;
-        }
-
-        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(topLevel.StorageProvider, options, DesktopPortal, OperatingSystem.IsLinux);
-        string[] paths = [.. files.Select(file => file.TryGetLocalPath()).OfType<string>()];
-
-        // The native chooser can reply after another request, after the prompt closes or after its input changes.
-        if (paths.Length > 0 && IsVisible && request == _browseRequestVersion && txtFilePath.Text == previousInput)
+        FilePickerOpenOptions options = new() { AllowMultiple = true, Title = Text };
+        IReadOnlyList<string> paths = await PortalPickerGuard.PickPathsAsync(this, options, Environment.CurrentDirectory, DesktopPortal);
+        if (paths.Count > 0)
         {
             txtFilePath.Text = string.Join(' ', paths.Select(path => path.Quote()));
         }
