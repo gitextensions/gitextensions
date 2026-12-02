@@ -238,7 +238,30 @@ function Invoke-WindowsTests([string]$Name, [string]$Project, [string]$TestFilte
     $trx = Join-Path $runDirectory "$Name.trx"
     $arguments = @('test', $Project, '--no-build', '--no-restore', '--filter', $TestFilter, '--logger', "trx;LogFileName=$Name.trx", '--results-directory', $runDirectory)
     if ($Avalonia) { $arguments += '-p:BuildAvalonia=true' }
-    $exitCode = Invoke-Dotnet $log ($arguments + $adapterArguments)
+    $testTemp = [IO.Directory]::CreateTempSubdirectory('ge-')
+    $testTempParent = $testTemp.Parent.FullName
+    $originalTemp = $env:TEMP
+    $originalTmp = $env:TMP
+    try {
+        $env:TEMP = $testTemp.FullName
+        $env:TMP = $testTemp.FullName
+        $exitCode = Invoke-Dotnet $log ($arguments + $adapterArguments)
+    }
+    finally {
+        $env:TEMP = $originalTemp
+        $env:TMP = $originalTmp
+        if (Test-Path -LiteralPath $testTemp.FullName) {
+            $target = Get-Item -LiteralPath $testTemp.FullName -Force
+            if ($target -isnot [IO.DirectoryInfo] -or $target.FullName -ne $testTemp.FullName -or
+                $target.Parent.FullName -ne $testTempParent -or
+                ($target.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw "cannot clean the temporary test directory $($testTemp.FullName)"
+            }
+
+            Remove-Item -LiteralPath $target.FullName -Recurse -Force
+        }
+    }
+
     $result = Read-Trx $trx $exitCode
     Assert-Tests $result $exitCode $Expected
     return $result
@@ -317,7 +340,7 @@ $legActions = @{
         $results = foreach ($project in $ToolTestProject) {
             $name = 'linux-tool-' + [IO.Path]::GetFileNameWithoutExtension($project)
             $exitCode = Invoke-WslScript $name @"
-bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' run dotnet test '$project' -m:1 -v:minimal --logger 'trx;LogFileName=$name.trx' --results-directory '$(ConvertTo-WslPath $runDirectory)' -- NUnit.AssemblySelectLimit=100000
+bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' test-project '$project' -m:1 -v:minimal --logger 'trx;LogFileName=$name.trx' --results-directory '$(ConvertTo-WslPath $runDirectory)' -- NUnit.AssemblySelectLimit=100000
 "@
             Assert-CleanBuild (Join-Path $runDirectory "$name.log") $exitCode
             $result = Read-Trx (Join-Path $runDirectory "$name.trx") $exitCode
