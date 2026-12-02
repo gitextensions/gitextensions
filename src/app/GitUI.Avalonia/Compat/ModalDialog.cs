@@ -61,7 +61,7 @@ internal sealed class ModalDialog : IDisposable
         Window? window = owner switch
         {
             Window direct => direct,
-            Visual visual => TopLevel.GetTopLevel(visual) as Window,
+            Visual visual => ApplicationForms.FindTopLevel(visual) as Window,
             null => ActiveWindow ?? FindActiveWindow()
                 ?? (desktop ?? Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow,
             _ => ApplicationForms.FindWindow(owner.Handle),

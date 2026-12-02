@@ -292,31 +292,29 @@ public sealed class ScriptsEngineTests
     [AvaloniaTest]
     [NonParallelizable]
     [TestCase("accepted")]
-    [TestCase("edited")]
+    [TestCase("blocked edit")]
     [TestCase("dismissed")]
-    [TestCase("superseded")]
-    public async Task File_prompt_should_keep_the_current_input_when_a_picker_replies(string change)
+    [TestCase("blocked repeat")]
+    public async Task File_prompt_should_block_input_and_discard_results_after_close(string change)
     {
         using JoinableTaskContextTestScope threading = new();
         string selectedPath = Path.Combine(Path.GetTempPath(), "selected script file.txt");
         Uri selectedUri = new(selectedPath);
         TaskCompletionSource opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        TaskCompletionSource latestOpened = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        int pickerCalls = 0;
         TaskCompletionSource<IReadOnlyList<IStorageFile>> selection = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        TaskCompletionSource<IReadOnlyList<IStorageFile>> latestSelection = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource<XdgFileChooserResult> portalSelection = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        TaskCompletionSource<XdgFileChooserResult> latestPortalSelection = new(TaskCreationOptions.RunContinuationsAsynchronously);
         IStorageFile file = Substitute.For<IStorageFile>();
         file.Path.Returns(selectedUri);
         IStorageProvider storage = Substitute.For<IStorageProvider>();
         storage.TryGetFileFromPathAsync(selectedUri).Returns(file);
-        storage.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(_ => MarkPickerOpened())).Returns(selection.Task, latestSelection.Task);
+        storage.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(_ => MarkPickerOpened())).Returns(selection.Task);
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
         IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
         portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Do<XdgFileChooserRequest>(_ => MarkPickerOpened())).Returns(portalSelection.Task, latestPortalSelection.Task);
+        portal.ShowFileChooserAsync(Arg.Do<XdgFileChooserRequest>(_ => MarkPickerOpened())).Returns(portalSelection.Task);
 
         using FormFilePrompt form = new() { DesktopPortal = portal };
         TextBox input = form.FindControl<TextBox>("txtFilePath")!;
@@ -327,20 +325,18 @@ public sealed class ScriptsEngineTests
             Button browse = form.FindControl<Button>("btnBrowse")!;
             browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await opened.Task.WaitAsync(TimeSpan.FromSeconds(10));
-            if (change == "edited")
+            if (change == "blocked edit")
             {
-                input.Text = "newer typed input";
+                form.TypeText(input, "blocked");
+                input.Text.Should().Be("previous input");
             }
             else if (change == "dismissed")
             {
                 form.Close();
             }
-            else if (change == "superseded")
+            else if (change == "blocked repeat")
             {
-                browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await latestOpened.Task.WaitAsync(TimeSpan.FromSeconds(10));
-                latestSelection.SetResult([]);
-                latestPortalSelection.SetResult(new XdgFileChooserResult(1, []));
+                form.ClickControl(browse);
             }
 
             selection.SetResult([file]);
@@ -348,12 +344,8 @@ public sealed class ScriptsEngineTests
             using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
 
-            string expected = change switch
-            {
-                "accepted" => selectedPath.Quote(),
-                "edited" => "newer typed input",
-                _ => "previous input",
-            };
+            pickerCalls.Should().Be(1);
+            string expected = change == "dismissed" ? "previous input" : selectedPath.Quote();
             input.Text.Should().Be(expected);
             if (change != "dismissed")
             {
@@ -368,9 +360,7 @@ public sealed class ScriptsEngineTests
         finally
         {
             selection.TrySetResult([]);
-            latestSelection.TrySetResult([]);
             portalSelection.TrySetResult(new XdgFileChooserResult(1, []));
-            latestPortalSelection.TrySetResult(new XdgFileChooserResult(1, []));
             if (form.IsVisible)
             {
                 form.Close();
@@ -379,10 +369,8 @@ public sealed class ScriptsEngineTests
 
         void MarkPickerOpened()
         {
-            if (!opened.TrySetResult())
-            {
-                latestOpened.TrySetResult();
-            }
+            pickerCalls++;
+            opened.TrySetResult();
         }
     }
 

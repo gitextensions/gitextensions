@@ -461,25 +461,18 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         string? initialDirectory = Path.GetDirectoryName(fullName);
         string extension = Path.GetExtension(fullName);
         IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        if (!await PortalPickerGuard.IsAvailableAsync(portal) || !IsVisible)
-        {
-            return;
-        }
-
-        string? targetPath = await PortalPickerGuard.SaveFilePathAsync(StorageProvider, new FilePickerSaveOptions
+        string? targetPath = await PortalPickerGuard.PickPathAsync(this, new FilePickerSaveOptions
         {
             SuggestedFileName = Path.GetFileName(fullName),
-            SuggestedStartLocation = initialDirectory is null ? null : await StorageProvider.TryGetFolderFromPathAsync(initialDirectory),
             DefaultExtension = extension.TrimStart('.'),
             FileTypeChoices =
             [
                 new FilePickerFileType($"Current format (*{extension})") { Patterns = [$"*{extension}"] },
                 new FilePickerFileType("All files (*.*)") { Patterns = ["*.*"] },
             ],
-        }, portal, OperatingSystem.IsLinux);
+        }, initialDirectory, portal);
 
-        // The asynchronous chooser can report a path after this history window closes.
-        if (!IsVisible || targetPath is null)
+        if (targetPath is null)
         {
             return;
         }
