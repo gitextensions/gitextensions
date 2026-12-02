@@ -35,4 +35,19 @@ public sealed class GitTestIsolationTests
         Environment.GetEnvironmentVariable("GIT_CONFIG_NOSYSTEM").Should().Be("1");
         Environment.GetEnvironmentVariable("GIT_TERMINAL_PROMPT").Should().Be("0");
     }
+
+    [Test]
+    public void Git_should_finish_collecting_stderr_before_reporting_a_fast_failure()
+    {
+        using GitModuleTestHelper repository = new();
+        const string missingDirectory = "stderr-fixture-missing";
+        Action runGit = () => repository.Module.GitExecutable.GetOutput($"-C {missingDirectory} status");
+
+        for (int attempt = 0; attempt < 16; attempt++)
+        {
+            ExternalOperationException failure = runGit.Should().Throw<ExternalOperationException>().Which;
+            failure.ExitCode.Should().Be(128);
+            failure.Message.Should().Contain(missingDirectory);
+        }
+    }
 }
