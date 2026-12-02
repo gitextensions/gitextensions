@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Input;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.Compat;
@@ -17,7 +16,6 @@ internal sealed class ModalDialog : IDisposable
     private readonly List<Window> _blocked = [];
     private readonly Window? _dialog;
     private readonly Window? _returnTo;
-    private readonly IInputElement? _focused;
 
     static ModalDialog()
     {
@@ -33,10 +31,6 @@ internal sealed class ModalDialog : IDisposable
     {
         _dialog = dialog;
         _returnTo = returnTo;
-        if (returnTo?.FocusManager?.GetFocusedElement() is Visual focused && TopLevel.GetTopLevel(focused) == returnTo)
-        {
-            _focused = focused as IInputElement;
-        }
 
         Scopes.Add(this);
         try
@@ -130,8 +124,8 @@ internal sealed class ModalDialog : IDisposable
         if (wasCurrent && _returnTo is { IsVisible: true, IsEffectivelyEnabled: true, PlatformImpl: not null }
             && !BlockedWindows.ContainsKey(_returnTo))
         {
+            // The backend's activation callback restores the window's saved focus scope.
             _returnTo.Activate();
-            _focused?.Focus();
         }
     }
 
