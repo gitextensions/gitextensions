@@ -1,11 +1,13 @@
-﻿using System.Collections.Immutable;
+using System.Collections.Immutable;
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
+using GitUI.Compat;
 using GitUI.HelperDialogs;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -17,6 +19,10 @@ public sealed partial class FormAddSubmodule : GitModuleForm
 {
     private readonly TranslationString _remoteAndLocalPathRequired
         = new("A remote path and local path are required");
+
+    // Native folder selection and progress dispatch events within the active input and Git operation.
+    private long _directoryPickerVersion;
+    private bool _addInProgress;
 
     public FormAddSubmodule()
     {
@@ -56,6 +62,15 @@ public sealed partial class FormAddSubmodule : GitModuleForm
                 DirectoryTextUpdate(sender!, EventArgs.Empty);
             }
         };
+
+        // Avalonia's TextChanged may run after the native picker has delivered its response.
+        LocalPath.PropertyChanged += (_, args) =>
+        {
+            if (args.Property == TextBox.TextProperty)
+            {
+                _directoryPickerVersion++;
+            }
+        };
         Branch.DropDownOpened += BranchDropDown;
     }
 
@@ -67,38 +82,84 @@ public sealed partial class FormAddSubmodule : GitModuleForm
 
     private void BrowseClick(object? sender, EventArgs e)
     {
-        string? userSelectedPath = OsShellUtil.PickFolder(this, GetDirectoryText());
-
-        if (userSelectedPath is not null)
+        if (!IsVisible || _addInProgress)
         {
+            return;
+        }
+
+        long version = ++_directoryPickerVersion;
+        IGitModule module = Module;
+        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
+        string selection = GetDirectoryText();
+
+        // The native storage provider belongs to this dialog. Linux uses the desktop portal.
+        string? userSelectedPath = DispatcherPump.Wait(async () =>
+        {
+            if (!await PortalPickerGuard.IsAvailableAsync(portal) || !OwnsPicker())
+            {
+                return null;
+            }
+
+            IStorageProvider storage = StorageProvider;
+            IStorageFolder? startLocation = await storage.TryGetFolderFromPathAsync(selection);
+            if (!OwnsPicker())
+            {
+                return null;
+            }
+
+            FolderPickerOpenOptions options = new() { AllowMultiple = false, SuggestedStartLocation = startLocation };
+            IReadOnlyList<IStorageFolder> folders = await PortalPickerGuard.OpenFolderPickerAsync(storage, options, portal, OperatingSystem.IsLinux);
+            return folders.FirstOrDefault()?.TryGetLocalPath();
+        });
+        if (userSelectedPath is not null && OwnsPicker())
+        {
+            Directory.SelectedIndex = -1;
             Directory.Text = userSelectedPath;
         }
+
+        bool OwnsPicker() => IsVisible && version == _directoryPickerVersion && ReferenceEquals(Module, module);
     }
 
     private void AddClick(object? sender, EventArgs e)
     {
-        string directory = GetDirectoryText();
-        string localPath = LocalPath.Text ?? string.Empty;
-        if (string.IsNullOrEmpty(directory) || string.IsNullOrEmpty(localPath))
+        if (!IsVisible || _addInProgress)
         {
-            MessageBoxes.Show(
-                this,
-                _remoteAndLocalPathRequired.Text,
-                Text ?? string.Empty,
-                WinFormsShims.MessageBoxButtons.OK,
-                WinFormsShims.MessageBoxIcon.Error);
             return;
         }
 
-        using (WaitCursorScope.Enter())
+        _addInProgress = true;
+        _directoryPickerVersion++;
+        try
         {
-            ArgumentString command = Commands.AddSubmodule(directory, localPath, GetBranchText(), chkForce.IsChecked == true);
-
-            // A rejected Git command leaves both entered paths available to retry.
-            if (FormProcess.ShowDialog(this, UICommands, arguments: command, Module.WorkingDir, input: null, useDialogSettings: true))
+            IGitModule module = Module;
+            string directory = GetDirectoryText();
+            string localPath = LocalPath.Text ?? string.Empty;
+            if (string.IsNullOrEmpty(directory) || string.IsNullOrEmpty(localPath))
             {
-                Close();
+                MessageBoxes.Show(
+                    this,
+                    _remoteAndLocalPathRequired.Text,
+                    Text ?? string.Empty,
+                    WinFormsShims.MessageBoxButtons.OK,
+                    WinFormsShims.MessageBoxIcon.Error);
+                return;
             }
+
+            using (WaitCursorScope.Enter())
+            {
+                ArgumentString command = Commands.AddSubmodule(directory, localPath, GetBranchText(), chkForce.IsChecked == true);
+
+                // A rejected Git command leaves both entered paths available to retry.
+                if (FormProcess.ShowDialog(this, UICommands, arguments: command, module.WorkingDir, input: null, useDialogSettings: true)
+                    && IsVisible && ReferenceEquals(Module, module))
+                {
+                    Close();
+                }
+            }
+        }
+        finally
+        {
+            _addInProgress = false;
         }
     }
 
@@ -114,6 +175,8 @@ public sealed partial class FormAddSubmodule : GitModuleForm
 
     private void DirectoryTextUpdate(object? sender, EventArgs e)
     {
+        // Both source selection and source text invalidate a native picker reply.
+        _directoryPickerVersion++;
         string path = PathUtil.GetRepositoryName(GetDirectoryText());
 
         if (path != string.Empty)

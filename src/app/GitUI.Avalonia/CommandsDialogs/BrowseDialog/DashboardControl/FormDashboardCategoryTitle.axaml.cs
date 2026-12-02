@@ -1,4 +1,6 @@
-﻿using ResourceManager;
+using Avalonia;
+using Avalonia.Controls;
+using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.CommandsDialogs.BrowseDialog.DashboardControl;
@@ -10,12 +12,17 @@ public partial class FormDashboardCategoryTitle : GitExtensionsForm
     private readonly TranslationString _renameCategoryText = new("Rename category");
     private readonly List<string> _existingCategories = [];
 
+    // The native validation message can dispatch another attempt before the user dismisses it.
+    private bool _validatingCategory;
+
     public FormDashboardCategoryTitle()
     {
         InitializeComponent();
         btnOk.Click += OkButton_Click;
         btnCancel.Click += btnCancel_Click;
-        txtCategoryName.TextChanged += txtCategoryName_TextChanged;
+
+        // Avalonia queues TextChanged, so use the text property to update the default button immediately.
+        txtCategoryName.PropertyChanged += txtCategoryName_TextChanged;
         InitializeComplete();
     }
 
@@ -44,20 +51,34 @@ public partial class FormDashboardCategoryTitle : GitExtensionsForm
 
     private void OkButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (string.IsNullOrEmpty(txtCategoryName.Text))
+        string? name = txtCategoryName.Text;
+        if (_validatingCategory || (Category is not null && name == Category))
         {
-            MessageBoxes.Show(this, _categoryNameRequiredText.Text, lblCategoryName.Text ?? string.Empty, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
             return;
         }
 
-        if (_existingCategories.Contains(txtCategoryName.Text, StringComparer.Ordinal))
+        _validatingCategory = true;
+        try
         {
-            MessageBoxes.Show(this, _categoryNameExistsText.Text, lblCategoryName.Text ?? string.Empty, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
-            return;
-        }
+            if (string.IsNullOrEmpty(name))
+            {
+                MessageBoxes.Show(this, _categoryNameRequiredText.Text, lblCategoryName.Text ?? string.Empty, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+                return;
+            }
 
-        Category = txtCategoryName.Text;
-        DialogResult = WinFormsShims.DialogResult.OK;
+            if (_existingCategories.Contains(name, StringComparer.Ordinal))
+            {
+                MessageBoxes.Show(this, _categoryNameExistsText.Text, lblCategoryName.Text ?? string.Empty, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+                return;
+            }
+
+            Category = name;
+            DialogResult = WinFormsShims.DialogResult.OK;
+        }
+        finally
+        {
+            _validatingCategory = false;
+        }
     }
 
     private void btnCancel_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -65,8 +86,11 @@ public partial class FormDashboardCategoryTitle : GitExtensionsForm
         DialogResult = WinFormsShims.DialogResult.Cancel;
     }
 
-    private void txtCategoryName_TextChanged(object? sender, Avalonia.Controls.TextChangedEventArgs e)
+    private void txtCategoryName_TextChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        btnOk.IsEnabled = txtCategoryName.Text != Category;
+        if (e.Property == TextBox.TextProperty)
+        {
+            btnOk.IsEnabled = txtCategoryName.Text != Category;
+        }
     }
 }

@@ -1,4 +1,5 @@
 using System.ComponentModel.Design;
+using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -177,6 +178,82 @@ public sealed class CreateTagTests
     }
 
     [AvaloniaTest]
+    public void CreateTag_should_return_the_name_used_by_the_Git_command_when_the_editor_changes()
+    {
+        (IGitUICommands commands, _) = CreateCommands();
+        using FormCreateTag form = new(commands, RevisionId);
+        TextBox tagName = form.FindControl<TextBox>("textBoxTagName")!;
+        tagName.Text = "approved-tag";
+        commands.StartCommandLineProcessDialog(form, Arg.Any<IGitCommand>()).Returns(call =>
+        {
+            call.Arg<IGitCommand>().Arguments.ToString().Should().Be($"tag \"approved-tag\" -- {RevisionId}");
+            tagName.Text = "later-tag";
+            return true;
+        });
+
+        CreateTag(form).Should().Be("approved-tag");
+        tagName.Text.Should().Be("later-tag");
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void FormCreateTag_should_own_one_create_and_its_original_push_choice(bool requestPush, bool close)
+    {
+        (IGitUICommands commands, _) = CreateCommands();
+        TestScriptEventRecorder scripts = (TestScriptEventRecorder)commands.GetRequiredService<IScriptsRunner>();
+        scripts.CancelledEvents.Add(ScriptEvent.BeforePush);
+        using FormCreateTag form = new(commands, RevisionId);
+        form.Show();
+        TextBox tagName = form.FindControl<TextBox>("textBoxTagName")!;
+        CheckBox push = form.FindControl<CheckBox>("pushTag")!;
+        Button create = form.FindControl<Button>("Ok")!;
+        tagName.Text = "approved-tag";
+        push.IsChecked = requestPush;
+        List<IGitCommand> creations = [];
+        commands.StartCommandLineProcessDialog(form, Arg.Any<IGitCommand>()).Returns(call =>
+        {
+            creations.Add(call.Arg<IGitCommand>());
+            if (creations.Count == 1)
+            {
+                if (close)
+                {
+                    form.Close();
+                }
+                else
+                {
+                    tagName.Text = "later-tag";
+                    push.IsChecked = !requestPush;
+                    create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+            }
+
+            return true;
+        });
+
+        try
+        {
+            create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            creations.Should().ContainSingle().Which.Arguments.ToString().Should().Be($"tag \"approved-tag\" -- {RevisionId}");
+            form.DialogResult.Should().Be(close ? WinFormsShims.DialogResult.None : WinFormsShims.DialogResult.OK);
+            if (requestPush && !close)
+            {
+                scripts.Events.Should().Equal(ScriptEvent.BeforePush);
+            }
+            else
+            {
+                scripts.Events.Should().BeEmpty();
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void PushTag_should_stop_when_the_before_push_script_cancels()
     {
         (IGitUICommands commands, _) = CreateCommands();
@@ -266,6 +343,9 @@ public sealed class CreateTagTests
 
         commands.StartCreateTagDialog(revision: new GitRevision(ObjectId.WorkTreeId)).Should().BeFalse();
     }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "CreateTag")]
+    private static extern string CreateTag(FormCreateTag form);
 
     private static (IGitUICommands Commands, IGitModule Module) CreateCommands()
     {

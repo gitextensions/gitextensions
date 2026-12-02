@@ -430,6 +430,130 @@ public sealed class BlameAndLogTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Save_to_file_should_reject_a_reply_from_a_superseded_log_export(bool secondCancelled)
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new("command-log-repeated-export");
+        string older = Path.Combine(repository.TemporaryPath, "earlier.txt");
+        string later = Path.Combine(repository.TemporaryPath, "later.txt");
+        File.WriteAllText(older, "retained export");
+        IStorageFile olderFile = Substitute.For<IStorageFile>();
+        IStorageFile laterFile = Substitute.For<IStorageFile>();
+        olderFile.Path.Returns(new Uri(older));
+        laterFile.Path.Returns(new Uri(later));
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(8));
+        int chooserCalls = 0;
+        bool returnOlder = false;
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        storage.SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>()).Returns(async _ => (await ChooseAsync()) switch
+        {
+            1 => olderFile,
+            2 => laterFile,
+            _ => null,
+        });
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(async _ => (await ChooseAsync()) switch
+        {
+            1 => new XdgFileChooserResult(0, [new Uri(older)]),
+            2 => new XdgFileChooserResult(0, [new Uri(later)]),
+            _ => new XdgFileChooserResult(1, []),
+        });
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+
+        using FormGitCommandLog form = new() { DesktopPortal = portal };
+        CommandLog.Clear();
+        try
+        {
+            const string arguments = "status --short";
+            repository.Module.GitExecutable.RunCommand(arguments).Should().BeTrue();
+            CommandLogEntry entry = CommandLog.Commands.Single(item => item.Arguments == arguments);
+            form.Show();
+            TabItem tab = (TabItem)form.TabControl.Items[0]!;
+            MenuItem save = tab.ContextMenu!.Items.OfType<MenuItem>().Single(item => item.Name == "mnuSaveToFile");
+
+            save.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            while (chooserCalls == 0)
+            {
+                await Task.Delay(10, timeout.Token);
+            }
+
+            save.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            while (chooserCalls == 1)
+            {
+                await Task.Delay(10, timeout.Token);
+            }
+
+            returnOlder = true;
+            await ThreadHelper.JoinPendingOperationsAsync(timeout.Token);
+
+            chooserCalls.Should().Be(2);
+            File.ReadAllText(older).Should().Be("retained export");
+            File.Exists(later).Should().Be(!secondCancelled);
+            if (!secondCancelled)
+            {
+                File.ReadAllLines(later).Should().Contain(entry.FullLine("\t"));
+            }
+        }
+        finally
+        {
+            returnOlder = true;
+            form.Close();
+            CommandLog.Clear();
+        }
+
+        async Task<int> ChooseAsync()
+        {
+            if (++chooserCalls == 1)
+            {
+                while (!returnOlder)
+                {
+                    await Task.Delay(10, timeout.Token);
+                }
+
+                return 1;
+            }
+
+            return secondCancelled ? 0 : 2;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task FormGitCommandLog_should_clear_the_detail_when_the_log_is_cleared()
+    {
+        using FormGitCommandLog form = new();
+        CommandLog.Clear();
+        try
+        {
+            const string arguments = "status --short";
+            CommandLog.LogProcessStart("git", arguments).LogProcessEnd(0);
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            form.LogOutput.Text.Should().Contain(arguments);
+            TabItem tab = (TabItem)form.TabControl.Items[0]!;
+            MenuItem clear = tab.ContextMenu!.Items.OfType<MenuItem>().Single(item => item.Name == "mnuClear");
+
+            clear.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(5));
+            await ThreadHelper.JoinPendingOperationsAsync(timeout.Token);
+            form.LogItems.SelectedItem.Should().BeNull();
+            form.LogOutput.Text.Should().BeEmpty();
+        }
+        finally
+        {
+            form.Close();
+            CommandLog.Clear();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormGitCommandLog_should_emit_its_original_translation_keys()
     {
         FormGitCommandLog form = new();

@@ -24,6 +24,10 @@ public partial class FormResetAnotherBranch : GitModuleForm
     private IGitRef[]? _localGitRefs;
     private string? _validatedBranch;
 
+    // The native Git process dialog can dispatch another Reset while one is running.
+    private bool _resetInProgress;
+    private bool _closed;
+
     public static FormResetAnotherBranch Create(IGitUICommands commands, GitRevision revision)
         => new(commands, revision ?? throw new NotSupportedException(TranslatedStrings.NoRevision));
 
@@ -112,49 +116,78 @@ public partial class FormResetAnotherBranch : GitModuleForm
         Dispatcher.UIThread.Post(() => Application_Idle(this, EventArgs.Empty), DispatcherPriority.ApplicationIdle);
     }
 
+    protected override void OnClosed(EventArgs e)
+    {
+        _closed = true;
+        _cancellationTokenSequence.Dispose();
+        base.OnClosed(e);
+    }
+
     private void Ok_Click(object? sender, EventArgs e)
     {
-        IGitRef? gitRefToReset = _localGitRefs!.FirstOrDefault(b => b.Name == Branches.Text);
-        if (gitRefToReset is null)
+        if (!IsVisible || _resetInProgress)
         {
-            MessageBoxes.Show(this, string.Format(_localRefInvalid.Text, Branches.Text), TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
             return;
         }
 
-        // Git update-ref bypasses the checkout protection of git branch.
-        GitWorktree? checkout;
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
+        bool checkoutAfterReset = cbxCheckoutBranch.IsChecked == true;
+        _resetInProgress = true;
         try
         {
-            checkout = Module.GetWorktrees().FirstOrDefault(worktree => worktree.Branch == gitRefToReset.LocalName);
-        }
-        catch (Exception ex)
-        {
-            MessageBoxes.ShowError(this, ex.Message, TranslatedStrings.Error);
-            return;
-        }
-
-        if (checkout is not null)
-        {
-            MessageBoxes.ShowError(this, $"Branch '{gitRefToReset.LocalName}' is checked out in '{checkout.Path}'.", TranslatedStrings.Error);
-            return;
-        }
-
-        // Git checks the displayed old object when acquiring the reference lock.
-        ArgumentString command = $"{Commands.UpdateRef(gitRefToReset.CompleteName, _revision.ObjectId)} {gitRefToReset.ObjectId}";
-        bool success = FormProcess.ShowDialog(this, UICommands, arguments: command, Module.WorkingDir, input: null, useDialogSettings: true);
-        if (success)
-        {
-            if (cbxCheckoutBranch.IsChecked == true)
+            IGitRef? gitRefToReset = _localGitRefs!.FirstOrDefault(b => b.Name == Branches.Text);
+            if (gitRefToReset is null)
             {
-                UICommands.StartCheckoutBranch(this, gitRefToReset.Name);
+                MessageBoxes.Show(this, string.Format(_localRefInvalid.Text, Branches.Text), TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+                return;
             }
 
-            UICommands.RepoChangedNotifier.Notify();
+            // Git update-ref bypasses the checkout protection of git branch.
+            GitWorktree? checkout;
+            try
+            {
+                checkout = module.GetWorktrees().FirstOrDefault(worktree => worktree.Branch == gitRefToReset.LocalName);
+            }
+            catch (Exception ex)
+            {
+                MessageBoxes.ShowError(this, ex.Message, TranslatedStrings.Error);
+                return;
+            }
 
-            // The revision grid checks the explicit modal result against OK.
-            DialogResult = WinFormsShims.DialogResult.OK;
-            Close();
+            if (checkout is not null)
+            {
+                MessageBoxes.ShowError(this, $"Branch '{gitRefToReset.LocalName}' is checked out in '{checkout.Path}'.", TranslatedStrings.Error);
+                return;
+            }
+
+            // Git checks the displayed old object when acquiring the reference lock.
+            ArgumentString command = $"{Commands.UpdateRef(gitRefToReset.CompleteName, _revision.ObjectId)} {gitRefToReset.ObjectId}";
+            bool success = FormProcess.ShowDialog(this, commands, arguments: command, module.WorkingDir, input: null, useDialogSettings: true);
+            if (success)
+            {
+                if (checkoutAfterReset && OwnsReset())
+                {
+                    commands.StartCheckoutBranch(this, gitRefToReset.Name);
+                }
+
+                commands.RepoChangedNotifier.Notify();
+                if (!OwnsReset())
+                {
+                    return;
+                }
+
+                // The revision grid checks the explicit modal result against OK.
+                DialogResult = WinFormsShims.DialogResult.OK;
+                Close();
+            }
         }
+        finally
+        {
+            _resetInProgress = false;
+        }
+
+        bool OwnsReset() => IsVisible && ReferenceEquals(Module, module);
     }
 
     private void Cancel_Click(object? sender, EventArgs e)
@@ -177,7 +210,7 @@ public partial class FormResetAnotherBranch : GitModuleForm
     {
         string branch = Branches.Text ?? string.Empty;
 
-        if (_localGitRefs is null || (branch == _validatedBranch && ForceReset.IsChecked != true))
+        if (_closed || _localGitRefs is null || (branch == _validatedBranch && ForceReset.IsChecked != true))
         {
             return;
         }
@@ -197,6 +230,7 @@ public partial class FormResetAnotherBranch : GitModuleForm
         }
 
         _validatedBranch = branch;
+        IGitModule module = Module;
 
         ThreadHelper.FileAndForget(async () =>
         {
@@ -206,10 +240,10 @@ public partial class FormResetAnotherBranch : GitModuleForm
                 gitRefToReset.CompleteName.QuoteNE(),
                 _revision.ObjectId,
             };
-            ExecutionResult executionResult = await Module.GitExecutable.ExecuteAsync(command, throwOnErrorExit: false, cancellationToken: cancellationToken);
+            ExecutionResult executionResult = await module.GitExecutable.ExecuteAsync(command, throwOnErrorExit: false, cancellationToken: cancellationToken);
 
             await this.SwitchToMainThreadAsync(cancellationToken);
-            if (cancellationToken.IsCancellationRequested)
+            if (cancellationToken.IsCancellationRequested || !IsVisible || !ReferenceEquals(Module, module) || Branches.Text != branch)
             {
                 return;
             }

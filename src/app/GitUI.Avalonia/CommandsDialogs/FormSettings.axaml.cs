@@ -34,6 +34,9 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
     private bool _pagesInitialized;
     private bool _saved;
 
+    // Native validation and home-path dialogs can dispatch another Settings action while saving.
+    private bool _savingSettings;
+
     public FormSettings()
     {
         InitializeComponent();
@@ -319,6 +322,12 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
 
     private bool Save()
     {
+        if (_savingSettings)
+        {
+            return false;
+        }
+
+        _savingSettings = true;
         try
         {
             foreach (ISettingsPage settingsPage in SettingsPages)
@@ -362,6 +371,10 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
 
             return false;
         }
+        finally
+        {
+            _savingSettings = false;
+        }
     }
 
     private void FormSettings_Shown(object? sender, EventArgs e)
@@ -390,6 +403,12 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
 
     private void FormSettings_FormClosing(object? sender, WindowClosingEventArgs e)
     {
+        if (_savingSettings)
+        {
+            e.Cancel = true;
+            return;
+        }
+
         if (_saved)
         {
             SetDialogResultOnClose(WinFormsShims.DialogResult.OK);
@@ -412,6 +431,11 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
 
     private void buttonDiscard_Click(object? sender, RoutedEventArgs e)
     {
+        if (_savingSettings)
+        {
+            return;
+        }
+
         using (WaitCursorScope.Enter())
         {
             LoadSettings();

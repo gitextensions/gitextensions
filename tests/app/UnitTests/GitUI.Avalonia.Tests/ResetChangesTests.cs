@@ -1,5 +1,21 @@
+using System.ComponentModel.Design;
+using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using CommonTestUtils;
+using GitCommands;
+using GitCommands.Git;
+using GitCommands.Submodules;
+using GitExtensions.Extensibility;
+using GitExtensions.Extensibility.Git;
+using GitExtUtils;
+using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.LeftPanel;
+using GitUIPluginInterfaces;
+using Microsoft.VisualStudio.Threading;
+using NSubstitute;
 
 namespace GitExtensionsTests;
 
@@ -98,6 +114,196 @@ public sealed class ResetChangesTests
         form.SelectedAction.Should().Be(FormResetChanges.ActionEnum.Cancel);
     }
 
+    [AvaloniaTest]
+    public void FormResetChanges_should_discard_an_accepted_reply_when_its_native_owner_closes()
+    {
+        using OwnerForm owner = new();
+        owner.Show();
+        FormResetChanges? confirmation = null;
+        using IDisposable observe = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormResetChanges reset)
+            {
+                confirmation = reset;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    RaiseClick(reset.btnReset);
+                    owner.Close();
+                });
+            }
+        });
+
+        FormResetChanges.ShowResetDialog(owner, hasExistingFiles: true, hasNewFiles: true)
+            .Should().Be(FormResetChanges.ActionEnum.Cancel);
+
+        confirmation.Should().NotBeNull();
+        confirmation!.SelectedAction.Should().Be(FormResetChanges.ActionEnum.Reset);
+        owner.IsVisible.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    [TestCase("move selection")]
+    [TestCase("switch repository")]
+    [TestCase("close")]
+    public void FileStatusList_reset_should_keep_the_reviewed_submodule_and_repository(string action)
+    {
+        AvaloniaSynchronizationContext.InstallIfNeeded();
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        using GitModuleTestHelper first = new("status-submodule-reset-first");
+        using GitModuleTestHelper second = new("status-submodule-reset-second");
+        string firstFile = PrepareWorkTree(first);
+        string secondFile = PrepareWorkTree(second);
+
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(first.Module.WorkingDir);
+        module.GetSubmodule("first").Returns(first.Module);
+        module.GetSubmodule("second").Returns(second.Module);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IGitUICommands otherCommands = Substitute.For<IGitUICommands>();
+        otherCommands.Module.Returns(second.Module);
+        ResourceManager.IHotkeySettingsLoader hotkeys = Substitute.For<ResourceManager.IHotkeySettingsLoader>();
+        commands.GetService(typeof(ResourceManager.IHotkeySettingsLoader)).Returns(hotkeys);
+        otherCommands.GetService(typeof(ResourceManager.IHotkeySettingsLoader)).Returns(hotkeys);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+
+        using FileStatusList control = new() { GroupByRevision = false, UICommandsSource = source };
+        using OwnerForm owner = new() { Content = control };
+        owner.Show();
+        GitItemStatus[] statuses =
+        [
+            new("first") { IsSubmodule = true, IsTracked = true },
+            new("second") { IsSubmodule = true, IsTracked = true },
+        ];
+        control.SetDiffs(new GitRevision(ObjectId.IndexId), new GitRevision(ObjectId.WorkTreeId), statuses);
+        control.SelectFileOrFolder(RelativePath.From("first")).Should().BeTrue();
+        MenuItem resetSubmodule = control.FindControl<MenuItem>("tsmiResetSubmoduleChanges")!;
+        int confirmations = 0;
+        using IDisposable observe = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is not FormResetChanges reset)
+            {
+                return;
+            }
+
+            confirmations++;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (confirmations != 1)
+                {
+                    RaiseClick(reset.btnCancel);
+                    return;
+                }
+
+                if (action == "switch repository")
+                {
+                    source.UICommands.Returns(otherCommands);
+                }
+                else if (action == "move selection")
+                {
+                    control.SelectFileOrFolder(RelativePath.From("second")).Should().BeTrue();
+                    resetSubmodule.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                }
+
+                RaiseClick(reset.btnReset);
+                if (action == "close")
+                {
+                    owner.Close();
+                }
+            });
+        });
+
+        resetSubmodule.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+        confirmations.Should().Be(1);
+        File.ReadAllText(firstFile).Should().Be(action == "move selection" ? "committed" : "edited");
+        File.ReadAllText(secondFile).Should().Be("edited");
+        owner.Close();
+    }
+
+    [AvaloniaTest]
+    [TestCase("refresh node")]
+    [TestCase("switch repository")]
+    public void SubmoduleTree_reset_should_keep_the_reviewed_checkout(string action)
+    {
+        AvaloniaSynchronizationContext.InstallIfNeeded();
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        using GitModuleTestHelper first = new("tree-submodule-reset-first");
+        using GitModuleTestHelper second = new("tree-submodule-reset-second");
+        string firstFile = PrepareWorkTree(first);
+        string secondFile = PrepareWorkTree(second);
+
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(first.Module);
+        commands.GetService(typeof(IGitExecutorProvider)).Returns(services.GetRequiredService<IGitExecutorProvider>());
+        IGitUICommands replacement = Substitute.For<IGitUICommands>();
+        replacement.Module.Returns(second.Module);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        using SubmoduleTree tree = new(new TreeViewItem(), source);
+        SubmoduleNode node = new(tree, new SubmoduleInfo("first", first.Module.WorkingDir, bold: false),
+                                 isCurrent: false, gitStatus: null, localPath: "first", superPath: first.Module.WorkingDir);
+        using OwnerForm owner = new();
+        owner.Show();
+        int confirmations = 0;
+        using IDisposable observe = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is not FormResetChanges reset)
+            {
+                return;
+            }
+
+            confirmations++;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (confirmations != 1)
+                {
+                    RaiseClick(reset.btnCancel);
+                    return;
+                }
+
+                if (action == "switch repository")
+                {
+                    source.UICommands.Returns(replacement);
+                }
+                else
+                {
+                    node.Info = new SubmoduleInfo("second", second.Module.WorkingDir, bold: false);
+                    tree.ResetSubmodule(owner, node);
+                }
+
+                RaiseClick(reset.btnReset);
+            });
+        });
+
+        tree.ResetSubmodule(owner, node);
+
+        confirmations.Should().Be(1);
+        File.ReadAllText(firstFile).Should().Be(action == "refresh node" ? "committed" : "edited");
+        File.ReadAllText(secondFile).Should().Be("edited");
+        owner.Close();
+    }
+
+    private static string PrepareWorkTree(GitModuleTestHelper repository)
+    {
+        string file = repository.CreateRepoFile("tracked.txt", "committed");
+        repository.Module.GitExecutable.RunCommand("add -- tracked.txt").Should().BeTrue();
+        repository.Module.GitExecutable.RunCommand("commit --quiet -m initial").Should().BeTrue();
+        File.WriteAllText(file, "edited");
+        return file;
+    }
+
     private static void RaiseClick(Avalonia.Controls.Button button)
         => button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+
+    private sealed class OwnerForm : GitExtensionsForm
+    {
+        public OwnerForm()
+        {
+            InitializeComplete();
+        }
+    }
 }

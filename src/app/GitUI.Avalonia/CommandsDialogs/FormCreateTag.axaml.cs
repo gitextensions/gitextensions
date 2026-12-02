@@ -26,6 +26,10 @@ public sealed partial class FormCreateTag : GitModuleForm
     private readonly IGitTagController? _gitTagController;
     private string _currentRemote = "";
 
+    // The native Git and script dialogs can dispatch another Create while a tag is being made.
+    private bool _createInProgress;
+    private bool _closed;
+
     public FormCreateTag()
     {
         InitializeComponent();
@@ -70,6 +74,12 @@ public sealed partial class FormCreateTag : GitModuleForm
         FormCreateTag_Load(this, e);
     }
 
+    protected override void OnClosed(EventArgs e)
+    {
+        _closed = true;
+        base.OnClosed(e);
+    }
+
     // Avalonia gives the tag textbox a focus scope by the time the window opens.
     private void FormCreateTag_Load(object sender, EventArgs e)
     {
@@ -85,24 +95,41 @@ public sealed partial class FormCreateTag : GitModuleForm
 
     private void OkClick(object? sender, EventArgs e)
     {
+        if (_closed || _createInProgress)
+        {
+            return;
+        }
+
+        _createInProgress = true;
         try
         {
+            bool pushRequested = pushTag.IsChecked == true;
             string tagName = CreateTag();
-            if (string.IsNullOrEmpty(tagName))
+            if (string.IsNullOrEmpty(tagName) || _closed)
             {
                 return;
             }
 
-            if (pushTag.IsChecked == true)
+            if (pushRequested)
             {
                 PushTag(tagName);
             }
 
-            DialogResult = DialogResult.OK;
+            if (!_closed)
+            {
+                DialogResult = DialogResult.OK;
+            }
         }
         catch (Exception ex)
         {
-            MessageBoxes.Show(this, ex.Message, TranslatedStrings.Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            if (!_closed)
+            {
+                MessageBoxes.Show(this, ex.Message, TranslatedStrings.Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        finally
+        {
+            _createInProgress = false;
         }
     }
 
@@ -125,24 +152,27 @@ public sealed partial class FormCreateTag : GitModuleForm
         IGitTagController gitTagController = _gitTagController
             ?? throw new InvalidOperationException($"{nameof(FormCreateTag)} was constructed incorrectly.");
         return gitTagController.CreateTag(createTagArgs, this)
-            ? textBoxTagName.Text ?? string.Empty
+            ? createTagArgs.TagName
             : "";
     }
 
     private void PushTag(string tagName)
     {
-        ArgumentString pushCommand = Commands.PushTag(_currentRemote, tagName, false);
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
+        string remote = _currentRemote;
+        ArgumentString pushCommand = Commands.PushTag(remote, tagName, false);
         bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
-        if (!success)
+        if (!success || _closed || !ReferenceEquals(Module, module))
         {
             return;
         }
 
         bool remotePushSucceeded = false;
-        using FormRemoteProcess form = new(UICommands, pushCommand)
+        using FormRemoteProcess form = new(commands, pushCommand)
         {
-            Remote = _currentRemote,
-            Text = string.Format(_pushToCaption.Text, _currentRemote),
+            Remote = remote,
+            Text = string.Format(_pushToCaption.Text, remote),
 
             // The Avalonia progress dialog can close before the command reports its exit status.
             HandleOnExitCallback = (ref bool isError, FormProcess _) =>
@@ -153,7 +183,8 @@ public sealed partial class FormCreateTag : GitModuleForm
         };
         form.ShowDialog(this);
 
-        if (remotePushSucceeded && !Module.InTheMiddleOfAction() && !form.ErrorOccurred())
+        if (remotePushSucceeded && !_closed && ReferenceEquals(Module, module)
+            && !module.InTheMiddleOfAction() && !form.ErrorOccurred())
         {
             ScriptsRunner.RunEventScripts(ScriptEvent.AfterPush, this);
         }

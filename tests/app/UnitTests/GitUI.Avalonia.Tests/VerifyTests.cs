@@ -550,6 +550,75 @@ public sealed class VerifyTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("confirmed")]
+    [TestCase("declined")]
+    [TestCase("closed")]
+    public async Task FormVerify_should_only_prune_from_its_accepted_and_open_dialog(string outcome)
+    {
+        GitModule module = CreateRepositoryWithUnreachableCommit();
+        string path = Path.Combine(_workingDirectory, "prune-test.txt");
+        File.WriteAllText(path, "An unreachable loose blob.");
+        string objectId = module.GitExecutable.GetOutput(new GitArgumentBuilder("hash-object") { "-w", "--", path.Quote() }).Trim();
+        ObjectId.Parse(objectId).Should().NotBeNull();
+        string looseObject = Path.Combine(module.ResolveGitInternalPath("objects"), objectId[..2], objectId[2..]);
+        File.Exists(looseObject).Should().BeTrue();
+        File.SetLastWriteTimeUtc(looseObject, DateTime.UtcNow.AddDays(-7));
+
+        using FormVerify form = new(new GitUICommands(_serviceContainer, module));
+        Button remove = form.FindControl<Button>("Remove")!;
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        FieldInfo field = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousHost = field.GetValue(null);
+        int confirmations = 0;
+        int pruneProcesses = 0;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormProcess { ProcessArguments: "prune" })
+            {
+                pruneProcesses++;
+            }
+        });
+
+        messages.Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.YesNo,
+                      WinFormsShims.MessageBoxIcon.Question, Arg.Any<WinFormsShims.MessageBoxDefaultButton>())
+            .Returns(_ =>
+            {
+                if (++confirmations != 1)
+                {
+                    return WinFormsShims.DialogResult.No;
+                }
+
+                remove.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                if (outcome == "closed")
+                {
+                    form.Close();
+                }
+
+                return outcome == "declined" ? WinFormsShims.DialogResult.No : WinFormsShims.DialogResult.Yes;
+            });
+
+        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        try
+        {
+            form.Show();
+            await WaitForWarningsAsync(form.GetTestAccessor().Warnings);
+
+            remove.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+
+            confirmations.Should().Be(1);
+            pruneProcesses.Should().Be(outcome == "confirmed" ? 1 : 0);
+            File.Exists(looseObject).Should().Be(outcome != "confirmed");
+            form.IsVisible.Should().Be(outcome != "closed");
+        }
+        finally
+        {
+            form.Close();
+            field.SetValue(null, previousHost);
+        }
+    }
+
+    [AvaloniaTest]
     public void FormVerify_should_parse_unreachable_objects_from_a_real_repository()
     {
         GitModule module = CreateRepositoryWithUnreachableCommit();

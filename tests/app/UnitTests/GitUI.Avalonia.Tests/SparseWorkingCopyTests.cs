@@ -1,3 +1,4 @@
+using System.ComponentModel.Design;
 using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -9,8 +10,10 @@ using Avalonia.VisualTree;
 using CommonTestUtils;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
+using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.Editor;
+using GitUI.HelperDialogs;
 using NSubstitute;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -19,6 +22,143 @@ namespace GitExtensionsTests;
 [TestFixture]
 public sealed class SparseWorkingCopyTests
 {
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(WinFormsShims.DialogResult.Yes)]
+    [TestCase(WinFormsShims.DialogResult.No)]
+    [TestCase(WinFormsShims.DialogResult.Cancel)]
+    public void Sparse_working_copy_should_follow_one_unsaved_close_response(WinFormsShims.DialogResult response)
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new("sparse-reentrant-close");
+        GitModule module = repository.Module;
+        module.SetSetting(FormSparseWorkingCopyViewModel.SettingCoreSparseCheckout, "true");
+        string rulesPath = Path.Join(module.ResolveGitInternalPath("info"), "sparse-checkout");
+        const string original = "/original/\n";
+        const string draft = "/draft/\n";
+        File.WriteAllText(rulesPath, original, GitModule.SystemEncoding);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormSparseWorkingCopy form = new(commands);
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        int prompts = 0;
+        messages.Show(form, Arg.Any<string?>(), Arg.Any<string?>(),
+            WinFormsShims.MessageBoxButtons.YesNoCancel, Arg.Any<WinFormsShims.MessageBoxIcon>(),
+            Arg.Any<WinFormsShims.MessageBoxDefaultButton>()).Returns(_ =>
+        {
+            if (++prompts != 1)
+            {
+                return WinFormsShims.DialogResult.No;
+            }
+
+            form.AcceptButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.KeyPress(Key.Enter, RawInputModifiers.Control, PhysicalKey.Enter, keySymbol: null);
+            return response;
+        });
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousHost = hostField.GetValue(null);
+        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        bool openAfterFirstAnswer = false;
+        WinFormsShims.DialogResult resultAfterFirstAnswer = WinFormsShims.DialogResult.None;
+        string? rulesAfterFirstAnswer = null;
+        string? retainedDraft = null;
+        Exception? failure = null;
+        form.Opened += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                FileViewer editor = form.GetVisualDescendants().OfType<FileViewer>().Single();
+                form.GetVisualDescendants().OfType<CheckBox>().Single().IsChecked = false;
+                editor.TextEditor.Text = draft;
+                form.CancelButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                openAfterFirstAnswer = form.IsVisible;
+                resultAfterFirstAnswer = form.DialogResult;
+                rulesAfterFirstAnswer = File.ReadAllText(rulesPath, GitModule.SystemEncoding);
+                retainedDraft = editor.GetText();
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+            finally
+            {
+                if (form.IsVisible)
+                {
+                    form.CancelButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+            }
+        });
+
+        try
+        {
+            form.ShowDialog(owner: null).Should().Be(WinFormsShims.DialogResult.Cancel);
+            failure.Should().BeNull();
+            bool canceled = response == WinFormsShims.DialogResult.Cancel;
+            openAfterFirstAnswer.Should().Be(canceled);
+            resultAfterFirstAnswer.Should().Be(canceled ? WinFormsShims.DialogResult.None : WinFormsShims.DialogResult.Cancel);
+            rulesAfterFirstAnswer.Should().Be(response == WinFormsShims.DialogResult.Yes ? draft : original);
+            retainedDraft.Should().Be(draft);
+            prompts.Should().Be(canceled ? 2 : 1);
+        }
+        finally
+        {
+            hostField.SetValue(null, previousHost);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void Sparse_working_copy_refresh_should_open_its_real_Git_process_from_the_settings_window()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = false;
+        using GitModuleTestHelper repository = new("sparse-refresh-owner");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        GitUICommands commands = new(services, module);
+        using FormSparseWorkingCopy form = new(commands);
+        List<FormRemoteProcess> processes = [];
+        bool ownedBySettings = false;
+        bool settingsVisible = false;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormRemoteProcess>((process, _) =>
+        {
+            processes.Add(process);
+            Dispatcher.UIThread.Post(() =>
+            {
+                settingsVisible = form.IsVisible;
+                ownedBySettings = ReferenceEquals(process.Owner, form) || form.OwnedWindows.Contains(process);
+            });
+        });
+        DateTime deadline = DateTime.UtcNow.AddSeconds(20);
+        using IDisposable closeProcess = DispatcherTimer.Run(() =>
+        {
+            if (processes.LastOrDefault() is { IsVisible: true } process)
+            {
+                Button ok = process.FindControl<Button>("Ok")!;
+                if (ok.IsEnabled)
+                {
+                    ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                else if (DateTime.UtcNow >= deadline)
+                {
+                    process.Close();
+                }
+            }
+
+            return true;
+        }, TimeSpan.FromMilliseconds(20));
+        form.Opened += (_, _) => Dispatcher.UIThread.Post(() =>
+            form.AcceptButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+
+        form.ShowDialog(owner: null).Should().Be(WinFormsShims.DialogResult.OK);
+
+        processes.Should().ContainSingle().Which.ErrorOccurred().Should().BeFalse();
+        settingsVisible.Should().BeTrue();
+        ownedBySettings.Should().BeTrue();
+    }
+
     [AvaloniaTest]
     [TestCase(false, false)]
     [TestCase(true, false)]

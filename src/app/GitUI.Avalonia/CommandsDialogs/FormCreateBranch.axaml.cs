@@ -24,6 +24,10 @@ public sealed partial class FormCreateBranch : GitExtensionsDialog
     private readonly GitBranchNameOptions _gitBranchNameOptions = new(AppSettings.AutoNormaliseSymbol);
     private readonly IGitBranchNameNormaliser _branchNameNormaliser = null!;
 
+    // The native Git process can dispatch another Create or close the branch window.
+    private bool _createInProgress;
+    private bool _closed;
+
     public bool CheckoutAfterCreation { get; set; } = true;
     public bool UserAbleToChangeRevision { get; set; } = true;
     public bool CouldBeOrphan { get; set; } = true;
@@ -136,65 +140,92 @@ public sealed partial class FormCreateBranch : GitExtensionsDialog
         BranchNameTextBox.Focus();
     }
 
+    protected override void OnClosed(EventArgs e)
+    {
+        _closed = true;
+        base.OnClosed(e);
+    }
+
     private void cmdOk_Click(object? sender, EventArgs e)
     {
-        // Ok button set as the "AcceptButton" for the form
-        // if the user hits [Enter] at any point, we need to trigger BranchNameTextBox Leave event
-        cmdOk.Focus();
-
-        ObjectId objectId = default;
-        if (chkCreateOrphan.IsChecked != true)
+        if (_closed || _createInProgress)
         {
-            objectId = commitPicker.SelectedObjectId;
-            if (objectId.IsZeroOrArtificial)
+            return;
+        }
+
+        _createInProgress = true;
+        try
+        {
+            // Ok button set as the "AcceptButton" for the form
+            // if the user hits [Enter] at any point, we need to trigger BranchNameTextBox Leave event
+            cmdOk.Focus();
+
+            ObjectId objectId = default;
+            if (chkCreateOrphan.IsChecked != true)
             {
-                MessageBoxes.Show(this, _noRevisionSelected.Text, Text ?? string.Empty, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                objectId = commitPicker.SelectedObjectId;
+                if (objectId.IsZeroOrArtificial)
+                {
+                    MessageBoxes.Show(this, _noRevisionSelected.Text, Text ?? string.Empty, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    DialogResult = DialogResult.None;
+                    return;
+                }
+            }
+
+            string branchName = BranchNameTextBox.Text?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(branchName))
+            {
+                MessageBoxes.Show(_branchNameIsEmpty.Text, Text ?? string.Empty, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 DialogResult = DialogResult.None;
                 return;
             }
-        }
 
-        string branchName = BranchNameTextBox.Text?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(branchName))
-        {
-            MessageBoxes.Show(_branchNameIsEmpty.Text, Text ?? string.Empty, MessageBoxButtons.OK, MessageBoxIcon.Error);
-            DialogResult = DialogResult.None;
-            return;
-        }
-
-        if (!Module.CheckBranchFormat(branchName))
-        {
-            MessageBoxes.Show(string.Format(_branchNameIsNotValid.Text, branchName), Text ?? string.Empty, MessageBoxButtons.OK, MessageBoxIcon.Error);
-            DialogResult = DialogResult.None;
-            return;
-        }
-
-        try
-        {
-            ObjectId originalHash = Module.GetCurrentCheckout();
-
-            ArgumentString command = chkCreateOrphan.IsChecked == true
-                ? Commands.CreateOrphan(branchName, objectId)
-                : Commands.Branch(branchName, objectId, chkCheckoutAfterCreate.IsChecked == true);
-
-            if (chkCreateOrphan.IsChecked == true && chkClearOrphan.IsChecked == true)
+            if (!Module.CheckBranchFormat(branchName))
             {
-                // orphan AND clear, letting Git check the removal before switching branches
-                command = new GitArgumentBuilder("switch") { "--orphan", branchName };
+                MessageBoxes.Show(string.Format(_branchNameIsNotValid.Text, branchName), Text ?? string.Empty, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                DialogResult = DialogResult.None;
+                return;
             }
 
-            bool success = UICommands.StartGitCommandProcessDialog(this, command);
-
-            if (success && chkCheckoutAfterCreate.IsChecked == true && objectId != originalHash)
+            try
             {
-                UICommands.UpdateSubmodules(this);
-            }
+                IGitUICommands commands = UICommands;
+                IGitModule module = commands.Module;
+                ObjectId originalHash = module.GetCurrentCheckout();
+                bool checkout = chkCheckoutAfterCreate.IsChecked == true;
 
-            DialogResult = success ? DialogResult.OK : DialogResult.None;
+                ArgumentString command = chkCreateOrphan.IsChecked == true
+                    ? Commands.CreateOrphan(branchName, objectId)
+                    : Commands.Branch(branchName, objectId, checkout);
+
+                if (chkCreateOrphan.IsChecked == true && chkClearOrphan.IsChecked == true)
+                {
+                    // orphan AND clear, letting Git check the removal before switching branches
+                    command = new GitArgumentBuilder("switch") { "--orphan", branchName };
+                }
+
+                bool success = commands.StartGitCommandProcessDialog(this, command);
+
+                if (success && checkout && objectId != originalHash && OwnsCreation())
+                {
+                    commands.UpdateSubmodules(this);
+                }
+
+                if (OwnsCreation())
+                {
+                    DialogResult = success ? DialogResult.OK : DialogResult.None;
+                }
+
+                bool OwnsCreation() => !_closed && ReferenceEquals(Module, module);
+            }
+            catch (Exception ex)
+            {
+                Trace.WriteLine(ex.Message);
+            }
         }
-        catch (Exception ex)
+        finally
         {
-            Trace.WriteLine(ex.Message);
+            _createInProgress = false;
         }
     }
 

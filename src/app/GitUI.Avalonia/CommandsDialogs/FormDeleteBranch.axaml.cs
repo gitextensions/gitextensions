@@ -23,6 +23,9 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
     private string? _currentBranch;
     private HashSet<string>? _mergedBranches;
 
+    // The native confirmations can dispatch another Delete while the selection is being confirmed.
+    private bool _deleteInProgress;
+
     public FormDeleteBranch()
     {
         InitializeComponent();
@@ -84,51 +87,73 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
 
     private void Delete_Click(object? sender, EventArgs e)
     {
-        IGitRef[] selectedBranches = [.. Branches.GetSelectedBranches()];
-        if (selectedBranches.Length == 0)
+        if (!IsVisible || _deleteInProgress)
         {
             return;
         }
 
-        if (_currentBranch is not null && selectedBranches.Any(branch => branch.Name == _currentBranch))
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
+        _deleteInProgress = true;
+        try
         {
-            MessageBoxes.Show(
-                this,
-                string.Format(_cannotDeleteCurrentBranchMessage.Text, _currentBranch),
-                _deleteBranchCaption.Text,
-                WinFormsShims.MessageBoxButtons.OK,
-                WinFormsShims.MessageBoxIcon.Error);
-            return;
-        }
-
-        if (!AppSettings.DontConfirmDeleteUnmergedBranch)
-        {
-            HashSet<string> mergedBranches = _mergedBranches
-                ?? throw new InvalidOperationException($"{nameof(FormDeleteBranch)} was not loaded.");
-
-            // always treat branches as unmerged if there is no current branch (HEAD is detached)
-            bool hasUnmergedBranches = _currentBranch is null
-                || DetachedHeadParser.IsDetachedHead(_currentBranch)
-                || selectedBranches.Any(branch => !mergedBranches.Contains(branch.Name));
-            if (hasUnmergedBranches
-                && !MessageBoxes.ConfirmSuppressible(this, _deleteBranchQuestion.Text, _deleteBranchConfirmTitle.Text, AppSettings.DontConfirmDeleteUnmergedBranch, icon: TaskDialogIcon.Warning, footnote: _useReflogHint.Text, defaultNo: true))
+            IGitRef[] selectedBranches = [.. Branches.GetSelectedBranches()];
+            if (selectedBranches.Length == 0)
             {
                 return;
             }
+
+            if (_currentBranch is not null && selectedBranches.Any(branch => branch.Name == _currentBranch))
+            {
+                MessageBoxes.Show(
+                    this,
+                    string.Format(_cannotDeleteCurrentBranchMessage.Text, _currentBranch),
+                    _deleteBranchCaption.Text,
+                    WinFormsShims.MessageBoxButtons.OK,
+                    WinFormsShims.MessageBoxIcon.Error);
+                return;
+            }
+
+            if (!AppSettings.DontConfirmDeleteUnmergedBranch)
+            {
+                HashSet<string> mergedBranches = _mergedBranches
+                    ?? throw new InvalidOperationException($"{nameof(FormDeleteBranch)} was not loaded.");
+
+                // always treat branches as unmerged if there is no current branch (HEAD is detached)
+                bool hasUnmergedBranches = _currentBranch is null
+                    || DetachedHeadParser.IsDetachedHead(_currentBranch)
+                    || selectedBranches.Any(branch => !mergedBranches.Contains(branch.Name));
+                if (hasUnmergedBranches
+                    && !MessageBoxes.ConfirmSuppressible(this, _deleteBranchQuestion.Text, _deleteBranchConfirmTitle.Text, AppSettings.DontConfirmDeleteUnmergedBranch, icon: TaskDialogIcon.Warning, footnote: _useReflogHint.Text, defaultNo: true))
+                {
+                    return;
+                }
+            }
+
+            if (!OwnsDeletion())
+            {
+                return;
+            }
+
+            // Collect the unmerged-branch decision before any linked checkout can be removed.
+            selectedBranches = HandleWorktreeBranches(selectedBranches);
+            if (selectedBranches.Length == 0 || !OwnsDeletion())
+            {
+                return;
+            }
+
+            IGitCommand command = Commands.DeleteBranch(selectedBranches, force: true);
+            if (commands.StartCommandLineProcessDialog(this, command) && OwnsDeletion())
+            {
+                Close();
+            }
+        }
+        finally
+        {
+            _deleteInProgress = false;
         }
 
-        // Collect the unmerged-branch decision before any linked checkout can be removed.
-        selectedBranches = HandleWorktreeBranches(selectedBranches);
-        if (selectedBranches.Length == 0)
-        {
-            return;
-        }
-
-        IGitCommand command = Commands.DeleteBranch(selectedBranches, force: true);
-        if (UICommands.StartCommandLineProcessDialog(this, command))
-        {
-            Close();
-        }
+        bool OwnsDeletion() => IsVisible && ReferenceEquals(Module, module);
     }
 
     /// <summary>
@@ -139,13 +164,15 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
     /// </summary>
     private IGitRef[] HandleWorktreeBranches(IGitRef[] selectedBranches)
     {
-        IReadOnlyList<GitWorktree> worktrees = Module.GetWorktrees();
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
+        IReadOnlyList<GitWorktree> worktrees = module.GetWorktrees();
         if (worktrees.Count <= 1)
         {
             return selectedBranches;
         }
 
-        string currentWorkingDir = Module.WorkingDir;
+        string currentWorkingDir = module.WorkingDir;
         WorktreeBranchClassification classification = ClassifyWorktreeBranches(
             selectedBranches,
             worktrees,
@@ -162,7 +189,11 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
         // so they no longer block branch deletion.
         if (classification.HasDeletedWorktrees)
         {
-            UICommands.StartCommandLineProcessDialog(this, command: null, "worktree prune");
+            commands.StartCommandLineProcessDialog(this, command: null, "worktree prune");
+            if (!OwnsDeletion())
+            {
+                return [];
+            }
         }
 
         HashSet<string> excludedBranches = [];
@@ -176,6 +207,10 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
                 WinFormsShims.MessageBoxButtons.OK,
                 WinFormsShims.MessageBoxIcon.Warning);
             excludedBranches.Add(branch.Name);
+            if (!OwnsDeletion())
+            {
+                return [];
+            }
         }
 
         if (classification.LinkedWorktreeBranches.Count > 0)
@@ -198,24 +233,35 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
             page.Buttons.Add(TaskDialogButton.Yes);
             page.Buttons.Add(TaskDialogButton.No);
 
-            if (TaskDialog.ShowDialog(this, page) == TaskDialogButton.Yes)
+            TaskDialogButton response = TaskDialog.ShowDialog(this, page);
+            if (!OwnsDeletion())
+            {
+                return [];
+            }
+
+            if (response == TaskDialogButton.Yes)
             {
                 foreach ((IGitRef branch, GitWorktree worktree) in classification.LinkedWorktreeBranches)
                 {
+                    if (!OwnsDeletion())
+                    {
+                        return [];
+                    }
+
                     string? gitDirectory = gitDirectories[worktree.Path];
 
                     // Recheck the confirmed checkout before Git's directory deletion fallback can run.
                     bool isRegisteredCheckout = gitDirectory is not null
                         && WorktreePath.AreEqual(
                             Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(gitDirectory)),
-                            Path.Combine(Module.GitCommonDirectory, "worktrees"))
-                        && Module.GetWorktrees().Any(current => !current.IsDeleted
+                            Path.Combine(module.GitCommonDirectory, "worktrees"))
+                        && module.GetWorktrees().Any(current => !current.IsDeleted
                             && current.Branch == branch.Name
                             && WorktreePath.AreEqual(current.Path, worktree.Path))
-                        && !WorktreePath.IsCurrent(Module, worktree.Path)
+                        && !WorktreePath.IsCurrent(module, worktree.Path)
                         && WorktreePath.AreEqual(gitDirectory, WorktreePath.GetLinkedGitDirectory(worktree.Path));
                     string? errorMessage = null;
-                    if (!isRegisteredCheckout || !Module.TryRemoveWorktree(worktree.Path, out errorMessage))
+                    if (!isRegisteredCheckout || !module.TryRemoveWorktree(worktree.Path, out errorMessage))
                     {
                         MessageBoxes.Show(
                             this,
@@ -239,6 +285,8 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
         return excludedBranches.Count > 0
             ? selectedBranches.Where(branch => !excludedBranches.Contains(branch.Name)).ToArray()
             : selectedBranches;
+
+        bool OwnsDeletion() => IsVisible && ReferenceEquals(Module, module);
     }
 
     /// <summary>

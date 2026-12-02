@@ -1,10 +1,12 @@
 ﻿using System.ComponentModel.Design;
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
@@ -20,6 +22,7 @@ using GitUI;
 using GitUI.Compat;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -224,6 +227,129 @@ public sealed class FindLargeFilesPluginTests
                 .Returns(call => (result ?? Task.FromResult(0)).WaitAsync(call.ArgAt<CancellationToken>(0)));
             process.When(value => value.Dispose()).Do(_ => reader.Dispose());
             return process;
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Find_large_files_form_should_keep_the_approved_paths_and_window(bool close)
+    {
+        GitModule module = CreateRepository();
+        File.WriteAllBytes(Path.Combine(_workingDirectory, "later.bin"), Enumerable.Repeat((byte)1, 4096).ToArray());
+        module.GitExecutable.RunCommand("add -- later.bin").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m later").Should().BeTrue();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FindLargeFilesForm form = new(threshold: 0.001f, commands);
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousHost = hostField.GetValue(null);
+        int prompts = 0;
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            form.Show();
+            Button delete = form.FindControl<Button>("Delete")!;
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            while (!delete.IsEnabled)
+            {
+                await Task.Delay(20, deadline.Token);
+            }
+
+            ListBox grid = form.FindControl<ListBox>("BranchesGrid")!;
+            GitObject first = grid.Items.Cast<GitObject>().Single(item => item.Path == "large.bin");
+            GitObject later = grid.Items.Cast<GitObject>().Single(item => item.Path == "later.bin");
+            first.Delete = true;
+            messages.Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.YesNo,
+                WinFormsShims.MessageBoxIcon.Warning, Arg.Any<WinFormsShims.MessageBoxDefaultButton>()).Returns(_ =>
+            {
+                if (++prompts == 1)
+                {
+                    if (close)
+                    {
+                        form.Close();
+                    }
+                    else
+                    {
+                        first.Delete = false;
+                        later.Delete = true;
+                        delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    }
+                }
+
+                return WinFormsShims.DialogResult.Yes;
+            });
+
+            delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            prompts.Should().Be(1);
+            commands.Received(close ? 0 : 1).StartBatchFileProcessDialog(Arg.Any<string>());
+            if (!close)
+            {
+                commands.Received(1).StartBatchFileProcessDialog(Arg.Is<string>(command =>
+                    command.Contains("large.bin", StringComparison.Ordinal)
+                    && !command.Contains("later.bin", StringComparison.Ordinal)));
+            }
+
+            form.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            form.Close();
+            hostField.SetValue(null, previousHost);
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Find_large_files_form_should_finish_the_scan_before_reporting_a_Git_error()
+    {
+        IExecutable git = Substitute.For<IExecutable>();
+        git.WorkingDir.Returns(_workingDirectory);
+        git.Start(Arg.Any<ArgumentString>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<bool>(),
+            Arg.Any<Encoding?>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(_ => throw new IOException("Scan result unavailable"));
+        IGitModule module = Substitute.For<IGitModule>();
+        module.GitExecutable.Returns(git);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FindLargeFilesForm form = new(threshold: 0.001f, commands);
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousHost = hostField.GetValue(null);
+        int errors = 0;
+        bool scanFinishedWhenReported = false;
+        string? reported = null;
+        messages.Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.OK,
+            WinFormsShims.MessageBoxIcon.Error, Arg.Any<WinFormsShims.MessageBoxDefaultButton>()).Returns(call =>
+        {
+            errors++;
+            reported = call.ArgAt<string>(1);
+            scanFinishedWhenReported = !form.FindControl<ProgressBar>("pbRevisions")!.IsVisible
+                && form.FindControl<Button>("Delete")!.IsEnabled;
+            Dispatcher.UIThread.Post(form.Close);
+            return WinFormsShims.DialogResult.OK;
+        });
+
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            form.Show();
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            while (form.IsVisible)
+            {
+                await Task.Delay(20, deadline.Token);
+            }
+
+            errors.Should().Be(1);
+            reported.Should().Be("Scan result unavailable");
+            scanFinishedWhenReported.Should().BeTrue();
+            commands.DidNotReceive().StartBatchFileProcessDialog(Arg.Any<string>());
+        }
+        finally
+        {
+            form.Close();
+            hostField.SetValue(null, previousHost);
         }
     }
 

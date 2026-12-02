@@ -32,7 +32,9 @@ public partial class FormSubmodules : GitModuleForm
     private readonly ObservableCollection<IGitSubmoduleInfo> _modules = [];
     private readonly CancellationTokenSequence _loadSequence = new();
     private bool _splitterRegistered;
-    private bool _isRemoving;
+
+    // Native child dialogs can dispatch another operation before the current one returns.
+    private bool _submoduleOperationInProgress;
 
     public FormSubmodules()
     {
@@ -115,12 +117,11 @@ public partial class FormSubmodules : GitModuleForm
 
     private void AddSubmoduleClick(object? sender, EventArgs e)
     {
-        using (FormAddSubmodule formAddSubmodule = new(UICommands))
+        RunSubmoduleOperation((commands, _) =>
         {
+            using FormAddSubmodule formAddSubmodule = new(commands);
             formAddSubmodule.ShowDialog(this);
-        }
-
-        Initialize();
+        });
     }
 
     private void FormSubmodulesShown(object sender, EventArgs e)
@@ -130,6 +131,11 @@ public partial class FormSubmodules : GitModuleForm
 
     private void Initialize()
     {
+        if (!IsVisible)
+        {
+            return;
+        }
+
         string? oldLocalPath = (Submodules.SelectedItem as IGitSubmoduleInfo)?.LocalPath;
         CancellationToken cancellationToken = _loadSequence.Next();
         Cursor = new Cursor(StandardCursorType.Wait);
@@ -192,33 +198,37 @@ public partial class FormSubmodules : GitModuleForm
 
     private void SynchronizeSubmoduleClick(object? sender, EventArgs e)
     {
-        using (WaitCursorScope.Enter())
+        RunSubmoduleOperation((commands, module) =>
         {
-            FormProcess.ShowDialog(this, UICommands, arguments: Commands.SubmoduleSync(SubModuleLocalPath.Text), Module.WorkingDir, input: null, useDialogSettings: true);
-            Initialize();
-        }
+            using (WaitCursorScope.Enter())
+            {
+                FormProcess.ShowDialog(this, commands, arguments: Commands.SubmoduleSync(SubModuleLocalPath.Text), module.WorkingDir, input: null, useDialogSettings: true);
+            }
+        });
     }
 
     private void UpdateSubmoduleClick(object? sender, EventArgs e)
     {
-        using (WaitCursorScope.Enter())
+        RunSubmoduleOperation((commands, module) =>
         {
-            FormProcess.ShowDialog(this, UICommands, arguments: Commands.SubmoduleUpdate(SubModuleLocalPath.Text), Module.WorkingDir, input: null, useDialogSettings: true);
-            Initialize();
-        }
+            using (WaitCursorScope.Enter())
+            {
+                FormProcess.ShowDialog(this, commands, arguments: Commands.SubmoduleUpdate(SubModuleLocalPath.Text), module.WorkingDir, input: null, useDialogSettings: true);
+            }
+        });
     }
 
     private void RemoveSubmoduleClick(object? sender, EventArgs e)
     {
         // The native confirmation can dispatch a selection update. Keep the row that was confirmed.
-        if (_isRemoving || !IsVisible || Submodules.SelectedItem is not IGitSubmoduleInfo submodule)
+        if (_submoduleOperationInProgress || !IsVisible || Submodules.SelectedItem is not IGitSubmoduleInfo submodule)
         {
             return;
         }
 
         IGitUICommands commands = UICommands;
         IGitModule module = commands.Module;
-        _isRemoving = true;
+        _submoduleOperationInProgress = true;
         try
         {
             if (MessageBoxes.Show(
@@ -240,7 +250,7 @@ public partial class FormSubmodules : GitModuleForm
         }
         finally
         {
-            _isRemoving = false;
+            _submoduleOperationInProgress = false;
         }
     }
 
@@ -288,17 +298,40 @@ public partial class FormSubmodules : GitModuleForm
 
     private void Pull_Click(object? sender, EventArgs e)
     {
-        if (Submodules.SelectedItem is not IGitSubmoduleInfo)
+        if (Submodules.SelectedItem is not IGitSubmoduleInfo submodule)
         {
             return;
         }
 
-        IGitModule submodule = Module.GetSubmodule(SubModuleLocalPath.Text);
-        UICommands.WithGitModule(submodule).StartPullDialog(this);
-
-        using (WaitCursorScope.Enter())
+        RunSubmoduleOperation((commands, module) =>
         {
-            Initialize();
+            IGitModule submoduleModule = module.GetSubmodule(submodule.LocalPath);
+            commands.WithGitModule(submoduleModule).StartPullDialog(this);
+        });
+    }
+
+    // The native modal can return after the original manager has closed or changed.
+    private void RunSubmoduleOperation(Action<IGitUICommands, IGitModule> operation)
+    {
+        if (!IsVisible || _submoduleOperationInProgress)
+        {
+            return;
+        }
+
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
+        _submoduleOperationInProgress = true;
+        try
+        {
+            operation(commands, module);
+            if (IsVisible && ReferenceEquals(commands, UICommands) && ReferenceEquals(module, Module))
+            {
+                Initialize();
+            }
+        }
+        finally
+        {
+            _submoduleOperationInProgress = false;
         }
     }
 

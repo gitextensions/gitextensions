@@ -6,6 +6,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
@@ -244,6 +245,69 @@ public sealed class CreateBranchTests
         finally
         {
             host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void CreateClick_should_keep_one_branch_and_its_approved_checkout(bool checkout, bool close)
+    {
+        using GitModuleTestHelper repository = new("create-approved-branch");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m first").Should().BeTrue();
+        ObjectId target = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m next").Should().BeTrue();
+        ObjectId original = module.GetCurrentCheckout();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IGitBranchNameNormaliser normaliser = Substitute.For<IGitBranchNameNormaliser>();
+        normaliser.Normalise(Arg.Any<string>(), Arg.Any<GitBranchNameOptions>()).Returns(call => call.ArgAt<string>(0));
+        commands.GetService(typeof(IGitBranchNameNormaliser)).Returns(normaliser);
+        using FormCreateBranch form = new(commands, target) { CheckoutAfterCreation = checkout };
+        form.Show();
+        TextBox branchName = form.FindControl<TextBox>("BranchNameTextBox")!;
+        CheckBox checkoutAfterCreate = form.FindControl<CheckBox>("chkCheckoutAfterCreate")!;
+        Button create = form.FindControl<Button>("cmdOk")!;
+        branchName.Text = "approved";
+        checkoutAfterCreate.IsChecked = checkout;
+        List<ArgumentString> creations = [];
+        commands.StartGitCommandProcessDialog(form, Arg.Any<ArgumentString>()).Returns(call =>
+        {
+            ArgumentString arguments = call.Arg<ArgumentString>();
+            creations.Add(arguments);
+            if (creations.Count == 1)
+            {
+                if (close)
+                {
+                    form.Close();
+                }
+                else
+                {
+                    branchName.Text = "later";
+                    checkoutAfterCreate.IsChecked = !checkout;
+                    create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+            }
+
+            return module.GitExecutable.RunCommand(arguments);
+        });
+
+        try
+        {
+            create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            creations.Should().ContainSingle();
+            module.RevParse("refs/heads/approved").Should().Be(target);
+            module.GetRefs(RefsFilter.Heads).Select(branch => branch.LocalName).Should().NotContain("later");
+            module.GetCurrentCheckout().Should().Be(checkout ? target : original);
+            commands.Received(checkout && !close ? 1 : 0).UpdateSubmodules(form);
+            form.DialogResult.Should().Be(close ? WinFormsShims.DialogResult.None : WinFormsShims.DialogResult.OK);
+        }
+        finally
+        {
+            form.Close();
         }
     }
 

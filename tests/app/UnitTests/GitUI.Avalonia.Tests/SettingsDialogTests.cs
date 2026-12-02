@@ -353,6 +353,63 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    public void FormSettings_should_keep_one_apply_while_the_validation_dialog_is_open()
+    {
+        using FormSettings form = new();
+        FormSettingsTestSupport.Accessor controls = form.GetTestAccessor();
+        TestPage page = new("Applying")
+        {
+            SaveException = new SaveSettingsException(new InvalidOperationException("Invalid page value")),
+        };
+        controls.SettingsTreeView.AddSettingsPage(page, parentPageReference: null, icon: null);
+        form.Show();
+        int loadsBefore = page.LoadCount;
+        int prompts = 0;
+        bool remainedOpen = false;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (!window.Classes.Contains("gitextensions-task-dialog"))
+            {
+                return;
+            }
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (++prompts == 1)
+                {
+                    controls.ApplyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    form.FindControl<Button>("buttonOk")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    controls.DiscardButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    controls.CancelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    remainedOpen = form.IsVisible;
+                }
+
+                window.Close();
+            });
+        });
+
+        try
+        {
+            controls.ApplyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            prompts.Should().Be(1);
+            page.SaveCount.Should().Be(1);
+            page.LoadCount.Should().Be(loadsBefore);
+            remainedOpen.Should().BeTrue();
+            form.IsVisible.Should().BeTrue();
+
+            controls.ApplyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            page.SaveCount.Should().Be(2);
+            prompts.Should().Be(2);
+            form.IsVisible.Should().BeTrue();
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormSettings_modal_close_after_save_should_return_ok_without_reentering_close()
     {
         FormSettings form = new();
