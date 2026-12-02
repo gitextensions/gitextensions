@@ -1,4 +1,4 @@
-﻿using GitCommands;
+using GitCommands;
 using GitCommands.UserRepositoryHistory;
 
 namespace GitUI.CommandsDialogs.BrowseDialog.DashboardControl;
@@ -81,12 +81,13 @@ public sealed class UserRepositoriesListController : IUserRepositoriesListContro
             SortTopRepos = AppSettings.SortTopRepos
         };
 
-        _allRecentRepositories ??= ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Locals.LoadRecentHistoryAsync);
+        // Read from the same history manager that handles the portable category writes.
+        _allRecentRepositories ??= ThreadHelper.JoinableTaskFactory.Run(_localRepositoryManager.LoadRecentHistoryAsync);
         IList<Repository> repositories = Filter(_allRecentRepositories, pattern);
         splitter.SplitRecentRepos(repositories, topRepos, recentRepos);
         List<RecentRepoInfo> recentRepositories = [.. topRepos.Union(recentRepos)];
 
-        _allFavoriteRepositories ??= ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Locals.LoadFavouriteHistoryAsync);
+        _allFavoriteRepositories ??= ThreadHelper.JoinableTaskFactory.Run(_localRepositoryManager.LoadFavouriteHistoryAsync);
         repositories = Filter(_allFavoriteRepositories, pattern);
         topRepos.Clear();
         recentRepos.Clear();

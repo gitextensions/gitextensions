@@ -139,7 +139,10 @@ public partial class BranchSelector : GitModuleControl
         else
         {
             string branchName = SelectedBranchReference ?? SelectedBranchName;
-            IGitModule module = Module;
+            IGitUICommands commands = UICommands;
+            IGitModule module = commands.Module;
+            TopLevel? owner = TopLevel.GetTopLevel(this);
+            ObjectId comparison = CommitToCompare;
             ObjectId currentCheckout = CommitToCompare.IsZero ? module.GetCurrentCheckout() : CommitToCompare;
 
             if (currentCheckout.IsZero)
@@ -154,8 +157,12 @@ public partial class BranchSelector : GitModuleControl
                 string text = module.GetCommitCountString(currentCheckout, branchName);
                 await this.SwitchToMainThreadAsync();
 
-                // An older background count can finish after the native selection changes.
+                // An older background count can finish after the native selection or repository changes.
                 if (requestId == _changesRequestId
+                    && ReferenceEquals(owner, TopLevel.GetTopLevel(this))
+                    && (owner is not Window window || window.IsVisible)
+                    && TryGetUICommandsDirect(out IGitUICommands? current) && ReferenceEquals(commands, current)
+                    && ReferenceEquals(module, current.Module) && comparison == CommitToCompare
                     && string.Equals(branchName, SelectedBranchReference ?? SelectedBranchName, StringComparison.Ordinal))
                 {
                     lbChanges.Text = text;

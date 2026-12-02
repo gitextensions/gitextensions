@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Avalonia;
@@ -2115,7 +2115,9 @@ public sealed class DashboardTests
 
     [AvaloniaTest]
     [Category("P4.5")]
-    public void Repository_category_menu_should_assign_an_existing_category_through_the_original_controller()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Repository_category_menu_should_assign_an_existing_category_through_the_original_controller(bool selectionChangesBeforeOpen)
     {
         Repository selected = new(@"C:\repos\selected");
         Repository categorized = new(@"C:\repos\categorized") { Category = "Team" };
@@ -2137,14 +2139,20 @@ public sealed class DashboardTests
                 .Single(item => item.Content is UserRepositoriesList.RepositoryListItem { IsFavourite: false });
             Point point = tile.TranslatePoint(new Point(20, 10), window)!.Value;
             window.MouseDown(point, MouseButton.Right);
+            UserRepositoriesList.RepositoryListItem favourite = list.listView1.Items
+                .OfType<UserRepositoriesList.RepositoryListItem>().Single(item => item.IsFavourite);
+            if (selectionChangesBeforeOpen)
+            {
+                list.listView1.SelectedItem = favourite;
+            }
+
             window.MouseUp(point, MouseButton.Right);
             Dispatcher.UIThread.RunJobs();
             list.contextMenuStripRepository.IsOpen.Should().BeTrue();
             list.tsmiCategories.IsSubMenuOpen = true;
             Dispatcher.UIThread.RunJobs();
             list.tsmiCategoryAdd.IsEnabled.Should().BeTrue();
-            list.listView1.SelectedItem = list.listView1.Items.OfType<UserRepositoriesList.RepositoryListItem>()
-                .Single(item => item.IsFavourite);
+            list.listView1.SelectedItem = favourite;
             MenuItem team = list.tsmiCategories.Items.OfType<MenuItem>().Single(item => Equals(item.Tag, "Team"));
             TopLevel popup = TopLevel.GetTopLevel(team)
                 ?? throw new InvalidOperationException("The category popup is not attached.");
@@ -2160,6 +2168,71 @@ public sealed class DashboardTests
         {
             list.contextMenuStripRepository.Close();
             window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void Category_delete_should_keep_the_offered_repositories_through_confirmation(bool confirm, bool reattach)
+    {
+        Repository offered = new(@"C:\repos\offered") { Category = "Team" };
+        Repository replacement = new(@"C:\repos\replacement") { Category = "Team" };
+        RepositoryHistorySnapshot snapshot = new([], [
+            new RepositoryHistoryEntry(offered, "offered", "main", IsFavourite: true, IsAnchored: false),
+            new RepositoryHistoryEntry(replacement, "replacement", "main", IsFavourite: true, IsAnchored: false)]);
+        IUserRepositoriesListController controller = CreateController(snapshot);
+        UserRepositoriesList list = new();
+        Initialize(list, controller, CreateHistory(snapshot));
+        list.textBoxSearch.Text = "offered";
+        list.ShowRecentRepositories(reloadData: false);
+        Grid root = new() { Children = { list } };
+        Window window = new() { Width = 700, Height = 500, Content = root };
+        WinFormsShims.IMessageBoxHost host = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        FieldInfo field = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? original = field.GetValue(null);
+        host.Show(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Is<string>(text => text.Contains("Team")),
+                Arg.Any<string>(), WinFormsShims.MessageBoxButtons.YesNo,
+                WinFormsShims.MessageBoxIcon.Question, WinFormsShims.MessageBoxDefaultButton.Button2)
+            .Returns(_ =>
+            {
+                list.textBoxSearch.Text = "replacement";
+                if (reattach)
+                {
+                    root.Children.Remove(list);
+                    root.Children.Add(list);
+                }
+
+                Dispatcher.UIThread.RunJobs();
+                return confirm ? WinFormsShims.DialogResult.Yes : WinFormsShims.DialogResult.No;
+            });
+
+        WinFormsShims.ShimHost.MessageBoxHost = host;
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            list.listView1.Items.OfType<UserRepositoriesList.RepositoryListItem>()
+                .Should().ContainSingle(item => ReferenceEquals(item.Repository.Repo, offered));
+            Button action = list.GetVisualDescendants().OfType<Button>()
+                .Single(button => button.Classes.Contains("dashboard-group-action"));
+            action.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            ContextMenu menu = list.FindControl<ContextMenu>("contextMenuStripCategory")!;
+            menu.IsOpen.Should().BeTrue();
+            list.FindControl<MenuItem>("tsmiCategoryDelete")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+
+            host.ReceivedCalls().Should().ContainSingle();
+            controller.Received(confirm && !reattach ? 1 : 0).AssignCategoryAsync(offered, null);
+            controller.DidNotReceive().AssignCategoryAsync(replacement, null);
+        }
+        finally
+        {
+            list.FindControl<ContextMenu>("contextMenuStripCategory")!.Close();
+            window.Close();
+            field.SetValue(null, original);
         }
     }
 
@@ -2404,6 +2477,32 @@ public sealed class DashboardTests
         await manager.Received(1).AssignCategoryAsync(beta, "Release");
         remover.Received(1).ShowDeleteInvalidRepositoryDialog(beta.Path);
         branchCache.Received(1).InvalidateAll();
+    }
+
+    [Test]
+    public void User_repositories_controller_should_read_and_refresh_the_supplied_history()
+    {
+        Repository recent = new(@"C:\repos\recent");
+        Repository favourite = new(@"C:\repos\favourite") { Category = "Team" };
+        Repository replacement = new(@"C:\repos\replacement");
+        ILocalRepositoryManager manager = Substitute.For<ILocalRepositoryManager>();
+        manager.LoadRecentHistoryAsync().Returns(Task.FromResult<IList<Repository>>([recent]),
+            Task.FromResult<IList<Repository>>([replacement]));
+        manager.LoadFavouriteHistoryAsync().Returns(Task.FromResult<IList<Repository>>([favourite]),
+            Task.FromResult<IList<Repository>>([]));
+        UserRepositoriesListController controller = new(manager, Substitute.For<IInvalidRepositoryRemover>(),
+            Substitute.For<IRepositoryCurrentBranchNameCache>());
+
+        (IReadOnlyList<RecentRepoInfo> recentItems, IReadOnlyList<RecentRepoInfo> favourites) = controller.PreRenderRepositories(string.Empty);
+        recentItems.Select(item => item.Repo.Path).Should().Equal(recent.Path);
+        favourites.Select(item => item.Repo.Path).Should().Equal(favourite.Path);
+        (recentItems, favourites) = controller.PreRenderRepositories("recent");
+        recentItems.Select(item => item.Repo.Path).Should().Equal(recent.Path);
+        favourites.Should().BeEmpty();
+        controller.ClearCache();
+        (recentItems, favourites) = controller.PreRenderRepositories(string.Empty);
+        recentItems.Select(item => item.Repo.Path).Should().Equal(replacement.Path);
+        favourites.Should().BeEmpty();
     }
 
     private static IEnumerable<CaptureNode> EnumerateDashboardCaptureNodes(CaptureNode node)

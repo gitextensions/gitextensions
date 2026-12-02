@@ -83,7 +83,9 @@ public partial class UserRepositoriesList : GitExtensionsControl
     private ListBoxItem? _hoveredItem;
     private readonly RepositoryGroupItem _lvgRecentRepositories;
     private bool _hasInvalidRepos;
-    private ListBoxItem? _rightClickedItem;
+
+    // Avalonia recycles the native container before a retained popup may open.
+    private RepositoryListItem? _rightClickedItem;
 
     // Avalonia ListBox has no Groups collection; retain the source group identities beside its flattened rows.
     private RepositoryGroupItem[] _groups = [];
@@ -91,6 +93,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
     private IRepositoryHistoryUIService? _repositoryHistoryUIService;
     private long _metadataRequestVersion;
     private bool _refreshRepositoriesOnAttach;
+    private long _categoryActionOwnerVersion;
 
     public event EventHandler<GitModuleEventArgs>? GitModuleChanged;
 
@@ -461,6 +464,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
     protected override void OnDetachedFromLogicalTree(Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs e)
     {
         Interlocked.Increment(ref _metadataRequestVersion);
+        _categoryActionOwnerVersion++;
         _refreshRepositoriesOnAttach = listView1.ItemsSource is not null;
         if (_repositoryHistoryUIService is not null && _isSubscribed)
         {
@@ -899,9 +903,10 @@ public partial class UserRepositoriesList : GitExtensionsControl
         return dialogResult == WinFormsShims.DialogResult.Yes;
     }
 
-    private void UpdateCategoryName(string? originalName, string? newName)
+    private void UpdateCategoryName(string? originalName, string? newName, IReadOnlyList<Repository> repositories)
     {
-        foreach (Repository repository in GetRepositories().Where(r => r.Category == originalName))
+        // Native dialogs can dispatch a Dashboard refresh. Apply the change to the offered rows.
+        foreach (Repository repository in repositories.Where(r => r.Category == originalName))
         {
             ThreadHelper.JoinableTaskFactory.Run(() => Controller.AssignCategoryAsync(repository, newName));
         }
@@ -925,7 +930,12 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     private void contextMenuStrip_Opening(object? sender, CancelEventArgs e)
     {
-        RepositoryListItem? selected = listView1.SelectedItem as RepositoryListItem;
+        RepositoryListItem? selected = _rightClickedItem;
+        if (selected is not null && !listView1.Items.Contains(selected))
+        {
+            selected = null;
+        }
+
         tsmiOpenFolder.IsVisible = selected is not null;
         toolStripMenuItem1.IsVisible = selected is not null;
         tsmiCategories.IsVisible = selected is not null;
@@ -933,8 +943,9 @@ public partial class UserRepositoriesList : GitExtensionsControl
         tsmiRemoveFromList.IsVisible = selected is not null;
         tsmiRemoveMissingReposFromList.IsVisible = _hasInvalidRepos;
 
-        if (selected is null || _rightClickedItem is null)
+        if (selected is null)
         {
+            contextMenuStripRepository.Tag = null;
             e.Cancel = true;
             return;
         }
@@ -943,7 +954,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
         // nested toolstrip items can't get source control
         // http://stackoverflow.com/questions/30534417/
         contextMenuStripRepository.Tag = new SelectedRepositoryItem(
-            isFavourite: (_rightClickedItem.DataContext as RepositoryListItem)?.Group != _lvgRecentRepositories,
+            isFavourite: selected.Group != _lvgRecentRepositories,
             repository: selected.Repository.Repo);
     }
 
@@ -987,8 +998,8 @@ public partial class UserRepositoriesList : GitExtensionsControl
         if (e.GetCurrentPoint(container).Properties.PointerUpdateKind == PointerUpdateKind.RightButtonPressed)
         {
             // Avalonia menu items share their owning context menu instead of WinForms SourceControl.
-            // Keep the clicked container so nested category actions resolve the same repository.
-            _rightClickedItem = container;
+            // Keep the clicked row so nested category actions resolve the same repository after recycling.
+            _rightClickedItem = item;
         }
     }
 
@@ -1149,7 +1160,8 @@ public partial class UserRepositoriesList : GitExtensionsControl
     {
         RepositoryContextAction(sender as MenuItem, selectedRepositoryItem =>
         {
-            if (PromptCategoryName(GetCategories(), originalName: null, out string? categoryName))
+            Func<bool> isCurrentOwner = CaptureCategoryActionOwner();
+            if (PromptCategoryName(GetCategories(), originalName: null, out string? categoryName) && isCurrentOwner())
             {
                 ThreadHelper.JoinableTaskFactory.Run(() => Controller.AssignCategoryAsync(selectedRepositoryItem.Repository, categoryName));
                 ShowRecentRepositories();
@@ -1183,35 +1195,48 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     private void tsmiCategoryRename_Click(object? sender, RoutedEventArgs e)
     {
-        RepositoryGroupItem categoryGroup = (RepositoryGroupItem)contextMenuStripCategory.Tag!;
+        if (contextMenuStripCategory.Tag is not RepositoryGroupItem categoryGroup || !_groups.Contains(categoryGroup))
+        {
+            return;
+        }
+
         string? originalName = categoryGroup.Name;
         List<string> categories = GetCategories();
         categories.Remove(originalName!);
 
-        if (PromptCategoryName(categories, originalName, out string? newName))
+        Repository[] repositories = [.. GetRepositories()];
+        Func<bool> isCurrentOwner = CaptureCategoryActionOwner();
+        if (PromptCategoryName(categories, originalName, out string? newName) && isCurrentOwner())
         {
-            UpdateCategoryName(originalName, newName);
+            UpdateCategoryName(originalName, newName, repositories);
         }
     }
 
     private void tsmiCategoryDelete_Click(object? sender, RoutedEventArgs e)
     {
-        RepositoryGroupItem categoryGroup = (RepositoryGroupItem)contextMenuStripCategory.Tag!;
-        string? name = categoryGroup.Name;
-        string question = string.Format(_deleteCategoryQuestion.Text, name, categoryGroup.RepositoryCount);
-        if (!PromptUserConfirm(question, _deleteCategoryCaption.Text))
+        if (contextMenuStripCategory.Tag is not RepositoryGroupItem categoryGroup || !_groups.Contains(categoryGroup))
         {
             return;
         }
 
-        UpdateCategoryName(name, null);
+        string? name = categoryGroup.Name;
+        string question = string.Format(_deleteCategoryQuestion.Text, name, categoryGroup.RepositoryCount);
+        Repository[] repositories = [.. GetRepositories()];
+        Func<bool> isCurrentOwner = CaptureCategoryActionOwner();
+        if (!PromptUserConfirm(question, _deleteCategoryCaption.Text) || !isCurrentOwner())
+        {
+            return;
+        }
+
+        UpdateCategoryName(name, null, repositories);
     }
 
     private void tsmiCategoryClear_Click(object? sender, RoutedEventArgs e)
     {
         List<Repository> repositories = [.. GetRepositories()];
         string question = string.Format(_clearRecentCategoryQuestion.Text, repositories.Count);
-        if (!PromptUserConfirm(question, _clearRecentCategoryCaption.Text))
+        Func<bool> isCurrentOwner = CaptureCategoryActionOwner();
+        if (!PromptUserConfirm(question, _clearRecentCategoryCaption.Text) || !isCurrentOwner())
         {
             return;
         }
@@ -1223,6 +1248,15 @@ public partial class UserRepositoriesList : GitExtensionsControl
         }
 
         ShowRecentRepositories();
+    }
+
+    // The native modal loop can detach and reattach the Dashboard before a confirmation returns.
+    private Func<bool> CaptureCategoryActionOwner()
+    {
+        TopLevel? owner = TopLevel.GetTopLevel(this);
+        long version = _categoryActionOwnerVersion;
+        return () => owner is not null && _categoryActionOwnerVersion == version && IsEffectivelyVisible
+            && ReferenceEquals(TopLevel.GetTopLevel(this), owner);
     }
 
     private void OnDragDrop(object? sender, DragEventArgs e)
