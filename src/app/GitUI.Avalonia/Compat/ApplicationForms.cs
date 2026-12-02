@@ -27,13 +27,10 @@ internal static class ApplicationForms
             {
                 OpenWindows.Add(window);
             }
-
-            ModalDialog.WindowOpened(window);
         });
         Window.WindowClosedEvent.AddClassHandler<Window>((window, _) =>
         {
             OpenWindows.Remove(window);
-            ModalDialog.WindowClosed(window);
         });
     }
 
