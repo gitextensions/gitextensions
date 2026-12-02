@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
@@ -134,37 +133,19 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     ///  window closes, pumping the UI with a nested dispatcher frame meanwhile.
     /// </summary>
     public WinFormsShims.DialogResult ShowDialog(WinFormsShims.IWin32Window? owner = null)
-    {
-        Window? ownerWindow = owner as Window
-            ?? (Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
-
-        _isShownModally = true;
-        try
+        => DispatcherPump.Wait(async () =>
         {
-            return DispatcherPump.Wait(async () =>
+            _isShownModally = true;
+            try
             {
-                if (ownerWindow is not null && ownerWindow != this && ownerWindow.IsVisible)
-                {
-                    await ShowDialog(ownerWindow);
-                }
-                else
-                {
-                    // No usable owner window (e.g. an error dialog before the main window
-                    // opens): emulate the modal loop by waiting for the window to close.
-                    TaskCompletionSource closed = new();
-                    Closed += (_, _) => closed.TrySetResult();
-                    Show();
-                    await closed.Task;
-                }
-
+                await ModalDialog.ShowAsync<object>(this, ModalDialog.ResolveOwner(owner));
                 return DialogResult;
-            });
-        }
-        finally
-        {
-            _isShownModally = false;
-        }
-    }
+            }
+            finally
+            {
+                _isShownModally = false;
+            }
+        });
 
     protected override void OnOpened(EventArgs e)
     {

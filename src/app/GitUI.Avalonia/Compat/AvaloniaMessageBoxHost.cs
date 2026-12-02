@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Layout;
 using GitExtensions.Shims.WinForms;
@@ -18,9 +18,7 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
 
         async Task<DialogResult> ShowDialogAsync()
         {
-            Window? ownerWindow = owner as Window
-                ?? desktop.Windows.FirstOrDefault(window => window.IsActive)
-                ?? desktop.MainWindow;
+            Window? ownerWindow = ModalDialog.ResolveOwner(owner, desktop);
 
             Window dialog = new()
             {
@@ -92,19 +90,7 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
                 },
             };
 
-            if (ownerWindow is not null && ownerWindow.IsVisible)
-            {
-                await dialog.ShowDialog(ownerWindow);
-            }
-            else
-            {
-                // No owner yet (e.g. during startup): show as a floating window and wait for close.
-                TaskCompletionSource closed = new();
-                dialog.Closed += (_, _) => closed.SetResult();
-                dialog.Show();
-                await closed.Task;
-            }
-
+            await ModalDialog.ShowAsync<object>(dialog, ownerWindow);
             return result;
         }
     }

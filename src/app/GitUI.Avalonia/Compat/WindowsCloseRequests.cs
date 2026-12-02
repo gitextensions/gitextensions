@@ -1,8 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using ResourceManager;
 
 namespace GitUI.Compat;
@@ -19,7 +17,6 @@ internal static class WindowsCloseRequests
     private const nint BroadcastWindow = 0xffff;
 
     private const string CloseAllMessageName = "Global.GitExtensions.CloseAllInstances";
-    private static readonly List<GitExtensionsFormBase> OpenForms = [];
     private static readonly ConditionalWeakTable<TopLevel, List<Win32Properties.CustomWndProcHookCallback>> InstalledHooks = new();
 
     // parity-scaffolding: substitute native message registration and hook I/O, never form or modal state.
@@ -33,18 +30,6 @@ internal static class WindowsCloseRequests
 
     // parity-scaffolding: substitutes only the native broadcast, which would reach every running instance.
     private static Action<uint>? _broadcastForTesting;
-
-    static WindowsCloseRequests()
-    {
-        Window.WindowOpenedEvent.AddClassHandler<GitExtensionsFormBase>((form, _) =>
-        {
-            if (!OpenForms.Contains(form))
-            {
-                OpenForms.Add(form);
-                form.Closed += (_, _) => OpenForms.Remove(form);
-            }
-        });
-    }
 
     internal static uint RegisterMessage()
         => _registerForTesting?.Invoke(CloseAllMessageName)
@@ -116,21 +101,13 @@ internal static class WindowsCloseRequests
         }
     }
 
-    internal static GitExtensionsFormBase? FindModalForm() => GetOpenForms().FirstOrDefault(form => form.Modal);
+    internal static Window? FindModalForm() => ModalDialog.ActiveWindow ?? GetOpenForms().FirstOrDefault(form => form.IsVisible && form.Modal);
 
     /// <summary>
     /// Gets the application's open forms, like WinForms <c>Application.OpenForms</c>.
     /// </summary>
     internal static IReadOnlyList<GitExtensionsFormBase> GetOpenForms()
-    {
-        IEnumerable<GitExtensionsFormBase> forms = OpenForms;
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-        {
-            forms = desktop.Windows.OfType<GitExtensionsFormBase>().Concat(forms).Distinct();
-        }
-
-        return [.. forms];
-    }
+        => [.. ApplicationForms.GetWindows().OfType<GitExtensionsFormBase>()];
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern uint RegisterWindowMessageW(string name);
