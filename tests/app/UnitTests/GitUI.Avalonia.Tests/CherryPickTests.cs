@@ -379,7 +379,7 @@ public sealed class CherryPickTests
     [NonParallelizable]
     [TestCase(false)]
     [TestCase(true)]
-    public void Cherry_pick_and_revert_should_run_one_process_during_a_reentrant_apply(bool revert)
+    public void Cherry_pick_and_revert_should_block_apply_while_its_process_is_open(bool revert)
     {
         using AppSettingsTestScope settings = new();
         AppSettings.CloseProcessDialog = true;
@@ -399,20 +399,20 @@ public sealed class CherryPickTests
         Button apply = form.FindControl<Button>(revert ? "Revert" : "btnPick")!;
         List<FormProcess> processes = [];
         using IDisposable opened = CaptureProcessDialogs(processes);
-        bool reentered = false;
+        bool attemptedApply = false;
         using IDisposable reentry = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
         {
-            if (window is FormProcess && !reentered)
+            if (window is FormProcess && !attemptedApply)
             {
-                reentered = true;
-                form.IsVisible.Should().BeTrue();
-                apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                attemptedApply = true;
+                form.ClickControl(apply);
             }
         });
 
-        apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        form.ClickControl(apply);
 
-        reentered.Should().BeTrue();
+        attemptedApply.Should().BeTrue();
         processes.Should().ContainSingle().Which.ErrorOccurred().Should().BeFalse();
         File.Exists(Path.Combine(_workingDirectory, "picked.txt")).Should().Be(!revert);
         form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
@@ -420,9 +420,11 @@ public sealed class CherryPickTests
 
     [AvaloniaTest]
     [NonParallelizable]
-    [TestCase(false)]
-    [TestCase(true)]
-    public void Cherry_pick_and_revert_should_preserve_closure_during_conflict_confirmation(bool revert)
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    public void Cherry_pick_and_revert_should_preserve_closure_during_conflict_recovery(bool revert, bool closeBeforePrompt)
     {
         using AppSettingsTestScope settings = new();
         AppSettings.CloseProcessDialog = true;
@@ -443,24 +445,25 @@ public sealed class CherryPickTests
         GitUICommands commands = new(services, module);
         using GitModuleForm form = revert ? new FormRevertCommit(commands, revision) : new FormCherryPick(commands, revision);
         List<FormProcess> processes = [];
-        using IDisposable opened = CaptureProcessDialogs(processes);
+        using IDisposable opened = CaptureProcessDialogs(processes, closeBeforePrompt ? _ => form.Close() : null);
         Func<WinFormsShims.IWin32Window?, TaskDialogPage, TaskDialogButton> originalPresenter = MessageBoxTestSupport.TaskDialogPresenter;
-        int prompts = 0;
+        using UpstreamTaskDialogObserver prompts = new(dialog =>
+        {
+            dialog.Owner.Should().BeSameAs(form);
+            form.Close();
+            dialog.IsVisible.Should().BeFalse();
+        });
         try
         {
-            MessageBoxTestSupport.TaskDialogPresenter = (owner, _) =>
-            {
-                owner.Should().BeSameAs(form);
-                prompts++;
-                form.Close();
-                return TaskDialogButton.No;
-            };
+            MessageBoxTestSupport.TaskDialogPresenter = TaskDialog.ShowDialog;
 
             form.Show();
             form.FindControl<CheckBox>(revert ? "AutoCommit" : "cbxAutoCommit")!.IsChecked = true;
-            form.FindControl<Button>(revert ? "Revert" : "btnPick")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            form.ClickControl(form.FindControl<Button>(revert ? "Revert" : "btnPick")!);
 
-            prompts.Should().Be(1);
+            prompts.Count.Should().Be(closeBeforePrompt ? 0 : 1);
+            prompts.Failure.Should().BeNull();
             processes.Should().ContainSingle().Which.ErrorOccurred().Should().BeTrue();
             module.InTheMiddleOfConflictedMerge().Should().BeTrue();
             form.IsVisible.Should().BeFalse();
@@ -565,23 +568,24 @@ public sealed class CherryPickTests
         return new FormCherryPick(commands, revision);
     }
 
-    private static IDisposable CaptureProcessDialogs(List<FormProcess> processes)
+    private static IDisposable CaptureProcessDialogs(List<FormProcess> processes, Action<FormProcess>? dismiss = null)
         => Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
         {
             if (window is FormProcess process)
             {
                 processes.Add(process);
+                Action close = dismiss is null ? process.Close : () => dismiss(process);
                 Button ok = process.FindControl<Button>("Ok")!;
                 ok.PropertyChanged += (_, e) =>
                 {
                     if (e.Property == Button.IsEnabledProperty && ok.IsEnabled && process.ErrorOccurred())
                     {
-                        Dispatcher.UIThread.Post(process.Close);
+                        Dispatcher.UIThread.Post(close);
                     }
                 };
                 if (ok.IsEnabled && process.ErrorOccurred())
                 {
-                    Dispatcher.UIThread.Post(process.Close);
+                    Dispatcher.UIThread.Post(close);
                 }
             }
         });

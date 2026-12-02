@@ -1,6 +1,11 @@
 using System.Runtime.CompilerServices;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI;
@@ -12,6 +17,29 @@ namespace GitExtensionsTests;
 // parity-scaffolding: Existing fixtures use the native controls and the original dialog entry points.
 internal static class DialogTestSupport
 {
+    public static IDisposable OnMessageBoxOpened(Action<Window> action)
+        => Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, _) =>
+        {
+            if (dialog.Classes.Contains("gitextensions-message-box"))
+            {
+                Dispatcher.UIThread.Post(() => action(dialog));
+            }
+        });
+
+    public static void AnswerMessageBox(this Window dialog, bool accept)
+    {
+        string caption = accept ? "Yes" : "No";
+        Button button = dialog.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, caption));
+        dialog.ClickControl(button);
+    }
+
+    public static void ClickControl(this Window window, Control control)
+    {
+        Point point = control.TranslatePoint(control.Bounds.Center - control.Bounds.Position, window)!.Value;
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+    }
+
     public static FormatPatchAccessor GetTestAccessor(this FormFormatPatch form) => new(form);
 
     public static GitAttributesAccessor GetTestAccessor(this FormGitAttributes form) => new(form);

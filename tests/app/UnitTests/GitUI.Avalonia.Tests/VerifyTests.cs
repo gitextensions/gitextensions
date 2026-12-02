@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Platform;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -21,6 +22,7 @@ using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.Editor;
 using GitUI.HelperDialogs;
 using GitUIPluginInterfaces;
@@ -567,7 +569,6 @@ public sealed class VerifyTests
 
         using FormVerify form = new(new GitUICommands(_serviceContainer, module));
         Button remove = form.FindControl<Button>("Remove")!;
-        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
         FieldInfo field = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
         object? previousHost = field.GetValue(null);
         int confirmations = 0;
@@ -580,31 +581,32 @@ public sealed class VerifyTests
             }
         });
 
-        messages.Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.YesNo,
-                      WinFormsShims.MessageBoxIcon.Question, Arg.Any<WinFormsShims.MessageBoxDefaultButton>())
-            .Returns(_ =>
+        using IDisposable confirmation = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            if (++confirmations > 1)
             {
-                if (++confirmations != 1)
-                {
-                    return WinFormsShims.DialogResult.No;
-                }
+                dialog.AnswerMessageBox(accept: false);
+                return;
+            }
 
-                remove.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-                if (outcome == "closed")
-                {
-                    form.Close();
-                }
+            form.ClickControl(remove);
+            if (outcome == "closed")
+            {
+                form.Close();
+            }
+            else
+            {
+                dialog.AnswerMessageBox(outcome != "declined");
+            }
+        });
 
-                return outcome == "declined" ? WinFormsShims.DialogResult.No : WinFormsShims.DialogResult.Yes;
-            });
-
-        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
         try
         {
             form.Show();
             await WaitForWarningsAsync(form.GetTestAccessor().Warnings);
 
-            remove.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            form.ClickControl(remove);
 
             confirmations.Should().Be(1);
             pruneProcesses.Should().Be(outcome == "confirmed" ? 1 : 0);

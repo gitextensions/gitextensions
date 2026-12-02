@@ -21,8 +21,6 @@ public partial class FormRevertCommit : GitExtensionsDialog
 
     private bool _isMerge;
 
-    // The process and conflict dialogs pump the native dispatcher while this operation runs.
-    private bool _operationInProgress;
     private int _parentsLabelControlHeight = 15;
     private int _lvParentsListControlHeight = 54;
 
@@ -154,11 +152,6 @@ public partial class FormRevertCommit : GitExtensionsDialog
 
     private void Revert_Click(object? sender, EventArgs e)
     {
-        if (!IsVisible || _operationInProgress)
-        {
-            return;
-        }
-
         if (_isMerge && lvParentsList.SelectedItem is null)
         {
             MessageBoxes.Show(
@@ -180,71 +173,49 @@ public partial class FormRevertCommit : GitExtensionsDialog
         IGitModule module = commands.Module;
         bool autoCommit = AutoCommit.IsChecked == true;
         const string operationHead = "REVERT_HEAD";
-        _operationInProgress = true;
-        try
+        using WinFormsShims.Control commitMessageManagerOwner = new();
+        CommitMessageManager commitMessageManager = new(
+            commitMessageManagerOwner,
+            module.WorkingDirGitDir,
+            module.CommitEncoding);
+        string existingCommitMessage = ThreadHelper.JoinableTaskFactory.Run(
+            () => commitMessageManager.GetMergeOrCommitMessageAsync());
+
+        bool wasPending = MergeConflictHandler.HasPendingOperation(module, operationHead);
+
+        // Don't require the command to succeed.
+        // If it fails, likely there is a conflict that needs to be resolved.
+        bool succeeded = FormProcess.ShowDialog(this, commands, arguments: command.Value, module.WorkingDir, input: null, useDialogSettings: true);
+        if (!succeeded && (wasPending || !MergeConflictHandler.HasPendingOperation(module, operationHead)))
         {
-            using WinFormsShims.Control commitMessageManagerOwner = new();
-            CommitMessageManager commitMessageManager = new(
-                commitMessageManagerOwner,
-                module.WorkingDirGitDir,
-                module.CommitEncoding);
-            string existingCommitMessage = ThreadHelper.JoinableTaskFactory.Run(
-                () => commitMessageManager.GetMergeOrCommitMessageAsync());
+            return;
+        }
 
-            bool wasPending = IsOperationPending();
-
-            // Don't require the command to succeed.
-            // If it fails, likely there is a conflict that needs to be resolved.
-            bool succeeded = FormProcess.ShowDialog(this, commands, arguments: command.Value, module.WorkingDir, input: null, useDialogSettings: true);
-            if (!OwnsOperation() || (!succeeded && (wasPending || !IsOperationPending())))
+        if (!string.IsNullOrWhiteSpace(existingCommitMessage))
+        {
+            ThreadHelper.JoinableTaskFactory.Run(async () =>
             {
-                return;
-            }
-
-            if (!string.IsNullOrWhiteSpace(existingCommitMessage))
-            {
-                ThreadHelper.JoinableTaskFactory.Run(async () =>
+                try
                 {
-                    try
-                    {
-                        await TaskScheduler.Default;
+                    await TaskScheduler.Default;
 
-                        string message = await commitMessageManager.GetMergeOrCommitMessageAsync();
-                        string newCommitMessageContent = $"{existingCommitMessage}\n\n{message}";
-                        await commitMessageManager.WriteCommitMessageToFileAsync(
-                            newCommitMessageContent,
-                            CommitMessageType.Merge,
-                            usingCommitTemplate: false,
-                            ensureCommitMessageSecondLineEmpty: false);
-                    }
-                    catch (Exception)
-                    {
-                    }
-                });
-            }
-
-            MergeConflictHandler.HandleMergeConflicts(commands, this, autoCommit);
-            if (!OwnsOperation())
-            {
-                return;
-            }
-
-            DialogResult = WinFormsShims.DialogResult.OK;
-            Close();
-        }
-        finally
-        {
-            _operationInProgress = false;
+                    string message = await commitMessageManager.GetMergeOrCommitMessageAsync();
+                    string newCommitMessageContent = $"{existingCommitMessage}\n\n{message}";
+                    await commitMessageManager.WriteCommitMessageToFileAsync(
+                        newCommitMessageContent,
+                        CommitMessageType.Merge,
+                        usingCommitTemplate: false,
+                        ensureCommitMessageSecondLineEmpty: false);
+                }
+                catch (Exception)
+                {
+                }
+            });
         }
 
-        bool OwnsOperation() => IsVisible && ReferenceEquals(Module, module);
-
-        bool IsOperationPending()
-
-            => module.InTheMiddleOfConflictedMerge(throwOnErrorExit: false)
-                || module.GitExecutable.Execute(
-                    $"-c core.warnAmbiguousRefs=false rev-parse --symbolic-full-name --verify {operationHead}",
-                    throwOnErrorExit: false).StandardOutput.Trim() == operationHead;
+        MergeConflictHandler.HandleMergeConflicts(commands, this, autoCommit);
+        DialogResult = WinFormsShims.DialogResult.OK;
+        Close();
     }
 
     private ArgumentString? BuildRevertCommand()
