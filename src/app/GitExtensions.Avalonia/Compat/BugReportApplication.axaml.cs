@@ -14,6 +14,7 @@ public partial class BugReportApplication : Application
 {
     public override void Initialize()
     {
+        ApplicationForms.TrackWindows();
         AvaloniaXamlLoader.Load(this);
         AvaloniaFontSettings.InstallPlatformDefaults(this);
     }

@@ -24,6 +24,7 @@ public partial class App : Application
 
     public override void Initialize()
     {
+        ApplicationForms.TrackWindows();
         if (_settingsRepair is null)
         {
             Program.InitializeDocumentationBaseUrl();
