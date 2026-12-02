@@ -825,6 +825,37 @@ public sealed class BuildServerIntegrationTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Credentials_dialog_should_mutate_saved_values_only_after_OK(bool save)
+    {
+        using FormBuildServerCredentials form = new("CI server");
+        BuildServerCredentials credentials = new()
+        {
+            BuildServerCredentialsType = BuildServerCredentialsType.UsernameAndPassword,
+            Username = "saved user",
+            Password = "saved password",
+            BearerToken = "saved token",
+        };
+        form.BuildServerCredentials = credentials;
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        form.FindControl<RadioButton>("radioButtonBearerToken")!.IsChecked = true;
+        form.FindControl<TextBox>("textBoxUserName")!.Text = "draft user";
+        form.FindControl<TextBox>("textBoxPassword")!.Text = "draft password";
+        form.FindControl<TextBox>("textBoxBearerToken")!.Text = "draft token";
+
+        form.FindControl<Button>(save ? "buttonOK" : "buttonCancel")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        form.DialogResult.Should().Be(save ? WinFormsShims.DialogResult.OK : WinFormsShims.DialogResult.Cancel);
+        form.BuildServerCredentials.Should().BeSameAs(credentials);
+        credentials.BuildServerCredentialsType.Should().Be(save ? BuildServerCredentialsType.BearerToken : BuildServerCredentialsType.UsernameAndPassword);
+        credentials.Username.Should().Be(save ? "draft user" : "saved user");
+        credentials.Password.Should().Be(save ? "draft password" : "saved password");
+        credentials.BearerToken.Should().Be(save ? "draft token" : "saved token");
+    }
+
+    [AvaloniaTest]
     public void Build_status_column_should_apply_user_display_settings_and_status_content()
     {
         bool originalShowIcon = AppSettings.ShowBuildStatusIconColumn;

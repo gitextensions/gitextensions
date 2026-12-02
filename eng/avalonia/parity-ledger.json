@@ -344,16 +344,17 @@
           "note": "P8.6i progress 69 groups 3 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 22 actionable and 25 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/DpiUtilTests.cs",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [],
           "findingCount": 29,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Restores the source fractional/standard flags and logical integer, point, size and floating-point overloads. Explicit source DPI is normalized to 96-DPI units before Avalonia renders. Native device contexts and raster resampling are still outside this mapping."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Restores the source fractional/standard flags and logical integer, point, size and floating-point overloads. Explicit source DPI is normalized to 96-DPI units before Avalonia renders. Native device contexts and raster resampling are still outside this mapping. 2026-12-02 owner decision review: Original DPI-tagged dimensions normalize to logical coordinates. Native layout and image rendering own padding and bitmap scaling."
         },
         "visual": {
           "status": "notApplicable",
@@ -499,9 +500,9 @@
           "note": "P8.6i progress 69 groups 26 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 34 actionable and 60 total differences for this mapping; every structural difference stays open. 2026-10-03 batch74 working-tree evidence based on c5c259a7f52de330127a1a4a20960333d0cb4f3d: An opt-in unconfined Linux font diagnostic waits for an explicit post-screenshot request, then snapshots existing measured glyph layouts before requested face resolution. Ordinary, Windows/macOS and Flatpak startup are unchanged; no user-font override, new window or settings write. Actual requested/resolved family evidence and unsupported roles are retained at eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-wayland-final2/fonts.json and eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-x11-final2/fonts.json. Gate counts and unresolved parity debt: eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/verification.json. Existing axis status and findings remain unchanged; diagnostic coverage is not full startup parity."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-10-03",
-          "commit": "c5c259a7f52de330127a1a4a20960333d0cb4f3d",
+          "status": "partial",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "eng/avalonia/parity-evidence/P7.3/tests/windows/plugin-discovery-tests.trx",
@@ -512,7 +513,9 @@
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-wayland-final2/fonts.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-x11-final2/fonts.json",
-            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes"
+            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes",
+            "eng/avalonia/framework-adaptations.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/StartupSettingsRepairTests.cs"
           ],
           "platforms": [
             "windows",
@@ -520,7 +523,7 @@
             "flatpak"
           ],
           "findingCount": 62,
-          "note": "P7.3 verifies isolated UserPlugins.Avalonia path selection, Flatpak XDG_DATA_HOME resolution, and bundled-only fallback when the directory is unavailable. The reviewer-feedback regression verifies that shared MEF dependency probing uses managed assembly metadata, ignores invalid DLLs and culture-specific satellite requests, and therefore cannot recurse through FileVersionInfo localization. The earlier entry-point member/event/menu/hotkey/settings/translation inventory findings remain open. 2026-10-03 batch74 working-tree evidence based on c5c259a7f52de330127a1a4a20960333d0cb4f3d: An opt-in unconfined Linux font diagnostic waits for an explicit post-screenshot request, then snapshots existing measured glyph layouts before requested face resolution. Ordinary, Windows/macOS and Flatpak startup are unchanged; no user-font override, new window or settings write. Actual requested/resolved family evidence and unsupported roles are retained at eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-wayland-final2/fonts.json and eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-x11-final2/fonts.json. Gate counts and unresolved parity debt: eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/verification.json. Existing axis status and findings remain unchanged; diagnostic coverage is not full startup parity. The original working-directory resolver, command routing, exception wiring and missing-Git prompt live in Program. Windows retains the source workaround for a trailing quote in a directory argument. The portable resolver preserves a literal trailing quote in the Unix repository name and passes a directory separator through the shared lookup or normalization when the path ends with whitespace. A repository-backed startup regression exercises the working-directory resolver; native launch and macOS coverage stay open. The Avalonia lifetime supplies the dispatcher context and posts RunApplication after bootstrap. Missing Git offers the source Cancel, executable picker and installation instructions actions. A selection updates GitCommandValue before retrying. The portal picker uses the live prompt as its owner. Telemetry/configuration recovery and the isolated portable plugin path retain their existing decisions."
+          "note": "P7.3 verifies isolated UserPlugins.Avalonia path selection, Flatpak XDG_DATA_HOME resolution, and bundled-only fallback when the directory is unavailable. The reviewer-feedback regression verifies that shared MEF dependency probing uses managed assembly metadata, ignores invalid DLLs and culture-specific satellite requests, and therefore cannot recurse through FileVersionInfo localization. The earlier entry-point member/event/menu/hotkey/settings/translation inventory findings remain open. 2026-10-03 batch74 working-tree evidence based on c5c259a7f52de330127a1a4a20960333d0cb4f3d: An opt-in unconfined Linux font diagnostic waits for an explicit post-screenshot request, then snapshots existing measured glyph layouts before requested face resolution. Ordinary, Windows/macOS and Flatpak startup are unchanged; no user-font override, new window or settings write. Actual requested/resolved family evidence and unsupported roles are retained at eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-wayland-final2/fonts.json and eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-x11-final2/fonts.json. Gate counts and unresolved parity debt: eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/verification.json. Existing axis status and findings remain unchanged; diagnostic coverage is not full startup parity. The original working-directory resolver, command routing, exception wiring and missing-Git prompt live in Program. Windows retains the source workaround for a trailing quote in a directory argument. The portable resolver preserves a literal trailing quote in the Unix repository name and passes a directory separator through the shared lookup or normalization when the path ends with whitespace. A repository-backed startup regression exercises the working-directory resolver; native launch and macOS coverage stay open. The Avalonia lifetime supplies the dispatcher context and posts RunApplication after bootstrap. Missing Git offers the source Cancel, executable picker and installation instructions actions. A selection updates GitCommandValue before retrying. The portal picker uses the live prompt as its owner. Telemetry/configuration recovery and the isolated portable plugin path retain their existing decisions. 2026-12-02 owner decision review: Startup recognizes damaged settings XML before load. Installed copies require confirmation before directory deletion and offer restart. Portable copies show the affected path and repair guidance. Startup telemetry stays deferred."
         },
         "visual": {
           "status": "notApplicable",
@@ -5212,16 +5215,17 @@
           "note": "P8.6i progress 69 groups 15 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 11 actionable and 26 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/BuildServerIntegrationTests.cs",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [],
           "findingCount": 50,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The report tab keeps the original creation parameter and tab index. The owner-approved external report route and its separate embedded-browser findings remain in force."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The report tab keeps the original creation parameter and tab index. The owner-approved external report route and its separate embedded-browser findings remain in force. 2026-12-02 owner decision review: Build Report retains the current revision and tab visibility and opens the exact report URL in the default browser. The external browser route is approved for all providers."
         },
         "visual": {
           "status": "notApplicable",
@@ -10493,20 +10497,21 @@
         },
         "functional": {
           "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "85992bb7f3fa643ba1f11c6e1fc90d6748e7f294",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/RemotesTests.cs",
             "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/tests/windows/owned.trx",
             "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/wsl-gate.log",
-            "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/inventory/windows/types/GitUI.CommandsDialogs.FormRemotes.functional-findings.json"
+            "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/inventory/windows/types/GitUI.CommandsDialogs.FormRemotes.functional-findings.json",
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 32,
-          "note": "The 30-test affected remote-dialog cohort passes on Windows and Linux, including content-width preservation and debounced viewport resize. The inventory retains 30 actionable plus two dependent functional-contract differences, so the axis remains a gap. Headless tests exercise management rebind, translated label width, and pull-behavior column ordering and selection. Native frame coalescing and themed appearance remain separate. Real Git tests cover case-distinct push paths, matching and empty paths, a valid rename with tracking updates, an occupied name and a locked config. The failure cases preserve both remotes and keep the original selection. Default Pull selects the exact configured remote name, preserving distinct case-sensitive identities. Merge suggestions use the selected complete remote-tracking ref prefix and show the branch path after it, including namespaced remotes. Native remote deletion keeps the selection captured before entering the modal confirmation and reports Git errors without discarding the editor. An existing lock in the shared Git directory blocks removal before Git can alter tracking refs, including from a linked worktree. Real Git remote deletion applies once to the approved remote while the owner remains open. The native color and key choosers preserve newer manual edits, resets, remote choices and closure."
+          "note": "The 30-test affected remote-dialog cohort passes on Windows and Linux, including content-width preservation and debounced viewport resize. The inventory retains 30 actionable plus two dependent functional-contract differences, so the axis remains a gap. Headless tests exercise management rebind, translated label width, and pull-behavior column ordering and selection. Native frame coalescing and themed appearance remain separate. Real Git tests cover case-distinct push paths, matching and empty paths, a valid rename with tracking updates, an occupied name and a locked config. The failure cases preserve both remotes and keep the original selection. Default Pull selects the exact configured remote name, preserving distinct case-sensitive identities. Merge suggestions use the selected complete remote-tracking ref prefix and show the branch path after it, including namespaced remotes. Native remote deletion keeps the selection captured before entering the modal confirmation and reports Git errors without discarding the editor. An existing lock in the shared Git directory blocks removal before Git can alter tracking refs, including from a linked worktree. Real Git remote deletion applies once to the approved remote while the owner remains open. The native color and key choosers preserve newer manual edits, resets, remote choices and closure. 2026-12-02 owner decision review: Typed remote-tracking controls preserve the selected edit and show rejected writes from Git."
         },
         "visual": {
           "status": "gap",
@@ -14834,15 +14839,16 @@
         },
         "functional": {
           "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "2c052a0aed7146761754718a70013707aafc22a4",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/CheckSettingsLogicTests.cs"
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/CheckSettingsLogicTests.cs",
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [],
           "findingCount": 26,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Windows tests verify shell discovery relative to configured bin/git.exe and cmd/git.exe without PATH fallback. Bounded evidence: eng/avalonia/parity-evidence/run-20261129/report.md#windows-shell-discovery. Startup repair preserves a valid side-by-side WinForms registration, restores the Avalonia install directory when the prior registration is missing or invalid, and rejects an invalid portable application directory. Tests inject the registration writer. Portable Windows does not read or write the shared registration."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Windows tests verify shell discovery relative to configured bin/git.exe and cmd/git.exe without PATH fallback. Bounded evidence: eng/avalonia/parity-evidence/run-20261129/report.md#windows-shell-discovery. Startup repair preserves a valid side-by-side WinForms registration, restores the Avalonia install directory when the prior registration is missing or invalid, and rejects an invalid portable application directory. Tests inject the registration writer. Portable Windows does not read or write the shared registration. 2026-12-02 owner decision review: Portable startup preserves registered WinForms ownership and resolves the native application and editor paths."
         },
         "visual": {
           "status": "notApplicable",
@@ -15097,15 +15103,17 @@
           "note": "P8.6i progress 65 restores safely anchored source comments and moves exact native-control field type substitutions into pinned, visible reviewed-deviation evidence. The byte-identical Windows/Linux schema-v4 inventory records 3 ordinary findings for this mapping; every remaining structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "eng/avalonia/framework-adaptations.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SettingsDialogTests.cs"
           ],
           "platforms": [],
           "findingCount": 16,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-12-02 owner decision review: The native apphost or managed editor command is offered first in Settings."
         },
         "visual": {
           "status": "notApplicable",
@@ -20344,8 +20352,8 @@
         },
         "functional": {
           "status": "partial",
-          "verifiedOn": "2026-10-03",
-          "commit": "9f6afc8ca06cb4ff507b06d0a048712c247bbca3",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/inventory/SettingsTreeViewUserControl",
             "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/tests/windows/focused.trx",
@@ -20359,14 +20367,16 @@
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-72/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-72/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json"
+            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json",
+            "eng/avalonia/framework-adaptations.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/VisualParityTests.cs"
           ],
           "platforms": [
             "windows",
             "linux-wayland"
           ],
           "findingCount": 50,
-          "note": "Focused Windows and native-ext4 Linux tests cover the restored settings-shell geometry, navigation/search, checklist status rendering, and deterministic capture states; exhaustive live settings actions remain open. 2026-10-02 batch69: Shared native tree selection paints only the icon/label presenter, excluding the expander and dotted hierarchy. Focused/unfocused tests and representative Browse/tree/Settings renders cover the changed template; these are not exhaustive consumer state audits. Native palette, connector/font and residual image findings remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch70: Native-drawn tree selection is separated from owner-drawn file trees, with measured Explorer roles and real focus-transfer coverage. PictureBox Zoom applies source integer client destination sizing. CommitInfoHeader uses the original RichEdit tab/contents path rather than incompatible text-width compensations. Browse Commands/Plugins follow original AutoSize for font and translation changes. Stale generated Designer metadata is refreshed; that is measurement repair, not evidence of pixel closure. Paired native100 three-theme captures, focused tests and actual runtime gates are recorded; full-state and higher-DPI coverage remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch71: Menu AutoSize uses the original preferred-text sizing inputs rather than Fluent desired width; commit-header native formatting origin moves painted text, links and hit testing together, and contents sizing includes the final paragraph rather than counting newline separators. Dashboard client clipping and source minimum-size behavior retain source runtime geometry. Actual gate counts, source inventory, paired native100 captures and remaining debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch72: Windows96-DPI supported ASCII header HFONT character advances and SelectedRtf font conversion govern measured widths, painting and selection foreground; removed the port-only letter-spacing fudge. Unsupported/native-unavailable paths use the framework fallback, not claimed raster-identical. Browse tab captions use native advances, source image gap and fixed sibling allocations. Dashboard retains source hover timing, caption active/cursor/focus regions and integer image placement; headings and captions share source font quantization/baseline paint. RepoObjectsTree Explorer selection-part fill/edge compose over the live PanelBackground; labels use ambient-control HFONT advances plus source text-slot padding, with a portable measurement fallback. Settings trees and ownerdrawn FileStatusList are corroborating consumers, not newly repaired by this tree change. Actual gate counts, native100 images and unresolved raster/state/selection debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-03 batch73: Native-width commit-header anchors are real selectable decorated text with actual URI identity; partial keyboard/context Copy, source press activation, forward/reverse smart-word/link drag and X-button routing are exercised. Generic XHTML keeps its existing control route; complex shaping, punctuation/backtracking and exact glyph raster remain debt. Image-free/empty Browse tabs retain source font-based minimum and height without sibling reflow. Dashboard client-clipped descenders, viewport-anchored tile and source caption non-left-button state routes are exercised; heading advance and raster remain open. Explorer tree corners composite measured native image-part samples over live PanelBackground; regular NodeFont inherits ambient tree font and styled nodes retain source settings fonts. Search Button uses source flat light/dark fill/edge and inset3 solid/dotted keyboard focus, live theme/state styles, unchanged26x26/2px/16px layout; rounded raster/full physical-state coverage remains open. Settings trees/FileStatusList are corroborating consumers, not complete components. Actual tests/captures and unresolved platform/coverage debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. Settings search now cycles results on Enter release, with a native default-button guard on press and a tested wraparound. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md."
+          "note": "Focused Windows and native-ext4 Linux tests cover the restored settings-shell geometry, navigation/search, checklist status rendering, and deterministic capture states; exhaustive live settings actions remain open. 2026-10-02 batch69: Shared native tree selection paints only the icon/label presenter, excluding the expander and dotted hierarchy. Focused/unfocused tests and representative Browse/tree/Settings renders cover the changed template; these are not exhaustive consumer state audits. Native palette, connector/font and residual image findings remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch70: Native-drawn tree selection is separated from owner-drawn file trees, with measured Explorer roles and real focus-transfer coverage. PictureBox Zoom applies source integer client destination sizing. CommitInfoHeader uses the original RichEdit tab/contents path rather than incompatible text-width compensations. Browse Commands/Plugins follow original AutoSize for font and translation changes. Stale generated Designer metadata is refreshed; that is measurement repair, not evidence of pixel closure. Paired native100 three-theme captures, focused tests and actual runtime gates are recorded; full-state and higher-DPI coverage remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch71: Menu AutoSize uses the original preferred-text sizing inputs rather than Fluent desired width; commit-header native formatting origin moves painted text, links and hit testing together, and contents sizing includes the final paragraph rather than counting newline separators. Dashboard client clipping and source minimum-size behavior retain source runtime geometry. Actual gate counts, source inventory, paired native100 captures and remaining debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch72: Windows96-DPI supported ASCII header HFONT character advances and SelectedRtf font conversion govern measured widths, painting and selection foreground; removed the port-only letter-spacing fudge. Unsupported/native-unavailable paths use the framework fallback, not claimed raster-identical. Browse tab captions use native advances, source image gap and fixed sibling allocations. Dashboard retains source hover timing, caption active/cursor/focus regions and integer image placement; headings and captions share source font quantization/baseline paint. RepoObjectsTree Explorer selection-part fill/edge compose over the live PanelBackground; labels use ambient-control HFONT advances plus source text-slot padding, with a portable measurement fallback. Settings trees and ownerdrawn FileStatusList are corroborating consumers, not newly repaired by this tree change. Actual gate counts, native100 images and unresolved raster/state/selection debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-03 batch73: Native-width commit-header anchors are real selectable decorated text with actual URI identity; partial keyboard/context Copy, source press activation, forward/reverse smart-word/link drag and X-button routing are exercised. Generic XHTML keeps its existing control route; complex shaping, punctuation/backtracking and exact glyph raster remain debt. Image-free/empty Browse tabs retain source font-based minimum and height without sibling reflow. Dashboard client-clipped descenders, viewport-anchored tile and source caption non-left-button state routes are exercised; heading advance and raster remain open. Explorer tree corners composite measured native image-part samples over live PanelBackground; regular NodeFont inherits ambient tree font and styled nodes retain source settings fonts. Search Button uses source flat light/dark fill/edge and inset3 solid/dotted keyboard focus, live theme/state styles, unchanged26x26/2px/16px layout; rounded raster/full physical-state coverage remains open. Settings trees/FileStatusList are corroborating consumers, not complete components. Actual tests/captures and unresolved platform/coverage debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. Settings search now cycles results on Enter release, with a native default-button guard on press and a tested wraparound. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md. 2026-12-02 owner decision review: The native Settings tree uses application font resources for its captions."
         },
         "visual": {
           "status": "gap",
@@ -22068,19 +22078,20 @@
         },
         "functional": {
           "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "eada96306732b0fc412914a9a34a0e457fc0836f",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/ConsoleAndOutputTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/ProcessDialogTests.cs"
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ProcessDialogTests.cs",
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [
             "linux",
             "windows"
           ],
           "findingCount": 39,
-          "note": "Real redirected Git tests leave the first process output pipe open after exit, start a replacement and verify that its own output and exit code survive. The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The application monospace preference is the fallback for the native output editor. The source link handler uses the platform shell and presents the original launch error. Linux portal runtime verification remains open. 2026-12-01 focused review: Disposal releases the dispatcher throttle and native link handler before notifying subscribers of process exit. Reentrant starts after disposal are rejected. Broader user interaction and native desktop evidence remain open. The earlier finding count describes the historical inventory."
+          "note": "Real redirected Git tests leave the first process output pipe open after exit, start a replacement and verify that its own output and exit code survive. The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The application monospace preference is the fallback for the native output editor. The source link handler uses the platform shell and presents the original launch error. Linux portal runtime verification remains open. 2026-12-01 focused review: Disposal releases the dispatcher throttle and native link handler before notifying subscribers of process exit. Reentrant starts after disposal are rejected. Broader user interaction and native desktop evidence remain open. The earlier finding count describes the historical inventory. 2026-12-02 owner decision review: Native process disposal rejects a reentrant restart during the final exit event."
         },
         "visual": {
           "status": "notApplicable",
@@ -22138,18 +22149,19 @@
         },
         "functional": {
           "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "eada96306732b0fc412914a9a34a0e457fc0836f",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/ConsoleAndOutputTests.cs"
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ConsoleAndOutputTests.cs",
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [
             "linux",
             "windows"
           ],
           "findingCount": 16,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-12-01 focused review: Redirected process output uses the original application monospace font. The portable interactive shell retains its separately configured console font. Broader user interaction and native desktop evidence remain open. The earlier finding count describes the historical inventory."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-12-01 focused review: Redirected process output uses the original application monospace font. The portable interactive shell retains its separately configured console font. Broader user interaction and native desktop evidence remain open. The earlier finding count describes the historical inventory. 2026-12-02 owner decision review: The embedded plain-text shell keeps the existing configured console font."
         },
         "visual": {
           "status": "notApplicable",
@@ -25222,16 +25234,18 @@
           "note": "P8.6i progress 69 groups 3 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 14 actionable and 17 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/CloneAndInitTests.cs",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "eng/avalonia/framework-adaptations.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/DialogContextHelpTests.cs"
           ],
           "platforms": [],
           "findingCount": 33,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. PreferredMinimumHeight measures the derived AXAML MainPanel and ControlsPanel in native client units. Clone uses that source-named calculation. Base footer drawing remains open."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. PreferredMinimumHeight measures the derived AXAML MainPanel and ControlsPanel in native client units. Clone uses that source-named calculation. Base footer drawing remains open. 2026-12-02 owner decision review: The native footer exposes each derived dialog's translated help affordance and routes F1 and pointer input to the original section."
         },
         "visual": {
           "status": "notApplicable",
@@ -25492,19 +25506,20 @@
         },
         "functional": {
           "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "36cd1e29fc0a16aaa84637c9fd99887ed23e2fb8",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/UpstreamDialogSyncTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FileHistoryTests.cs",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FormEditorTests.cs",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/WorktreeDialogTests.cs"
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/WorktreeDialogTests.cs",
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [],
           "findingCount": 319,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Confirmed worktree deletion calls the shared Git removal route and retains its guarded direct-directory fallback and original error dialog. Repository shortcut decoding prefers a literal directory name and retains the original first-line fallback. The native command opens the real Unix repository when a trimmed sibling also exists. Real command-line Reset and Revert cases verify that a chosen directory and its descendants reset while tracked and untracked changes in a same-prefix sibling survive. A real command-line Reset case retains an unselected staged neighbor whose name matches the selected filename as a pattern. Both normal command windows receive the worktree-relative historical path without recasing its Git spelling. The Windows comparison accepts a differently cased root, and the existing submodule routing still has headless regression coverage. The uninstall command uses a disposable real Git global config in tests. It removes the precise current portable editor command, preserves WinForms and other editors in the same directory, and leaves unrelated settings intact. The modal worktree delete and switch routes require their requesting visible owner to survive confirmation. A real linked checkout stays intact when that owner closes."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Confirmed worktree deletion calls the shared Git removal route and retains its guarded direct-directory fallback and original error dialog. Repository shortcut decoding prefers a literal directory name and retains the original first-line fallback. The native command opens the real Unix repository when a trimmed sibling also exists. Real command-line Reset and Revert cases verify that a chosen directory and its descendants reset while tracked and untracked changes in a same-prefix sibling survive. A real command-line Reset case retains an unselected staged neighbor whose name matches the selected filename as a pattern. Both normal command windows receive the worktree-relative historical path without recasing its Git spelling. The Windows comparison accepts a differently cased root, and the existing submodule routing still has headless regression coverage. The uninstall command uses a disposable real Git global config in tests. It removes the precise current portable editor command, preserves WinForms and other editors in the same directory, and leaves unrelated settings intact. The modal worktree delete and switch routes require their requesting visible owner to survive confirmation. A real linked checkout stays intact when that owner closes. 2026-12-02 owner decision review: Uninstall removes only this application's configured editor command."
         },
         "visual": {
           "status": "notApplicable",
@@ -25635,15 +25650,17 @@
           "note": "P8.6i progress 67 classifies exact generated lifecycle omissions, framework-only member seams, and approved framework signature substitutions while restoring original handler identities. The byte-identical Windows/Linux schema-v4 inventory records 6 ordinary findings for this mapping; every remaining structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "eng/avalonia/framework-adaptations.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/BuildServerIntegrationTests.cs"
           ],
           "platforms": [],
           "findingCount": 94,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-12-02 owner decision review: Cancel preserves saved credential values and OK applies the draft through the native dialog."
         },
         "visual": {
           "status": "unverified",
@@ -32080,15 +32097,16 @@
         },
         "functional": {
           "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "85992bb7f3fa643ba1f11c6e1fc90d6748e7f294",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/ScriptsEngineTests.cs"
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ScriptsEngineTests.cs",
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [],
           "findingCount": 41,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Use the absolute process working directory for the source initial folder so native URI-based storage providers preserve it. The original multiple selection and quoted arguments remain in the live prompt. Bounded picker evidence: eng/avalonia/parity-evidence/run-20261129/report.md#current-folder-file-pickers. Actual Browse tests keep typed input and dismissals when a pending chooser returns. The normal quoted path still reaches the original OK action. File prompt native picker preserves later edits and ignores a superseded response even when the latest chooser cancels. The existing tests cover quoted selection and closing."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Use the absolute process working directory for the source initial folder so native URI-based storage providers preserve it. The original multiple selection and quoted arguments remain in the live prompt. Bounded picker evidence: eng/avalonia/parity-evidence/run-20261129/report.md#current-folder-file-pickers. Actual Browse tests keep typed input and dismissals when a pending chooser returns. The normal quoted path still reaches the original OK action. File prompt native picker preserves later edits and ignores a superseded response even when the latest chooser cancels. The existing tests cover quoted selection and closing. 2026-12-02 owner decision review: The owning initializer applies the current language when the native file prompt is constructed."
         },
         "visual": {
           "status": "unverified",
@@ -34315,9 +34333,9 @@
           "note": "P8.6i progress 69 groups 31 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 93 actionable and 124 total differences for this mapping; every structural difference stays open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-12-01",
-          "commit": "2c052a0aed7146761754718a70013707aafc22a4",
+          "status": "partial",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/AutoCompletionTests.cs",
             "eng/avalonia/parity-evidence/P8.6f/f1/functional-findings.after.json",
@@ -34325,14 +34343,16 @@
             "eng/avalonia/parity-evidence/P8.6f/f1/windows-focused.trx",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/extraction-proof.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.SpellChecker.EditNetSpell.functional-findings.json"
+            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.SpellChecker.EditNetSpell.functional-findings.json",
+            "eng/avalonia/framework-adaptations.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/EditNetSpellTests.cs"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 252,
-          "note": "Focused editor/provider tests close the editor-owned product-functional contract on Windows and Linux, including fonts, colored validation ranges, empty-line insertion, settings-backed dictionaries, paste/newline routes, autocomplete refresh/cancellation/navigation/acceptance/placement, and real-repository provider data. FormCommit owner integration remains P8.6f.2; exact structural/visual/state closure remains P8.6f.3. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. The native editor activates word completion on Ctrl+Shift+Space, matching the source modifier rule. The inherited cleanup chain now owns disposal. Native IME and the empty source TextBox key remain open. The native editor drops suggestions from the previous repository snapshot immediately and opens the refreshed provider's results on the next invocation. The pending-provider fixture verifies that the attached loading tooltip disappears on cancellation."
+          "note": "Focused editor/provider tests close the editor-owned product-functional contract on Windows and Linux, including fonts, colored validation ranges, empty-line insertion, settings-backed dictionaries, paste/newline routes, autocomplete refresh/cancellation/navigation/acceptance/placement, and real-repository provider data. FormCommit owner integration remains P8.6f.2; exact structural/visual/state closure remains P8.6f.3. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. The native editor activates word completion on Ctrl+Shift+Space, matching the source modifier rule. The inherited cleanup chain now owns disposal. Native IME and the empty source TextBox key remain open. The native editor drops suggestions from the previous repository snapshot immediately and opens the refreshed provider's results on the next invocation. The pending-provider fixture verifies that the attached loading tooltip disappears on cancellation. 2026-12-02 owner decision review: The portable spelling control uses the configured dictionary directory or its deployed fallback."
         },
         "visual": {
           "status": "unverified",
@@ -35197,15 +35217,17 @@
           "note": "The P0.4 source inventory found structural/member differences."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "partial",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "eng/avalonia/framework-adaptations.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/VisualParityTests.cs"
           ],
           "platforms": [],
           "findingCount": 7,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-12-02 owner decision review: The portable application path owns deployed theme discovery."
         },
         "visual": {
           "status": "notApplicable",
@@ -45443,17 +45465,19 @@
         },
         "functional": {
           "status": "partial",
-          "verifiedOn": "2026-11-26",
-          "commit": "23ea7e6f96139388f63bd67b6d62aa3ee819da5d",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
             "eng/avalonia/parity-evidence/gates/20261126-182957-edit/receipt.json",
-            "eng/avalonia/parity-evidence/gates/20261126-183455-edit/receipt.json"
+            "eng/avalonia/parity-evidence/gates/20261126-183455-edit/receipt.json",
+            "eng/avalonia/framework-adaptations.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/VisualParityTests.cs"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 1,
-          "note": "Windows and WSL headless tests exercise the native initialization through its form and translated-control hosts. Native application styles own the configured font. Desktop and compositor evidence remains open."
+          "note": "Windows and WSL headless tests exercise the native initialization through its form and translated-control hosts. Native application styles own the configured font. Desktop and compositor evidence remains open. 2026-12-02 owner decision review: Application styles apply the configured UI font to native controls."
         },
         "visual": {
           "status": "unverified",
@@ -45513,18 +45537,22 @@
         },
         "functional": {
           "status": "partial",
-          "verifiedOn": "2026-08-17",
-          "commit": "9dbe923f2a0f6410e9cde62b6abd9f108a1e9ab3",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/WindowAndDialogBaseTests.cs",
             "eng/avalonia/parity-evidence/PR-feedback/unmapped-shortcuts/inventory/GitExtensionsFormBase.json",
             "eng/avalonia/parity-evidence/PR-feedback/unmapped-shortcuts/tests/windows/focused.trx",
             "eng/avalonia/parity-evidence/PR-feedback/unmapped-shortcuts/tests/linux/focused.trx",
-            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes"
+            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes",
+            "eng/avalonia/framework-adaptations.json"
           ],
-          "platforms": ["windows", "linux"],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 43,
-          "note": "Modifier-only and unsupported key events are rejected as Keys.None before the common form command table is searched, while assigned form shortcuts still execute. Broader source and interaction parity remains open. Native key input delegates to the original ProcessCmdKey identity. The form shares the source-named initializer with translated controls. WinForms message and DPI APIs remain measured. Avalonia Opened subscribers may close the form before runtime Load or Shown. The native close boundary suppresses subsequent callbacks after terminal closure and preserves the visible form lifecycle. Explicit disposal tears down unopened or shown windows and owned modals, and disposes the translated children after closure. Single-item translation uses the configured catalog and the original name while preserving the native control property mapping."
+          "note": "Modifier-only and unsupported key events are rejected as Keys.None before the common form command table is searched, while assigned form shortcuts still execute. Broader source and interaction parity remains open. Native key input delegates to the original ProcessCmdKey identity. The form shares the source-named initializer with translated controls. WinForms message and DPI APIs remain measured. Avalonia Opened subscribers may close the form before runtime Load or Shown. The native close boundary suppresses subsequent callbacks after terminal closure and preserves the visible form lifecycle. Explicit disposal tears down unopened or shown windows and owned modals, and disposes the translated children after closure. Single-item translation uses the configured catalog and the original name while preserving the native control property mapping. 2026-12-02 owner decision review: Native windows retain logical authored dimensions across DPI changes."
         },
         "visual": {
           "status": "notApplicable",
@@ -50705,16 +50733,17 @@
           "note": "New reporter mapping; full six-axis parity remains unverified."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-11-07",
-          "commit": "f43cc5d8faeeda880443731ac446d4af883d1859",
+          "status": "partial",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/BugReportFormTests.cs",
-            "eng/avalonia/parity-evidence/run-20261107-2/report.md"
+            "eng/avalonia/parity-evidence/run-20261107-2/report.md",
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "New reporter mapping; full six-axis parity remains unverified. The source tooltip component name is retained in code-behind. Its native controls own the attached tips and lifetime. The original WinForms scaling setting remains measured."
+          "note": "New reporter mapping; full six-axis parity remains unverified. The source tooltip component name is retained in code-behind. Its native controls own the attached tips and lifetime. The original WinForms scaling setting remains measured. 2026-12-02 owner decision review: The framework owns logical layout and scaling for the original report form and actions."
         },
         "visual": {
           "status": "unverified",
@@ -52521,14 +52550,15 @@
         },
         "functional": {
           "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "2c052a0aed7146761754718a70013707aafc22a4",
+          "verifiedOn": "2026-12-02",
+          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
           "evidence": [
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/UserManualTests.cs"
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/UserManualTests.cs",
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [],
           "findingCount": 1,
-          "note": "The provider emits an escaped local file URI with its anchor. The actual help selector retains the online section for an absent manual and the Linux descriptor portal. The installed-manual resolver chooses a packaged index, then the original registered Windows copy, and leaves URLs untouched when neither exists."
+          "note": "The provider emits an escaped local file URI with its anchor. The actual help selector retains the online section for an absent manual and the Linux descriptor portal. The installed-manual resolver chooses a packaged index, then the original registered Windows copy, and leaves URLs untouched when neither exists. 2026-12-02 owner decision review: Linux context help opens the matching online section when the portal cannot preserve a local fragment."
         },
         "visual": {
           "status": "notApplicable",

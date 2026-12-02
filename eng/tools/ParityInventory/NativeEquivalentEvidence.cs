@@ -9,6 +9,7 @@ internal static class NativeEquivalentEvidence
 {
     private const string TwinProject = "src/app/GitUI.Avalonia/";
     private const string EntryProject = "src/app/GitExtensions.Avalonia/";
+    private const string ReporterProject = "src/app/BugReporter.Avalonia/";
     private const string PluginsRoot = "src/plugins/";
     private const string TestProject = "tests/app/UnitTests/GitUI.Avalonia.Tests/";
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
@@ -49,6 +50,7 @@ internal static class NativeEquivalentEvidence
             ? relativePath.StartsWith(TestProject, StringComparison.Ordinal)
             : relativePath.StartsWith(TwinProject, StringComparison.Ordinal)
                 || relativePath.StartsWith(EntryProject, StringComparison.Ordinal)
+                || relativePath.StartsWith(ReporterProject, StringComparison.Ordinal)
                 || (relativePath.StartsWith(PluginsRoot, StringComparison.Ordinal)
                     && (relativePath.EndsWith(".axaml", StringComparison.Ordinal)
                         || relativePath.EndsWith(".axaml.cs", StringComparison.Ordinal)
