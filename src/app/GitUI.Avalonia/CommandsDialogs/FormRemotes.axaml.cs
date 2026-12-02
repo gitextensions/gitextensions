@@ -614,7 +614,7 @@ Inactive remote is completely invisible to git.");
             btnOK.Click += (_, _) => colorDialog.Close(picker.Color);
             btnCancel.Click += (_, _) => colorDialog.Close();
 
-            if (await colorDialog.ShowDialog<MediaColor?>(this) is { } accepted
+            if (await ModalDialog.ShowAsync<MediaColor?>(colorDialog, this) is { } accepted
                 && IsVisible
                 && draftVersion == _remoteDraftVersion
                 && requestVersion == _remoteColorRequestVersion)

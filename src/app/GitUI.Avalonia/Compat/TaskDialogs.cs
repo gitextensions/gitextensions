@@ -1,5 +1,4 @@
-﻿using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -130,8 +129,7 @@ public static class TaskDialog
 
         async Task<TaskDialogButton> ShowDialogAsync()
         {
-            Window? ownerWindow = owner as Window
-                ?? (Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+            Window? ownerWindow = ModalDialog.ResolveOwner(owner);
 
             Window dialog = new()
             {
@@ -282,18 +280,7 @@ public static class TaskDialog
             dialog.Content = root;
             configureWindow?.Invoke(dialog);
 
-            if (ownerWindow is not null && ownerWindow != dialog && ownerWindow.IsVisible)
-            {
-                await dialog.ShowDialog(ownerWindow);
-            }
-            else
-            {
-                // No owner window yet: emulate the modal loop by waiting for the close.
-                TaskCompletionSource closed = new();
-                dialog.Closed += (_, _) => closed.TrySetResult();
-                dialog.Show();
-                await closed.Task;
-            }
+            await ModalDialog.ShowAsync<object>(dialog, ownerWindow);
 
             if (page.Verification is not null && verification is not null)
             {
