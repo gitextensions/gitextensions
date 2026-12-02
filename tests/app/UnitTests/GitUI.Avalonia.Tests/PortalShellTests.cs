@@ -76,12 +76,14 @@ public sealed class PortalShellTests
         string currentDirectory = Environment.CurrentDirectory;
         directory.Path.Returns(new Uri(currentDirectory));
         IStorageFile file = Substitute.For<IStorageFile>();
-        storageProvider.TryGetFileFromPathAsync("/tmp/selected.txt").Returns(file);
+        Uri selectedFile = new("file:///tmp/selected.txt");
+        file.Path.Returns(selectedFile);
+        storageProvider.TryGetFileFromPathAsync(selectedFile.LocalPath).Returns(file);
         IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
         portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(
             new XdgFileChooserResult(0, [new Uri("file:///tmp/selected.txt")]));
 
-        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(
+        IReadOnlyList<string> files = await PortalPickerGuard.GetPickerPathsAsync(
             storageProvider,
             new FilePickerOpenOptions
             {
@@ -91,11 +93,13 @@ public sealed class PortalShellTests
                 Title = "Choose a file",
             },
             portal,
-            () => true);
+            isLinux: true,
+            parentWindow: "x11:12ab");
 
-        files.Should().Equal(file);
+        files.Should().Equal(selectedFile.LocalPath);
         await portal.Received(1).ShowFileChooserAsync(Arg.Is<XdgFileChooserRequest>(request =>
             request.Title == "Choose a file"
+            && request.ParentWindow == "x11:12ab"
             && request.Multiple
             && !request.Directory
             && !request.Save
@@ -111,11 +115,15 @@ public sealed class PortalShellTests
         IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
         portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(new XdgFileChooserResult(response, []));
 
-        IReadOnlyList<IStorageFolder> folders = await PortalPickerGuard.OpenFolderPickerAsync(
+        IReadOnlyList<string> folders = await PortalPickerGuard.GetPickerPathsAsync(
             storageProvider,
             new FolderPickerOpenOptions(),
             portal,
-            () => true);
+            isLinux: true,
+            parentWindow: "wayland:abc");
+
+        await portal.Received(1).ShowFileChooserAsync(Arg.Is<XdgFileChooserRequest>(request =>
+            request.Directory && request.ParentWindow == "wayland:abc"));
 
         folders.Should().BeEmpty();
         await storageProvider.DidNotReceiveWithAnyArgs().TryGetFolderFromPathAsync(default!);
@@ -136,10 +144,11 @@ public sealed class PortalShellTests
             SuggestedFileName = "recovered.txt",
         };
 
-        IStorageFile? result = await PortalPickerGuard.SaveFilePickerAsync(storage, options, portal, () => true);
+        IReadOnlyList<string> result = await PortalPickerGuard.GetPickerPathsAsync(storage, options, portal, isLinux: true, parentWindow: "x11:12ab");
 
-        result.Should().BeNull();
+        result.Should().BeEmpty();
         await portal.Received(1).ShowFileChooserAsync(Arg.Is<XdgFileChooserRequest>(request => request.Save
+            && request.ParentWindow == "x11:12ab"
             && request.CurrentFolder == sourceDirectory
             && request.SuggestedFileName == "recovered.txt"));
         await storage.DidNotReceiveWithAnyArgs().TryGetFileFromPathAsync(default!);
@@ -150,17 +159,19 @@ public sealed class PortalShellTests
     {
         IStorageProvider storageProvider = Substitute.For<IStorageProvider>();
         IStorageFile file = Substitute.For<IStorageFile>();
+        Uri selectedFile = new(Path.Combine(Path.GetTempPath(), "saved.txt"));
+        file.Path.Returns(selectedFile);
         FilePickerSaveOptions options = new() { SuggestedFileName = "saved.txt" };
         storageProvider.SaveFilePickerAsync(options).Returns(file);
         IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
 
-        IStorageFile? result = await PortalPickerGuard.SaveFilePickerAsync(
+        IReadOnlyList<string> result = await PortalPickerGuard.GetPickerPathsAsync(
             storageProvider,
             options,
             portal,
-            () => false);
+            isLinux: false);
 
-        result.Should().BeSameAs(file);
+        result.Should().Equal(selectedFile.LocalPath);
         await portal.DidNotReceiveWithAnyArgs().ShowFileChooserAsync(default!);
     }
 
