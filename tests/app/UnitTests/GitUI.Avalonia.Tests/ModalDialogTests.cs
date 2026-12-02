@@ -1,9 +1,15 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using GitUI.Compat;
@@ -26,15 +32,15 @@ public sealed class ModalDialogTests
     {
         using TestForm owner = new();
         using TestForm other = new();
-        using TestForm disabled = new() { IsEnabled = false };
         using TestForm dialog = new();
-        OwnerControl ownerControl = new();
+        int ownerClicks = 0;
+        Button ownerAction = new() { Content = "Owner action" };
+        ownerAction.Click += (_, _) => ownerClicks++;
+        OwnerControl ownerControl = new() { Child = ownerAction };
         owner.Content = ownerControl;
-        int clicks = 0;
-        other.Content = new Button { Content = "Other window" };
-        ((Button)other.Content).Click += (_, _) => clicks++;
+        int otherClicks = 0;
+        Button otherAction = AddAction(other, () => otherClicks++);
         owner.Show();
-        disabled.Show();
         other.Show();
         if (ownerKind == "hidden")
         {
@@ -47,17 +53,19 @@ public sealed class ModalDialogTests
             "none" => null,
             _ => owner,
         };
-        Button action = (Button)other.Content;
-        Click(other, action);
+        Click(otherAction);
         int clicksWhileModal = -1;
-        bool ownerEnabled = true;
         WindowBase? actualOwner = null;
         Dispatcher.UIThread.Post(() =>
         {
             actualOwner = dialog.Owner;
-            ownerEnabled = owner.IsEffectivelyEnabled;
-            Click(other, action);
-            clicksWhileModal = clicks;
+            if (owner.IsVisible)
+            {
+                Click(ownerAction);
+            }
+
+            Click(otherAction);
+            clicksWhileModal = otherClicks;
             dialog.DialogResult = WinFormsShims.DialogResult.OK;
         });
 
@@ -65,73 +73,286 @@ public sealed class ModalDialogTests
         if (ownerKind is "window" or "control")
         {
             actualOwner.Should().BeSameAs(owner);
-            ownerEnabled.Should().BeFalse();
         }
         else if (ownerKind == "hidden")
         {
             actualOwner.Should().BeNull();
         }
 
+        ownerClicks.Should().Be(0);
         clicksWhileModal.Should().Be(1);
-        Click(other, action);
-        clicks.Should().Be(2);
-        owner.IsEffectivelyEnabled.Should().BeTrue();
-        disabled.IsEffectivelyEnabled.Should().BeFalse();
+        Click(otherAction);
+        otherClicks.Should().Be(2);
     }
 
     [AvaloniaTest]
-    public void Nested_dialog_should_block_its_parent_and_restore_only_that_dialog_on_close()
+    public void Nested_dialog_should_block_a_new_modeless_window_only_while_the_nested_dialog_is_open()
     {
         using TestForm owner = new();
         using TestForm outer = new();
         using TestForm inner = new();
+        using TestForm modeless = new();
+        int ownerClicks = 0;
+        int outerClicks = 0;
+        int innerClicks = 0;
+        int modelessClicks = 0;
+        Button ownerAction = AddAction(owner, () => ownerClicks++);
+        Button outerAction = AddAction(outer, () => outerClicks++);
+        Button innerAction = AddAction(inner, () => innerClicks++);
+        Button modelessAction = AddAction(modeless, () => modelessClicks++);
         owner.Show();
-        bool[] enabled = [];
+        int[] clicksWhileNested = [];
+        int[] clicksAfterNested = [];
         Dispatcher.UIThread.Post(() =>
         {
-            bool usableBeforeInner = outer.IsEffectivelyEnabled;
+            modeless.Show(owner);
+            Click(modelessAction);
+            Click(outerAction);
             Dispatcher.UIThread.Post(() =>
             {
-                enabled = [usableBeforeInner, owner.IsEffectivelyEnabled, outer.IsEffectivelyEnabled, inner.IsEffectivelyEnabled];
+                Click(ownerAction);
+                Click(outerAction);
+                Click(innerAction);
+                Click(modelessAction);
+                clicksWhileNested = [ownerClicks, outerClicks, innerClicks, modelessClicks];
                 inner.DialogResult = WinFormsShims.DialogResult.OK;
             });
             inner.ShowDialog(outer);
-            enabled = [.. enabled, owner.IsEffectivelyEnabled, outer.IsEffectivelyEnabled];
+            Click(ownerAction);
+            Click(outerAction);
+            Click(modelessAction);
+            clicksAfterNested = [ownerClicks, outerClicks, modelessClicks];
             outer.DialogResult = WinFormsShims.DialogResult.OK;
         });
 
         outer.ShowDialog(owner);
 
-        enabled.Should().Equal(true, false, false, true, false, true);
-        owner.IsEffectivelyEnabled.Should().BeTrue();
+        clicksWhileNested.Should().Equal(0, 1, 1, 1);
+        clicksAfterNested.Should().Equal(0, 2, 2);
+        modeless.IsVisible.Should().BeTrue();
+        Click(ownerAction);
+        Click(modelessAction);
+        ownerClicks.Should().Be(1);
+        modelessClicks.Should().Be(3);
     }
 
     [AvaloniaTest]
-    public void ShowDialog_should_restore_owner_focus_and_enable_a_modeless_window_opened_during_the_dialog()
+    public async Task Out_of_order_modal_close_should_keep_the_remaining_snapshot_blocked()
     {
-        TextBox editor = new();
+        using TestForm owner = new();
+        using TestForm outer = new();
+        using TestForm modeless = new();
+        using TestForm inner = new();
+        int ownerClicks = 0;
+        int modelessClicks = 0;
+        Button ownerAction = AddAction(owner, () => ownerClicks++);
+        Button modelessAction = AddAction(modeless, () => modelessClicks++);
+        owner.Show();
+        Task<object?> outerClosed = ModalDialog.ShowAsync<object>(outer, owner);
+        modeless.Show();
+        Click(modelessAction);
+
+        Task<object?> innerClosed = ModalDialog.ShowAsync<object>(inner, modeless);
+        outer.Close();
+        await outerClosed;
+        Click(ownerAction);
+        Click(modelessAction);
+        ownerClicks.Should().Be(0);
+        modelessClicks.Should().Be(1);
+        inner.IsVisible.Should().BeTrue();
+
+        inner.Close();
+        await innerClosed;
+        Click(ownerAction);
+        Click(modelessAction);
+        ownerClicks.Should().Be(1);
+        modelessClicks.Should().Be(2);
+    }
+
+    [AvaloniaTest]
+    public void ShowDialog_should_restore_owner_focus_and_block_keyboard_and_text_input()
+    {
+        TextBox editor = new() { Text = "initial" };
         using TestForm owner = new() { Content = editor };
         using TestForm dialog = new();
-        using TestForm modeless = new();
+        int keys = 0;
+        owner.KeyDown += (_, _) => keys++;
         owner.Show();
         owner.Activate();
         Dispatcher.UIThread.RunJobs();
         editor.Focus().Should().BeTrue();
-        bool modelessEnabledWhileModal = true;
+        owner.KeyTextInput("!");
+        string? initialText = editor.Text;
+        initialText.Should().Contain("!");
+        string? textWhileModal = null;
+        int keysWhileModal = -1;
         Dispatcher.UIThread.Post(() =>
         {
-            modeless.Show();
-            modelessEnabledWhileModal = modeless.IsEffectivelyEnabled;
+            owner.KeyPress(Key.F2, RawInputModifiers.None, PhysicalKey.F2, null);
+            owner.KeyTextInput("blocked");
+            textWhileModal = editor.Text;
+            keysWhileModal = keys;
             dialog.DialogResult = WinFormsShims.DialogResult.OK;
         });
 
         dialog.ShowDialog(owner);
         Dispatcher.UIThread.RunJobs();
 
-        modelessEnabledWhileModal.Should().BeFalse();
+        textWhileModal.Should().Be(initialText);
+        keysWhileModal.Should().Be(0);
         owner.FocusManager!.GetFocusedElement().Should().BeSameAs(editor);
-        modeless.IsVisible.Should().BeTrue();
-        modeless.IsEffectivelyEnabled.Should().BeTrue();
+        owner.KeyPress(Key.F2, RawInputModifiers.None, PhysicalKey.F2, null);
+        owner.KeyTextInput("restored");
+        keys.Should().Be(1);
+        editor.Text.Should().Contain("restored");
+    }
+
+    [AvaloniaTest]
+    public void ShowDialog_should_block_access_keys_in_its_owner()
+    {
+        int clicks = 0;
+        Button action = new() { Content = new AccessText { Text = "_Open" } };
+        action.Click += (_, _) => clicks++;
+        using TestForm owner = new() { Content = action };
+        using TestForm dialog = new();
+        owner.Show();
+        owner.Activate();
+        Dispatcher.UIThread.RunJobs();
+        action.Focus().Should().BeTrue();
+        owner.KeyPress(Key.O, RawInputModifiers.Alt, PhysicalKey.O, "o");
+        clicks.Should().Be(1);
+        Dispatcher.UIThread.Post(() =>
+        {
+            owner.KeyPress(Key.O, RawInputModifiers.Alt, PhysicalKey.O, "o");
+            dialog.DialogResult = WinFormsShims.DialogResult.OK;
+        });
+
+        dialog.ShowDialog(owner);
+
+        clicks.Should().Be(1);
+        owner.KeyPress(Key.O, RawInputModifiers.Alt, PhysicalKey.O, "o");
+        clicks.Should().Be(2);
+    }
+
+    [AvaloniaTest]
+    public void AvaloniaModalInput_should_reject_drag_effects_without_delivering_a_drop()
+    {
+        int drops = 0;
+        Border target = new() { Background = Brushes.Transparent, MinWidth = 100, MinHeight = 100 };
+        DragDrop.SetAllowDrop(target, true);
+        target.AddHandler(DragDrop.DragOverEvent, (_, e) => e.DragEffects = DragDropEffects.Copy);
+        target.AddHandler(DragDrop.DropEvent, (_, e) =>
+        {
+            e.DragEffects = DragDropEffects.Copy;
+            drops++;
+        });
+        using TestForm owner = new() { Content = target };
+        using TestForm dialog = new();
+        owner.Show();
+        using WriteableBitmap? frame = owner.CaptureRenderedFrame();
+        frame.Should().NotBeNull();
+        Drop(owner, target).Should().Be(DragDropEffects.Copy);
+        DragDropEffects during = DragDropEffects.Copy;
+        Dispatcher.UIThread.Post(() =>
+        {
+            during = Drop(owner, target);
+            dialog.DialogResult = WinFormsShims.DialogResult.OK;
+        });
+
+        dialog.ShowDialog(owner);
+
+        during.Should().Be(DragDropEffects.None);
+        drops.Should().Be(1);
+        Drop(owner, target).Should().Be(DragDropEffects.Copy);
+        drops.Should().Be(2);
+    }
+
+    [Test]
+    public void AvaloniaModalInput_should_bind_the_pinned_backend_contract()
+    {
+        typeof(ITopLevelImpl).GetProperty("Input").Should().NotBeNull("the shared modal input gate wraps the presentation callback");
+        typeof(IWindowImpl).GetMethod("SetEnabled").Should().NotBeNull("the shared modal input gate disables native window input");
+        typeof(IWindowImpl).GetProperty("GotInputWhenDisabled").Should().NotBeNull("the shared modal input gate redirects native activation");
+        typeof(RawInputEventArgs).GetProperty("Handled").Should().NotBeNull("the shared modal input gate suppresses native fallback");
+        typeof(RawDragEvent).GetProperty("Effects").Should().NotBeNull("the shared modal input gate rejects the native drop effect");
+    }
+
+    [AvaloniaTest]
+    public void ShowDialog_should_leave_child_disabled_states_and_owner_rendering_unchanged()
+    {
+        Button normal = new() { Content = "Enabled" };
+        Button disabled = new() { Content = "Disabled", IsEnabled = false };
+        using TestForm owner = new() { Content = new StackPanel { Children = { normal, disabled } } };
+        using TestForm dialog = new() { ShowActivated = false };
+        owner.Show();
+        byte[] before = CaptureFrame(owner);
+        byte[]? during = null;
+        bool[] states = [];
+        Dispatcher.UIThread.Post(() =>
+        {
+            states = [normal.IsEffectivelyEnabled, normal.Classes.Contains(":disabled"), disabled.IsEffectivelyEnabled, disabled.Classes.Contains(":disabled")];
+            during = CaptureFrame(owner);
+            dialog.DialogResult = WinFormsShims.DialogResult.OK;
+        });
+
+        dialog.ShowDialog(owner);
+
+        states.Should().Equal(true, false, false, true);
+        during.Should().Equal(before);
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ShowDialog_should_block_input_to_an_already_open_popup(bool nativePopup)
+    {
+        int clicks = 0;
+        Button action = new() { Content = "Popup action" };
+        action.Click += (_, _) => clicks++;
+        Popup popup = new() { Child = action, IsLightDismissEnabled = false };
+        using TestForm owner = new() { Content = new StackPanel { Children = { popup } } };
+        using TestForm dialog = new() { ShowActivated = false };
+        owner.Show();
+        popup.PlacementTarget = (Control)owner.Content;
+        IWindowImpl platform = owner.PlatformImpl!;
+        AvaloniaHeadlessPlatformOptions options = (AvaloniaHeadlessPlatformOptions)platform.GetType()
+            .GetField("_options", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(platform)!;
+        bool previousOverlayPopups = options.OverlayPopups;
+        try
+        {
+            options.OverlayPopups = !nativePopup;
+            popup.IsOpen = true;
+        }
+        finally
+        {
+            options.OverlayPopups = previousOverlayPopups;
+        }
+
+        Dispatcher.UIThread.RunJobs();
+        (TopLevel.GetTopLevel(action) is PopupRoot).Should().Be(nativePopup);
+        Click(action);
+        int clicksWhileModal = -1;
+        bool popupWasOpen = false;
+        Dispatcher.UIThread.Post(() =>
+        {
+            popupWasOpen = popup.IsOpen;
+            if (popup.IsOpen)
+            {
+                Click(action);
+            }
+
+            clicksWhileModal = clicks;
+            dialog.DialogResult = WinFormsShims.DialogResult.OK;
+        });
+
+        dialog.ShowDialog(owner);
+
+        popupWasOpen.Should().BeTrue();
+        clicksWhileModal.Should().Be(1);
+        popup.IsOpen = true;
+        Click(action);
+        clicks.Should().Be(2);
+        popup.IsOpen = false;
     }
 
     [AvaloniaTest]
@@ -140,37 +361,35 @@ public sealed class ModalDialogTests
     public void Shim_dialog_should_block_visible_windows_until_dismissed(bool taskDialog)
     {
         const string title = "Modal test";
-        Window other = new();
+        using TestForm other = new();
+        int clicks = 0;
+        Button action = AddAction(other, () => clicks++);
         using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
         {
             if (window.Title == title)
             {
-                Dispatcher.UIThread.Post(window.Close);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    Click(action);
+                    window.Close();
+                });
             }
         });
-        bool otherEnabled = true;
         other.Show();
-        try
+        if (taskDialog)
         {
-            Dispatcher.UIThread.Post(() => otherEnabled = other.IsEffectivelyEnabled);
-            if (taskDialog)
-            {
-                AvaloniaTaskDialogHost host = new();
-                _ = DispatcherPump.Wait(() => host.ShowDialogAsync(new() { Caption = title, AllowCancel = true }));
-            }
-            else
-            {
-                AvaloniaMessageBoxHost host = new(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
-                host.Show(null, "Message", title, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.None, WinFormsShims.MessageBoxDefaultButton.Button1);
-            }
+            AvaloniaTaskDialogHost host = new();
+            _ = DispatcherPump.Wait(() => host.ShowDialogAsync(new() { Caption = title, AllowCancel = true }));
+        }
+        else
+        {
+            AvaloniaMessageBoxHost host = new(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
+            host.Show(null, "Message", title, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.None, WinFormsShims.MessageBoxDefaultButton.Button1);
+        }
 
-            otherEnabled.Should().BeFalse();
-            other.IsEffectivelyEnabled.Should().BeTrue();
-        }
-        finally
-        {
-            other.Close();
-        }
+        clicks.Should().Be(0);
+        Click(action);
+        clicks.Should().Be(1);
     }
 
     [AvaloniaTest]
@@ -179,49 +398,45 @@ public sealed class ModalDialogTests
     public async Task File_picker_should_restore_input_after_cancel_or_failure(bool fail)
     {
         using TestForm owner = new();
-        Window other = new();
+        using TestForm other = new();
+        int clicks = 0;
+        Button ownerAction = AddAction(owner, () => clicks++);
+        Button otherAction = AddAction(other, () => clicks++);
         owner.Show();
         other.Show();
-        owner.Activate();
-        Dispatcher.UIThread.RunJobs();
-        try
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        TaskCompletionSource<XdgFileChooserResult> response = new();
+        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(response.Task);
+        Task<IReadOnlyList<IStorageFile>> picker = PortalPickerGuard.OpenFilePickerAsync(
+            owner.StorageProvider, new FilePickerOpenOptions(), portal, () => true);
+
+        Click(ownerAction);
+        Click(otherAction);
+        clicks.Should().Be(0);
+        if (fail)
         {
-            IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-            TaskCompletionSource<XdgFileChooserResult> response = new();
-            portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(response.Task);
-            Task<IReadOnlyList<IStorageFile>> picker = PortalPickerGuard.OpenFilePickerAsync(
-                owner.StorageProvider, new FilePickerOpenOptions(), portal, () => true);
-
-            owner.IsEffectivelyEnabled.Should().BeFalse();
-            other.IsEffectivelyEnabled.Should().BeFalse();
-            if (fail)
+            response.SetException(new IOException("File picker failed."));
+            IOException? failure = null;
+            try
             {
-                response.SetException(new IOException("File picker failed."));
-                IOException? failure = null;
-                try
-                {
-                    await picker;
-                }
-                catch (IOException exception)
-                {
-                    failure = exception;
-                }
-
-                failure.Should().BeSameAs(response.Task.Exception!.InnerException);
+                await picker;
             }
-            else
+            catch (IOException exception)
             {
-                response.SetResult(new XdgFileChooserResult(1, []));
-                (await picker).Should().BeEmpty();
+                failure = exception;
             }
 
-            owner.IsEffectivelyEnabled.Should().BeTrue();
-            other.IsEffectivelyEnabled.Should().BeTrue();
+            failure.Should().BeSameAs(response.Task.Exception!.InnerException);
         }
-        finally
+        else
         {
-            other.Close();
+            response.SetResult(new XdgFileChooserResult(1, []));
+            (await picker).Should().BeEmpty();
         }
+
+        Click(ownerAction);
+        Click(otherAction);
+        clicks.Should().Be(2);
     }
 
     [AvaloniaTest]
@@ -229,20 +444,59 @@ public sealed class ModalDialogTests
     {
         using TestForm owner = new();
         using TestForm dialog = new();
+        int clicks = 0;
+        Button action = AddAction(owner, () => clicks++);
         owner.Show();
         dialog.Close();
 
         FluentActions.Invoking(() => dialog.ShowDialog(owner)).Should().Throw<InvalidOperationException>();
 
-        owner.IsEffectivelyEnabled.Should().BeTrue();
-        owner.PlatformImpl.Should().NotBeNull();
+        Click(action);
+        clicks.Should().Be(1);
     }
 
-    private static void Click(Window window, Button button)
+    private static Button AddAction(Window window, Action onClick)
     {
-        Point point = button.TranslatePoint(button.Bounds.Center - button.Bounds.Position, window)!.Value;
-        window.MouseDown(point, MouseButton.Left);
-        window.MouseUp(point, MouseButton.Left);
+        Button action = new() { Content = "Action" };
+        action.Click += (_, _) => onClick();
+        window.Content = action;
+        return action;
+    }
+
+    private static byte[] CaptureFrame(Window window)
+    {
+        using WriteableBitmap frame = window.CaptureRenderedFrame()
+            ?? throw new AssertionException("The modal owner did not produce a headless frame.");
+        using MemoryStream stream = new();
+        frame.Save(stream, PngBitmapEncoderOptions.Default);
+        return stream.ToArray();
+    }
+
+    private static void Click(Button button)
+    {
+        TopLevel root = TopLevel.GetTopLevel(button)!;
+        Point point = button.TranslatePoint(button.Bounds.Center - button.Bounds.Position, root)!.Value;
+        root.MouseDown(point, MouseButton.Left);
+        root.MouseUp(point, MouseButton.Left);
+    }
+
+    private static DragDropEffects Drop(Window window, Control target)
+    {
+        IInputRoot root = (IInputRoot)typeof(TopLevel).GetProperty("InputRoot", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(window)!;
+        Delegate callback = (Delegate)typeof(ITopLevelImpl).GetProperty("Input")!.GetValue(window.PlatformImpl)!;
+        IDragDropDevice device = (IDragDropDevice)Activator.CreateInstance(typeof(DragDropDevice))!;
+        InputElement inputRoot = (InputElement)root.GetType().GetProperty("RootElement")!.GetValue(root)!;
+        Point point = target.TranslatePoint(target.Bounds.Center - target.Bounds.Position, inputRoot)!.Value;
+        inputRoot.InputHitTest(point).Should().BeSameAs(target);
+        DataTransfer data = new();
+        callback.DynamicInvoke(CreateEvent(RawDragEventType.DragEnter));
+        RawDragEvent drop = CreateEvent(RawDragEventType.Drop);
+        callback.DynamicInvoke(drop);
+        return (DragDropEffects)typeof(RawDragEvent).GetProperty("Effects")!.GetValue(drop)!;
+
+        RawDragEvent CreateEvent(RawDragEventType type)
+            => (RawDragEvent)Activator.CreateInstance(typeof(RawDragEvent), device, type, root, point, data, DragDropEffects.Copy, RawInputModifiers.None)!;
     }
 
     private sealed class OwnerControl : Decorator, WinFormsShims.IWin32Window
