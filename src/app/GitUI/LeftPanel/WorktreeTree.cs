@@ -37,7 +37,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
     /// </summary>
     protected override void OnNodesReplacing()
     {
-        Dictionary<string, bool> folders = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, bool> folders = [];
         foreach (WorktreeFolderNode folder in DepthEnumerator<WorktreeFolderNode>())
         {
             folders[folder.Directory] = folder.TreeViewNode.IsExpanded;
@@ -81,7 +81,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         static bool IsInDirectory(string path, string directory)
             => path.Length > directory.Length
                 && path[directory.Length] == Path.DirectorySeparatorChar
-                && path.StartsWith(directory, StringComparison.OrdinalIgnoreCase);
+                && path.StartsWith(directory, StringComparison.Ordinal);
     }
 
     private void RestoreSelection()
@@ -95,8 +95,8 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
 
         // Where the node is gone, e.g. a deleted worktree, the base tree's choice stays.
         NodeBase? node = isFolder
-            ? DepthEnumerator<WorktreeFolderNode>().FirstOrDefault(folder => string.Equals(folder.Directory, path, StringComparison.OrdinalIgnoreCase))
-            : DepthEnumerator<WorktreeNode>().FirstOrDefault(worktree => string.Equals(worktree.Worktree.Path, path, StringComparison.OrdinalIgnoreCase));
+            ? DepthEnumerator<WorktreeFolderNode>().FirstOrDefault(folder => folder.Directory == path)
+            : DepthEnumerator<WorktreeNode>().FirstOrDefault(worktree => worktree.Worktree.Path == path);
         if (node is not null && treeView.SelectedNode != node.TreeViewNode)
         {
             treeView.SelectedNode = node.TreeViewNode;
@@ -520,7 +520,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         /// <summary>
         ///  Reloads the worktrees from the module asynchronously, like <see cref="Refresh"/>.
         /// </summary>
-        public JoinableTask Reload()
+        public JoinableTask ReloadWorktrees()
             => tree.ReloadWorktrees();
     }
 }

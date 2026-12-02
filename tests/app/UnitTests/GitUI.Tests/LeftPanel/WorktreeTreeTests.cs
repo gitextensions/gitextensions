@@ -398,6 +398,32 @@ public sealed class WorktreeTreeTests
     }
 
     [Test]
+    public void Refresh_should_not_expand_another_folder_shown_where_an_expanded_folder_was()
+    {
+        GitWorktree[] worktrees =
+        [
+            Worktree(Main, "main"),
+            Worktree(@"C:\repos\project.worktrees\a\one", "one"),
+            Worktree(@"C:\repos\project.worktrees\b\two", "two"),
+        ];
+        FillTree(Main, worktrees);
+        FindFolder("a").Expand();
+
+        // The common prefix ends, so "a" moves into "project.worktrees" and another "a" is shown at the top level.
+        RefreshTree(Main, [.. worktrees, Worktree(@"C:\repos\a\three", "three")]);
+
+        DumpTree().Should().Equal(
+            "project (main)",
+            "project.worktrees/ +",
+            "  a/ +",
+            "    one (one)",
+            "  b/",
+            "    two (two)",
+            "a/",
+            "  three (three)");
+    }
+
+    [Test]
     public void Reload_should_keep_a_folder_collapsed_when_it_is_collapsed_while_the_worktrees_load()
     {
         GitWorktree[] worktrees =
@@ -420,12 +446,12 @@ public sealed class WorktreeTreeTests
         _tree.Attached();
 
         // The first load after opening the repository does not restore the folders.
-        ThreadHelper.JoinableTaskFactory.Run(() => _tree.GetTestAccessor().Reload().JoinAsync());
+        ThreadHelper.JoinableTaskFactory.Run(() => _tree.GetTestAccessor().ReloadWorktrees().JoinAsync());
         FindFolder("agent").Expand();
         loading.Reset();
         loaded.Reset();
 
-        JoinableTask reload = _tree.GetTestAccessor().Reload();
+        JoinableTask reload = _tree.GetTestAccessor().ReloadWorktrees();
         loading.Wait(TimeSpan.FromSeconds(10)).Should().BeTrue();
         FindFolder("agent").Collapse();
         loaded.Set();

@@ -149,6 +149,28 @@ public sealed class RepoObjectsTreeTests
         _testAccessor.ContextMenu.Items["mnubtnCopyWorktreePath"]!.Enabled.Should().BeTrue();
     }
 
+    [Test]
+    public void SelectGitRef_should_select_the_tag_and_not_a_worktree_folder_with_the_same_name()
+    {
+        // The worktrees are shown before the tags.
+        _testAccessor.WorktreeTree.GetTestAccessor().FillTree(
+            [
+                new(@"C:\repos\project", GitWorktreeHeadType.Branch, Sha1: null, "main", IsDeleted: false) { IsMain = true },
+                new(@"C:\repos\project.worktrees\release\one", GitWorktreeHeadType.Branch, Sha1: null, "one", IsDeleted: false),
+                new(@"C:\repos\project.worktrees\agent\two", GitWorktreeHeadType.Branch, Sha1: null, "two", IsDeleted: false),
+            ],
+            @"C:\repos\project");
+        Tree tagTree = _testAccessor.TagTree;
+        Nodes tags = new(tagTree);
+        tags.AddNode(new TagNode(tagTree, ObjectId.Parse("1111111111111111111111111111111111111111"), "release", visible: true));
+        tagTree.GetTreeTestAccessor().ReplaceNodes(tags, firstTime: true);
+
+        _tree.SelectGitRef("release");
+
+        _testAccessor.TreeView.SelectedNode.Should().NotBeNull();
+        _testAccessor.TreeView.SelectedNode!.Tag.Should().BeOfType<TagNode>().Which.FullPath.Should().Be("release");
+    }
+
     private string[] GetNodeTexts()
         => _testAccessor.TreeView.Nodes.Cast<TreeNode>().Select(node => node.Text).ToArray();
 }

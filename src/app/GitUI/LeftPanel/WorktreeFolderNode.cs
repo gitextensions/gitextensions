@@ -15,4 +15,8 @@ internal sealed class WorktreeFolderNode(Tree tree, string fullPath, string disp
 
     protected override string DisplayText()
         => displayName;
+
+    // The base tree restores the expanded and selected nodes by name, which must not match another folder shown with the same name.
+    protected override string NodeName()
+        => Directory;
 }
