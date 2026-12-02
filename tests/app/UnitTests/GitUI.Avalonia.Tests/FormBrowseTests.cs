@@ -3424,6 +3424,7 @@ public sealed class FormBrowseTests
             TopLevel popup = TopLevel.GetTopLevel(feature)
                 ?? throw new InvalidOperationException("The branch flyout did not render.");
             Click(popup, feature, MouseButton.Left);
+            flyout.IsOpen.Should().BeFalse();
 
             await WaitUntilAsync(() => module.GetSelectedBranch() == "feature");
             await WaitUntilAsync(() => branchSelector.Content as string == "feature");

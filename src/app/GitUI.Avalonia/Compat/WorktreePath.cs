@@ -16,10 +16,7 @@ internal static class WorktreePath
 
         string firstPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(first));
         string secondPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(second));
-        StringComparison comparison = OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
-        return string.Equals(firstPath, secondPath, comparison);
+        return string.Equals(firstPath, secondPath, FileSystemPath.Comparison);
     }
 
     public static bool IsCurrent(IGitModule module, string path)

@@ -51,7 +51,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
     private IReadOnlyList<IGitRef>? _localBranches;
     private IReadOnlyList<IGitRef>? _remoteBranches;
-    private long _branchStatusRequestVersion;
+    private readonly CancellationTokenSequence _branchStatusLoads = new();
     private bool _checkoutInProgress;
 
     public FormCheckoutBranch()
@@ -537,7 +537,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
     private void Branches_SelectedIndexChanged(object? sender, EventArgs e)
     {
-        long request = ++_branchStatusRequestVersion;
+        CancellationToken request = _branchStatusLoads.Next();
         lbChanges.Text = "";
 
         string branch = GetBranchText();
@@ -591,7 +591,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
                 await this.SwitchToMainThreadAsync();
 
-                if (request == _branchStatusRequestVersion && GetBranchText() == branch
+                if (!request.IsCancellationRequested && GetBranchText() == branch
                     && TryGetUICommands(out IGitUICommands? current) && ReferenceEquals(commands, current))
                 {
                     lbChanges.Text = aheadBehindInfo;
@@ -609,7 +609,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
     protected override void OnClosed(EventArgs e)
     {
-        _branchStatusRequestVersion++;
+        _branchStatusLoads.CancelCurrent();
         base.OnClosed(e);
     }
 

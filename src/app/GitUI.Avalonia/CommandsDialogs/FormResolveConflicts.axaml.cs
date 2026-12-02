@@ -1584,9 +1584,7 @@ public partial class FormResolveConflicts : GitModuleForm
                 exportError = $"{failureMessage}{Environment.NewLine}{ex.Message}";
             }
 
-            // Framework constraint: finish closing the popup before showing the error or opening the modal chooser.
-            ConflictedFilesContextMenu.Close();
-            Dispatcher.Post(() =>
+            MenuPopup.InvokeAfterClose(ConflictedFilesContextMenu.Close, () =>
             {
                 if (exportError is not null)
                 {
@@ -1768,9 +1766,7 @@ public partial class FormResolveConflicts : GitModuleForm
         string? filePath = _fullPathResolver.Resolve(fileName);
         if (filePath is not null)
         {
-            // Framework constraint: finish closing the popup before opening the modal application chooser.
-            ConflictedFilesContextMenu.Close();
-            Dispatcher.Post(() => OsShellUtil.OpenAs(filePath));
+            MenuPopup.InvokeAfterClose(ConflictedFilesContextMenu.Close, () => OsShellUtil.OpenAs(filePath));
         }
     }
 

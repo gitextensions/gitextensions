@@ -2426,8 +2426,7 @@ public partial class FileStatusList : GitModuleControl
             string posixFilterText = PathUtil.ToPosixPath(filterText);
 
             // Unix can have distinct directories whose names differ only by case.
-            StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-            if (posixFilterText.StartsWith(posixWorkingDir, comparison))
+            if (posixFilterText.StartsWith(posixWorkingDir, FileSystemPath.Comparison))
             {
                 filterText = posixFilterText[posixWorkingDir.Length..];
                 SetFilterText(filterText);

@@ -5,6 +5,7 @@ using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitUI.Compat;
 using GitUI.NBugReports;
 using Microsoft.VisualStudio.Threading;
 
@@ -153,13 +154,13 @@ public sealed partial class GitStatusMonitor : IDisposable
             }
 
             // git directory changed
-            if (string.Equals(e.FullPath, _gitPath, PathComparison))
+            if (string.Equals(e.FullPath, _gitPath, FileSystemPath.Comparison))
             {
                 return;
             }
 
             // files created by git commands that queries the daemon (e.g. by git-status)
-            if (string.Equals(Path.GetFileName(e.FullPath), "index.lock", PathComparison)
+            if (string.Equals(Path.GetFileName(e.FullPath), "index.lock", FileSystemPath.Comparison)
                 || IsFsMonitorDaemonPath(e.FullPath, _gitPath))
             {
                 return;
@@ -186,15 +187,15 @@ public sealed partial class GitStatusMonitor : IDisposable
                 return;
             }
 
-            if (string.Equals(Path.GetFileName(e.FullPath), ".git", PathComparison))
+            if (string.Equals(Path.GetFileName(e.FullPath), ".git", FileSystemPath.Comparison))
             {
                 // new submodule .git file
                 return;
             }
 
             // old submodule files
-            if ((string.Equals(Path.GetFileName(e.FullPath), "index.lock", PathComparison)
-                 && string.Equals(Path.GetFileName(Path.GetDirectoryName(e.FullPath)), ".git", PathComparison))
+            if ((string.Equals(Path.GetFileName(e.FullPath), "index.lock", FileSystemPath.Comparison)
+                 && string.Equals(Path.GetFileName(Path.GetDirectoryName(e.FullPath)), ".git", FileSystemPath.Comparison))
                 || IsNestedFsMonitorDaemonPath(e.FullPath, _workTreeWatcher.Path))
             {
                 return;
@@ -222,7 +223,7 @@ public sealed partial class GitStatusMonitor : IDisposable
         gitDir = gitDir.TrimEnd(Path.DirectorySeparatorChar);
         if (path.Length <= gitDir.Length + 1
             || path[gitDir.Length] != Path.DirectorySeparatorChar
-            || !path.StartsWith(gitDir, PathComparison))
+            || !path.StartsWith(gitDir, FileSystemPath.Comparison))
         {
             return false;
         }
@@ -489,9 +490,6 @@ public sealed partial class GitStatusMonitor : IDisposable
             }
         }
     }
-
-    private static StringComparison PathComparison
-        => OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     private static bool IsSameOrDescendantPath(string path, string directory)
     {

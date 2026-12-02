@@ -1821,10 +1821,7 @@ public sealed class GitUICommands : IGitUICommands
                 {
                     string modulePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Module.WorkingDir));
                     string requestedPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(args[2]));
-                    StringComparison pathComparison = OperatingSystem.IsWindows()
-                        ? StringComparison.OrdinalIgnoreCase
-                        : StringComparison.Ordinal;
-                    if (string.Equals(modulePath, requestedPath, pathComparison))
+                    if (string.Equals(modulePath, requestedPath, FileSystemPath.Comparison))
                     {
                         Module = superproject;
                     }
@@ -2104,10 +2101,7 @@ public sealed class GitUICommands : IGitUICommands
         }
 
         // Compare the worktree prefix using platform path semantics and retain the Git filename verbatim.
-        StringComparison pathComparison = OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
-        if (fileName.StartsWith(workingDirectory, pathComparison))
+        if (fileName.StartsWith(workingDirectory, FileSystemPath.Comparison))
         {
             return fileName[workingDirectory.Length..];
         }
@@ -2117,7 +2111,7 @@ public sealed class GitUICommands : IGitUICommands
             Path.TrimEndingDirectorySeparator(Module.WorkingDir), out string? exactWorkingDirectory))
         {
             string exactPrefix = exactWorkingDirectory.ToPosixPath().EnsureTrailingPathSeparator(posix: true);
-            if (fileName.StartsWith(exactPrefix, pathComparison))
+            if (fileName.StartsWith(exactPrefix, FileSystemPath.Comparison))
             {
                 return fileName[exactPrefix.Length..];
             }

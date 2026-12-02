@@ -15,7 +15,7 @@ public partial class BranchSelector : GitModuleControl
     private IReadOnlyList<ObjectId>? _containObjectIds;
     private string[]? _localBranches;
     private string[]? _remoteBranches;
-    private int _changesRequestId;
+    private readonly CancellationTokenSequence _changes = new();
     public ObjectId CommitToCompare;
 
     public BranchSelector()
@@ -59,7 +59,7 @@ public partial class BranchSelector : GitModuleControl
 
     public void Initialize(bool remote, IReadOnlyList<ObjectId>? containObjectIds)
     {
-        _changesRequestId++;
+        _changes.CancelCurrent();
         lbChanges.Text = string.Empty;
         LocalBranch.IsChecked = !remote;
         Remotebranch.IsChecked = remote;
@@ -128,7 +128,7 @@ public partial class BranchSelector : GitModuleControl
 
     private void Branches_SelectedIndexChanged(object? sender, EventArgs e)
     {
-        int requestId = ++_changesRequestId;
+        CancellationToken request = _changes.Next();
         lbChanges.Text = string.Empty;
         FireSelectionChangedEvent(sender, e);
 
@@ -158,7 +158,7 @@ public partial class BranchSelector : GitModuleControl
                 await this.SwitchToMainThreadAsync();
 
                 // An older background count can finish after the native selection or repository changes.
-                if (requestId == _changesRequestId
+                if (!request.IsCancellationRequested
                     && ReferenceEquals(owner, TopLevel.GetTopLevel(this))
                     && (owner is not Window window || window.IsVisible)
                     && TryGetUICommandsDirect(out IGitUICommands? current) && ReferenceEquals(commands, current)
