@@ -61,7 +61,7 @@ public class RevisionGraphTests
         _revisionGraph.CacheTo(400, 400);
         _revisionGraph.GetCachedCount().Should().Be(mergeGraphLanesHavingCommonParent ? 6 : 0);
         _revisionGraph.LoadingCompleted();
-        _revisionGraph.GetCachedCount().Should().Be(mergeGraphLanesHavingCommonParent ? 6 + LookAhead : 0);
+        _revisionGraph.GetCachedCount().Should().Be(mergeGraphLanesHavingCommonParent ? 6 : 0);
         _revisionGraph.CacheTo(400, 400);
         _revisionGraph.GetCachedCount().Should().Be(6 + LookAhead);
     }
@@ -194,9 +194,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  4:1,3  5:4  6:5  7:5,6  8:7,2 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  2:1  3:1  4:1,3  5:4  6:5  7:5,6  8:7,2 ");
     }
 
     [Test]
@@ -204,9 +202,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  4:1,3  5:2  6:5  7:4  8:4,7  9:8,6 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  2:1  3:1  4:1,3  5:2  6:5  7:4  8:4,7  9:8,6 ");
     }
 
     [Test]
@@ -214,9 +210,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  4:1,3  5:2  6:4,5  7:6  8:6,7  9:8,5 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  2:1  3:1  4:1,3  5:2  6:4,5  7:6  8:6,7  9:8,5 ");
     }
 
     [Test]
@@ -224,9 +218,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  4:1,3  5:2,4  6:4  7:4,6  8:7,5 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  2:1  3:1  4:1,3  5:2,4  6:4  7:4,6  8:7,5 ");
     }
 
     [Test]
@@ -234,9 +226,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  4:1  5:1,4  6:2  7:2,6  8:5  9:5,8,3,7 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  2:1  3:1  4:1  5:1,4  6:2  7:2,6  8:5  9:5,8,3,7 ");
     }
 
     [Test]
@@ -245,9 +235,7 @@ public class RevisionGraphTests
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
         AppSettings.ReservedLanesBranchNames = "A;B;C;D";
-        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1,2  4:1:D  5:3 6:5:B 7:5:A 8:1:C ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  2:1  3:1,2  4:1:D  5:3 6:5:B 7:5:A 8:1:C ");
     }
 
     [Test]
@@ -255,9 +243,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  6:1  7:1,6  8:3,2  9:7  10:7,9,8 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  2:1  3:1  6:1  7:1,6  8:3,2  9:7  10:7,9,8 ");
     }
 
     [Test]
@@ -265,28 +251,21 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1  a:1  b:1  2:1  3:1  4:1  5:4,1  6:3  7:5,6  8:7,2,6  c:8  d:8  e:8  9:8,e,d,c,b,a ");
-
         // Two segments cross at the 'X'. The one going '/' could be straightened,
         // but then it would shift the parent node causing an unwanted gap.
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  a:1  b:1  2:1  3:1  4:1  5:4,1  6:3  7:5,6  8:7,2,6  c:8  d:8  e:8  9:8,e,d,c,b,a ");
     }
 
     [Test]
     public async Task MainGetsTheLeftmostLane()
     {
-        RevisionGraph revisionGraph = CreateGraph(" 1  m:1:main  3:1  4:3 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  m:1:main  3:1  4:3 ");
     }
 
     [Test]
     public async Task MainGetsTheLeftmostLane2()
     {
-        RevisionGraph revisionGraph = CreateGraph(" 1  m:1:main 3:1 4:3 5:m 6:m 7:m");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  m:1:main 3:1 4:3 5:m 6:m 7:m");
     }
 
     [Test]
@@ -295,9 +274,7 @@ public class RevisionGraphTests
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1 2:1 b:1 c:2 m:1,b:main _i:m _w:_i 4:c,m 5:4");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1 2:1 b:1 c:2 m:1,b:main _i:m _w:_i 4:c,m 5:4");
     }
 
     [Test]
@@ -306,17 +283,13 @@ public class RevisionGraphTests
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1 2:1 b:1 c:2 m:b:main _i:m _w:_i 4:c,m 5:4");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1 2:1 b:1 c:2 m:b:main _i:m _w:_i 4:c,m 5:4");
     }
 
     [Test]
     public async Task MainGetsTheLeftmostLane_WithIsolatedNodes()
     {
-        RevisionGraph revisionGraph = CreateGraph(" 1  2::main  3 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  2::main  3 ");
     }
 
     [Test]
@@ -324,33 +297,25 @@ public class RevisionGraphTests
     {
         AppSettings.ReservedLanesBranchNames = reservedLanes;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1 2:1 3:2:dev 4:3 5::main ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1 2:1 3:2:dev 4:3 5::main ");
     }
 
     [Test]
     public async Task DevGetsTheSecondLane()
     {
-        RevisionGraph revisionGraph = CreateGraph(" 1  m:1:main d:1:dev 3:1  4:3 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  m:1:main d:1:dev 3:1  4:3 ");
     }
 
     [Test]
     public async Task DevGetsTheSecondLane2()
     {
-        RevisionGraph revisionGraph = CreateGraph(" 1  d:1:dev m:1:main 3:1  4:3 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  d:1:dev m:1:main 3:1  4:3 ");
     }
 
     [Test]
     public async Task DevGetsTheSecondLane3()
     {
-        RevisionGraph revisionGraph = CreateGraph(" 1  m:1:main d:1:dev 3:1 4:3 5:m 6:d 7:m");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  m:1:main d:1:dev 3:1 4:3 5:m 6:d 7:m");
     }
 
     [Test]
@@ -358,9 +323,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
-        RevisionGraph revisionGraph = CreateGraph(" 1  m:1:main 2:1 d:1,2:dev 3:d 4:3 5:1");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  m:1:main 2:1 d:1,2:dev 3:d 4:3 5:1");
     }
 
     [Test]
@@ -369,9 +332,7 @@ public class RevisionGraphTests
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeCommonParents;
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1 2:1:main 3:2:feature 4:2,3:dev 5:4 6:5 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1 2:1:main 3:2:feature 4:2,3:dev 5:4 6:5 ");
     }
 
     [Test]
@@ -380,9 +341,7 @@ public class RevisionGraphTests
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeCommonParents;
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1 2:1 3:1 4:1,2 5:3:dev 6:5:feat 7:4,6:main _w:7 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1 2:1 3:1 4:1,2 5:3:dev 6:5:feat 7:4,6:main _w:7 ");
     }
 
     [Test]
@@ -391,9 +350,7 @@ public class RevisionGraphTests
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeCommonParents;
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1 2:1 3:1 4:1,2 5:3:dev 8:4 6:5:feat 7:8,6:main _w:7 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1 2:1 3:1 4:1,2 5:3:dev 8:4 6:5:feat 7:8,6:main _w:7 ");
     }
 
     [Test]
@@ -403,34 +360,26 @@ public class RevisionGraphTests
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
 
         AppSettings.ReservedLanesBranchNames = "A;B;C;D";
-        RevisionGraph revisionGraph = CreateGraph(" 1 2:1 3:2 4:2,3 5:1:C 6:4 7:6 8:6,7 9:8:A 10:1:B 11:1:D ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1 2:1 3:2 4:2,3 5:1:C 6:4 7:6 8:6,7 9:8:A 10:1:B 11:1:D ");
     }
 
     [Test]
     public async Task DevGetsTheFirstLaneIfMainIsMissing()
     {
-        RevisionGraph revisionGraph = CreateGraph(" 1  d:1:dev 3:1  4:3 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  d:1:dev 3:1  4:3 ");
     }
 
     [Test]
     public async Task DevAndMainGetSameLaneIfSameNode()
     {
-        RevisionGraph revisionGraph = CreateGraph(" 1  2:1:dev,main 3:1  4:3 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  2:1:dev,main 3:1  4:3 ");
     }
 
     [Test]
     public async Task OnlyBranchesGetReservedLanes()
     {
         AppSettings.ReservedLanesBranchNames = "A.*;B.*;C.*;D.*";
-        RevisionGraph revisionGraph = CreateGraph(" 1::A(local)  2::refs/remotes/origin/B  3::refs/tags/C(tag)  4::refs/stash/D  5::E ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1::A(local)  2::refs/remotes/origin/B  3::refs/tags/C(tag)  4::refs/stash/D  5::E ");
     }
 
     [Test]
@@ -440,9 +389,7 @@ public class RevisionGraphTests
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
 
         AppSettings.ReservedLanesBranchNames = "A;B;C;D";
-        RevisionGraph revisionGraph = CreateGraph(" 1 2:1 A:2:A D:A:D 3:2 4:3 b:1 B:b:B 5:b C:5:C 6:4 7:6 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1 2:1 A:2:A D:A:D 3:2 4:3 b:1 B:b:B 5:b C:5:C 6:4 7:6 ");
     }
 
     [Test]
@@ -452,9 +399,7 @@ public class RevisionGraphTests
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
 
         AppSettings.ReservedLanesBranchNames = "A;B;C;D";
-        RevisionGraph revisionGraph = CreateGraph(" 1 2:1 3:1 4:2 A:3:A D:A:D 5:4 6:1 B:6:B C:6:C 7:5 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1 2:1 3:1 4:2 A:3:A D:A:D 5:4 6:1 B:6:B C:6:C 7:5 ");
     }
 
     [Test]
@@ -464,9 +409,7 @@ public class RevisionGraphTests
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
 
         AppSettings.ReservedLanesBranchNames = "A;B;C";
-        RevisionGraph revisionGraph = CreateGraph(" 1 2:1:C 3:1:B 4:1:A ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1 2:1:C 3:1:B 4:1:A ");
     }
 
     [Test]
@@ -477,18 +420,14 @@ public class RevisionGraphTests
 
         // Lane C is reserved until bottom of graph and should be empty also after reserved lanes A,B have collapsed to common history
         AppSettings.ReservedLanesBranchNames = "A;B;C;D";
-        RevisionGraph revisionGraph = CreateGraph(" 1 c:1:C  2:1   3:1 4:1,3    5:4 6:4,5   7:2  8:6,7 b:8:B  a:8,b:A  d:a:D ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1 c:1:C  2:1   3:1 4:1,3    5:4 6:4,5   7:2  8:6,7 b:8:B  a:8,b:A  d:a:D ");
     }
 
     [Test]
     public async Task MergesCanUseReservedLaneBeforeFirstNode_1()
     {
         AppSettings.ReservedLanesBranchNames = "A;B;C";
-        RevisionGraph revisionGraph = CreateGraph(" 1 2:1 3:1 4:1 5:3:B 6:2 7:4 8:6,5:A 9:7:C");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1 2:1 3:1 4:1 5:3:B 6:2 7:4 8:6,5:A 9:7:C");
     }
 
     [Test]
@@ -501,9 +440,7 @@ public class RevisionGraphTests
         // Reserved lane B is merged into A and C.
         // When MergeGraphLanesHavingCommonParent is true, both merges should use B's lane above B.
         // When false, only one may: the one whose destination is most counter-clockwise from B.
-        RevisionGraph revisionGraph = CreateGraph(" 1 2:1 3:1 4:1 5:3:B 6:2 7:4 8:6,5:A 9:7,5:C");
-
-        await VerifyGraphLayoutAsync(revisionGraph, reservedLanes);
+        await VerifyGraphLayoutAsync(" 1 2:1 3:1 4:1 5:3:B 6:2 7:4 8:6,5:A 9:7,5:C", title: reservedLanes);
     }
 
     [Test]
@@ -515,9 +452,7 @@ public class RevisionGraphTests
 
         // When A is on the next line above, the merge from B to A does not actually occupy B's lane.
         // So, we can let the merge to C use B's lane.
-        RevisionGraph revisionGraph = CreateGraph(" 1 2:1 3:1 4:1:B 5:2,4:A 6:3,4:C");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1 2:1 3:1 4:1:B 5:2,4:A 6:3,4:C");
     }
 
     [Test]
@@ -529,9 +464,9 @@ public class RevisionGraphTests
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeCommonParent;
         AppSettings.ReservedLanesBranchNames = reservedLanes;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1 2:1 3:1:C 4:1:B  _i:4 _w:_i " + (withLaterMerge ? " 5:2,4:A" : ""));
+        string commitSpecs = " 1 2:1 3:1:C 4:1:B  _i:4 _w:_i " + (withLaterMerge ? " 5:2,4:A" : "");
 
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(commitSpecs);
     }
 
     [Test]
@@ -541,9 +476,7 @@ public class RevisionGraphTests
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
 
         // Merge 2->7 is from reserved lane 2 above last commit in lane 2
-        RevisionGraph revisionGraph = CreateGraph("  0 1:0  2:0:dev  3:0   4:0   5:0    6:0 7:6,2  8:4   9:3,8  a:9,5   b:a,7 c:1,b:main ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync("  0 1:0  2:0:dev  3:0   4:0   5:0    6:0 7:6,2  8:4   9:3,8  a:9,5   b:a,7 c:1,b:main ");
     }
 
     [Test]
@@ -553,9 +486,7 @@ public class RevisionGraphTests
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
 
         // Merge 2->7 is from reserved lane 2 below last commit in lane 2
-        RevisionGraph revisionGraph = CreateGraph("  0 1:0  2:0  3:0   4:0   5:0    6:0 7:6,2  8:4   9:3,8  a:9,5   b:a,7  c:2:dev  d:1,b:main ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync("  0 1:0  2:0  3:0   4:0   5:0    6:0 7:6,2  8:4   9:3,8  a:9,5   b:a,7  c:2:dev  d:1,b:main ");
     }
 
     private const string graphWithMultiLaneCrossings = "0:C,1,2,3,4,5,6,7,8,9,A,B 1:R 2:R 3:R 4:C 5:C 6:C 7:R 8:C 9:R A:C B:R C:D D:E E:F F:G G:H,K,R H:I,R I:J,R J:R K:R R";
@@ -565,19 +496,15 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = true;
 
-        RevisionGraph revisionGraph = CreateGraphTopDown(graphWithMultiLaneCrossings);
-
         // No need to straighten the segments 7:R, 9:R, B:R at rows C to G because shared.
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(graphWithMultiLaneCrossings, createTopDown: true);
     }
 
     [Test]
     public async Task SegmentsAreNotStraightenedOverMultiLaneCrossings_NoMergeGraphLanesHavingCommonParent()
     {
-        RevisionGraph revisionGraph = CreateGraphTopDown(graphWithMultiLaneCrossings);
-
         // Do not move the segments 7:R, 9:R, B:R at rows C to G.
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(graphWithMultiLaneCrossings, createTopDown: true);
     }
 
     [Test]
@@ -585,10 +512,8 @@ public class RevisionGraphTests
     {
         AppSettings.StraightenGraphDiagonals.Value = true;
 
-        RevisionGraph revisionGraph = CreateGraphTopDown(graphWithMultiLaneCrossings);
-
         // Do not straighten the segments 7:R, 9:R, B:R at rows C to G but create diagonals.
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(graphWithMultiLaneCrossings, createTopDown: true);
     }
 
     [Test]
@@ -599,9 +524,7 @@ public class RevisionGraphTests
     {
         AppSettings.StraightenGraphDiagonals.Value = true;
 
-        RevisionGraph revisionGraph = CreateGraph(commitSpecs);
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(commitSpecs);
     }
 
     [Test]
@@ -613,7 +536,7 @@ public class RevisionGraphTests
     {
         AppSettings.StraightenGraphDiagonals.Value = true;
 
-        await VerifyGraphLayoutAsync(commitSpecs, testCaseIndex);
+        await VerifyGraphLayoutAsync(commitSpecs, testCaseIndex, createTopDown: true);
     }
 
     [Test]
@@ -631,7 +554,7 @@ public class RevisionGraphTests
     {
         AppSettings.StraightenGraphDiagonals.Value = true;
 
-        await VerifyGraphLayoutAsync(commitSpecs, testCaseIndex);
+        await VerifyGraphLayoutAsync(commitSpecs, testCaseIndex, createTopDown: true);
     }
 
     [Test]
@@ -643,7 +566,7 @@ public class RevisionGraphTests
     {
         AppSettings.StraightenGraphDiagonals.Value = true;
 
-        await VerifyGraphLayoutAsync(commitSpecs, testCaseIndex);
+        await VerifyGraphLayoutAsync(commitSpecs, testCaseIndex, createTopDown: true);
     }
 
     [Test]
@@ -653,7 +576,7 @@ public class RevisionGraphTests
     {
         AppSettings.StraightenGraphDiagonals.Value = true;
 
-        await VerifyGraphLayoutAsync(commitSpecs, testCaseIndex);
+        await VerifyGraphLayoutAsync(commitSpecs, testCaseIndex, createTopDown: true);
     }
 
     [Test]
@@ -763,7 +686,9 @@ public class RevisionGraphTests
     /// Refs can be specified after an additional colon, e.g.: " 1   2:1:feat1  3:2:feat2  4:3:feat3,main ".
     /// Refs are given the ref/heads/ prefix unless they already have a ref/ prefix, in which case they are used as-is.
     /// </summary>
-    private static RevisionGraph CreateGraph(string commitSpecs)
+    /// <param name="cacheToOffset">The number of rows at the end of the graph that are
+    ///   only cached after loading has completed (the rest are cached during loading)</param>
+    private static RevisionGraph CreateGraph(string commitSpecs, int cacheToOffset = 0)
     {
         IGitModule module = Substitute.For<IGitModule>();
 
@@ -821,12 +746,10 @@ public class RevisionGraphTests
         {
             graph.Add(commit);
 
-            if (graph.Count != commits.Count)
-            {
-                // Cache the graph line by line to increase the chance of uncovering
-                // bugs related to partial invalidatation of the graph.
-                graph.CacheTo(graph.Count - 1, graph.Count - 1);
-            }
+            // Cache the graph line by line to increase the chance of uncovering
+            // bugs related to partial invalidatation of the graph.
+            int lastToCacheRowIndex = graph.Count - 1 - cacheToOffset;
+            graph.CacheTo(lastToCacheRowIndex, lastToCacheRowIndex);
         }
 
         graph.LoadingCompleted();
@@ -837,11 +760,6 @@ public class RevisionGraphTests
         VerifyGraphConsistency(graph);
 
         return graph;
-    }
-
-    private static RevisionGraph CreateGraphTopDown(string commitSpecs)
-    {
-        return CreateGraph(commitSpecs.Split(' ').Reverse().Join(" "));
     }
 
     /// <summary>
@@ -1059,13 +977,40 @@ public class RevisionGraphTests
         await Verify(actualGraph);
     }
 
-    private async Task VerifyGraphLayoutAsync(string commitSpecs, int testCaseIndex = 0, [CallerMemberName] string callerMemberName = null!)
+    private async Task VerifyGraphLayoutAsync(string commitSpecs, int? testCaseIndex = null, string? title = null,
+        bool createTopDown = false, [CallerMemberName] string callerMemberName = null!)
     {
-        string fileName = $"{callerMemberName}.{testCaseIndex}";
-        RevisionGraph revisionGraph = CreateGraphTopDown(commitSpecs);
-        await RenderGraph(revisionGraph, title: fileName);
+        if (testCaseIndex is not null)
+        {
+            title ??= $"{callerMemberName}.{testCaseIndex}";
+        }
+
+        title ??= callerMemberName;
+
+        if (createTopDown)
+        {
+            commitSpecs = commitSpecs.Split(' ').Reverse().Join(" ");
+        }
+
+        RevisionGraph revisionGraph = CreateGraph(commitSpecs);
+        await RenderGraph(revisionGraph, title);
         string actualGraph = AsciiGraphFor(revisionGraph).Join("\n");
-        await Verify(actualGraph).UseFileName(fileName);
+
+        // Verify that the graph is the same whether CacheTo is called for each row,
+        // for each row except the last, or only once after loading is complete
+        string graph2 = AsciiGraphFor(CreateGraph(commitSpecs, cacheToOffset: 1)).Join("\n");
+        string graph3 = AsciiGraphFor(CreateGraph(commitSpecs, cacheToOffset: 10_000)).Join("\n");
+        graph2.Should().Be(actualGraph);
+        graph3.Should().Be(actualGraph);
+
+        if (testCaseIndex is null)
+        {
+            await Verify(actualGraph);
+        }
+        else
+        {
+            await Verify(actualGraph).UseFileName($"{callerMemberName}.{testCaseIndex}");
+        }
     }
 
     /// <summary>

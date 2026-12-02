@@ -78,6 +78,12 @@ public class RevisionGraph : IRevisionGraphRowProvider
     private int _orderedRowCacheInvalidFromScore = int.MaxValue;
 
     /// <summary>
+    /// <see langword="true"/> if <see cref="_orderedRowCache"/> contains all rows and their straightening
+    /// has been finished, i.e. including the last rows, which are straightened only when loading is completed.
+    /// </summary>
+    private bool _orderedRowCacheStraightenedCompletely;
+
+    /// <summary>
     /// The row index of the revision that owns each reserved lane, by lane index.
     /// </summary>
     private int[] _firstIndexForReservedLane = [];
@@ -106,6 +112,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
         _orderedNodesCacheInvalid = true;
         _orderedRowCache.Clear();
         _orderedRowCacheInvalidFromScore = int.MaxValue;
+        _orderedRowCacheStraightenedCompletely = false;
         _firstIndexForReservedLane = [];
         _firstIndexForReservedLaneInvalidCount = 0;
         Config = new();
@@ -150,7 +157,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
         // _loadingCompleted is true when all revisions have been added to _revisionByObjectId.
         // Return the full number of rows only if the straightening of segments has finished, too.
         // Else do not show rows yet which might be affected by the straightening of segments.
-        return _loadingCompleted && cachedCount == Count ? cachedCount : Math.Max(0, cachedCount - _straightenLookAhead);
+        return _loadingCompleted && cachedCount == Count && _orderedRowCacheStraightenedCompletely ? cachedCount : Math.Max(0, cachedCount - _straightenLookAhead);
     }
 
     /// <summary>
@@ -451,6 +458,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
         _orderedRowCache.Capacity = orderedNodesCount;
         if (IsRowCacheDirty(orderedNodesCache, invalidFromScore))
         {
+            _orderedRowCacheStraightenedCompletely = false;
             _orderedRowCache.Clear();
         }
 
@@ -462,7 +470,10 @@ public class RevisionGraph : IRevisionGraphRowProvider
         }
 
         int startIndex = _orderedRowCache.Count;
-        if (startIndex > lastToCacheRowIndex)
+
+        // All rows may have been cached before loading was completed. Then the last rows still need to be straightened.
+        bool finalStraighteningPending = loadingCompleted && lastToCacheRowIndex == lastOrderedNodeIndex && !_orderedRowCacheStraightenedCompletely;
+        if (startIndex > lastToCacheRowIndex && !finalStraighteningPending)
         {
             return;
         }
@@ -716,6 +727,8 @@ public class RevisionGraph : IRevisionGraphRowProvider
             StraightenDiagonals(straightenDiagonalsStartIndex, straightenDiagonalsLastIndex, lastLookAheadIndex: lastToCacheRowIndex, straightenDiagonalsLookAhead,
                 _orderedRowCache, Config.StraightenGraphSegmentsLimit);
         }
+
+        _orderedRowCacheStraightenedCompletely = loadingCompleted;
 
         return;
 
