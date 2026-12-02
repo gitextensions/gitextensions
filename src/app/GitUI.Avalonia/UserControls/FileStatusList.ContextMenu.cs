@@ -932,9 +932,7 @@ partial class FileStatusList
     {
         if (GetSelectedAbsolutePath() is string path && File.Exists(path))
         {
-            // Framework constraint: finish closing the popup before opening the modal application chooser.
-            ItemContextMenu.Close();
-            Dispatcher.Post(() => OsShellUtil.OpenAs(path));
+            MenuPopup.InvokeAfterClose(ItemContextMenu.Close, () => OsShellUtil.OpenAs(path));
         }
     }
 
