@@ -407,6 +407,8 @@ public sealed class ProcessDialogTests
         using InitializedTestForm owner = new();
         FormProcess? openedProcess = null;
         int? commandPid = null;
+        bool terminalFocused = false;
+        bool timedOut = false;
         try
         {
             string executable;
@@ -414,9 +416,9 @@ public sealed class ProcessDialogTests
             if (remote)
             {
                 executable = AppSettings.GitCommand;
-                const string script = "printf 'modal-close-ready\\n'\nread -r pending\n";
-                File.WriteAllText(Path.Join(directory.FullName, "wait-for-input.sh"), script);
-                arguments = $"-c {"alias.ge-modal-wait=!sh wait-for-input.sh".Quote()} ge-modal-wait";
+                const string script = "printf 'modal-close-ready\\n'\nexec sleep 90\n";
+                File.WriteAllText(Path.Join(directory.FullName, "keep-running.sh"), script);
+                arguments = $"-c {"alias.ge-modal-wait=!sh keep-running.sh".Quote()} ge-modal-wait";
             }
             else if (OperatingSystem.IsWindows())
             {
@@ -438,19 +440,24 @@ public sealed class ProcessDialogTests
                     openedProcess = process;
                 }
             });
-            DateTime timeout = DateTime.UtcNow.AddSeconds(15);
+            Stopwatch elapsed = Stopwatch.StartNew();
             using IDisposable closeProcess = DispatcherTimer.Run(() =>
             {
                 if (openedProcess is { IsVisible: true } process)
                 {
-                    if (process.GetOutputString().Contains("modal-close-ready", StringComparison.Ordinal))
+                    if (elapsed.Elapsed >= TimeSpan.FromSeconds(15))
                     {
-                        commandPid = process.GetOutputPanel().GetVisualDescendants().OfType<TerminalControl>().SingleOrDefault()?.Pid;
-                        process.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
-                    }
-                    else if (DateTime.UtcNow >= timeout)
-                    {
+                        timedOut = true;
                         process.Close();
+                        return false;
+                    }
+
+                    if (commandPid is null && process.GetOutputString().Contains("modal-close-ready", StringComparison.Ordinal)
+                        && process.GetOutputPanel().GetVisualDescendants().OfType<TerminalControl>().SingleOrDefault() is { IsLive: true } terminal)
+                    {
+                        commandPid = terminal.Pid;
+                        terminalFocused = terminal.Focus();
+                        process.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
                     }
                 }
 
@@ -472,7 +479,9 @@ public sealed class ProcessDialogTests
                     input: null, useDialogSettings: false, out output, process: executable);
             }
 
-            commandPid.Should().BeGreaterThan(0);
+            commandPid.Should().BeGreaterThan(0, "a live terminal must publish its readiness marker. Output: {0}", output);
+            terminalFocused.Should().BeTrue("Escape must start in the terminal's input route");
+            timedOut.Should().BeFalse("Escape must close the live terminal dialog");
             await WaitForCommandDialogAsync(() => ProcessTestHelper.HasExited(commandPid!.Value));
             output.Should().Contain("modal-close-ready");
             success.Should().BeFalse();
@@ -734,13 +743,9 @@ public sealed class ProcessDialogTests
     }
 
     [AvaloniaTest]
+    [Platform("Linux")]
     public void FormProcess_Escape_should_terminate_a_running_linux_command()
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            Assert.Ignore("Linux process groups are required for this test.");
-        }
-
         using FormProcess form = new(
             CreateCommands(Path.GetTempPath()),
             arguments: "-c \"sleep 100 & echo $!; wait\"",
