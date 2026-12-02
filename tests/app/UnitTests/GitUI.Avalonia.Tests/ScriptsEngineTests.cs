@@ -43,9 +43,9 @@ public sealed class ScriptsEngineTests
         AppSettings.TestAccessor appSettings = AppSettings.GetTestAccessor();
         string originalPath = appSettings.ApplicationExecutablePath;
         string applicationPath = Path.Combine(Path.GetTempPath(), "Git Extensions", "GitExtensions.Avalonia.exe");
-        string executable = OperatingSystem.IsWindows() && overrideApplicationPath
-            ? applicationPath
-            : Environment.ProcessPath ?? throw new InvalidOperationException("The test process path is missing.");
+        string processPath = Environment.ProcessPath ?? throw new InvalidOperationException("The test process path is missing.");
+        string configuredPath = overrideApplicationPath ? applicationPath : processPath;
+        string executable = OperatingSystem.IsWindows() ? configuredPath : processPath;
         string expectedArguments = arguments;
         if (string.Equals(Path.GetFileNameWithoutExtension(executable), "dotnet", StringComparison.OrdinalIgnoreCase))
         {
@@ -69,11 +69,7 @@ public sealed class ScriptsEngineTests
         owner.Show();
         try
         {
-            if (overrideApplicationPath)
-            {
-                appSettings.ApplicationExecutablePath = applicationPath;
-            }
-
+            appSettings.ApplicationExecutablePath = configuredPath;
             ScriptInfo script = new() { Name = "Restart Git Extensions", Command = command, Arguments = arguments };
             ScriptsManager.ScriptRunner.RunScript(script, owner, commands, ScriptOptionsProviderBase.Default).Should().BeTrue();
 
@@ -83,6 +79,68 @@ public sealed class ScriptsEngineTests
         {
             appSettings.ApplicationExecutablePath = originalPath;
             owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Script_user_input_should_run_only_while_the_native_input_owner_is_attached(bool detachOwner)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(Path.GetTempPath());
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(ISimplePromptCreator)).Returns(new SimplePromptCreator());
+        IConsoleCommandRunner runner = Substitute.For<IConsoleCommandRunner>();
+        runner.Control.Returns(new Border());
+        runner.WhenForAnyArgs(value => value.StartCommand(default!, default!, default!, default!))
+            .Do(_ => Dispatcher.UIThread.Post(() => runner.CommandProcessExited += Raise.EventWith(runner, new ConsoleProcessExitEventArgs(0))));
+        IConsoleEmulatorsRegistry registry = Substitute.For<IConsoleEmulatorsRegistry>();
+        registry.CreateCommandController().Returns(runner);
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(registry);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        TestGitModuleControl owner = new(ScriptOptionsProviderBase.Default) { UICommandsSource = source };
+        using InitializedTestForm window = new() { Content = owner };
+        string? shownDefault = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((view, _) =>
+        {
+            if (view is SimplePrompt prompt)
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    TextBox input = prompt.FindControl<TextBox>("txtUserInput")!;
+                    shownDefault = input.Text;
+                    input.Text = "chosen";
+                    if (detachOwner)
+                    {
+                        window.Content = null;
+                    }
+
+                    prompt.FindControl<Button>("btnOk")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                });
+            }
+        });
+
+        try
+        {
+            window.Show();
+            ScriptInfo script = new() { Name = "Script", Command = "{git}", Arguments = "status {UserInput:Path=initial}" };
+
+            bool ran = ScriptsManager.ScriptRunner.RunScript(script, owner, commands, ScriptOptionsProviderBase.Default);
+
+            shownDefault.Should().Be("initial");
+            ran.Should().Be(!detachOwner);
+            runner.Received(detachOwner ? 0 : 1).StartCommand(AppSettings.GitCommand, "status chosen", module.WorkingDir,
+                Arg.Any<Dictionary<string, string>>());
+        }
+        finally
+        {
+            window.Close();
         }
     }
 
@@ -570,6 +628,7 @@ public sealed class ScriptsEngineTests
         public TestGitModuleControl(IScriptOptionsProvider provider)
         {
             _provider = provider;
+            InitializeComplete();
         }
 
         public bool Dispatch(int command)
