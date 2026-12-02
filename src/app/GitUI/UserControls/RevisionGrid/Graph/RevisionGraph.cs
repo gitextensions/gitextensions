@@ -514,7 +514,12 @@ public class RevisionGraph : IRevisionGraphRowProvider
             .Select((firstIndex, priority) => (firstIndex, priority))
             .ToDictionary(x => x.firstIndex, x => x.priority);
 
-        SelectSegmentsInReservedLane();
+        // The selection is stored in the segments, so it needs to be repeated only
+        // if the reserved lanes have been recomputed or the row cache is restarted, not when the row cache is extended.
+        if (firstIndexForReservedLaneInvalidCount > 0 || startIndex == 0)
+        {
+            SelectSegmentsInReservedLane();
+        }
 
         for (int nextIndex = startIndex; nextIndex <= lastToCacheRowIndex; ++nextIndex)
         {
