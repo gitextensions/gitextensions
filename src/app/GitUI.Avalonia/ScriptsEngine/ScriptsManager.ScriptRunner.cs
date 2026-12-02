@@ -1,5 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Avalonia;
+using Avalonia.Controls;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -44,6 +46,16 @@ partial class ScriptsManager
             IGitUICommands uiCommands,
             IWin32Window owner,
             IScriptOptionsProvider scriptOptionsProvider)
+            => ParseUserInputs(scriptName, arguments, uiCommands, owner, scriptOptionsProvider, static () => true);
+
+        // A native input sequence can stop between prompts when its view changes repositories.
+        private static (string? arguments, bool abort, bool cancel) ParseUserInputs(
+            string scriptName,
+            string? arguments,
+            IGitUICommands uiCommands,
+            IWin32Window owner,
+            IScriptOptionsProvider scriptOptionsProvider,
+            Func<bool> isCurrent)
         {
             if (arguments is null)
             {
@@ -61,6 +73,11 @@ partial class ScriptsManager
                     ? (string.Empty, false)
                     : ScriptOptionsParser.Parse(defaultValueMatch.Value ?? string.Empty, uiCommands, owner, scriptOptionsProvider);
 
+                if (!isCurrent())
+                {
+                    return (arguments: null, abort: false, cancel: false);
+                }
+
                 if (defaultValue.abort)
                 {
                     return (arguments: null, abort: true, cancel: false);
@@ -70,6 +87,11 @@ partial class ScriptsManager
                 using IUserInputPrompt prompt = uiCommands.GetRequiredService<ISimplePromptCreator>()
                     .Create(userInputCaption, label, defaultValue.arguments);
                 DialogResult result = prompt.ShowDialog(owner);
+                if (!isCurrent())
+                {
+                    return (arguments: null, abort: false, cancel: false);
+                }
+
                 if (result != DialogResult.OK)
                 {
                     return (arguments: null, abort: false, cancel: true);
@@ -84,7 +106,12 @@ partial class ScriptsManager
                 using IUserInputPrompt prompt = uiCommands.GetRequiredService<ISimplePromptCreator>()
                     .Create(userInputCaption, label: null, defaultValue: string.Empty);
                 DialogResult result = prompt.ShowDialog(owner);
-                if (result == DialogResult.Cancel)
+                if (!isCurrent())
+                {
+                    return (arguments: null, abort: false, cancel: false);
+                }
+
+                if (result != DialogResult.OK)
                 {
                     return (arguments: null, abort: false, cancel: true);
                 }
@@ -95,7 +122,13 @@ partial class ScriptsManager
             if (ScriptOptionsParser.Contains(arguments, userFiles))
             {
                 using IUserInputPrompt prompt = uiCommands.GetRequiredService<IFilePromptCreator>().Create();
-                if (prompt.ShowDialog(owner) != DialogResult.OK)
+                DialogResult result = prompt.ShowDialog(owner);
+                if (!isCurrent())
+                {
+                    return (arguments: null, abort: false, cancel: false);
+                }
+
+                if (result != DialogResult.OK)
                 {
                     return (arguments: null, abort: false, cancel: true);
                 }
@@ -117,8 +150,12 @@ partial class ScriptsManager
                 return false;
             }
 
+            IGitModule module = uiCommands.Module;
+            IBrowseRepo? browse = uiCommands.BrowseRepo;
+            Visual? initiatingView = owner as Visual;
+            TopLevel? root = TopLevel.GetTopLevel(initiatingView);
             string? arguments = script.Arguments;
-            if (!string.IsNullOrEmpty(arguments) && uiCommands.BrowseRepo is null)
+            if (!string.IsNullOrEmpty(arguments) && browse is null)
             {
                 string? selectedRevisionOption = ScriptOptionsParser.Options.FirstOrDefault(
                     option => ScriptOptionsParser.DependsOnSelectedRevision(option)
@@ -127,7 +164,7 @@ partial class ScriptsManager
                 {
                     throw new UserExternalOperationException(
                         $"{TranslatedStrings.ScriptText}: '{script.GetDisplayName()}'{Environment.NewLine}'{selectedRevisionOption}' {TranslatedStrings.ScriptErrorOptionWithoutRevisionGridText}",
-                        new ExternalOperationException(script.Command, arguments, uiCommands.Module.WorkingDir));
+                        new ExternalOperationException(script.Command, arguments, module.WorkingDir));
                 }
             }
 
@@ -137,7 +174,12 @@ partial class ScriptsManager
                     $"{TranslatedStrings.ScriptConfirmExecute}: '{script.GetDisplayName()}'?",
                     TranslatedStrings.ScriptText,
                     MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question) == DialogResult.No)
+                    MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return false;
+            }
+
+            if (!IsCurrent())
             {
                 return false;
             }
@@ -148,7 +190,13 @@ partial class ScriptsManager
                 script.Arguments,
                 uiCommands,
                 owner,
-                scriptOptionsProvider);
+                scriptOptionsProvider,
+                IsCurrent);
+
+            if (!IsCurrent())
+            {
+                return false;
+            }
 
             if (cancelled)
             {
@@ -159,11 +207,16 @@ partial class ScriptsManager
             (string? argument, abort) = abort
                 ? (null, true)
                 : ScriptOptionsParser.Parse(arguments, uiCommands, owner, scriptOptionsProvider);
+            if (!IsCurrent())
+            {
+                return false;
+            }
+
             if (abort)
             {
                 throw new UserExternalOperationException(
                     $"{TranslatedStrings.ScriptText}: '{script.GetDisplayName()}'{Environment.NewLine}{TranslatedStrings.ScriptErrorOptionWithoutRevisionText}",
-                    new ExternalOperationException(script.Command, arguments, uiCommands.Module.WorkingDir));
+                    new ExternalOperationException(script.Command, arguments, module.WorkingDir));
             }
 
             if (originalCommand.Equals("{openurl}", StringComparison.CurrentCultureIgnoreCase))
@@ -173,7 +226,7 @@ partial class ScriptsManager
                 return true;
             }
 
-            string command = ExpandCommandVariables(OverrideCommandWhenNecessary(originalCommand), uiCommands.Module);
+            string command = ExpandCommandVariables(OverrideCommandWhenNecessary(originalCommand), module);
 
             // A DLL launch uses dotnet as the executable and needs the entry assembly before the script arguments.
             if (IsGitExtensionsCommand(originalCommand)
@@ -190,7 +243,7 @@ partial class ScriptsManager
 
             if (script.IsPowerShell)
             {
-                PowerShellHelper.RunPowerShell(command, argument, uiCommands.Module.WorkingDir, script.RunInBackground);
+                PowerShellHelper.RunPowerShell(command, argument, module.WorkingDir, script.RunInBackground);
 
                 // 'RunPowerShell' always runs the script detached (yet).
                 // Hence currently, it does not make sense to trigger the 'RepoChangedNotifier' if '!scriptInfo.RunInBackground'.
@@ -208,7 +261,7 @@ partial class ScriptsManager
                         if (string.Equals(plugin.Name, command, StringComparison.CurrentCultureIgnoreCase))
                         {
                             GitUIEventArgs eventArgs = new(owner, uiCommands);
-                            if (plugin.Execute(eventArgs))
+                            if (plugin.Execute(eventArgs) && IsCurrent())
                             {
                                 uiCommands.RepoChangedNotifier.Notify();
                             }
@@ -223,7 +276,7 @@ partial class ScriptsManager
 
             if (command.StartsWith(NavigateToPrefix))
             {
-                if (uiCommands.BrowseRepo is null)
+                if (browse is null)
                 {
                     return false;
                 }
@@ -231,11 +284,11 @@ partial class ScriptsManager
                 command = command.Replace(NavigateToPrefix, string.Empty);
                 if (!string.IsNullOrEmpty(command))
                 {
-                    ExecutionResult result = new Executable(command, uiCommands.Module.WorkingDir).Execute(argument);
+                    ExecutionResult result = new Executable(command, module.WorkingDir).Execute(argument);
                     string? revisionRef = result.StandardOutput.Split('\n').FirstOrDefault();
-                    if (revisionRef is not null)
+                    if (revisionRef is not null && IsCurrent())
                     {
-                        uiCommands.BrowseRepo.GoToRef(revisionRef, true);
+                        browse.GoToRef(revisionRef, true);
                     }
                 }
 
@@ -244,23 +297,44 @@ partial class ScriptsManager
 
             if (!script.RunInBackground)
             {
-                bool success = FormProcess.ShowDialog(owner, uiCommands, argument, uiCommands.Module.WorkingDir, null, true, process: command);
+                bool success = FormProcess.ShowDialog(owner, uiCommands, argument, module.WorkingDir, null, true, process: command);
                 if (!success)
                 {
                     return false;
                 }
 
-                uiCommands.RepoChangedNotifier.Notify();
+                if (IsCurrent())
+                {
+                    uiCommands.RepoChangedNotifier.Notify();
+                }
             }
             else
             {
                 // It is totally valid to have a command without an argument, e.g.:
                 //    Command  : myscript.cmd
                 //    Arguments: <blank>
-                new Executable(command, uiCommands.Module.WorkingDir).Start(argument ?? string.Empty);
+                new Executable(command, module.WorkingDir).Start(argument ?? string.Empty);
             }
 
             return true;
+
+            // Avalonia confirmation and input dialogs dispatch callbacks while the script is waiting.
+            bool IsCurrent()
+            {
+                if (!ReferenceEquals(module, uiCommands.Module) || !ReferenceEquals(browse, uiCommands.BrowseRepo)
+                    || (root is not null && (initiatingView is not { IsEffectivelyVisible: true }
+                        || !ReferenceEquals(root, TopLevel.GetTopLevel(initiatingView)))))
+                {
+                    return false;
+                }
+
+                return owner switch
+                {
+                    GitModuleControl control when control.TryGetUICommandsDirect(out IGitUICommands? current) => ReferenceEquals(uiCommands, current),
+                    GitModuleForm form when form.TryGetUICommands(out IGitUICommands? current) => ReferenceEquals(uiCommands, current),
+                    _ => true,
+                };
+            }
         }
 
         private static string ExpandCommandVariables(string originalCommand, IGitModule module)
