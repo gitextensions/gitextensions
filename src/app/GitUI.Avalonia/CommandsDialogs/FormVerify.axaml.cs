@@ -57,9 +57,6 @@ public partial class FormVerify : GitModuleForm
     private bool _refreshingRows;
     private bool _typeDetected;
 
-    // The native confirmation can dispatch another Remove while one prune owns the dialog.
-    private bool _removeInProgress;
-
     // https://en.wikipedia.org/wiki/List_of_file_signatures
     private static readonly Dictionary<string, string> _languagesStartOfFile = new()
     {
@@ -296,38 +293,18 @@ public partial class FormVerify : GitModuleForm
 
     private void RemoveClick(object? sender, EventArgs e)
     {
-        if (!IsVisible || _removeInProgress)
+        if (MessageBoxes.Show(
+                this,
+                _removeDanglingObjectsQuestion.Text,
+                _removeDanglingObjectsCaption.Text,
+                WinFormsShims.MessageBoxButtons.YesNo,
+                WinFormsShims.MessageBoxIcon.Question) != WinFormsShims.DialogResult.Yes)
         {
             return;
         }
 
-        _removeInProgress = true;
-        try
-        {
-            IGitModule module = Module;
-            if (MessageBoxes.Show(
-                    this,
-                    _removeDanglingObjectsQuestion.Text,
-                    _removeDanglingObjectsCaption.Text,
-                    WinFormsShims.MessageBoxButtons.YesNo,
-                    WinFormsShims.MessageBoxIcon.Question) != WinFormsShims.DialogResult.Yes
-                || !OwnsRemoval())
-            {
-                return;
-            }
-
-            FormProcess.ShowDialog(this, UICommands, "prune", module.WorkingDir, input: null, useDialogSettings: true);
-            if (OwnsRemoval())
-            {
-                UpdateLostObjects();
-            }
-
-            bool OwnsRemoval() => IsVisible && ReferenceEquals(Module, module);
-        }
-        finally
-        {
-            _removeInProgress = false;
-        }
+        FormProcess.ShowDialog(this, UICommands, arguments: "prune", Module.WorkingDir, input: null, useDialogSettings: true);
+        UpdateLostObjects();
     }
 
     private void mnuLostObjectView_Click(object? sender, EventArgs e)
