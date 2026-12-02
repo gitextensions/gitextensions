@@ -3,13 +3,16 @@ using System.Security.Cryptography;
 using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Settings;
+using GitExtensionsTests;
 using GitUI;
 using GitUIPluginInterfaces;
 
 [SetUpFixture]
 public sealed class WindowPositionTestIsolation
 {
+    private readonly Dictionary<string, string?> _originalTempPaths = new(StringComparer.Ordinal);
     private Func<string> _originalConfigFilePathProvider = null!;
+    private DirectoryInfo? _testTemp;
     private string _settingsDirectory = null!;
     private Lazy<string?>? _originalApplicationDataPath;
     private DistributedSettings? _originalSettingsContainer;
@@ -21,13 +24,20 @@ public sealed class WindowPositionTestIsolation
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
-        _settingsDirectory = Path.Combine(
-            Path.GetTempPath(),
-            $"GitExtensions.Avalonia.TestSettings-{Environment.ProcessId}-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(_settingsDirectory);
+        _testTemp = Directory.CreateTempSubdirectory("gt-");
+        _settingsDirectory = Path.Combine(_testTemp.FullName, "settings");
         _originalConfigFilePathProvider = WindowPositionList.ConfigFilePathProvider;
         try
         {
+            // The Avalonia NUnit adapter may bypass per-test teardown when a test throws.
+            string[] variables = OperatingSystem.IsWindows() ? ["TEMP", "TMP"] : ["TMPDIR"];
+            foreach (string variable in variables)
+            {
+                _originalTempPaths.Add(variable, Environment.GetEnvironmentVariable(variable));
+                Environment.SetEnvironmentVariable(variable, _testTemp.FullName);
+            }
+
+            Directory.CreateDirectory(_settingsDirectory);
             GitTestIsolation.Install(_settingsDirectory);
 
             // The existing accessor first initializes AppSettings, which may read the test
@@ -113,12 +123,25 @@ public sealed class WindowPositionTestIsolation
         }
         finally
         {
-            RegistryTestIsolation.VerifyAndDispose();
-            _isolatedSettingsCache?.Dispose();
-            _compositionContext?.Dispose();
-            if (Directory.Exists(_settingsDirectory))
+            try
             {
-                Directory.Delete(_settingsDirectory, recursive: true);
+                RegistryTestIsolation.VerifyAndDispose();
+                _isolatedSettingsCache?.Dispose();
+                _compositionContext?.Dispose();
+            }
+            finally
+            {
+                foreach ((string variable, string? value) in _originalTempPaths)
+                {
+                    Environment.SetEnvironmentVariable(variable, value);
+                }
+
+                _originalTempPaths.Clear();
+                if (_testTemp is { } testTemp)
+                {
+                    _testTemp = null;
+                    TestDirectory.Delete(testTemp.FullName);
+                }
             }
         }
     }
