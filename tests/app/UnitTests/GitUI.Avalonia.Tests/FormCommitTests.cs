@@ -2281,15 +2281,28 @@ public sealed class FormCommitTests
 
                 Point point = header.TranslatePoint(new Point(header.Bounds.Width / 2, header.Bounds.Height / 2), form)!.Value;
                 form.MouseMove(point, Avalonia.Input.RawInputModifiers.None);
-                form.MouseDown(point, Avalonia.Input.MouseButton.Left, Avalonia.Input.RawInputModifiers.None);
-                form.MouseUp(point, Avalonia.Input.MouseButton.Left, Avalonia.Input.RawInputModifiers.None);
+                using Avalonia.Input.Pointer pointer = new(Avalonia.Input.Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
+                // Dispatch the two native click counts without including test host scheduling in the gesture.
+                Click(clickCount: 1, timestamp: 100);
                 unstaged.SelectedItems.Select(item => item.Item.Name).Should().Equal("selected/first.cs", "selected/second.cs");
-                form.MouseDown(point, Avalonia.Input.MouseButton.Left, Avalonia.Input.RawInputModifiers.None);
-                form.MouseUp(point, Avalonia.Input.MouseButton.Left, Avalonia.Input.RawInputModifiers.None);
+                Click(clickCount: 2, timestamp: 170);
 
                 doubleTaps.Should().Be(1);
                 await WaitForCountsAsync(unstaged, 0, staged, 2);
                 staged.GitItemStatuses.Select(item => item.Name).Should().Equal("selected/first.cs", "selected/second.cs");
+
+                void Click(int clickCount, ulong timestamp)
+                {
+                    IInputElement hit = form.InputHitTest(point) ?? throw new InvalidOperationException("The folder row is not hit-testable.");
+                    PointerPointProperties pressed = new(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed);
+                    PointerPointProperties released = new(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased);
+                    pointer.Capture(hit);
+                    hit.RaiseEvent(new PointerPressedEventArgs(hit, pointer, form, point, timestamp, pressed, KeyModifiers.None, clickCount));
+                    IInputElement releaseSource = pointer.Captured ?? hit;
+                    releaseSource.RaiseEvent(new PointerReleasedEventArgs(
+                        releaseSource, pointer, form, point, timestamp + 10, released, KeyModifiers.None, MouseButton.Left));
+                    pointer.Capture(null);
+                }
             }
             finally
             {

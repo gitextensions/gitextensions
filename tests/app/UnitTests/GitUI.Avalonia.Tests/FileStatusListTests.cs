@@ -43,6 +43,87 @@ public sealed class FileStatusListTests
 {
     [AvaloniaTest]
     [NonParallelizable]
+    [TestCase("lstFiles", true)]
+    [TestCase("lstFiles", false)]
+    [TestCase("tvDiffFiles", true)]
+    [TestCase("tvDiffFiles", false)]
+    [TestCase("tvFiles", true)]
+    [TestCase("tvFiles", false)]
+    public void File_status_pointer_actions_should_keep_selected_rows_and_require_a_row_for_activation(string viewName, bool rightClick)
+    {
+        using FileStatusList control = new() { SelectionMode = SelectionMode.Multiple };
+        GitItemStatus first = new("a.txt") { IsChanged = true, IsTracked = true };
+        GitItemStatus second = new("b.txt") { IsChanged = true, IsTracked = true };
+        GitItemStatus third = new("c.txt") { IsChanged = true, IsTracked = true };
+        using Avalonia.Input.Pointer pointer = new(Avalonia.Input.Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
+        GitRevision revision = new(ObjectId.IndexId);
+        DiffListSortType previousSort = DiffListSortService.Instance.DiffListSorting;
+        Window window = new() { Width = 600, Height = 360, Content = control };
+        int actions = 0;
+        control.DoubleClick += (_, _) => actions++;
+        try
+        {
+            DiffListSortService.Instance.DiffListSorting = viewName == "tvDiffFiles" ? DiffListSortType.FilePath : DiffListSortType.FilePathFlat;
+            control.SetDiffs([new FileStatusWithDescription(null, revision, string.Empty, [first, second, third])], isFileTreeMode: viewName == "tvFiles");
+            window.Show();
+            control.SelectedGitItems = [first, second];
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            ItemsControl view = control.FindControl<ItemsControl>(viewName)!;
+            view.IsEffectivelyVisible.Should().BeTrue();
+            Control thirdRow = GetRow(view, 2);
+            if (rightClick)
+            {
+                Control selectedRow = GetRow(view, 1);
+                RaiseRightPress(selectedRow);
+                control.SelectedGitItems.Should().Equal(first, second);
+                selectedRow.IsKeyboardFocusWithin.Should().BeTrue();
+
+                RaiseRightPress(thirdRow);
+                control.SelectedGitItems.Should().Equal(third);
+                return;
+            }
+
+            control.SelectedGitItems = [third];
+            RaiseDoubleTap(view, new Point(20, view.Bounds.Height - 10));
+            actions.Should().Be(0);
+            control.SelectedGitItems.Should().Equal(third);
+
+            RaiseDoubleTap(thirdRow, new Point(20, 10));
+            actions.Should().Be(1);
+        }
+        finally
+        {
+            window.Close();
+            DiffListSortService.Instance.DiffListSorting = previousSort;
+        }
+
+        static Control GetRow(ItemsControl view, int index) => view switch
+        {
+            ListBox list => list.ContainerFromItem(list.Items[index]!)!,
+            TreeView tree => tree.TreeContainerFromItem(tree.Items[index]!)!,
+            _ => throw new InvalidOperationException("Unexpected File Status viewport."),
+        };
+
+        void RaiseRightPress(Control source)
+        {
+            Point inWindow = source.TranslatePoint(new Point(20, 10), window)!.Value;
+            PointerPointProperties properties = new(RawInputModifiers.RightMouseButton, PointerUpdateKind.RightButtonPressed);
+            source.RaiseEvent(new PointerPressedEventArgs(source, pointer, window, inWindow, 1, properties, KeyModifiers.None));
+        }
+
+        void RaiseDoubleTap(Control source, Point position)
+        {
+            Point inWindow = source.TranslatePoint(position, window)!.Value;
+            PointerPointProperties properties = new(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased);
+            PointerReleasedEventArgs released = new(source, pointer, window, inWindow, 1, properties, KeyModifiers.None, MouseButton.Left);
+            source.RaiseEvent(new TappedEventArgs(InputElement.DoubleTappedEvent, released));
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     [TestCase(false)]
     [TestCase(true)]
     public async Task FileStatusList_should_report_throttled_notification_errors_and_keep_processing(bool useFilter)
