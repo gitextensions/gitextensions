@@ -40,6 +40,9 @@ confirmation, then opens the fork's issue form. Fatal exceptions are handed to a
 reporter process using the same Avalonia executable. Its dedicated reporter role starts without
 normal application services, plugins or settings-saving callbacks. Recoverable errors retain
 the in-application report flow.
+If the startup settings XML is damaged, an installed copy offers to delete its settings
+directory after confirmation and then offers to restart. A portable copy shows the damaged
+file and repair guidance.
 On Windows, Browse forwards registered close-all and taskbar close requests to an open modal
 before closing itself. Its taskbar thumbnail toolbar offers Commit, Push, Pull and Close all
 windows, and opened repositories are added to the Recent category of the jump list. The Avalonia

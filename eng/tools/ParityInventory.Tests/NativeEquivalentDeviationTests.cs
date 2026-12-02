@@ -74,6 +74,78 @@ public sealed class NativeEquivalentDeviationTests
             && deviation.NativeImplementation == $"{Implementation}#UpdateCaption");
     }
 
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    public void Run_should_pin_settings_facts_and_resolve_evidence_on_a_different_type(bool extra, bool drift)
+    {
+        using InventoryFixture fixture = new();
+        Dictionary<string, object?> pin = Prepare(fixture);
+        const string owner = "src/app/GitUI.Avalonia/SettingsOwner.cs";
+        fixture.WriteTwin($"../{owner}", """
+            namespace Sample;
+            class SettingsOwner { private static bool ReadOriginalSetting() => AppSettings.Original; }
+            """);
+        const string plain = "namespace Sample; class Widget { void Update() { } }";
+        const string withSetting = "namespace Sample; class Widget { bool Update() => AppSettings.Original; }";
+        fixture.WriteOriginal("Widget.cs", extra ? plain : withSetting);
+        fixture.WriteTwin("Widget.cs", extra ? withSetting : plain);
+        pin.Remove("originalPart");
+        pin.Remove("originalAccessibility");
+        pin.Remove("originalSignature");
+        pin["category"] = "settings";
+        pin["code"] = extra ? "setting.extra" : "setting.missing";
+        pin["path"] = "setting/read:Original";
+        pin[extra ? "twinPart" : "originalPart"] = drift ? "EarlierPart.cs" : "Widget.cs";
+        pin[extra ? "twinValue" : "originalValue"] = "SettingEntry { Part = Widget.cs, Key = Original, Access = read }";
+        pin["nativeImplementation"] = $"{owner}#ReadOriginalSetting";
+        WritePins(fixture, pin);
+
+        if (drift)
+        {
+            Action action = () => fixture.Run(useFrameworkAdaptations: true);
+            action.Should().Throw<InvalidDataException>().WithMessage("*setting part drifted*");
+            return;
+        }
+
+        InventoryReport report = fixture.Run(useFrameworkAdaptations: true);
+
+        report.Findings.Should().NotContain(finding => finding.Path == "setting/read:Original");
+        report.AcceptedFrameworkDeviations.Should().ContainSingle(deviation =>
+            deviation.Path == "setting/read:Original" && deviation.NativeImplementation == $"{owner}#ReadOriginalSetting");
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Run_should_require_both_live_signatures_for_native_accessibility(bool drift)
+    {
+        using InventoryFixture fixture = new();
+        Dictionary<string, object?> pin = Prepare(fixture);
+        fixture.WriteOriginal("Widget.cs", "namespace Sample; class Widget { private Widget() { } }");
+        fixture.WriteTwin("Widget.cs", "namespace Sample; class Widget { public Widget() { } }");
+        pin["code"] = "member.accessibility";
+        pin["path"] = "member/constructor:Widget/accessibility";
+        pin["originalSignature"] = drift ? "Widget(int option)" : "Widget()";
+        pin["twinPart"] = "Widget.cs";
+        pin["twinAccessibility"] = "public";
+        pin["twinSignature"] = "Widget()";
+        WritePins(fixture, pin);
+
+        if (drift)
+        {
+            Action action = () => fixture.Run(useFrameworkAdaptations: true);
+            action.Should().Throw<InvalidDataException>().WithMessage("*source drifted*");
+            return;
+        }
+
+        InventoryReport report = fixture.Run(useFrameworkAdaptations: true);
+
+        report.Findings.Should().NotContain(finding => finding.Code == "member.accessibility");
+        report.AcceptedFrameworkDeviations.Should().ContainSingle(deviation =>
+            deviation.Code == "member.accessibility" && deviation.OriginalValue == "private Widget()" && deviation.TwinValue == "public Widget()");
+    }
+
     [TestCase("rationale", null, "*rationale*")]
     [TestCase("rationale", " ", "*rationale*")]
     [TestCase("nativeImplementation", null, "*requires nativeImplementation*")]
@@ -84,7 +156,7 @@ public sealed class NativeEquivalentDeviationTests
     [TestCase("nativeTest", null, "*requires nativeTest*")]
     [TestCase("nativeTest", "tests/app/UnitTests/GitUI.Avalonia.Tests/../WidgetTests.cs#Helper", "*invalid nativeTest project path*")]
     [TestCase("nativeTest", "tests/app/UnitTests/GitUI.Avalonia.Tests/WidgetTests.cs#Helper", "*test method*found 0*")]
-    [TestCase("code", "member.accessibility", "*nativeEquivalent*unsupported finding*")]
+    [TestCase("code", "member.accessibility", "*not an exact supported member finding*")]
     [TestCase("code", "comment.changed", "*nativeEquivalent*unsupported finding*")]
     public void Run_should_reject_invalid_or_unreviewed_evidence(string property, string? value, string message)
     {
