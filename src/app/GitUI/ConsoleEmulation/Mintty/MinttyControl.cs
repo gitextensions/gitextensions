@@ -56,7 +56,10 @@ internal sealed class MinttyControl : Panel
     {
         // The modifiers are taken from the hook, as the keyboard state of this thread does not reflect them.
         Keys keyData = (Keys)interceptedMessage.WParam.ToInt32();
-        Message keyMessage = Message.Create(Handle, interceptedMessage.LParam.ToInt32(), (nint)(int)(keyData & Keys.KeyCode), nint.Zero);
+
+        // The hook passes the original key message id (WM_KEYDOWN or WM_SYSKEYDOWN) in LParam of the posted message.
+        int originalMessageId = interceptedMessage.LParam.ToInt32();
+        Message keyMessage = Message.Create(Handle, originalMessageId, (nint)(int)(keyData & Keys.KeyCode), nint.Zero);
         if (ProcessCmdKey(ref keyMessage, keyData))
         {
             return;

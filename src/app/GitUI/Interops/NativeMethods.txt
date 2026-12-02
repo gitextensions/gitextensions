@@ -27,6 +27,7 @@ SetWindowsHookEx
 UnhookWindowsHookEx
 CallNextHookEx
 GetGUIThreadInfo
+GetAsyncKeyState
 GetKeyState
 KBDLLHOOKSTRUCT
 VIRTUAL_KEY

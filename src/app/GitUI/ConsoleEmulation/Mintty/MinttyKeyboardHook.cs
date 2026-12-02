@@ -48,6 +48,16 @@ internal sealed class MinttyKeyboardHook : IDisposable
         // its callback is dispatched on the installing (UI) thread.
         HINSTANCE module = new(Marshal.GetHINSTANCE(typeof(MinttyKeyboardHook).Module));
         _hook = PInvoke.SetWindowsHookEx(WINDOWS_HOOK_ID.WH_KEYBOARD_LL, _hookProc, module, 0);
+
+        // Modifiers pressed before installation would otherwise stay unknown until released and pressed again.
+        _pressedModifiers.Clear();
+        foreach (VIRTUAL_KEY modifier in (ReadOnlySpan<VIRTUAL_KEY>)[VIRTUAL_KEY.VK_LCONTROL, VIRTUAL_KEY.VK_RCONTROL, VIRTUAL_KEY.VK_LSHIFT, VIRTUAL_KEY.VK_RSHIFT])
+        {
+            if (PInvoke.GetAsyncKeyState((int)modifier) < 0)
+            {
+                _pressedModifiers.Add(modifier);
+            }
+        }
     }
 
     public void Uninstall()
@@ -150,9 +160,13 @@ internal sealed class MinttyKeyboardHook : IDisposable
             return _consumedKeyDowns.Remove(key);
         }
 
+        if (!ShouldIntercept(key, altDown))
+        {
+            return false;
+        }
+
         HWND minttyWindow = _getMinttyWindow();
         if (minttyWindow.IsNull
-            || !ShouldIntercept(key, altDown)
             || !IsFocusedWindow(minttyWindow))
         {
             return false;
