@@ -3122,6 +3122,67 @@ public sealed class FormBrowseTests
     }
 
     [AvaloniaTest]
+    public async Task Browse_compare_to_branch_should_ignore_an_accepted_result_after_switching_repositories()
+    {
+        GitModule first = CreateRepositoryWithInitialCommit();
+        first.GitExecutable.RunCommand("branch comparison-branch").Should().BeTrue();
+        using GitModuleTestHelper replacement = new("comparison-new-repository");
+        replacement.Module.GitExecutable.RunCommand("commit --allow-empty -m replacement").Should().BeTrue();
+        using FormBrowse browse = new(new GitUICommands(_serviceContainer, first), new BrowseArguments());
+        int comparisons = 0;
+        int accepted = 0;
+        Exception? failure = null;
+        using IDisposable diffs = Window.WindowOpenedEvent.AddClassHandler<FormDiff>((diff, _) =>
+        {
+            comparisons++;
+            Dispatcher.UIThread.Post(diff.Close);
+        });
+        using IDisposable branchPicker = Window.WindowOpenedEvent.AddClassHandler<FormCompareToBranch>((picker, _) =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                try
+                {
+                    BranchSelector selector = picker.FindControl<BranchSelector>("branchSelector")!;
+                    selector.FindControl<RadioButton>("LocalBranch")!.IsChecked = true;
+                    ComboBox branches = selector.FindControl<ComboBox>("Branches")!;
+                    branches.SelectedItem = "comparison-branch";
+                    browse.SetWorkingDir(replacement.Module.WorkingDir);
+                    picker.FindControl<Button>("btnCompare")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    picker.BranchCommit.Should().Be(first.GetCurrentCheckout());
+                    accepted++;
+                }
+                catch (Exception ex)
+                {
+                    failure = ex;
+                }
+                finally
+                {
+                    if (picker.IsVisible)
+                    {
+                        picker.Close();
+                    }
+                }
+            }));
+
+        browse.Show();
+        try
+        {
+            await WaitUntilAsync(() => browse.RevisionGrid.SelectedRevision?.ObjectId == first.GetCurrentCheckout());
+            browse.RevisionGrid.ExecuteCommand(RevisionGridControl.Command.CompareToBranch).Should().BeTrue();
+            await browse.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+
+            failure.Should().BeNull();
+            accepted.Should().Be(1);
+            comparisons.Should().Be(0);
+            browse.UICommands.Module.WorkingDir.Should().Be(replacement.Module.WorkingDir);
+        }
+        finally
+        {
+            browse.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public async Task FormBrowse_F5_should_reload_the_actual_graph_and_preserve_the_pointer_selection(bool multiple)
@@ -3200,6 +3261,50 @@ public sealed class FormBrowseTests
             string path = Path.Combine(directory, $"Browse-F5-{multiple}-{state}.png");
             frame!.Save(path, PngBitmapEncoderOptions.Default);
             TestContext.AddTestAttachment(path, $"Browse graph after {state}");
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Browse_should_ignore_a_repository_notification_left_on_the_previous_subscription()
+    {
+        GitModule first = CreateRepositoryWithInitialCommit();
+        first.GitExecutable.RunCommand("branch -M previous-notifier").Should().BeTrue();
+        using GitModuleTestHelper replacement = new("new-notifier-repository");
+        replacement.Module.GitExecutable.RunCommand("commit --allow-empty -m replacement").Should().BeTrue();
+        replacement.Module.GitExecutable.RunCommand("branch -M active-notifier").Should().BeTrue();
+        ObjectId wanted = replacement.Module.GetCurrentCheckout();
+        GitUICommands commands = new(_serviceContainer, first);
+        bool replaceOnNotification = false;
+        FormBrowse? owner = null;
+        commands.PostRepositoryChanged += (_, _) =>
+        {
+            if (replaceOnNotification)
+            {
+                replaceOnNotification = false;
+                owner!.SetWorkingDir(replacement.Module.WorkingDir);
+            }
+        };
+
+        using FormBrowse form = new(commands, new BrowseArguments());
+        owner = form;
+        form.Show();
+        try
+        {
+            await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == first.GetCurrentCheckout());
+            List<string[]> receivedRefs = [];
+            form.RevisionGrid.RevisionsLoading += (_, e) =>
+                receivedRefs.Add([.. e.GetRefs(RefsFilter.Heads).Select(reference => reference.Name)]);
+            replaceOnNotification = true;
+            commands.RepoChangedNotifier.Notify();
+            await WaitUntilAsync(() => !replaceOnNotification && form.RevisionGrid.SelectedRevision?.ObjectId == wanted);
+
+            receivedRefs.Should().NotBeEmpty();
+            receivedRefs.Should().OnlyContain(refs =>
+                refs.Contains("active-notifier") && !refs.Contains("previous-notifier"));
+        }
+        finally
+        {
+            form.Close();
         }
     }
 
@@ -5285,6 +5390,51 @@ public sealed class FormBrowseTests
             openedDialog?.Close();
             form.Close();
             TestDirectory.Delete(temporary.FullName);
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Browse_open_repository_should_ignore_a_choice_after_the_owner_switched()
+    {
+        GitModule first = CreateRepositoryWithInitialCommit();
+        using GitModuleTestHelper offered = new("obsolete-approval");
+        using GitModuleTestHelper replacement = new("current-repository");
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, first), new BrowseArguments());
+        form.Show();
+        try
+        {
+            await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == first.GetCurrentCheckout());
+            bool enteredChoice = false;
+            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<FormOpenDirectory>((dialog, _) =>
+                Dispatcher.UIThread.Post(() =>
+                {
+                    try
+                    {
+                        form.SetWorkingDir(replacement.Module.WorkingDir);
+                        ComboBox path = dialog.FindControl<ComboBox>("_NO_TRANSLATE_Directory")!;
+                        path.Text = offered.Module.WorkingDir;
+                        dialog.FindControl<Button>("Load")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        enteredChoice = true;
+                    }
+                    finally
+                    {
+                        if (dialog.IsVisible)
+                        {
+                            dialog.Close();
+                        }
+                    }
+                }));
+
+            form.ExecuteCommand(FormBrowse.Command.OpenRepo).Should().BeTrue();
+
+            enteredChoice.Should().BeTrue();
+            form.UICommands.Module.WorkingDir.Should().Be(replacement.Module.WorkingDir);
+            IList<Repository> recent = await LocalRepositoryHistory.Manager.LoadRecentHistoryAsync();
+            recent.Should().NotContain(repository => repository.Path == offered.Module.WorkingDir);
+        }
+        finally
+        {
+            form.Close();
         }
     }
 

@@ -827,6 +827,74 @@ public sealed class WorkingDirectorySelectorTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void Recent_repository_settings_should_keep_new_history_and_save_only_approved_anchors(bool removeInDialog, bool save)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.MaxTopRepositories = 1;
+        AppSettings.RecentRepositoriesHistorySize = 20;
+        string root = Path.GetDirectoryName(settings.WindowPositionPath)!;
+        Repository first = new(Directory.CreateDirectory(Path.Combine(root, "edit anchor")).FullName);
+        Repository remove = new(Directory.CreateDirectory(Path.Combine(root, "remove")).FullName);
+        Repository other = new(Directory.CreateDirectory(Path.Combine(root, "other anchor")).FullName);
+        Repository newest = new(Directory.CreateDirectory(Path.Combine(root, "newest")).FullName);
+        ThreadHelper.JoinableTaskFactory.Run(() => LocalRepositoryHistory.Manager.SaveRecentHistoryAsync([first, remove, other]));
+
+        using FormRecentReposSettings form = new();
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        InvokeMenu(first.Path, form.anchorToRecentReposToolStripMenuItem);
+        ThreadHelper.JoinableTaskFactory.Run(() => LocalRepositoryHistory.Manager.AddAsMostRecentAsync(newest.Path));
+        IList<Repository> latest = ThreadHelper.JoinableTaskFactory.Run(LocalRepositoryHistory.Manager.LoadRecentHistoryAsync);
+        latest.Single(repo => repo.Path == other.Path).Anchor = Repository.RepositoryAnchor.AnchoredInTop;
+        ThreadHelper.JoinableTaskFactory.Run(() => LocalRepositoryHistory.Manager.SaveRecentHistoryAsync(latest));
+
+        if (removeInDialog)
+        {
+            InvokeMenu(remove.Path, form.removeRecentToolStripMenuItem);
+            ListBox anchoredList = FindList(first.Path);
+            anchoredList.Items.OfType<RecentRepoInfo>().Single(item => item.Repo.Path == first.Path).Repo.Anchor
+                .Should().Be(Repository.RepositoryAnchor.AnchoredInRecent);
+        }
+        else
+        {
+            ThreadHelper.JoinableTaskFactory.Run(() => LocalRepositoryHistory.Manager.RemoveRecentAsync(remove.Path));
+        }
+
+        Button close = save ? form.Ok : form.FindControl<Button>("Abort")!;
+        close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        IList<Repository> saved = ThreadHelper.JoinableTaskFactory.Run(LocalRepositoryHistory.Manager.LoadRecentHistoryAsync);
+        saved.Select(repo => repo.Path).Should().Equal(newest.Path.EnsureTrailingPathSeparator(), first.Path, other.Path);
+        saved.Single(repo => repo.Path == other.Path).Anchor.Should().Be(Repository.RepositoryAnchor.AnchoredInTop);
+        saved.Single(repo => repo.Path == first.Path).Anchor.Should().Be(
+            save ? Repository.RepositoryAnchor.AnchoredInRecent : Repository.RepositoryAnchor.None);
+        form.Close();
+        return;
+
+        ListBox FindList(string path)
+            => new[] { form.TopLB, form.RecentLB }.First(list => list.Items.OfType<RecentRepoInfo>().Any(item => item.Repo.Path == path));
+
+        void InvokeMenu(string path, MenuItem action)
+        {
+            ListBox list = FindList(path);
+            list.SelectedItem = list.Items.OfType<RecentRepoInfo>().Single(item => item.Repo.Path == path);
+            Dispatcher.UIThread.RunJobs();
+            ListBoxItem item = list.GetVisualDescendants().OfType<ListBoxItem>().Single(container => ReferenceEquals(container.Content, list.SelectedItem));
+            Point point = item.TranslatePoint(new Point(10, 8), form)!.Value;
+            form.MouseDown(point, MouseButton.Right);
+            form.MouseUp(point, MouseButton.Right);
+            Dispatcher.UIThread.RunJobs();
+            Click(TopLevel.GetTopLevel(action)!, action, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public void FormRecentReposSettings_should_keep_selected_preview_rows_when_the_width_changes()
     {
         using AppSettingsTestScope settings = new();

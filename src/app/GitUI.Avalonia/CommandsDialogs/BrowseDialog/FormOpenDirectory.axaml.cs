@@ -22,6 +22,8 @@ public partial class FormOpenDirectory : GitExtensionsForm
 
     private readonly IGitExecutorProvider _executorProvider = null!;
     private IGitModule? _chosenModule;
+    private Func<bool>? _ownsOpenRequest;
+    private bool _choosingFolder;
 
     // parity-scaffolding: Avalonia's view inventory and designer require a parameterless constructor.
     public FormOpenDirectory()
@@ -112,13 +114,34 @@ public partial class FormOpenDirectory : GitExtensionsForm
 
     public static IGitModule? OpenModule(WinFormsShims.IWin32Window owner, IGitExecutorProvider executorProvider, IGitModule? currentModule)
     {
-        using FormOpenDirectory open = new(executorProvider, currentModule);
+        // The native modal pump may close the owner or let Browse replace its repository.
+        Visual? ownerVisual = owner as Visual;
+        TopLevel? ownerTopLevel = GetOwnerTopLevel();
+        bool wasVisible = ownerVisual?.IsEffectivelyVisible is true;
+        GitExtensionsForm? ownerForm = ownerTopLevel as GitExtensionsForm;
+        IGitUICommands? ownerCommands = ownerForm is not null && ownerForm.TryGetUICommands(out IGitUICommands? commands) ? commands : null;
+        IGitModule? ownerModule = ownerCommands?.Module;
+        using FormOpenDirectory open = new(executorProvider, currentModule) { _ownsOpenRequest = IsCurrentOwner };
         open.ShowDialog(owner);
-        return open._chosenModule;
+        return IsCurrentOwner() ? open._chosenModule : null;
+
+        TopLevel? GetOwnerTopLevel() => owner as TopLevel
+            ?? (ownerVisual is null ? null : TopLevel.GetTopLevel(ownerVisual));
+
+        bool IsCurrentOwner() => (!wasVisible || ownerVisual?.IsEffectivelyVisible is true)
+            && ReferenceEquals(ownerTopLevel, GetOwnerTopLevel())
+            && (ownerCommands is null || (ownerForm!.TryGetUICommands(out IGitUICommands? current)
+                && ReferenceEquals(ownerCommands, current) && ReferenceEquals(ownerModule, current.Module)));
     }
 
     private void LoadClick(object? sender, EventArgs e)
     {
+        if (_ownsOpenRequest?.Invoke() is false)
+        {
+            Close();
+            return;
+        }
+
         string path = _NO_TRANSLATE_Directory.Text ?? string.Empty;
         string trimmedPath = path.Trim();
 
@@ -151,11 +174,28 @@ public partial class FormOpenDirectory : GitExtensionsForm
 
     private void folderBrowserButton_Click(object? sender, EventArgs e)
     {
-        string? userSelectedPath = OsShellUtil.PickFolder(this, _NO_TRANSLATE_Directory.Text);
-        if (!string.IsNullOrEmpty(userSelectedPath))
+        if (_choosingFolder)
         {
-            _NO_TRANSLATE_Directory.Text = userSelectedPath;
-            LoadClick(this, EventArgs.Empty);
+            return;
+        }
+
+        _choosingFolder = true;
+        try
+        {
+            // The native picker can return after a new directory edit or after its window closes.
+            string? previousPath = _NO_TRANSLATE_Directory.Text;
+            bool wasVisible = IsVisible;
+            string? userSelectedPath = OsShellUtil.PickFolder(this, previousPath);
+            if (!string.IsNullOrEmpty(userSelectedPath) && (!wasVisible || IsVisible)
+                && _NO_TRANSLATE_Directory.Text == previousPath && _ownsOpenRequest?.Invoke() is not false)
+            {
+                _NO_TRANSLATE_Directory.Text = userSelectedPath;
+                LoadClick(this, EventArgs.Empty);
+            }
+        }
+        finally
+        {
+            _choosingFolder = false;
         }
     }
 

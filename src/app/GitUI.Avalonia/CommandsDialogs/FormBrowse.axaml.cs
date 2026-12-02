@@ -917,12 +917,23 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
             ThreadHelper.JoinableTaskFactory.Run(async () =>
                 {
                     await this.SwitchToMainThreadAsync();
-                    RefreshRevisions(e.GetRefs);
+                    RefreshCurrentRepository();
                 });
             return;
         }
 
-        RefreshRevisions(e.GetRefs);
+        RefreshCurrentRepository();
+
+        return;
+
+        void RefreshCurrentRepository()
+        {
+            // A previously queued notification may arrive after Browse replaces its commands.
+            if (TryGetUICommands(out IGitUICommands? current) && ReferenceEquals(current, e.GitUICommands))
+            {
+                RefreshRevisions(e.GetRefs);
+            }
+        }
     }
 
     /// <summary>
@@ -1479,12 +1490,12 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        _selectedRevisionUpdatedTargets |= UpdateTargets.CommitInfo;
-
         if (revision is null)
         {
             return;
         }
+
+        _selectedRevisionUpdatedTargets |= UpdateTargets.CommitInfo;
 
         IReadOnlyList<ObjectId> children = RevisionGrid.GetRevisionChildren(revision.ObjectId);
         RevisionInfo.SetRevisionWithChildren(revision, children);

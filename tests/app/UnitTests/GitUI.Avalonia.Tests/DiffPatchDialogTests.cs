@@ -21,6 +21,7 @@ using GitUI.CommandsDialogs;
 using GitUI.Editor;
 using GitUI.Editor.Diff;
 using GitUI.HelperDialogs;
+using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -527,6 +528,61 @@ public sealed class DiffPatchDialogTests
         finally
         {
             releaseSlow.Set();
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("repository")]
+    [TestCase("comparison")]
+    [TestCase("closed")]
+    public async Task Compare_to_branch_should_ignore_counts_for_an_obsolete_owner_or_revision(string change)
+    {
+        ObjectId selection = ObjectId.Parse("2222222222222222222222222222222222222222");
+        ObjectId replacement = ObjectId.Parse("3333333333333333333333333333333333333333");
+        IGitRef branch = Substitute.For<IGitRef>();
+        branch.Name.Returns("origin/unchanged");
+        (IGitUICommands commands, IGitModule module) = CreateCommands();
+        module.GetRefs(RefsFilter.Remotes).Returns([branch]);
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+        using ManualResetEventSlim release = new();
+        TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        module.GetCommitCountString(selection, "refs/remotes/origin/unchanged").Returns(_ =>
+        {
+            started.TrySetResult();
+            release.Wait(deadline.Token);
+            return "obsolete count";
+        });
+        using FormCompareToBranch form = new(commands, selection);
+        BranchSelector branchSelector = form.GetTestAccessor().BranchSelector;
+        SmallControlTestSupport.BranchSelectorAccessor controls = branchSelector.GetTestAccessor();
+        form.Show();
+        try
+        {
+            controls.Branches.SelectedItem = "origin/unchanged";
+            await started.Task.WaitAsync(deadline.Token);
+            switch (change)
+            {
+                case "repository":
+                    commands.Module.Returns(Substitute.For<IGitModule>());
+                    break;
+                case "comparison":
+                    branchSelector.CommitToCompare = replacement;
+                    break;
+                case "closed":
+                    form.Close();
+                    break;
+            }
+
+            release.Set();
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token).WaitAsync(deadline.Token);
+
+            controls.Changes.Text.Should().BeEmpty();
+        }
+        finally
+        {
+            release.Set();
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
             form.Close();
         }
