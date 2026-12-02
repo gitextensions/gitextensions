@@ -12,6 +12,7 @@ public sealed class WindowPositionTestIsolation
 {
     private readonly Dictionary<string, string?> _originalTempPaths = new(StringComparer.Ordinal);
     private Func<string> _originalConfigFilePathProvider = null!;
+    private string _originalWorkingDirectory = null!;
     private DirectoryInfo? _testTemp;
     private string _settingsDirectory = null!;
     private Lazy<string?>? _originalApplicationDataPath;
@@ -24,6 +25,7 @@ public sealed class WindowPositionTestIsolation
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
+        _originalWorkingDirectory = Environment.CurrentDirectory;
         _testTemp = Directory.CreateTempSubdirectory("gt-");
         _settingsDirectory = Path.Combine(_testTemp.FullName, "settings");
         _originalConfigFilePathProvider = WindowPositionList.ConfigFilePathProvider;
@@ -131,6 +133,8 @@ public sealed class WindowPositionTestIsolation
             }
             finally
             {
+                // Some Git commands leave the process in their repository when the test finishes.
+                Environment.CurrentDirectory = _originalWorkingDirectory;
                 foreach ((string variable, string? value) in _originalTempPaths)
                 {
                     Environment.SetEnvironmentVariable(variable, value);
