@@ -19,7 +19,7 @@ internal sealed class StashTree : BaseRevisionTree
             return;
         }
 
-        ReloadNodesDetached((_, cancellationToken) => LoadNodesAsync(getStashRevs, cancellationToken), getRefs: null!);
+        ReloadNodesDetached((_, cancellationToken) => LoadNodesAsync(getStashRevs, cancellationToken), getRefs: null);
     }
 
     private async Task<Nodes> LoadNodesAsync(Lazy<IReadOnlyCollection<GitRevision>> getStashRevs, CancellationToken token)

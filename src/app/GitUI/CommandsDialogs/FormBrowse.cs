@@ -220,6 +220,12 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private readonly FormBrowseDiagnosticsReporter _formBrowseDiagnosticsReporter;
     private BuildReportTabPageExtension? _buildReportTabPageExtension;
     private readonly IShellProvider _shellProvider;
+
+    private WorktreeListProvider? _workTreeListProvider;
+
+    // Created on first use so it exists for every constructor, including the generated parameterless one.
+    private WorktreeListProvider WorkTreeListProvider => _workTreeListProvider ??= new(() => Module);
+
     private IConsoleShellRunner? _terminal;
     private Dashboard? _dashboard;
     private bool _isFileHistoryMode;
@@ -463,6 +469,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             _gitStatusMonitor?.Dispose();
             _windowsJumpListManager?.Dispose();
             _gpgInfoSequence.Dispose();
+            _workTreeListProvider?.Dispose();
         }
 
         base.Dispose(disposing);
@@ -715,6 +722,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         _aheadBehindDataProvider?.ResetCache();
+
         bool isDashboard = string.IsNullOrEmpty(Module.WorkingDir) || (_dashboard?.Visible ?? false);
         if (isDashboard)
         {
@@ -726,6 +734,11 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
             return;
         }
+
+        // Start a fresh worktree fetch off the UI thread (independent of the left panel being
+        // visible), so a dead UNC path never blocks the UI. The left-panel tree consumes the
+        // same fetch when the revision grid raises RevisionsLoading (see #13059).
+        WorkTreeListProvider.StartFetch();
 
         // Pre-warm the ahead/behind cache in the background so the revision grid can pick it up synchronously. GetData checks the AppSetting itself.
         ThreadHelper.FileAndForget(() => _ = _aheadBehindDataProvider?.GetData());
@@ -1335,7 +1348,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void RefreshLeftPanel(Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs, Lazy<IReadOnlyCollection<GitRevision>> getStashRevs, bool forceRefresh)
     {
-        repoObjectsTree.RefreshRevisionsLoading(getRefs, getStashRevs, forceRefresh);
+        repoObjectsTree.RefreshRevisionsLoading(getRefs, getStashRevs, WorkTreeListProvider.GetWorktreesAsync(), forceRefresh);
     }
 
     private void CheckoutToolStripMenuItemClick(object sender, EventArgs e)
@@ -1734,6 +1747,17 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         e.GitModule.ResetRemoteColors();
 
         UICommands = UICommands.WithGitModule(e.GitModule);
+
+        // Invalidate the cached worktree list and the in-flight fetch chain when the
+        // repository changes so the previous repository's entries don't linger in the dropdown
+        // while the new repository's fetch is pending (or indefinitely if it fails) and the
+        // new repository's fetch runs immediately (see #13059). The previous value is
+        // retained only for refreshes of the same repository.
+        if (!string.Equals(originalWorkingDir, Module.WorkingDir, StringComparison.Ordinal))
+        {
+            WorkTreeListProvider.Reset();
+        }
+
         RevisionGrid.OnRepositoryChanged();
         if (Module.IsValidGitWorkingDir())
         {
@@ -2989,7 +3013,12 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         toolStripWorktrees.DropDownItems.Clear();
 
         string currentWorkingDir = Module.WorkingDir.TrimEnd(Path.DirectorySeparatorChar);
-        IReadOnlyList<GitWorktree> worktrees = Module.GetWorktrees();
+
+        // Reuse the last completed worktree fetch (taken off the UI thread during the refresh)
+        // instead of spawning `git worktree list` on the UI thread. In-app worktree operations
+        // and external changes trigger a refresh, which starts a new fetch; while it is in
+        // flight this shows the previous value.
+        IReadOnlyList<GitWorktree> worktrees = WorkTreeListProvider.Worktrees;
 
         foreach (GitWorktree worktree in worktrees)
         {
