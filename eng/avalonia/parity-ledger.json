@@ -32743,7 +32743,7 @@
     },
     {
       "source": "src/app/GitUI/ScriptsEngine/ScriptOptionsProviderBase.cs",
-      "twin": "src/app/GitUI/ScriptsEngine/ScriptOptionsProviderBase.cs",
+      "twin": "src/app/GitUI.Avalonia/ScriptsEngine/ScriptOptionsProviderBase.cs",
       "complete": false,
       "axes": {
         "structural": {
@@ -32755,18 +32755,19 @@
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "The exact original source is compiled into the twin through an MSBuild Link."
+          "note": "The native twin preserves the original type, member order and signatures."
         },
         "functional": {
-          "status": "verified",
+          "status": "partial",
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/PluginScriptTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "The exact original implementation is compiled into the twin."
+          "note": "2026-12-02: The default provider discovers the known application options when another loaded provider has no static metadata. Tests exercise the empty default for the registered options."
         },
         "visual": {
           "status": "notApplicable",
@@ -32828,12 +32829,13 @@
           "verifiedOn": "2026-12-01",
           "commit": "85992bb7f3fa643ba1f11c6e1fc90d6748e7f294",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/PluginScriptTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/ScriptsEngineTests.cs"
           ],
           "platforms": [],
           "findingCount": 21,
-          "note": "Headless tests exercise the real configured self-launch aliases against the running process identity. The dotnet route preserves the managed entry assembly and the original arguments. The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The Windows script command uses the configured application path. Other hosts use the native process path and preserve managed launcher arguments when needed."
+          "note": "Headless tests exercise the real configured self-launch aliases against the running process identity. The dotnet route preserves the managed entry assembly and the original arguments. The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The Windows script command uses the configured application path. Other hosts use the native process path and preserve managed launcher arguments when needed. 2026-12-02: Native confirmation, labelled input and file prompts cannot dispatch a script for a replacement repository. Process and plug-in completion invalidate only the active repository."
         },
         "visual": {
           "status": "notApplicable",
@@ -33022,15 +33024,16 @@
           "note": "P8.6i progress 69 groups 3 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 6 actionable and 9 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "gap",
+          "status": "partial",
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ScriptsEngineTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
           "findingCount": 39,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "note": "2026-12-02: Native focus and Escape behavior, the requested initial value, edited OK input and delivery only to a live script owner are exercised headlessly."
         },
         "visual": {
           "status": "unverified",
