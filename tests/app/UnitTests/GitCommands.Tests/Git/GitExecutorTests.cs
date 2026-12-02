@@ -31,9 +31,10 @@ public class GitExecutorTests
 
         executor.WslDistro.Should().Be(expectedDistro);
         // The shell is the distro's default (probed), so match a shell path rather than a
-        // hardcoded shell name.
+        // hardcoded shell name. For a shell without a supported wrapper (e.g. tcsh) the command
+        // is exec'ed directly, without a shell and wrapper.
         executor.GitExecutable.PrefixArguments.Should().Contain("--exec")
-            .And.MatchRegex(@"--cd\s+\S+\s+--exec\s+\S+\s+-i\s+-c\s+.+\s+git\s*$");
+            .And.MatchRegex(@"--cd\s+\S+\s+--exec\s+(?:\S+(?:\s+-i)?\s+-c\s+.+\s+)?git\s*$");
     }
 
     [Test]
@@ -46,10 +47,11 @@ public class GitExecutorTests
         // and must pass the git command and its arguments as separate argv entries ($0 and $@,
         // or $argv for fish) to avoid re-parsing/glob expansion. The quotes around $0 and $@
         // are escaped (\") so that Windows' command-line parser passes them to the shell as
-        // literal quotes. The wrapper runs the shell interactively (-i) because bash's .bashrc
-        // is guarded by `case $-` and would otherwise skip the user's shell-level setup.
+        // literal quotes. bash is run interactively (-i) so its .bashrc's interactive guard is
+        // passed and the user's shell-level setup (e.g. an ssh-agent) runs; the other supported
+        // shells stay non-interactive, so -i is optional here.
         executor.GitExecutable.PrefixArguments.Should()
-            .MatchRegex(@"--exec\s+\S+\s+-i\s+-c\s+""(?:source|\.)\s+\S+ 2>/dev/null >/dev/null; exec .+""\s+git\s*$");
+            .MatchRegex(@"--exec\s+\S+(?:\s+-i)?\s+-c\s+""(?:source|\.)\s+\S+ 2>/dev/null >/dev/null; exec .+""\s+git\s*$");
     }
 
     [Test]
@@ -69,24 +71,31 @@ public class GitExecutorTests
     [TestCase("ksh93", "~/.kshrc")]
     [TestCase("/bin/sh", "~/.profile")]
     [TestCase("/bin/dash", "~/.profile")]
-    [TestCase("tcsh", "~/.profile")]
+    [TestCase("/usr/bin/fish", "~/.config/fish/config.fish")]
     public void GetConfigFileAndWrapper_maps_shell_to_rc_file(string shell, string expectedConfigFile)
     {
-        (string configFile, _) = WslCommandBuilder.GetConfigFileAndWrapper(shell);
+        var result = WslCommandBuilder.TestAccessor.GetConfigFileAndWrapper(shell);
 
-        configFile.Should().Be(expectedConfigFile);
+        result.Should().NotBeNull();
+        result!.Value.ConfigFile.Should().Be(expectedConfigFile);
     }
 
     [TestCase("/bin/bash", "source ~/.bashrc 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
     [TestCase("/usr/bin/zsh", "source ~/.zshrc 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
     [TestCase("/bin/sh", ". ~/.profile 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
     [TestCase("/bin/dash", ". ~/.profile 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
-    [TestCase("/usr/bin/fish", "source ~/.config/fish/config.fish 2>/dev/null >/dev/null; exec $argv")]
-    [TestCase("tcsh", "source ~/.profile 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/usr/bin/fish", "exec $argv")]
     public void GetConfigFileAndWrapper_generates_shell_specific_wrapper(string shell, string expectedWrapper)
     {
-        (_, string wrapper) = WslCommandBuilder.GetConfigFileAndWrapper(shell);
+        var result = WslCommandBuilder.TestAccessor.GetConfigFileAndWrapper(shell);
 
-        wrapper.Should().Be(expectedWrapper);
+        result.Should().NotBeNull();
+        result!.Value.Wrapper.Should().Be(expectedWrapper);
     }
+
+    [TestCase("tcsh")]
+    [TestCase("/bin/csh")]
+    [TestCase("/usr/bin/nologin")]
+    public void GetConfigFileAndWrapper_returns_null_for_unsupported_shells(string shell)
+        => WslCommandBuilder.TestAccessor.GetConfigFileAndWrapper(shell).Should().BeNull();
 }

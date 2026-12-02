@@ -16,7 +16,7 @@ namespace GitCommands.Git;
 public static class WslCommandBuilder
 {
     // The default shell (and its rc file) is a stable per-distro property, so it is probed once and cached.
-    private static readonly ConcurrentDictionary<string, (string Shell, string ConfigFile, string Wrapper)> _wslShellCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, (string Shell, string? Wrapper)> _wslShellCache = new(StringComparer.OrdinalIgnoreCase);
 
     // The rc file's own output (banners, ssh-agent pids) must not reach the command's stdout or stderr, so both are redirected away; the exec's output is left untouched.
     private const string RcOutputRedirect = " 2>/dev/null >/dev/null";
@@ -43,16 +43,27 @@ public static class WslCommandBuilder
         // (e.g. zsh), which glob-expands patterns like "--exclude=refs/sessions/**" before git ever sees them. zsh's default
         // "nomatch" behaviour then aborts the whole command with a non-zero exit and no output when the pattern matches nothing,
         // which silently empties revision/diff output for any repo whose distro defaults to zsh (or any shell) with that setting.
-        (string shell, _, string wrapper) = GetWslShellConfigAndWrapper(distro);
-        return $"-d {distro} --cd {workingDir.RemoveTrailingPathSeparator().Quote()} --exec {shell} -i -c \"{wrapper}\"";
+        // bash is started interactively (`-i`): its stock ~/.bashrc returns early for non-interactive shells (`case $- in *i*)`), so
+        // without `-i` the user's shell-level setup (e.g. an ssh-agent) would be skipped. The other supported shells have no such
+        // guard, so they stay non-interactive (their rc files are sourced explicitly by the wrapper, with output redirected away).
+        // For shells without a supported wrapper (e.g. csh/tcsh) the rc file is not sourced and the command is exec'ed directly.
+        (string shell, string? wrapper) = GetWslShellAndWrapper(distro);
+        string prefix = $"-d {distro} --cd {workingDir.RemoveTrailingPathSeparator().Quote()} --exec";
+        if (wrapper is null)
+        {
+            return prefix;
+        }
+
+        // Only bash needs `-i` to pass its .bashrc interactive guard; the other supported shells stay non-interactive.
+        string interactive = shell.EndsWith("bash", StringComparison.OrdinalIgnoreCase) ? " -i" : "";
+        return $"{prefix} {shell}{interactive} -c \"{wrapper}\"";
     }
 
-    private static (string Shell, string ConfigFile, string Wrapper) GetWslShellConfigAndWrapper(string distro)
+    private static (string Shell, string? Wrapper) GetWslShellAndWrapper(string distro)
         => _wslShellCache.GetOrAdd(distro, _ =>
         {
             string shell = ProbeDefaultShell(distro);
-            (string configFile, string wrapper) = GetConfigFileAndWrapper(shell);
-            return (shell, configFile, wrapper);
+            return (shell, GetConfigFileAndWrapper(shell)?.Wrapper);
         });
 
     // Resolves the distro's default login shell (field 7 of the user's /etc/passwd entry). Falls back to bash when the
@@ -84,7 +95,8 @@ public static class WslCommandBuilder
     ///  Maps a shell to the rc file that holds the user's shell-level configuration and to the
     ///  wrapper script that sources it before exec'ing the command passed as argv.
     /// </summary>
-    internal static (string ConfigFile, string Wrapper) GetConfigFileAndWrapper(string shell)
+    /// <returns>The rc file and wrapper, or <see langword="null"/> when the shell is not supported (e.g. csh/tcsh).</returns>
+    private static (string ConfigFile, string Wrapper)? GetConfigFileAndWrapper(string shell)
     {
         // The wrapper sources the user's rc file and then replaces the shell process with the
         // command, which arrives as argv entries rather than a shell string (so it is not
@@ -92,17 +104,19 @@ public static class WslCommandBuilder
         // away so that rc-file output (banners, ssh-agent pids) cannot corrupt the command's
         // output; the exec's own output is left untouched.
         //
-        // The `-i` flag is required because bash's .bashrc is guarded by `case $-` and returns
-        // early in a non-interactive shell, which would skip the user's shell-level setup (e.g.
-        // an auto-launched ssh-agent). All supported shells accept `-i` (for fish it is a
-        // no-op: fish is always interactive).
+        // The shell is non-interactive, so an rc file that returns early in non-interactive shells
+        // (e.g. the stock Ubuntu ~/.bashrc, guarded by `case $- in *i*) ;; *) return;; esac`) skips
+        // everything below its guard. Setup that must be honoured here (e.g. an ssh-agent) has to be
+        // placed above that guard.
         //
         // The syntax differs per shell:
         //  - bash/zsh/ksh: `source` builtin; the command and its arguments arrive as $0 and $@.
         //  - sh/dash: POSIX sh has no `source` builtin, so the POSIX `.` builtin is used; the
         //    positional parameters are still $0 and $@.
-        //  - fish: `source` exists, but the arguments arrive as the $argv list rather than $0/$@.
-        // Unknown shells keep the previous best-effort `source` + $0/$@ behaviour.
+        //  - fish: reads config.fish on every start (also for `-c`), so nothing is sourced
+        //    explicitly (it would run twice); the arguments arrive as the $argv list.
+        // Any other shell (csh/tcsh, ...) uses different syntax and a different rc file, and is
+        // not supported: the caller then runs the command without sourcing anything.
 
         // The basename is compared as a span (no slice or lower-case copy is allocated); only
         // the selected config-file and wrapper strings are allocated.
@@ -113,49 +127,40 @@ public static class WslCommandBuilder
             name = shell.AsSpan(slash + 1);
         }
 
-        string configFile;
         if (name.Equals("bash", StringComparison.OrdinalIgnoreCase))
         {
-            configFile = "~/.bashrc";
-        }
-        else if (name.Equals("zsh", StringComparison.OrdinalIgnoreCase))
-        {
-            configFile = "~/.zshrc";
-        }
-        else if (name.Equals("ksh", StringComparison.OrdinalIgnoreCase) || name.Equals("ksh93", StringComparison.OrdinalIgnoreCase))
-        {
-            configFile = "~/.kshrc";
-        }
-        else if (name.Equals("fish", StringComparison.OrdinalIgnoreCase))
-        {
-            configFile = "~/.config/fish/config.fish";
-        }
-        else
-        {
-            // sh, dash and unknown shells fall back to ~/.profile.
-            configFile = "~/.profile";
+            return ("~/.bashrc", SourceAndExec("source", "~/.bashrc"));
         }
 
-        string wrapper;
+        if (name.Equals("zsh", StringComparison.OrdinalIgnoreCase))
+        {
+            return ("~/.zshrc", SourceAndExec("source", "~/.zshrc"));
+        }
+
+        if (name.Equals("ksh", StringComparison.OrdinalIgnoreCase) || name.Equals("ksh93", StringComparison.OrdinalIgnoreCase))
+        {
+            return ("~/.kshrc", SourceAndExec("source", "~/.kshrc"));
+        }
+
+        if (name.Equals("sh", StringComparison.OrdinalIgnoreCase) || name.Equals("dash", StringComparison.OrdinalIgnoreCase))
+        {
+            return ("~/.profile", SourceAndExec(".", "~/.profile"));
+        }
+
         if (name.Equals("fish", StringComparison.OrdinalIgnoreCase))
         {
-            // fish: `source` exists, but the command and its arguments arrive as the $argv list
-            // rather than $0/$@.
-            wrapper = $"source {configFile}{RcOutputRedirect}; exec $argv";
-        }
-        else if (name.Equals("sh", StringComparison.OrdinalIgnoreCase) || name.Equals("dash", StringComparison.OrdinalIgnoreCase))
-        {
-            // POSIX sh has no `source` builtin, so the POSIX `.` builtin is used; the
-            // positional parameters are still $0 and $@.
-            wrapper = $". {configFile}{RcOutputRedirect}; exec \\\"$0\\\" \\\"$@\\\"";
-        }
-        else
-        {
-            // bash, zsh, ksh and unknown shells: `source` builtin; the command and its
-            // arguments arrive as $0 and $@.
-            wrapper = $"source {configFile}{RcOutputRedirect}; exec \\\"$0\\\" \\\"$@\\\"";
+            return ("~/.config/fish/config.fish", "exec $argv");
         }
 
-        return (configFile, wrapper);
+        return null;
+
+        static string SourceAndExec(string sourceCommand, string configFile)
+            => $"{sourceCommand} {configFile}{RcOutputRedirect}; exec \\\"$0\\\" \\\"$@\\\"";
+    }
+
+    internal readonly struct TestAccessor
+    {
+        internal static (string ConfigFile, string Wrapper)? GetConfigFileAndWrapper(string shell)
+            => WslCommandBuilder.GetConfigFileAndWrapper(shell);
     }
 }
