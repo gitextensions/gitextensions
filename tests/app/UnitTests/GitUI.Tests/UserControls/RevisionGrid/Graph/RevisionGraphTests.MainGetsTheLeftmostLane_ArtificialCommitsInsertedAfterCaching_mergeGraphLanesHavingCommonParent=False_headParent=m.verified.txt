@@ -1,0 +1,13 @@
+﻿  4
+  |
+  3
+  |
+  | *  [Working directory]
+  | |
+  | *  [Commit index]
+  |
+m |  main
+| |
+| 2
+|/
+1

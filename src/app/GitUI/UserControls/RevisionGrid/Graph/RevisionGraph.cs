@@ -1300,6 +1300,10 @@ public class RevisionGraph : IRevisionGraphRowProvider
             if (localOrderedNodesCache.Length > 0 && minScore <= localOrderedNodesCache[^1].Score)
             {
                 _orderedNodesCacheInvalid = true;
+
+                // Existing nodes are reordered (e.g. by Insert() or out-of-order parents),
+                // so the row indexes of the reserved lane owners may have shifted.
+                Interlocked.Increment(ref _firstIndexForReservedLaneInvalidCount);
             }
         }
 

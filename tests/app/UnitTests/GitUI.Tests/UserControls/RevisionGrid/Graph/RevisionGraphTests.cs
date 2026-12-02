@@ -287,6 +287,45 @@ public class RevisionGraphTests
     }
 
     [Test]
+    public async Task MainGetsTheLeftmostLane_ArtificialCommitsInsertedAfterCaching([Values] bool mergeGraphLanesHavingCommonParent,
+        [Values(null, "4", "m")] string? headParent)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+
+        // Insert() is used when HEAD is not in the graph (e.g. filtered history), like RevisionGridControl does
+        // after the last revision has been added, before loading is completed.
+        // The worktree and index rows are inserted before the parent of HEAD if it is in the graph, otherwise first.
+        // This shifts the row index of the main tip.
+        await VerifyGraphLayoutAsync(" 1 2:1 m:1:main 3:2 4:3 ", onLoadingProgress: (graph, commitCount, loadingCompleted) =>
+        {
+            if (!loadingCompleted && graph.Count == commitCount)
+            {
+                ObjectId headId = ObjectId.Random();
+                graph.HeadId = headId;
+                GitRevision indexRev = new(ObjectId.IndexId) { Subject = "_i", ParentIds = [headId] };
+                GitRevision workTreeRev = new(ObjectId.WorkTreeId) { Subject = "_w", ParentIds = [ObjectId.IndexId] };
+                graph.Insert(workTreeRev, indexRev, headParent is null ? [] : [GetObjectId(graph, headParent)]);
+            }
+        });
+    }
+
+    [Test]
+    public async Task MainGetsTheLeftmostLane_ParentAddedBeforeChild([Values] bool mergeGraphLanesHavingCommonParent)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+
+        // p and m are added (in that order), then c is added after its parent p.
+        // This moves p below c and shifts the row index of the main tip m.
+        await VerifyGraphLayoutAsync(" m::main p ", onLoadingProgress: (graph, commitCount, loadingCompleted) =>
+        {
+            if (!loadingCompleted && graph.Count == commitCount)
+            {
+                graph.Add(new GitRevision(ObjectId.Random()) { Subject = "c", ParentIds = [GetObjectId(graph, "p")] });
+            }
+        });
+    }
+
+    [Test]
     public async Task MainGetsTheLeftmostLane_WithIsolatedNodes()
     {
         await VerifyGraphLayoutAsync(" 1  2::main  3 ");
@@ -686,9 +725,11 @@ public class RevisionGraphTests
     /// Refs can be specified after an additional colon, e.g.: " 1   2:1:feat1  3:2:feat2  4:3:feat3,main ".
     /// Refs are given the ref/heads/ prefix unless they already have a ref/ prefix, in which case they are used as-is.
     /// </summary>
-    /// <param name="cacheToOffset">The number of rows at the end of the graph that are
-    ///   only cached after loading has completed (the rest are cached during loading)</param>
-    private static RevisionGraph CreateGraph(string commitSpecs, int cacheToOffset = 0)
+    /// <param name="onLoadingProgress">
+    ///  Optional action called after each <see cref="RevisionGraph.Add"/> and after <see cref="RevisionGraph.LoadingCompleted"/>,
+    ///  with the arguments (graph, commitCount, loadingCompleted). The final CacheTo is done afterwards.
+    /// </param>
+    private static RevisionGraph CreateGraph(string commitSpecs, LoadingProgressAction? onLoadingProgress = null)
     {
         IGitModule module = Substitute.For<IGitModule>();
 
@@ -745,14 +786,11 @@ public class RevisionGraphTests
         foreach (GitRevision commit in commits)
         {
             graph.Add(commit);
-
-            // Cache the graph line by line to increase the chance of uncovering
-            // bugs related to partial invalidatation of the graph.
-            int lastToCacheRowIndex = graph.Count - 1 - cacheToOffset;
-            graph.CacheTo(lastToCacheRowIndex, lastToCacheRowIndex);
+            onLoadingProgress?.Invoke(graph, commits.Count, loadingCompleted: false);
         }
 
         graph.LoadingCompleted();
+        onLoadingProgress?.Invoke(graph, commits.Count, loadingCompleted: true);
 
         int lastRowIndex = graph.Count - 1;
         graph.CacheTo(lastRowIndex, lastRowIndex);
@@ -923,16 +961,16 @@ public class RevisionGraphTests
 
         if (!new RevisionGraphConfig().ReduceGraphCrossings)
         {
-            // Verify that first parent segment is the most vertical in merge commits
+            // Verify that first parent segment (if any) is the most vertical in merge commits
             // This does not always hold if ReduceGraphCrossings is true, due to re-sorting parents
-            for (int rowIndex = 0; rowIndex < graph.GetCachedCount() - 1; ++rowIndex)
+            for (int rowIndex = 0; rowIndex < graph.GetCachedCount(); ++rowIndex)
             {
                 IRevisionGraphRow row = graph.GetSegmentsForRow(rowIndex)!;
 
-                RevisionGraphSegment mostVerticalSegment = row.Segments.Where(s => s.Child == row.Revision)
-                    .MinBy(s => Math.Abs(row.GetLaneForSegment(s).Index - row.GetCurrentRevisionLane()))!;
+                RevisionGraphSegment? mostVerticalSegment = row.Segments.Where(s => s.Child == row.Revision)
+                    .MinBy(s => Math.Abs(row.GetLaneForSegment(s).Index - row.GetCurrentRevisionLane()));
 
-                mostVerticalSegment.Parent.GitRevision!.Subject.Should().Be(row.Revision.Parents.First().GitRevision!.Subject);
+                mostVerticalSegment?.Parent.GitRevision!.Subject.Should().Be(row.Revision.Parents.First().GitRevision!.Subject);
             }
         }
 
@@ -977,8 +1015,12 @@ public class RevisionGraphTests
         await Verify(actualGraph);
     }
 
+    /// <param name="onLoadingProgress">
+    ///  Optional action called after each <see cref="RevisionGraph.Add"/> and after <see cref="RevisionGraph.LoadingCompleted"/>,
+    ///  after the CacheTo calls done to vary when the graph is cached.
+    /// </param>
     private async Task VerifyGraphLayoutAsync(string commitSpecs, int? testCaseIndex = null, string? title = null,
-        bool createTopDown = false, [CallerMemberName] string callerMemberName = null!)
+        bool createTopDown = false, LoadingProgressAction? onLoadingProgress = null, [CallerMemberName] string callerMemberName = null!)
     {
         if (testCaseIndex is not null)
         {
@@ -992,16 +1034,9 @@ public class RevisionGraphTests
             commitSpecs = commitSpecs.Split(' ').Reverse().Join(" ");
         }
 
-        RevisionGraph revisionGraph = CreateGraph(commitSpecs);
+        RevisionGraph revisionGraph = CreateGraph(commitSpecs, onLoadingProgress);
         await RenderGraph(revisionGraph, title);
         string actualGraph = AsciiGraphFor(revisionGraph).Join("\n");
-
-        // Verify that the graph is the same whether CacheTo is called for each row,
-        // for each row except the last, or only once after loading is complete
-        string graph2 = AsciiGraphFor(CreateGraph(commitSpecs, cacheToOffset: 1)).Join("\n");
-        string graph3 = AsciiGraphFor(CreateGraph(commitSpecs, cacheToOffset: 10_000)).Join("\n");
-        graph2.Should().Be(actualGraph);
-        graph3.Should().Be(actualGraph);
 
         if (testCaseIndex is null)
         {
@@ -1011,7 +1046,37 @@ public class RevisionGraphTests
         {
             await Verify(actualGraph).UseFileName($"{callerMemberName}.{testCaseIndex}");
         }
+
+        // Verify that the graph is the same whether CacheTo is called only once after loading is complete (above),
+        // or for each row, or for each row except the last
+        string graph2 = AsciiGraphFor(CreateGraph(commitSpecs, WithCaching())).Join("\n");
+        string graph3 = AsciiGraphFor(CreateGraph(commitSpecs, WithCaching(exceptLast: 1))).Join("\n");
+        graph2.Should().Be(actualGraph);
+        graph3.Should().Be(actualGraph);
+
+        // Caches all but the last 'exceptLast' rows during loading, and all rows when loading is completed
+        LoadingProgressAction WithCaching(int exceptLast = 0)
+            => (graph, commitCount, loadingCompleted) =>
+            {
+                int lastToCacheRowIndex = graph.Count - 1 - exceptLast;
+                graph.CacheTo(lastToCacheRowIndex, lastToCacheRowIndex);
+                onLoadingProgress?.Invoke(graph, commitCount, loadingCompleted);
+            };
     }
+
+    /// <summary>
+    ///  Called by <see cref="CreateGraph"/> after each <see cref="RevisionGraph.Add"/> and after <see cref="RevisionGraph.LoadingCompleted"/>.
+    /// </summary>
+    /// <param name="graph">The graph being created.</param>
+    /// <param name="commitCount">The number of commits in the commit specs.</param>
+    /// <param name="loadingCompleted"><see langword="true"/> if called after <see cref="RevisionGraph.LoadingCompleted"/>.</param>
+    private delegate void LoadingProgressAction(RevisionGraph graph, int commitCount, bool loadingCompleted);
+
+    private static ObjectId GetObjectId(RevisionGraph graph, string subject)
+        => Enumerable.Range(0, graph.Count)
+            .Select(graph.GetNodeForRow)
+            .Single(node => node?.GitRevision?.Subject == subject)!
+            .Objectid;
 
     /// <summary>
     /// Renders the <paramref name="revisionGraph"/> to verify that no exceptions occur during rendering.
