@@ -719,11 +719,11 @@ public sealed class DiffPatchDialogTests
     [AvaloniaTest]
     [TestCase(true, "accepted")]
     [TestCase(false, "accepted")]
-    [TestCase(true, "swapped")]
-    [TestCase(false, "swapped")]
+    [TestCase(true, "blocked swap")]
+    [TestCase(false, "blocked swap")]
     [TestCase(true, "closed")]
     [TestCase(false, "closed")]
-    public void Diff_should_keep_the_current_comparison_when_a_chooser_replies(bool chooseBranch, string change)
+    public void Diff_should_block_swapping_sides_while_choosing_a_revision(bool chooseBranch, string change)
     {
         using GitModuleTestHelper repository = new(nameof(DiffPatchDialogTests));
         GitModule module = repository.Module;
@@ -766,11 +766,11 @@ public sealed class DiffPatchDialogTests
             button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             pickerFailure.Should().BeNull();
-            accepted.Should().Be(1);
-            bool swapped = change == "swapped";
-            form.GetTestAccessor().FirstId.Should().Be(swapped || (change == "accepted" && chooseBranch) ? second : first);
-            form.GetTestAccessor().SecondId.Should().Be(swapped ? first : second);
-            if (change == "accepted")
+            bool chose = change != "closed";
+            accepted.Should().Be(chose ? 1 : 0);
+            form.GetTestAccessor().FirstId.Should().Be(chose && chooseBranch ? second : first);
+            form.GetTestAccessor().SecondId.Should().Be(second);
+            if (chose)
             {
                 form.FindControl<Label>("lblFirstCommit")!.Content.Should().Be(chooseBranch ? "picker-result" : "first");
             }
@@ -782,17 +782,19 @@ public sealed class DiffPatchDialogTests
 
         void Accept(Action click)
         {
-            if (change == "swapped")
+            if (change == "closed")
             {
-                form.FindControl<Button>("btnSwap")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                form.Close();
+                return;
+            }
+
+            if (change == "blocked swap")
+            {
+                form.ClickControl(form.FindControl<Button>("btnSwap")!);
             }
 
             accepted++;
             click();
-            if (change == "closed")
-            {
-                form.Close();
-            }
         }
     }
 

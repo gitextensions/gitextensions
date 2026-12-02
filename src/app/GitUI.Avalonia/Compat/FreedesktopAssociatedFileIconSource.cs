@@ -193,7 +193,7 @@ internal sealed class FreedesktopAssociatedFileIconSource : IAssociatedFileIconS
         string dataDirectories = Environment.GetEnvironmentVariable("XDG_DATA_DIRS")
             ?? "/usr/local/share:/usr/share";
         directories.AddRange(dataDirectories.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries));
-        if (File.Exists("/.flatpak-info"))
+        if (FlatpakEnvironment.IsFlatpak())
         {
             directories.Add("/run/host/usr/local/share");
             directories.Add("/run/host/usr/share");

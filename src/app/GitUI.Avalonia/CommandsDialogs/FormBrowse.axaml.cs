@@ -1810,11 +1810,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     private void QueueBranchCheckout(string branch = "")
     {
         IGitUICommands commands = UICommands;
-        BranchSelectFlyout.Hide();
-
-        // MenuFlyout raises Click before it finishes dismissing its popup. The checkout flow
-        // may synchronously show a modal dialog, so let the popup complete first.
-        Dispatcher.UIThread.Post(() =>
+        MenuPopup.InvokeAfterClose(BranchSelectFlyout.Hide, () =>
         {
             if (!_loadOperationsCancellationTokenSource.IsCancellationRequested && ReferenceEquals(commands, UICommands))
             {
@@ -2389,10 +2385,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
                 HideDashboard();
             }
 
-            StringComparison pathComparison = OperatingSystem.IsWindows()
-                ? StringComparison.OrdinalIgnoreCase
-                : StringComparison.Ordinal;
-            if (!string.Equals(originalWorkingDir, Module.WorkingDir, pathComparison))
+            if (!string.Equals(originalWorkingDir, Module.WorkingDir, FileSystemPath.Comparison))
             {
                 ChangeTerminalActiveFolder(Module.WorkingDir);
 
@@ -3905,16 +3898,13 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         WorktreeFlyout.Items.Clear();
         IReadOnlyList<GitWorktree> worktrees = Module.GetWorktrees();
         string currentWorkingDirectory = Module.WorkingDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        StringComparison comparison = OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
 
         foreach (GitWorktree worktree in worktrees)
         {
             bool isCurrent = string.Equals(
                 worktree.Path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
                 currentWorkingDirectory,
-                comparison);
+                FileSystemPath.Comparison);
             string displayName = worktree.GetDisplayName(
                 Path.GetFileName(worktree.Path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
             MenuItem item = new()
