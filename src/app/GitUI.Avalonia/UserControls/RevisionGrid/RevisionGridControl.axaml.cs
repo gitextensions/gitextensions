@@ -715,15 +715,33 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             return;
         }
 
-        using FormQuickGitRefSelector dlg = new();
-        dlg.Init(actionLabel, gitRefs);
-        dlg.Location = GetQuickItemSelectorLocation();
-        if (dlg.ShowDialog(GetOwner()) != WinFormsShims.DialogResult.OK || dlg.SelectedRef is null)
+        if (!TryGetUICommandsDirect(out IGitUICommands? commands))
         {
             return;
         }
 
-        action(dlg.SelectedRef);
+        Window? ownerWindow = _ownerWindow;
+        IGitModule module = commands.Module;
+        using FormQuickGitRefSelector dlg = new();
+        dlg.Init(actionLabel, gitRefs);
+        dlg.Location = GetQuickItemSelectorLocation();
+        if (dlg.ShowDialog(GetOwner()) != WinFormsShims.DialogResult.OK
+            || dlg.SelectedRef is not { } selectedRef
+            || !IsCurrentDialogOwner(ownerWindow, commands, module))
+        {
+            return;
+        }
+
+        action(selectedRef);
+    }
+
+    // Avalonia's modal dispatcher can run repository switches and window detachment before returning.
+    private bool IsCurrentDialogOwner(Window? ownerWindow, IGitUICommands commands, IGitModule module)
+    {
+        return ReferenceEquals(ownerWindow, _ownerWindow)
+            && TryGetUICommandsDirect(out IGitUICommands? currentCommands)
+            && ReferenceEquals(commands, currentCommands)
+            && ReferenceEquals(module, currentCommands.Module);
     }
 
     public DrawingPoint GetQuickItemSelectorLocation()
@@ -2738,8 +2756,13 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             return;
         }
 
-        using FormRevisionFilter form = new(commands, _filterInfo);
-        if (form.ShowDialog(GetOwner()) == WinFormsShims.DialogResult.OK)
+        Window? ownerWindow = _ownerWindow;
+        IGitModule module = commands.Module;
+        using FormRevisionFilter form = new(commands, _filterInfo)
+        {
+            CanApply = () => IsCurrentDialogOwner(ownerWindow, commands, module),
+        };
+        if (form.ShowDialog(GetOwner()) == WinFormsShims.DialogResult.OK && IsCurrentDialogOwner(ownerWindow, commands, module))
         {
             RefreshFilteredRevisions();
         }
@@ -4427,11 +4450,13 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     private void OnGridViewDragDrop(object? sender, DragEventArgs e)
     {
         string[] fileNames = GetDroppedFileNames(e.DataTransfer);
-        if (fileNames.Length == 0)
+        if (fileNames.Length == 0 || !TryGetUICommandsDirect(out IGitUICommands? commands))
         {
             return;
         }
 
+        Window? ownerWindow = _ownerWindow;
+        IGitModule module = commands.Module;
         this.FindAncestorOfType<Window>()?.ForceActivate();
 
         if (fileNames.Length > 10)
@@ -4443,10 +4468,15 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
         foreach (string fileName in fileNames)
         {
+            if (!IsCurrentDialogOwner(ownerWindow, commands, module))
+            {
+                break;
+            }
+
             if (fileName.EndsWith(".patch", StringComparison.InvariantCultureIgnoreCase))
             {
                 // Start apply patch dialog for each dropped patch file...
-                UICommands.StartApplyPatchDialog(GetOwner(), fileName);
+                commands.StartApplyPatchDialog(GetOwner(), fileName);
             }
         }
     }
