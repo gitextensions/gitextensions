@@ -1,4 +1,5 @@
 ﻿using System.Buffers;
+using System.Collections;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -161,12 +162,17 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         List<string[]> worktreeSegments = [];
         Dictionary<string, HashSet<string>> folderChildren = new(StringComparer.OrdinalIgnoreCase);
 
+        // Read once, and only where a worktree outside the common root is shown with its full path.
+        Lazy<IReadOnlyList<(string Name, string Folder)>> folderVariables = new(
+            () => GetFolderVariables(Environment.GetEnvironmentVariables()),
+            LazyThreadSafetyMode.None);
+
         for (int i = 0; i < worktreeInfos.Count; i++)
         {
             (GitWorktree worktree, _, string relativePath) = worktreeInfos[i];
 
             // The main worktree always stays first and at the top level.
-            string[] segments = i == 0 ? [relativePath] : GetPathSegments(relativePath, commonPrefix, worktree.Path);
+            string[] segments = i == 0 ? [relativePath] : GetPathSegments(relativePath, commonPrefix, worktree.Path, folderVariables);
             worktreeSegments.Add(segments);
 
             string folderPath = "";
@@ -242,7 +248,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
     ///  A path outside the common root (on another drive or through "..") is neither stripped nor split: it is shown in full
     ///  at the top level. Several such paths can share a prefix, like "..\worktrees\", which must not be stripped.
     /// </remarks>
-    private static string[] GetPathSegments(string relativePath, string commonPrefix, string worktreePath)
+    private static string[] GetPathSegments(string relativePath, string commonPrefix, string worktreePath, Lazy<IReadOnlyList<(string Name, string Folder)>> folderVariables)
     {
         if (!IsOutsideCommonRoot(relativePath))
         {
@@ -269,7 +275,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
 
         try
         {
-            return [AbbreviateKnownFolder(Path.GetFullPath(worktreePath).TrimEnd(Path.DirectorySeparatorChar))];
+            return [AbbreviateFolder(Path.GetFullPath(worktreePath).TrimEnd(Path.DirectorySeparatorChar), folderVariables.Value)];
         }
         catch
         {
@@ -296,25 +302,24 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
     }
 
     /// <summary>
-    ///  Replaces a leading special folder with its environment variable, e.g. "%LOCALAPPDATA%\tool\worktree".
+    ///  Replaces a leading folder with its environment variable, e.g. "%LOCALAPPDATA%\tool\worktree".
     /// </summary>
     /// <remarks>
     ///  The longest matching folder wins, e.g. %TEMP% inside %LOCALAPPDATA%, itself inside %USERPROFILE%.
     /// </remarks>
-    private static string AbbreviateKnownFolder(string path)
+    internal static string AbbreviateFolder(string path, IReadOnlyList<(string Name, string Folder)> folderVariables)
     {
         string? bestVariable = null;
         int bestLength = 0;
 
-        foreach (string variable in KnownFolderVariables)
+        foreach ((string name, string folder) in folderVariables)
         {
-            string folder = GetFullFolderPath(Environment.GetEnvironmentVariable(variable));
             if (folder.Length > bestLength
                 && path.Length > folder.Length
                 && path[folder.Length] == Path.DirectorySeparatorChar
                 && path.StartsWith(folder, StringComparison.OrdinalIgnoreCase))
             {
-                bestVariable = variable;
+                bestVariable = name;
                 bestLength = folder.Length;
             }
         }
@@ -323,18 +328,73 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
     }
 
     /// <summary>
+    ///  Gets the environment variables which hold a folder, e.g. %USERPROFILE% or a variable defined by the user,
+    ///  with one variable per folder.
+    /// </summary>
+    /// <remarks>
+    ///  Values which are not a fully qualified path are skipped, like "C:" or "%PATH%", and so are root folders.
+    ///  Where several variables hold the same folder, a special folder wins, otherwise the shortest name.
+    /// </remarks>
+    internal static IReadOnlyList<(string Name, string Folder)> GetFolderVariables(IDictionary environment)
+    {
+        Dictionary<string, string> nameByFolder = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (DictionaryEntry entry in environment)
+        {
+            if (entry.Key is not string name || entry.Value is not string value || GetFullFolderPath(value) is not { Length: > 0 } folder)
+            {
+                continue;
+            }
+
+            // Show a special folder as it was always shown, e.g. %ONEDRIVE% rather than %OneDrive%.
+            int knownIndex = Array.FindIndex(KnownFolderVariables, known => string.Equals(known, name, StringComparison.OrdinalIgnoreCase));
+            if (knownIndex >= 0)
+            {
+                name = KnownFolderVariables[knownIndex];
+            }
+
+            if (!nameByFolder.TryGetValue(folder, out string? best) || IsPreferred(name, best))
+            {
+                nameByFolder[folder] = name;
+            }
+        }
+
+        return [.. nameByFolder.Select(pair => (pair.Value, pair.Key))];
+
+        static bool IsPreferred(string name, string other)
+        {
+            int known = GetKnownRank(name);
+            int otherKnown = GetKnownRank(other);
+            return known != otherKnown ? known < otherKnown
+                : name.Length != other.Length ? name.Length < other.Length
+                : string.CompareOrdinal(name, other) < 0;
+        }
+
+        static int GetKnownRank(string name)
+        {
+            int index = Array.IndexOf(KnownFolderVariables, name);
+            return index >= 0 ? index : int.MaxValue;
+        }
+    }
+
+    /// <summary>
     ///  Normalizes a folder like the worktree path, e.g. expands a short 8.3 name such as "C:\Users\RUNNER~1".
     /// </summary>
-    private static string GetFullFolderPath(string? folder)
+    /// <returns>
+    ///  The folder without a trailing separator, or an empty string if the value is not a fully qualified path or is a root folder.
+    /// </returns>
+    private static string GetFullFolderPath(string value)
     {
-        if (string.IsNullOrEmpty(folder))
+        if (!Path.IsPathFullyQualified(value) || value.Contains(Path.PathSeparator))
         {
             return "";
         }
 
         try
         {
-            return Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar);
+            string folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(value));
+            bool isRoot = Path.TrimEndingDirectorySeparator(Path.GetPathRoot(folder.AsSpan())).Length == folder.Length;
+            return isRoot ? "" : folder;
         }
         catch
         {
@@ -423,7 +483,8 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
     private static readonly SearchValues<char> WordBoundaryChars = SearchValues.Create(
         ['_', '-', '.', ' ']);
 
-    // Environment variables of special folders, which can be pasted into File Explorer.
+    // Environment variables of special folders, preferred in this order over other variables with the same folder.
+    // Like any variable, they can be pasted into File Explorer.
     private static readonly string[] KnownFolderVariables =
     [
         "TEMP",

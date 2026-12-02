@@ -1,4 +1,5 @@
-﻿using GitExtensions.Extensibility.Git;
+﻿using System.Collections;
+using GitExtensions.Extensibility.Git;
 using GitUI;
 using GitUI.LeftPanel;
 using Microsoft.VisualStudio.Threading;
@@ -505,6 +506,47 @@ public sealed class WorktreeTreeTests
                 Dump(node.Nodes, indent + "  ");
             }
         }
+    }
+
+    [Test]
+    public void AbbreviateFolder_should_use_the_longest_folder_including_one_defined_by_the_user()
+    {
+        IReadOnlyList<(string Name, string Folder)> variables = WorktreeTree.GetFolderVariables(new Hashtable
+        {
+            ["USERPROFILE"] = @"C:\Users\me",
+            ["WORKTREES"] = @"C:\Users\me\src\worktrees",
+        });
+
+        WorktreeTree.AbbreviateFolder(@"C:\Users\me\src\worktrees\project\one", variables).Should().Be(@"%WORKTREES%\project\one");
+        WorktreeTree.AbbreviateFolder(@"C:\Users\me\other\one", variables).Should().Be(@"%USERPROFILE%\other\one");
+        WorktreeTree.AbbreviateFolder(@"C:\Users\me\src\worktrees-other\one", variables).Should().Be(@"%USERPROFILE%\src\worktrees-other\one");
+    }
+
+    [TestCase("")]
+    [TestCase("C:")]
+    [TestCase(@"C:\")]
+    [TestCase(@"\\server\share")]
+    [TestCase(@"\tools")]
+    [TestCase(@"tools\bin")]
+    [TestCase(@"C:\tools;C:\other")]
+    public void GetFolderVariables_should_skip_a_value_which_is_not_a_folder_below_a_root(string value)
+        => WorktreeTree.GetFolderVariables(new Hashtable { ["VALUE"] = value }).Should().BeEmpty();
+
+    [Test]
+    public void GetFolderVariables_should_keep_one_variable_per_folder_preferring_a_special_folder_then_the_shortest_name()
+    {
+        IReadOnlyList<(string Name, string Folder)> variables = WorktreeTree.GetFolderVariables(new Hashtable
+        {
+            ["HOME"] = @"C:\Users\me",
+            ["USERPROFILE"] = @"C:\Users\me\",
+            ["OneDriveConsumer"] = @"C:\Users\me\OneDrive",
+            ["OneDrive"] = @"C:\Users\me\OneDrive",
+            ["WORK"] = @"D:\work",
+            ["WT"] = @"D:\work",
+            ["W"] = @"d:\Work",
+        });
+
+        variables.Select(variable => variable.Name).Should().BeEquivalentTo("USERPROFILE", "ONEDRIVE", "W");
     }
 
     [Test]
