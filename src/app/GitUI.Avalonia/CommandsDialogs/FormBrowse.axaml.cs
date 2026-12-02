@@ -778,11 +778,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
             Window? modalForm = WindowsCloseRequests.FindModalForm();
             modalForm?.Close();
 
-            if (modalForm?.IsVisible != true)
-            {
-                Close();
-            }
-
+            Close();
             handled = true;
         }
 
