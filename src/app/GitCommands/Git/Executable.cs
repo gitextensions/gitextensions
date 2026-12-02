@@ -78,6 +78,9 @@ public sealed class Executable : IExecutable
         private readonly CancellationToken _cancellationToken;
         private readonly Encoding? _errorEncoding;
         private readonly MemoryStream? _errorOutputStream;
+#if !WINDOWS
+        private readonly Task _errorOutputCopy = Task.CompletedTask;
+#endif
         private readonly ProcessOperation _logOperation;
         private readonly Process _process;
         private readonly bool _redirectInput;
@@ -140,7 +143,14 @@ public sealed class Executable : IExecutable
 
             _logOperation = CommandLog.LogProcessStart($"{fileName} {prefixArguments}".Trim(), arguments, workDir);
 
+#if WINDOWS
             _process.Exited += OnProcessExit;
+#else
+            if (_errorOutputStream is null)
+            {
+                _process.Exited += OnProcessExit;
+            }
+#endif
 
             try
             {
@@ -162,7 +172,18 @@ public sealed class Executable : IExecutable
 
                 if (_errorOutputStream is not null)
                 {
+#if WINDOWS
                     _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream, cancellationToken);
+#else
+                    _errorOutputCopy = _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream, cancellationToken);
+
+                    // A short-lived process can exit before the redirected error stream starts draining.
+                    _process.Exited += OnProcessExit;
+                    if (_process.HasExited)
+                    {
+                        OnProcessExit(_process, EventArgs.Empty);
+                    }
+#endif
                 }
 
                 try
@@ -239,7 +260,28 @@ public sealed class Executable : IExecutable
             }
         }
 
+#if !WINDOWS
         private void OnProcessExit(object? sender, EventArgs eventArgs)
+            => _ = CompleteAfterErrorOutputAsync();
+
+        private async Task CompleteAfterErrorOutputAsync()
+        {
+            try
+            {
+                await _errorOutputCopy.ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                Trace.WriteLine(ex);
+            }
+
+            CompleteProcessExit();
+        }
+
+        private void CompleteProcessExit()
+#else
+        private void OnProcessExit(object? sender, EventArgs eventArgs)
+#endif
         {
             lock (_lock)
             {

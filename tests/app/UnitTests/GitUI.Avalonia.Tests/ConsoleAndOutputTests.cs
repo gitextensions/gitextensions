@@ -534,8 +534,10 @@ public sealed class ConsoleAndOutputTests
             host.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
             await WaitUntilAsync(() => HasTerminalLine(terminal, "retained-command")
                     && terminal.ShellState == ShellState.Input
-                    && terminal.CurrentLineText.Contains(destination.Name, StringComparison.Ordinal),
+                    && Volatile.Read(ref directoryWrites) > 0,
                 () => TerminalScreen(terminal));
+            await terminal.SendInputAsync("printf 'cwd=%s\\n' \"${PWD##*/}\"\r");
+            await WaitUntilAsync(() => HasTerminalLine(terminal, $"cwd={destination.Name}"), () => TerminalScreen(terminal));
             Volatile.Read(ref directoryWrites).Should().Be(1);
             terminal.Pid.Should().Be(pid);
 
