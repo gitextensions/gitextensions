@@ -78,7 +78,7 @@ internal sealed class PortalConformanceProbe
 
             if (_expectedMode == "present")
             {
-                await RunPickersAsync();
+                RunPickers();
             }
 
             string directory = Path.GetDirectoryName(_fixturePath)!;
@@ -108,44 +108,39 @@ internal sealed class PortalConformanceProbe
         WriteReport();
     }
 
-    private async Task RunPickersAsync()
+    private void RunPickers()
     {
-        IStorageProvider storageProvider = _mainWindow.StorageProvider;
         _stage = "openFilePicker";
         WriteReport();
-        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(storageProvider, new FilePickerOpenOptions
+        _openFilePickerCompleted = PortalPickerGuard.PickPath(_mainWindow, new FilePickerOpenOptions
         {
             AllowMultiple = false,
             Title = "P8.2 Open file",
-        });
-        _openFilePickerCompleted = files.Count == 1;
+        }, initialDirectory: null, _portal) is not null;
 
         _stage = "openFolderPicker";
         WriteReport();
-        IReadOnlyList<IStorageFolder> folders = await PortalPickerGuard.OpenFolderPickerAsync(storageProvider, new FolderPickerOpenOptions
+        _openFolderPickerCompleted = PortalPickerGuard.PickPath(_mainWindow, new FolderPickerOpenOptions
         {
             AllowMultiple = false,
             Title = "P8.2 Open folder",
-        });
-        _openFolderPickerCompleted = folders.Count == 1;
+        }, initialDirectory: null, _portal) is not null;
 
         _stage = "saveFilePicker";
         WriteReport();
-        IStorageFile? file = await PortalPickerGuard.SaveFilePickerAsync(storageProvider, new FilePickerSaveOptions
+        _saveFilePickerCompleted = PortalPickerGuard.PickPath(_mainWindow, new FilePickerSaveOptions
         {
             SuggestedFileName = "p82-portal.txt",
             Title = "P8.2 Save file",
-        });
-        _saveFilePickerCompleted = file is not null;
+        }, initialDirectory: null, _portal) is not null;
 
         _stage = "cancelFilePicker";
         WriteReport();
-        files = await PortalPickerGuard.OpenFilePickerAsync(storageProvider, new FilePickerOpenOptions
+        _cancelFilePickerCompleted = PortalPickerGuard.PickPath(_mainWindow, new FilePickerOpenOptions
         {
             AllowMultiple = false,
             Title = "P8.3 Cancel file",
-        });
-        _cancelFilePickerCompleted = files.Count == 0;
+        }, initialDirectory: null, _portal) is null;
     }
 
     private void WriteReport()
