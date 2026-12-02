@@ -1,5 +1,7 @@
 ﻿using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitUI.Compat;
+using GitUI.UserControls;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.CommandsDialogs;
@@ -7,6 +9,10 @@ namespace GitUI.CommandsDialogs;
 public partial class FormLog : GitModuleForm
 {
     private readonly CancellationTokenSequence _viewChangesSequence = new();
+
+    // Avalonia closes the comparison before its asynchronous file view or routed events necessarily finish.
+    private readonly TaskManager _viewOperations = DesignTimeTaskManager.Create();
+    private bool _closed;
 
     // parity-scaffolding: Avalonia's view inventory and designer require a parameterless constructor.
     public FormLog()
@@ -43,7 +49,19 @@ public partial class FormLog : GitModuleForm
     /// </summary>
     protected override void OnClosed(EventArgs e)
     {
+        _closed = true;
+        diffViewer.ExtraDiffArgumentsChanged -= DiffViewerExtraDiffArgumentsChanged;
+        diffViewer.TopScrollReached -= FileViewer_TopScrollReached;
+        diffViewer.BottomScrollReached -= FileViewer_BottomScrollReached;
+        RevisionGrid.SelectionChanged -= RevisionGridSelectionChanged;
+        DiffFiles.SelectedIndexChanged -= DiffFilesSelectedIndexChanged;
+        _viewChangesSequence.CancelCurrent();
         ((IDisposable)RevisionGrid).Dispose();
+        DispatcherPump.Wait(async () =>
+        {
+            await _viewOperations.JoinPendingOperationsAsync(CancellationToken.None);
+            return true;
+        });
         _viewChangesSequence.Dispose();
         base.OnClosed(e);
     }
@@ -78,12 +96,19 @@ public partial class FormLog : GitModuleForm
 
     private void ViewSelectedFileDiff()
     {
+        if (_closed)
+        {
+            return;
+        }
+
         using (WaitCursorScope.Enter())
         {
             // FileStatusList exposes the WinForms-shaped SelectedItem (a FileStatusItem)
             // as SelectedFileStatusItem; SelectedItem returns the GitItemStatus instead.
-            _ = diffViewer.ViewChangesAsync(DiffFiles.SelectedFileStatusItem,
-                cancellationToken: _viewChangesSequence.Next());
+            FileStatusItem? item = DiffFiles.SelectedFileStatusItem;
+            CancellationToken token = _viewChangesSequence.Next();
+            Task view = diffViewer.ViewChangesAsync(item, cancellationToken: token);
+            _viewOperations.FileAndForget(view);
         }
     }
 

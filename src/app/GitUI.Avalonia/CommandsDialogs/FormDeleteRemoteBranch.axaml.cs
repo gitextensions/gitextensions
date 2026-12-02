@@ -25,6 +25,9 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
     private readonly TaskManager _taskManager = GitUI.Compat.DesignTimeTaskManager.Create();
     private HashSet<string>? _mergedBranches;
 
+    // The native confirmation, scripts and process windows can dispatch another Delete while the first is active.
+    private bool _deleteInProgress;
+
     // parity-scaffolding: Avalonia's view inventory and designer require a parameterless constructor.
     public FormDeleteRemoteBranch()
     {
@@ -139,91 +142,138 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
 
     private void Delete_Click(object? sender, EventArgs e)
     {
-        if (!(DeleteRemote.IsChecked == true))
+        if (!IsVisible || DeleteRemote.IsChecked != true || _deleteInProgress)
         {
             return;
         }
 
-        List<IGitRef> selectedBranches = GetSelectedRemotRefs();
-
-        // Overlapping configured namespaces can name two different branches with the same local ref.
-        if (selectedBranches.FirstOrDefault(branch => string.IsNullOrEmpty(branch.Remote)) is { } ambiguousBranch)
+        _deleteInProgress = true;
+        bool notify = false;
+        IGitUICommands commands = UICommands;
+        IGitModule module = Module;
+        try
         {
-            MessageBoxes.Show(this,
-                              $"Git cannot identify a single remote for '{ambiguousBranch.Name}'.",
-                              _deleteRemoteBranchesCaption.Text,
-                              WinFormsShims.MessageBoxButtons.OK,
-                              WinFormsShims.MessageBoxIcon.Error);
-            return;
-        }
+            List<IGitRef> selectedBranches = GetSelectedRemotRefs();
+            IGrouping<string, IGitRef>[] branchesByRemote = [.. selectedBranches.GroupBy(branch => branch.Remote)];
 
-        // wait for _mergedBranches to be filled
-        _taskManager.JoinPendingOperations();
-
-        Validates.NotNull(_mergedBranches);
-
-        bool hasUnmergedBranches = selectedBranches.Any(branch => !_mergedBranches.Contains(branch.CompleteName));
-        if (hasUnmergedBranches)
-        {
-            if (MessageBoxes.Show(this,
-                                _confirmDeleteUnmergedRemoteBranchMessage.Text,
-                                _deleteRemoteBranchesCaption.Text,
-                                WinFormsShims.MessageBoxButtons.YesNo,
-                                WinFormsShims.MessageBoxIcon.Question,
-                                WinFormsShims.MessageBoxDefaultButton.Button2) != WinFormsShims.DialogResult.Yes)
+            // Overlapping configured namespaces can name two different branches with the same local ref.
+            if (selectedBranches.FirstOrDefault(branch => string.IsNullOrEmpty(branch.Remote)) is { } ambiguousBranch)
             {
+                MessageBoxes.Show(this,
+                                  $"Git cannot identify a single remote for '{ambiguousBranch.Name}'.",
+                                  _deleteRemoteBranchesCaption.Text,
+                                  WinFormsShims.MessageBoxButtons.OK,
+                                  WinFormsShims.MessageBoxIcon.Error);
                 return;
             }
-        }
 
-        foreach ((string remote, IEnumerable<IGitRef> branches) in selectedBranches.GroupBy(b => b.Remote))
-        {
-            EnsurePageant(remote);
+            bool deleteLocalTracking = DeleteLocalTrackingBranch.IsChecked == true;
+            Dictionary<string, string[]> localTrackingByRemote = deleteLocalTracking
+                ? branchesByRemote.ToDictionary(group => group.Key, group => GetTrackingReferenceOfRemoteRefs([.. group]), StringComparer.Ordinal)
+                : [];
 
-            bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
-            if (!success)
+            // wait for _mergedBranches to be filled
+            _taskManager.JoinPendingOperations();
+
+            if (!OwnsDeletion())
             {
                 return;
             }
 
-            // The selected tracking tip remains the expected remote tip even after a fetch.
-            GitArgumentBuilder args = new("push")
-            {
-                branches.Select(branch => $"--force-with-lease={GitRefName.RefsHeadsPrefix}{branch.LocalName}:{branch.ObjectId}"),
-                remote.Quote(),
-                branches.Select(branch => $":{GitRefName.RefsHeadsPrefix}{branch.LocalName}"),
-            };
-            bool remoteDeletionSucceeded = false;
-            using FormRemoteProcess form = new(UICommands, args)
-            {
-                Remote = remote,
+            Validates.NotNull(_mergedBranches);
 
-                // The Avalonia progress dialog can close before the command reports its exit status.
-                HandleOnExitCallback = (ref bool isError, FormProcess _) =>
+            bool hasUnmergedBranches = selectedBranches.Any(branch => !_mergedBranches.Contains(branch.CompleteName));
+            if (hasUnmergedBranches)
+            {
+                if (MessageBoxes.Show(this,
+                                    _confirmDeleteUnmergedRemoteBranchMessage.Text,
+                                    _deleteRemoteBranchesCaption.Text,
+                                    WinFormsShims.MessageBoxButtons.YesNo,
+                                    WinFormsShims.MessageBoxIcon.Question,
+                                    WinFormsShims.MessageBoxDefaultButton.Button2) != WinFormsShims.DialogResult.Yes)
                 {
-                    remoteDeletionSucceeded = !isError;
-                    return false;
+                    return;
                 }
-            };
-            form.ShowDialog(this);
+            }
 
-            if (remoteDeletionSucceeded && !form.ErrorOccurred() && !Module.InTheMiddleOfAction())
+            foreach (IGrouping<string, IGitRef> branches in branchesByRemote)
             {
-                ScriptsRunner.RunEventScripts(ScriptEvent.AfterPush, this);
-                if (DeleteLocalTrackingBranch.IsChecked == true)
+                if (!OwnsDeletion())
                 {
-                    // Only offer branches tracking the remote that this command successfully changed.
-                    string[] trackingBranches = GetTrackingReferenceOfRemoteRefs([.. branches]);
-                    if (trackingBranches.Length > 0)
+                    return;
+                }
+
+                string remote = branches.Key;
+                EnsurePageant(remote);
+                if (!OwnsDeletion())
+                {
+                    return;
+                }
+
+                bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
+                if (!success || !OwnsDeletion())
+                {
+                    return;
+                }
+
+                // The selected tracking tip remains the expected remote tip even after a fetch.
+                GitArgumentBuilder args = new("push")
+                {
+                    branches.Select(branch => $"--force-with-lease={GitRefName.RefsHeadsPrefix}{branch.LocalName}:{branch.ObjectId}"),
+                    remote.Quote(),
+                    branches.Select(branch => $":{GitRefName.RefsHeadsPrefix}{branch.LocalName}"),
+                };
+                bool remoteDeletionSucceeded = false;
+                using FormRemoteProcess form = new(commands, args)
+                {
+                    Remote = remote,
+
+                    // The Avalonia progress dialog can close before the command reports its exit status.
+                    HandleOnExitCallback = (ref bool isError, FormProcess _) =>
                     {
-                        UICommands.StartDeleteBranchDialog(this, trackingBranches);
+                        remoteDeletionSucceeded = !isError;
+                        return false;
+                    }
+                };
+                notify = true;
+                form.ShowDialog(this);
+                if (!OwnsDeletion())
+                {
+                    return;
+                }
+
+                if (remoteDeletionSucceeded && !form.ErrorOccurred() && !module.InTheMiddleOfAction())
+                {
+                    ScriptsRunner.RunEventScripts(ScriptEvent.AfterPush, this);
+                    if (OwnsDeletion() && localTrackingByRemote.TryGetValue(remote, out string[]? originallyTracked))
+                    {
+                        // Only offer branches tracking the remote that this command successfully changed.
+                        string[] trackingBranches = [.. originallyTracked.Intersect(GetTrackingReferenceOfRemoteRefs([.. branches]), StringComparer.Ordinal)];
+                        if (trackingBranches.Length > 0)
+                        {
+                            commands.StartDeleteBranchDialog(this, trackingBranches);
+                        }
                     }
                 }
             }
+
+            notify = false;
+            commands.RepoChangedNotifier.Notify();
+            if (OwnsDeletion())
+            {
+                Close();
+            }
+        }
+        finally
+        {
+            _deleteInProgress = false;
+            if (notify)
+            {
+                commands.RepoChangedNotifier.Notify();
+            }
         }
 
-        UICommands.RepoChangedNotifier.Notify();
-        Close();
+        bool OwnsDeletion() => IsVisible && ReferenceEquals(Module, module);
     }
 
     private void DeleteRemote_CheckedChanged(object? sender, EventArgs e)

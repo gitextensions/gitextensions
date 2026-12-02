@@ -31,6 +31,10 @@ public sealed partial class FormFixHome : GitExtensionsFormBase
     // parity-scaffolding: isolate external environment reads when verifying HOME discovery.
     private static IEnvironmentAbstraction _environment = new EnvironmentAbstraction();
 
+    // Native chooser and validation dialogs can return after another edit or operation.
+    private long _homeEditVersion;
+    private bool _applyingSettings;
+
     public FormFixHome()
     {
         InitializeComponent();
@@ -153,6 +157,15 @@ public sealed partial class FormFixHome : GitExtensionsFormBase
         otherHome.IsCheckedChanged += (_, _) => UpdateOtherHomeState();
         otherHomeBrowse.Click += otherHomeBrowse_Click;
         ok.Click += ok_Click;
+
+        // Native TextChanged can be queued after the chooser's result.
+        otherHomeDir.PropertyChanged += (_, args) =>
+        {
+            if (args.Property == TextBox.TextProperty)
+            {
+                _homeEditVersion++;
+            }
+        };
     }
 
     public void ShowIfUserWant()
@@ -311,6 +324,7 @@ public sealed partial class FormFixHome : GitExtensionsFormBase
 
     private void UpdateOtherHomeState()
     {
+        _homeEditVersion++;
         bool enabled = otherHome.IsChecked == true;
         otherHomeDir.IsEnabled = enabled;
         otherHomeBrowse.IsEnabled = enabled;
@@ -318,18 +332,38 @@ public sealed partial class FormFixHome : GitExtensionsFormBase
 
     private void ok_Click(object? sender, EventArgs e)
     {
-        if (ApplySettings())
+        if (!IsVisible || _applyingSettings)
         {
-            DialogResult = WinFormsShims.DialogResult.OK;
-            Close();
+            return;
+        }
+
+        _applyingSettings = true;
+        _homeEditVersion++;
+        try
+        {
+            if (ApplySettings() && IsVisible)
+            {
+                SetDialogResultOnClose(WinFormsShims.DialogResult.OK);
+                Close();
+            }
+        }
+        finally
+        {
+            _applyingSettings = false;
         }
     }
 
     private void otherHomeBrowse_Click(object? sender, EventArgs e)
     {
+        if (!IsVisible || otherHome.IsChecked != true || _applyingSettings)
+        {
+            return;
+        }
+
+        long request = ++_homeEditVersion;
         WinFormsShims.IWin32Window owner = (TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window)!;
         string? userSelectedPath = OsShellUtil.PickFolder(owner, otherHomeDir.Text);
-        if (userSelectedPath is not null)
+        if (userSelectedPath is not null && IsVisible && request == _homeEditVersion && otherHome.IsChecked == true)
         {
             otherHomeDir.Text = userSelectedPath;
         }

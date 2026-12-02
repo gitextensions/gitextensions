@@ -12,6 +12,9 @@ public partial class FormChooseCommit : GitModuleForm
     private readonly bool _showCurrentBranchOnly;
     private readonly string? _lastRevisionToDisplayHash;
 
+    // Native closing can dispatch a last grid selection before returning the approved revision.
+    private bool _acceptingRevision;
+
     public FormChooseCommit()
     {
         InitializeComponent();
@@ -75,7 +78,12 @@ public partial class FormChooseCommit : GitModuleForm
 
     private void InitializeStaticContent()
     {
-        Closed += (_, _) => ((IDisposable)revisionGrid).Dispose();
+        Closed += (_, _) =>
+        {
+            // Native disposal can release the selection while the picker is returning.
+            revisionGrid.SelectionChanged -= revisionGrid_SelectionChanged;
+            ((IDisposable)revisionGrid).Dispose();
+        };
         flowLayoutPanelParents.IsVisible = false;
         linkLabelParent.IsVisible = false;
         linkLabelParent2.IsVisible = false;
@@ -88,9 +96,7 @@ public partial class FormChooseCommit : GitModuleForm
             return;
         }
 
-        SelectedRevision = revision;
-        DialogResult = WinFormsShims.DialogResult.OK;
-        Close();
+        AcceptRevision(revision);
     }
 
     private void revisionGrid_DoubleClickRevision(object? sender, DoubleClickRevisionEventArgs e)
@@ -100,9 +106,33 @@ public partial class FormChooseCommit : GitModuleForm
             return;
         }
 
-        SelectedRevision = e.Revision;
-        DialogResult = WinFormsShims.DialogResult.OK;
-        Close();
+        AcceptRevision(e.Revision);
+    }
+
+    // The native Close route dispatches activation and selection before the result leaves this window.
+    private void AcceptRevision(GitRevision revision)
+    {
+        if (!IsVisible || _acceptingRevision)
+        {
+            return;
+        }
+
+        _acceptingRevision = true;
+        try
+        {
+            SelectedRevision = revision;
+            SetDialogResultOnClose(WinFormsShims.DialogResult.OK);
+            Close();
+        }
+        finally
+        {
+            _acceptingRevision = false;
+            if (IsVisible)
+            {
+                DialogResult = WinFormsShims.DialogResult.None;
+                revisionGrid_SelectionChanged(this, EventArgs.Empty);
+            }
+        }
     }
 
     private void buttonGotoCommit_Click(object? sender, EventArgs e)
@@ -123,6 +153,11 @@ public partial class FormChooseCommit : GitModuleForm
 
     private void revisionGrid_SelectionChanged(object? sender, EventArgs e)
     {
+        if (_acceptingRevision)
+        {
+            return;
+        }
+
         SelectedRevision = revisionGrid.SelectedRevision;
         IReadOnlyList<ObjectId>? parents = SelectedRevision?.ParentIds;
         bool hasParents = parents?.Count is > 0;

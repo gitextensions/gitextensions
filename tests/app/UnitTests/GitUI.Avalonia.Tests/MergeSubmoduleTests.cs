@@ -124,6 +124,56 @@ public sealed class MergeSubmoduleTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormMergeSubmodule_should_stage_once_after_its_own_checkout(bool close)
+    {
+        (GitModule module, _, ObjectId localId, ObjectId remoteId) = CreateConflictedSubmoduleRepository();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IGitUICommands submoduleCommands = Substitute.For<IGitUICommands>();
+        commands.WithWorkingDirectory(module.GetSubmoduleFullPath("submodule")).Returns(submoduleCommands);
+        using FormMergeSubmodule form = new(commands, "submodule");
+        form.Show();
+        int checkouts = 0;
+        submoduleCommands.StartCheckoutBranch(form,
+            Arg.Is<IReadOnlyList<ObjectId>>(ids => ids.SequenceEqual(new[] { localId, remoteId }))).Returns(_ =>
+        {
+            if (++checkouts == 1)
+            {
+                if (close)
+                {
+                    form.Close();
+                }
+                else
+                {
+                    form.btStageCurrent.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+                    form.btCheckoutBranch.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+                    module.InTheMiddleOfConflictedMerge().Should().BeTrue();
+                }
+            }
+
+            return true;
+        });
+
+        form.btCheckoutBranch.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+
+        checkouts.Should().Be(1);
+        module.InTheMiddleOfConflictedMerge().Should().Be(close);
+        form.IsVisible.Should().BeFalse();
+        if (close)
+        {
+            (await module.GetConflictsAsync("submodule")).Should().NotBeEmpty();
+            form.DialogResult.Should().NotBe(WinFormsShims.DialogResult.OK);
+        }
+        else
+        {
+            (await module.GetConflictsAsync("submodule")).Should().BeEmpty();
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormMergeSubmodule_should_stage_the_current_revision_in_a_real_submodule_conflict()
     {
         (GitModule module, ObjectId baseId, ObjectId localId, ObjectId remoteId) = CreateConflictedSubmoduleRepository();

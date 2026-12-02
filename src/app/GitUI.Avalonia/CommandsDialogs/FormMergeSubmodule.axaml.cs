@@ -16,6 +16,9 @@ public sealed partial class FormMergeSubmodule : GitModuleForm
 
     private readonly string _filename = string.Empty;
 
+    // The native checkout and error dialogs can dispatch another submodule action.
+    private bool _submoduleOperationInProgress;
+
     public FormMergeSubmodule()
     {
         InitializeComponent();
@@ -81,14 +84,16 @@ public sealed partial class FormMergeSubmodule : GitModuleForm
             "--",
             _filename.QuoteNE()
         };
-        ExecutionResult result = Module.GitExecutable.Execute(arguments, throwOnErrorExit: false);
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
+        ExecutionResult result = module.GitExecutable.Execute(arguments, throwOnErrorExit: false);
         if (!result.ExitedSuccessfully || !string.IsNullOrWhiteSpace(result.StandardOutput))
         {
             string text = string.Format(_stageFilename.Text, _filename);
-            FormStatus.ShowErrorDialog(this, UICommands, text, text, result.AllOutput);
+            FormStatus.ShowErrorDialog(this, commands, text, text, result.AllOutput);
         }
 
-        if (result.ExitedSuccessfully)
+        if (result.ExitedSuccessfully && IsVisible && ReferenceEquals(Module, module))
         {
             DialogResult = WinFormsShims.DialogResult.OK;
             Close();
@@ -97,7 +102,20 @@ public sealed partial class FormMergeSubmodule : GitModuleForm
 
     private void btStageCurrent_Click(object? sender, EventArgs e)
     {
-        StageSubmodule();
+        if (!IsVisible || _submoduleOperationInProgress)
+        {
+            return;
+        }
+
+        _submoduleOperationInProgress = true;
+        try
+        {
+            StageSubmodule();
+        }
+        finally
+        {
+            _submoduleOperationInProgress = false;
+        }
     }
 
     private void btOpenSubmodule_Click(object? sender, EventArgs e)
@@ -108,13 +126,26 @@ public sealed partial class FormMergeSubmodule : GitModuleForm
 
     private void btCheckoutBranch_Click(object? sender, EventArgs e)
     {
-        ObjectId[] ids = [ObjectId.Parse(tbLocal.Text!), ObjectId.Parse(tbRemote.Text!)];
-        IGitUICommands submoduleCommands = UICommands.WithWorkingDirectory(Module.GetSubmoduleFullPath(_filename));
-        if (!submoduleCommands.StartCheckoutBranch(this, ids))
+        if (!IsVisible || _submoduleOperationInProgress || !btCheckoutBranch.IsEnabled)
         {
             return;
         }
 
-        StageSubmodule();
+        ObjectId[] ids = [ObjectId.Parse(tbLocal.Text!), ObjectId.Parse(tbRemote.Text!)];
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
+        IGitUICommands submoduleCommands = commands.WithWorkingDirectory(module.GetSubmoduleFullPath(_filename));
+        _submoduleOperationInProgress = true;
+        try
+        {
+            if (submoduleCommands.StartCheckoutBranch(this, ids) && IsVisible && ReferenceEquals(Module, module))
+            {
+                StageSubmodule();
+            }
+        }
+        finally
+        {
+            _submoduleOperationInProgress = false;
+        }
     }
 }

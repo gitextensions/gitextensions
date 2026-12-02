@@ -393,6 +393,59 @@ public sealed class FileRevealTests
         return tree;
     }
 
+    [AvaloniaTest]
+    [TestCase("owned")]
+    [TestCase("owned before main")]
+    [TestCase("fallback")]
+    public void Native_folder_picker_should_use_the_requested_window_storage_provider(string route)
+    {
+        AvaloniaSynchronizationContext.InstallIfNeeded();
+        string start = Path.Combine(Path.GetTempPath(), "folder-picker-start");
+        string selected = Path.Combine(Path.GetTempPath(), "folder-picker-selected");
+        IStorageFolder suggested = Substitute.For<IStorageFolder>();
+        suggested.Path.Returns(new Uri(start));
+        IStorageFolder result = Substitute.For<IStorageFolder>();
+        result.Path.Returns(new Uri(selected));
+        IStorageProvider ownerStorage = Substitute.For<IStorageProvider>();
+        IStorageProvider mainStorage = Substitute.For<IStorageProvider>();
+        IStorageProvider expected = route == "fallback" ? mainStorage : ownerStorage;
+        IStorageProvider unexpected = route == "fallback" ? ownerStorage : mainStorage;
+        expected.TryGetFolderFromPathAsync(start).Returns(suggested);
+        expected.TryGetFolderFromPathAsync(selected).Returns(result);
+        expected.OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>()).Returns(Task.FromResult<IReadOnlyList<IStorageFolder>>([result]));
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        using IDisposable locator = InstallStorageFactory(factory);
+        Window main = new();
+        using FormInit owner = new();
+        factory.CreateProvider(main).Returns(mainStorage);
+        factory.CreateProvider(owner).Returns(ownerStorage);
+        IClassicDesktopStyleApplicationLifetime desktop = Substitute.For<IClassicDesktopStyleApplicationLifetime>();
+        desktop.MainWindow.Returns(route == "owned before main" ? (Window?)null : main);
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(new XdgFileChooserResult(0, [new Uri(selected)]));
+        try
+        {
+            if (route != "owned before main")
+            {
+                main.Show();
+            }
+
+            owner.Show();
+            AvaloniaFolderPicker picker = new(desktop, portal);
+
+            picker.PickFolder(route == "fallback" ? null : owner, start).Should().Be(selected);
+
+            expected.Received(1).TryGetFolderFromPathAsync(start);
+            unexpected.DidNotReceive().TryGetFolderFromPathAsync(Arg.Any<Uri>());
+        }
+        finally
+        {
+            owner.Close();
+            main.Close();
+        }
+    }
+
     internal static IDisposable InstallStorageFactory(IStorageProviderFactory factory)
     {
         Type locator = typeof(Avalonia.AvaloniaLocator);

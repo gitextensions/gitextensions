@@ -12,6 +12,7 @@ using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.Editor;
+using GitUI.HelperDialogs;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
@@ -502,6 +503,102 @@ public sealed class RevisionDiffThreadingTests
     private void Application_ThreadException(object? sender, ThreadExceptionEventArgs e)
         => _exceptions.Enqueue(e.Exception);
 
+    [AvaloniaTest]
+    [TestCase("revision history")]
+    [TestCase("revision comparison")]
+    [TestCase("commit")]
+    public async Task Comparison_dialogs_should_finish_cancelling_a_file_load_before_closing(string route)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.DiffDisplayAppearance.Value = GitCommands.Settings.DiffDisplayAppearance.Patch;
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(8));
+        TaskCompletionSource<CancellationToken> started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool finished = false;
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(_repository.Module.WorkingDir);
+        module.GetRevision(_head.ObjectId).Returns(_head);
+        module.IsValidGitWorkingDir().Returns(true);
+        module.GetCurrentCheckout().Returns(_head.ObjectId);
+        module.GetDiffFilesWithSubmodulesStatus(Arg.Any<ObjectId>(), Arg.Any<ObjectId>(), Arg.Any<ObjectId>(),
+                Arg.Any<bool>(), Arg.Any<UntrackedFilesMode>(), Arg.Any<CancellationToken>())
+            .Returns([]);
+        module.GetSingleDiffAsync(
+                Arg.Any<ObjectId>(), Arg.Any<ObjectId>(), FirstFile, Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<System.Text.Encoding>(),
+                Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<IGitCommandConfiguration>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                CancellationToken token = call.Arg<CancellationToken>();
+                started.TrySetResult(token);
+                while (!token.IsCancellationRequested)
+                {
+                    await Task.Delay(10, deadline.Token);
+                }
+
+                await Task.Delay(30, deadline.Token);
+                finished = true;
+                return ((Patch?)null, (string?)SamplePatch);
+            });
+
+        GitUICommands commands = new(_serviceContainer, module);
+        using GitExtensionsForm form = route switch
+        {
+            "revision history" => new HistoryComparisonForm(commands),
+            "revision comparison" => new RevisionComparisonForm(commands, _parent.ObjectId, _head.ObjectId),
+            _ => new FormCommitDiff(commands, _head.ObjectId),
+        };
+        form.Show();
+        (FileStatusList files, FileViewer viewer) = form switch
+        {
+            FormLog history => (history.GetTestAccessor().DiffFiles, history.GetTestAccessor().DiffViewer),
+            FormDiff diff => (diff.FindControl<FileStatusList>("DiffFiles")!, diff.FindControl<FileViewer>("DiffText")!),
+            FormCommitDiff comparison => (comparison.CommitDiff.FileStatusList, comparison.CommitDiff.FileViewer),
+            _ => throw new InvalidOperationException(),
+        };
+        files.SetDiffs(_parent, _head, [new GitItemStatus(FirstFile) { IsTracked = true, IsChanged = true }]);
+        files.SelectFileOrFolder(RelativePath.From(FirstFile)).Should().BeTrue();
+        CancellationToken load = await started.Task.WaitAsync(deadline.Token);
+        load.IsCancellationRequested.Should().BeFalse();
+
+        form.Close();
+
+        load.IsCancellationRequested.Should().BeTrue();
+        finished.Should().BeTrue();
+        viewer.GetText().Should().NotContain("+changed first");
+    }
+
+    [AvaloniaTest]
+    public async Task FormDiff_should_finish_cancelling_the_Git_file_list_before_closing()
+    {
+        TaskCompletionSource<CancellationToken> started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(_repository.Module.WorkingDir);
+        module.IsValidGitWorkingDir().Returns(true);
+        module.GetCurrentCheckout().Returns(_head.ObjectId);
+        bool finished = false;
+        module.GetDiffFilesWithSubmodulesStatus(Arg.Any<ObjectId>(), Arg.Any<ObjectId>(), Arg.Any<ObjectId>(),
+                Arg.Any<bool>(), Arg.Any<UntrackedFilesMode>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                CancellationToken token = call.Arg<CancellationToken>();
+                started.TrySetResult(token);
+                token.WaitHandle.WaitOne(TimeSpan.FromSeconds(6));
+                Thread.Sleep(30);
+                finished = true;
+                return [new GitItemStatus(FirstFile) { IsChanged = true, IsTracked = true }];
+            });
+
+        using FormDiff form = new(new GitUICommands(_serviceContainer, module), _parent.ObjectId, _head.ObjectId, "First", "Second");
+        form.Show();
+        CancellationToken calculation = await started.Task.WaitAsync(TimeSpan.FromSeconds(8));
+        calculation.IsCancellationRequested.Should().BeFalse();
+
+        form.Close();
+
+        calculation.IsCancellationRequested.Should().BeTrue();
+        finished.Should().BeTrue();
+        form.FindControl<FileStatusList>("DiffFiles")!.AllItems.Should().BeEmpty();
+    }
+
     private RevisionDiffControl CreateControl(
         bool fileTreeMode,
         IReadOnlyList<GitRevision>? selectedRevisions = null,
@@ -559,4 +656,21 @@ public sealed class RevisionDiffThreadingTests
         => control.GetTestAccessor().DiffFiles.SetDiffs(
             [new FileStatusWithDescription(_parent, _head, "changed files", [CreateFileItem(FirstFile).Item, CreateFileItem(SecondFile).Item])],
             fileTreeMode);
+
+    private sealed class HistoryComparisonForm(IGitUICommands commands) : FormLog(commands)
+    {
+        protected override void OnRuntimeLoad(EventArgs e)
+        {
+            // This fixture supplies the revision pair so it can hold the one selected file load.
+        }
+    }
+
+    private sealed class RevisionComparisonForm(IGitUICommands commands, ObjectId first, ObjectId second)
+        : FormDiff(commands, first, second, "First", "Second")
+    {
+        protected override void OnRuntimeLoad(EventArgs e)
+        {
+            // This fixture supplies the revision pair so it can hold the one selected file load.
+        }
+    }
 }

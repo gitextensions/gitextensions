@@ -11,6 +11,10 @@ public partial class CommitDiff : GitModuleControl
     private readonly CancellationTokenSequence _viewChangesSequence = new();
     private string _text = string.Empty;
 
+    // Native disposal must release the selected file read before its view is torn down.
+    private readonly TaskManager _viewOperations = DesignTimeTaskManager.Create();
+    private bool _closing;
+
     /// <summary>
     /// Raised when the Escape key is pressed (and only when no selection exists, as the default behaviour of escape is to clear the selection).
     /// </summary>
@@ -33,7 +37,13 @@ public partial class CommitDiff : GitModuleControl
         DiffFiles.SelectedIndexChanged += DiffFiles_SelectedIndexChanged;
         DiffFiles.Focus();
         DiffFiles.ClearDiffs();
-        DetachedFromLogicalTree += (_, _) => _viewChangesSequence.CancelCurrent();
+        DetachedFromLogicalTree += (_, _) =>
+        {
+            if (!_closing)
+            {
+                _viewChangesSequence.CancelCurrent();
+            }
+        };
     }
 
     /// <summary>
@@ -74,6 +84,11 @@ public partial class CommitDiff : GitModuleControl
 
     public void SetRevision(ObjectId objectId, string? fileToSelect)
     {
+        if (_closing)
+        {
+            return;
+        }
+
         // We cannot use the GitRevision from revision grid. When a filtered commit list
         // is shown (file history/normal filter) the parent guids are not the 'real' parents,
         // but the parents in the filtered list.
@@ -103,8 +118,19 @@ public partial class CommitDiff : GitModuleControl
     /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !_closing)
         {
+            _closing = true;
+            DiffFiles.SelectedIndexChanged -= DiffFiles_SelectedIndexChanged;
+            DiffText.ExtraDiffArgumentsChanged -= DiffText_ExtraDiffArgumentsChanged;
+            DiffText.TopScrollReached -= FileViewer_TopScrollReached;
+            DiffText.BottomScrollReached -= FileViewer_BottomScrollReached;
+            _viewChangesSequence.CancelCurrent();
+            DispatcherPump.Wait(async () =>
+            {
+                await _viewOperations.JoinPendingOperationsAsync(CancellationToken.None);
+                return true;
+            });
             _viewChangesSequence.Dispose();
         }
 
@@ -123,6 +149,13 @@ public partial class CommitDiff : GitModuleControl
 
     private void ViewSelectedDiff()
     {
-        DiffText.InvokeAndForget(() => DiffText.ViewChangesAsync(DiffFiles.SelectedFileStatusItem, cancellationToken: _viewChangesSequence.Next()));
+        if (_closing)
+        {
+            return;
+        }
+
+        // Snapshot and start the owned view while its current selection is on the dispatcher.
+        Task view = DiffText.ViewChangesAsync(DiffFiles.SelectedFileStatusItem, cancellationToken: _viewChangesSequence.Next());
+        _viewOperations.FileAndForget(view);
     }
 }
