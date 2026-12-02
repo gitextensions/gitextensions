@@ -375,6 +375,66 @@ public sealed class FormPullTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormPull_should_keep_the_approved_merge_through_reentrant_scripts(bool closeBeforeGit)
+    {
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.AutoStash = false;
+        GitModule module = CreateRepositoryWithNewRemoteCommit(out ObjectId remoteCommit);
+        ObjectId localCommit = module.GetCurrentCheckout();
+        IScriptsRunner scripts = Substitute.For<IScriptsRunner>();
+        _serviceContainer.RemoveService(typeof(IScriptsRunner));
+        _serviceContainer.AddService(typeof(IScriptsRunner), scripts);
+        using FormPull form = new(new GitUICommands(_serviceContainer, module), module.GetSelectedBranch(), "origin", GitPullAction.Merge);
+        RadioButton fetch = form.FindControl<RadioButton>("Fetch")!;
+        List<FormProcess> processes = [];
+        using IDisposable opened = RecordPullProcesses(processes);
+        List<ScriptEvent> events = [];
+        bool changedDraft = false;
+        WinFormsShims.DialogResult? repeated = null;
+        scripts.RunEventScripts(Arg.Any<ScriptEvent>(), form).Returns(call =>
+        {
+            ScriptEvent scriptEvent = call.Arg<ScriptEvent>();
+            events.Add(scriptEvent);
+            if (scriptEvent == ScriptEvent.BeforeFetch && !changedDraft)
+            {
+                changedDraft = true;
+                if (closeBeforeGit)
+                {
+                    form.Close();
+                }
+                else
+                {
+                    fetch.IsChecked = true;
+                    repeated = form.PullChanges(owner: null);
+                }
+            }
+
+            return true;
+        });
+
+        form.Show();
+        WinFormsShims.DialogResult result = form.PullChanges(owner: null);
+
+        if (closeBeforeGit)
+        {
+            result.Should().Be(WinFormsShims.DialogResult.Cancel);
+            processes.Should().BeEmpty();
+            events.Should().Equal(ScriptEvent.BeforePull, ScriptEvent.BeforeFetch);
+            module.GetCurrentCheckout().Should().Be(localCommit);
+        }
+        else
+        {
+            result.Should().Be(WinFormsShims.DialogResult.OK);
+            repeated.Should().Be(WinFormsShims.DialogResult.No);
+            processes.Should().ContainSingle().Which.ProcessArguments.Should().Contain("pull");
+            events.Should().Equal(ScriptEvent.BeforePull, ScriptEvent.BeforeFetch, ScriptEvent.AfterFetch, ScriptEvent.AfterPull);
+            module.GetCurrentCheckout().Should().Be(remoteCommit);
+        }
+    }
+
+    [AvaloniaTest]
     public void StartPullDialogAndPullImmediately_should_fetch_without_changing_head()
     {
         bool closeProcessDialog = AppSettings.CloseProcessDialog;
@@ -415,6 +475,118 @@ public sealed class FormPullTests
         {
             AppSettings.CloseProcessDialog = closeProcessDialog;
         }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormPull_should_keep_the_confirmed_prune_mode_and_ignore_a_closed_owner(bool closeBeforeGit)
+    {
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.AutoStash = false;
+        AppSettings.DontConfirmFetchAndPruneAll.Value = false;
+        GitModule module = CreateRepositoryWithNewRemoteCommit(out ObjectId remoteCommit);
+        ObjectId localCommit = module.GetCurrentCheckout();
+        string branch = module.GetSelectedBranch();
+        using FormPull form = new(new GitUICommands(_serviceContainer, module), defaultRemoteBranch: null, "origin", GitPullAction.FetchPruneAll);
+        List<FormProcess> processes = [];
+        using IDisposable opened = RecordPullProcesses(processes);
+        Func<WinFormsShims.IWin32Window?, TaskDialogPage, TaskDialogButton> originalPresenter = MessageBoxTestSupport.TaskDialogPresenter;
+        WinFormsShims.DialogResult? repeated = null;
+        try
+        {
+            MessageBoxTestSupport.TaskDialogPresenter = (owner, page) =>
+            {
+                owner.Should().BeSameAs(form);
+                page.Text.Should().Contain("prune");
+                if (closeBeforeGit)
+                {
+                    form.Close();
+                }
+                else
+                {
+                    form.FindControl<RadioButton>("Merge")!.IsChecked = true;
+                    form.FindControl<CheckBox>("Prune")!.IsChecked = false;
+                    repeated = form.PullChanges(owner: null);
+                }
+
+                return TaskDialogButton.Yes;
+            };
+
+            form.Show();
+            WinFormsShims.DialogResult result = form.PullAndShowDialogWhenFailed(closeBeforeGit ? null : form, "origin", GitPullAction.FetchPruneAll);
+
+            module.GetCurrentCheckout().Should().Be(localCommit);
+            if (closeBeforeGit)
+            {
+                result.Should().Be(WinFormsShims.DialogResult.Cancel);
+                processes.Should().BeEmpty();
+                module.RevParse($"refs/remotes/origin/{branch}").Should().Be(localCommit);
+            }
+            else
+            {
+                result.Should().Be(WinFormsShims.DialogResult.OK);
+                repeated.Should().Be(WinFormsShims.DialogResult.No);
+                processes.Should().ContainSingle().Which.ProcessArguments.Should().Contain("fetch").And.Contain("--prune");
+                module.RevParse($"refs/remotes/origin/{branch}").Should().Be(remoteCommit);
+            }
+        }
+        finally
+        {
+            MessageBoxTestSupport.TaskDialogPresenter = originalPresenter;
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormPull_should_prune_only_the_remote_offered_before_a_reentrant_edit()
+    {
+        AppSettings.CloseProcessDialog = true;
+        AppSettings.AutoStash = false;
+        GitModule module = CreateRepositoryWithNewRemoteCommit(out _);
+        ObjectId local = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand($"remote add backup {_bareRemoteDirectory.Quote()}").Should().BeTrue();
+        module.GitExecutable.RunCommand($"update-ref refs/remotes/origin/stale {local}").Should().BeTrue();
+        module.GitExecutable.RunCommand($"update-ref refs/remotes/backup/stale {local}").Should().BeTrue();
+        module.SetSetting($"branch.{module.GetSelectedBranch()}.merge", "refs/heads/unavailable");
+        using FormPull form = new(new GitUICommands(_serviceContainer, module), defaultRemoteBranch: null, "origin", GitPullAction.Merge);
+        ComboBox remote = form.FindControl<ComboBox>("_NO_TRANSLATE_Remotes")!;
+        form.FindControl<ComboBox>("Branches")!.Text = string.Empty;
+        List<FormProcess> processes = [];
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormProcess>((process, _) => processes.Add(process));
+        using UpstreamTaskDialogObserver prompt = new(window =>
+        {
+            window.Title.Should().Be("Pull was rejected");
+            remote.SelectedItem = "backup";
+            UpstreamTaskDialogObserver.Click(window, "Yes");
+        });
+        DateTime deadline = DateTime.UtcNow.AddSeconds(30);
+        using IDisposable closeProcesses = DispatcherTimer.Run(() =>
+        {
+            foreach (FormProcess process in processes.ToArray().Where(process => process.IsVisible))
+            {
+                if (process.GetOkButton().IsEnabled && process.ErrorOccurred())
+                {
+                    process.GetOkButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                else if (DateTime.UtcNow >= deadline)
+                {
+                    process.GetAbortButton().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+            }
+
+            return true;
+        }, TimeSpan.FromMilliseconds(25));
+        form.Show();
+
+        form.PullChanges(form).Should().Be(WinFormsShims.DialogResult.OK);
+
+        prompt.Failure.Should().BeNull();
+        prompt.Count.Should().Be(1);
+        processes.Should().HaveCount(2);
+        processes[1].ProcessArguments.Should().Contain("remote prune").And.Contain("origin").And.NotContain("backup");
+        module.RevParse("refs/remotes/origin/stale").IsZero.Should().BeTrue();
+        module.RevParse("refs/remotes/backup/stale").Should().Be(local);
     }
 
     [AvaloniaTest]
@@ -704,6 +876,24 @@ public sealed class FormPullTests
             Environment.SetEnvironmentVariable("GIT_ALLOW_PROTOCOL", originalAllowedProtocols);
         }
     }
+
+    private static IDisposable RecordPullProcesses(List<FormProcess> processes)
+        => Window.WindowOpenedEvent.AddClassHandler<FormProcess>((process, _) =>
+        {
+            processes.Add(process);
+            Button ok = process.GetOkButton();
+            ok.PropertyChanged += (_, args) =>
+            {
+                if (args.Property == Button.IsEnabledProperty && ok.IsEnabled && process.ErrorOccurred())
+                {
+                    Dispatcher.UIThread.Post(process.Close);
+                }
+            };
+            if (ok.IsEnabled && process.ErrorOccurred())
+            {
+                Dispatcher.UIThread.Post(process.Close);
+            }
+        });
 
     private GitModule CreateRepositoryWithNewRemoteCommit(out ObjectId remoteCommit)
     {

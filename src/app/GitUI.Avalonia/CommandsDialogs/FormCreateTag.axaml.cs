@@ -95,17 +95,18 @@ public sealed partial class FormCreateTag : GitModuleForm
 
     private void OkClick(object? sender, EventArgs e)
     {
-        if (_closed || _createInProgress)
+        if (_closed || _createInProgress || !TryGetUICommands(out IGitUICommands? commands))
         {
             return;
         }
 
+        IGitModule module = commands.Module;
         _createInProgress = true;
         try
         {
             bool pushRequested = pushTag.IsChecked == true;
             string tagName = CreateTag();
-            if (string.IsNullOrEmpty(tagName) || _closed)
+            if (string.IsNullOrEmpty(tagName) || !OwnsCreation())
             {
                 return;
             }
@@ -115,14 +116,14 @@ public sealed partial class FormCreateTag : GitModuleForm
                 PushTag(tagName);
             }
 
-            if (!_closed)
+            if (OwnsCreation())
             {
                 DialogResult = DialogResult.OK;
             }
         }
         catch (Exception ex)
         {
-            if (!_closed)
+            if (OwnsCreation())
             {
                 MessageBoxes.Show(this, ex.Message, TranslatedStrings.Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
@@ -131,6 +132,10 @@ public sealed partial class FormCreateTag : GitModuleForm
         {
             _createInProgress = false;
         }
+
+        // The native create process can return to a different repository while the Tag window remains open.
+        bool OwnsCreation() => !_closed && TryGetUICommands(out IGitUICommands? current)
+            && ReferenceEquals(commands, current) && ReferenceEquals(module, current.Module);
     }
 
     private string CreateTag()

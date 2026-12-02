@@ -750,6 +750,83 @@ public sealed class NavigationDialogTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("force-change")]
+    [TestCase("replace-repository")]
+    [TestCase("repeat")]
+    public void FormCheckoutRevision_should_keep_one_request_with_the_original_revision_and_force_choice(string change)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        using GitModuleTestHelper repository = new("checkout-revision-modal");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --allow-empty -m first").Should().BeTrue();
+        ObjectId selected = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("commit --allow-empty -m current").Should().BeTrue();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IConsoleCommandRunner runner = Substitute.For<IConsoleCommandRunner>();
+        runner.Control.Returns(new Border());
+        runner.WhenForAnyArgs(value => value.StartCommand(default!, default!, default!, default!))
+            .Do(_ => Dispatcher.UIThread.Post(() => runner.CommandProcessExited += Raise.EventWith(runner, new ConsoleProcessExitEventArgs(0))));
+        IConsoleEmulatorsRegistry registry = Substitute.For<IConsoleEmulatorsRegistry>();
+        registry.CreateCommandController().Returns(runner);
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(registry);
+        IScriptsRunner scripts = Substitute.For<IScriptsRunner>();
+        commands.GetService(typeof(IScriptsRunner)).Returns(scripts);
+
+        using FormCheckoutRevision form = new(commands);
+        Button checkout = form.FindControl<Button>("OkCheckout")!;
+        CheckBox force = form.FindControl<CheckBox>("Force")!;
+        int starts = 0;
+        scripts.RunEventScripts(ScriptEvent.BeforeCheckout, form).Returns(_ =>
+        {
+            if (++starts == 1)
+            {
+                switch (change)
+                {
+                    case "force-change":
+                        force.IsChecked = true;
+                        break;
+                    case "replace-repository":
+                        IGitModule replacement = Substitute.For<IGitModule>();
+                        replacement.WorkingDir.Returns(module.WorkingDir);
+                        commands.Module.Returns(replacement);
+                        break;
+                    case "repeat":
+                        checkout.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        break;
+                }
+            }
+
+            return true;
+        });
+        try
+        {
+            form.Show();
+            form.SetRevision(selected.ToString());
+
+            checkout.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            starts.Should().Be(1);
+            bool dispatch = change != "replace-repository";
+            runner.ReceivedCalls().Count(call => call.GetMethodInfo().Name == nameof(IConsoleCommandRunner.StartCommand))
+                .Should().Be(dispatch ? 1 : 0);
+            if (dispatch)
+            {
+                runner.Received(1).StartCommand(Arg.Any<string>(), Commands.Checkout(selected.ToString(), LocalChangesAction.DontChange),
+                    module.WorkingDir, Arg.Any<Dictionary<string, string>>());
+            }
+
+            scripts.Received(dispatch ? 1 : 0).RunEventScripts(ScriptEvent.AfterCheckout, form);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void SearchControl_should_focus_without_selecting_existing_text()
     {
         SearchControl<string> search = new(_ => [], _ => { }) { Text = "src/App.cs" };
