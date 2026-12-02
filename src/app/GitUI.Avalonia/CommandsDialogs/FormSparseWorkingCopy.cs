@@ -24,6 +24,9 @@ namespace GitUI.CommandsDialogs;
 [Untranslated]
 public sealed class FormSparseWorkingCopy : GitModuleForm
 {
+    // The native confirmation and refresh process can dispatch another close while saving.
+    private bool _saveOnCloseInProgress;
+
     // parity-scaffolding: Avalonia's view inventory and designer require a parameterless constructor.
     public FormSparseWorkingCopy()
     {
@@ -33,7 +36,7 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
     public FormSparseWorkingCopy(IGitUICommands commands)
         : base(commands, enablePositionRestore: true)
     {
-        FormSparseWorkingCopyViewModel sparse = new(commands);
+        FormSparseWorkingCopyViewModel sparse = new(commands, this);
         BindToViewModelGlobal(sparse);
         CreateView(sparse);
         InitializeComplete();
@@ -49,6 +52,13 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
 
         Closing += (sender, args) =>
         {
+            if (_saveOnCloseInProgress)
+            {
+                args.Cancel = true;
+                return;
+            }
+
+            _saveOnCloseInProgress = true;
             try
             {
                 // Save on OK — even if not dirty, to upd the rules if checkbox is ON
@@ -72,6 +82,7 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
                         default:
                             // Cancel, or error
                             args.Cancel = true;
+                            SetDialogResultOnClose(WinFormsShims.DialogResult.None);
                             break;
                     }
                 }
@@ -82,6 +93,10 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
                 args.Cancel = true;
                 SetDialogResultOnClose(WinFormsShims.DialogResult.None);
                 MessageBoxes.Show(this, Globalized.Strings.CouldNotSave.Text + "\n\n" + ex.Message, Globalized.Strings.SparseWorkingCopy.Text + " – " + Globalized.Strings.SaveFile.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+            }
+            finally
+            {
+                _saveOnCloseInProgress = false;
             }
         };
     }
@@ -148,8 +163,8 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
 
         // Avalonia Button has no DialogResult property; setting the form's DialogResult while
         // modal closes it, matching the original OK/Cancel buttons.
-        btnSave.Click += delegate { DialogResult = WinFormsShims.DialogResult.OK; };
-        btnCancel.Click += delegate { DialogResult = WinFormsShims.DialogResult.Cancel; };
+        btnSave.Click += delegate { RequestClose(WinFormsShims.DialogResult.OK); };
+        btnCancel.Click += delegate { RequestClose(WinFormsShims.DialogResult.Cancel); };
 
         BindSaveOnClose(sparse);
 
@@ -159,15 +174,25 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
             if (args.Key == Key.Enter && args.KeyModifiers == KeyModifiers.Control)
             {
                 args.Handled = true;
-                DialogResult = WinFormsShims.DialogResult.OK;
-
-                // The modal result already requests closure, including the cancellable save handler.
-                if (!Modal)
-                {
-                    Close();
-                }
+                RequestClose(WinFormsShims.DialogResult.OK);
             }
         }, RoutingStrategies.Tunnel);
+
+        void RequestClose(WinFormsShims.DialogResult result)
+        {
+            if (_saveOnCloseInProgress)
+            {
+                return;
+            }
+
+            DialogResult = result;
+
+            // The modal result already requests closure, including the cancellable save handler.
+            if (!Modal)
+            {
+                Close();
+            }
+        }
     }
 
     private static Panel CreateViewFooter(FormSparseWorkingCopyViewModel sparse, ToolTip tooltip, out Button btnSave, out Button btnCancel)

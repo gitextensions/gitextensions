@@ -1,9 +1,11 @@
 using System.ComponentModel.Design;
 using System.Reflection;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommonTestUtils;
@@ -16,6 +18,7 @@ using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.SubmodulesDialog;
+using GitUI.Compat;
 using GitUI.HelperDialogs;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -114,6 +117,96 @@ public sealed class SubmodulesTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    [TestCase("accept")]
+    [TestCase("edit local path")]
+    [TestCase("edit remote")]
+    [TestCase("edit and restore")]
+    [TestCase("close")]
+    public void FormAddSubmodule_should_apply_the_folder_only_to_the_current_draft(string outcome)
+    {
+        using GitModuleTestHelper repository = new("submodule-current-folder");
+        string folderPath = Path.Combine(repository.Module.WorkingDir, "picked repo");
+        Directory.CreateDirectory(folderPath);
+        Uri folderUri = new(folderPath);
+        IStorageFolder folder = Substitute.For<IStorageFolder>();
+        folder.Path.Returns(folderUri);
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        storage.TryGetFolderFromPathAsync(folderPath).Returns(folder);
+        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
+        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(repository.Module);
+        commands.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
+        using FormAddSubmodule form = new(commands);
+        form.Show();
+        ComboBox remote = form.FindControl<ComboBox>("Directory")!;
+        TextBox local = form.FindControl<TextBox>("LocalPath")!;
+        const string oldRemote = "https://example.invalid/previous.git";
+        remote.ItemsSource = new[] { oldRemote };
+        remote.SelectedIndex = 0;
+        Dispatcher.UIThread.RunJobs();
+        local.Text = "custom target";
+
+        int requests = 0;
+        storage.OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>()).Returns(_ =>
+        {
+            EditDraft();
+            return Task.FromResult<IReadOnlyList<IStorageFolder>>([folder]);
+        });
+        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(call =>
+        {
+            call.Arg<XdgFileChooserRequest>().Directory.Should().BeTrue();
+            EditDraft();
+            return new XdgFileChooserResult(0, [folderUri]);
+        });
+
+        form.FindControl<Button>("Browse")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+
+        requests.Should().Be(1);
+        remote.Text.Should().Be(outcome switch
+        {
+            "accept" => folderPath,
+            "edit remote" => "https://example.invalid/replacement.git",
+            _ => oldRemote,
+        });
+        local.Text.Should().Be(outcome switch
+        {
+            "accept" => "picked repo",
+            "edit local path" => "edited target",
+            "edit remote" => "replacement",
+            _ => "custom target",
+        });
+
+        void EditDraft()
+        {
+            requests++;
+            switch (outcome)
+            {
+                case "edit local path":
+                    local.Text = "edited target";
+                    break;
+                case "edit remote":
+                    remote.SelectedIndex = -1;
+                    remote.Text = "https://example.invalid/replacement.git";
+                    break;
+                case "edit and restore":
+                    local.Text = "edited target";
+                    local.Text = "custom target";
+                    break;
+                case "close":
+                    form.Close();
+                    break;
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public void FormAddSubmodule_should_keep_the_entered_paths_after_rejection_and_retry()
     {
         using AppSettingsTestScope settings = new();
@@ -128,11 +221,19 @@ public sealed class SubmodulesTests
         GitExtensions.ServiceContainerRegistry.RegisterServices(services);
         using FormAddSubmodule form = new(new GitUICommands(services, parent.Module));
         List<FormProcess> processes = [];
+        bool repeatedAdd = false;
         using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
         {
             if (window is FormProcess process)
             {
                 processes.Add(process);
+                if (processes.Count == 2)
+                {
+                    repeatedAdd = true;
+                    form.FindControl<TextBox>("LocalPath")!.Text = "deps/late";
+                    form.FindControl<Button>("Add")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+
                 Button ok = process.FindControl<Button>("Ok")!;
                 ok.PropertyChanged += (_, e) =>
                 {
@@ -175,7 +276,9 @@ public sealed class SubmodulesTests
             source.GitExecutable.RunCommand("commit --allow-empty -m initial").Should().BeTrue();
             add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
+            repeatedAdd.Should().BeTrue();
             processes.Should().HaveCount(2);
+            Directory.Exists(Path.Combine(parent.Module.WorkingDir, "deps", "late")).Should().BeFalse();
             processes[1].ErrorOccurred().Should().BeFalse();
             form.IsVisible.Should().BeFalse();
             parent.Module.GitExecutable.GetOutput("config --file .gitmodules --get submodule.deps/custom.path").Trim().Should().Be(localPath);
@@ -572,6 +675,154 @@ public sealed class SubmodulesTests
             module.GitExecutable.RunCommand($"""-c protocol.file.allow=always submodule add --name {name} "{sourcePath}" {path}""").Should().BeTrue();
             module.SetSetting($"submodule.{name}.url", $"./local-{name}");
         }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("SynchronizeSubmodule", "sync", false)]
+    [TestCase("UpdateSubmodule", "update", false)]
+    [TestCase("SynchronizeSubmodule", "sync", true)]
+    [TestCase("UpdateSubmodule", "update", true)]
+    public async Task FormSubmodules_should_hold_one_Git_operation_until_its_native_dialog_returns(string buttonName, string verb, bool close)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog = true;
+        using GitModuleTestHelper repository = new("submodule-manager-process");
+        repository.Module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        using FormSubmodules form = new(new GitUICommands(services, repository.Module));
+        Button command = form.FindControl<Button>(buttonName)!;
+        Button other = form.FindControl<Button>(verb == "sync" ? "UpdateSubmodule" : "SynchronizeSubmodule")!;
+        List<string?> launched = [];
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is not FormProcess process)
+            {
+                return;
+            }
+
+            launched.Add(process.ProcessArguments);
+            if (launched.Count == 1)
+            {
+                other.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (close)
+                {
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        process.Close();
+                        form.Close();
+                    });
+                }
+            }
+        });
+
+        form.Show();
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+        await ThreadHelper.JoinPendingOperationsAsync(timeout.Token);
+        command.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        launched.Should().ContainSingle().Which.Should().Contain($"submodule {verb}");
+        form.IsVisible.Should().Be(!close);
+        if (!close)
+        {
+            other.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            launched.Should().HaveCount(2);
+            launched[1].Should().Contain(verb == "sync" ? "submodule update" : "submodule sync");
+        }
+
+        form.Close();
+        await ThreadHelper.JoinPendingOperationsAsync(timeout.Token);
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormSubmodules_should_keep_the_approved_checkout_during_a_pull(bool close)
+    {
+        using GitModuleTestHelper repository = new("submodule-manager-pull");
+        IGitSubmoduleInfo reviewed = Substitute.For<IGitSubmoduleInfo>();
+        reviewed.Name.Returns("reviewed");
+        reviewed.LocalPath.Returns("modules/reviewed");
+        IGitSubmoduleInfo later = Substitute.For<IGitSubmoduleInfo>();
+        later.Name.Returns("later");
+        later.LocalPath.Returns("modules/later");
+        IGitModule root = Substitute.For<IGitModule>();
+        root.WorkingDir.Returns(repository.Module.WorkingDir);
+        root.GetSubmodulesInfo().Returns([reviewed, later]);
+        IGitModule firstModule = Substitute.For<IGitModule>();
+        IGitModule laterModule = Substitute.For<IGitModule>();
+        root.GetSubmodule(reviewed.LocalPath).Returns(firstModule);
+        root.GetSubmodule(later.LocalPath).Returns(laterModule);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(root);
+        IGitUICommands firstCommands = Substitute.For<IGitUICommands>();
+        IGitUICommands laterCommands = Substitute.For<IGitUICommands>();
+        commands.WithGitModule(firstModule).Returns(firstCommands);
+        commands.WithGitModule(laterModule).Returns(laterCommands);
+        using FormSubmodules form = new(commands);
+        FormSubmodulesTestSupport.Accessor controls = form.GetTestAccessor();
+        firstCommands.StartPullDialog(form).Returns(_ =>
+        {
+            controls.Submodules.SelectedItem = later;
+            controls.Pull.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (close)
+            {
+                form.Close();
+            }
+
+            return true;
+        });
+
+        form.Show();
+        await WaitUntilAsync(() => controls.Submodules.ItemCount == 2);
+        controls.Submodules.SelectedItem = reviewed;
+
+        controls.Pull.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        firstCommands.Received(1).StartPullDialog(form);
+        laterCommands.DidNotReceive().StartPullDialog(Arg.Any<WinFormsShims.IWin32Window>());
+        form.IsVisible.Should().Be(!close);
+        if (!close)
+        {
+            await WaitUntilAsync(() => controls.Submodules.SelectedItem == later);
+            controls.Pull.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            laterCommands.Received(1).StartPullDialog(form);
+        }
+
+        form.Close();
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(8));
+        await ThreadHelper.JoinPendingOperationsAsync(timeout.Token);
+    }
+
+    [AvaloniaTest]
+    public async Task FormSubmodules_should_accept_manager_closure_during_the_add_dialog()
+    {
+        using GitModuleTestHelper repository = new("submodule-manager-close-during-add");
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        using FormSubmodules form = new(new GitUICommands(services, repository.Module));
+        FormAddSubmodule? child = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormAddSubmodule add)
+            {
+                child = add;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    add.Close();
+                    form.Close();
+                });
+            }
+        });
+
+        form.Show();
+        form.FindControl<Button>("AddSubmodule")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        child.Should().NotBeNull();
+        form.IsVisible.Should().BeFalse();
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(8));
+        await ThreadHelper.JoinPendingOperationsAsync(timeout.Token);
     }
 
     [AvaloniaTest]

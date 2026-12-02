@@ -143,6 +143,57 @@ public sealed class CreateLocalBranchesPluginTests
         }
     }
 
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Create_local_branches_should_finish_its_result_before_another_remote_can_start(bool closeWhileReporting)
+    {
+        GitModule module = CreateRepositoryAndRemote();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "other", _bareRemoteDirectory.Quote() }).Should().BeTrue();
+        module.GitExecutable.RunCommand("update-ref refs/remotes/other/other-topic HEAD").Should().BeTrue();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using CreateLocalBranchesForm form = new(new GitUIEventArgs(ownerForm: null, commands));
+        TextBox remote = form.FindControl<TextBox>("_NO_TRANSLATE_Remote")!;
+        Button create = form.FindControl<Button>("button1")!;
+        WinFormsShims.IMessageBoxHost host = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        WinFormsShims.IMessageBoxHost? original = TryGetMessageBoxHost();
+        int messages = 0;
+        host.Show(form, Arg.Any<string>(), "Information", WinFormsShims.MessageBoxButtons.OK,
+                  WinFormsShims.MessageBoxIcon.Information, Arg.Any<WinFormsShims.MessageBoxDefaultButton>())
+            .Returns(_ =>
+            {
+                if (++messages == 1)
+                {
+                    remote.Text = "other";
+                    create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    if (closeWhileReporting)
+                    {
+                        form.Close();
+                    }
+                }
+
+                return WinFormsShims.DialogResult.OK;
+            });
+        WinFormsShims.ShimHost.MessageBoxHost = host;
+        try
+        {
+            form.Show();
+            remote.Text = "origin";
+
+            create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            module.GetRefs(RefsFilter.Heads).Select(reference => reference.LocalName).Should().BeEquivalentTo("trunk", "main", "feature");
+            messages.Should().Be(1);
+            form.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            form.Close();
+            WinFormsShims.ShimHost.MessageBoxHost = original ?? new StubMessageBoxHost();
+        }
+    }
+
     private GitModule CreateRepositoryAndRemote()
     {
         GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);

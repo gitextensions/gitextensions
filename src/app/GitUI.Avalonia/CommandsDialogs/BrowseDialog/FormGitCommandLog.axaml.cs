@@ -16,6 +16,9 @@ namespace GitUI.CommandsDialogs.BrowseDialog;
 
 public sealed partial class FormGitCommandLog : GitExtensionsForm
 {
+    // The asynchronous native chooser can return after a newer Save request.
+    private long _saveRequestVersion;
+
     // parity-scaffolding: substitutes only the chooser process boundary in export tests.
     internal IXdgDesktopPortal DesktopPortal { get; init; } = new XdgDesktopPortal();
 
@@ -185,10 +188,8 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
 
     private void LogItems_SelectedIndexChanged(object? sender, EventArgs e)
     {
-        if (LogItems.SelectedItem is CommandLogEntry entry)
-        {
-            LogOutput.Text = entry.Detail;
-        }
+        // Avalonia reports a null selection when the log is cleared.
+        LogOutput.Text = (LogItems.SelectedItem as CommandLogEntry)?.Detail ?? string.Empty;
     }
 
     private void TabControl_SelectedIndexChanged(object? sender, SelectionChangedEventArgs e)
@@ -213,12 +214,13 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
     // StorageProvider like the other Avalonia dialogs and keep the same output shape.
     private void mnuSaveToFile_Click(object? sender, EventArgs e)
     {
-        ThreadHelper.FileAndForget(SaveToFileAsync);
+        long request = ++_saveRequestVersion;
+        ThreadHelper.FileAndForget(() => SaveToFileAsync(request));
     }
 
-    private async Task SaveToFileAsync()
+    private async Task SaveToFileAsync(long request)
     {
-        if (!await PortalPickerGuard.IsAvailableAsync(DesktopPortal) || !IsVisible)
+        if (!await PortalPickerGuard.IsAvailableAsync(DesktopPortal) || !OwnsSave())
         {
             return;
         }
@@ -236,8 +238,8 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
             ],
         }, DesktopPortal, OperatingSystem.IsLinux);
 
-        // The asynchronous chooser can report a path after the command log closes.
-        if (!IsVisible || string.IsNullOrEmpty(targetPath))
+        // The asynchronous chooser can report a path after closing or after a second Save.
+        if (!OwnsSave() || string.IsNullOrEmpty(targetPath))
         {
             return;
         }
@@ -248,6 +250,9 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
         File.WriteAllLines(
             targetPath,
             CommandLog.Commands.Select(cle => cle.FullLine(separator)));
+        return;
+
+        bool OwnsSave() => IsVisible && request == _saveRequestVersion;
     }
 
     private void mnuClear_Click(object? sender, EventArgs e)

@@ -15,6 +15,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.HelperDialogs;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 using ResourceManager;
@@ -160,6 +161,46 @@ public sealed class RenameBranchTests
         {
             AppSettings.AutoNormaliseBranchName.Value = originalAutoNormalise;
         }
+    }
+
+    [AvaloniaTest]
+    public void Rename_click_should_keep_one_Git_process_when_the_rename_reenters()
+    {
+        AppSettings.CloseProcessDialog = true;
+        GitModule module = CreateRepositoryWithInitialCommit(branchName: "old-name");
+        GitUICommands commands = new(_serviceContainer, module);
+        using FormRenameBranch form = new(commands, "old-name");
+        form.Show();
+        TextBox branchName = form.FindControl<TextBox>("BranchNameTextBox")!;
+        Button rename = form.FindControl<Button>("Ok")!;
+        branchName.Text = "approved-name";
+        List<FormProcess> processes = [];
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormProcess>((process, _) =>
+        {
+            processes.Add(process);
+            if (processes.Count == 1)
+            {
+                branchName.Text = "later-name";
+                rename.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+        });
+        DateTime deadline = DateTime.UtcNow.AddSeconds(15);
+        using IDisposable closeProcess = DispatcherTimer.Run(() =>
+        {
+            if (processes.LastOrDefault() is { IsVisible: true } process
+                && (process.FindControl<Button>("Ok")!.IsEnabled || DateTime.UtcNow >= deadline))
+            {
+                process.Close();
+            }
+
+            return true;
+        }, TimeSpan.FromMilliseconds(20));
+
+        rename.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        processes.Should().ContainSingle().Which.ErrorOccurred().Should().BeFalse();
+        module.GetRefs(RefsFilter.Heads).Select(branch => branch.LocalName).Should().Equal("approved-name");
+        form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
     }
 
     [AvaloniaTest]

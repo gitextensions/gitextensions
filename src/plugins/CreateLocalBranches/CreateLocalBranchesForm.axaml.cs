@@ -10,6 +10,9 @@ public partial class CreateLocalBranchesForm : ResourceManager.GitExtensionsForm
 {
     private readonly GitUIEventArgs? _gitUiCommands;
 
+    // Native result messages can dispatch another click before the first operation returns.
+    private bool _creatingBranches;
+
     public CreateLocalBranchesForm()
     {
         InitializeComponent();
@@ -32,41 +35,62 @@ public partial class CreateLocalBranchesForm : ResourceManager.GitExtensionsForm
             throw new InvalidOperationException($"{nameof(CreateLocalBranchesForm)} was constructed incorrectly.");
         }
 
-        GitArgumentBuilder args = new("branch") { "-a" };
-        string[] references = _gitUiCommands.GitModule.GitExecutable.GetOutput(args)
-            .Split('\n', StringSplitOptions.RemoveEmptyEntries);
-
-        if (references.Length == 0)
+        if (!IsVisible || _creatingBranches)
         {
-            MessageBoxes.ShowError(this, "No remote branches found.");
-            DialogResult = WinFormsShims.DialogResult.Cancel;
             return;
         }
 
-        foreach (string reference in references)
+        string? remote = _NO_TRANSLATE_Remote.Text;
+        _creatingBranches = true;
+        try
         {
-            try
-            {
-                string branchName = reference.Trim(Delimiters.GitOutput);
+            GitArgumentBuilder args = new("branch") { "-a" };
+            string[] references = _gitUiCommands.GitModule.GitExecutable.GetOutput(args)
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
-                if (branchName.StartsWith("remotes/" + _NO_TRANSLATE_Remote.Text + "/"))
+            if (references.Length == 0)
+            {
+                MessageBoxes.ShowError(this, "No remote branches found.");
+                if (IsVisible)
                 {
-                    args = new GitArgumentBuilder("branch")
+                    DialogResult = WinFormsShims.DialogResult.Cancel;
+                }
+
+                return;
+            }
+
+            foreach (string reference in references)
+            {
+                try
+                {
+                    string branchName = reference.Trim(Delimiters.GitOutput);
+
+                    if (branchName.StartsWith("remotes/" + remote + "/"))
                     {
-                        "--track",
-                        branchName.Replace($"remotes/{_NO_TRANSLATE_Remote.Text}/", ""),
-                        branchName
-                    };
-                    _gitUiCommands.GitModule.GitExecutable.GetOutput(args);
+                        args = new GitArgumentBuilder("branch")
+                        {
+                            "--track",
+                            branchName.Replace($"remotes/{remote}/", ""),
+                            branchName
+                        };
+                        _gitUiCommands.GitModule.GitExecutable.GetOutput(args);
+                    }
+                }
+                catch
+                {
                 }
             }
-            catch
+
+            MessageBoxes.Show(this, string.Format("{0} local tracking branches have been created/updated.", references.Length),
+                "Information", WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Information);
+            if (IsVisible)
             {
+                Close();
             }
         }
-
-        MessageBoxes.Show(this, string.Format("{0} local tracking branches have been created/updated.", references.Length),
-            "Information", WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Information);
-        Close();
+        finally
+        {
+            _creatingBranches = false;
+        }
     }
 }

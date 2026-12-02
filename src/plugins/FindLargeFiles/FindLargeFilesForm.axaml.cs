@@ -8,6 +8,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -42,6 +43,9 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
     private readonly CancellationTokenSource _scanCancellation = new();
     private string? _sortColumn;
     private bool _sortAscending = true;
+
+    // The native confirmation can dispatch a second Delete before the selected paths are approved.
+    private bool _deleteInProgress;
 
     public FindLargeFilesForm()
     {
@@ -130,6 +134,7 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
     [SuppressMessage("Usage", "VSTHRD200:Use Async suffix", Justification = "Preserve the original name while the portable owner joins asynchronous work.")]
     private async Task FindLargeFilesFunction(CancellationToken cancellationToken)
     {
+        string? scanError = null;
         try
         {
             ArgumentNullException.ThrowIfNull(_gitModule);
@@ -209,17 +214,31 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
         }
         catch (Exception ex)
         {
-            await _operations.JoinableTaskFactory.SwitchToMainThreadAsync();
-            MessageBoxes.ShowError(this, ex.Message);
+            scanError = ex.Message;
         }
         finally
         {
             await _operations.JoinableTaskFactory.SwitchToMainThreadAsync();
-            pbRevisions.IsVisible = false;
+            if (IsVisible && !cancellationToken.IsCancellationRequested)
+            {
+                pbRevisions.IsVisible = false;
 
-            // The original grid makes its Delete cells editable when the scan finishes.
-            BranchesGrid.Classes.Remove("gitextensions-read-only-rows");
-            Delete.IsEnabled = true;
+                // The original grid makes its Delete cells editable when the scan finishes.
+                BranchesGrid.Classes.Remove("gitextensions-read-only-rows");
+                Delete.IsEnabled = true;
+
+                if (scanError is string error)
+                {
+                    // Let the tracked scan finish before the native error dialog pumps a close.
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        if (IsVisible && !cancellationToken.IsCancellationRequested)
+                        {
+                            MessageBoxes.ShowError(this, error);
+                        }
+                    });
+                }
+            }
         }
 
         // Avalonia's ListBox collection and realized row state belong to the dispatcher.
@@ -452,19 +471,36 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
 
     private void Delete_Click(object? sender, EventArgs e)
     {
-        if (MessageBoxes.Show(
-                this,
-                _areYouSureToDelete.Text,
-                _deleteCaption.Text,
-                WinFormsShims.MessageBoxButtons.YesNo,
-                WinFormsShims.MessageBoxIcon.Warning) == WinFormsShims.DialogResult.Yes)
+        if (!IsVisible || !Delete.IsEnabled || _deleteInProgress)
         {
-            IGitUICommands commands = _commands ?? throw new InvalidOperationException($"{nameof(FindLargeFilesForm)} was constructed incorrectly.");
-            commands.StartBatchFileProcessDialog(
-                GenerateCommand(_gitObjects, OperatingSystem.IsWindows()));
+            return;
         }
 
-        Close();
+        string command = GenerateCommand(_gitObjects, OperatingSystem.IsWindows());
+        _deleteInProgress = true;
+        try
+        {
+            if (MessageBoxes.Show(
+                    this,
+                    _areYouSureToDelete.Text,
+                    _deleteCaption.Text,
+                    WinFormsShims.MessageBoxButtons.YesNo,
+                    WinFormsShims.MessageBoxIcon.Warning) == WinFormsShims.DialogResult.Yes
+                && IsVisible)
+            {
+                IGitUICommands commands = _commands ?? throw new InvalidOperationException($"{nameof(FindLargeFilesForm)} was constructed incorrectly.");
+                commands.StartBatchFileProcessDialog(command);
+            }
+
+            if (IsVisible)
+            {
+                Close();
+            }
+        }
+        finally
+        {
+            _deleteInProgress = false;
+        }
     }
 
     private void Cancel_Click(object? sender, EventArgs e)

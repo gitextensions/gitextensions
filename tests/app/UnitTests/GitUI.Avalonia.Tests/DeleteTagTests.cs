@@ -228,6 +228,66 @@ public sealed class DeleteTagTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Delete_click_should_own_the_approved_tag_and_remote_across_the_push_script(bool closeDuringScript)
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new("tag-delete-script");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();
+        module.GitExecutable.RunCommand("tag --no-sign approved").Should().BeTrue();
+        module.GitExecutable.RunCommand("tag --no-sign later").Should().BeTrue();
+        string unusedRemote = Path.Join(repository.TemporaryPath, "unused.git");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "origin", unusedRemote.Quote() }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "later-remote", unusedRemote.Quote() }).Should().BeTrue();
+
+        (IGitUICommands commands, _) = CreateCommands("approved");
+        commands.Module.Returns(module);
+        IScriptsRunner scripts = Substitute.For<IScriptsRunner>();
+        commands.GetService(typeof(IScriptsRunner)).Returns(scripts);
+        IConsoleCommandRunner runner = ConfigureRemoteDeleteProcess(commands, exitCode: 0);
+        using FormDeleteTag form = new(commands, "approved");
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Button delete = form.FindControl<Button>("Ok")!;
+        CheckBox deleteRemote = form.FindControl<CheckBox>("deleteTag")!;
+        ComboBox tags = form.FindControl<ComboBox>("Tags")!;
+        RemotesComboboxControl remotes = form.FindControl<RemotesComboboxControl>("remotesComboboxControl1")!;
+        deleteRemote.IsChecked = true;
+        remotes.SelectedRemote = "origin";
+        int attempts = 0;
+        scripts.RunEventScripts(ScriptEvent.BeforePush, form).Returns(_ =>
+        {
+            if (++attempts != 1)
+            {
+                return false;
+            }
+
+            tags.Text = "later";
+            remotes.SelectedRemote = "later-remote";
+            delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (closeDuringScript)
+            {
+                form.Close();
+            }
+
+            return true;
+        });
+
+        delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        module.GetRefs(RefsFilter.Tags).Select(reference => reference.LocalName).Should().Equal("later");
+        attempts.Should().Be(1);
+        runner.Received(closeDuringScript ? 0 : 1).StartCommand(
+            Arg.Any<string>(), "push \"origin\" :refs/tags/approved", module.WorkingDir, Arg.Any<Dictionary<string, string>>());
+        runner.DidNotReceive().StartCommand(
+            Arg.Any<string>(), Arg.Is<string>(command => command.Contains("later")), Arg.Any<string>(), Arg.Any<Dictionary<string, string>>());
+        scripts.Received(closeDuringScript ? 0 : 1).RunEventScripts(ScriptEvent.AfterPush, form);
+    }
+
+    [AvaloniaTest]
     public void Delete_click_should_not_run_after_push_when_the_remote_process_fails()
     {
         (IGitUICommands commands, _) = CreateCommands("v1.0");
