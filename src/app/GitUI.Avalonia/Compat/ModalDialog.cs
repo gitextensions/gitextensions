@@ -95,7 +95,7 @@ internal sealed class ModalDialog : IDisposable
         void OnClosed(object? sender, EventArgs e) => closed.TrySetResult();
     }
 
-    internal static ModalDialog? ForPicker(TopLevel? owner = null)
+    internal static ModalDialog? ForPicker(TopLevel? owner)
         => Application.Current is null ? null : new(dialog: null, owner as Window ?? FindActiveWindow());
 
     public void Dispose()
