@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using GitExtensions.Extensibility.Git;
 using GitUI.Compat;
 using ResourceManager;
@@ -70,6 +70,9 @@ public partial class FormRevisionFilter : GitExtensionsDialog
 
         _filterInfo = filterInfo;
     }
+
+    // A native modal can dispatch another repository selection before the filter is applied.
+    internal Func<bool>? CanApply { private get; init; }
 
     protected override void OnLoad(EventArgs e)
     {
@@ -145,6 +148,12 @@ public partial class FormRevisionFilter : GitExtensionsDialog
 
     private void OkClick(object? sender, EventArgs e)
     {
+        if (CanApply?.Invoke() == false)
+        {
+            DialogResult = WinFormsShims.DialogResult.Cancel;
+            return;
+        }
+
         // Note: There is no validation that information (like branch filters) are valid
 
         _filterInfo.ByDateFrom = SinceCheck.IsChecked == true;

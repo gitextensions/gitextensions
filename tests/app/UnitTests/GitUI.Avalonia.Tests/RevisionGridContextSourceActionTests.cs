@@ -7,6 +7,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommonTestUtils;
@@ -362,6 +363,152 @@ public sealed class RevisionGridContextSourceActionTests
         openedWindows.Should().Be(0);
     }
 
+    [AvaloniaTest]
+    [TestCase("accept")]
+    [TestCase("cancel")]
+    [TestCase("repository")]
+    [TestCase("detach")]
+    public void Advanced_filter_should_apply_only_while_its_history_grid_owns_the_dialog(string outcome)
+    {
+        using GridFixture fixture = new(bare: false);
+        fixture.Grid.CurrentFilter.ByMessage = true;
+        fixture.Grid.CurrentFilter.Message = "original query";
+        int opened = 0;
+        using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is not FormRevisionFilter dialog)
+            {
+                return;
+            }
+
+            opened++;
+            Dispatcher.UIThread.Post(() =>
+            {
+                try
+                {
+                    dialog.FindControl<TextBox>("Message")!.Text.Should().Be("original query");
+                    dialog.FindControl<TextBox>("Message")!.Text = "new query";
+                    if (outcome == "cancel")
+                    {
+                        return;
+                    }
+
+                    ChangeDialogOwner(fixture, outcome);
+                    dialog.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                finally
+                {
+                    if (dialog.IsVisible)
+                    {
+                        dialog.Close();
+                    }
+                }
+            });
+        });
+
+        bool branchFilterEnabled = AppSettings.BranchFilterEnabled;
+        try
+        {
+            fixture.Grid.ShowRevisionFilterDialog();
+        }
+        finally
+        {
+            AppSettings.BranchFilterEnabled.Value = branchFilterEnabled;
+        }
+
+        opened.Should().Be(1);
+        fixture.Grid.CurrentFilter.Message.Should().Be(outcome == "accept" ? "new query" : "original query");
+    }
+
+    [AvaloniaTest]
+    [TestCase(true, "accept")]
+    [TestCase(true, "repository")]
+    [TestCase(false, "accept")]
+    [TestCase(false, "detach")]
+    public void Quick_ref_actions_should_use_only_the_grid_that_offered_the_refs(bool rename, string outcome)
+    {
+        using GridFixture fixture = new(bare: false, refs: "topics");
+        int opened = 0;
+        using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is not FormQuickGitRefSelector dialog)
+            {
+                return;
+            }
+
+            opened++;
+            Dispatcher.UIThread.Post(() =>
+            {
+                try
+                {
+                    ListBox refs = dialog.FindControl<ListBox>("lbxRefs")!;
+                    refs.SelectedItem = refs.Items.OfType<ListBoxItem>().Single(item => item.Tag is IGitRef gitRef && gitRef.Name == "topic-two");
+                    ChangeDialogOwner(fixture, outcome);
+                    dialog.FindControl<Button>("btnAction")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                finally
+                {
+                    if (dialog.IsVisible)
+                    {
+                        dialog.Close();
+                    }
+                }
+            });
+        });
+
+        RevisionGridControl.Command command = rename ? RevisionGridControl.Command.RenameRef : RevisionGridControl.Command.DeleteRef;
+        fixture.Grid.ExecuteCommand(command).Should().BeTrue();
+
+        opened.Should().Be(1);
+        fixture.Commands.Received(rename && outcome == "accept" ? 1 : 0)
+            .StartRenameDialog(Arg.Any<WinFormsShims.IWin32Window?>(), "topic-two");
+        fixture.Commands.Received(!rename && outcome == "accept" ? 1 : 0)
+            .StartDeleteBranchDialog(Arg.Any<WinFormsShims.IWin32Window?>(), "topic-two");
+    }
+
+    [AvaloniaTest]
+    [TestCase("accept")]
+    [TestCase("repository")]
+    [TestCase("detach")]
+    public void Dropped_patches_should_stop_when_the_first_dialog_loses_its_grid(string outcome)
+    {
+        using GridFixture fixture = new(bare: false);
+        string first = Path.Combine(Path.GetTempPath(), "first fix.patch");
+        string second = Path.Combine(Path.GetTempPath(), "second fix.PATCH");
+        using DataTransfer data = new();
+        foreach (string path in new[] { first, second })
+        {
+            IStorageFile file = Substitute.For<IStorageFile>();
+            file.Path.Returns(new Uri(path));
+            data.Add(DataTransferItem.CreateFile(file));
+        }
+
+        fixture.Commands.StartApplyPatchDialog(Arg.Any<WinFormsShims.IWin32Window?>(), first).Returns(_ =>
+        {
+            ChangeDialogOwner(fixture, outcome);
+            return true;
+        });
+
+        ListBox revisions = fixture.Grid._gridView;
+        revisions.RaiseEvent(new DragEventArgs(DragDrop.DropEvent, data, revisions, new Point(10, 10), KeyModifiers.None));
+
+        fixture.Commands.Received(1).StartApplyPatchDialog(Arg.Any<WinFormsShims.IWin32Window?>(), first);
+        fixture.Commands.Received(outcome == "accept" ? 1 : 0)
+            .StartApplyPatchDialog(Arg.Any<WinFormsShims.IWin32Window?>(), second);
+    }
+
+    private static void ChangeDialogOwner(GridFixture fixture, string outcome)
+    {
+        if (outcome == "repository")
+        {
+            fixture.Commands.Module.Returns(Substitute.For<IGitModule>());
+        }
+        else if (outcome == "detach")
+        {
+            fixture.Window.Content = null;
+        }
+    }
+
     private sealed class GridFixture : IDisposable
     {
         private readonly Dictionary<string, string?> _settings;
@@ -421,6 +568,7 @@ public sealed class RevisionGridContextSourceActionTests
                 {
                     "current" => [Ref("refs/heads/current")],
                     "local" => [Ref("refs/heads/other")],
+                    "topics" => [Ref("refs/heads/topic-one"), Ref("refs/heads/topic-two")],
                     "remote" => [Ref("refs/remotes/origin/other")],
                     "tag" => [Ref("refs/tags/release")],
                     "mixed" => [Ref("refs/heads/current"), Ref("refs/heads/other"), Ref("refs/remotes/origin/other"), Ref("refs/tags/release")],
