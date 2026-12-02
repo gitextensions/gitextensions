@@ -139,7 +139,8 @@ on the host** to run host Git through the existing Git command setting. The host
 Git 2.43.0 or later. If Git is missing, too old, or host-command permission is unavailable,
 the launcher uses bundled Git and reports the fallback. Clear the option to select bundled Git.
 
-On Linux, file and folder dialogs use the XDG FileChooser portal. Opening a file or URI and
+On Linux, file and folder dialogs use the XDG FileChooser portal and pass their owning window
+when the desktop supports it. Opening a file or URI and
 showing a path in the file manager use the XDG OpenURI portal. If the desktop portal or its
 backend is unavailable, Git Extensions reports the failure and does not fall back to an
 unconfined toolkit dialog or invoke `xdg-open` directly.

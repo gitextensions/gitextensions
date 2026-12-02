@@ -221,8 +221,11 @@ public sealed class GourcePluginTests
         accessor.GourcePath.ValueOrDefault(settings).Should().Be(missingPath);
 
         _messageBoxes.Result = WinFormsShims.DialogResult.Yes;
-        accessor.ResetMissingConfiguredPath(null, missingPath).Should().BeEmpty();
-        accessor.GourcePath.ValueOrDefault(settings).Should().BeEmpty();
+        bool confined = FlatpakEnvironment.IsFlatpak();
+        string confirmedPath = confined ? missingPath : string.Empty;
+        accessor.ResetMissingConfiguredPath(null, missingPath).Should().Be(confirmedPath);
+        accessor.GourcePath.ValueOrDefault(settings).Should().Be(confirmedPath);
+        _messageBoxes.Messages.Should().HaveCount(confined ? 0 : 2);
 
         _messageBoxes.Messages.Clear();
         IGitModule module = Substitute.For<IGitModule>();

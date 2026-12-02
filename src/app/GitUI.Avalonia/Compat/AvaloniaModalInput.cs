@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -57,6 +58,48 @@ internal sealed class AvaloniaModalInput : IDisposable
             WriteDisabledInputHandler(native, _inputWhenDisabled);
             SetEnabled(native, !_window.OwnedWindows.Any(window => window.IsDialog));
         }
+    }
+
+    internal static async Task<(string Parent, IAsyncDisposable? Lease)> AcquirePortalParentAsync(TopLevel owner)
+    {
+        if (owner is not Window { IsVisible: true, PlatformImpl: { } platform })
+        {
+            return (string.Empty, null);
+        }
+
+        if (GetX11PortalParent(owner.TryGetPlatformHandle()) is string x11)
+        {
+            return (x11, null);
+        }
+
+        if (platform.GetType().FullName != "Avalonia.Wayland.WindowImpl")
+        {
+            return (string.Empty, null);
+        }
+
+        // Avalonia's portal backend keeps the xdg-foreign export alive while the chooser is open.
+        (MethodInfo acquire, PropertyInfo result, PropertyInfo handle) = GetWaylandPortalContract(platform.GetType());
+        Task export = (Task)acquire.Invoke(platform, null)!;
+        await export;
+        return result.GetValue(export) is IAsyncDisposable lease
+            ? ((string)handle.GetValue(lease)!, lease)
+            : (string.Empty, null);
+    }
+
+    internal static string? GetX11PortalParent(IPlatformHandle? platformHandle)
+        => platformHandle is { HandleDescriptor: "XID", Handle: not 0 } xid ? $"x11:{(nuint)xid.Handle:x}" : null;
+
+    internal static (MethodInfo Acquire, PropertyInfo Result, PropertyInfo Handle) GetWaylandPortalContract(Type windowType)
+    {
+        const string methodName = "AcquirePortalParentLeaseAsync";
+        MethodInfo acquire = windowType.GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic, Type.EmptyTypes)
+            ?? throw new MissingMethodException(windowType.FullName, methodName);
+        Type returnType = acquire.ReturnType;
+        PropertyInfo result = returnType.GetProperty(nameof(Task<object>.Result))
+            ?? throw new MissingMemberException(returnType.FullName, nameof(Task<object>.Result));
+        PropertyInfo handle = result.PropertyType.GetProperty("Handle")
+            ?? throw new MissingMemberException(result.PropertyType.FullName, "Handle");
+        return (acquire, result, handle);
     }
 
     private static IEnumerable<ITopLevelImpl> GetInputPlatforms(Window window)
