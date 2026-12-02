@@ -2218,7 +2218,7 @@ public sealed class FileStatusListTests
 
                 if (multiple)
                 {
-                    await storage.Received(1).TryGetFolderFromPathAsync(Arg.Is<Uri>(uri =>
+                    await storage.Received(pickerChange == "detached" ? 0 : 1).TryGetFolderFromPathAsync(Arg.Is<Uri>(uri =>
                         Path.TrimEndingDirectorySeparator(uri.LocalPath) == destination));
                 }
             }

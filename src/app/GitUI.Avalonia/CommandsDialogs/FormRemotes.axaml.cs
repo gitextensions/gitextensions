@@ -66,9 +66,6 @@ public sealed partial class FormRemotes : GitModuleForm
     private bool _updatingPullBehaviorControls;
 
     // A native chooser can outlive its remote draft or an intervening edit to the same field.
-    private long _remoteDraftVersion;
-    private long _sshKeyRequestVersion;
-    private long _remoteColorRequestVersion;
     private bool _deleteRequestInProgress;
 
     private string[] _genericRemotesNames = ["origin", "upstream", "fork", "remote", "internal", .. AppSettings.CustomGenericRemoteNames];
@@ -229,13 +226,6 @@ Inactive remote is completely invisible to git.");
         btnToggleState.Click += btnToggleState_Click;
         Save.Click += SaveClick;
         RemoteName.TextChanged += RemoteName_TextChanged;
-        RemoteName.PropertyChanged += (_, args) =>
-        {
-            if (args.Property == TextBox.TextProperty)
-            {
-                _remoteDraftVersion++;
-            }
-        };
         RemoteName.GotFocus += RemoteName_Enter;
         Url.GotFocus += Url_Enter;
         comboBoxPushUrl.GotFocus += ComboBoxPushUrl_Enter;
@@ -245,13 +235,6 @@ Inactive remote is completely invisible to git.");
         btnRemoteColor.Click += btnRemoteColor_Click;
         btnRemoteColorReset.Click += btnRemoteColorReset_Click;
         SshBrowse.Click += SshBrowseClick;
-        PuttySshKey.PropertyChanged += (_, args) =>
-        {
-            if (args.Property == TextBox.TextProperty)
-            {
-                _sshKeyRequestVersion++;
-            }
-        };
         LoadSSHKey.Click += LoadSshKeyClick;
         TestConnection.Click += TestConnectionClick;
 
@@ -578,8 +561,6 @@ Inactive remote is completely invisible to git.");
                 return;
             }
 
-            long draftVersion = _remoteDraftVersion;
-            long requestVersion = ++_remoteColorRequestVersion;
             ColorView picker = new() { Color = _remoteColor ?? GetDefaultRemoteColor(), IsAlphaEnabled = false };
             Button btnOK = new() { Content = TranslatedStrings.OK, IsDefault = true, MinWidth = 75 };
             Button btnCancel = new() { Content = TranslatedStrings.Cancel, IsCancel = true, MinWidth = 75 };
@@ -614,10 +595,7 @@ Inactive remote is completely invisible to git.");
             btnOK.Click += (_, _) => colorDialog.Close(picker.Color);
             btnCancel.Click += (_, _) => colorDialog.Close();
 
-            if (await ModalDialog.ShowAsync<MediaColor?>(colorDialog, this) is { } accepted
-                && IsVisible
-                && draftVersion == _remoteDraftVersion
-                && requestVersion == _remoteColorRequestVersion)
+            if (await ModalDialog.ShowAsync<MediaColor?>(colorDialog, this) is { } accepted)
             {
                 SetRemoteColor(accepted);
             }
@@ -626,7 +604,6 @@ Inactive remote is completely invisible to git.");
 
     private void btnRemoteColorReset_Click(object? sender, EventArgs e)
     {
-        _remoteColorRequestVersion++;
         SetRemoteColor(color: null);
     }
 
@@ -850,20 +827,7 @@ Inactive remote is completely invisible to git.");
 
     private async Task SshBrowseAsync()
     {
-        if (!IsVisible)
-        {
-            return;
-        }
-
-        long draftVersion = _remoteDraftVersion;
-        long requestVersion = ++_sshKeyRequestVersion;
-        IGitModule module = Module;
         IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        if (!await PortalPickerGuard.IsAvailableAsync(portal) || !OwnsKeyRequest())
-        {
-            return;
-        }
-
         FilePickerOpenOptions options = new()
         {
             AllowMultiple = false,
@@ -874,21 +838,11 @@ Inactive remote is completely invisible to git.");
                 FilePickerFileTypes.All,
             ],
         };
-        options.SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(".");
-        if (!OwnsKeyRequest())
-        {
-            return;
-        }
-
-        IReadOnlyList<IStorageFile> files = await PortalPickerGuard.OpenFilePickerAsync(StorageProvider, options, portal, OperatingSystem.IsLinux);
-        string? path = files.FirstOrDefault()?.TryGetLocalPath();
-        if (OwnsKeyRequest() && !string.IsNullOrEmpty(path))
+        string? path = await PortalPickerGuard.PickPathAsync(this, options, Environment.CurrentDirectory, portal);
+        if (!string.IsNullOrEmpty(path))
         {
             PuttySshKey.Text = path;
         }
-
-        bool OwnsKeyRequest() => IsVisible && draftVersion == _remoteDraftVersion && requestVersion == _sshKeyRequestVersion
-            && ReferenceEquals(Module, module);
     }
 
     private void LoadSshKeyClick(object sender, EventArgs e)
@@ -1062,7 +1016,6 @@ Inactive remote is completely invisible to git.");
             return;
         }
 
-        _remoteDraftVersion++;
         Delete.IsEnabled = btnToggleState.IsEnabled = false;
         RemoteName.Text = string.Empty;
         Url.Text = string.Empty;

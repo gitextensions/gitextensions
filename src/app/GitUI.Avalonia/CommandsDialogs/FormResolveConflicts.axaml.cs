@@ -1631,11 +1631,6 @@ public partial class FormResolveConflicts : GitModuleForm
     private void SaveAs(string side)
     {
         IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        if (!PortalPickerGuard.IsAvailable(portal) || !IsVisible)
-        {
-            return;
-        }
-
         using (WaitCursorScope.Enter())
         {
             ConflictData conflictData = GetConflict();
@@ -1645,23 +1640,18 @@ public partial class FormResolveConflicts : GitModuleForm
             // The WinForms SaveFileDialog becomes the Avalonia storage provider
             // (which uses the XDG desktop portal on Linux).
             string ext = Path.GetExtension(fileName);
-            string? savePath = DispatcherPump.Wait(async () =>
+            string? savePath = PortalPickerGuard.PickPath(this, new FilePickerSaveOptions
             {
-                return await PortalPickerGuard.SaveFilePathAsync(StorageProvider, new FilePickerSaveOptions
-                {
-                    SuggestedFileName = fileName,
-                    SuggestedStartLocation = initialDirectory is null ? null : await StorageProvider.TryGetFolderFromPathAsync(initialDirectory),
-                    DefaultExtension = ext.TrimStart('.'),
-                    FileTypeChoices =
-                    [
-                        new FilePickerFileType(string.Format(_currentFormatFilter.Text, ext.TrimStart('.'))) { Patterns = [$"*{ext}"] },
-                        new FilePickerFileType(_allFilesFilter.Text) { Patterns = ["*.*"] },
-                    ],
-                }, portal, OperatingSystem.IsLinux);
-            });
+                SuggestedFileName = fileName,
+                DefaultExtension = ext.TrimStart('.'),
+                FileTypeChoices =
+                [
+                    new FilePickerFileType(string.Format(_currentFormatFilter.Text, ext.TrimStart('.'))) { Patterns = [$"*{ext}"] },
+                    new FilePickerFileType(_allFilesFilter.Text) { Patterns = ["*.*"] },
+                ],
+            }, initialDirectory, portal);
 
-            // The native chooser can report a path after the conflict window closes.
-            if (!IsVisible || savePath is null)
+            if (savePath is null)
             {
                 return;
             }

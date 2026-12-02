@@ -21,8 +21,6 @@ public sealed partial class FormAddSubmodule : GitModuleForm
     private readonly TranslationString _remoteAndLocalPathRequired
         = new("A remote path and local path are required");
 
-    // Native folder selection and progress dispatch events within the active input and Git operation.
-    private long _directoryPickerVersion;
     private bool _addInProgress;
     private readonly CancellationTokenSequence _branchLoads = new();
 
@@ -65,14 +63,6 @@ public sealed partial class FormAddSubmodule : GitModuleForm
             }
         };
 
-        // Avalonia's TextChanged may run after the native picker has delivered its response.
-        LocalPath.PropertyChanged += (_, args) =>
-        {
-            if (args.Property == TextBox.TextProperty)
-            {
-                _directoryPickerVersion++;
-            }
-        };
         Branch.DropDownOpened += BranchDropDown;
     }
 
@@ -90,42 +80,13 @@ public sealed partial class FormAddSubmodule : GitModuleForm
 
     private void BrowseClick(object? sender, EventArgs e)
     {
-        if (!IsVisible || _addInProgress)
-        {
-            return;
-        }
-
-        long version = ++_directoryPickerVersion;
-        IGitModule module = Module;
         IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        string selection = GetDirectoryText();
-
-        // The native storage provider belongs to this dialog. Linux uses the desktop portal.
-        string? userSelectedPath = DispatcherPump.Wait(async () =>
-        {
-            if (!await PortalPickerGuard.IsAvailableAsync(portal) || !OwnsPicker())
-            {
-                return null;
-            }
-
-            IStorageProvider storage = StorageProvider;
-            IStorageFolder? startLocation = await storage.TryGetFolderFromPathAsync(selection);
-            if (!OwnsPicker())
-            {
-                return null;
-            }
-
-            FolderPickerOpenOptions options = new() { AllowMultiple = false, SuggestedStartLocation = startLocation };
-            IReadOnlyList<IStorageFolder> folders = await PortalPickerGuard.OpenFolderPickerAsync(storage, options, portal, OperatingSystem.IsLinux);
-            return folders.FirstOrDefault()?.TryGetLocalPath();
-        });
-        if (userSelectedPath is not null && OwnsPicker())
+        string? userSelectedPath = PortalPickerGuard.PickPath(this, new FolderPickerOpenOptions(), GetDirectoryText(), portal);
+        if (userSelectedPath is not null)
         {
             Directory.SelectedIndex = -1;
             Directory.Text = userSelectedPath;
         }
-
-        bool OwnsPicker() => IsVisible && version == _directoryPickerVersion && ReferenceEquals(Module, module);
     }
 
     private void AddClick(object? sender, EventArgs e)
@@ -136,7 +97,6 @@ public sealed partial class FormAddSubmodule : GitModuleForm
         }
 
         _addInProgress = true;
-        _directoryPickerVersion++;
         _branchLoads.CancelCurrent();
         try
         {
@@ -211,8 +171,6 @@ public sealed partial class FormAddSubmodule : GitModuleForm
 
     private void DirectoryTextUpdate(object? sender, EventArgs e)
     {
-        // Both source selection and source text invalidate a native picker reply.
-        _directoryPickerVersion++;
         _branchLoads.CancelCurrent();
         if (Branch.ItemsSource is not null)
         {

@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Platform.Storage;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Plugins.Gource;
 using GitUI.Avatars;
@@ -81,16 +80,6 @@ internal static class GourceStartTestSupport
 
         public TextBox WorkingDir => form.FindControl<TextBox>("WorkingDir")!;
 
-        public Task<FilePickerOpenOptions> CreateGourcePickerOptionsAsync(IStorageProvider storageProvider)
-            => CreateGourcePickerOptionsCoreAsync(form, storageProvider);
-
-        public Task<FolderPickerOpenOptions> CreateWorkingDirectoryPickerOptionsAsync(IStorageProvider storageProvider)
-            => CreateWorkingDirectoryPickerOptionsCoreAsync(form, storageProvider);
-
-        public void ApplyGourceSelection(string? selectedPath) => ApplyGourceSelectionCore(form, selectedPath);
-
-        public void ApplyWorkingDirectorySelection(string? selectedPath) => ApplyWorkingDirectorySelectionCore(form, selectedPath);
-
         public Task<string> LoadAvatarsAsync(IAvatarProvider avatarProvider) => LoadAvatarsCoreAsync(form, avatarProvider);
 
         public void OpenProjectLink() => form.FindControl<Button>("linkLabel1")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -100,20 +89,6 @@ internal static class GourceStartTestSupport
         public void StartGource(Func<ProcessStartInfo, Process?> startProcess, IAvatarProvider avatarProvider)
             => StartGourceCore(form, startProcess, avatarProvider);
     }
-
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "CreateGourcePickerOptionsAsync")]
-    private static extern Task<FilePickerOpenOptions> CreateGourcePickerOptionsCoreAsync(GourceStart form, IStorageProvider storageProvider);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "CreateWorkingDirectoryPickerOptionsAsync")]
-    private static extern Task<FolderPickerOpenOptions> CreateWorkingDirectoryPickerOptionsCoreAsync(
-        GourceStart form,
-        IStorageProvider storageProvider);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyGourceSelection")]
-    private static extern void ApplyGourceSelectionCore(GourceStart form, string? selectedPath);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyWorkingDirectorySelection")]
-    private static extern void ApplyWorkingDirectorySelectionCore(GourceStart form, string? selectedPath);
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "LoadAvatarsAsync")]
     private static extern Task<string> LoadAvatarsCoreAsync(GourceStart form, IAvatarProvider avatarProvider);

@@ -17,7 +17,6 @@ namespace GitUI.CommandsDialogs.BrowseDialog;
 public sealed partial class FormGitCommandLog : GitExtensionsForm
 {
     // The asynchronous native chooser can return after a newer Save request.
-    private long _saveRequestVersion;
 
     // parity-scaffolding: substitutes only the chooser process boundary in export tests.
     internal IXdgDesktopPortal DesktopPortal { get; init; } = new XdgDesktopPortal();
@@ -214,19 +213,13 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
     // StorageProvider like the other Avalonia dialogs and keep the same output shape.
     private void mnuSaveToFile_Click(object? sender, EventArgs e)
     {
-        long request = ++_saveRequestVersion;
-        ThreadHelper.FileAndForget(() => SaveToFileAsync(request));
+        ThreadHelper.FileAndForget(SaveToFileAsync);
     }
 
-    private async Task SaveToFileAsync(long request)
+    private async Task SaveToFileAsync()
     {
-        if (!await PortalPickerGuard.IsAvailableAsync(DesktopPortal) || !OwnsSave())
-        {
-            return;
-        }
-
         // The Linux portal can return a new output path before a storage file exists.
-        string? targetPath = await PortalPickerGuard.SaveFilePathAsync(StorageProvider, new FilePickerSaveOptions
+        string? targetPath = await PortalPickerGuard.PickPathAsync(this, new FilePickerSaveOptions
         {
             Title = Name,
             DefaultExtension = "txt",
@@ -236,10 +229,9 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
                 new FilePickerFileType("CSV files (*.csv)") { Patterns = ["*.csv"] },
                 new FilePickerFileType("All files *.*") { Patterns = ["*.*"] },
             ],
-        }, DesktopPortal, OperatingSystem.IsLinux);
+        }, initialDirectory: null, DesktopPortal);
 
-        // The asynchronous chooser can report a path after closing or after a second Save.
-        if (!OwnsSave() || string.IsNullOrEmpty(targetPath))
+        if (string.IsNullOrEmpty(targetPath))
         {
             return;
         }
@@ -250,9 +242,6 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
         File.WriteAllLines(
             targetPath,
             CommandLog.Commands.Select(cle => cle.FullLine(separator)));
-        return;
-
-        bool OwnsSave() => IsVisible && request == _saveRequestVersion;
     }
 
     private void mnuClear_Click(object? sender, EventArgs e)

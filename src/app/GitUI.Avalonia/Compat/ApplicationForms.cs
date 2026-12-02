@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Primitives;
 
 namespace GitUI.Compat;
 
@@ -71,6 +72,18 @@ internal static class ApplicationForms
     /// </summary>
     internal static Window? FindWindow(nint windowHandle)
         => windowHandle == 0 ? null : GetWindows().FirstOrDefault(window => GetHandle(window) == windowHandle);
+
+    // A native popup is its own visual root but belongs to the window underneath it.
+    internal static TopLevel? FindTopLevel(Visual? visual)
+    {
+        TopLevel? topLevel = TopLevel.GetTopLevel(visual);
+        while (topLevel is PopupRoot popup)
+        {
+            topLevel = popup.ParentTopLevel;
+        }
+
+        return topLevel;
+    }
 
     /// <summary>
     /// Gets the native window handle, like WinForms <c>Form.Handle</c>. A WinForms form always has a
