@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Avalonia.Controls;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitUI.Compat;
@@ -55,6 +56,9 @@ internal sealed class StashNode : BaseRevisionNode
 
     public void DropStash(IWin32Window owner)
     {
+        IGitUICommands commands = UICommands;
+        IGitModule module = commands.Module;
+        TopLevel? topLevel = TopLevel.GetTopLevel(Owner);
         using (WaitCursorScope.Enter())
         {
             TaskDialogButton result;
@@ -86,9 +90,13 @@ internal sealed class StashNode : BaseRevisionNode
                 }
             }
 
-            if (result == TaskDialogButton.Yes && StashSelection.IsCurrent(UICommands.Module, ReflogSelector, ObjectId))
+            if (result == TaskDialogButton.Yes
+                && ReferenceEquals(UICommands, commands)
+                && ReferenceEquals(commands.Module, module)
+                && ReferenceEquals(TopLevel.GetTopLevel(Owner), topLevel)
+                && StashSelection.IsCurrent(module, ReflogSelector, ObjectId))
             {
-                UICommands.StashDrop(owner, ReflogSelector);
+                commands.StashDrop(owner, ReflogSelector);
             }
         }
     }
