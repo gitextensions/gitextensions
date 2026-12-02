@@ -228,7 +228,13 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
     {
         // Submodules are included: `git rm --cached` is also how a gitlink is dropped from the index,
         // and once its .gitmodules entry is gone, no other command in the UI can remove it.
-        return selectionInfo.SelectedGitItemCount == 1 && selectionInfo.IsAnyTracked;
+        // The command always acts on the current index, so a submodule is only accepted in a working tree/index view,
+        // not when browsing a historical revision.
+        // SelectedFolder must be null: the item count includes items under a selected folder, but there is no single item to act on.
+        return selectionInfo.SelectedGitItemCount == 1
+            && selectionInfo.SelectedFolder is null
+            && selectionInfo.IsAnyTracked
+            && (!selectionInfo.IsAnySubmodule || selectionInfo.IsAnyItemWorkTree || selectionInfo.IsAnyItemIndex);
     }
     #endregion
 
