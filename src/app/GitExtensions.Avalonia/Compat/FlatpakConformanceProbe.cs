@@ -65,7 +65,7 @@ internal static class FlatpakConformanceProbe
         await JsonSerializer.SerializeAsync(stream, new
         {
             schemaVersion = 1,
-            confined = File.Exists("/.flatpak-info"),
+            confined = FlatpakEnvironment.IsFlatpak(),
             externalTools = new
             {
                 initialized = hostToolsInitialized,

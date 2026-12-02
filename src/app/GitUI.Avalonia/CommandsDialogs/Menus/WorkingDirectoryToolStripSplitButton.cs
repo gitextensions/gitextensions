@@ -150,13 +150,8 @@ internal sealed class WorkingDirectoryToolStripSplitButton : IconSplitButton, IT
             _tsmiOpenLocalRepository = NativeRepositoryMenu.Copy(_startToolStripMenuItem.OpenRepositoryMenuItem);
             _tsmiOpenLocalRepository.Tag = _excludeFromFilterMarker;
 
-            // Avalonia must dismiss the flyout before pumping a synchronous modal dialog.
-            _tsmiOpenLocalRepository.Click += (s, e) =>
-            {
-                button._menu.Hide();
-                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                    _startToolStripMenuItem.OpenRepositoryMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)));
-            };
+            _tsmiOpenLocalRepository.Click += (s, e) => MenuPopup.InvokeAfterClose(button._menu.Hide, () =>
+                _startToolStripMenuItem.OpenRepositoryMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)));
 
             _tsmiCloseRepo = NativeRepositoryMenu.Copy(_closeToolStripMenuItem);
             _tsmiCloseRepo.Tag = _excludeFromFilterMarker;
@@ -171,8 +166,7 @@ internal sealed class WorkingDirectoryToolStripSplitButton : IconSplitButton, IT
             };
             _tsmiRecentReposSettings.Click += (hs, he) =>
             {
-                button._menu.Hide();
-                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                MenuPopup.InvokeAfterClose(button._menu.Hide, () =>
                 {
                     using (FormRecentReposSettings frm = new())
                     {

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
+using GitUI.Compat;
 
 namespace GitUI;
 
@@ -42,7 +43,7 @@ internal sealed class RepositoryCurrentBranchNameCache(IRepositoryCurrentBranchN
 {
     // Cross-platform: repository paths honor the host filesystem's supported case rules.
     private readonly ConcurrentDictionary<string, string> _cache =
-        new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+        new(FileSystemPath.Comparer);
 
     public string? GetCachedBranchName(string repositoryPath)
         => _cache.TryGetValue(repositoryPath, out string? branchName) ? branchName : null;

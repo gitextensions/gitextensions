@@ -5,6 +5,7 @@ using GitCommands.Submodules;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
+using GitUI.Compat;
 using TreeNode = Avalonia.Controls.TreeViewItem;
 
 namespace GitUI.LeftPanel;
@@ -17,9 +18,6 @@ internal sealed class SubmoduleTree : Tree
 
     // The native reset confirmation can dispatch another request for this tree.
     private bool _resetInProgress;
-    private readonly StringComparer _pathComparer = OperatingSystem.IsWindows()
-        ? StringComparer.OrdinalIgnoreCase
-        : StringComparer.Ordinal;
 
     public SubmoduleTree(TreeNode treeNode, IGitUICommandsSource commandsSource)
         : base(treeNode, commandsSource)
@@ -93,7 +91,7 @@ internal sealed class SubmoduleTree : Tree
         => info.Module is null || string.Equals(
             Path.TrimEndingDirectorySeparator(info.Module.WorkingDir),
             Path.TrimEndingDirectorySeparator(module.WorkingDir),
-            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+            FileSystemPath.Comparison);
 
     public void Load(SubmoduleInfoResult result)
         => OwnerControl.UpdateNodes(() =>
@@ -218,7 +216,7 @@ internal sealed class SubmoduleTree : Tree
         }
 
         // Sort descending so we find the nearest outer folder first
-        modulePaths = [.. modulePaths.OrderByDescending(path => path, _pathComparer)];
+        modulePaths = [.. modulePaths.OrderByDescending(path => path, FileSystemPath.Comparer)];
 
         foreach (SubmoduleInfo submoduleInfo in result.AllSubmodules)
         {
@@ -245,7 +243,7 @@ internal sealed class SubmoduleTree : Tree
         return;
 
         string? GetSubmoduleSuperPath(string submodulePath) =>
-            modulePaths.Find(path => !_pathComparer.Equals(submodulePath, path) && IsChildPath(path, submodulePath));
+            modulePaths.Find(path => !FileSystemPath.Comparer.Equals(submodulePath, path) && IsChildPath(path, submodulePath));
     }
 
     private static string GetNodeRelativePath(IGitModule topModule, SubmoduleNode node)
@@ -290,7 +288,7 @@ internal sealed class SubmoduleTree : Tree
         IGitModule topModule = threadModule.GetTopModule();
 
         // Build a mapping of top-module-relative path to node
-        Dictionary<string, Node> pathToNodes = new(_pathComparer);
+        Dictionary<string, Node> pathToNodes = new(FileSystemPath.Comparer);
 
         // Add existing SubmoduleNodes
         foreach (SubmoduleNode node in submoduleNodes)
@@ -401,7 +399,7 @@ internal sealed class SubmoduleTree : Tree
             return false;
         }
 
-        Dictionary<string, SubmoduleInfo> infos = info.AllSubmodules.ToDictionary(item => NormalizePath(item.Path), item => item, _pathComparer);
+        Dictionary<string, SubmoduleInfo> infos = info.AllSubmodules.ToDictionary(item => NormalizePath(item.Path), item => item, FileSystemPath.Comparer);
         infos[NormalizePath(info.TopProject.Path)] = info.TopProject;
         SubmoduleNode[] nodes = [.. _currentNodes.DepthEnumerator<SubmoduleNode>()];
         foreach (SubmoduleNode node in nodes)
@@ -476,7 +474,7 @@ internal sealed class SubmoduleTree : Tree
 
     private bool IsChildPath(string parent, string child)
     {
-        if (child.Length <= parent.Length || !child.StartsWith(parent, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+        if (child.Length <= parent.Length || !child.StartsWith(parent, FileSystemPath.Comparison))
         {
             return false;
         }

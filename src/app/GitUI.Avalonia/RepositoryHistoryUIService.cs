@@ -306,7 +306,7 @@ internal sealed class RepositoryHistoryUIService : IRepositoryHistoryUIService
             [
                 .. recentHistory.Concat(favouriteHistory)
                     .Select(repository => repository.Path)
-                    .Distinct(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal),
+                    .Distinct(FileSystemPath.Comparer),
             ];
 
             if (paths.Length > 0)

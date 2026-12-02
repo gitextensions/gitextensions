@@ -123,8 +123,7 @@ internal sealed class DirectoryComboBox : ComboBox
             if (append && editor.CaretIndex == text.Length)
             {
                 string first = suggestions[0];
-                StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-                if (first.StartsWith(text, comparison) && first.Length > text.Length)
+                if (first.StartsWith(text, FileSystemPath.Comparison) && first.Length > text.Length)
                 {
                     SetEditorText(text + first[text.Length..], text.Length);
                     _directoryItems.SelectedIndex = 0;
@@ -155,20 +154,18 @@ internal sealed class DirectoryComboBox : ComboBox
             string leaf = Path.GetFileName(text);
             string? directory = leaf.Length == 0 ? text : Path.GetDirectoryName(text);
             string prefix = text[..^leaf.Length];
-            StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-            StringComparer order = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
             List<string> suggestions = [];
             foreach (string entry in Directory.EnumerateDirectories(string.IsNullOrEmpty(directory) ? "." : directory))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 string name = Path.GetFileName(entry);
-                if (name.StartsWith(leaf, comparison))
+                if (name.StartsWith(leaf, FileSystemPath.Comparison))
                 {
                     suggestions.Add(prefix + name);
                 }
             }
 
-            suggestions.Sort(order);
+            suggestions.Sort(FileSystemPath.Comparer);
             return suggestions;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
