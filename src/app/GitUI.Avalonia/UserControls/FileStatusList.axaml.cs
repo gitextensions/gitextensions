@@ -2071,6 +2071,23 @@ public partial class FileStatusList : GitModuleControl
 
     private void FileStatusListView_DoubleClick(object? sender, EventArgs e)
     {
+        // The original tree raises DoubleClick for a node hit. Avalonia also bubbles taps from its viewport.
+        if (e is not RoutedEventArgs { Source: Visual source })
+        {
+            return;
+        }
+
+        bool onItem = sender switch
+        {
+            ListBox list => source.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.FindAncestorOfType<ListBox>() == list,
+            TreeView tree => source.FindAncestorOfType<TreeViewItem>(includeSelf: true)?.FindAncestorOfType<TreeView>() == tree,
+            _ => false,
+        };
+        if (!onItem)
+        {
+            return;
+        }
+
         if (DoubleClick is null)
         {
             if (SelectedItem?.Item is null)
@@ -2148,12 +2165,18 @@ public partial class FileStatusList : GitModuleControl
         PointerPoint point = e.GetCurrentPoint(this);
 
         // SELECT
-        if (!e.Handled && point.Properties.PointerUpdateKind == PointerUpdateKind.RightButtonPressed)
+        // Native items can mark their press handled before the source selection and focus route runs.
+        if (point.Properties.PointerUpdateKind == PointerUpdateKind.RightButtonPressed)
         {
             Avalonia.Visual? source = e.Source as Avalonia.Visual;
-            if (source?.FindAncestorOfType<TreeViewItem>(includeSelf: true) is { DataContext: object treeItem })
+            if (source?.FindAncestorOfType<TreeViewItem>(includeSelf: true) is { DataContext: object treeItem } treeRow)
             {
-                if (_isFileTreeMode)
+                // Native selected rows can take pointer focus without replacing the group's selection.
+                if (treeRow.IsSelected)
+                {
+                    treeRow.Focus(NavigationMethod.Pointer);
+                }
+                else if (_isFileTreeMode)
                 {
                     tvFiles.SelectedItem = treeItem;
                 }
@@ -2162,9 +2185,16 @@ public partial class FileStatusList : GitModuleControl
                     tvDiffFiles.SelectedItem = treeItem;
                 }
             }
-            else if (source?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { DataContext: object listItem })
+            else if (source?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { DataContext: object listItem } listRow)
             {
-                lstFiles.SelectedItem = listItem;
+                if (listRow.IsSelected)
+                {
+                    listRow.Focus(NavigationMethod.Pointer);
+                }
+                else
+                {
+                    lstFiles.SelectedItem = listItem;
+                }
             }
         }
 
