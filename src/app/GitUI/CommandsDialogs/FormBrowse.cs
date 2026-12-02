@@ -723,11 +723,6 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         _aheadBehindDataProvider?.ResetCache();
 
-        // Start a fresh worktree fetch off the UI thread (independent of the left panel being
-        // visible), so a dead UNC path never blocks the UI. The left-panel tree consumes the
-        // same fetch when the revision grid raises RevisionsLoading (see #13059).
-        WorkTreeListProvider.StartFetch();
-
         bool isDashboard = string.IsNullOrEmpty(Module.WorkingDir) || (_dashboard?.Visible ?? false);
         if (isDashboard)
         {
@@ -739,6 +734,11 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
             return;
         }
+
+        // Start a fresh worktree fetch off the UI thread (independent of the left panel being
+        // visible), so a dead UNC path never blocks the UI. The left-panel tree consumes the
+        // same fetch when the revision grid raises RevisionsLoading (see #13059).
+        WorkTreeListProvider.StartFetch();
 
         // Pre-warm the ahead/behind cache in the background so the revision grid can pick it up synchronously. GetData checks the AppSetting itself.
         ThreadHelper.FileAndForget(() => _ = _aheadBehindDataProvider?.GetData());
