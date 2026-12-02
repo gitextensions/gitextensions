@@ -173,8 +173,9 @@ public sealed class ModalDialogTests
     public void ShowDialog_should_restore_owner_focus_and_block_keyboard_and_text_input()
     {
         TextBox editor = new() { Text = "initial" };
+        TextBox dialogEditor = new();
         using TestForm owner = new() { Content = editor };
-        using TestForm dialog = new();
+        using TestForm dialog = new() { Content = dialogEditor };
         int keys = 0;
         owner.KeyDown += (_, _) => keys++;
         owner.Show();
@@ -186,12 +187,15 @@ public sealed class ModalDialogTests
         initialText.Should().Contain("!");
         string? textWhileModal = null;
         int keysWhileModal = -1;
+        bool dialogHadFocus = false;
         Dispatcher.UIThread.Post(() =>
         {
+            dialogEditor.Focus();
             owner.KeyPress(Key.F2, RawInputModifiers.None, PhysicalKey.F2, null);
             owner.KeyTextInput("blocked");
             textWhileModal = editor.Text;
             keysWhileModal = keys;
+            dialogHadFocus = dialogEditor.IsFocused;
             dialog.DialogResult = WinFormsShims.DialogResult.OK;
         });
 
@@ -200,6 +204,7 @@ public sealed class ModalDialogTests
 
         textWhileModal.Should().Be(initialText);
         keysWhileModal.Should().Be(0);
+        dialogHadFocus.Should().BeTrue();
         owner.FocusManager!.GetFocusedElement().Should().BeSameAs(editor);
         owner.KeyPress(Key.F2, RawInputModifiers.None, PhysicalKey.F2, null);
         owner.KeyTextInput("restored");
