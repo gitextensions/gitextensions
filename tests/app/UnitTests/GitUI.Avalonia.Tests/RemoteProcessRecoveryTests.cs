@@ -118,9 +118,9 @@ public sealed class RemoteProcessRecoveryTests
     [AvaloniaTest]
     [Platform(Include = "Win")]
     [TestCase("accepted then canceled")]
-    [TestCase("source changed")]
+    [TestCase("blocked source edit")]
     [TestCase("closed")]
-    public void Clone_should_load_a_PuTTY_key_only_for_the_current_source(string change)
+    public void Clone_should_block_source_input_and_handle_key_selection_cancel_and_close(string change)
     {
         GitModule module = CreateRepository();
         string keyPath = Path.Combine(_directory, "chosen key.ppk");
@@ -150,9 +150,12 @@ public sealed class RemoteProcessRecoveryTests
         int picks = 0;
         storage.OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>()).Returns(_ =>
         {
-            if (change == "source changed")
+            if (change == "blocked source edit")
             {
-                form.GetCloneTestAccessor().Source.Text = "ssh://example.invalid/current.git";
+                ComboBox source = form.GetCloneTestAccessor().Source;
+                string? original = source.Text;
+                form.TypeText(source, "blocked");
+                source.Text.Should().Be(original);
             }
             else if (change == "closed")
             {
@@ -179,8 +182,8 @@ public sealed class RemoteProcessRecoveryTests
             }
 
             picks.Should().Be(change == "accepted then canceled" ? 2 : 1);
-            launches.Should().Be(change == "accepted then canceled" ? 1 : 0);
-            selectedKey.GetValue(form).Should().BeNull();
+            launches.Should().Be(change == "closed" ? 0 : 1);
+            selectedKey.GetValue(form).Should().Be(change == "blocked source edit" ? keyPath : null);
         }
         finally
         {
