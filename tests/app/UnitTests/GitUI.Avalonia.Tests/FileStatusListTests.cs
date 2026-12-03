@@ -2170,15 +2170,6 @@ public sealed class FileStatusListTests
 
         using ServiceContainer services = new();
         GitExtensions.ServiceContainerRegistry.RegisterServices(services);
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Is<XdgFileChooserRequest>(request => request.Directory == multiple && request.Save != multiple)).Returns(_ =>
-        {
-            ApplyPickerChange();
-            return new XdgFileChooserResult(0, [new Uri(multiple ? destination : deletedOutput)]);
-        });
-        services.RemoveService(typeof(IXdgDesktopPortal));
-        services.AddService(typeof(IXdgDesktopPortal), portal);
         IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
         currentCommands = new GitUICommands(services, repository.Module);
         replacementCommands = replacement is null ? null : new GitUICommands(services, replacement.Module);
@@ -2211,18 +2202,7 @@ public sealed class FileStatusListTests
             using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
 
-            if (OperatingSystem.IsLinux())
-            {
-                await portal.Received(1).ShowFileChooserAsync(Arg.Is<XdgFileChooserRequest>(
-                    request => request.Directory == multiple && request.Save != multiple));
-
-                if (multiple)
-                {
-                    await storage.Received(pickerChange == "detached" ? 0 : 1).TryGetFolderFromPathAsync(Arg.Is<Uri>(uri =>
-                        Path.TrimEndingDirectorySeparator(uri.LocalPath) == destination));
-                }
-            }
-            else if (multiple)
+            if (multiple)
             {
                 await storage.Received(1).OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>());
             }

@@ -129,8 +129,7 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
                 FilePickerFileTypes.All,
             ],
         };
-        IXdgDesktopPortal portal = ServiceProvider.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        string? path = await PortalPickerGuard.PickPathAsync(this, options, Path.GetDirectoryName(GitPath.Text), portal);
+        string? path = await NativePicker.PickPathAsync(this, options, Path.GetDirectoryName(GitPath.Text));
         if (!string.IsNullOrEmpty(path))
         {
             GitPath.Text = path;
@@ -140,7 +139,7 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
     private void BrowseLinuxToolsDir_Click(object? sender, EventArgs e)
     {
         CheckSettingsLogic.SolveLinuxToolsDir(LinuxToolsDir.Text?.Trim());
-        WinFormsShims.IWin32Window owner = (TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window)!;
+        WinFormsShims.IWin32Window owner = (ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window)!;
         string? userSelectedPath = OsShellUtil.PickFolder(owner, AppSettings.LinuxToolsDir);
         if (userSelectedPath is not null)
         {
@@ -173,7 +172,7 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
     {
         PageHost.SaveAll();
         using FormFixHome form = new();
-        form.ShowDialog((TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window)!);
+        form.ShowDialog((ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window)!);
         PageHost.LoadAll();
 
         // TODO?: rescan

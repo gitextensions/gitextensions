@@ -375,14 +375,7 @@ public sealed class BlameAndLogTests
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(_ =>
-        {
-            DismissIfRequested();
-            return new XdgFileChooserResult(0, [destinationUri]);
-        });
-        using FormGitCommandLog form = new() { DesktopPortal = portal };
+        using FormGitCommandLog form = new();
         choosingForm = form;
         CommandLog.Clear();
         try
@@ -455,17 +448,10 @@ public sealed class BlameAndLogTests
             await ChooseAsync();
             return cancel ? null : file;
         });
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(async _ =>
-        {
-            await ChooseAsync();
-            return cancel ? new XdgFileChooserResult(1, []) : new XdgFileChooserResult(0, [destinationUri]);
-        });
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
-        using FormGitCommandLog form = new() { DesktopPortal = portal };
+        using FormGitCommandLog form = new();
         CommandLog.Clear();
         try
         {

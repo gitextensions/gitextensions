@@ -216,6 +216,28 @@ public sealed class ExecutableTests
         executionResult.Should().BeNull();
     }
 
+    [Test]
+    [Platform(Exclude = "Win")]
+    public async Task WaitForExitAsync_should_preserve_stderr_without_waiting_for_a_background_child()
+    {
+        const string diagnostic = "fatal: fast failure";
+        // The background child holds stderr open until this test closes the inherited stdin pipe.
+        const string script = "-c \"exec 3<&0; (read release <&3) >/dev/null & printf 'fatal: fast failure\\n' >&2; exit 23\"";
+        IExecutable executable = new Executable("/bin/sh");
+        using IProcess process = executable.Start(script, redirectInput: true);
+        try
+        {
+            Func<Task> wait = () => process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(3));
+            var failure = await wait.Should().ThrowAsync<ExternalOperationException>();
+            failure.Which.InnerException.Should().BeOfType<Exception>().Which.Message.Should().Be(diagnostic);
+            process.StandardError.Should().Be(diagnostic + "\n");
+        }
+        finally
+        {
+            process.StandardInput.Close();
+        }
+    }
+
     private static IEnumerable<string> LongRunningExecutables
         => OperatingSystem.IsWindows() ? ["cmd.exe", "ping.exe"] : ["/bin/sh"];
 

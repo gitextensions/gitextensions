@@ -133,15 +133,12 @@ public sealed class SubmodulesTests
         folder.Path.Returns(folderUri);
         IStorageProvider storage = Substitute.For<IStorageProvider>();
         storage.TryGetFolderFromPathAsync(folderPath).Returns(folder);
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
 
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(repository.Module);
-        commands.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
         using FormAddSubmodule form = new(commands);
         form.Show();
         ComboBox remote = form.FindControl<ComboBox>("Directory")!;
@@ -157,12 +154,6 @@ public sealed class SubmodulesTests
         {
             EditDraft();
             return Task.FromResult<IReadOnlyList<IStorageFolder>>([folder]);
-        });
-        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(call =>
-        {
-            call.Arg<XdgFileChooserRequest>().Directory.Should().BeTrue();
-            EditDraft();
-            return new XdgFileChooserResult(0, [folderUri]);
         });
 
         form.FindControl<Button>("Browse")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

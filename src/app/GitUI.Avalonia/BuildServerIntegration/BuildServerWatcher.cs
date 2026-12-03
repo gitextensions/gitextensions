@@ -12,6 +12,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
 using GitExtUtils.GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.HelperDialogs;
 using GitUI.UserControls;
 using GitUI.UserControls.RevisionGrid;
@@ -315,7 +316,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         {
             BuildServerCredentials = buildServerCredentials,
         };
-        WinFormsShims.IWin32Window? owner = Avalonia.Controls.TopLevel.GetTopLevel(_revisionGrid) as WinFormsShims.IWin32Window;
+        WinFormsShims.IWin32Window? owner = ApplicationForms.FindTopLevel(_revisionGrid) as WinFormsShims.IWin32Window;
         return form.ShowDialog(owner) == DialogResult.OK ? form.BuildServerCredentials : null;
     }
 
@@ -419,7 +420,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
                     if (watcher.IsCurrent)
                     {
                         _revisionGrid.UICommands.StartPluginSettingsDialog(
-                            Avalonia.Controls.TopLevel.GetTopLevel(_revisionGridView) as WinFormsShims.IWin32Window);
+                            ApplicationForms.FindTopLevel(_revisionGridView) as WinFormsShims.IWin32Window);
                     }
                 }),
                 objectId => watcher.IsCurrent && _revisionGridInfo.GetRevision(objectId) is not null);

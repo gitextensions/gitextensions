@@ -1540,7 +1540,7 @@ partial class FileStatusList
     }
 
     private WinFormsShims.IWin32Window? GetOwner()
-        => TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window;
+        => ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window;
 
     private static string? GetCustomTool(object? sender)
         => (sender as MenuItem)?.Tag as string;
@@ -1556,13 +1556,12 @@ partial class FileStatusList
         IGitModule module = Module;
         string commonDirectory = StatusSorter.GetCommonDirectory(selected.Select(item => item.Item.Path)).Value;
         string? sourceDirectory = _fullPathResolver.Resolve(commonDirectory.Length == 0 ? "." : commonDirectory);
-        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
 
         if (selected.Length == 1)
         {
             FileStatusItem item = selected[0];
             string extension = Path.GetExtension(item.Item.Name);
-            string? target = await PortalPickerGuard.PickPathAsync(this, new FilePickerSaveOptions
+            string? target = await NativePicker.PickPathAsync(this, new FilePickerSaveOptions
             {
                 SuggestedFileName = Path.GetFileName(item.Item.Name),
                 DefaultExtension = extension.Length == 0 ? null : extension[1..],
@@ -1577,7 +1576,7 @@ partial class FileStatusList
                         Patterns = ["*"]
                     }
                 ]
-            }, sourceDirectory, portal);
+            }, sourceDirectory);
             if (target is not null && IsPickerRepositoryCurrent())
             {
                 await SaveFileAsync(item, target, createDirectory: false);
@@ -1586,7 +1585,7 @@ partial class FileStatusList
             return;
         }
 
-        IReadOnlyList<string> folders = await PortalPickerGuard.PickPathsAsync(this, new FolderPickerOpenOptions(), sourceDirectory, portal);
+        IReadOnlyList<string> folders = await NativePicker.PickPathsAsync(this, new FolderPickerOpenOptions(), sourceDirectory);
         if (folders is not [string folder] || !IsPickerRepositoryCurrent())
         {
             return;

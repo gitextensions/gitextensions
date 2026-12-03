@@ -160,7 +160,7 @@ public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
         consoleFontDialog.Font = _consoleFont ?? new WinFormsShims.Font("Consolas", 12);
         consoleFontDialog.Text = GetTitle();
         WinFormsShims.DialogResult result = consoleFontDialog.ShowDialog(
-            TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window);
+            ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window);
 
         if (result is WinFormsShims.DialogResult.OK or WinFormsShims.DialogResult.Yes)
         {

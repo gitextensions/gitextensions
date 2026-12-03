@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using GitCommands;
 using GitExtensions.Extensibility.Translations.Xliff;
+using GitUI.Compat;
 using Microsoft;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -50,7 +51,7 @@ public partial class FolderBrowserButton : GitExtensionsControl
     /// </summary>
     public void ShowFolderBrowserDialogWithPreselectedPath(Func<string> getter, Action<string> setter)
     {
-        if (TopLevel.GetTopLevel(this) is not WinFormsShims.IWin32Window owner)
+        if (ApplicationForms.FindTopLevel(this) is not WinFormsShims.IWin32Window owner)
         {
             return;
         }
