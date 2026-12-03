@@ -52,7 +52,6 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     private IReadOnlyList<IGitRef>? _localBranches;
     private IReadOnlyList<IGitRef>? _remoteBranches;
     private readonly CancellationTokenSequence _branchStatusLoads = new();
-    private bool _checkoutInProgress;
 
     public FormCheckoutBranch()
     {
@@ -276,24 +275,10 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
     private void OkClick(object? sender, EventArgs e)
     {
-        // The native confirmation or process dialog can dispatch another accepted click.
-        if (_checkoutInProgress)
+        DialogResult result = PerformCheckout(this);
+        if (result == DialogResult.OK)
         {
-            return;
-        }
-
-        _checkoutInProgress = true;
-        try
-        {
-            DialogResult result = PerformCheckout(this);
-            if (result == DialogResult.OK)
-            {
-                DialogResult = result;
-            }
-        }
-        finally
-        {
-            _checkoutInProgress = false;
+            DialogResult = result;
         }
     }
 
@@ -504,8 +489,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         // Keep the source operation with its native dialog or fast-checkout caller through modal dispatch.
         bool IsCurrent() => (!wasVisible || IsVisible)
             && (!ownerWasVisible || owner is Visual { IsEffectivelyVisible: true })
-            && TryGetUICommands(out IGitUICommands? current) && ReferenceEquals(commands, current)
-            && ReferenceEquals(module, current.Module);
+            && HasRepositoryContext(commands, module);
     }
 
     private void LocalBranchCheckedChanged(object? sender, EventArgs e)

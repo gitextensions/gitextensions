@@ -2,6 +2,7 @@
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -19,6 +20,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.ScriptsEngine;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
@@ -457,7 +459,7 @@ public sealed class FormPushTests
     [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
-    public void FormPush_should_keep_one_repository_push_when_the_before_script_reenters(bool closeBeforeGit)
+    public void FormPush_should_keep_the_reviewed_remote_after_a_script_modal(bool closeBeforeGit)
     {
         using AppSettingsTestScope settings = new();
         AppSettings.CloseProcessDialog = true;
@@ -475,6 +477,14 @@ public sealed class FormPushTests
         List<ScriptEvent> events = [];
         ComboBox remotes = form.FindControl<ComboBox>("_NO_TRANSLATE_Remotes")!;
         Button push = form.FindControl<Button>("Push")!;
+        using TranslationTestScope translation = new("");
+        using UpstreamTaskDialogObserver modal = new(dialog =>
+        {
+            form.ClickControl(remotes);
+            form.ClickControl(push);
+            remotes.SelectedItem.Should().Be("origin");
+            UpstreamTaskDialogObserver.Click(dialog, "OK");
+        });
         scripts.RunEventScripts(Arg.Any<ScriptEvent>(), form).Returns(call =>
         {
             events.Add(call.Arg<ScriptEvent>());
@@ -486,8 +496,9 @@ public sealed class FormPushTests
                 }
                 else
                 {
-                    remotes.SelectedItem = "other";
-                    push.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    GitUI.Compat.TaskDialogPage confirmation = new() { Caption = "Before push script" };
+                    confirmation.Buttons.Add(GitUI.Compat.TaskDialogButton.OK);
+                    GitUI.Compat.TaskDialog.ShowDialog(form, confirmation);
                 }
             }
 
@@ -498,8 +509,11 @@ public sealed class FormPushTests
         try
         {
             remotes.SelectedItem.Should().Be("origin");
-            push.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            form.ClickControl(push);
 
+            modal.Failure.Should().BeNull();
+            modal.Count.Should().Be(closeBeforeGit ? 0 : 1);
             IGitExecutorProvider executors = _serviceContainer.GetRequiredService<IGitExecutorProvider>();
             GitModule origin = new(executors, _bareRemoteDirectory);
             GitModule other = new(executors, alternate);
@@ -535,24 +549,25 @@ public sealed class FormPushTests
         using FormPush form = new(new GitUICommands(_serviceContainer, module));
         ComboBox remoteBranch = form.FindControl<ComboBox>("RemoteBranch")!;
         ComboBox recursiveSubmodules = form.FindControl<ComboBox>("RecursiveSubmodules")!;
-        StubMessageBoxHost confirmations = new() { Result = WinFormsShims.DialogResult.Yes };
-        confirmations.DuringShow = () =>
+        int confirmations = 0;
+        WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
+        using IDisposable modal = DialogTestSupport.OnMessageBoxOpened(dialog =>
         {
-            remoteBranch.Text = "unapproved";
-            recursiveSubmodules.SelectedIndex = 0;
-            form.FindControl<TabControl>("TabControlTagBranch")!.SelectedItem = form.FindControl<TabItem>("TagTab");
-            form.FindControl<ComboBox>("TagComboBox")!.Text = "unapproved-tag";
-        };
-        WinFormsShims.ShimHost.MessageBoxHost = confirmations;
+            confirmations++;
+            form.ClickControl(remoteBranch);
+            form.ClickControl(form.FindControl<Button>("Push")!);
+            dialog.AnswerMessageBox(accept: true);
+        });
         form.Show();
         try
         {
             remoteBranch.Text = "approved";
             recursiveSubmodules.SelectedIndex = 2;
             form.FindControl<CheckBox>("ForcePushBranches")!.IsChecked = true;
-            form.FindControl<Button>("Push")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            form.ClickControl(form.FindControl<Button>("Push")!);
 
-            confirmations.Messages.Should().ContainSingle();
+            confirmations.Should().Be(1);
             string arguments = recorder.Arguments.Should().ContainSingle().Which;
             arguments.Should().Contain("--force-with-lease").And.Contain("--recurse-submodules=on-demand");
             arguments.Should().Contain("refs/heads/approved").And.NotContain("unapproved");

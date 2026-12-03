@@ -20,7 +20,6 @@ public partial class FormResetCurrentBranch : GitModuleForm
     private string? _displayedBranch;
 
     // The native warning and process dialogs can dispatch another click while Reset is running.
-    private bool _resetInProgress;
 
     public enum ResetType
     {
@@ -82,7 +81,7 @@ public partial class FormResetCurrentBranch : GitModuleForm
 
     private void Ok_Click(object? sender, EventArgs e)
     {
-        if (!IsVisible || _resetInProgress)
+        if (!IsVisible)
         {
             return;
         }
@@ -95,77 +94,69 @@ public partial class FormResetCurrentBranch : GitModuleForm
 
         IGitUICommands commands = UICommands;
         IGitModule module = commands.Module;
-        _resetInProgress = true;
-        try
+        bool updateSubmodules = AppSettings.UpdateSubmodulesOnCheckout is true
+            && module.HasSubmodules()
+            && Revision.ObjectId != module.GetCurrentCheckout();
+
+        bool success = false;
+
+        if (Soft.IsChecked == true)
         {
-            bool updateSubmodules = AppSettings.UpdateSubmodulesOnCheckout is true
-                && module.HasSubmodules()
-                && Revision.ObjectId != module.GetCurrentCheckout();
-
-            bool success = false;
-
-            if (Soft.IsChecked == true)
+            success = RunReset(ResetMode.Soft);
+        }
+        else if (Mixed.IsChecked == true)
+        {
+            success = RunReset(ResetMode.Mixed);
+        }
+        else if (Hard.IsChecked == true)
+        {
+            if (MessageBoxes.Show(
+                    this,
+                    _resetHardWarning.Text,
+                    _resetCaption.Text,
+                    WinFormsShims.MessageBoxButtons.YesNo,
+                    WinFormsShims.MessageBoxIcon.Exclamation) == WinFormsShims.DialogResult.Yes)
             {
-                success = RunReset(ResetMode.Soft);
-            }
-            else if (Mixed.IsChecked == true)
-            {
-                success = RunReset(ResetMode.Mixed);
-            }
-            else if (Hard.IsChecked == true)
-            {
-                if (MessageBoxes.Show(
-                        this,
-                        _resetHardWarning.Text,
-                        _resetCaption.Text,
-                        WinFormsShims.MessageBoxButtons.YesNo,
-                        WinFormsShims.MessageBoxIcon.Exclamation) == WinFormsShims.DialogResult.Yes)
-                {
-                    if (!OwnsReset() || UpdateDisplayedBranchIfChanged())
-                    {
-                        return;
-                    }
-
-                    ObjectId currentCheckout = module.GetCurrentCheckout();
-                    success = RunReset(ResetMode.Hard);
-                    if (success && OwnsReset() && currentCheckout != Revision.ObjectId)
-                    {
-                        commands.UpdateSubmodules(this);
-                    }
-                }
-                else
+                if (!OwnsReset() || UpdateDisplayedBranchIfChanged())
                 {
                     return;
                 }
-            }
-            else if (Merge.IsChecked == true)
-            {
-                success = RunReset(ResetMode.Merge);
-            }
-            else if (Keep.IsChecked == true)
-            {
-                success = RunReset(ResetMode.Keep);
-            }
 
-            // Only a completed reset makes it safe to update submodules to the target checkout.
-            if (success && updateSubmodules && OwnsReset())
-            {
-                commands.StartUpdateSubmodulesDialog(this);
+                ObjectId currentCheckout = module.GetCurrentCheckout();
+                success = RunReset(ResetMode.Hard);
+                if (success && OwnsReset() && currentCheckout != Revision.ObjectId)
+                {
+                    commands.UpdateSubmodules(this);
+                }
             }
-
-            commands.RepoChangedNotifier.Notify();
-            if (!OwnsReset())
+            else
             {
                 return;
             }
-
-            DialogResult = success ? WinFormsShims.DialogResult.OK : WinFormsShims.DialogResult.Cancel;
-            Close();
         }
-        finally
+        else if (Merge.IsChecked == true)
         {
-            _resetInProgress = false;
+            success = RunReset(ResetMode.Merge);
         }
+        else if (Keep.IsChecked == true)
+        {
+            success = RunReset(ResetMode.Keep);
+        }
+
+        // Only a completed reset makes it safe to update submodules to the target checkout.
+        if (success && updateSubmodules && OwnsReset())
+        {
+            commands.StartUpdateSubmodulesDialog(this);
+        }
+
+        commands.RepoChangedNotifier.Notify();
+        if (!OwnsReset())
+        {
+            return;
+        }
+
+        DialogResult = success ? WinFormsShims.DialogResult.OK : WinFormsShims.DialogResult.Cancel;
+        Close();
 
         bool OwnsReset() => IsVisible && ReferenceEquals(Module, module);
 
