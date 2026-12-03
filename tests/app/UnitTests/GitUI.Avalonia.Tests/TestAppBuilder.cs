@@ -14,6 +14,11 @@ public static class TestAppBuilder
 {
     internal static bool UseDesktopLifetime { get; set; }
 
+    internal static IClassicDesktopStyleApplicationLifetime DesktopLifetime
+        => Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
+            ? desktop
+            : throw new InvalidOperationException("The fixture must enable the desktop lifetime before Avalonia starts.");
+
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<HeadlessApplication>()
             .UseSkia()
