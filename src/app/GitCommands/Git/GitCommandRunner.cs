@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI;
@@ -43,7 +43,10 @@ public sealed class GitCommandRunner : IGitCommandRunner
         ThreadHelper.FileAndForget(async () =>
             {
                 using IProcess process = RunDetached(CancellationToken.None, arguments, createWindow, redirectInput, redirectOutput, outputEncoding);
-                await process.WaitForExitAsync();
+                Task drainOutput = redirectOutput
+                    ? process.StandardOutput.BaseStream.CopyToAsync(Stream.Null)
+                    : Task.CompletedTask;
+                await Task.WhenAll(drainOutput, process.WaitForExitAsync());
             });
     }
 }
