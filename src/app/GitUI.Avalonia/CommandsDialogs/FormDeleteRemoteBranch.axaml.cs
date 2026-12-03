@@ -25,9 +25,6 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
     private readonly TaskManager _taskManager = GitUI.Compat.DesignTimeTaskManager.Create();
     private HashSet<string>? _mergedBranches;
 
-    // The native confirmation, scripts and process windows can dispatch another Delete while the first is active.
-    private bool _deleteInProgress;
-
     // parity-scaffolding: Avalonia's view inventory and designer require a parameterless constructor.
     public FormDeleteRemoteBranch()
     {
@@ -142,12 +139,11 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
 
     private void Delete_Click(object? sender, EventArgs e)
     {
-        if (!IsVisible || DeleteRemote.IsChecked != true || _deleteInProgress)
+        if (DeleteRemote.IsChecked != true)
         {
             return;
         }
 
-        _deleteInProgress = true;
         bool notify = false;
         IGitUICommands commands = UICommands;
         IGitModule module = Module;
@@ -266,7 +262,6 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
         }
         finally
         {
-            _deleteInProgress = false;
             if (notify)
             {
                 commands.RepoChangedNotifier.Notify();

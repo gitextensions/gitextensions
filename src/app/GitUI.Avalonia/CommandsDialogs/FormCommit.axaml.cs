@@ -144,7 +144,6 @@ public sealed partial class FormCommit : GitModuleForm
     private CommitKind _commitKind;
     private bool _changingSelection;
     private bool _commitInProgress;
-    private bool _commitRequestInProgress;
     private bool _stageForCommitInProgress;
     private bool _indexOperationInProgress;
     private FileStatusList? _indexOperationFilesList;
@@ -1183,26 +1182,7 @@ public sealed partial class FormCommit : GitModuleForm
     }
 
     private void CheckForStagedAndCommit(bool push)
-    {
-        this.InvokeAndForget(async () =>
-        {
-            // A native approval dialog can dispatch another Commit action before Git starts.
-            if (_commitRequestInProgress)
-            {
-                return;
-            }
-
-            _commitRequestInProgress = true;
-            try
-            {
-                await CheckForStagedAndCommitAsync(push);
-            }
-            finally
-            {
-                _commitRequestInProgress = false;
-            }
-        });
-    }
+        => this.InvokeAndForget(() => CheckForStagedAndCommitAsync(push));
 
     /// <summary>
     /// replace the Message.Text in an undo-able way.
@@ -2227,7 +2207,7 @@ public sealed partial class FormCommit : GitModuleForm
         }
 
         bool OwnsCommitRequest() => (!wasVisible || IsVisible)
-            && TryGetUICommands(out IGitUICommands? current) && ReferenceEquals(commands, current);
+            && HasRepositoryContext(commands, module);
     }
 
     private ArgumentString CreateCommitArguments(bool amend, bool allowEmpty)

@@ -299,11 +299,20 @@ public sealed class Executable : IExecutable
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
             }
-            catch (ObjectDisposedException) when (_disposed || _exitHandlerRemoved)
-            {
-            }
             catch (Exception ex)
             {
+                // Closing a pending pipe read can report either disposal or an I/O cancellation.
+                if (ex is IOException or ObjectDisposedException)
+                {
+                    lock (_lock)
+                    {
+                        if (_disposed || _exitHandlerRemoved || cancellationToken.IsCancellationRequested)
+                        {
+                            return;
+                        }
+                    }
+                }
+
                 Trace.WriteLine(ex);
             }
             finally
