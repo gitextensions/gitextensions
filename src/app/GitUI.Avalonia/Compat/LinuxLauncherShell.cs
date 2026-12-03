@@ -188,7 +188,7 @@ internal sealed class LinuxLauncherShell : ITaskbarShell
         {
             if (action == LinuxLauncherActions.CloseAll)
             {
-                WindowsCloseRequests.DispatchToInstalledWindows(WindowsCloseRequests.RegisterMessage());
+                WindowsCloseRequests.CloseInstalledWindows();
                 return;
             }
 
