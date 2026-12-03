@@ -75,7 +75,7 @@ public partial class RevisionGpgInfoControl : GitModuleControl
         };
         tagSignPicture.IsVisible = tagSignPicture.Source is not null;
         /* This shows the Tag row in ApplyLayout */
-        txtTagGpgInfo.IsVisible = tagStatus != TagStatus.NoTag;
+        txtTagGpgInfo.IsVisible = tagSignPicture.IsVisible || tagStatus == TagStatus.TagNotSigned;
     }
 
     /// <summary>

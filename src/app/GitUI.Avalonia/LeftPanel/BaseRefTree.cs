@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -91,13 +91,17 @@ internal abstract class BaseRefTree : BaseRevisionTree
     }
 
     protected IEnumerable<IGitRef> PrioritizedBranches(IReadOnlyList<IGitRef> branches)
-        => OrderByPriority(branches, node => node.LocalName, AppSettings.PrioritizedBranchNames);
+    {
+        return OrderByPriority(branches, node => node.LocalName, AppSettings.PrioritizedBranchNames);
+    }
 
     protected IEnumerable<RemoteRepoNode> PrioritizedRemotes(IReadOnlyList<RemoteRepoNode> remotes)
-        => OrderByPriority(remotes.OrderBy(node => node.FullPath).ToList(), node => node.FullPath, AppSettings.PrioritizedRemoteNames);
+    {
+        return OrderByPriority(remotes.OrderBy(node => node.FullPath).ToList(), node => node.FullPath, AppSettings.PrioritizedRemoteNames);
+    }
 
     /// <summary>
-    ///  Order the references by the priorities in the setting regex
+    /// Order the references by the priorities in the setting regex
     /// </summary>
     /// <typeparam name="T">The type to prioritize, e.g. IGitRef.</typeparam>
     /// <param name="references">The branches or remotes to prioritize.</param>
@@ -108,12 +112,11 @@ internal abstract class BaseRefTree : BaseRevisionTree
     {
         // Sort prio branches first (if set) with the compile cache (no need to instantiate)
         string[] regexes = [.. setting.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(regex => $"^({regex})$")];
+
         if (regexes.Length == 0)
         {
             return references;
         }
-
-        const int additionalRegexCacheEntries = 10;
 
         // A lot of regexes will push out entries from the static regex cache, increasing the time a lot (several hundred ms).
         // (Switching the regex to the outer loop will decrease the effect but the code structure is simpler this way).
@@ -123,6 +126,7 @@ internal abstract class BaseRefTree : BaseRevisionTree
         // split length of PrioritizedBranchNames (for remotes) and PrioritizedRemoteNames,
         // a few usages in submodule status processing etc.
         // This check should probably be done in a central location only at startup.
+        const int additionalRegexCacheEntries = 10;
         if ((regexes.Length * 2) + additionalRegexCacheEntries > Regex.CacheSize)
         {
             Regex.CacheSize = (regexes.Length * 2) + additionalRegexCacheEntries;

@@ -1,3 +1,4 @@
+using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -34,6 +35,51 @@ public sealed class PluginSettingsTests
     public void SetUp()
     {
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Failed_plugin_should_copy_its_diagnostic_only_when_the_error_is_accepted(bool accept)
+    {
+        InvalidOperationException exception = new("Unable to load \"GitExtensions.ExamplePlugin\".");
+        FailedPluginWrapper plugin = new(exception);
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        FieldInfo clipboardField = typeof(WinFormsShims.ShimHost).GetField("_clipboard", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? originalHost = hostField.GetValue(null);
+        object? originalClipboard = clipboardField.GetValue(null);
+        WinFormsShims.IMessageBoxHost host = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        WinFormsShims.IClipboard clipboard = Substitute.For<WinFormsShims.IClipboard>();
+        string text = string.Format(TranslatedStrings.FailedToLoadPluginPopupText, exception);
+        host.Show(null, text, TranslatedStrings.FailedToLoadPlugin, WinFormsShims.MessageBoxButtons.OKCancel,
+            WinFormsShims.MessageBoxIcon.Error, WinFormsShims.MessageBoxDefaultButton.Button1)
+            .Returns(accept ? WinFormsShims.DialogResult.OK : WinFormsShims.DialogResult.Cancel);
+        WinFormsShims.ShimHost.MessageBoxHost = host;
+        WinFormsShims.ShimHost.Clipboard = clipboard;
+        try
+        {
+            IGitUICommands commands = Substitute.For<IGitUICommands>();
+            GitUIEventArgs args = new(ownerForm: null, commands, new Lazy<IReadOnlyList<IGitRef>>(() => []));
+            plugin.Execute(args).Should().BeFalse();
+
+            plugin.Name.Should().Contain("GitExtensions.ExamplePlugin");
+            plugin.Icon!.PlatformImage.Should().BeSameAs(Images.Bug);
+            host.Received(1).Show(null, text, TranslatedStrings.FailedToLoadPlugin, WinFormsShims.MessageBoxButtons.OKCancel,
+                WinFormsShims.MessageBoxIcon.Error, WinFormsShims.MessageBoxDefaultButton.Button1);
+            if (accept)
+            {
+                clipboard.Received(1).SetText(exception.ToString());
+            }
+            else
+            {
+                clipboard.DidNotReceiveWithAnyArgs().SetText(default!);
+            }
+        }
+        finally
+        {
+            hostField.SetValue(null, originalHost);
+            clipboardField.SetValue(null, originalClipboard);
+        }
     }
 
     [AvaloniaTest]

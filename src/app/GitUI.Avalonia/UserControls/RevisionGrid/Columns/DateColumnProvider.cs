@@ -56,9 +56,7 @@ internal sealed class DateColumnProvider : ColumnProvider
     public override void OnCellFormatting(Control control, GitRevision revision)
     {
         DateTime dateTime = GetDate(revision, AppSettings.ShowAuthorDate);
-        ((TextBlock)control).Text = revision.IsArtificial
-            ? string.Empty
-            : FormatDate(dateTime, DateTime.Now, AppSettings.RelativeDate);
+        ((TextBlock)control).Text = FormatDate(dateTime, DateTime.Now, AppSettings.RelativeDate);
     }
 
     public override bool TryGetToolTip(double? x, GitRevision revision, [NotNullWhen(returnValue: true)] out string? toolTip)

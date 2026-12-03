@@ -1,4 +1,8 @@
-﻿using System.Runtime.CompilerServices;
+﻿using System.IO.Abstractions;
+using System.Net;
+using System.Net.Sockets;
+using System.Runtime.CompilerServices;
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
@@ -111,6 +115,240 @@ public sealed class AvatarTests
         first.Should().BeSameAs(imageData);
         second.Should().BeSameAs(imageData);
         _ = inner.Received(1).GetAvatarAsync("author@example.com", "Author", 20);
+    }
+
+    [Test]
+    public async Task ChainedAvatarProvider_should_try_only_the_providers_before_the_first_hit()
+    {
+        byte[] image = [1, 2, 3];
+        IAvatarProvider missing = Substitute.For<IAvatarProvider>();
+        IAvatarProvider failing = Substitute.For<IAvatarProvider>();
+        IAvatarProvider hit = Substitute.For<IAvatarProvider>();
+        IAvatarProvider unused = Substitute.For<IAvatarProvider>();
+        missing.GetAvatarAsync("author@example.com", null, 32).Returns(Task.FromResult<byte[]?>(null));
+        failing.GetAvatarAsync("author@example.com", null, 32).Returns(Task.FromException<byte[]?>(new IOException()));
+        hit.GetAvatarAsync("author@example.com", null, 32).Returns(Task.FromResult<byte[]?>(image));
+        hit.PerformsIo.Returns(true);
+        ChainedAvatarProvider chain = new(missing, failing, hit, unused);
+
+        chain.PerformsIo.Should().BeTrue();
+        (await chain.GetAvatarAsync("author@example.com", null, 32)).Should().BeSameAs(image);
+        await missing.Received(1).GetAvatarAsync("author@example.com", null, 32);
+        await failing.Received(1).GetAvatarAsync("author@example.com", null, 32);
+        await unused.DidNotReceiveWithAnyArgs().GetAvatarAsync(default!, default, default);
+        (await new ChainedAvatarProvider().GetAvatarAsync("author@example.com", null, 32)).Should().BeNull();
+    }
+
+    [Test]
+    public async Task HotSwapAvatarProvider_should_follow_replacements_and_allow_an_empty_provider()
+    {
+        IAvatarProvider first = Substitute.For<IAvatarProvider>();
+        IAvatarProvider second = Substitute.For<IAvatarProvider>();
+        byte[] firstImage = [1];
+        byte[] secondImage = [2];
+        first.GetAvatarAsync("author@example.com", null, 32).Returns(Task.FromResult<byte[]?>(firstImage));
+        second.PerformsIo.Returns(true);
+        second.GetAvatarAsync("author@example.com", null, 32).Returns(Task.FromResult<byte[]?>(secondImage));
+        HotSwapAvatarProvider provider = new() { Provider = first };
+
+        provider.PerformsIo.Should().BeFalse();
+        (await provider.GetAvatarAsync("author@example.com", null, 32)).Should().BeSameAs(firstImage);
+
+        provider.Provider = second;
+        provider.PerformsIo.Should().BeTrue();
+        (await provider.GetAvatarAsync("author@example.com", null, 32)).Should().BeSameAs(secondImage);
+
+        provider.Provider = null;
+        provider.PerformsIo.Should().BeFalse();
+        (await provider.GetAvatarAsync("author@example.com", null, 32)).Should().BeNull();
+
+        second.GetAvatarAsync("author@example.com", null, 32).Returns<Task<byte[]?>>(_ => throw new IOException());
+        provider.Provider = second;
+        (await provider.GetAvatarAsync("author@example.com", null, 32)).Should().BeNull();
+    }
+
+    [Test]
+    public async Task CustomAvatarProvider_should_expand_normalized_values_and_try_templates_in_order()
+    {
+        IAvatarDownloader downloader = Substitute.For<IAvatarDownloader>();
+        Uri missing = new("https://first.example/image?name=Jane+Doe&size=32");
+        Uri found = new("https://second.example/image?email=author%40example.com&size=32");
+        byte[] image = [1, 2, 3];
+        downloader.DownloadImageAsync(missing).Returns(Task.FromResult<byte[]?>(null));
+        downloader.DownloadImageAsync(found).Returns(Task.FromResult<byte[]?>(image));
+        IAvatarProvider provider = CustomAvatarProvider.ParseTemplateString(
+            "https://first.example/image?name={name}&size={imagesize}; <unknown>; https://second.example/image?email={email}&size={imagesize}",
+            downloader);
+
+        (await provider.GetAvatarAsync("  Author@Example.com  ", "Jane Doe", 32)).Should().BeSameAs(image);
+
+        Received.InOrder(() =>
+        {
+            _ = downloader.DownloadImageAsync(missing);
+            _ = downloader.DownloadImageAsync(found);
+        });
+    }
+
+    [AvaloniaTest]
+    [TestCase(0, 64, false)]
+    [TestCase(32, 32, true)]
+    [TestCase(600, 512, false)]
+    public async Task SafetynetAvatarProvider_should_bound_requests_and_cover_misses_and_exceptions(int requested, int expected, bool fail)
+    {
+        IAvatarProvider inner = Substitute.For<IAvatarProvider>();
+        inner.GetAvatarAsync("author@example.com", null, expected).Returns(fail
+            ? Task.FromException<byte[]?>(new IOException())
+            : Task.FromResult<byte[]?>(null));
+        SafetynetAvatarProvider provider = new(inner);
+
+        byte[]? image = await provider.GetAvatarAsync("author@example.com", null, requested);
+
+        await inner.Received(1).GetAvatarAsync("author@example.com", null, expected);
+        AvatarImage.GetPixelSize(image).Should().Be(new PixelSize(1, 1));
+    }
+
+    [AvaloniaTest]
+    public async Task StaticImageAvatarProvider_should_reuse_original_and_resized_images()
+    {
+        InitialsAvatarProvider initials = new();
+        byte[] original = (await initials.GetAvatarAsync("author@example.com", "Author", 32))!;
+        StaticImageAvatarProvider provider = new(original);
+
+        (await provider.GetAvatarAsync("author@example.com", "Author", 32)).Should().BeSameAs(original);
+
+        Task<byte[]?> resize = Task.Run(() => provider.GetAvatarAsync("author@example.com", "Author", 16));
+        await WaitUntilAsync(() => resize.IsCompleted);
+        byte[]? resized = await resize;
+        AvatarImage.GetPixelSize(resized).Should().Be(new PixelSize(16, 16));
+        (await provider.GetAvatarAsync("other@example.com", "Other", 16)).Should().BeSameAs(resized);
+        provider.PerformsIo.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    [TestCase("fresh")]
+    [TestCase("expired")]
+    [TestCase("invalid")]
+    [TestCase("local provider")]
+    public async Task FileSystemAvatarCache_should_refresh_only_images_that_need_io(string cacheEntry)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.AvatarProvider = AvatarProvider.Default;
+        IFileSystem files = Substitute.For<IFileSystem>();
+        IFileInfo file = Substitute.For<IFileInfo>();
+        IFileInfoFactory fileFactory = Substitute.For<IFileInfoFactory>();
+        IFile content = Substitute.For<IFile>();
+        IDirectory folders = Substitute.For<IDirectory>();
+        string path = Path.Join(AppSettings.AvatarImageCachePath, "author@example.com.32px.png");
+        files.FileInfo.Returns(fileFactory);
+        files.File.Returns(content);
+        files.Directory.Returns(folders);
+        fileFactory.New(path).Returns(file);
+        file.Exists.Returns(true);
+        file.LastWriteTime.Returns(cacheEntry == "expired" ? DateTime.Now.AddYears(-30) : DateTime.Now);
+        InitialsAvatarProvider initials = new();
+        byte[] cached = (await initials.GetAvatarAsync("author@example.com", "Author", 32))!;
+        byte[] refreshed = (await initials.GetAvatarAsync("author@example.com", "Another Author", 32))!;
+        content.ReadAllBytes(path).Returns(cacheEntry == "invalid" ? [1] : cached);
+        IAvatarProvider inner = Substitute.For<IAvatarProvider>();
+        inner.PerformsIo.Returns(cacheEntry != "local provider");
+        inner.GetAvatarAsync("author@example.com", "Author", 32).Returns(Task.FromResult<byte[]?>(refreshed));
+        FileSystemAvatarCache cache = new(inner, files);
+
+        byte[]? result = await cache.GetAvatarAsync("author@example.com", "Author", 32);
+
+        bool needsRefresh = cacheEntry is "expired" or "invalid";
+        result.Should().BeSameAs(cacheEntry == "fresh" ? cached : refreshed);
+        content.Received(cacheEntry is "fresh" or "invalid" ? 1 : 0).ReadAllBytes(path);
+        content.Received(cacheEntry == "expired" ? 1 : 0).Delete(path);
+        content.Received(needsRefresh ? 1 : 0).WriteAllBytes(path, refreshed);
+        await inner.Received(cacheEntry == "fresh" ? 0 : 1).GetAvatarAsync("author@example.com", "Author", 32);
+    }
+
+    [AvaloniaTest]
+    [TestCase(true, true)]
+    [TestCase(true, false)]
+    [TestCase(false, false)]
+    public async Task AvatarDownloader_should_cache_valid_responses_and_reject_unusable_bodies(bool success, bool isImage)
+    {
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+        InitialsAvatarProvider initials = new();
+        byte[] body = isImage ? (await initials.GetAvatarAsync("avatar@example.com", "Avatar", 16))! : "invalid image"u8.ToArray();
+        using TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        Uri uri = new($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/avatar-{Guid.NewGuid():N}");
+        Task response = RespondAsync();
+        AvatarDownloader downloader = new();
+
+        byte[]? first = await downloader.DownloadImageAsync(uri).WaitAsync(timeout.Token);
+        await response;
+        byte[]? second = await downloader.DownloadImageAsync(uri).WaitAsync(timeout.Token);
+
+        if (isImage)
+        {
+            first.Should().Equal(body);
+            second.Should().BeSameAs(first);
+        }
+        else
+        {
+            first.Should().BeNull();
+            second.Should().BeNull();
+        }
+
+        listener.Pending().Should().BeFalse();
+
+        async Task RespondAsync()
+        {
+            using TcpClient client = await listener.AcceptTcpClientAsync(timeout.Token);
+            await using NetworkStream stream = client.GetStream();
+            using StreamReader reader = new(stream, leaveOpen: true);
+            string? line = await reader.ReadLineAsync(timeout.Token);
+            while (!string.IsNullOrEmpty(line))
+            {
+                line = await reader.ReadLineAsync(timeout.Token);
+            }
+
+            string status = success ? "200 OK" : "404 Not Found";
+            byte[] headers = Encoding.ASCII.GetBytes(
+                $"HTTP/1.1 {status}\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n");
+            await stream.WriteAsync(headers, timeout.Token);
+            await stream.WriteAsync(body, timeout.Token);
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task AvatarService_should_use_the_configured_provider_and_fallback_in_order()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CustomAvatarTemplate = "https://custom.example/avatar/{imagesize}";
+        IAvatarDownloader downloader = Substitute.For<IAvatarDownloader>();
+        Uri github = new("https://avatars.githubusercontent.com/example?s=32");
+        Uri custom = new("https://custom.example/avatar/32");
+        byte[] image = [1, 2, 3];
+        downloader.DownloadImageAsync(github).Returns(Task.FromResult<byte[]?>(null));
+        downloader.DownloadImageAsync(Arg.Is<Uri>(uri => uri.Host == "www.gravatar.com"))
+            .Returns(Task.FromResult<byte[]?>(null));
+        downloader.DownloadImageAsync(Arg.Is<Uri>(uri => uri.Host == "www.gravatar.com" && uri.Query.Contains("f=y", StringComparison.Ordinal)))
+            .Returns(Task.FromResult<byte[]?>(image));
+        downloader.DownloadImageAsync(custom).Returns(Task.FromResult<byte[]?>(image));
+
+        IAvatarProvider defaultProvider = AvatarService.CreateAvatarProvider(AvatarProvider.Default, AvatarFallbackType.Identicon, downloader)!;
+        (await defaultProvider.GetAvatarAsync("example@users.noreply.github.com", "Example", 32)).Should().BeSameAs(image);
+        Received.InOrder(() =>
+        {
+            _ = downloader.DownloadImageAsync(github);
+            _ = downloader.DownloadImageAsync(Arg.Is<Uri>(uri => uri.Host == "www.gravatar.com" && !uri.Query.Contains("f=y", StringComparison.Ordinal)));
+            _ = downloader.DownloadImageAsync(Arg.Is<Uri>(uri => uri.Host == "www.gravatar.com" && uri.Query.Contains("f=y", StringComparison.Ordinal)));
+        });
+
+        downloader.ClearReceivedCalls();
+        IAvatarProvider customProvider = AvatarService.CreateAvatarProvider(AvatarProvider.Custom, AvatarFallbackType.AuthorInitials, downloader)!;
+        (await customProvider.GetAvatarAsync("author@example.com", "Author", 32)).Should().BeSameAs(image);
+        await downloader.Received(1).DownloadImageAsync(custom);
+
+        downloader.ClearReceivedCalls();
+        IAvatarProvider localProvider = AvatarService.CreateAvatarProvider(AvatarProvider.None, null, downloader)!;
+        AvatarImage.GetPixelSize(await localProvider.GetAvatarAsync("author@example.com", "Author", 32)).Should().Be(new PixelSize(32, 32));
+        await downloader.DidNotReceiveWithAnyArgs().DownloadImageAsync(null);
     }
 
     [AvaloniaTest]
