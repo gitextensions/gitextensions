@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -242,13 +243,12 @@ public sealed class FindLargeFilesPluginTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         using FindLargeFilesForm form = new(threshold: 0.001f, commands);
-        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
         FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
         object? previousHost = hostField.GetValue(null);
         int prompts = 0;
         try
         {
-            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
             form.Show();
             Button delete = form.FindControl<Button>("Delete")!;
             using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
@@ -259,29 +259,23 @@ public sealed class FindLargeFilesPluginTests
 
             ListBox grid = form.FindControl<ListBox>("BranchesGrid")!;
             GitObject first = grid.Items.Cast<GitObject>().Single(item => item.Path == "large.bin");
-            GitObject later = grid.Items.Cast<GitObject>().Single(item => item.Path == "later.bin");
             first.Delete = true;
-            messages.Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.YesNo,
-                WinFormsShims.MessageBoxIcon.Warning, Arg.Any<WinFormsShims.MessageBoxDefaultButton>()).Returns(_ =>
+            using IDisposable modal = DialogTestSupport.OnMessageBoxOpened(dialog =>
             {
-                if (++prompts == 1)
+                prompts++;
+                if (!close)
                 {
-                    if (close)
-                    {
-                        form.Close();
-                    }
-                    else
-                    {
-                        first.Delete = false;
-                        later.Delete = true;
-                        delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    }
+                    form.ClickControl(delete);
                 }
 
-                return WinFormsShims.DialogResult.Yes;
+                dialog.AnswerMessageBox(accept: true);
+                if (close)
+                {
+                    form.Close();
+                }
             });
-
-            delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            form.ClickControl(delete);
 
             prompts.Should().Be(1);
             commands.Received(close ? 0 : 1).StartBatchFileProcessDialog(Arg.Any<string>());

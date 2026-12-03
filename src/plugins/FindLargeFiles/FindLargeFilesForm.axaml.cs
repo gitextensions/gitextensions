@@ -44,9 +44,6 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
     private string? _sortColumn;
     private bool _sortAscending = true;
 
-    // The native confirmation can dispatch a second Delete before the selected paths are approved.
-    private bool _deleteInProgress;
-
     public FindLargeFilesForm()
     {
         InitializeComponent();
@@ -471,35 +468,27 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
 
     private void Delete_Click(object? sender, EventArgs e)
     {
-        if (!IsVisible || !Delete.IsEnabled || _deleteInProgress)
+        if (!IsVisible || !Delete.IsEnabled)
         {
             return;
         }
 
         string command = GenerateCommand(_gitObjects, OperatingSystem.IsWindows());
-        _deleteInProgress = true;
-        try
+        if (MessageBoxes.Show(
+                this,
+                _areYouSureToDelete.Text,
+                _deleteCaption.Text,
+                WinFormsShims.MessageBoxButtons.YesNo,
+                WinFormsShims.MessageBoxIcon.Warning) == WinFormsShims.DialogResult.Yes
+            && IsVisible)
         {
-            if (MessageBoxes.Show(
-                    this,
-                    _areYouSureToDelete.Text,
-                    _deleteCaption.Text,
-                    WinFormsShims.MessageBoxButtons.YesNo,
-                    WinFormsShims.MessageBoxIcon.Warning) == WinFormsShims.DialogResult.Yes
-                && IsVisible)
-            {
-                IGitUICommands commands = _commands ?? throw new InvalidOperationException($"{nameof(FindLargeFilesForm)} was constructed incorrectly.");
-                commands.StartBatchFileProcessDialog(command);
-            }
-
-            if (IsVisible)
-            {
-                Close();
-            }
+            IGitUICommands commands = _commands ?? throw new InvalidOperationException($"{nameof(FindLargeFilesForm)} was constructed incorrectly.");
+            commands.StartBatchFileProcessDialog(command);
         }
-        finally
+
+        if (IsVisible)
         {
-            _deleteInProgress = false;
+            Close();
         }
     }
 

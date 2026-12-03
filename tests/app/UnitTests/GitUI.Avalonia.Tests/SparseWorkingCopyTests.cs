@@ -1,6 +1,7 @@
 using System.ComponentModel.Design;
 using System.Reflection;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -12,6 +13,7 @@ using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.Editor;
 using GitUI.HelperDialogs;
 using NSubstitute;
@@ -40,24 +42,30 @@ public sealed class SparseWorkingCopyTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         using FormSparseWorkingCopy form = new(commands);
-        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
-        int prompts = 0;
-        messages.Show(form, Arg.Any<string?>(), Arg.Any<string?>(),
-            WinFormsShims.MessageBoxButtons.YesNoCancel, Arg.Any<WinFormsShims.MessageBoxIcon>(),
-            Arg.Any<WinFormsShims.MessageBoxDefaultButton>()).Returns(_ =>
-        {
-            if (++prompts != 1)
-            {
-                return WinFormsShims.DialogResult.No;
-            }
-
-            form.AcceptButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            form.KeyPress(Key.Enter, RawInputModifiers.Control, PhysicalKey.Enter, keySymbol: null);
-            return response;
-        });
         FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
         object? previousHost = hostField.GetValue(null);
-        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
+        int prompts = 0;
+        using IDisposable modal = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            if (++prompts > 1)
+            {
+                dialog.AnswerMessageBox(accept: false);
+                return;
+            }
+
+            form.ClickControl(form.AcceptButton!);
+            form.KeyPress(Key.Enter, RawInputModifiers.Control, PhysicalKey.Enter, keySymbol: null);
+            form.Close();
+            if (response == WinFormsShims.DialogResult.Cancel)
+            {
+                dialog.Close();
+            }
+            else
+            {
+                dialog.AnswerMessageBox(response == WinFormsShims.DialogResult.Yes);
+            }
+        });
         bool openAfterFirstAnswer = false;
         WinFormsShims.DialogResult resultAfterFirstAnswer = WinFormsShims.DialogResult.None;
         string? rulesAfterFirstAnswer = null;
@@ -70,7 +78,7 @@ public sealed class SparseWorkingCopyTests
                 FileViewer editor = form.GetVisualDescendants().OfType<FileViewer>().Single();
                 form.GetVisualDescendants().OfType<CheckBox>().Single().IsChecked = false;
                 editor.TextEditor.Text = draft;
-                form.CancelButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                form.ClickControl(form.CancelButton!);
                 openAfterFirstAnswer = form.IsVisible;
                 resultAfterFirstAnswer = form.DialogResult;
                 rulesAfterFirstAnswer = File.ReadAllText(rulesPath, GitModule.SystemEncoding);

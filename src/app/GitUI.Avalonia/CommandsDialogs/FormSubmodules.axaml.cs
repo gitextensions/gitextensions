@@ -33,9 +33,6 @@ public partial class FormSubmodules : GitModuleForm
     private readonly CancellationTokenSequence _loadSequence = new();
     private bool _splitterRegistered;
 
-    // Native child dialogs can dispatch another operation before the current one returns.
-    private bool _submoduleOperationInProgress;
-
     public FormSubmodules()
     {
         InitializeComponent();
@@ -221,36 +218,28 @@ public partial class FormSubmodules : GitModuleForm
     private void RemoveSubmoduleClick(object? sender, EventArgs e)
     {
         // The native confirmation can dispatch a selection update. Keep the row that was confirmed.
-        if (_submoduleOperationInProgress || !IsVisible || Submodules.SelectedItem is not IGitSubmoduleInfo submodule)
+        if (Submodules.SelectedItem is not IGitSubmoduleInfo submodule)
         {
             return;
         }
 
         IGitUICommands commands = UICommands;
         IGitModule module = commands.Module;
-        _submoduleOperationInProgress = true;
-        try
+        if (MessageBoxes.Show(
+                this,
+                _removeSelectedSubmodule.Text,
+                _removeSelectedSubmoduleCaption.Text,
+                WinFormsShims.MessageBoxButtons.YesNo,
+                WinFormsShims.MessageBoxIcon.Warning) != WinFormsShims.DialogResult.Yes
+            || !IsVisible || !HasRepositoryContext(commands, module))
         {
-            if (MessageBoxes.Show(
-                    this,
-                    _removeSelectedSubmodule.Text,
-                    _removeSelectedSubmoduleCaption.Text,
-                    WinFormsShims.MessageBoxButtons.YesNo,
-                    WinFormsShims.MessageBoxIcon.Warning) != WinFormsShims.DialogResult.Yes
-                || !IsVisible || !ReferenceEquals(commands, UICommands) || !ReferenceEquals(module, Module))
-            {
-                return;
-            }
-
-            if (RemoveConfirmedSubmodule(module, submodule)
-                && IsVisible && ReferenceEquals(commands, UICommands) && ReferenceEquals(module, Module))
-            {
-                Initialize();
-            }
+            return;
         }
-        finally
+
+        if (RemoveConfirmedSubmodule(module, submodule)
+            && IsVisible && HasRepositoryContext(commands, module))
         {
-            _submoduleOperationInProgress = false;
+            Initialize();
         }
     }
 
@@ -313,25 +302,12 @@ public partial class FormSubmodules : GitModuleForm
     // The native modal can return after the original manager has closed or changed.
     private void RunSubmoduleOperation(Action<IGitUICommands, IGitModule> operation)
     {
-        if (!IsVisible || _submoduleOperationInProgress)
-        {
-            return;
-        }
-
         IGitUICommands commands = UICommands;
         IGitModule module = commands.Module;
-        _submoduleOperationInProgress = true;
-        try
+        operation(commands, module);
+        if (IsVisible && HasRepositoryContext(commands, module))
         {
-            operation(commands, module);
-            if (IsVisible && ReferenceEquals(commands, UICommands) && ReferenceEquals(module, Module))
-            {
-                Initialize();
-            }
-        }
-        finally
-        {
-            _submoduleOperationInProgress = false;
+            Initialize();
         }
     }
 

@@ -21,7 +21,6 @@ public sealed partial class FormAddSubmodule : GitModuleForm
     private readonly TranslationString _remoteAndLocalPathRequired
         = new("A remote path and local path are required");
 
-    private bool _addInProgress;
     private readonly CancellationTokenSequence _branchLoads = new();
 
     public FormAddSubmodule()
@@ -90,44 +89,31 @@ public sealed partial class FormAddSubmodule : GitModuleForm
 
     private void AddClick(object? sender, EventArgs e)
     {
-        if (!IsVisible || _addInProgress)
+        _branchLoads.CancelCurrent();
+        IGitModule module = Module;
+        string directory = GetDirectoryText();
+        string localPath = LocalPath.Text ?? string.Empty;
+        if (string.IsNullOrEmpty(directory) || string.IsNullOrEmpty(localPath))
         {
+            MessageBoxes.Show(
+                this,
+                _remoteAndLocalPathRequired.Text,
+                Text ?? string.Empty,
+                WinFormsShims.MessageBoxButtons.OK,
+                WinFormsShims.MessageBoxIcon.Error);
             return;
         }
 
-        _addInProgress = true;
-        _branchLoads.CancelCurrent();
-        try
+        using (WaitCursorScope.Enter())
         {
-            IGitModule module = Module;
-            string directory = GetDirectoryText();
-            string localPath = LocalPath.Text ?? string.Empty;
-            if (string.IsNullOrEmpty(directory) || string.IsNullOrEmpty(localPath))
-            {
-                MessageBoxes.Show(
-                    this,
-                    _remoteAndLocalPathRequired.Text,
-                    Text ?? string.Empty,
-                    WinFormsShims.MessageBoxButtons.OK,
-                    WinFormsShims.MessageBoxIcon.Error);
-                return;
-            }
+            ArgumentString command = Commands.AddSubmodule(directory, localPath, GetBranchText(), chkForce.IsChecked == true);
 
-            using (WaitCursorScope.Enter())
+            // A rejected Git command leaves both entered paths available to retry.
+            if (FormProcess.ShowDialog(this, UICommands, arguments: command, module.WorkingDir, input: null, useDialogSettings: true)
+                && IsVisible && ReferenceEquals(Module, module))
             {
-                ArgumentString command = Commands.AddSubmodule(directory, localPath, GetBranchText(), chkForce.IsChecked == true);
-
-                // A rejected Git command leaves both entered paths available to retry.
-                if (FormProcess.ShowDialog(this, UICommands, arguments: command, module.WorkingDir, input: null, useDialogSettings: true)
-                    && IsVisible && ReferenceEquals(Module, module))
-                {
-                    Close();
-                }
+                Close();
             }
-        }
-        finally
-        {
-            _addInProgress = false;
         }
     }
 
@@ -138,7 +124,7 @@ public sealed partial class FormAddSubmodule : GitModuleForm
 
     private void BranchDropDown(object? sender, EventArgs e)
     {
-        if (!IsVisible || _addInProgress || !TryGetUICommands(out IGitUICommands? commands))
+        if (!IsVisible || !TryGetUICommands(out IGitUICommands? commands))
         {
             return;
         }

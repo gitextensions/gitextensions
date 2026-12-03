@@ -969,7 +969,8 @@ public sealed class ResolveConflictsTests
             Environment.CurrentDirectory.Should().Be(originalDirectory);
             if (change == "repeat")
             {
-                form.customMergetool.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+                form.IsEnabled.Should().BeFalse();
+                form.ClickControl(form.FindControl<Button>("startMergetool")!);
             }
             else if (change == "close")
             {

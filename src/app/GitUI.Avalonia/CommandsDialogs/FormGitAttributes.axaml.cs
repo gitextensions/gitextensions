@@ -30,9 +30,6 @@ public partial class FormGitAttributes : GitModuleForm
     public string GitAttributesFile = string.Empty;
     private readonly IFullPathResolver _fullPathResolver = null!;
 
-    // The native confirmation and write-error dialogs can dispatch another file action.
-    private bool _fileOperationInProgress;
-
     // parity-scaffolding: Avalonia's view inventory and designer require a parameterless constructor.
     public FormGitAttributes()
     {
@@ -82,22 +79,9 @@ public partial class FormGitAttributes : GitModuleForm
 
     private void SaveClick(object sender, EventArgs e)
     {
-        if (_fileOperationInProgress)
-        {
-            return;
-        }
-
         // Keep the native editor open after a failed write so its draft can be retried.
-        bool saved;
-        _fileOperationInProgress = true;
-        try
-        {
-            saved = SaveFile();
-        }
-        finally
-        {
-            _fileOperationInProgress = false;
-        }
+        bool saved = false;
+        RunFileOperation(() => saved = SaveFile());
 
         if (saved)
         {
@@ -149,14 +133,7 @@ public partial class FormGitAttributes : GitModuleForm
     // Avalonia exposes WindowClosingEventArgs at the original FormClosing event boundary.
     private void FormGitAttributesClosing(object sender, WindowClosingEventArgs e)
     {
-        if (_fileOperationInProgress)
-        {
-            e.Cancel = true;
-            return;
-        }
-
-        _fileOperationInProgress = true;
-        try
+        RunFileOperation(() =>
         {
             bool needToClose = false;
 
@@ -185,11 +162,7 @@ public partial class FormGitAttributes : GitModuleForm
             {
                 e.Cancel = true;
             }
-        }
-        finally
-        {
-            _fileOperationInProgress = false;
-        }
+        }, e);
     }
 
     private void FormGitAttributesLoad(object sender, EventArgs e)

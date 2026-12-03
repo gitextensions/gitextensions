@@ -24,9 +24,6 @@ namespace GitUI.CommandsDialogs;
 [Untranslated]
 public sealed class FormSparseWorkingCopy : GitModuleForm
 {
-    // The native confirmation and refresh process can dispatch another close while saving.
-    private bool _saveOnCloseInProgress;
-
     // parity-scaffolding: Avalonia's view inventory and designer require a parameterless constructor.
     public FormSparseWorkingCopy()
     {
@@ -50,15 +47,8 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
     {
         ArgumentNullException.ThrowIfNull(sparse);
 
-        Closing += (sender, args) =>
+        Closing += (sender, args) => RunFileOperation(() =>
         {
-            if (_saveOnCloseInProgress)
-            {
-                args.Cancel = true;
-                return;
-            }
-
-            _saveOnCloseInProgress = true;
             try
             {
                 // Save on OK — even if not dirty, to upd the rules if checkbox is ON
@@ -94,11 +84,7 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
                 SetDialogResultOnClose(WinFormsShims.DialogResult.None);
                 MessageBoxes.Show(this, Globalized.Strings.CouldNotSave.Text + "\n\n" + ex.Message, Globalized.Strings.SparseWorkingCopy.Text + " – " + Globalized.Strings.SaveFile.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
             }
-            finally
-            {
-                _saveOnCloseInProgress = false;
-            }
-        };
+        }, args);
     }
 
     private void BindToViewModelGlobal(FormSparseWorkingCopyViewModel sparse)
@@ -180,7 +166,7 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
 
         void RequestClose(WinFormsShims.DialogResult result)
         {
-            if (_saveOnCloseInProgress)
+            if (FileOperationInProgress)
             {
                 return;
             }

@@ -65,9 +65,6 @@ public sealed partial class FormRemotes : GitModuleForm
     private MediaColor? _remoteColor;
     private bool _updatingPullBehaviorControls;
 
-    // A native chooser can outlive its remote draft or an intervening edit to the same field.
-    private bool _deleteRequestInProgress;
-
     private string[] _genericRemotesNames = ["origin", "upstream", "fork", "remote", "internal", .. AppSettings.CustomGenericRemoteNames];
 
     #region Translation
@@ -758,65 +755,57 @@ Inactive remote is completely invisible to git.");
 
     private void DeleteClick(object sender, EventArgs e)
     {
-        // The native modal confirmation can process queued selection changes.
-        if (!IsVisible || _deleteRequestInProgress || _selectedRemote is not { } selectedRemote)
+        // Remote refreshes can change the selection while the confirmation is open.
+        if (_selectedRemote is not { } selectedRemote)
         {
             return;
         }
 
         IGitModule module = Module;
-        _deleteRequestInProgress = true;
-        try
+        if (MessageBoxes.Show(this,
+                            _questionDeleteRemote.Text,
+                            _questionDeleteRemoteCaption.Text,
+                            WinFormsShims.MessageBoxButtons.YesNo,
+                            WinFormsShims.MessageBoxIcon.Warning,
+                            WinFormsShims.MessageBoxDefaultButton.Button2) == WinFormsShims.DialogResult.Yes
+            && IsVisible
+            && ReferenceEquals(Module, module))
         {
-            if (MessageBoxes.Show(this,
-                                _questionDeleteRemote.Text,
-                                _questionDeleteRemoteCaption.Text,
-                                WinFormsShims.MessageBoxButtons.YesNo,
-                                WinFormsShims.MessageBoxIcon.Warning,
-                                WinFormsShims.MessageBoxDefaultButton.Button2) == WinFormsShims.DialogResult.Yes
-                && IsVisible
-                && ReferenceEquals(Module, module))
+            Validates.NotNull(_remotesManager);
+
+            // Git may remove tracking refs before it discovers an existing config lock.
+            string configLock = Path.Combine(module.GitCommonDirectory, "config.lock");
+            if (Path.Exists(configLock))
             {
-                Validates.NotNull(_remotesManager);
-
-                // Git may remove tracking refs before it discovers an existing config lock.
-                string configLock = Path.Combine(module.GitCommonDirectory, "config.lock");
-                if (Path.Exists(configLock))
-                {
-                    MessageBoxes.ShowError(this, $"Git configuration is locked: {configLock}", TranslatedStrings.Error);
-                    return;
-                }
-
-                string output;
-                try
-                {
-                    output = _remotesManager.RemoveRemote(selectedRemote);
-                }
-                catch (ExternalOperationException exception)
-                {
-                    // Report a rejected Git operation within its owning dialog.
-                    MessageBoxes.ShowError(this, exception.Message, TranslatedStrings.Error);
-                    return;
-                }
-
-                if (!string.IsNullOrEmpty(output))
-                {
-                    MessageBoxes.Show(this, output, _gitMessage.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Information);
-                }
-
-                // Deleting a remote from the history list may be undesirable as
-                // it would hinder user's ability to *quickly* clone the remote repository
-                // The flipside is that the history list may grow long without a UI to manage it
-
-                if (IsVisible && ReferenceEquals(Module, module))
-                {
-                    Initialize();
-                }
+                MessageBoxes.ShowError(this, $"Git configuration is locked: {configLock}", TranslatedStrings.Error);
+                return;
             }
-        }
-        finally
-        {
-            _deleteRequestInProgress = false;
+
+            string output;
+            try
+            {
+                output = _remotesManager.RemoveRemote(selectedRemote);
+            }
+            catch (ExternalOperationException exception)
+            {
+                // Report a rejected Git operation within its owning dialog.
+                MessageBoxes.ShowError(this, exception.Message, TranslatedStrings.Error);
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(output))
+            {
+                MessageBoxes.Show(this, output, _gitMessage.Text, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Information);
+            }
+
+            // Deleting a remote from the history list may be undesirable as
+            // it would hinder user's ability to *quickly* clone the remote repository
+            // The flipside is that the history list may grow long without a UI to manage it
+
+            if (IsVisible && ReferenceEquals(Module, module))
+            {
+                Initialize();
+            }
         }
     }
 
