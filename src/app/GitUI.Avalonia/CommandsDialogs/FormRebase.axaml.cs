@@ -462,7 +462,6 @@ public partial class FormRebase : GitExtensionsDialog
             AppSettings.RebaseAutoStash = chkStash.IsChecked == true;
             Skipped.Clear();
 
-            bool wasVisible = IsVisible;
             IGitUICommands commands = UICommands;
             IGitModule module = commands.Module;
             bool? updateRefChoice = null;
@@ -518,6 +517,8 @@ public partial class FormRebase : GitExtensionsDialog
                 input: null,
                 useDialogSettings: true,
                 out string commandOutput);
+
+            // Close all can arrive while the rebase process runs.
             if (IsCurrentOwner() && commandOutput.Trim() == "Current branch a is up to date.")
             {
                 MessageBoxes.Show(
@@ -562,8 +563,7 @@ public partial class FormRebase : GitExtensionsDialog
                 });
             }
 
-            bool IsCurrentOwner() => (!wasVisible || IsVisible)
-                && TryGetUICommands(out IGitUICommands? current) && ReferenceEquals(commands, current);
+            bool IsCurrentOwner() => HasRepositoryContext(commands, module);
         }
     }
 

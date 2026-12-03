@@ -150,6 +150,30 @@ public sealed class ModalDialogTests
     }
 
     [AvaloniaTest]
+    public void Message_box_should_cancel_accepted_reply_when_its_owner_closes()
+    {
+        using TestForm owner = new();
+        owner.Show();
+        Window? closeTarget = null;
+        Window? messageBox = null;
+        using IDisposable observer = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            messageBox = dialog;
+            closeTarget = WindowsCloseRequests.FindModalForm();
+            dialog.AnswerMessageBox(accept: true);
+            owner.Close();
+        });
+        AvaloniaMessageBoxHost host = new(new ClassicDesktopStyleApplicationLifetime());
+
+        host.Show(owner, "Continue?", "Confirmation", WinFormsShims.MessageBoxButtons.YesNo,
+            WinFormsShims.MessageBoxIcon.Question, WinFormsShims.MessageBoxDefaultButton.Button2)
+            .Should().Be(WinFormsShims.DialogResult.Cancel);
+        messageBox.Should().NotBeNull();
+        closeTarget.Should().BeSameAs(messageBox);
+        owner.IsVisible.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
     public async Task Out_of_order_modal_close_should_keep_the_remaining_snapshot_blocked()
     {
         using TestForm owner = new();

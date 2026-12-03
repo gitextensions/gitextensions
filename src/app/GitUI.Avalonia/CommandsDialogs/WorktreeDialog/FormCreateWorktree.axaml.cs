@@ -194,15 +194,10 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
             }
         }
 
-        // A programmatic close can precede completion of the native process.
-        bool wasVisible = IsVisible;
         IGitUICommands commands = UICommands;
         bool created = commands.StartGitCommandProcessDialog(
             this, CreateWorktreeCommand(commands.Module, relativePath.Quote(), newBranchOption));
-        if ((!wasVisible || IsVisible) && ReferenceEquals(commands, UICommands))
-        {
-            DialogResult = created ? WinFormsShims.DialogResult.OK : WinFormsShims.DialogResult.None;
-        }
+        DialogResult = created ? WinFormsShims.DialogResult.OK : WinFormsShims.DialogResult.None;
     }
 
     private GitArgumentBuilder CreateWorktreeCommand(IGitModule module, string relativePath, string newBranchOption)

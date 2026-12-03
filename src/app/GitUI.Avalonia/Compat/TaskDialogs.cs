@@ -125,12 +125,10 @@ public static class TaskDialog
     // A native command that opens a storage picker needs the actual dialog as its portal owner.
     public static TaskDialogButton ShowDialog(WinFormsShims.IWin32Window? owner, TaskDialogPage page, Action<Window>? configureWindow)
     {
-        return DispatcherPump.Wait(ShowDialogAsync);
+        return ModalDialog.Show(owner, ShowDialogAsync, TaskDialogButton.Cancel);
 
-        async Task<TaskDialogButton> ShowDialogAsync()
+        async Task<TaskDialogButton> ShowDialogAsync(Window? ownerWindow)
         {
-            Window? ownerWindow = ModalDialog.ResolveOwner(owner);
-
             Window dialog = new()
             {
                 Title = page.Caption ?? string.Empty,

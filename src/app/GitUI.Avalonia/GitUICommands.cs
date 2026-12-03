@@ -379,14 +379,12 @@ public sealed class GitUICommands : IGitUICommands
 
     public bool WorktreeSwitch(IWin32Window? owner, string worktreePath)
     {
-        // The native confirmation can outlive the window that requested the switch.
-        Window? visibleOwner = owner is Window { IsVisible: true } window ? window : null;
         if (!MessageBoxes.ConfirmSuppressible(owner, string.Format(TranslatedStrings.SwitchWorktreeConfirmation, worktreePath), TranslatedStrings.SwitchWorktreeCaption, AppSettings.DontConfirmSwitchWorktree))
         {
             return false;
         }
 
-        if (visibleOwner is { IsVisible: false } || !Directory.Exists(worktreePath))
+        if (!Directory.Exists(worktreePath))
         {
             return false;
         }
