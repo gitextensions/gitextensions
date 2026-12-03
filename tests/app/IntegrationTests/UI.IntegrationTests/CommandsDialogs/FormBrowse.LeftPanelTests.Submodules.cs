@@ -96,8 +96,8 @@ public class FormBrowse_LeftPanel_SubmodulesTests
             {
                 TreeNode submodulesNode = GetSubmoduleNode(form);
 
-                // act: wait until loaded by left panel.
-                // The message loop must keep running, because the tree view is filled when the UI thread is idle.
+                // act: wait until loaded by left panel
+                // Do not use UITest.ProcessUntil: the tree view is filled on Application.Idle, which Application.DoEvents does not raise
                 await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 
                 // assert
