@@ -25,7 +25,6 @@ public partial class FormResetAnotherBranch : GitModuleForm
     private string? _validatedBranch;
 
     // The native Git process dialog can dispatch another Reset while one is running.
-    private bool _resetInProgress;
     private bool _closed;
 
     public static FormResetAnotherBranch Create(IGitUICommands commands, GitRevision revision)
@@ -125,7 +124,7 @@ public partial class FormResetAnotherBranch : GitModuleForm
 
     private void Ok_Click(object? sender, EventArgs e)
     {
-        if (!IsVisible || _resetInProgress)
+        if (!IsVisible)
         {
             return;
         }
@@ -133,58 +132,50 @@ public partial class FormResetAnotherBranch : GitModuleForm
         IGitUICommands commands = UICommands;
         IGitModule module = commands.Module;
         bool checkoutAfterReset = cbxCheckoutBranch.IsChecked == true;
-        _resetInProgress = true;
+        IGitRef? gitRefToReset = _localGitRefs!.FirstOrDefault(b => b.Name == Branches.Text);
+        if (gitRefToReset is null)
+        {
+            MessageBoxes.Show(this, string.Format(_localRefInvalid.Text, Branches.Text), TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+            return;
+        }
+
+        // Git update-ref bypasses the checkout protection of git branch.
+        GitWorktree? checkout;
         try
         {
-            IGitRef? gitRefToReset = _localGitRefs!.FirstOrDefault(b => b.Name == Branches.Text);
-            if (gitRefToReset is null)
-            {
-                MessageBoxes.Show(this, string.Format(_localRefInvalid.Text, Branches.Text), TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
-                return;
-            }
-
-            // Git update-ref bypasses the checkout protection of git branch.
-            GitWorktree? checkout;
-            try
-            {
-                checkout = module.GetWorktrees().FirstOrDefault(worktree => worktree.Branch == gitRefToReset.LocalName);
-            }
-            catch (Exception ex)
-            {
-                MessageBoxes.ShowError(this, ex.Message, TranslatedStrings.Error);
-                return;
-            }
-
-            if (checkout is not null)
-            {
-                MessageBoxes.ShowError(this, $"Branch '{gitRefToReset.LocalName}' is checked out in '{checkout.Path}'.", TranslatedStrings.Error);
-                return;
-            }
-
-            // Git checks the displayed old object when acquiring the reference lock.
-            ArgumentString command = $"{Commands.UpdateRef(gitRefToReset.CompleteName, _revision.ObjectId)} {gitRefToReset.ObjectId}";
-            bool success = FormProcess.ShowDialog(this, commands, arguments: command, module.WorkingDir, input: null, useDialogSettings: true);
-            if (success)
-            {
-                if (checkoutAfterReset && OwnsReset())
-                {
-                    commands.StartCheckoutBranch(this, gitRefToReset.Name);
-                }
-
-                commands.RepoChangedNotifier.Notify();
-                if (!OwnsReset())
-                {
-                    return;
-                }
-
-                // The revision grid checks the explicit modal result against OK.
-                DialogResult = WinFormsShims.DialogResult.OK;
-                Close();
-            }
+            checkout = module.GetWorktrees().FirstOrDefault(worktree => worktree.Branch == gitRefToReset.LocalName);
         }
-        finally
+        catch (Exception ex)
         {
-            _resetInProgress = false;
+            MessageBoxes.ShowError(this, ex.Message, TranslatedStrings.Error);
+            return;
+        }
+
+        if (checkout is not null)
+        {
+            MessageBoxes.ShowError(this, $"Branch '{gitRefToReset.LocalName}' is checked out in '{checkout.Path}'.", TranslatedStrings.Error);
+            return;
+        }
+
+        // Git checks the displayed old object when acquiring the reference lock.
+        ArgumentString command = $"{Commands.UpdateRef(gitRefToReset.CompleteName, _revision.ObjectId)} {gitRefToReset.ObjectId}";
+        bool success = FormProcess.ShowDialog(this, commands, arguments: command, module.WorkingDir, input: null, useDialogSettings: true);
+        if (success)
+        {
+            if (checkoutAfterReset && OwnsReset())
+            {
+                commands.StartCheckoutBranch(this, gitRefToReset.Name);
+            }
+
+            commands.RepoChangedNotifier.Notify();
+            if (!OwnsReset())
+            {
+                return;
+            }
+
+            // The revision grid checks the explicit modal result against OK.
+            DialogResult = WinFormsShims.DialogResult.OK;
+            Close();
         }
 
         bool OwnsReset() => IsVisible && ReferenceEquals(Module, module);

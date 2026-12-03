@@ -165,30 +165,21 @@ public sealed class BranchOperationsTests
         BranchWorkflowTestSupport.DeleteRemoteAccessor accessor = form.GetTestAccessor();
         FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
         object? originalHost = hostField.GetValue(null);
-        WinFormsShims.IMessageBoxHost host = Substitute.For<WinFormsShims.IMessageBoxHost>();
         int confirmations = 0;
-        host.Show(form, Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.YesNo,
-                  WinFormsShims.MessageBoxIcon.Question, WinFormsShims.MessageBoxDefaultButton.Button2)
-            .Returns(_ =>
+        using IDisposable modal = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            confirmations++;
+            form.ClickControl(accessor.DeleteLocalTrackingBranch);
+            form.ClickControl(accessor.Delete);
+            tracking = [originalTracking, addedTracking];
+            dialog.AnswerMessageBox(outcome != "declined");
+            if (outcome == "closed")
             {
-                if (++confirmations != 1)
-                {
-                    return WinFormsShims.DialogResult.No;
-                }
+                form.Close();
+            }
+        });
 
-                accessor.Branches.SetSelectedText(other.Name);
-                accessor.DeleteLocalTrackingBranch.IsChecked = !deleteTracking;
-                tracking = [originalTracking, addedTracking];
-                accessor.Delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                if (outcome == "closed")
-                {
-                    form.Close();
-                }
-
-                return outcome == "declined" ? WinFormsShims.DialogResult.No : WinFormsShims.DialogResult.Yes;
-            });
-
-        WinFormsShims.ShimHost.MessageBoxHost = host;
+        WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
         try
         {
             form.Show();
@@ -196,10 +187,12 @@ public sealed class BranchOperationsTests
             accessor.DeleteRemote.IsChecked = true;
             accessor.DeleteLocalTrackingBranch.IsEnabled.Should().BeTrue();
             accessor.DeleteLocalTrackingBranch.IsChecked = deleteTracking;
+            Dispatcher.UIThread.RunJobs();
 
-            accessor.Delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.ClickControl(accessor.Delete);
 
             confirmations.Should().Be(1);
+            accessor.DeleteLocalTrackingBranch.IsChecked.Should().Be(deleteTracking);
             bool confirmed = outcome == "confirmed";
             string expected = $"push --force-with-lease=refs/heads/reviewed:{reviewed.ObjectId} \"origin\" :refs/heads/reviewed";
             runner.Received(confirmed ? 1 : 0).StartCommand(

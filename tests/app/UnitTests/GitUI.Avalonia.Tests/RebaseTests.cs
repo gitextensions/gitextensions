@@ -291,8 +291,7 @@ public sealed class RebaseTests
         {
             if (++rebaseProcesses == 1)
             {
-                form.cboBranches.Text = oldFeatureId.ToShortString();
-                form.btnRebase.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                form.ClickControl(form.btnRebase);
             }
             else
             {
@@ -305,7 +304,7 @@ public sealed class RebaseTests
             await WaitUntilAsync(() => form.cboBranches.Text == "main");
 
             form.CaptureRenderedFrame().Should().NotBeNull("the ready-to-rebase dialog should render headlessly");
-            form.btnRebase.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.ClickControl(form.btnRebase);
 
             await WaitUntilAsync(() => !form.IsVisible && module.GetCurrentCheckout() != oldFeatureId);
 

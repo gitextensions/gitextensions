@@ -136,7 +136,7 @@ public partial class FormMergeBranch : GitModuleForm
 
     private void OkClick(object? sender, EventArgs e)
     {
-        // Avalonia can forward another activation while the current command owns the button.
+        // Preparing the merge message can run asynchronously with the window still open.
         if (!Ok.IsEnabled || !IsVisible)
         {
             return;

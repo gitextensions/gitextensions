@@ -24,7 +24,6 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
     private HashSet<string>? _mergedBranches;
 
     // The native confirmations can dispatch another Delete while the selection is being confirmed.
-    private bool _deleteInProgress;
 
     public FormDeleteBranch()
     {
@@ -87,70 +86,62 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
 
     private void Delete_Click(object? sender, EventArgs e)
     {
-        if (!IsVisible || _deleteInProgress)
+        if (!IsVisible)
         {
             return;
         }
 
         IGitUICommands commands = UICommands;
         IGitModule module = commands.Module;
-        _deleteInProgress = true;
-        try
+        IGitRef[] selectedBranches = [.. Branches.GetSelectedBranches()];
+        if (selectedBranches.Length == 0)
         {
-            IGitRef[] selectedBranches = [.. Branches.GetSelectedBranches()];
-            if (selectedBranches.Length == 0)
+            return;
+        }
+
+        if (_currentBranch is not null && selectedBranches.Any(branch => branch.Name == _currentBranch))
+        {
+            MessageBoxes.Show(
+                this,
+                string.Format(_cannotDeleteCurrentBranchMessage.Text, _currentBranch),
+                _deleteBranchCaption.Text,
+                WinFormsShims.MessageBoxButtons.OK,
+                WinFormsShims.MessageBoxIcon.Error);
+            return;
+        }
+
+        if (!AppSettings.DontConfirmDeleteUnmergedBranch)
+        {
+            HashSet<string> mergedBranches = _mergedBranches
+                ?? throw new InvalidOperationException($"{nameof(FormDeleteBranch)} was not loaded.");
+
+            // always treat branches as unmerged if there is no current branch (HEAD is detached)
+            bool hasUnmergedBranches = _currentBranch is null
+                || DetachedHeadParser.IsDetachedHead(_currentBranch)
+                || selectedBranches.Any(branch => !mergedBranches.Contains(branch.Name));
+            if (hasUnmergedBranches
+                && !MessageBoxes.ConfirmSuppressible(this, _deleteBranchQuestion.Text, _deleteBranchConfirmTitle.Text, AppSettings.DontConfirmDeleteUnmergedBranch, icon: TaskDialogIcon.Warning, footnote: _useReflogHint.Text, defaultNo: true))
             {
                 return;
-            }
-
-            if (_currentBranch is not null && selectedBranches.Any(branch => branch.Name == _currentBranch))
-            {
-                MessageBoxes.Show(
-                    this,
-                    string.Format(_cannotDeleteCurrentBranchMessage.Text, _currentBranch),
-                    _deleteBranchCaption.Text,
-                    WinFormsShims.MessageBoxButtons.OK,
-                    WinFormsShims.MessageBoxIcon.Error);
-                return;
-            }
-
-            if (!AppSettings.DontConfirmDeleteUnmergedBranch)
-            {
-                HashSet<string> mergedBranches = _mergedBranches
-                    ?? throw new InvalidOperationException($"{nameof(FormDeleteBranch)} was not loaded.");
-
-                // always treat branches as unmerged if there is no current branch (HEAD is detached)
-                bool hasUnmergedBranches = _currentBranch is null
-                    || DetachedHeadParser.IsDetachedHead(_currentBranch)
-                    || selectedBranches.Any(branch => !mergedBranches.Contains(branch.Name));
-                if (hasUnmergedBranches
-                    && !MessageBoxes.ConfirmSuppressible(this, _deleteBranchQuestion.Text, _deleteBranchConfirmTitle.Text, AppSettings.DontConfirmDeleteUnmergedBranch, icon: TaskDialogIcon.Warning, footnote: _useReflogHint.Text, defaultNo: true))
-                {
-                    return;
-                }
-            }
-
-            if (!OwnsDeletion())
-            {
-                return;
-            }
-
-            // Collect the unmerged-branch decision before any linked checkout can be removed.
-            selectedBranches = HandleWorktreeBranches(selectedBranches);
-            if (selectedBranches.Length == 0 || !OwnsDeletion())
-            {
-                return;
-            }
-
-            IGitCommand command = Commands.DeleteBranch(selectedBranches, force: true);
-            if (commands.StartCommandLineProcessDialog(this, command) && OwnsDeletion())
-            {
-                Close();
             }
         }
-        finally
+
+        if (!OwnsDeletion())
         {
-            _deleteInProgress = false;
+            return;
+        }
+
+        // Collect the unmerged-branch decision before any linked checkout can be removed.
+        selectedBranches = HandleWorktreeBranches(selectedBranches);
+        if (selectedBranches.Length == 0 || !OwnsDeletion())
+        {
+            return;
+        }
+
+        IGitCommand command = Commands.DeleteBranch(selectedBranches, force: true);
+        if (commands.StartCommandLineProcessDialog(this, command) && OwnsDeletion())
+        {
+            Close();
         }
 
         bool OwnsDeletion() => IsVisible && ReferenceEquals(Module, module);

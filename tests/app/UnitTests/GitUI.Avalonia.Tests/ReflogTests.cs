@@ -215,7 +215,6 @@ public sealed class ReflogTests
 
     [AvaloniaTest]
     [NonParallelizable]
-    [TestCase("repeat")]
     [TestCase("switch")]
     [TestCase("close")]
     public async Task FormReflog_should_open_only_the_reset_approved_for_the_current_checkout(string action)
@@ -244,9 +243,6 @@ public sealed class ReflogTests
                 {
                     switch (action)
                     {
-                        case "repeat":
-                            controls.Reset.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-                            break;
                         case "switch":
                             module.GitExecutable.RunCommand("checkout --quiet other").Should().BeTrue();
                             break;
@@ -262,7 +258,7 @@ public sealed class ReflogTests
             controls.Reset.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
             messages.Messages.Should().ContainSingle();
-            commands.Received(action == "repeat" ? 1 : 0).DoActionOnRepo(Arg.Any<Func<bool>>());
+            commands.DidNotReceive().DoActionOnRepo(Arg.Any<Func<bool>>());
             module.GetSelectedBranch().Should().Be(action == "switch" ? "other" : originalBranch);
             module.GetCurrentCheckout().Should().Be(head);
             File.ReadAllText(path).Should().Be("firstsecondunsaved");

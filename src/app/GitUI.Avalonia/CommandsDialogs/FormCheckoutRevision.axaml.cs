@@ -16,7 +16,6 @@ public partial class FormCheckoutRevision : GitExtensionsDialog
 {
     private readonly TranslationString _noRevisionSelectedMsgBox = new("Select 1 revision to checkout.");
     private readonly TranslationString _noRevisionSelectedMsgBoxCaption = new("Checkout");
-    private bool _checkoutInProgress;
 
     public FormCheckoutRevision()
     {
@@ -42,13 +41,6 @@ public partial class FormCheckoutRevision : GitExtensionsDialog
 
     private void OkClick(object? sender, EventArgs e)
     {
-        // The native script and process dialogs can dispatch a second checkout request.
-        if (_checkoutInProgress)
-        {
-            return;
-        }
-
-        _checkoutInProgress = true;
         try
         {
             IGitUICommands commands = UICommands;
@@ -103,16 +95,11 @@ public partial class FormCheckoutRevision : GitExtensionsDialog
 
             // Native modal completion must still belong to the source project's dialog.
             bool IsCurrent() => (!wasVisible || IsVisible)
-                && TryGetUICommands(out IGitUICommands? current) && ReferenceEquals(commands, current)
-                && ReferenceEquals(module, current.Module);
+                && HasRepositoryContext(commands, module);
         }
         catch (Exception ex)
         {
             Trace.WriteLine(ex.Message);
-        }
-        finally
-        {
-            _checkoutInProgress = false;
         }
     }
 

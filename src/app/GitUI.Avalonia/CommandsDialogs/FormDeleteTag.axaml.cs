@@ -13,9 +13,6 @@ namespace GitUI.CommandsDialogs;
 
 public sealed partial class FormDeleteTag : GitModuleForm
 {
-    // Native script and progress dialogs dispatch other events while one tag deletion is still active.
-    private bool _deleteInProgress;
-
     public FormDeleteTag()
     {
         InitializeComponent();
@@ -59,12 +56,11 @@ public sealed partial class FormDeleteTag : GitModuleForm
 
     private void OkClick(object? sender, EventArgs e)
     {
-        if (!IsVisible || _deleteInProgress)
+        if (!IsVisible)
         {
             return;
         }
 
-        _deleteInProgress = true;
         try
         {
             string tagName = Tags.Text ?? string.Empty;
@@ -92,10 +88,6 @@ public sealed partial class FormDeleteTag : GitModuleForm
             {
                 MessageBoxes.Show(this, ex.Message, TranslatedStrings.Error, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
             }
-        }
-        finally
-        {
-            _deleteInProgress = false;
         }
     }
 
