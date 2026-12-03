@@ -12,9 +12,6 @@ public partial class FormDashboardCategoryTitle : GitExtensionsForm
     private readonly TranslationString _renameCategoryText = new("Rename category");
     private readonly List<string> _existingCategories = [];
 
-    // The native validation message can dispatch another attempt before the user dismisses it.
-    private bool _validatingCategory;
-
     public FormDashboardCategoryTitle()
     {
         InitializeComponent();
@@ -52,33 +49,25 @@ public partial class FormDashboardCategoryTitle : GitExtensionsForm
     private void OkButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         string? name = txtCategoryName.Text;
-        if (_validatingCategory || (Category is not null && name == Category))
+        if (Category is not null && name == Category)
         {
             return;
         }
 
-        _validatingCategory = true;
-        try
+        if (string.IsNullOrEmpty(name))
         {
-            if (string.IsNullOrEmpty(name))
-            {
-                MessageBoxes.Show(this, _categoryNameRequiredText.Text, lblCategoryName.Text ?? string.Empty, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
-                return;
-            }
-
-            if (_existingCategories.Contains(name, StringComparer.Ordinal))
-            {
-                MessageBoxes.Show(this, _categoryNameExistsText.Text, lblCategoryName.Text ?? string.Empty, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
-                return;
-            }
-
-            Category = name;
-            DialogResult = WinFormsShims.DialogResult.OK;
+            MessageBoxes.Show(this, _categoryNameRequiredText.Text, lblCategoryName.Text ?? string.Empty, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+            return;
         }
-        finally
+
+        if (_existingCategories.Contains(name, StringComparer.Ordinal))
         {
-            _validatingCategory = false;
+            MessageBoxes.Show(this, _categoryNameExistsText.Text, lblCategoryName.Text ?? string.Empty, WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+            return;
         }
+
+        Category = name;
+        DialogResult = WinFormsShims.DialogResult.OK;
     }
 
     private void btnCancel_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

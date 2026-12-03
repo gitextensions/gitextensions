@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Interactivity;
 using GitCommands;
 using GitCommands.Settings;
@@ -33,8 +33,6 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
     private SettingsPageReference? _initialPage;
     private bool _pagesInitialized;
     private bool _saved;
-
-    // Native validation and home-path dialogs can dispatch another Settings action while saving.
 
     public FormSettings()
     {
