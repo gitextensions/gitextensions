@@ -1,14 +1,27 @@
 # Avalonia visual-parity captures
 
-The Avalonia test project can render every ported AXAML window and control with headless
-Skia. It discovers views from `src/app/GitUI.Avalonia` automatically, creates a temporary
-sample repository, and captures each view in light and dark mode.
+The Avalonia test project renders ported AXAML windows and controls with headless Skia.
+It discovers views in `src/app/GitUI.Avalonia` and captures them through the configured plan.
+Build one representative fixture with Python 3 and Git before capturing a full window.
+Pass the same repository to WinForms and Avalonia on Windows.
 
-Regenerate the local review set from the repository root:
+From the repository root on Windows:
 
-```console
-GITEXT_CAPTURE_PARITY_SHOTS=1 dotnet test tests/app/UnitTests/GitUI.Avalonia.Tests/GitUI.Avalonia.Tests.csproj --filter 'Category=VisualParityCapture'
+```powershell
+$fixture = Join-Path ([IO.Path]::GetTempPath()) ("gitextensions-parity-" + [Guid]::NewGuid().ToString("N"))
+python eng/avalonia/build-representative-repository.py $fixture
+$env:GITEXT_CAPTURE_PARITY_REPOSITORY = Join-Path $fixture "repository"
+$env:GITEXT_CAPTURE_PARITY_SHOTS = "1"
+$env:GITEXT_CAPTURE_PARITY_SCALE = "100"
+dotnet test tests/app/UnitTests/GitUI.Avalonia.Tests/GitUI.Avalonia.Tests.csproj -p:BuildAvalonia=true --filter 'Category=VisualParityCapture'
 ```
+
+On Linux, use `python3 eng/avalonia/build-representative-repository.py "$(mktemp -d)/fixture"`
+and export the corresponding `GITEXT_CAPTURE_PARITY_REPOSITORY`, `GITEXT_CAPTURE_PARITY_SHOTS` and
+`GITEXT_CAPTURE_PARITY_SCALE` values before running the same test command. The builder accepts
+`--variant clean`, `--variant conflicted`, `--variant detached` and `--variant wide-graph` in
+addition to the default mixed working tree. Use the wide graph only to check the lane limit.
+The builder records HEAD, refs, the index and working-tree status as JSON.
 
 The command replaces the generated `Light/` and `Dark/` directories under
 `eng/avalonia/parity-shots/` and writes a PNG for each theme/scale/view plus `manifest.json`.
@@ -115,7 +128,9 @@ wsl -d Ubuntu -- bash -lc `
   'cd ~/src/gitextensions-wsl && eng/avalonia/x11-conformance.sh /mnt/c/path/to/gitextensions/eng/avalonia/parity-evidence/P8.5/x11'
 ```
 
-The Windows command launches from a disposable portable runtime and captures the prerequisite
+The runtime smoke and X11 and Wayland conformance commands build the same representative
+fixture and record its repository state in `repository.json`. The Windows command launches
+from a disposable portable runtime and captures the prerequisite
 checklist without writing the real settings or registry. The WSL `gate` command synchronizes,
 restores, builds, and runs the focused Linux tests. The `runtime` command builds once, launches
 a real temporary-repository Browse window through native Wayland and through X11, records the

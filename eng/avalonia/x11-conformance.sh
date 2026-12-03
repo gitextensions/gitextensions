@@ -34,8 +34,9 @@ mkdir -p "$evidence_dir"
 
 probe_root="$(mktemp -d "${TMPDIR:-/tmp}/gitextensions-p85-x11.XXXXXX")"
 settings_root="$probe_root/settings"
-fixture_repo="$probe_root/repository"
-mkdir -p "$settings_root/config/GitExtensions/GitExtensions" "$settings_root/home" "$fixture_repo"
+fixture_root="$probe_root/fixture"
+fixture_repo="$fixture_root/repository"
+mkdir -p "$settings_root/config/GitExtensions/GitExtensions" "$settings_root/home"
 
 app_pid=
 xephyr_pid=
@@ -65,12 +66,7 @@ cat > "$settings_root/config/GitExtensions/GitExtensions/GitExtensions.settings"
   <item><key><string>translation</string></key><value><string>English</string></value></item>
 </dictionary>
 EOF
-git -C "$fixture_repo" init --quiet --initial-branch=main
-git -C "$fixture_repo" config user.name "P8.5 X11 Conformance"
-git -C "$fixture_repo" config user.email "p85-x11@example.invalid"
-printf 'P8.5 X11 conformance\n' > "$fixture_repo/x11.txt"
-git -C "$fixture_repo" add x11.txt
-git -C "$fixture_repo" -c commit.gpgSign=false commit --quiet -m initial
+python3 "$repo_root/eng/avalonia/build-representative-repository.py" "$fixture_root" > "$evidence_dir/repository.json"
 
 stdout_log="$evidence_dir/stdout.log"
 stderr_log="$evidence_dir/stderr.log"

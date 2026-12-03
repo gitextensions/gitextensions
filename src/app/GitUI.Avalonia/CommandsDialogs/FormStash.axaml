@@ -42,6 +42,7 @@
         <local:FileStatusList x:Name="Stashed" GroupByRevision="True" />
         <revisionGrid:LoadingControl x:Name="Loading"
                                      Background="{DynamicResource GitExtensionsKnownColorControlBrush}"
+                                     IsAnimating="True"
                                      IsVisible="False" />
         </Grid>
       </wf:Panel>

@@ -7,9 +7,23 @@ namespace ResourceManager.CommitDataRenders;
 /// </summary>
 public sealed class TabbedHeaderLabelFormatter : IHeaderLabelFormatter
 {
+    private readonly bool _singleTab;
+
+    public TabbedHeaderLabelFormatter()
+    {
+    }
+
+    /// <summary>Creates a formatter for a measured value column when requested.</summary>
+    /// <param name="singleTab">Use one tab to mark each value.</param>
+    public TabbedHeaderLabelFormatter(bool singleTab)
+    {
+        _singleTab = singleTab;
+    }
+
     public string FormatLabel(string label, int desiredLength)
     {
-        return FillToLength(WebUtility.HtmlEncode(label) + ":");
+        string caption = WebUtility.HtmlEncode(label) + ":";
+        return _singleTab ? caption + "\t" : FillToLength(caption);
 
         string FillToLength(string input)
         {

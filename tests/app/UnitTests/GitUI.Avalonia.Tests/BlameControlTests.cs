@@ -64,6 +64,8 @@ public sealed class BlameControlTests
 
         control.BlameFile.Should().NotBeNull();
         control.BlameAuthor.Should().NotBeNull();
+        control.BlameFile.IsReadOnly.Should().BeTrue();
+        control.BlameAuthor.IsReadOnly.Should().BeTrue();
         control.BlameAuthor.Should().NotBeSameAs(control.BlameFile,
             "the source has separate scroll-synchronised author and file viewers");
         control.blameRevisionToolStripMenuItem.Should().NotBeNull("the context menu items keep their WinForms names");

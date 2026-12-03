@@ -50,7 +50,12 @@ public static class ManagedExtensibility
     {
         Stopwatch stopwatch = Stopwatch.StartNew();
 
+#if WINDOWS
         string defaultPluginsPath = Path.Join(new FileInfo(Application.ExecutablePath).Directory!.FullName, "Plugins");
+#else
+        // Bundled plugins live with the application assembly when dotnet hosts the DLL.
+        string defaultPluginsPath = Path.Join(Application.StartupPath, "Plugins");
+#endif
         string? userPluginsPath = UserPluginsPath;
 
         // The plugins that are bundled up with the app must follow this naming convention: GitExtensions.Plugins.*.dll

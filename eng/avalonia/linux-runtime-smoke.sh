@@ -45,10 +45,11 @@ cleanup()
 }
 trap cleanup EXIT
 
-fixture_repo="$smoke_root/repository"
+fixture_root="$smoke_root/fixture"
+fixture_repo="$fixture_root/repository"
 settings_root="$smoke_root/settings"
 settings_directory="$settings_root/config/GitExtensions/GitExtensions"
-mkdir -p "$fixture_repo" "$settings_root/home" "$settings_directory"
+mkdir -p "$settings_root/home" "$settings_directory"
 cat > "$settings_directory/GitExtensions.settings" <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <dictionary>
@@ -62,12 +63,7 @@ cat > "$settings_directory/GitExtensions.settings" <<'EOF'
   </item>
 </dictionary>
 EOF
-git -C "$fixture_repo" init --quiet --initial-branch=main
-git -C "$fixture_repo" config user.name "P0.6 Runtime Smoke"
-git -C "$fixture_repo" config user.email "p06-smoke@example.invalid"
-printf 'runtime smoke\n' > "$fixture_repo/smoke.txt"
-git -C "$fixture_repo" add smoke.txt
-git -C "$fixture_repo" -c commit.gpgSign=false commit --quiet -m initial
+python3 "$repo_root/eng/avalonia/build-representative-repository.py" "$fixture_root" > "$evidence_dir/repository.json"
 
 stdout_log="$evidence_dir/stdout.log"
 stderr_log="$evidence_dir/stderr.log"

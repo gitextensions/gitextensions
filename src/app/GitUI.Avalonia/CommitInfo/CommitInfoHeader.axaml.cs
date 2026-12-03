@@ -34,7 +34,7 @@ public partial class CommitInfoHeader : GitModuleControl
         rtbRevisionHeader.PointerPressed += rtbRevisionHeader_MouseDown;
         InitializeComplete();
 
-        TabbedHeaderLabelFormatter labelFormatter = new();
+        TabbedHeaderLabelFormatter labelFormatter = new(singleTab: !OperatingSystem.IsWindows());
         TabbedHeaderRenderStyleProvider headerRenderer = new();
 
         _commitDataManager = new CommitDataManager(() => Module);
@@ -63,7 +63,9 @@ public partial class CommitInfoHeader : GitModuleControl
             string header = _commitDataHeaderRenderer.Render(data, showRevisionsAsLinks: CommandClicked is not null);
 
             rtbRevisionHeader.Clear();
-            rtbRevisionHeader.SetXHTMLText(header);
+
+            // Non-Windows text shaping uses one measured tab stop for the translated labels.
+            rtbRevisionHeader.SetXHTMLText(header, alignLabelColumn: !OperatingSystem.IsWindows());
             rtbRevisionHeader.SelectionStart = 0; // scroll up
             rtbRevisionHeader.SelectionEnd = 0;   // scroll up
 

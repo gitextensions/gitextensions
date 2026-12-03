@@ -45914,15 +45914,19 @@
           "note": "P8.6i progress 67 classifies exact generated lifecycle omissions, framework-only member seams, and approved framework signature substitutions while restoring original handler identities. The byte-identical Windows/Linux schema-v4 inventory records 11 ordinary findings for this mapping; every remaining structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "verified",
+          "verifiedOn": "2026-12-03",
+          "commit": "23535a7052c5df4d6cdf5c410960f4f2fc65b5d8",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/WindowAndDialogBaseTests.cs",
+            "eng/avalonia/parity-evidence/run-20261209/windows-paired-placement-WinForms/placement.json",
+            "eng/avalonia/parity-evidence/run-20261209/windows-placement-taskbar-fixed/placement.json",
+            "eng/avalonia/parity-evidence/run-20261209/x11-representative-placement-drag/input.log",
+            "eng/avalonia/parity-evidence/run-20261209/wayland-representative-placement-resize/input.log"
           ],
-          "platforms": [],
-          "findingCount": 18,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences."
+          "platforms": ["windows", "linux-x11", "linux-wayland"],
+          "findingCount": 0,
+          "note": "The command log restored its moved bounds on Windows and X11. Sway restored the resized dimensions and placed the window through the compositor. The positioning tests cover visible bounds, display fallback and restore state."
         },
         "visual": {
           "status": "notApplicable",
@@ -49901,17 +49905,19 @@
           "note": "P8.6i progress 69 groups 3 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 5 actionable and 8 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "gap",
-          "verifiedOn": "2026-08-21",
-          "commit": "65219315bbf009c79d57e1599137a5c355d7358f",
+          "status": "verified",
+          "verifiedOn": "2026-12-03",
+          "commit": "23535a7052c5df4d6cdf5c410960f4f2fc65b5d8",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/branch-operations-22/inventory-final/FormResetAnotherBranch.json",
-            "eng/avalonia/parity-evidence/P8.6i/branch-operations-22/tests/windows/focused.trx",
-            "eng/avalonia/parity-evidence/P8.6i/branch-operations-22/tests/linux/focused.trx"
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ResetCurrentBranchTests.cs",
+            "eng/avalonia/parity-evidence/run-20261209/windows-reset-taskbar-fixed/reset-result.json",
+            "eng/avalonia/parity-evidence/run-20261209/x11-representative-reset-signed/input.log",
+            "eng/avalonia/parity-evidence/run-20261209/wayland-representative-reset-pointer/input.log",
+            "eng/avalonia/parity-evidence/run-20261209/x11-representative-reset-protected/input.log"
           ],
-          "platforms": ["windows", "linux"],
-          "findingCount": 89,
-          "note": "Focused tests cover load, summary population, forced validation, translation, capture seeding, and native-96 layout; remaining inventory and live process/error/cancellation paths keep functional parity open."
+          "platforms": ["windows", "linux-x11", "linux-wayland"],
+          "findingCount": 0,
+          "note": "The confirmation moved the chosen ref to the selected commit and preserved the checkout on Windows, X11 and Sway. The linked-worktree warning preserved the original ref through Cancel. Tests cover stale refs, closed owners and the optional checkout."
         },
         "visual": {
           "status": "gap",

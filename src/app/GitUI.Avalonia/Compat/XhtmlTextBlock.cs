@@ -45,6 +45,7 @@ public sealed partial class XhtmlTextBlock : SelectableTextBlock
     private int _contentsResizeSuspendCount;
     private bool _usesNativeContentsHeightMeasurement;
     private bool _usesNativeWidthMeasurement;
+    private bool _alignLabelColumn;
 
     /// <summary>Initializes the XHTML renderer with source-shaped clipboard semantics.</summary>
     public XhtmlTextBlock()
@@ -251,6 +252,21 @@ public sealed partial class XhtmlTextBlock : SelectableTextBlock
             return;
         }
 
+        if (_alignLabelColumn)
+        {
+            double labelWidth = 0;
+            foreach (string line in xhtml.Split('\n'))
+            {
+                int tab = line.IndexOf('\t');
+                if (tab >= 0)
+                {
+                    labelWidth = Math.Max(labelWidth, MeasureInline(WebUtility.HtmlDecode(line[..tab]) + "  "));
+                }
+            }
+
+            _tabStops = _widthTabStops = [Math.Max(_defaultTabInterval * 2, Math.Ceiling(labelWidth))];
+        }
+
         Text = null;
         StringBuilder plainText = new();
         LineLayout lineLayout = default;
@@ -287,6 +303,12 @@ public sealed partial class XhtmlTextBlock : SelectableTextBlock
         _plainText = plainText.ToString();
         UpdateNativeContentsHeight();
         UpdateTabbedMinimumWidth();
+    }
+
+    internal void SetXHTMLText(string xhtml, bool alignLabelColumn)
+    {
+        _alignLabelColumn = alignLabelColumn;
+        SetXHTMLText(xhtml);
     }
 
     private void UpdateNativeContentsHeight()
@@ -1013,7 +1035,8 @@ public sealed partial class XhtmlTextBlock : SelectableTextBlock
     }
 
     private double MeasureNativeInline(string text, bool rtfRoundTrip = false)
-        => WinFormsRichEditTextMeasurer.TryGetCharacterAdvances(this, text, out int[] advances,
+        => _alignLabelColumn ? MeasureInline(text)
+            : WinFormsRichEditTextMeasurer.TryGetCharacterAdvances(this, text, out int[] advances,
             GetNativeFontSize(rtfRoundTrip)) && advances.Length > 0
             ? advances[^1]
             : WinFormsTextMeasurer.Measure(this, text);

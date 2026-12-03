@@ -316,25 +316,14 @@ public partial class EditNetSpell : GitModuleControl
     {
         get
         {
-            string? configuredDirectory;
-            if (OperatingSystem.IsWindows())
-            {
-                configuredDirectory = AppSettings.GetDictionaryDir();
-            }
-            else
-            {
-                // The shared resource lookup asserts a Windows executable name in Debug.
-                string? installDirectory = AppSettings.IsPortable() ? null : AppSettings.GetString("InstallDir", null);
-                configuredDirectory = string.IsNullOrEmpty(installDirectory) ? null : Path.Join(installDirectory, "Dictionaries");
-            }
-
-            if (configuredDirectory is not null && Directory.Exists(configuredDirectory))
+            string configuredDirectory = AppSettings.GetDictionaryDir();
+            if (Directory.Exists(configuredDirectory))
             {
                 return configuredDirectory;
             }
 
-            // Cross-platform test and app-host layouts deploy dictionaries beside the entry assembly.
-            return Path.Combine(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory), "Dictionaries");
+            // Use the bundled copy when the configured installation has no dictionary directory.
+            return Path.Join(WinFormsShims.Application.StartupPath, "Dictionaries");
         }
     }
 

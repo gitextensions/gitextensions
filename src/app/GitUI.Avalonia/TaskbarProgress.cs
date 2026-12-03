@@ -6,6 +6,8 @@ public static class TaskbarProgress
 {
     private static void Try(Action<TaskbarManager> action)
     {
+        const int TaskbarNotImplemented = unchecked((int)0x80004001);
+
         // Cross-platform constraint: the taskbar shell also carries the macOS Dock, so it decides the main-window check.
         if (TaskbarManager.RunningWithMainWindow && TaskbarManager.IsPlatformSupported)
         {
@@ -15,6 +17,10 @@ public static class TaskbarProgress
             }
             catch (InvalidOperationException)
             {
+            }
+            catch (ShellException ex) when (ex.HResult == TaskbarNotImplemented)
+            {
+                // Windows returns E_NOTIMPL when the desktop has no taskbar.
             }
         }
     }
