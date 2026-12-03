@@ -171,6 +171,8 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
             // wait for _mergedBranches to be filled
             _taskManager.JoinPendingOperations();
 
+            // The background branch scan can yield to Close all.
+
             if (!OwnsDeletion())
             {
                 return;
@@ -194,6 +196,7 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
 
             foreach (IGrouping<string, IGitRef> branches in branchesByRemote)
             {
+                // A previous remote's after-push script can close the owner.
                 if (!OwnsDeletion())
                 {
                     return;
@@ -201,11 +204,14 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
 
                 string remote = branches.Key;
                 EnsurePageant(remote);
+
+                // Loading a Pageant key can yield to Close all on Windows.
                 if (!OwnsDeletion())
                 {
                     return;
                 }
 
+                // A before-push script can close the dialog or change its repository.
                 bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
                 if (!success || !OwnsDeletion())
                 {
@@ -233,7 +239,9 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
                 };
                 notify = true;
                 form.ShowDialog(this);
-                if (!OwnsDeletion())
+
+                // Close all can arrive while the remote process runs.
+                if (HasClosed)
                 {
                     return;
                 }
@@ -241,6 +249,8 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
                 if (remoteDeletionSucceeded && !form.ErrorOccurred() && !module.InTheMiddleOfAction())
                 {
                     ScriptsRunner.RunEventScripts(ScriptEvent.AfterPush, this);
+
+                    // An after-push script can close the dialog or change its repository.
                     if (OwnsDeletion() && localTrackingByRemote.TryGetValue(remote, out string[]? originallyTracked))
                     {
                         // Only offer branches tracking the remote that this command successfully changed.
@@ -255,10 +265,7 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
 
             notify = false;
             commands.RepoChangedNotifier.Notify();
-            if (OwnsDeletion())
-            {
-                Close();
-            }
+            Close();
         }
         finally
         {
@@ -268,7 +275,7 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
             }
         }
 
-        bool OwnsDeletion() => IsVisible && ReferenceEquals(Module, module);
+        bool OwnsDeletion() => HasRepositoryContext(commands, module);
     }
 
     private void DeleteRemote_CheckedChanged(object? sender, EventArgs e)

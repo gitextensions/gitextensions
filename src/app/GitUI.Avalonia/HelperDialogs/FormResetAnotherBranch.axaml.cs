@@ -158,23 +158,18 @@ public partial class FormResetAnotherBranch : GitModuleForm
         bool success = FormProcess.ShowDialog(this, commands, arguments: command, module.WorkingDir, input: null, useDialogSettings: true);
         if (success)
         {
-            if (checkoutAfterReset && OwnsReset())
+            // Close all can arrive while Git updates the ref.
+            if (checkoutAfterReset && !HasClosed)
             {
                 commands.StartCheckoutBranch(this, gitRefToReset.Name);
             }
 
             commands.RepoChangedNotifier.Notify();
-            if (!OwnsReset())
-            {
-                return;
-            }
 
             // The revision grid checks the explicit modal result against OK.
             DialogResult = WinFormsShims.DialogResult.OK;
             Close();
         }
-
-        bool OwnsReset() => IsVisible && ReferenceEquals(Module, module);
     }
 
     private void Cancel_Click(object? sender, EventArgs e)

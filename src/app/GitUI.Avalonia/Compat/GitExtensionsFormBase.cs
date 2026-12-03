@@ -138,19 +138,19 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     ///  window closes, pumping the UI with a nested dispatcher frame meanwhile.
     /// </summary>
     public WinFormsShims.DialogResult ShowDialog(WinFormsShims.IWin32Window? owner = null)
-        => DispatcherPump.Wait(async () =>
+        => ModalDialog.Show(owner, async ownerWindow =>
         {
             _isShownModally = true;
             try
             {
-                await ModalDialog.ShowAsync<object>(this, ModalDialog.ResolveOwner(owner));
+                await ModalDialog.ShowAsync<object>(this, ownerWindow);
                 return DialogResult;
             }
             finally
             {
                 _isShownModally = false;
             }
-        });
+        }, WinFormsShims.DialogResult.Cancel, dialog: this);
 
     protected override void OnOpened(EventArgs e)
     {
@@ -359,7 +359,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     }
 
     internal bool HasRepositoryContext(IGitUICommands expectedCommands, IGitModule expectedModule)
-        => TryGetUICommands(out IGitUICommands? commands)
+        => !HasClosed && TryGetUICommands(out IGitUICommands? commands)
             && ReferenceEquals(expectedCommands, commands)
             && ReferenceEquals(expectedModule, commands.Module);
 

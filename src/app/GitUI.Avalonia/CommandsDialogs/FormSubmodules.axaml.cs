@@ -230,14 +230,13 @@ public partial class FormSubmodules : GitModuleForm
                 _removeSelectedSubmodule.Text,
                 _removeSelectedSubmoduleCaption.Text,
                 WinFormsShims.MessageBoxButtons.YesNo,
-                WinFormsShims.MessageBoxIcon.Warning) != WinFormsShims.DialogResult.Yes
-            || !IsVisible || !HasRepositoryContext(commands, module))
+                WinFormsShims.MessageBoxIcon.Warning) != WinFormsShims.DialogResult.Yes)
         {
             return;
         }
 
-        if (RemoveConfirmedSubmodule(module, submodule)
-            && IsVisible && HasRepositoryContext(commands, module))
+        // Git can yield to Close all while removing the selected submodule.
+        if (RemoveConfirmedSubmodule(module, submodule) && HasRepositoryContext(commands, module))
         {
             Initialize();
         }
@@ -299,13 +298,13 @@ public partial class FormSubmodules : GitModuleForm
         });
     }
 
-    // The native modal can return after the original manager has closed or changed.
+    // Pull scripts and process callbacks can close the manager or change its repository.
     private void RunSubmoduleOperation(Action<IGitUICommands, IGitModule> operation)
     {
         IGitUICommands commands = UICommands;
         IGitModule module = commands.Module;
         operation(commands, module);
-        if (IsVisible && HasRepositoryContext(commands, module))
+        if (HasRepositoryContext(commands, module))
         {
             Initialize();
         }

@@ -479,17 +479,13 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
                 _areYouSureToDelete.Text,
                 _deleteCaption.Text,
                 WinFormsShims.MessageBoxButtons.YesNo,
-                WinFormsShims.MessageBoxIcon.Warning) == WinFormsShims.DialogResult.Yes
-            && IsVisible)
+                WinFormsShims.MessageBoxIcon.Warning) == WinFormsShims.DialogResult.Yes)
         {
             IGitUICommands commands = _commands ?? throw new InvalidOperationException($"{nameof(FindLargeFilesForm)} was constructed incorrectly.");
             commands.StartBatchFileProcessDialog(command);
         }
 
-        if (IsVisible)
-        {
-            Close();
-        }
+        Close();
     }
 
     private void Cancel_Click(object? sender, EventArgs e)
