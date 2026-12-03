@@ -52,6 +52,11 @@ public static class Application
         => Environment.ProcessPath ?? Assembly.GetEntryAssembly()?.Location ?? string.Empty;
 
     /// <summary>
+    ///  Gets the application directory, including when a separate .NET host launches it.
+    /// </summary>
+    public static string StartupPath => Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+
+    /// <summary>
     ///  Gets the per-user application data path
     ///  (<c>{ApplicationData}/{Company}/{Product}/{ProductVersion}</c>, mirroring WinForms;
     ///  <c>ApplicationData</c> maps to <c>~/.config</c> on Linux).

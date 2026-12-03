@@ -360,6 +360,7 @@ public sealed class WindowsJumpListManagerTests
         public List<nint> DestroyedIcons { get; } = [];
         public nint AddedWindow { get; private set; }
         public Exception? RefreshFailure { get; set; }
+        public Exception? ProgressStateFailure { get; set; }
 
         /// <summary>Gets the owner the shell reports while it has a main window.</summary>
         public nint OwnerHandle { get; } = 0x7170;
@@ -434,6 +435,11 @@ public sealed class WindowsJumpListManagerTests
         public void SetProgressState(nint windowHandle, TaskbarProgressBarState state)
         {
             Calls.Add(nameof(SetProgressState));
+            if (ProgressStateFailure is not null)
+            {
+                throw ProgressStateFailure;
+            }
+
             ProgressStates.Add((windowHandle, state));
         }
 

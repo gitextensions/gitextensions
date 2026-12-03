@@ -78,6 +78,7 @@ public partial class FormChooseCommit : GitModuleForm
 
     private void InitializeStaticContent()
     {
+        revisionGrid.DoubleClickDoesNotOpenCommitInfo = true;
         Closed += (_, _) =>
         {
             // Native disposal can release the selection while the picker is returning.

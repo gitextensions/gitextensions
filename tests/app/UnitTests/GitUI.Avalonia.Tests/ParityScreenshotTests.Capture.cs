@@ -1343,6 +1343,13 @@ public sealed partial class ParityScreenshotTests
             descriptors.Should().ContainKey(component.TypeName);
         }
 
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(CaptureRepositoryEnvironmentVariable))
+            && components.Any(component => typeof(Window).IsAssignableFrom(descriptors[component.TypeName].ViewType)))
+        {
+            throw new InvalidOperationException(
+                $"Set {CaptureRepositoryEnvironmentVariable} to the representative repository from eng/avalonia/build-representative-repository.py before capturing windows.");
+        }
+
         string outputDirectory = PrepareCaptureOutputDirectory();
         List<CaptureManifestEntry> entries = [];
         using CaptureContext context = new();

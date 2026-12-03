@@ -150,7 +150,7 @@
 
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
 
-      <editor:FileViewer x:Name="fileViewer" Grid.Column="2" />
+      <editor:FileViewer x:Name="fileViewer" Grid.Column="2" EnableAutomaticContinuousScroll="False" />
     </Grid>
 
     <Grid x:Name="panel1"

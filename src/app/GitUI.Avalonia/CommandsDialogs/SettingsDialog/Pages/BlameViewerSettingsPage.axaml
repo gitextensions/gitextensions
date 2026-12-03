@@ -79,12 +79,14 @@
                                              Height="19"
                                              Margin="3"
                                              ManualSectionAnchorName="blame-detect-moved-or-copied-lines"
+                                             ToolTipIcon="Warning"
                                              Text="Detect moved or copied lines within blamed file" />
           <settingscontrols:SettingsCheckBox x:Name="cbDetectMoveAndCopyInAllFiles"
                                              Grid.Row="2"
                                              Height="19"
                                              Margin="3"
                                              ManualSectionAnchorName="blame-detect-moved-or-copied-lines"
+                                             ToolTipIcon="Warning"
                                              Text="Detect moved or copied lines from all files in same commit" />
         </Grid>
       </GroupBox>
