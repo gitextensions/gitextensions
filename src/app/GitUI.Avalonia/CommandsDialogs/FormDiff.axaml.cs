@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
@@ -33,7 +33,6 @@ public partial class FormDiff : GitModuleForm
 
     // The native lists and file viewer can still have Git work when their window is closed.
     private readonly TaskManager _comparisonOperations = DesignTimeTaskManager.Create();
-    private bool _closed;
 
     private readonly ToolTip _toolTipControl = new();
 
@@ -92,7 +91,7 @@ public partial class FormDiff : GitModuleForm
 
     private void PopulateDiffFiles()
     {
-        if (_closed)
+        if (HasClosed)
         {
             return;
         }
@@ -130,7 +129,7 @@ public partial class FormDiff : GitModuleForm
 
     private void ShowSelectedFileDiff()
     {
-        if (_closed)
+        if (HasClosed)
         {
             return;
         }
@@ -279,7 +278,6 @@ public partial class FormDiff : GitModuleForm
     /// </summary>
     protected override void OnClosed(EventArgs e)
     {
-        _closed = true;
         _populateDiffFilesSequence.CancelCurrent();
         _viewChangesSequence.CancelCurrent();
         DispatcherPump.Wait(async () =>

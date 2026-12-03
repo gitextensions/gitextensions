@@ -569,6 +569,20 @@ public sealed class WindowAndDialogBaseTests
     }
 
     [AvaloniaTest]
+    public void HasClosed_should_be_set_before_derived_cleanup_and_stay_false_when_hidden()
+    {
+        using LifecycleForm form = new();
+        form.Show();
+        form.Hide();
+        form.IsClosed.Should().BeFalse();
+
+        form.Close();
+
+        form.IsClosed.Should().BeTrue();
+        form.WasClosedDuringCleanup.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
     public void Base_window_should_route_default_and_cancel_buttons_and_preserve_logical_size_across_DPI_changes()
     {
         MockForm form = new(enablePositionRestore: false)
@@ -790,6 +804,16 @@ public sealed class WindowAndDialogBaseTests
         }
 
         public List<string> Events { get; } = [];
+
+        public bool IsClosed => HasClosed;
+
+        public bool WasClosedDuringCleanup { get; private set; }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            WasClosedDuringCleanup = HasClosed;
+            base.OnClosed(e);
+        }
 
         protected override void OnLoad(EventArgs e)
             => Events.Add("Load");
