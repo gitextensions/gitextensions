@@ -345,30 +345,28 @@ public sealed class LinuxLauncherShellTests
     [AvaloniaTest]
     public void Close_all_action_should_reach_this_instances_windows()
     {
-        Func<string, uint>? previousRegister = WindowsCloseRequests.TestAccessor.Register;
+        WindowsCloseRequests.TestAccessor.ClearInstalledHooks();
         Action<TopLevel, Win32Properties.CustomWndProcHookCallback>? previousAttach = WindowsCloseRequests.TestAccessor.Attach;
         Action<TopLevel, Win32Properties.CustomWndProcHookCallback>? previousDetach = WindowsCloseRequests.TestAccessor.Detach;
-        List<uint> received = [];
+        List<(uint Message, nint Command)> received = [];
         try
         {
-            WindowsCloseRequests.TestAccessor.Register = _ => 0xc125;
             WindowsCloseRequests.TestAccessor.Attach = (_, _) => { };
             WindowsCloseRequests.TestAccessor.Detach = (_, _) => { };
             _window = new ShellTestWindow();
             WindowsCloseRequests.Install(_window, (nint handle, uint message, nint wordParameter, nint longParameter, ref bool handled) =>
             {
-                received.Add(message);
+                received.Add((message, wordParameter));
                 return 0;
             });
             _window.Show();
 
             _shell.InvokeAction(LinuxLauncherActions.CloseAll);
 
-            received.Should().Equal(0xc125u);
+            received.Should().Equal((WindowsCloseRequests.SystemCommand, (nint)WindowsCloseRequests.CloseCommand));
         }
         finally
         {
-            WindowsCloseRequests.TestAccessor.Register = previousRegister;
             WindowsCloseRequests.TestAccessor.Attach = previousAttach;
             WindowsCloseRequests.TestAccessor.Detach = previousDetach;
         }
