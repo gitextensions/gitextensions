@@ -2178,7 +2178,7 @@ public partial class FileViewer : GitModuleControl
     {
         using FormGoToLine formGoToLine = new();
         formGoToLine.SetMaxLineNumber(MaxLineNumber);
-        if (formGoToLine.ShowDialog(TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window) == WinFormsShims.DialogResult.OK)
+        if (formGoToLine.ShowDialog(ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window) == WinFormsShims.DialogResult.OK)
         {
             GoToLine(formGoToLine.GetLineNumber());
         }
@@ -2842,7 +2842,7 @@ public partial class FileViewer : GitModuleControl
     public int TotalNumberOfLines => internalFileViewer.TotalNumberOfLines;
 
     private WinFormsShims.IWin32Window? GetOwner()
-        => TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window;
+        => ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window;
 
     /// <summary>
     ///  Focuses the text editor hosted by this viewer.

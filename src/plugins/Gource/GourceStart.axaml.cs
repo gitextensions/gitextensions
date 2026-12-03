@@ -182,7 +182,7 @@ public partial class GourceStart : ResourceManager.GitExtensionsFormBase
                 new FilePickerFileType("Gource") { Patterns = OperatingSystem.IsWindows() ? ["gource.exe"] : ["gource"] },
             ],
         };
-        string? selectedPath = PortalPickerGuard.PickPath(this, options, Path.GetDirectoryName(GourcePath.Text), DesktopPortal);
+        string? selectedPath = NativePicker.PickPath(this, options, Path.GetDirectoryName(GourcePath.Text));
         if (!string.IsNullOrEmpty(selectedPath))
         {
             GourcePath.Text = selectedPath;
@@ -191,15 +191,12 @@ public partial class GourceStart : ResourceManager.GitExtensionsFormBase
 
     private void WorkingDirBrowseClick(object? sender, EventArgs e)
     {
-        string? selectedPath = PortalPickerGuard.PickPath(this, new FolderPickerOpenOptions(), WorkingDir.Text, DesktopPortal);
+        string? selectedPath = NativePicker.PickPath(this, new FolderPickerOpenOptions(), WorkingDir.Text);
         if (!string.IsNullOrEmpty(selectedPath))
         {
             WorkingDir.Text = selectedPath;
         }
     }
-
-    private IXdgDesktopPortal DesktopPortal => GitUIArgs?.GitUICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal
-        ?? new XdgDesktopPortal();
 
     private void linkLabel1_LinkClicked(object? sender, EventArgs e)
     {

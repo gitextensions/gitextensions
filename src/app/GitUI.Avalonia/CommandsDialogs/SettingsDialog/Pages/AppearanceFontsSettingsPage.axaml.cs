@@ -106,7 +106,7 @@ public partial class AppearanceFontsSettingsPage : SettingsPageWithHeader
     {
         fontDialog.Text = GetTitle();
         WinFormsShims.DialogResult result = fontDialog.ShowDialog(
-            TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window);
+            ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window);
         return result is WinFormsShims.DialogResult.OK or WinFormsShims.DialogResult.Yes;
     }
 

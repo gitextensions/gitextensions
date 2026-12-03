@@ -1,4 +1,7 @@
-﻿using System.Diagnostics;
+﻿#if !WINDOWS
+using System.Buffers;
+#endif
+using System.Diagnostics;
 using System.Text;
 using GitCommands.Logging;
 using GitExtensions.Extensibility;
@@ -79,7 +82,9 @@ public sealed class Executable : IExecutable
         private readonly Encoding? _errorEncoding;
         private readonly MemoryStream? _errorOutputStream;
 #if !WINDOWS
+        private static readonly TimeSpan ErrorOutputDrainTimeout = TimeSpan.FromMilliseconds(250);
         private readonly Task _errorOutputCopy = Task.CompletedTask;
+        private readonly Stream? _standardErrorStream;
 #endif
         private readonly ProcessOperation _logOperation;
         private readonly Process _process;
@@ -175,7 +180,8 @@ public sealed class Executable : IExecutable
 #if WINDOWS
                     _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream, cancellationToken);
 #else
-                    _errorOutputCopy = _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream, cancellationToken);
+                    _standardErrorStream = _process.StandardError.BaseStream;
+                    _errorOutputCopy = CopyErrorOutputAsync(_standardErrorStream, _errorOutputStream, cancellationToken);
 
                     // A short-lived process can exit before the redirected error stream starts draining.
                     _process.Exited += OnProcessExit;
@@ -264,15 +270,57 @@ public sealed class Executable : IExecutable
         private void OnProcessExit(object? sender, EventArgs eventArgs)
             => _ = CompleteAfterErrorOutputAsync();
 
-        private async Task CompleteAfterErrorOutputAsync()
+        private async Task CopyErrorOutputAsync(Stream source, MemoryStream output, CancellationToken cancellationToken)
         {
+            byte[] buffer = ArrayPool<byte>.Shared.Rent(4096);
             try
             {
-                await _errorOutputCopy.ConfigureAwait(false);
+                while (true)
+                {
+                    int count = await source.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
+                    if (count == 0)
+                    {
+                        return;
+                    }
+
+                    lock (_lock)
+                    {
+                        if (_disposed || _exitHandlerRemoved)
+                        {
+                            return;
+                        }
+
+#pragma warning disable VSTHRD103 // This writes only to the in-memory diagnostic under the same lock used when reading it.
+                        output.Write(buffer, 0, count);
+#pragma warning restore VSTHRD103
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+            }
+            catch (ObjectDisposedException) when (_disposed || _exitHandlerRemoved)
+            {
             }
             catch (Exception ex)
             {
                 Trace.WriteLine(ex);
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(buffer);
+            }
+        }
+
+        private async Task CompleteAfterErrorOutputAsync()
+        {
+            try
+            {
+                await _errorOutputCopy.WaitAsync(ErrorOutputDrainTimeout).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                // A background child can inherit stderr and keep the pipe open after the command exits.
             }
 
             CompleteProcessExit();
@@ -291,6 +339,9 @@ public sealed class Executable : IExecutable
                 {
                     _process.Exited -= OnProcessExit;
                     _exitHandlerRemoved = true;
+#if !WINDOWS
+                    _standardErrorStream?.Dispose();
+#endif
                     HandleProcessExit();
                 }
             }
@@ -363,6 +414,9 @@ public sealed class Executable : IExecutable
                     // HandleProcessExit directly, do not rely on event execution
                     _process.Exited -= OnProcessExit;
                     _exitHandlerRemoved = true;
+#if !WINDOWS
+                    _standardErrorStream?.Dispose();
+#endif
 
                     try
                     {

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Shims.WinForms;
+using GitUI.Compat;
 using GitUI.HelperDialogs;
 
 namespace GitUI.UserControls;
@@ -77,7 +78,7 @@ public partial class CommitPickerSmallControl : GitModuleControl
         using FormChooseCommit chooseForm = new(
             UICommands,
             SelectedObjectId.IsZero ? null : SelectedObjectId.ToString());
-        if (chooseForm.ShowDialog(TopLevel.GetTopLevel(this) as IWin32Window) == DialogResult.OK
+        if (chooseForm.ShowDialog(ApplicationForms.FindTopLevel(this) as IWin32Window) == DialogResult.OK
             && chooseForm.SelectedRevision is not null)
         {
             SetSelectedCommitHash(chooseForm.SelectedRevision.Guid);

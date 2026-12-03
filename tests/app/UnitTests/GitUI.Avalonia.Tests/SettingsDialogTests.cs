@@ -2361,12 +2361,6 @@ public sealed class SettingsDialogTests
 
         TaskCompletionSource pickerOpened = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource<IReadOnlyList<IStorageFile>> selection = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        TaskCompletionSource<XdgFileChooserResult> portalSelection = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Do<XdgFileChooserRequest>(_ => pickerOpened.SetResult()))
-            .Returns(portalSelection.Task);
-        services.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
         IStorageProvider provider = Substitute.For<IStorageProvider>();
         provider.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(_ => pickerOpened.SetResult()))
             .Returns(selection.Task);
@@ -2410,7 +2404,6 @@ public sealed class SettingsDialogTests
             }
 
             selection.SetResult([file]);
-            portalSelection.SetResult(new XdgFileChooserResult(0, [pickedUri]));
             using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
             Dispatcher.UIThread.RunJobs();
@@ -2423,7 +2416,6 @@ public sealed class SettingsDialogTests
         finally
         {
             selection.TrySetResult([]);
-            portalSelection.TrySetResult(new XdgFileChooserResult(1, []));
             window.Close();
         }
     }
@@ -2447,12 +2439,7 @@ public sealed class SettingsDialogTests
         string editedPath = Path.Combine(pickerDirectory, "edited");
         TaskCompletionSource opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource<IReadOnlyList<IStorageFile>> selection = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        TaskCompletionSource<XdgFileChooserResult> portalSelection = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Do<XdgFileChooserRequest>(_ => opened.SetResult())).Returns(portalSelection.Task);
         IServiceProvider services = Substitute.For<IServiceProvider>();
-        services.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
         IStorageProvider provider = Substitute.For<IStorageProvider>();
         provider.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(_ => opened.SetResult())).Returns(selection.Task);
         IStorageFile file = Substitute.For<IStorageFile>();
@@ -2496,7 +2483,6 @@ public sealed class SettingsDialogTests
             }
 
             selection.SetResult([file]);
-            portalSelection.SetResult(new XdgFileChooserResult(0, [pickedUri]));
             using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
             Dispatcher.UIThread.RunJobs();
@@ -2506,7 +2492,6 @@ public sealed class SettingsDialogTests
         finally
         {
             selection.TrySetResult([]);
-            portalSelection.TrySetResult(new XdgFileChooserResult(1, []));
             owner.Close();
         }
     }
@@ -2542,12 +2527,7 @@ public sealed class SettingsDialogTests
         SettingsPageHostMock host = new(new CheckSettingsLogic(logic));
         TaskCompletionSource opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource<IReadOnlyList<IStorageFile>> selection = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        TaskCompletionSource<XdgFileChooserResult> portalSelection = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Do<XdgFileChooserRequest>(_ => opened.SetResult())).Returns(portalSelection.Task);
         IServiceProvider services = Substitute.For<IServiceProvider>();
-        services.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
         GitUICommands commands = new(services, repository.Module);
         IStorageProvider provider = Substitute.For<IStorageProvider>();
         provider.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(_ => opened.SetResult())).Returns(selection.Task);
@@ -2607,7 +2587,6 @@ public sealed class SettingsDialogTests
             string? expected = change == "unchanged" ? acceptedPath : target.Text;
             string? expectedCommand = command.Text;
             selection.SetResult(change == "cancel" ? [] : [file]);
-            portalSelection.SetResult(change == "cancel" ? new XdgFileChooserResult(1, []) : new XdgFileChooserResult(0, [pickedUri]));
             using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
             Dispatcher.UIThread.RunJobs();
@@ -2620,7 +2599,6 @@ public sealed class SettingsDialogTests
         finally
         {
             selection.TrySetResult([]);
-            portalSelection.TrySetResult(new XdgFileChooserResult(1, []));
             owner.Close();
         }
     }
