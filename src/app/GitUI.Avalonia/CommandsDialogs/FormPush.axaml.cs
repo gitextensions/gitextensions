@@ -51,7 +51,7 @@ public sealed partial class FormPush : GitModuleForm
     private string? _selectedRemoteBranchName;
 
     // The native process window and confirmations pump the dispatcher while a push is active.
-    private sealed record PushRequest(IGitUICommands Commands, IGitModule Module, bool IsInteractive)
+    private sealed record PushRequest(IGitUICommands Commands, IGitModule Module)
     {
         public ConfigFileRemote? Remote { get; set; }
         public string? PullRequestUrl { get; set; }
@@ -250,12 +250,7 @@ public sealed partial class FormPush : GitModuleForm
 
     private void PushClick(object? sender, EventArgs e)
     {
-        bool wasVisible = IsVisible;
         bool success = PushChanges(this);
-        if (wasVisible && !IsVisible)
-        {
-            return;
-        }
 
         DialogResult = success
             ? WinFormsShims.DialogResult.OK
@@ -296,7 +291,7 @@ public sealed partial class FormPush : GitModuleForm
 
     private bool PushChanges(WinFormsShims.IWin32Window? owner)
     {
-        PushRequest request = new(UICommands, Module, IsVisible);
+        PushRequest request = new(UICommands, Module);
         ErrorOccurred = false;
         bool pushToUrl = PushToUrl.IsChecked == true;
         string destination;
@@ -319,6 +314,7 @@ public sealed partial class FormPush : GitModuleForm
         else
         {
             /* PushToRemote.IsChecked */
+            // Closing the Remotes manager can dispatch a repository notification.
             if (!CheckIfRemoteExist() || !OwnsPush(request) || _NO_TRANSLATE_Remotes.SelectedItem is not string selectedRemoteName)
             {
                 ErrorOccurred = true;
@@ -336,6 +332,8 @@ public sealed partial class FormPush : GitModuleForm
             destination = request.Remote.Name;
             remote = destination.Trim();
             StartPageant(destination);
+
+            // The Windows agent can wait for authentication while Close all is pending.
             if (!OwnsPush(request))
             {
                 return false;
@@ -389,19 +387,14 @@ public sealed partial class FormPush : GitModuleForm
             return false;
         }
 
-        if (!OwnsPush(request))
-        {
-            return false;
-        }
-
         bool? trackingChoice = pushToUrl ? false : ShouldUpdateTrackingReference();
-        if (trackingChoice is null || !OwnsPush(request))
+        if (trackingChoice is null)
         {
             return false;
         }
 
         bool track = trackingChoice.Value;
-        if (!ConfirmForcePush() || !OwnsPush(request))
+        if (!ConfirmForcePush())
         {
             return false;
         }
@@ -409,11 +402,12 @@ public sealed partial class FormPush : GitModuleForm
         if (pushToUrl)
         {
             ThreadHelper.JoinableTaskFactory.Run(() => RepositoryHistoryManager.Remotes.AddAsMostRecentAsync(destination));
-        }
 
-        if (!OwnsPush(request))
-        {
-            return false;
+            // Saving recent remotes can yield to a close.
+            if (!OwnsPush(request))
+            {
+                return false;
+            }
         }
 
         AppSettings.RecursiveSubmodules = Math.Max(recursiveSubmodules, 0);
@@ -440,6 +434,7 @@ public sealed partial class FormPush : GitModuleForm
             pushArguments = Commands.PushMultiple(destination, multipleBranchActions);
         }
 
+        // A before-push script can close the dialog or change its repository.
         bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
         if (!success || !OwnsPush(request))
         {
@@ -461,6 +456,8 @@ public sealed partial class FormPush : GitModuleForm
 
         // Invalidate the cached git config so that tracking info written by git (e.g. via --set-upstream) is picked up on the next refresh.
         request.Commands.Module.InvalidateGitSettings();
+
+        // Close all can arrive while the remote process runs.
         if (!OwnsPush(request))
         {
             return !ErrorOccurred;
@@ -469,6 +466,8 @@ public sealed partial class FormPush : GitModuleForm
         if (!Module.InTheMiddleOfAction() && !ErrorOccurred)
         {
             ScriptsRunner.RunEventScripts(ScriptEvent.AfterPush, this);
+
+            // An after-push script can close the dialog or change its repository.
             if (createPullRequest && OwnsPush(request))
             {
                 if (PluginRegistry.TryGetGitHosterForModule(Module) is not null)
@@ -533,7 +532,7 @@ public sealed partial class FormPush : GitModuleForm
                 WinFormsShims.MessageBoxButtons.YesNoCancel,
                 WinFormsShims.MessageBoxIcon.Question,
                 WinFormsShims.MessageBoxDefaultButton.Button1);
-            if (choice == WinFormsShims.DialogResult.Yes && OwnsPush(request))
+            if (choice == WinFormsShims.DialogResult.Yes)
             {
                 ForcePushBranches.IsChecked = false;
                 ckForceWithLease.IsChecked = true;
@@ -582,8 +581,7 @@ public sealed partial class FormPush : GitModuleForm
     }
 
     private bool OwnsPush(PushRequest request)
-        => !HasClosed && (!request.IsInteractive || IsVisible)
-            && HasRepositoryContext(request.Commands, request.Module);
+        => HasRepositoryContext(request.Commands, request.Module);
 
     private ForcePushOptions GetForcePushOption()
     {
@@ -639,10 +637,6 @@ public sealed partial class FormPush : GitModuleForm
         }
 
         (GitPullAction pullAction, bool forcePush) = AskForAutoPullOnPushRejectedAction(form, match.Groups["currBranch"].Success);
-        if (!OwnsPush(request))
-        {
-            return false;
-        }
 
         if (forcePush)
         {
@@ -694,6 +688,8 @@ public sealed partial class FormPush : GitModuleForm
             _selectedRemoteBranchName,
             request.Remote.Name,
             pullAction);
+
+        // The automatic pull runs scripts that can close the originating push.
         if (!pullCompleted || !OwnsPush(request))
         {
             return false;

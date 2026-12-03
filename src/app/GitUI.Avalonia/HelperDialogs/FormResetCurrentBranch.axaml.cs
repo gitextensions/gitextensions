@@ -115,14 +115,16 @@ public partial class FormResetCurrentBranch : GitModuleForm
                     WinFormsShims.MessageBoxButtons.YesNo,
                     WinFormsShims.MessageBoxIcon.Exclamation) == WinFormsShims.DialogResult.Yes)
             {
-                if (!OwnsReset() || UpdateDisplayedBranchIfChanged())
+                if (UpdateDisplayedBranchIfChanged())
                 {
                     return;
                 }
 
                 ObjectId currentCheckout = module.GetCurrentCheckout();
                 success = RunReset(ResetMode.Hard);
-                if (success && OwnsReset() && currentCheckout != Revision.ObjectId)
+
+                // Close all can arrive while Git performs the reset.
+                if (success && !HasClosed && currentCheckout != Revision.ObjectId)
                 {
                     commands.UpdateSubmodules(this);
                 }
@@ -142,21 +144,15 @@ public partial class FormResetCurrentBranch : GitModuleForm
         }
 
         // Only a completed reset makes it safe to update submodules to the target checkout.
-        if (success && updateSubmodules && OwnsReset())
+        // Close all can also arrive during the first submodule update.
+        if (success && updateSubmodules && !HasClosed)
         {
             commands.StartUpdateSubmodulesDialog(this);
         }
 
         commands.RepoChangedNotifier.Notify();
-        if (!OwnsReset())
-        {
-            return;
-        }
-
         DialogResult = success ? WinFormsShims.DialogResult.OK : WinFormsShims.DialogResult.Cancel;
         Close();
-
-        bool OwnsReset() => IsVisible && ReferenceEquals(Module, module);
 
         bool RunReset(ResetMode mode)
             => FormProcess.ShowDialog(this, commands, arguments: Commands.Reset(mode, Revision.Guid, quiet: false),

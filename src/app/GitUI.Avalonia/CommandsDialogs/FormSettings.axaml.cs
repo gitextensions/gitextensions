@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Interactivity;
 using GitCommands;
 using GitCommands.Settings;
@@ -299,8 +299,6 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
 
         Text = _translatedTitle + " - " + title;
 
-        bool wasVisible = IsVisible;
-
         // Avalonia's previewer constructs the parameterless form without runtime services.
         if (_checkSettingsLogic is not null)
         {
@@ -311,7 +309,7 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
         }
 
         // A native page can open a modal or navigate to another page while OnPageShown is running.
-        if (!ReferenceEquals(panelCurrentSettingsPage.Content, control) || (wasVisible && !IsVisible))
+        if (!ReferenceEquals(panelCurrentSettingsPage.Content, control) || HasClosed)
         {
             return;
         }

@@ -2,6 +2,7 @@ using System.ComponentModel.Design;
 using System.Reflection;
 using System.Text;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Platform;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -658,47 +659,42 @@ public sealed class SubmodulesTests
         using ServiceContainer services = new();
         using FormSubmodules form = new(new GitUICommands(services, module));
         FormSubmodulesTestSupport.Accessor accessor = form.GetTestAccessor();
-        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
         FieldInfo host = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)
             ?? throw new AssertionException("The shim message host is required for the actual confirmation.");
         object? previousHost = host.GetValue(null);
         int confirmations = 0;
         List<string> warnings = [];
-        messages.Show(
-            Arg.Any<WinFormsShims.IWin32Window?>(),
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<WinFormsShims.MessageBoxButtons>(),
-            Arg.Any<WinFormsShims.MessageBoxIcon>(),
-            Arg.Any<WinFormsShims.MessageBoxDefaultButton>()).Returns(call =>
+        using IDisposable modal = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            Button? ok = dialog.GetVisualDescendants().OfType<Button>().SingleOrDefault(button => Equals(button.Content, "OK"));
+            if (ok is not null)
             {
-                if (call.ArgAt<WinFormsShims.MessageBoxButtons>(3) == WinFormsShims.MessageBoxButtons.YesNo)
-                {
-                    confirmations++;
-                    if (outcome == "selection changed")
-                    {
-                        accessor.Submodules.SelectedItem = accessor.Submodules.Items.Cast<IGitSubmoduleInfo>()
-                            .Single(item => item.Name == secondName);
-                    }
-                    else if (outcome == "malformed config")
-                    {
-                        File.WriteAllText(configPath, malformedConfig);
-                    }
-                    else if (outcome == "closed")
-                    {
-                        form.Close();
-                    }
+                warnings.Add(dialog.Title!);
+                dialog.ClickControl(ok);
+                return;
+            }
 
-                    return outcome == "canceled" ? WinFormsShims.DialogResult.No : WinFormsShims.DialogResult.Yes;
-                }
+            confirmations++;
+            if (outcome == "selection changed")
+            {
+                accessor.Submodules.SelectedItem = accessor.Submodules.Items.Cast<IGitSubmoduleInfo>()
+                    .Single(item => item.Name == secondName);
+            }
+            else if (outcome == "malformed config")
+            {
+                File.WriteAllText(configPath, malformedConfig);
+            }
 
-                warnings.Add(call.ArgAt<string>(2));
-                return WinFormsShims.DialogResult.OK;
-            });
+            dialog.AnswerMessageBox(outcome != "canceled");
+            if (outcome == "closed")
+            {
+                form.Close();
+            }
+        });
 
         try
         {
-            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(new ClassicDesktopStyleApplicationLifetime());
             form.Show();
             Dispatcher.UIThread.RunJobs();
             using CancellationTokenSource loadDeadline = new(TimeSpan.FromSeconds(30));
@@ -709,6 +705,7 @@ public sealed class SubmodulesTests
             accessor.Remove.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             confirmations.Should().Be(1);
+            form.IsVisible.Should().Be(outcome != "closed");
             module.GitExecutable.GetOutput($"ls-files -- {secondPath}").Trim().Should().Be(secondPath);
             bool removed = outcome == "selection changed";
             module.GitExecutable.GetOutput($"ls-files -- {firstPath}").Trim().Should().Be(removed ? "" : firstPath);

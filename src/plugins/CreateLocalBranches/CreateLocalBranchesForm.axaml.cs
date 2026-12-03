@@ -45,11 +45,7 @@ public partial class CreateLocalBranchesForm : ResourceManager.GitExtensionsForm
         if (references.Length == 0)
         {
             MessageBoxes.ShowError(this, "No remote branches found.");
-            if (IsVisible)
-            {
-                DialogResult = WinFormsShims.DialogResult.Cancel;
-            }
-
+            DialogResult = WinFormsShims.DialogResult.Cancel;
             return;
         }
 
@@ -77,9 +73,6 @@ public partial class CreateLocalBranchesForm : ResourceManager.GitExtensionsForm
 
         MessageBoxes.Show(this, string.Format("{0} local tracking branches have been created/updated.", references.Length),
             "Information", WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Information);
-        if (IsVisible)
-        {
-            Close();
-        }
+        Close();
     }
 }

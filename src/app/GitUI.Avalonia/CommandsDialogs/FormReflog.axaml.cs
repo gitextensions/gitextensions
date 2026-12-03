@@ -348,11 +348,6 @@ public sealed partial class FormReflog : GitModuleForm
             return;
         }
 
-        if (!IsVisible || !ReferenceEquals(Module, module))
-        {
-            return;
-        }
-
         string currentBranch = module.GetSelectedBranch();
         if (currentBranch != branch)
         {

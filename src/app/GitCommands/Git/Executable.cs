@@ -1,4 +1,4 @@
-#if !WINDOWS
+﻿#if !WINDOWS
 using System.Buffers;
 #endif
 using System.Diagnostics;
