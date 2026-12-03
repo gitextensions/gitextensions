@@ -60,7 +60,6 @@ public sealed partial class FormReflog : GitModuleForm
     private bool _sortAscending = true;
     private bool _isDirtyDir;
 
-    // The native dirty-working-copy prompt can process queued reset requests.
     private int _lastHitRowIndex = -1;
 
     public FormReflog()

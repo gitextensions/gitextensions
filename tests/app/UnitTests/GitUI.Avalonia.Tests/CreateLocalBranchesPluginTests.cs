@@ -165,12 +165,24 @@ public sealed class CreateLocalBranchesPluginTests
             {
                 if (++messages == 1)
                 {
-                    remote.Text = "other";
-                    create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    if (closeWhileReporting)
+                    using InitializedTestForm report = new();
+                    Dispatcher.UIThread.Post(() =>
                     {
-                        form.Close();
-                    }
+                        try
+                        {
+                            remote.Text = "other";
+                            form.ClickControl(create);
+                        }
+                        finally
+                        {
+                            report.Close();
+                            if (closeWhileReporting)
+                            {
+                                form.Close();
+                            }
+                        }
+                    }, DispatcherPriority.ApplicationIdle);
+                    report.ShowDialog(form);
                 }
 
                 return WinFormsShims.DialogResult.OK;
@@ -180,8 +192,9 @@ public sealed class CreateLocalBranchesPluginTests
         {
             form.Show();
             remote.Text = "origin";
+            Dispatcher.UIThread.RunJobs();
 
-            create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.ClickControl(create);
 
             module.GetRefs(RefsFilter.Heads).Select(reference => reference.LocalName).Should().BeEquivalentTo("trunk", "main", "feature");
             messages.Should().Be(1);

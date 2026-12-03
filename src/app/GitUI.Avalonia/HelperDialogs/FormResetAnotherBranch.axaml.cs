@@ -24,9 +24,6 @@ public partial class FormResetAnotherBranch : GitModuleForm
     private IGitRef[]? _localGitRefs;
     private string? _validatedBranch;
 
-    // The native Git process dialog can dispatch another Reset while one is running.
-    private bool _closed;
-
     public static FormResetAnotherBranch Create(IGitUICommands commands, GitRevision revision)
         => new(commands, revision ?? throw new NotSupportedException(TranslatedStrings.NoRevision));
 
@@ -117,7 +114,6 @@ public partial class FormResetAnotherBranch : GitModuleForm
 
     protected override void OnClosed(EventArgs e)
     {
-        _closed = true;
         _cancellationTokenSequence.Dispose();
         base.OnClosed(e);
     }
@@ -201,7 +197,7 @@ public partial class FormResetAnotherBranch : GitModuleForm
     {
         string branch = Branches.Text ?? string.Empty;
 
-        if (_closed || _localGitRefs is null || (branch == _validatedBranch && ForceReset.IsChecked != true))
+        if (HasClosed || _localGitRefs is null || (branch == _validatedBranch && ForceReset.IsChecked != true))
         {
             return;
         }

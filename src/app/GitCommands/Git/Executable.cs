@@ -1,4 +1,4 @@
-﻿#if !WINDOWS
+#if !WINDOWS
 using System.Buffers;
 #endif
 using System.Diagnostics;
@@ -84,7 +84,6 @@ public sealed class Executable : IExecutable
 #if !WINDOWS
         private static readonly TimeSpan ErrorOutputDrainTimeout = TimeSpan.FromMilliseconds(250);
         private readonly Task _errorOutputCopy = Task.CompletedTask;
-        private readonly Stream? _standardErrorStream;
 #endif
         private readonly ProcessOperation _logOperation;
         private readonly Process _process;
@@ -180,8 +179,7 @@ public sealed class Executable : IExecutable
 #if WINDOWS
                     _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream, cancellationToken);
 #else
-                    _standardErrorStream = _process.StandardError.BaseStream;
-                    _errorOutputCopy = CopyErrorOutputAsync(_standardErrorStream, _errorOutputStream, cancellationToken);
+                    _errorOutputCopy = CopyErrorOutputAsync(_process.StandardError, _errorOutputStream, cancellationToken);
 
                     // A short-lived process can exit before the redirected error stream starts draining.
                     _process.Exited += OnProcessExit;
@@ -270,14 +268,17 @@ public sealed class Executable : IExecutable
         private void OnProcessExit(object? sender, EventArgs eventArgs)
             => _ = CompleteAfterErrorOutputAsync();
 
-        private async Task CopyErrorOutputAsync(Stream source, MemoryStream output, CancellationToken cancellationToken)
+        private async Task CopyErrorOutputAsync(StreamReader reader, MemoryStream output, CancellationToken cancellationToken)
         {
             byte[] buffer = ArrayPool<byte>.Shared.Rent(4096);
             try
             {
+                // The copy owns the pipe. Descendants can still write after the wrapper completes or is disposed.
+                using StreamReader errorReader = reader;
+                Stream source = errorReader.BaseStream;
                 while (true)
                 {
-                    int count = await source.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
+                    int count = await source.ReadAsync(buffer.AsMemory(), CancellationToken.None).ConfigureAwait(false);
                     if (count == 0)
                     {
                         return;
@@ -285,9 +286,9 @@ public sealed class Executable : IExecutable
 
                     lock (_lock)
                     {
-                        if (_disposed || _exitHandlerRemoved)
+                        if (_disposed || _exitHandlerRemoved || cancellationToken.IsCancellationRequested)
                         {
-                            return;
+                            continue;
                         }
 
 #pragma warning disable VSTHRD103 // This writes only to the in-memory diagnostic under the same lock used when reading it.
@@ -296,23 +297,8 @@ public sealed class Executable : IExecutable
                     }
                 }
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-            }
             catch (Exception ex)
             {
-                // Closing a pending pipe read can report either disposal or an I/O cancellation.
-                if (ex is IOException or ObjectDisposedException)
-                {
-                    lock (_lock)
-                    {
-                        if (_disposed || _exitHandlerRemoved || cancellationToken.IsCancellationRequested)
-                        {
-                            return;
-                        }
-                    }
-                }
-
                 Trace.WriteLine(ex);
             }
             finally
@@ -348,9 +334,6 @@ public sealed class Executable : IExecutable
                 {
                     _process.Exited -= OnProcessExit;
                     _exitHandlerRemoved = true;
-#if !WINDOWS
-                    _standardErrorStream?.Dispose();
-#endif
                     HandleProcessExit();
                 }
             }
@@ -423,10 +406,6 @@ public sealed class Executable : IExecutable
                     // HandleProcessExit directly, do not rely on event execution
                     _process.Exited -= OnProcessExit;
                     _exitHandlerRemoved = true;
-#if !WINDOWS
-                    _standardErrorStream?.Dispose();
-#endif
-
                     try
                     {
                         if (_process.HasExited)

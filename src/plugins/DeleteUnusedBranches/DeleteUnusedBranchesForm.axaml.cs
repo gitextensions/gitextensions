@@ -308,7 +308,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             return;
         }
 
-        // Avalonia can dispatch another request while the first confirmation is open.
+        // The asynchronous deletion and refresh can yield to another Delete request.
         _isDeleting = true;
         try
         {
@@ -321,7 +321,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         }
     }
 
-    // Avalonia pumps pending filter changes during modal confirmation, so retain the reviewed rows and filters.
+    // Retain the reviewed rows and filters while deletion runs off the dispatcher.
     private async Task DeleteSelectedBranchesCoreAsync()
     {
         List<Branch> selectedBranches = [.. _branches.Where(branch => branch.Delete)];

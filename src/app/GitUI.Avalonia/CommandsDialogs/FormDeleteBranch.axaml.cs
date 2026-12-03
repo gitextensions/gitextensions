@@ -23,8 +23,6 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
     private string? _currentBranch;
     private HashSet<string>? _mergedBranches;
 
-    // The native confirmations can dispatch another Delete while the selection is being confirmed.
-
     public FormDeleteBranch()
     {
         InitializeComponent();
