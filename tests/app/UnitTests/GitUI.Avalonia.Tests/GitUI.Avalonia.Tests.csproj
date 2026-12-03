@@ -23,6 +23,7 @@
   <ItemGroup>
     <!-- Reuse the framework-neutral theme tests verbatim so the CSS implementation has one
          behavioral specification across WinForms and Avalonia. -->
+    <Compile Include="..\GitUI.Tests\RepositoryCurrentBranchNameCacheTests.cs" Link="RepositoryCurrentBranchNameCacheTests.cs" />
     <Compile Include="..\GitUI.Tests\Theming\CssUrlResolverTests.cs" Link="Theming\CssUrlResolverTests.cs" />
     <Compile Include="..\GitUI.Tests\Theming\ThemeLoaderTests.cs" Link="Theming\ThemeLoaderTests.cs" />
     <Compile Include="..\GitUI.Tests\Theming\ThemePersistenceTests.cs" Link="Theming\ThemePersistenceTests.cs" />
@@ -123,6 +124,9 @@
           CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\GitUI.Tests\Editor\Diff\SampleDifftastic.diff"
           Link="Editor\Diff\SampleDifftastic.diff"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\GitUI.Tests\Editor\Diff\diff_*_moved.diff"
+          Link="Editor\Diff\%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

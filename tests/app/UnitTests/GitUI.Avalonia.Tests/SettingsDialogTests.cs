@@ -32,6 +32,7 @@ using GitUI.Compat;
 using GitUI.ConsoleEmulation;
 using GitUI.Hotkey;
 using GitUI.ScriptsEngine;
+using GitUI.UserControls.Settings;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -1213,6 +1214,53 @@ public sealed class SettingsDialogTests
         }
     }
 
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Available_encodings_should_keep_required_entries_and_only_persist_when_confirmed(bool accept)
+    {
+        Dictionary<string, Encoding> original = new(AppSettings.AvailableEncodings);
+        AppSettings.AvailableEncodings.Clear();
+        ASCIIEncoding required = new();
+        AppSettings.AvailableEncodings.Add(required.WebName, required);
+        try
+        {
+            using FormAvailableEncodings form = new();
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            ListBox included = form.FindControl<ListBox>("ListIncludedEncodings")!;
+            ListBox available = form.FindControl<ListBox>("ListAvailableEncodings")!;
+            Button include = form.FindControl<Button>("ToLeft")!;
+            Button exclude = form.FindControl<Button>("ToRight")!;
+            included.SelectedItem = required;
+            exclude.IsEnabled.Should().BeFalse();
+
+            Encoding optional = available.Items.Cast<Encoding>().Single(encoding => encoding.WebName == Encoding.UTF32.WebName);
+            available.SelectedItem = optional;
+            form.ClickControl(include);
+            included.Items.Should().Contain(optional);
+            included.SelectedItem.Should().Be(optional);
+            form.ClickControl(exclude);
+            available.Items.Should().Contain(optional);
+
+            available.SelectedItem = optional;
+            form.ClickControl(include);
+            form.ClickControl(form.FindControl<Button>(accept ? "ButtonOk" : "ButtonCancel")!);
+
+            AppSettings.AvailableEncodings.Keys.Should().Contain(Encoding.ASCII.WebName);
+            AppSettings.AvailableEncodings.ContainsKey(optional.WebName).Should().Be(accept);
+            form.DialogResult.Should().Be(accept ? WinFormsShims.DialogResult.OK : WinFormsShims.DialogResult.Cancel);
+        }
+        finally
+        {
+            AppSettings.AvailableEncodings.Clear();
+            foreach ((string name, Encoding encoding) in original)
+            {
+                AppSettings.AvailableEncodings.Add(name, encoding);
+            }
+        }
+    }
+
     [Test]
     public void Git_config_controller_should_prefer_an_existing_supplied_location()
     {
@@ -1221,8 +1269,12 @@ public sealed class SettingsDialogTests
         string temporaryFile = Path.GetTempFileName();
         try
         {
-            controller.GetInitialDirectory(temporaryFile, string.Empty)
-                .Should().Be(temporaryDirectory);
+            string preferred = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(temporaryDirectory))!.EnsureTrailingPathSeparator();
+            controller.GetInitialDirectory(temporaryFile, preferred).Should().Be(temporaryDirectory);
+            controller.GetInitialDirectory(Path.Combine(temporaryDirectory, Guid.NewGuid().ToString("N"), "missing"), preferred)
+                .Should().Be(preferred);
+            controller.GetInitialDirectory(string.Empty, string.Empty)
+                .Should().Be(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
         }
         finally
         {
@@ -1547,6 +1599,79 @@ public sealed class SettingsDialogTests
             .Should().BeOfType<TextBlock>().Which.Text.Should().Contain("prioritize branch names");
         ToolTip.GetTip(prioRemoteNamesHelp)
             .Should().BeOfType<TextBlock>().Which.Text.Should().Contain("prioritize remote names");
+    }
+
+    [AvaloniaTest]
+    [TestCase("RevisionSortOrderHelp", "sorting-sort-author-date")]
+    [TestCase("PrioBranchNamesHelp", "sorting-sort-prioritized-branches")]
+    [TestCase("PrioRemoteNamesHelp", "sorting-sort-prioritized-remotes")]
+    public void Sorting_settings_should_open_the_original_help_section(string controlName, string section)
+    {
+        WinFormsShims.IOsShell originalShell = WinFormsShims.ShimHost.OsShell;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        string url = GitUI.UserManual.UserManual.UrlFor("settings", section);
+        shell.TryLaunch(url, WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        WinFormsShims.ShimHost.OsShell = shell;
+        SortingSettingsPage page = new();
+        Window window = new() { Width = 740, Height = 410, Content = page };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.ClickControl(page.FindControl<Control>(controlName)!);
+
+            shell.Received(1).TryLaunch(url, WinFormsShims.OsShellLaunchKind.OpenUri);
+        }
+        finally
+        {
+            window.Close();
+            WinFormsShims.ShimHost.OsShell = originalShell;
+        }
+    }
+
+    [AvaloniaTest]
+    public void Settings_link_should_keep_its_original_text_range_and_use_its_manual_anchor()
+    {
+        WinFormsShims.IOsShell originalShell = WinFormsShims.ShimHost.OsShell;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        string url = GitUI.UserManual.UserManual.UrlFor("settings", "sorting");
+        shell.TryLaunch(url, WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        WinFormsShims.ShimHost.OsShell = shell;
+        SettingsLinkLabel control = new()
+        {
+            Text = "Open settings now",
+            LinkArea = (5, 8),
+            ManualSectionAnchorName = "sorting",
+        };
+        Window window = new() { Width = 400, Height = 130, Content = control };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Button link = control.FindControl<Button>("linkLabel")!;
+            Button info = control.FindControl<Button>("pictureBox")!;
+            int linkClicks = 0;
+            control.LinkClicked += (_, _) => linkClicks++;
+            control.FindControl<TextBlock>("linkLabelPrefix")!.Text.Should().Be("Open ");
+            link.Content.Should().Be("settings");
+            control.FindControl<TextBlock>("linkLabelSuffix")!.Text.Should().Be(" now");
+            info.IsVisible.Should().BeFalse();
+
+            window.ClickControl(link);
+            linkClicks.Should().Be(1);
+            shell.DidNotReceiveWithAnyArgs().TryLaunch(default!, default);
+
+            control.ToolTipText = "More information";
+            Dispatcher.UIThread.RunJobs();
+            info.IsVisible.Should().BeTrue();
+            window.ClickControl(info);
+            shell.Received(1).TryLaunch(url, WinFormsShims.OsShellLaunchKind.OpenUri);
+        }
+        finally
+        {
+            window.Close();
+            WinFormsShims.ShimHost.OsShell = originalShell;
+        }
     }
 
     [AvaloniaTest]

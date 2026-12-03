@@ -234,6 +234,43 @@ public sealed class RevisionGridColumnProviderTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Revision_grid_date_should_format_a_known_date_even_when_the_row_has_no_tooltip(bool showAuthorDate)
+    {
+        bool originalShowAuthorDate = AppSettings.ShowAuthorDate;
+        bool originalRelativeDate = AppSettings.RelativeDate;
+        try
+        {
+            AppSettings.ShowAuthorDate = showAuthorDate;
+            AppSettings.RelativeDate = false;
+            using RevisionGridControl grid = new();
+            DateColumnProvider provider = new(grid);
+            TextBlock cell = (TextBlock)provider.CreateCell();
+            GitRevision revision = new(ObjectId.WorkTreeId)
+            {
+                AuthorUnixTime = 1_800_000_000,
+                CommitUnixTime = 1_800_100_000,
+            };
+
+            provider.UpdateCell(cell, revision);
+
+            DateTime expectedDate = showAuthorDate ? revision.AuthorDate : revision.CommitDate;
+            cell.Text.Should().Be(expectedDate.ToString("G"));
+            provider.TryGetToolTip(x: null, revision, out _).Should().BeFalse();
+
+            revision.AuthorUnixTime = revision.CommitUnixTime = 0;
+            provider.UpdateCell(cell, revision);
+            cell.Text.Should().BeEmpty();
+        }
+        finally
+        {
+            AppSettings.ShowAuthorDate = originalShowAuthorDate;
+            AppSettings.RelativeDate = originalRelativeDate;
+        }
+    }
+
+    [AvaloniaTest]
     [Category("P8.6i.126")]
     public void Revision_grid_columns_should_preserve_source_text_and_deferred_detail_behavior()
     {

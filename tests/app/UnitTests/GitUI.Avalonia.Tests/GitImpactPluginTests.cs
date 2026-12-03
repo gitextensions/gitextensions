@@ -95,6 +95,35 @@ public sealed class GitImpactPluginTests
     }
 
     [AvaloniaTest]
+    public async Task FormImpact_should_show_the_selected_author_and_apply_the_submodule_option()
+    {
+        GitModule module = CreateRepository();
+        using FormImpact form = new(module);
+        form.Show();
+        ImpactControl impact = form.FindControl<ImpactControl>("Impact")!;
+        TextBlock author = form.FindControl<TextBlock>("lblAuthor")!;
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(15));
+        while (!impact.Authors.Contains("Avalonia Test"))
+        {
+            await Task.Delay(20, timeout.Token);
+        }
+
+        author.IsVisible.Should().BeFalse();
+        form.UpdateLayout();
+        using var frame = form.CaptureRenderedFrame();
+        Point hit = impact.GetTestAccessor().GetAuthorHitPoint("Avalonia Test");
+        form.MouseMove(impact.TranslatePoint(hit, form)!.Value);
+        Dispatcher.UIThread.RunJobs();
+
+        author.IsVisible.Should().BeTrue();
+        author.Text.Should().Be("Avalonia Test (2 Commits, 3 Changed Lines)");
+        CheckBox submodules = form.FindControl<CheckBox>("cbIncludingSubmodules")!;
+        form.ClickControl(submodules);
+        submodules.IsChecked.Should().BeTrue();
+        impact.ShowSubmodules.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
     public async Task ImpactLoader_should_read_repository_commit_impact()
     {
         GitModule module = CreateRepository();

@@ -1090,6 +1090,34 @@ public sealed class ConsoleAndOutputTests
         notifications.Should().Be(2);
     }
 
+    [Test]
+    public void Output_history_should_obey_capacity_for_messages_exceptions_and_commands()
+    {
+        OutputHistoryModel disabled = new(historyDepth: 0);
+        int disabledNotifications = 0;
+        disabled.HistoryChanged += (_, _) => disabledNotifications++;
+        disabled.RecordHistory("ignored");
+        disabled.Enabled.Should().BeFalse();
+        disabled.History.Should().Be($"###{Environment.NewLine}");
+        disabledNotifications.Should().Be(0);
+
+        OutputHistoryModel history = new(historyDepth: 2);
+        int notifications = 0;
+        history.HistoryChanged += (_, _) => notifications++;
+        history.RecordHistory("first entry");
+        history.RecordHistory(new InvalidOperationException("error entry"));
+        history.RecordHistory(new RunProcessInfo(
+            string.Empty,
+            string.Empty,
+            "\u001b[32mcommand output\u001b[0m",
+            new DateTime(2026, 12, 3, 12, 0, 0)));
+
+        history.History.Should().NotContain("first entry");
+        history.History.Should().Contain("error entry").And.Contain("---").And.Contain("command output");
+        history.History.Should().NotContain("\u001b[").And.EndWith($"###{Environment.NewLine}");
+        notifications.Should().Be(3);
+    }
+
     [AvaloniaTest]
     public void Output_history_control_should_reuse_the_existing_translation_keys()
     {

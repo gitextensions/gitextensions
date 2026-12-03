@@ -57,6 +57,9 @@ public sealed partial class FormAddToGitIgnore : GitModuleForm
     private void WireEvents()
     {
         AddToIgnore.Click += AddToIgnoreClick;
+
+        // Avalonia's IsCancel shortcut raises Click without assigning the dialog result.
+        btnCancel.Click += (_, _) => DialogResult = WinFormsShims.DialogResult.Cancel;
         FilePattern.TextChanged += FilePattern_TextChanged;
     }
 

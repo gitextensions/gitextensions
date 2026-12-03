@@ -279,16 +279,28 @@ public sealed class CreateBranchTests
             creations.Add(arguments);
             if (creations.Count == 1)
             {
-                if (close)
+                using InitializedTestForm process = new() { Title = "Create approved branch" };
+                Dispatcher.UIThread.Post(() =>
                 {
-                    form.Close();
-                }
-                else
-                {
-                    branchName.Text = "later";
-                    checkoutAfterCreate.IsChecked = !checkout;
-                    create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                }
+                    try
+                    {
+                        if (!close)
+                        {
+                            branchName.Text = "later";
+                            checkoutAfterCreate.IsChecked = !checkout;
+                            form.ClickControl(create);
+                        }
+                    }
+                    finally
+                    {
+                        process.Close();
+                        if (close)
+                        {
+                            form.Close();
+                        }
+                    }
+                }, DispatcherPriority.ApplicationIdle);
+                process.ShowDialog(form);
             }
 
             return module.GitExecutable.RunCommand(arguments);
@@ -296,7 +308,8 @@ public sealed class CreateBranchTests
 
         try
         {
-            create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            form.ClickControl(create);
 
             creations.Should().ContainSingle();
             module.RevParse("refs/heads/approved").Should().Be(target);

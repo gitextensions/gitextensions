@@ -7,9 +7,7 @@ namespace GitUI.Editor.Diff;
 internal static class LinesMatcher
 {
     internal static IEnumerable<(ISegment RemovedLine, ISegment AddedLine)> FindLinePairs(
-        Func<ISegment, string> getText,
-        IReadOnlyList<ISegment> removedLines,
-        IReadOnlyList<ISegment> addedLines)
+        Func<ISegment, string> getText, IReadOnlyList<ISegment> removedLines, IReadOnlyList<ISegment> addedLines)
     {
         int numberOfCombinations = removedLines.Count * addedLines.Count;
         if (numberOfCombinations < 1)
@@ -21,9 +19,10 @@ internal static class LinesMatcher
         const int maxCombinations = 100 * 100;
         if (numberOfCombinations == 1 || numberOfCombinations > maxCombinations)
         {
-            for (int index = 0; index < Math.Min(removedLines.Count, addedLines.Count); ++index)
+            int minCount = Math.Min(removedLines.Count, addedLines.Count);
+            for (int i = 0; i < minCount; ++i)
             {
-                yield return (removedLines[index], addedLines[index]);
+                yield return (removedLines[i], addedLines[i]);
             }
 
             yield break;
@@ -31,20 +30,22 @@ internal static class LinesMatcher
 
         LineData[] removed = [.. removedLines.Select(line => new LineData(line, getText(line)))];
         LineData[] added = [.. addedLines.Select(line => new LineData(line, getText(line)))];
-        foreach ((ISegment, ISegment) pair in FindLinePairs(removed, added))
+
+        foreach ((ISegment, ISegment) linePair in FindLinePairs(removed, added))
         {
-            yield return pair;
+            yield return linePair;
         }
     }
 
     private static IEnumerable<(ISegment RemovedLine, ISegment AddedLine)> FindLinePairs(LineData[] removed, LineData[] added)
     {
         (int removedIndex, int addedIndex) = FindBestMatch(removed, added);
+
         if (removedIndex > 0 && addedIndex > 0)
         {
-            foreach ((ISegment, ISegment) pair in FindLinePairs(removed[..removedIndex], added[..addedIndex]))
+            foreach ((ISegment, ISegment) linePair in FindLinePairs(removed[0..removedIndex], added[0..addedIndex]))
             {
-                yield return pair;
+                yield return linePair;
             }
         }
 
@@ -54,9 +55,9 @@ internal static class LinesMatcher
         ++addedIndex;
         if (removedIndex < removed.Length && addedIndex < added.Length)
         {
-            foreach ((ISegment, ISegment) pair in FindLinePairs(removed[removedIndex..], added[addedIndex..]))
+            foreach ((ISegment, ISegment) linePair in FindLinePairs(removed[removedIndex..], added[addedIndex..]))
             {
-                yield return pair;
+                yield return linePair;
             }
         }
     }
@@ -73,61 +74,63 @@ internal static class LinesMatcher
         }
 
         // then match lines whose common words have the maximum summed-up length
-        int bestRemovedIndex = 0;
-        int bestAddedIndex = 0;
-        float bestScore = -1;
+        int removedMaxScoreIndex = 0;
+        int addedMaxScoreIndex = 0;
+        float maxScore = -1;
         foreach ((int removedIndex, int addedIndex) in GetAllCombinations(removed.Length, added.Length))
         {
             float score = GetWordMatchScore(removed[removedIndex], added[addedIndex]);
-            if (score > bestScore)
+            if (maxScore < score)
             {
-                bestScore = score;
-                bestRemovedIndex = removedIndex;
-                bestAddedIndex = addedIndex;
-                if (score >= 1)
+                maxScore = score;
+                removedMaxScoreIndex = removedIndex;
+                addedMaxScoreIndex = addedIndex;
+                if (maxScore == 1)
                 {
-                    break;
+                    return (removedMaxScoreIndex, addedMaxScoreIndex);
                 }
             }
         }
 
         const float insignificantWordMatchScore = 0.1f;
-        return bestScore <= insignificantWordMatchScore ? (0, 0) : (bestRemovedIndex, bestAddedIndex);
+        return maxScore <= insignificantWordMatchScore ? (0, 0) : (removedMaxScoreIndex, addedMaxScoreIndex);
 
-        static float GetWordMatchScore(LineData removedLine, LineData addedLine)
+        static float GetWordMatchScore(LineData r, LineData a)
         {
-            if (removedLine.Words.Count == 0 || addedLine.Words.Count == 0)
+            if (r.Words.Count == 0 || a.Words.Count == 0)
             {
                 return -1;
             }
 
-            return (float)removedLine.Words.Intersect(addedLine.Words).Sum(word => word.Length)
-                / Math.Max(removedLine.WordsTotalLength, addedLine.WordsTotalLength);
+            return (float)r.Words.Intersect(a.Words).Sum(w => w.Length) / Math.Max(r.WordsTotalLength, a.WordsTotalLength);
         }
     }
 
     internal static (string? CommonWord, int StartIndexRemoved, int StartIndexAdded) FindBestMatch(string textRemoved, string textAdded)
     {
         (string Word, int StartIndex) notFound = ("", -1);
-        (string Word, int StartIndex)[] removedWords = [.. GetWords(textRemoved)];
-        (string Word, int StartIndex)[] addedWords = [.. GetWords(textAdded)];
-        (string? commonWord, int addedStart) = addedWords
-            .IntersectBy(removedWords.Select(SelectWord), SelectWord)
+        (string Word, int StartIndex)[] wordsRemoved = [.. GetWords(textRemoved)];
+        (string Word, int StartIndex)[] wordsAdded = [.. GetWords(textAdded)];
+        (string? commonWord, int startIndexOfCommonWordAdded) = wordsAdded
+            .IntersectBy(wordsRemoved.Select(SelectWord), SelectWord)
             .Union([notFound])
             .MaxBy(pair => pair.Word.Length);
-        if (addedStart != notFound.StartIndex)
+        if (startIndexOfCommonWordAdded != notFound.StartIndex)
         {
-            return (commonWord, removedWords.First(pair => pair.Word == commonWord).StartIndex, addedStart);
+            return (commonWord, wordsRemoved.First(pair => pair.Word == commonWord).StartIndex, startIndexOfCommonWordAdded);
         }
 
-        (string Word, int StartIndex)[] removedSubwords = [.. GetSubwords(removedWords)];
-        (commonWord, addedStart) = GetSubwords(addedWords)
-            .IntersectBy(removedSubwords.Select(SelectWord), SelectWord)
+        (string Word, int StartIndex)[] subwordsRemoved = [.. GetSubwords(wordsRemoved)];
+        (commonWord, startIndexOfCommonWordAdded) = GetSubwords(wordsAdded)
+            .IntersectBy(subwordsRemoved.Select(SelectWord), SelectWord)
             .Union([notFound])
             .MaxBy(pair => pair.Word.Length);
-        return addedStart == notFound.StartIndex
-            ? (null, 0, 0)
-            : (commonWord, removedSubwords.First(pair => pair.Word == commonWord).StartIndex, addedStart);
+        if (startIndexOfCommonWordAdded != notFound.StartIndex)
+        {
+            return (commonWord, subwordsRemoved.First(pair => pair.Word == commonWord).StartIndex, startIndexOfCommonWordAdded);
+        }
+
+        return (null, 0, 0);
     }
 
     /// <summary>
@@ -142,7 +145,7 @@ internal static class LinesMatcher
             int diagonalEnd = Math.Min(diagonalIndex + 1, secondEnd);
             for (int secondIndex = 0; secondIndex < diagonalEnd; ++secondIndex)
             {
-                yield return (diagonalIndex - secondIndex, secondIndex);
+                yield return (FirstIndex: diagonalIndex - secondIndex, secondIndex);
             }
         }
 
@@ -152,21 +155,22 @@ internal static class LinesMatcher
             int diagonalEnd = Math.Min(firstEnd + diagonalIndex, secondEnd);
             for (int secondIndex = diagonalIndex; secondIndex < diagonalEnd; ++secondIndex)
             {
-                yield return (firstEnd - 1 + diagonalIndex - secondIndex, secondIndex);
+                yield return (FirstIndex: firstEnd - 1 + diagonalIndex - secondIndex, secondIndex);
             }
         }
     }
 
     internal static IEnumerable<(string Word, int StartIndex)> GetSubwords(string word)
     {
-        if (word.Length == 0)
+        int endIndex = word.Length;
+        if (endIndex == 0)
         {
             yield break;
         }
 
-        int start = 0;
+        int startIndex = 0;
         bool previousUpper = char.IsUpper(word[0]);
-        for (int index = 0; index < word.Length; ++index)
+        for (int index = 0; index < endIndex; ++index)
         {
             bool currentUpper = char.IsUpper(word[index]);
             if (previousUpper != currentUpper)
@@ -177,29 +181,29 @@ internal static class LinesMatcher
                     // emit previous word, but no single '_'
                     if (!(index == 1 && !char.IsLetterOrDigit(word[0])))
                     {
-                        yield return (word[start..index], start);
+                        yield return (word[startIndex..index], startIndex);
                     }
 
-                    start = index;
+                    startIndex = index;
                 }
             }
 
             // end word at '_', but join preceding '_' to first word
             if (index > 0 && !char.IsLetterOrDigit(word[index]))
             {
-                if (start < index && char.IsLetterOrDigit(word[index - 1]))
+                if (startIndex < index && char.IsLetterOrDigit(word[index - 1]))
                 {
-                    yield return (word[start..index], start);
+                    yield return (word[startIndex..index], startIndex);
                 }
 
-                start = index + 1;
+                startIndex = index + 1;
                 previousUpper = true;
             }
         }
 
-        if (start < word.Length && !(word.Length == 1 && !char.IsLetterOrDigit(word[0])))
+        if (startIndex < endIndex && !(endIndex == 1 && !char.IsLetterOrDigit(word[0])))
         {
-            yield return (word[start..], start);
+            yield return (word[startIndex..endIndex], startIndex);
         }
     }
 
@@ -273,7 +277,7 @@ internal static class LinesMatcher
             Full = text;
             Trimmed = text.Trim();
             Words = GetWords(Trimmed).Select(SelectWord).ToHashSet();
-            WordsTotalLength = Words.Sum(word => word.Length);
+            WordsTotalLength = Words.Sum(w => w.Length);
         }
     }
 }
