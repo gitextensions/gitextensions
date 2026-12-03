@@ -3698,7 +3698,7 @@ public sealed partial class GitModule : IGitModule
             "--no-prompt",
             extraDiffArguments,
             _revisionDiffProvider.Get(firstRevision, secondRevision, filename, oldFileName, isTracked)
-        });
+        }, redirectOutput: true);
     }
 
     /// <summary>
@@ -3724,7 +3724,7 @@ public sealed partial class GitModule : IGitModule
             "--no-prompt",
             firstGitCommit.QuoteNE(),
             secondGitCommit.QuoteNE()
-        });
+        }, redirectOutput: true);
     }
 
     public ObjectId RevParse(string? revisionExpression)
