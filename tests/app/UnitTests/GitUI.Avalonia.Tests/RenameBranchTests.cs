@@ -164,7 +164,7 @@ public sealed class RenameBranchTests
     }
 
     [AvaloniaTest]
-    public void Rename_click_should_keep_one_Git_process_when_the_rename_reenters()
+    public void Rename_click_should_block_a_second_click_while_Git_runs()
     {
         AppSettings.CloseProcessDialog = true;
         GitModule module = CreateRepositoryWithInitialCommit(branchName: "old-name");
@@ -180,8 +180,7 @@ public sealed class RenameBranchTests
             processes.Add(process);
             if (processes.Count == 1)
             {
-                branchName.Text = "later-name";
-                rename.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                form.ClickControl(rename);
             }
         });
         DateTime deadline = DateTime.UtcNow.AddSeconds(15);
@@ -196,7 +195,8 @@ public sealed class RenameBranchTests
             return true;
         }, TimeSpan.FromMilliseconds(20));
 
-        rename.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        form.ClickControl(rename);
 
         processes.Should().ContainSingle().Which.ErrorOccurred().Should().BeFalse();
         module.GetRefs(RefsFilter.Heads).Select(branch => branch.LocalName).Should().Equal("approved-name");

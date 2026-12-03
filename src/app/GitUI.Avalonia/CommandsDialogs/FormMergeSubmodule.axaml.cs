@@ -16,9 +16,6 @@ public sealed partial class FormMergeSubmodule : GitModuleForm
 
     private readonly string _filename = string.Empty;
 
-    // The native checkout and error dialogs can dispatch another submodule action.
-    private bool _submoduleOperationInProgress;
-
     public FormMergeSubmodule()
     {
         InitializeComponent();
@@ -101,22 +98,7 @@ public sealed partial class FormMergeSubmodule : GitModuleForm
     }
 
     private void btStageCurrent_Click(object? sender, EventArgs e)
-    {
-        if (!IsVisible || _submoduleOperationInProgress)
-        {
-            return;
-        }
-
-        _submoduleOperationInProgress = true;
-        try
-        {
-            StageSubmodule();
-        }
-        finally
-        {
-            _submoduleOperationInProgress = false;
-        }
-    }
+        => StageSubmodule();
 
     private void btOpenSubmodule_Click(object? sender, EventArgs e)
     {
@@ -126,7 +108,7 @@ public sealed partial class FormMergeSubmodule : GitModuleForm
 
     private void btCheckoutBranch_Click(object? sender, EventArgs e)
     {
-        if (!IsVisible || _submoduleOperationInProgress || !btCheckoutBranch.IsEnabled)
+        if (!btCheckoutBranch.IsEnabled)
         {
             return;
         }
@@ -135,17 +117,9 @@ public sealed partial class FormMergeSubmodule : GitModuleForm
         IGitUICommands commands = UICommands;
         IGitModule module = commands.Module;
         IGitUICommands submoduleCommands = commands.WithWorkingDirectory(module.GetSubmoduleFullPath(_filename));
-        _submoduleOperationInProgress = true;
-        try
+        if (submoduleCommands.StartCheckoutBranch(this, ids) && IsVisible && ReferenceEquals(Module, module))
         {
-            if (submoduleCommands.StartCheckoutBranch(this, ids) && IsVisible && ReferenceEquals(Module, module))
-            {
-                StageSubmodule();
-            }
-        }
-        finally
-        {
-            _submoduleOperationInProgress = false;
+            StageSubmodule();
         }
     }
 }

@@ -1,6 +1,7 @@
 using System.ComponentModel.Design;
 using System.Reflection;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
@@ -14,6 +15,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.ConsoleEmulation;
 using GitUI.ConsoleEmulation.PlainText;
 using GitUI.HelperDialogs;
@@ -317,24 +319,30 @@ public sealed class ResetCurrentBranchTests
         form.Show();
         FormResetCurrentBranchTestSupport.Accessor controls = form.GetTestAccessor();
         int prompts = 0;
-        _messageBoxes.Respond = () =>
+        WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
+        using IDisposable modal = DialogTestSupport.OnMessageBoxOpened(dialog =>
         {
-            if (++prompts == 1)
+            prompts++;
+            if (!close)
             {
-                if (close)
-                {
-                    form.Close();
-                }
-                else
-                {
-                    controls.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                }
+                form.ClickControl(controls.Ok);
             }
 
-            return WinFormsShims.DialogResult.Yes;
-        };
-
-        controls.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            dialog.AnswerMessageBox(accept: true);
+            if (close)
+            {
+                form.Close();
+            }
+        });
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            form.ClickControl(controls.Ok);
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = _messageBoxes;
+        }
 
         prompts.Should().Be(1);
         processes.Should().HaveCount(close ? 0 : 1);
@@ -374,16 +382,17 @@ public sealed class ResetCurrentBranchTests
             processes.Add(process);
             if (processes.Count == 1)
             {
-                form.FindControl<CheckBox>("cbxCheckoutBranch")!.IsChecked = !checkout;
-                controls.Branches.Text = "other";
-                controls.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                form.ClickControl(form.FindControl<CheckBox>("cbxCheckoutBranch")!);
+                form.ClickControl(controls.Ok);
             }
         });
         using IDisposable closeResult = CloseResetResultWhenReady(() => processes.LastOrDefault());
 
-        controls.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        form.ClickControl(controls.Ok);
 
         processes.Should().ContainSingle().Which.ErrorOccurred().Should().BeFalse();
+        form.FindControl<CheckBox>("cbxCheckoutBranch")!.IsChecked.Should().Be(checkout);
         commands.Received(checkout ? 1 : 0).StartCheckoutBranch(form, "approved");
         commands.DidNotReceive().StartCheckoutBranch(form, "other");
         module.RevParse("refs/heads/approved").Should().Be(target.ObjectId);

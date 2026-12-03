@@ -377,7 +377,7 @@ public sealed class FormPullTests
     [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
-    public void FormPull_should_keep_the_approved_merge_through_reentrant_scripts(bool closeBeforeGit)
+    public void FormPull_should_keep_the_approved_merge_through_the_script_modal(bool closeBeforeGit)
     {
         AppSettings.CloseProcessDialog = true;
         AppSettings.AutoStash = false;
@@ -391,23 +391,29 @@ public sealed class FormPullTests
         List<FormProcess> processes = [];
         using IDisposable opened = RecordPullProcesses(processes);
         List<ScriptEvent> events = [];
-        bool changedDraft = false;
-        WinFormsShims.DialogResult? repeated = null;
+        using TranslationTestScope translation = new("");
+        using UpstreamTaskDialogObserver modal = new(dialog =>
+        {
+            form.ClickControl(fetch);
+            form.ClickControl(form.FindControl<Button>("Pull")!);
+            fetch.IsChecked.Should().BeFalse();
+            UpstreamTaskDialogObserver.Click(dialog, "OK");
+        });
         scripts.RunEventScripts(Arg.Any<ScriptEvent>(), form).Returns(call =>
         {
             ScriptEvent scriptEvent = call.Arg<ScriptEvent>();
             events.Add(scriptEvent);
-            if (scriptEvent == ScriptEvent.BeforeFetch && !changedDraft)
+            if (scriptEvent == ScriptEvent.BeforeFetch)
             {
-                changedDraft = true;
                 if (closeBeforeGit)
                 {
                     form.Close();
                 }
                 else
                 {
-                    fetch.IsChecked = true;
-                    repeated = form.PullChanges(owner: null);
+                    TaskDialogPage confirmation = new() { Caption = "Before fetch script" };
+                    confirmation.Buttons.Add(TaskDialogButton.OK);
+                    TaskDialog.ShowDialog(form, confirmation);
                 }
             }
 
@@ -415,8 +421,11 @@ public sealed class FormPullTests
         });
 
         form.Show();
-        WinFormsShims.DialogResult result = form.PullChanges(owner: null);
+        Dispatcher.UIThread.RunJobs();
+        WinFormsShims.DialogResult result = form.PullChanges(form);
 
+        modal.Failure.Should().BeNull();
+        modal.Count.Should().Be(closeBeforeGit ? 0 : 1);
         if (closeBeforeGit)
         {
             result.Should().Be(WinFormsShims.DialogResult.Cancel);
@@ -427,7 +436,6 @@ public sealed class FormPullTests
         else
         {
             result.Should().Be(WinFormsShims.DialogResult.OK);
-            repeated.Should().Be(WinFormsShims.DialogResult.No);
             processes.Should().ContainSingle().Which.ProcessArguments.Should().Contain("pull");
             events.Should().Equal(ScriptEvent.BeforePull, ScriptEvent.BeforeFetch, ScriptEvent.AfterFetch, ScriptEvent.AfterPull);
             module.GetCurrentCheckout().Should().Be(remoteCommit);
@@ -491,31 +499,31 @@ public sealed class FormPullTests
         using FormPull form = new(new GitUICommands(_serviceContainer, module), defaultRemoteBranch: null, "origin", GitPullAction.FetchPruneAll);
         List<FormProcess> processes = [];
         using IDisposable opened = RecordPullProcesses(processes);
-        Func<WinFormsShims.IWin32Window?, TaskDialogPage, TaskDialogButton> originalPresenter = MessageBoxTestSupport.TaskDialogPresenter;
-        WinFormsShims.DialogResult? repeated = null;
+        using TranslationTestScope translation = new("");
+        using UpstreamTaskDialogObserver modal = new(dialog =>
+        {
+            if (!closeBeforeGit)
+            {
+                form.ClickControl(form.FindControl<RadioButton>("Merge")!);
+                form.ClickControl(form.FindControl<CheckBox>("Prune")!);
+                form.ClickControl(form.FindControl<Button>("Pull")!);
+                form.FindControl<CheckBox>("Prune")!.IsChecked.Should().BeTrue();
+            }
+
+            UpstreamTaskDialogObserver.Click(dialog, "Yes");
+            if (closeBeforeGit)
+            {
+                form.Close();
+            }
+        });
         try
         {
-            MessageBoxTestSupport.TaskDialogPresenter = (owner, page) =>
-            {
-                owner.Should().BeSameAs(form);
-                page.Text.Should().Contain("prune");
-                if (closeBeforeGit)
-                {
-                    form.Close();
-                }
-                else
-                {
-                    form.FindControl<RadioButton>("Merge")!.IsChecked = true;
-                    form.FindControl<CheckBox>("Prune")!.IsChecked = false;
-                    repeated = form.PullChanges(owner: null);
-                }
-
-                return TaskDialogButton.Yes;
-            };
-
             form.Show();
+            Dispatcher.UIThread.RunJobs();
             WinFormsShims.DialogResult result = form.PullAndShowDialogWhenFailed(closeBeforeGit ? null : form, "origin", GitPullAction.FetchPruneAll);
 
+            modal.Failure.Should().BeNull();
+            modal.Count.Should().Be(1);
             module.GetCurrentCheckout().Should().Be(localCommit);
             if (closeBeforeGit)
             {
@@ -526,14 +534,12 @@ public sealed class FormPullTests
             else
             {
                 result.Should().Be(WinFormsShims.DialogResult.OK);
-                repeated.Should().Be(WinFormsShims.DialogResult.No);
                 processes.Should().ContainSingle().Which.ProcessArguments.Should().Contain("fetch").And.Contain("--prune");
                 module.RevParse($"refs/remotes/origin/{branch}").Should().Be(remoteCommit);
             }
         }
         finally
         {
-            MessageBoxTestSupport.TaskDialogPresenter = originalPresenter;
             form.Close();
         }
     }
@@ -755,8 +761,12 @@ public sealed class FormPullTests
     [TestCase("No")]
     public void FormPull_should_not_persist_a_dismissed_verified_auto_pop_stash_prompt(string answer)
     {
+        AppSettings.CloseProcessDialog = true;
         AppSettings.AutoPopStashAfterPull = null;
-        GitModule module = CreateRepositoryWithNewRemoteCommit(out _);
+        using TranslationTestScope translation = new("");
+        GitModule module = CreateRepositoryWithNewRemoteCommit(out ObjectId remoteCommit);
+        string localFile = Path.Combine(_workingDirectory, "local.txt");
+        File.WriteAllText(localFile, "changes kept in the stash");
         FormPull form = new(new GitUICommands(_serviceContainer, module), module.GetSelectedBranch(), "origin", GitPullAction.Merge);
         try
         {
@@ -772,14 +782,17 @@ public sealed class FormPullTests
                     UpstreamTaskDialogObserver.Click(window, answer);
                 }
             });
-            MethodInfo popStash = typeof(FormPull).GetMethod("PopStash", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("The source auto-pop stash route is absent.");
-            popStash.Invoke(form, [form, default(ObjectId)]);
+            form.GetTestAccessor().AutoStash.IsChecked = true;
+
+            form.PullChanges(form).Should().Be(WinFormsShims.DialogResult.OK);
 
             observer.Count.Should().Be(1);
             observer.Failure.Should().BeNull();
             AppSettings.AutoPopStashAfterPull.Should().Be(answer == "cancel" ? null : false);
-            module.GitExecutable.GetOutput(new GitArgumentBuilder("stash") { "list" }).Should().BeEmpty();
+            form.ErrorOccurred.Should().BeFalse();
+            module.GetCurrentCheckout().Should().Be(remoteCommit);
+            File.ReadAllLines(localFile).Should().Equal("initial local");
+            module.GetStashes().Should().ContainSingle();
         }
         finally
         {
