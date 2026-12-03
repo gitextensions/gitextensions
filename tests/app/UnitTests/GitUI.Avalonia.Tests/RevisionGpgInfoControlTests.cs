@@ -45,4 +45,29 @@ public sealed class RevisionGpgInfoControlTests
         control.GetTestAccessor().CommitGpgInfoText.Should().Be("Commit is not signed");
         control.GetTestAccessor().CommitSignPictureVisible.Should().BeFalse();
     }
+
+    [AvaloniaTest]
+    [TestCase(CommitStatus.NoSignature, TagStatus.NoTag, false, false, false)]
+    [TestCase(CommitStatus.GoodSignature, TagStatus.OneGood, true, true, true)]
+    [TestCase(CommitStatus.SignatureError, TagStatus.OneBad, true, true, true)]
+    [TestCase(CommitStatus.MissingPublicKey, TagStatus.Many, true, true, true)]
+    [TestCase(CommitStatus.GoodSignature, TagStatus.NoPubKey, true, true, true)]
+    [TestCase(CommitStatus.NoSignature, TagStatus.TagNotSigned, false, false, true)]
+    [TestCase((CommitStatus)99, (TagStatus)99, false, false, false)]
+    public void DisplayGpgInfo_should_match_source_signature_and_tag_row_visibility(
+        CommitStatus commitStatus, TagStatus tagStatus, bool commitIcon, bool tagIcon, bool tagRow)
+    {
+        RevisionGpgInfoControl control = new();
+
+        control.DisplayGpgInfo(new GpgInfo(commitStatus, "Git commit status", tagStatus, "Git tag status"));
+
+        control.FindControl<Image>("commitSignPicture")!.IsVisible.Should().Be(commitIcon);
+        control.FindControl<Image>("tagSignPicture")!.IsVisible.Should().Be(tagIcon);
+        control.FindControl<TextBox>("txtCommitGpgInfo")!.Text.Should().Be(
+            commitStatus == CommitStatus.NoSignature ? "Commit is not signed" : "Git commit status");
+        TextBox tagText = control.FindControl<TextBox>("txtTagGpgInfo")!;
+        tagText.IsVisible.Should().Be(tagRow);
+        tagText.Text.Should().Be(tagStatus == TagStatus.TagNotSigned ? "Tag is not signed" : "Git tag status");
+        control.FindControl<Grid>("tableLayoutPanel1")!.RowDefinitions[1].Height.Value.Should().Be(tagRow ? 1 : 0);
+    }
 }
