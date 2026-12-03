@@ -30,7 +30,6 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     private WinFormsShims.DialogResult _dialogResult = WinFormsShims.DialogResult.None;
     private bool _isShownModally;
     private bool _runtimeLoadRaised;
-    private bool _closed;
     private bool _disposed;
     private Button? _acceptButton;
     private Button? _cancelButton;
@@ -62,7 +61,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
         get => _dialogResult;
         set
         {
-            if (_closed)
+            if (HasClosed)
             {
                 return;
             }
@@ -168,10 +167,10 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
 
         // Avalonia's preview host opens the window; design mode must never start runtime work.
         // A native Opened subscriber can also close the window and release its runtime resources.
-        if (raiseRuntimeLifecycle && !_closed)
+        if (raiseRuntimeLifecycle && !HasClosed)
         {
             OnRuntimeLoad(e);
-            if (!_closed)
+            if (!HasClosed)
             {
                 OnShown(e);
             }
@@ -181,13 +180,10 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     // Avalonia supplies OnClosed and the ported forms retain the original OnFormClosed hook.
     protected override void OnClosed(EventArgs e) => OnFormClosed(e);
 
-    protected bool HasClosed => _closed;
+    // Avalonia clears PlatformImpl before invoking the derived close hooks.
+    protected bool HasClosed => PlatformImpl is null;
 
-    protected virtual void OnFormClosed(EventArgs e)
-    {
-        _closed = true;
-        base.OnClosed(e);
-    }
+    protected virtual void OnFormClosed(EventArgs e) => base.OnClosed(e);
 
     /// <summary>
     /// Checks if the form wants to handle the key and executes that hotkey

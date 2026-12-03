@@ -1,4 +1,4 @@
-﻿using GitExtensions.Extensibility.Git;
+using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitUI.Compat;
 using GitUI.UserControls;
@@ -12,7 +12,6 @@ public partial class FormLog : GitModuleForm
 
     // Avalonia closes the comparison before its asynchronous file view or routed events necessarily finish.
     private readonly TaskManager _viewOperations = DesignTimeTaskManager.Create();
-    private bool _closed;
 
     // parity-scaffolding: Avalonia's view inventory and designer require a parameterless constructor.
     public FormLog()
@@ -49,7 +48,6 @@ public partial class FormLog : GitModuleForm
     /// </summary>
     protected override void OnClosed(EventArgs e)
     {
-        _closed = true;
         diffViewer.ExtraDiffArgumentsChanged -= DiffViewerExtraDiffArgumentsChanged;
         diffViewer.TopScrollReached -= FileViewer_TopScrollReached;
         diffViewer.BottomScrollReached -= FileViewer_BottomScrollReached;
@@ -96,7 +94,7 @@ public partial class FormLog : GitModuleForm
 
     private void ViewSelectedFileDiff()
     {
-        if (_closed)
+        if (HasClosed)
         {
             return;
         }
