@@ -5,6 +5,7 @@ using GitCommands;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
+using GitUI.Compat;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -152,7 +153,7 @@ public sealed partial class GeneralSettingsPage : SettingsPageWithHeader
 
     private void DefaultCloneDestinationBrowseClick(object? sender, RoutedEventArgs e)
     {
-        WinFormsShims.IWin32Window owner = (TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window)!;
+        WinFormsShims.IWin32Window owner = (ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window)!;
         string? userSelectedPath = OsShellUtil.PickFolder(owner, cbDefaultCloneDestination.Text);
         if (userSelectedPath is not null)
         {

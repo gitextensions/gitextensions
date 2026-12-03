@@ -1061,16 +1061,7 @@ public sealed class RemotesTests
             beforePickerReply?.Invoke();
             return Task.FromResult<IReadOnlyList<IStorageFile>>([keyFile]);
         });
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(_ =>
-        {
-            pickerCalls++;
-            beforePickerReply?.Invoke();
-            return new XdgFileChooserResult(0, [keyUri]);
-        });
         IGitUICommands commands = CreateCommands(module);
-        commands.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);

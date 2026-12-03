@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using GitCommands;
 using GitExtensions.Extensibility.Settings;
+using GitUI.Compat;
 using GitUIPluginInterfaces.BuildServerIntegration;
 using ResourceManager;
 using AvaloniaTextBox = Avalonia.Controls.TextBox;
@@ -40,7 +41,7 @@ public partial class TeamCitySettingsUserControl : GitExtensionsControl, IBuildS
     }
 
     private WinFormsShims.IWin32Window? Owner
-        => TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window;
+        => ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window;
 
     public void Initialize(string defaultProjectName, IEnumerable<string?> remotes)
     {

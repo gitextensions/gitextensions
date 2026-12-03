@@ -460,8 +460,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
         string? initialDirectory = Path.GetDirectoryName(fullName);
         string extension = Path.GetExtension(fullName);
-        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        string? targetPath = await PortalPickerGuard.PickPathAsync(this, new FilePickerSaveOptions
+        string? targetPath = await NativePicker.PickPathAsync(this, new FilePickerSaveOptions
         {
             SuggestedFileName = Path.GetFileName(fullName),
             DefaultExtension = extension.TrimStart('.'),
@@ -470,7 +469,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
                 new FilePickerFileType($"Current format (*{extension})") { Patterns = [$"*{extension}"] },
                 new FilePickerFileType("All files (*.*)") { Patterns = ["*.*"] },
             ],
-        }, initialDirectory, portal);
+        }, initialDirectory);
 
         if (targetPath is null)
         {

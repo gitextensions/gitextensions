@@ -188,16 +188,8 @@ public sealed class RepositoryMaintenanceTests
         int pickerCalls = 0;
         storage.OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>()).Returns(_ => ReplyAsync<IReadOnlyList<IStorageFolder>>([folder]));
         storage.OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>()).Returns(_ => ReplyAsync<IReadOnlyList<IStorageFile>>([file]));
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(call =>
-        {
-            call.Arg<XdgFileChooserRequest>().Directory.Should().Be(include);
-            return ReplyAsync(new XdgFileChooserResult(0, [include ? folderUri : fileUri]));
-        });
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
-        commands.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);

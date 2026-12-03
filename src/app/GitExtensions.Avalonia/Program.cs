@@ -375,7 +375,7 @@ internal static class Program
                     ]
                     : [new FilePickerFileType("git") { Patterns = ["git"] }],
             };
-            return PortalPickerGuard.PickPathAsync(owner, options, initialDirectory: null, new XdgDesktopPortal());
+            return NativePicker.PickPathAsync(owner, options, initialDirectory: null);
         }
     }
 }

@@ -46,7 +46,7 @@ public static class BrowseForPrivateKey
                 FileTypeFilter = [new FilePickerFileType(" (*.ppk)") { Patterns = ["*.ppk"] }],
                 Title = "Browse for key",
             };
-            return await PortalPickerGuard.PickPathAsync(owner, options, Path.GetFullPath("."), new XdgDesktopPortal());
+            return await NativePicker.PickPathAsync(owner, options, Path.GetFullPath("."));
         });
     }
 }
