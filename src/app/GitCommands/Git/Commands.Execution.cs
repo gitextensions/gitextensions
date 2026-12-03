@@ -163,6 +163,8 @@ public static partial class Commands
     {
         GitArgumentBuilder args = new("tag")
         {
+            // One tag per line, even if column.ui or column.tag is set to "always"
+            "--no-column",
             "--points-at",
             "HEAD"
         };

@@ -97,7 +97,8 @@ public class FormBrowse_LeftPanel_SubmodulesTests
                 TreeNode submodulesNode = GetSubmoduleNode(form);
 
                 // act: wait until loaded by left panel
-                UITest.ProcessUntil("Loading submodules", () => submodulesNode.Nodes.Count == 1);
+                // Describing the detached submodules requires additional git commands
+                UITest.ProcessUntil("Loading submodules", () => submodulesNode.Nodes.Count == 1, maxMilliseconds: 10_000);
 
                 // assert
                 submodulesNode.Nodes.Count.Should().Be(1);

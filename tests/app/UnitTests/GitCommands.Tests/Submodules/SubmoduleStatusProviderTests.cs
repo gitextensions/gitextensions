@@ -108,6 +108,20 @@ internal class SubmoduleStatusProviderTests
 
     [NonParallelizable]
     [Test]
+    public async Task UpdateSubmoduleStructure_shows_first_tag_of_detached_submodule_if_tags_are_listed_in_columns()
+    {
+        await _repo2Module.GitExecutable.GetOutputAsync("config column.ui always");
+        await _repo2Module.GitExecutable.GetOutputAsync("checkout --detach");
+        await _repo2Module.GitExecutable.GetOutputAsync("tag v1.0");
+        await _repo2Module.GitExecutable.GetOutputAsync("tag v2.0");
+
+        SubmoduleInfoResult result = await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, _repo1Module);
+
+        result.AllSubmodules.Single(info => info.Path == _repo2Module.WorkingDir).Text.Should().Be("repo2 (v1.0)");
+    }
+
+    [NonParallelizable]
+    [Test]
     public async Task UpdateSubmoduleStructure_shows_branch_of_detached_submodule_without_tag()
     {
         string branch = _repo2Module.GetSelectedBranch();
