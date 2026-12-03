@@ -17,11 +17,14 @@ internal static class SourceInventoryReader
     {
         string fullRoot = Path.GetFullPath(root);
         string className = typeName[(typeName.LastIndexOf('.') + 1)..];
+        string[] codeFiles = Directory.GetFiles(fullRoot, "*.cs", SearchOption.AllDirectories);
+        IReadOnlyDictionary<string, HashSet<string>>? applicationProperties = isTwin
+            ? null
+            : DesignerPropertyInventory.ReadApplicationProperties(codeFiles);
         List<MutablePart> parts = [];
-        foreach (string file in Directory.EnumerateFiles(fullRoot, "*.cs", SearchOption.AllDirectories)
-                     .OrderBy(path => path, StringComparer.Ordinal))
+        foreach (string file in codeFiles.OrderBy(path => path, StringComparer.Ordinal))
         {
-            ReadCSharp(fullRoot, file, typeName, className, isTwin, parts);
+            ReadCSharp(fullRoot, file, typeName, className, isTwin, parts, applicationProperties);
         }
 
         if (isTwin)
@@ -47,7 +50,8 @@ internal static class SourceInventoryReader
         IReadOnlySet<string> englishKeys,
         bool isTwin,
         IEnumerable<string> files,
-        IReadOnlyDictionary<string, string>? mappedDesigners = null)
+        IReadOnlyDictionary<string, string>? mappedDesigners = null,
+        IReadOnlyDictionary<string, HashSet<string>>? applicationProperties = null)
     {
         string fullRoot = Path.GetFullPath(root);
         string className = typeName[(typeName.LastIndexOf('.') + 1)..];
@@ -64,7 +68,7 @@ internal static class SourceInventoryReader
             }
             else if (file.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
             {
-                ReadCSharp(fullRoot, file, typeName, className, isTwin, parts);
+                ReadCSharp(fullRoot, file, typeName, className, isTwin, parts, applicationProperties);
             }
         }
 
@@ -230,6 +234,10 @@ internal static class SourceInventoryReader
                 .ThenBy(entry => entry.Part, StringComparer.Ordinal)
                 .ToArray(),
             TranslationKeys = keys,
+            DesignerProperties = parts.SelectMany(part => part.DesignerProperties)
+                .OrderBy(entry => entry.Part, StringComparer.Ordinal)
+                .ThenBy(entry => entry.Line)
+                .ToArray(),
             Comments = parts.SelectMany(part => part.Comments)
                 .OrderBy(entry => entry.Part, StringComparer.Ordinal)
                 .ThenBy(entry => entry.Line)
@@ -246,7 +254,8 @@ internal static class SourceInventoryReader
         string typeName,
         string className,
         bool isTwin,
-        List<MutablePart> parts)
+        List<MutablePart> parts,
+        IReadOnlyDictionary<string, HashSet<string>>? applicationProperties)
     {
         string text = File.ReadAllText(file);
         SyntaxTree tree = CSharpSyntaxTree.ParseText(text, new CSharpParseOptions(LanguageVersion.Preview));
@@ -272,6 +281,7 @@ internal static class SourceInventoryReader
             ExtractTranslationStrings(declaration, className, part);
             ExtractExplicitTranslationKeys(declaration, className, part);
             ExtractDesignerTranslationKeys(declaration, className, part);
+            part.DesignerProperties.AddRange(DesignerPropertyInventory.FromCode(declaration, relativePath, isTwin, applicationProperties));
             ExtractComments(declaration, tree, part);
             parts.Add(part);
         }
@@ -1260,6 +1270,7 @@ internal static class SourceInventoryReader
         }
 
         MutablePart part = new(relativePath);
+        part.DesignerProperties.AddRange(DesignerPropertyInventory.FromMarkup(rootElement, relativePath));
         Dictionary<XElement, string> menuNames = [];
         foreach (XElement element in rootElement.DescendantsAndSelf())
         {
@@ -1464,5 +1475,7 @@ internal static class SourceInventoryReader
         public HashSet<string> RuntimeTranslatedCaptions { get; } = new(StringComparer.Ordinal);
 
         public List<CommentEntry> Comments { get; } = [];
+
+        public List<DesignerPropertyEntry> DesignerProperties { get; } = [];
     }
 }

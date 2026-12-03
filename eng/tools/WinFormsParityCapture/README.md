@@ -11,15 +11,21 @@ Portable mode does not redirect HKCU. Launch native workers through
 `WindowsRegistryIsolationScope` as well, retaining its owner-key proof.
 
 The custom theme is staged as local/preinstalled for that isolated process, so it is never
-resolved from or written to the user themes directory. The supplied repository must also be
-a throwaway repository outside the current working tree and contain at least one commit.
-Repository-host fixtures use `HEAD` as both sides of their deterministic comparison when that
-commit has no parent, so a valid object id is always supplied without requiring extra history.
+resolved from or written to the user themes directory. For full-window captures, build the
+shared representative repository at a fresh location outside the working tree. Use its
+`repository` child for both capture workers and retain the builder's `repository.json` with the
+evidence. The default variant keeps ordinary Browse history readable at 1400×900. Use
+`wide-graph` for graph-limit captures.
+
+Focused repository-host captures can use a single commit. They use `HEAD` on both sides of
+the deterministic comparison when it has no parent.
 
 ```powershell
+python eng/avalonia/build-representative-repository.py C:\path\to\capture-fixture
+
 dotnet run --project eng/tools/WinFormsParityCapture -c Release -- capture `
   --plan eng/tools/WinFormsParityCapture/capture-plan.json `
-  --repository C:\path\to\throwaway-repository `
+  --repository C:\path\to\capture-fixture\repository `
   --output eng/avalonia/parity-evidence/P0.1/winforms
 
 dotnet run --project eng/tools/WinFormsParityCapture -c Release -- validate `

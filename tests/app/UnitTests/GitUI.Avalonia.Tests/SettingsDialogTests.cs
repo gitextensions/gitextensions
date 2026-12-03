@@ -170,6 +170,8 @@ public sealed class SettingsDialogTests
             Grid footer = form.FindControl<Grid>("flowLayoutPanel4")!;
             footer.Bounds.Height.Should().Be(32);
             footer.Bounds.Right.Should().Be(939);
+            Avalonia.Point buttonOrigin = accessor.OkButton.TranslatePoint(default, footer)!.Value;
+            accessor.InstantSaveNotice.Bounds.Right.Should().BeLessThanOrEqualTo(buttonOrigin.X);
 
             SettingsPageHeader header = accessor.CurrentPage.Should().BeOfType<SettingsPageHeader>().Subject;
             header.FindControl<Grid>("HeaderPanel")!.Bounds.Should().Be(new Avalonia.Rect(0, 0, 736, 58));
@@ -1452,6 +1454,42 @@ public sealed class SettingsDialogTests
                 AppSettings.AvatarImageCacheDays = originalAvatarCacheDays;
                 AvatarService.UpdateAvatarProvider();
             }
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("GitExtensions.Avalonia")]
+    [TestCase("dotnet")]
+    public void Appearance_settings_should_load_and_list_dictionaries_under_the_native_launchers(string launcher)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("The extensionless launchers are used on Unix.");
+        }
+
+        using AppSettingsTestScope settings = new();
+        AppSettings.Dictionary = "en-US";
+        AppSettings.TestAccessor settingsAccessor = AppSettings.GetTestAccessor();
+        string originalPath = settingsAccessor.ApplicationExecutablePath;
+        settingsAccessor.ApplicationExecutablePath = Path.Combine(Path.GetTempPath(), launcher);
+        AppearanceSettingsPage page = new();
+        using InitializedTestForm window = new() { Content = page };
+        try
+        {
+            window.Show();
+            page.LoadSettings();
+            ComboBox dictionary = page.FindControl<ComboBox>("Dictionary")!;
+            dictionary.SelectedItem.Should().Be("en-US");
+
+            dictionary.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            dictionary.Items.OfType<string>().Should().Contain("en-US");
+            dictionary.SelectedItem.Should().Be("en-US");
+            dictionary.IsDropDownOpen = false;
+        }
+        finally
+        {
+            settingsAccessor.ApplicationExecutablePath = originalPath;
         }
     }
 

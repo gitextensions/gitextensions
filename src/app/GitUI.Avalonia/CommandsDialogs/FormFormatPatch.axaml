@@ -62,15 +62,12 @@
                 Orientation="Horizontal"
                 TabIndex="2">
       <Label x:Name="SelectedBranch"
-             Width="120"
-             Height="15"
              Margin="3,0"
              Padding="0"
              TabIndex="0"
              VerticalAlignment="Top"
              Content="Branch" />
       <Label x:Name="CurrentBranch"
-             Height="15"
              Margin="3,0"
              Padding="0"
              TabIndex="1"

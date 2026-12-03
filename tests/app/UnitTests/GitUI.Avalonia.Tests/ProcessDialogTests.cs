@@ -912,6 +912,33 @@ public sealed class ProcessDialogTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public void TaskbarProgress_should_tolerate_a_Windows_desktop_without_a_taskbar()
+    {
+        GitUI.Compat.ITaskbarShell previousShell = GitUI.Compat.TaskbarManager.TestAccessor.Shell;
+        WindowsJumpListManagerTests.RecordingTaskbarShell shell = new()
+        {
+            HasMainWindow = true,
+            ProgressStateFailure = new ShellException("GetTaskbarList", unchecked((int)0x80004001)),
+        };
+        try
+        {
+            GitUI.Compat.TaskbarManager.TestAccessor.Shell = shell;
+
+            Action clear = TaskbarProgress.Clear;
+            clear.Should().NotThrow();
+            shell.Calls.Should().ContainSingle().Which.Should().Be(nameof(shell.SetProgressState));
+
+            shell.ProgressStateFailure = new ShellException("GetTaskbarList", unchecked((int)0x80004005));
+            clear.Should().Throw<ShellException>();
+        }
+        finally
+        {
+            GitUI.Compat.TaskbarManager.TestAccessor.Shell = previousShell;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public async Task FormProcess_should_exchange_terminal_input_and_report_all_output_before_the_exit()
     {
         using AppSettingsTestScope settings = new();

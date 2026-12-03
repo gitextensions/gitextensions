@@ -8,6 +8,73 @@ namespace GitExtensions.ParityInventory.Tests;
 [Category("P0_4")]
 public sealed class ParityInventoryTests
 {
+    [TestCase("missing", "designer-property.missing")]
+    [TestCase("different", "designer-property.value")]
+    [TestCase("markup", null)]
+    [TestCase("code", null)]
+    public void Run_should_compare_the_designer_assignment_of_an_application_control(string version, string? expectedFinding)
+    {
+        using InventoryFixture fixture = new();
+        fixture.WriteOriginal("Widget.cs", """
+            namespace Sample;
+            public partial class Widget
+            {
+            }
+
+            public class CommitDetails
+            {
+                public bool ShowBranchesAsLinks { get; set; }
+            }
+            """);
+        fixture.WriteOriginal("Widget.Designer.cs", """
+            namespace Sample;
+            public partial class Widget
+            {
+                private CommitDetails RevisionInfo;
+
+                private void InitializeComponent()
+                {
+                    RevisionInfo = new CommitDetails();
+                    RevisionInfo.Dock = DockStyle.Fill;
+                    RevisionInfo.ShowBranchesAsLinks = true;
+                }
+            }
+            """);
+        string code = version == "code" ? "public Widget() { RevisionInfo.ShowBranchesAsLinks = true; }" : string.Empty;
+        fixture.WriteTwin("Widget.axaml.cs", "namespace Sample; public partial class Widget { " + code + " }");
+        string assignment = version switch
+        {
+            "different" => "ShowBranchesAsLinks=\"False\"",
+            "markup" => "ShowBranchesAsLinks=\"True\"",
+            _ => string.Empty,
+        };
+        fixture.WriteTwin("Widget.axaml", $$"""
+            <UserControl xmlns="https://github.com/avaloniaui"
+                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                         xmlns:local="clr-namespace:Sample"
+                         x:Class="Sample.Widget">
+              <local:CommitDetails x:Name="RevisionInfo" {{assignment}} />
+            </UserControl>
+            """);
+
+        InventoryReport report = fixture.Run();
+
+        report.Original.DesignerProperties.Should().Contain(item =>
+            item.Target == "RevisionInfo" && item.Property == "Dock" && !item.ApplicationProperty);
+        report.Original.DesignerProperties.Should().Contain(item =>
+            item.Target == "RevisionInfo" && item.Property == "ShowBranchesAsLinks" && item.ApplicationProperty);
+        IEnumerable<FunctionalFinding> findings = report.Findings.Where(item => item.Category == "designer-properties");
+        if (expectedFinding is null)
+        {
+            findings.Should().BeEmpty();
+        }
+        else
+        {
+            findings.Should().ContainSingle(item =>
+                item.Code == expectedFinding && item.Path == "designer-property/RevisionInfo.ShowBranchesAsLinks");
+        }
+    }
+
     [Test]
     public void Run_should_retain_comment_and_event_cascades_under_the_missing_handler_root()
     {

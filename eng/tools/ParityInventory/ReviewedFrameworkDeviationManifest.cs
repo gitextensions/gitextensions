@@ -254,6 +254,7 @@ internal sealed class ReviewedFrameworkDeviationManifest
         bool supportedFinding = (entry.Category, entry.Code) is
             (null or "members", "member.missing" or "member.accessibility" or "member.signature")
             or ("events", "event.wiring.missing" or "event.handler.missing")
+            or ("designer-properties", "designer-property.missing" or "designer-property.value")
             or ("settings", "setting.missing" or "setting.extra")
             or ("structure", "partial.missing")
             or ("comments", "comment.missing" or "comment.changed");
@@ -485,11 +486,16 @@ internal sealed class ReviewedFrameworkDeviationManifest
             && entry.Code == "partial.missing" && entry.Path.StartsWith("part/", StringComparison.Ordinal)
             && entry.OriginalPart is not null && entry.OriginalPart == entry.OriginalValue
             && entry.TwinPart is null && entry.TwinValue is null;
+        bool isDesignerProperty = entry.Reason == NativeEquivalentReason && entry.Category == "designer-properties"
+            && entry.Path.StartsWith("designer-property/", StringComparison.Ordinal)
+            && entry.OriginalPart?.EndsWith(".Designer.cs", StringComparison.Ordinal) == true && entry.OriginalValue is not null
+            && ((entry.Code == "designer-property.missing" && entry.TwinValue is null && entry.TwinPart is null)
+                || (entry.Code == "designer-property.value" && entry.TwinValue is not null && entry.TwinPart is not null));
         if (!isDesignerComment && !isMissingEventWire && !isNativeMissingEventHandler && !isExtraEventWire && !isExtraEventHandler
-            && !isReviewedSetting && !isNativePartial)
+            && !isReviewedSetting && !isNativePartial && !isDesignerProperty)
         {
             throw new InvalidDataException(
-                $"Reviewed adaptation '{entry.Identity}' is not an exact supported generated-comment, event, setting or partial finding.");
+                $"Reviewed adaptation '{entry.Identity}' is not an exact supported generated-comment, event, setting, Designer property or partial finding.");
         }
     }
 
@@ -552,6 +558,16 @@ internal sealed class ReviewedFrameworkDeviationManifest
                      part.Path == entry.OriginalPart && entry.Path == $"part/{part.ExpectedTwinPath}"))
         {
             throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' original or expected twin part drifted.");
+        }
+        else if (entry.Category == "designer-properties"
+                 && (!original.DesignerProperties.Any(property => property.Part == entry.OriginalPart
+                         && property.Value == entry.OriginalValue
+                         && entry.Path == $"designer-property/{property.Target}.{property.Property}")
+                     || (entry.TwinPart is not null && !twin.DesignerProperties.Any(property => property.Part == entry.TwinPart
+                         && property.Value == entry.TwinValue
+                         && entry.Path == $"designer-property/{property.Target}.{property.Property}"))))
+        {
+            throw new InvalidDataException($"Reviewed adaptation '{entry.Identity}' authored property part drifted.");
         }
 
         findings.Remove(matches[0]);

@@ -11,11 +11,11 @@
         ColumnDefinitions="300,6,*"
         Background="{DynamicResource GitExtensionsKnownColorControlBrush}">
     <wf:SplitContainer x:Name="LeftSplitContainer" x:FieldModifier="public" Grid.Column="0" Background="{StaticResource GitExtensionsTransparentBrush}">
-      <gitui:FileStatusList x:Name="DiffFiles" GroupByRevision="True" />
+      <gitui:FileStatusList x:Name="DiffFiles" GroupByRevision="True" SelectFirstItemOnSetItems="False" />
     </wf:SplitContainer>
     <GridSplitter x:Name="DiffSplitter" Grid.Column="1" ResizeDirection="Columns" />
     <Grid Grid.Column="2">
-      <editor:FileViewer x:Name="DiffText" />
+      <editor:FileViewer x:Name="DiffText" EnableAutomaticContinuousScroll="False" />
       <blame:BlameControl x:Name="BlameControl" IsVisible="False" />
     </Grid>
   </Grid>
