@@ -155,6 +155,48 @@ public sealed class IgnoreAttributesMailmapTests
     }
 
     [AvaloniaTest]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void FormAddToGitIgnore_should_append_only_to_the_selected_ignore_file(bool localExclude, bool accept)
+    {
+        using GitModuleTestHelper repository = new(nameof(IgnoreAttributesMailmapTests));
+        string ignorePath = Path.Join(repository.Module.WorkingDir, ".gitignore");
+        string excludePath = Path.Join(repository.Module.ResolveGitInternalPath("info"), "exclude");
+        File.WriteAllText(ignorePath, "repository pattern");
+        File.WriteAllText(excludePath, "local pattern");
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(repository.Module);
+        using FormAddToGitIgnore form = new(commands, localExclude, "folder/*.out", "literal name");
+        using InitializedTestForm owner = new();
+        owner.Show();
+        bool closedByCommand = false;
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                form.ClickControl(form.FindControl<Button>(accept ? "AddToIgnore" : "btnCancel")!);
+                closedByCommand = !form.IsVisible;
+            }
+            finally
+            {
+                if (form.IsVisible)
+                {
+                    form.Close();
+                }
+            }
+        }, DispatcherPriority.ApplicationIdle);
+
+        form.ShowDialog(owner);
+
+        string appended = string.Join(Environment.NewLine, string.Empty, "folder/*.out", "literal name", string.Empty);
+        closedByCommand.Should().BeTrue();
+        File.ReadAllText(ignorePath).Should().Be("repository pattern" + (!localExclude && accept ? appended : string.Empty));
+        File.ReadAllText(excludePath).Should().Be("local pattern" + (localExclude && accept ? appended : string.Empty));
+    }
+
+    [AvaloniaTest]
     public void FormAddToGitIgnore_should_emit_its_translation_keys()
     {
         FormAddToGitIgnore form = new();

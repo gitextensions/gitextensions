@@ -10,9 +10,12 @@ using Avalonia.Threading;
 using AvaloniaEdit;
 using AvaloniaEdit.Rendering;
 using GitCommands;
+using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils.GitUI.Theming;
 using GitUI.Editor;
 using GitUI.Editor.Diff;
+using GitUI.Theming;
 using NSubstitute;
 using SkiaSharp;
 
@@ -130,6 +133,40 @@ public sealed class DiffRenderingTests
         lines.Should().ContainSingle(line => line.LineType == DiffLineType.Minus && line.LeftLineNumber == 60);
         lines.Should().ContainSingle(line => line.LineType == DiffLineType.Minus && line.LeftLineNumber == 61);
         service.LinesInfo.MaxLineNumber.Should().Be(61);
+    }
+
+    [Test]
+    [TestCase("diff_added_moved.diff", DiffLineType.Minus)]
+    [TestCase("diff_removed_moved.diff", DiffLineType.Plus)]
+    public void Patch_analyzer_should_preserve_moved_and_changed_lines_from_the_original_fixtures(string sample, DiffLineType lineType)
+    {
+        DiffDisplayAppearance appearance = AppSettings.DiffDisplayAppearance;
+        bool reverse = AppSettings.ReverseGitColoring;
+        try
+        {
+            AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
+            AppSettings.ReverseGitColoring.Value = true;
+            System.Drawing.Color added = AppColor.AnsiTerminalGreenBackNormal.GetThemeColor();
+            System.Drawing.Color removed = AppColor.AnsiTerminalRedBackNormal.GetThemeColor();
+            string text = File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Editor", "Diff", sample))
+                .Replace(";200;255;200m", $";{added.R};{added.G};{added.B}m")
+                .Replace(";255;200;200m", $";{removed.R};{removed.G};{removed.B}m");
+
+            PatchHighlightService service = new(ref text, useGitColoring: true);
+
+            service.LinesInfo.DiffLines[5].LineType.Should().Be(DiffLineType.Header);
+            service.LinesInfo.DiffLines[8].LineType.Should().Be(lineType);
+            service.LinesInfo.DiffLines[8].IsMovedLine.Should().BeTrue();
+            service.LinesInfo.DiffLines[11].LineType.Should().Be(lineType);
+            service.LinesInfo.DiffLines[11].IsMovedLine.Should().BeFalse();
+            service.LinesInfo.DiffLines[12].IsMovedLine.Should().BeTrue();
+            service.LinesInfo.DiffLines[15].LineType.Should().Be(DiffLineType.Context);
+        }
+        finally
+        {
+            AppSettings.DiffDisplayAppearance.Value = appearance;
+            AppSettings.ReverseGitColoring.Value = reverse;
+        }
     }
 
     [Test]
