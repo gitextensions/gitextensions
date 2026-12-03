@@ -21,9 +21,6 @@ public sealed partial class FormEditor : GitModuleForm
 
     private bool _hasChanges;
 
-    // A native close or write-error prompt can dispatch a queued Save shortcut.
-    private bool _fileOperationInProgress;
-
     public FormEditor()
     {
         InitializeComponent();
@@ -118,24 +115,13 @@ public sealed partial class FormEditor : GitModuleForm
 
     private void FormEditor_FormClosing(object sender, WindowClosingEventArgs e)
     {
-        if (_fileOperationInProgress)
-        {
-            e.Cancel = true;
-            return;
-        }
-
-        _fileOperationInProgress = true;
-        try
+        RunFileOperation(() =>
         {
             if (!ConfirmClose())
             {
                 e.Cancel = true;
             }
-        }
-        finally
-        {
-            _fileOperationInProgress = false;
-        }
+        }, e);
     }
 
     private bool ConfirmClose()
@@ -190,24 +176,17 @@ public sealed partial class FormEditor : GitModuleForm
 
     private void SaveChangesShowException()
     {
-        if (_fileOperationInProgress)
+        RunFileOperation(() =>
         {
-            return;
-        }
-
-        _fileOperationInProgress = true;
-        try
-        {
-            SaveChanges();
-        }
-        catch (Exception ex)
-        {
-            MessageBoxes.ShowError(this, $"{_cannotSaveFile.Text}{Environment.NewLine}{ex.Message}");
-        }
-        finally
-        {
-            _fileOperationInProgress = false;
-        }
+            try
+            {
+                SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                MessageBoxes.ShowError(this, $"{_cannotSaveFile.Text}{Environment.NewLine}{ex.Message}");
+            }
+        });
     }
 
     private void SaveChanges()

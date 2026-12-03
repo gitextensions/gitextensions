@@ -16,9 +16,6 @@ internal sealed class SubmoduleTree : Tree
     private SubmoduleStatusEventArgs? _currentSubmoduleInfo;
     private Nodes? _currentNodes;
 
-    // The native reset confirmation can dispatch another request for this tree.
-    private bool _resetInProgress;
-
     public SubmoduleTree(TreeNode treeNode, IGitUICommandsSource commandsSource)
         : base(treeNode, commandsSource)
     {
@@ -432,32 +429,19 @@ internal sealed class SubmoduleTree : Tree
 
     public void ResetSubmodule(IWin32Window owner, SubmoduleNode node)
     {
-        if (_resetInProgress)
-        {
-            return;
-        }
-
         // Native status updates can replace the node's information while the confirmation is open.
         IGitUICommands commands = UICommands;
         IGitModule ownerModule = commands.Module;
         string path = node.Info.Path;
-        _resetInProgress = true;
-        try
+        CommandsDialogs.FormResetChanges.ActionEnum resetType = CommandsDialogs.FormResetChanges.ShowResetDialog(owner, true, true);
+        if (resetType == CommandsDialogs.FormResetChanges.ActionEnum.Cancel
+            || !ReferenceEquals(UICommands, commands) || !ReferenceEquals(Module, ownerModule))
         {
-            CommandsDialogs.FormResetChanges.ActionEnum resetType = CommandsDialogs.FormResetChanges.ShowResetDialog(owner, true, true);
-            if (resetType == CommandsDialogs.FormResetChanges.ActionEnum.Cancel
-                || !ReferenceEquals(UICommands, commands) || !ReferenceEquals(Module, ownerModule))
-            {
-                return;
-            }
+            return;
+        }
 
-            GitModule module = new(commands.GetRequiredService<IGitExecutorProvider>(), path);
-            module.ResetAllChanges(clean: resetType == CommandsDialogs.FormResetChanges.ActionEnum.ResetAndDelete);
-        }
-        finally
-        {
-            _resetInProgress = false;
-        }
+        GitModule module = new(commands.GetRequiredService<IGitExecutorProvider>(), path);
+        module.ResetAllChanges(clean: resetType == CommandsDialogs.FormResetChanges.ActionEnum.ResetAndDelete);
     }
 
     public void StashSubmodule(IWin32Window owner, SubmoduleNode node)
