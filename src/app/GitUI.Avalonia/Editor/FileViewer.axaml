@@ -22,7 +22,10 @@
     </Style>
   </UserControl.Styles>
   <Grid>
-    <editor:FileViewerInternal x:Name="internalFileViewer">
+    <editor:FileViewerInternal x:Name="internalFileViewer"
+                               EolMarkerStyle="None"
+                               ShowSpaces="False"
+                               ShowTabs="False">
       <editor:FileViewerInternal.ContextMenu>
         <wf:ContextMenuStrip x:Name="contextMenu">
           <MenuItem x:Name="stageSelectedLinesToolStripMenuItem"

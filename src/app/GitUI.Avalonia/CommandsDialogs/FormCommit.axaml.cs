@@ -1125,6 +1125,8 @@ public sealed partial class FormCommit : GitModuleForm
         _currentItemStaged = staged;
         if (item is null)
         {
+            // A background diff can still be preparing its viewer request.
+            _viewChangesSequence.CancelCurrent();
             SelectedDiff.Clear();
             return;
         }

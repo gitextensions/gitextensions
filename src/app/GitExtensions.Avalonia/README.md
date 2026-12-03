@@ -246,7 +246,8 @@ dotnet run --project src/app/GitExtensions.Avalonia -- browse /path/to/repositor
 ```
 
 On Linux and macOS, spellcheck uses the existing Dictionaries folder from a configured installation
-directory when available. The bundled dictionaries beside the application are the fallback.
+directory when available. The bundled dictionaries beside the application are the fallback. Bundled
+plugins also resolve from the application directory when launching the managed DLL with `dotnet`.
 
 The command-line `reset` and `revert` commands accept file and directory paths.
 A file argument matches its literal Git path.
