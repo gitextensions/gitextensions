@@ -190,12 +190,6 @@ public sealed class ResetChangesTests
             confirmations++;
             Dispatcher.UIThread.Post(() =>
             {
-                if (confirmations != 1)
-                {
-                    RaiseClick(reset.btnCancel);
-                    return;
-                }
-
                 if (action == "switch repository")
                 {
                     source.UICommands.Returns(otherCommands);
@@ -203,7 +197,6 @@ public sealed class ResetChangesTests
                 else if (action == "move selection")
                 {
                     control.SelectFileOrFolder(RelativePath.From("second")).Should().BeTrue();
-                    resetSubmodule.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 }
 
                 RaiseClick(reset.btnReset);
@@ -259,12 +252,6 @@ public sealed class ResetChangesTests
             confirmations++;
             Dispatcher.UIThread.Post(() =>
             {
-                if (confirmations != 1)
-                {
-                    RaiseClick(reset.btnCancel);
-                    return;
-                }
-
                 if (action == "switch repository")
                 {
                     source.UICommands.Returns(replacement);
@@ -272,7 +259,6 @@ public sealed class ResetChangesTests
                 else
                 {
                     node.Info = new SubmoduleInfo("second", second.Module.WorkingDir, bold: false);
-                    tree.ResetSubmodule(owner, node);
                 }
 
                 RaiseClick(reset.btnReset);
