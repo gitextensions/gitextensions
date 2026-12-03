@@ -4,6 +4,15 @@ namespace GitCommands;
 
 public static partial class AppSettings
 {
+    // Currently not configurable in UI (Set manually in settings file)
+    // Names from here: https://learn.microsoft.com/en-us/dotnet/api/system.windows.media.brushes?view=windowsdesktop-7.0
+    // or #AARRGGBB code
+    public static TextSetting AvatarAuthorInitialsPalette { get; } = new(AppearanceSettingsPath, nameof(AvatarAuthorInitialsPalette), defaultValue: "SlateGray,RoyalBlue,Purple,OrangeRed,Teal,OliveDrab");
+
+    public static IntegerSetting AvatarCacheSize { get; } = new(AppearanceSettingsPath, nameof(AvatarCacheSize), defaultValue: 200);
+
+    public static EnumSetting<AvatarProvider> AvatarProvider { get; } = new(AppearanceSettingsPath, nameof(AvatarProvider), defaultValue: GitCommands.AvatarProvider.None);
+
     /// <summary>
     ///  Gets or sets whether to remember the preference for diff appearance.
     /// </summary>

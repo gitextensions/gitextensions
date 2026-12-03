@@ -47,7 +47,7 @@ public partial class FormOpenDirectory : GitExtensionsForm
 
         if (!string.IsNullOrWhiteSpace(AppSettings.DefaultCloneDestinationPath))
         {
-            directories.Add(AppSettings.DefaultCloneDestinationPath.EnsureTrailingPathSeparator());
+            directories.Add(AppSettings.DefaultCloneDestinationPath.Value.EnsureTrailingPathSeparator());
         }
 
         if (!string.IsNullOrWhiteSpace(currentModule?.WorkingDir))
@@ -63,9 +63,10 @@ public partial class FormOpenDirectory : GitExtensionsForm
 
         if (directories.Count == 0)
         {
-            if (!string.IsNullOrWhiteSpace(AppSettings.RecentWorkingDir))
+            string? recentWorkingDir = AppSettings.RecentWorkingDir.Value;
+            if (!string.IsNullOrWhiteSpace(recentWorkingDir))
             {
-                directories.Add(AppSettings.RecentWorkingDir.EnsureTrailingPathSeparator());
+                directories.Add(recentWorkingDir.EnsureTrailingPathSeparator());
             }
 
             string homeDir = EnvironmentConfiguration.GetHomeDir();
