@@ -1,4 +1,6 @@
+using System.Reflection;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using GitExtUtils;
 
@@ -11,6 +13,22 @@ namespace GitUI;
 /// </summary>
 public static class AvaloniaThreadingExtensions
 {
+    private static readonly Lazy<MethodInvoker> PaintWindow = new(() => MethodInvoker.Create(
+        typeof(TopLevel).GetMethod("HandlePaint", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new MissingMethodException(typeof(TopLevel).FullName, "HandlePaint")));
+
+    /// <summary>Paints the control synchronously without processing unrelated dispatcher work.</summary>
+    internal static void Update(this Control control)
+    {
+        if (control.IsEffectivelyVisible && TopLevel.GetTopLevel(control) is { } window)
+        {
+            control.UpdateLayout();
+
+            // Avalonia 12.2 hides PaintOptions from reference assemblies. Null selects its normal paint path.
+            PaintWindow.Value.Invoke(window, arg1: null);
+        }
+    }
+
     /// <summary>Asynchronously runs <paramref name="action"/> on the UI thread, forwarding exceptions like WinForms' InvokeAndForget.</summary>
     public static void InvokeAndForget(this Visual control, Action action, CancellationToken cancellationToken = default)
         => control.InvokeAndForget(

@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
@@ -99,18 +98,9 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
             // Commands are frequently run synchronously from the UI thread, which blocks the message
             // loop and thus the paint of the list. Repaint it right away instead, so that a command
             // is listed while it runs rather than once it finished.
-            if (LogItems.IsEffectivelyVisible && LogItems.TranslatePoint(default, this) is Avalonia.Point position)
-            {
-                // Avalonia's synchronous platform paint commits existing visuals, so realize new rows first.
-                LogItems.UpdateLayout();
-                HandlePaint(this, new Rect(position, LogItems.Bounds.Size));
-            }
+            LogItems.Update();
         }
     }
-
-    // Avalonia's synchronous native paint callback is private. It commits the frame without pumping input.
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "HandlePaint")]
-    private static extern void HandlePaint(TopLevel topLevel, Rect dirtyRect);
 
     private void RefreshCommandCacheItems()
     {
