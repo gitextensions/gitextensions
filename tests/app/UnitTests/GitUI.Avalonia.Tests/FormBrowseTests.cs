@@ -454,8 +454,10 @@ public sealed class FormBrowseTests
     [TestCase("unrelated-bits")]
     [TestCase("unregistered-broadcast")]
     [TestCase("native-modal")]
+    [TestCase("linux-launcher")]
     public async Task Native_close_requests_should_reach_the_real_modal_before_BrowseAsync(string reason)
     {
+        WindowsCloseRequests.TestAccessor.ClearInstalledHooks();
         var previousRegister = WindowsCloseRequests.TestAccessor.Register;
         var previousAttach = WindowsCloseRequests.TestAccessor.Attach;
         var previousDetach = WindowsCloseRequests.TestAccessor.Detach;
@@ -482,7 +484,7 @@ public sealed class FormBrowseTests
             WindowsCloseRequests.TestAccessor.Register = name =>
             {
                 registeredName = name;
-                return reason == "unregistered-broadcast" ? 0 : closeAllMessage;
+                return reason is "unregistered-broadcast" or "linux-launcher" ? 0 : closeAllMessage;
             };
             WindowsCloseRequests.TestAccessor.Attach = (window, callback) =>
             {
@@ -513,6 +515,13 @@ public sealed class FormBrowseTests
                 {
                     modal.Owner.Should().BeSameAs(form);
                     modal.IsVisible.Should().BeTrue();
+                    if (reason == "linux-launcher")
+                    {
+                        new LinuxLauncherShell().InvokeAction(LinuxLauncherActions.CloseAll);
+                        closed.Should().Equal("modal", "browse");
+                        return;
+                    }
+
                     bool handled = false;
                     uint message = reason switch
                     {

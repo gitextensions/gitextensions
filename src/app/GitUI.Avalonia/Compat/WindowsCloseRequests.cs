@@ -52,22 +52,21 @@ internal static class WindowsCloseRequests
         {
             // Cross-platform constraint: other platforms have no broadcast window message, so the request
             // reaches the windows of this instance only.
-            DispatchToInstalledWindows(message);
+            CloseInstalledWindows();
         }
     }
 
     /// <summary>
-    /// Delivers a message to every installed window callback of this instance, as the native window
-    /// procedure would.
+    /// Delivers a system close request to every installed window callback of this instance.
     /// </summary>
-    internal static void DispatchToInstalledWindows(uint message)
+    internal static void CloseInstalledWindows()
     {
         foreach ((TopLevel window, List<Win32Properties.CustomWndProcHookCallback> callbacks) in InstalledHooks.ToArray())
         {
             foreach (Win32Properties.CustomWndProcHookCallback callback in callbacks.ToArray())
             {
                 bool handled = false;
-                callback(ApplicationForms.GetHandle(window), message, 0, 0, ref handled);
+                callback(ApplicationForms.GetHandle(window), SystemCommand, CloseCommand, 0, ref handled);
             }
         }
     }
@@ -119,6 +118,8 @@ internal static class WindowsCloseRequests
     // parity-scaffolding: observes only the external registration boundary supplied by the real Browse constructor.
     internal readonly struct TestAccessor
     {
+        internal static void ClearInstalledHooks() => InstalledHooks.Clear();
+
         internal static Func<string, uint>? Register
         {
             get => _registerForTesting;

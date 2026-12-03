@@ -62,7 +62,8 @@ repository in the current application launch mode, including framework-dependent
 Flatpak. Repository shortcuts preserve directory names with trailing spaces where the filesystem supports them.
 Stock GNOME Shell and COSMIC show neither yet. The desktop entry also offers Commit, Push, Pull and Close all windows: the first
 three act in the most recently used Browse window (or start Git Extensions when none is running),
-and Close all windows closes every running instance.
+and Close all windows asks every running instance to close. Each instance closes its active dialog first
+and respects a canceled close.
 Dialogs that originally expose context help provide a Help icon in their footer and the F1 key.
 Both open the same manual section; an invalid section disables the help action.
 On Windows and macOS, an installed single-page manual at `help/index.html` next to the application provides offline Help and F1.
