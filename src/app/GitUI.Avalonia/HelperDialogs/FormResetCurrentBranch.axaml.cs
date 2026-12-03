@@ -19,8 +19,6 @@ public partial class FormResetCurrentBranch : GitModuleForm
 
     private string? _displayedBranch;
 
-    // The native warning and process dialogs can dispatch another click while Reset is running.
-
     public enum ResetType
     {
         Soft,

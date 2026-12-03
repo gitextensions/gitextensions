@@ -2270,9 +2270,19 @@ public sealed class DashboardTests
                   WinFormsShims.MessageBoxIcon.Error, Arg.Any<WinFormsShims.MessageBoxDefaultButton>())
             .Returns(_ =>
             {
-                name.Text = "Release";
-                ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                return WinFormsShims.DialogResult.OK;
+                using InitializedTestForm validation = new();
+                Dispatcher.UIThread.Post(() =>
+                {
+                    try
+                    {
+                        form.ClickControl(ok);
+                    }
+                    finally
+                    {
+                        validation.DialogResult = WinFormsShims.DialogResult.OK;
+                    }
+                }, DispatcherPriority.ApplicationIdle);
+                return validation.ShowDialog(form);
             });
 
         WinFormsShims.ShimHost.MessageBoxHost = host;
@@ -2287,15 +2297,16 @@ public sealed class DashboardTests
             form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
 
             name.Text = rejected;
-            ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.ClickControl(ok);
 
             host.ReceivedCalls().Should().ContainSingle();
             form.Category.Should().Be("Team");
             form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
-            name.Text.Should().Be("Release");
+            name.Text.Should().Be(rejected);
+            name.Text = "Release";
             ok.IsEnabled.Should().BeTrue();
 
-            ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.ClickControl(ok);
 
             form.Category.Should().Be("Release");
             form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
