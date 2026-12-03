@@ -102,8 +102,9 @@ internal sealed class MinttyKeyboardHook : IDisposable
     {
         if (key is VIRTUAL_KEY.VK_TAB)
         {
-            // Unmodified Tab must reach the shell for tab completion; Ctrl+Tab switches tabs.
+            // Unmodified Tab must reach the shell for tab completion unless explicitly configured otherwise.
             // Alt+Tab is handled by the OS.
+            // Ctrl+Tab and Ctrl+Shift+Tab always switch host tabs (does only work if the regarding hotkeys are assigned).
             return !altDown && (_interceptTabPress || IsCtrlDown);
         }
 
@@ -113,13 +114,13 @@ internal sealed class MinttyKeyboardHook : IDisposable
         }
 
         // Ctrl + digit is used for focus control. Ctrl+Alt is AltGr, i.e. text input.
-        if (key is >= VIRTUAL_KEY.VK_0 and <= VIRTUAL_KEY.VK_9 && IsCtrlDown && !altDown)
+        if (key is >= VIRTUAL_KEY.VK_0 and <= VIRTUAL_KEY.VK_9 && !altDown && IsCtrlDown)
         {
             return true;
         }
 
         // Alt + character (mnemonic). Ctrl+Alt is AltGr, i.e. text input.
-        return altDown && !IsCtrlDown && key is (>= VIRTUAL_KEY.VK_A and <= VIRTUAL_KEY.VK_Z) or (>= VIRTUAL_KEY.VK_0 and <= VIRTUAL_KEY.VK_9);
+        return key is (>= VIRTUAL_KEY.VK_A and <= VIRTUAL_KEY.VK_Z) or (>= VIRTUAL_KEY.VK_0 and <= VIRTUAL_KEY.VK_9) && altDown && !IsCtrlDown;
     }
 
     private unsafe bool TryHandle(WPARAM messageId, LPARAM hookData)
