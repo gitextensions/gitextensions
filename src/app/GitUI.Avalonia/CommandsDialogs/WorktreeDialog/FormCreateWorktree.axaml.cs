@@ -13,8 +13,6 @@ namespace GitUI.CommandsDialogs.WorktreeDialog;
 
 public sealed partial class FormCreateWorktree : GitExtensionsDialog
 {
-    private bool _createInProgress;
-
     private readonly AsyncLoader _branchesLoader = new();
     private readonly char[] _invalidCharsInPath = Path.GetInvalidFileNameChars();
     private readonly GitBranchNameOptions _gitBranchNameOptions = new(AppSettings.AutoNormaliseSymbol);
@@ -154,11 +152,6 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
 
     private void CreateWorktree()
     {
-        if (_createInProgress)
-        {
-            return;
-        }
-
         // The branch name may not have lost focus yet (e.g. when triggered via the accept button),
         // so normalise it here to avoid passing an invalid name (e.g. containing spaces) to git.
         if (rbCreateNewBranch.IsChecked == true)
@@ -201,22 +194,14 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
             }
         }
 
-        // The native process window pumps dispatcher events for the same confirm button and keyboard route.
+        // A programmatic close can precede completion of the native process.
         bool wasVisible = IsVisible;
         IGitUICommands commands = UICommands;
-        _createInProgress = true;
-        try
+        bool created = commands.StartGitCommandProcessDialog(
+            this, CreateWorktreeCommand(commands.Module, relativePath.Quote(), newBranchOption));
+        if ((!wasVisible || IsVisible) && ReferenceEquals(commands, UICommands))
         {
-            bool created = commands.StartGitCommandProcessDialog(
-                this, CreateWorktreeCommand(commands.Module, relativePath.Quote(), newBranchOption));
-            if ((!wasVisible || IsVisible) && ReferenceEquals(commands, UICommands))
-            {
-                DialogResult = created ? WinFormsShims.DialogResult.OK : WinFormsShims.DialogResult.None;
-            }
-        }
-        finally
-        {
-            _createInProgress = false;
+            DialogResult = created ? WinFormsShims.DialogResult.OK : WinFormsShims.DialogResult.None;
         }
     }
 

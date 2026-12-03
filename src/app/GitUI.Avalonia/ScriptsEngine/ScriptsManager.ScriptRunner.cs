@@ -169,17 +169,12 @@ partial class ScriptsManager
             }
 
             if (script.AskConfirmation
-                && MessageBoxes.Show(
+                && (MessageBoxes.Show(
                     owner,
                     $"{TranslatedStrings.ScriptConfirmExecute}: '{script.GetDisplayName()}'?",
                     TranslatedStrings.ScriptText,
                     MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question) != DialogResult.Yes)
-            {
-                return false;
-            }
-
-            if (!IsCurrent())
+                    MessageBoxIcon.Question) != DialogResult.Yes || !IsCurrent()))
             {
                 return false;
             }

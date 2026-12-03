@@ -997,7 +997,8 @@ public sealed class FormPullTests
             await started.Task.WaitAsync(deadline.Token);
             if (change == "repeat")
             {
-                form.Mergetool.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                form.IsEnabled.Should().BeFalse();
+                form.ClickControl(form.Mergetool);
             }
             else if (change == "close while running")
             {

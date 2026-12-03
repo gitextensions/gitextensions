@@ -1062,13 +1062,13 @@ public sealed class RebaseTests
             };
             if (processes.Count == 1)
             {
-                filter.Text = "later.txt";
-                preview.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                form.ClickControl(preview);
+                form.ClickControl(add);
             }
         });
 
-        preview.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        form.ClickControl(preview);
 
         FormProcess previewProcess = processes.Should().ContainSingle().Which;
         previewProcess.ProcessArguments.Should().Be("add --dry-run approved.txt");
@@ -1076,7 +1076,9 @@ public sealed class RebaseTests
         repository.Module.GitExecutable.GetOutput("diff --cached --name-only").Should().BeNullOrWhiteSpace();
         form.IsVisible.Should().BeTrue();
 
-        add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        filter.Text.Should().Be("approved.txt");
+        filter.Text = "later.txt";
+        form.ClickControl(add);
 
         processes.Should().HaveCount(2);
         repository.Module.GitExecutable.GetOutput("diff --cached --name-only").Trim().Should().Be("later.txt");
