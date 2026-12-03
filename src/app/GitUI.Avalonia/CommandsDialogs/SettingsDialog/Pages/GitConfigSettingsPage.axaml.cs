@@ -462,7 +462,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
     private void ConfigureEncoding_Click(object? sender, EventArgs e)
     {
         using FormAvailableEncodings dialog = new();
-        if (dialog.ShowDialog(TopLevel.GetTopLevel(this) as GitExtensions.Shims.WinForms.IWin32Window)
+        if (dialog.ShowDialog(ApplicationForms.FindTopLevel(this) as GitExtensions.Shims.WinForms.IWin32Window)
             == GitExtensions.Shims.WinForms.DialogResult.OK)
         {
             CommonLogic.FillEncodings(Global_FilesEncoding);

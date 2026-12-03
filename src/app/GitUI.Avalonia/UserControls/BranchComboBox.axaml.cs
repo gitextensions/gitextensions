@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitUI.Compat;
 using GitUI.HelperDialogs;
 using Microsoft;
 using ResourceManager;
@@ -126,7 +127,7 @@ public partial class BranchComboBox : GitExtensionsControl
             formSelectMultipleBranches.SelectBranch(branch.CompleteName ?? branch.Name);
         }
 
-        WinFormsShims.IWin32Window? owner = TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window;
+        WinFormsShims.IWin32Window? owner = ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window;
         formSelectMultipleBranches.ShowDialog(owner);
         branches.SelectedItem = null;
 

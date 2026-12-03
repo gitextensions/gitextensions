@@ -2172,7 +2172,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     }
 
     private WinFormsShims.IWin32Window? GetOwner()
-        => TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window;
+        => ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window;
 
     /// <summary>
     ///  Starts (re)loading the history of <paramref name="module"/> in the background,

@@ -5,6 +5,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using GitExtensions.Shims.WinForms;
 using GitUI.Compat;
+using Tmds.DBus.Protocol;
 
 namespace GitExtensions.Compat;
 
@@ -72,8 +73,8 @@ internal sealed class PortalConformanceProbe
         try
         {
             WriteReport();
-            _fileChooserAvailable = await _portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface);
-            _openUriAvailable = await _portal.IsInterfaceAvailableAsync(XdgDesktopPortal.OpenUriInterface);
+            _fileChooserAvailable = await IsInterfaceAvailableAsync("org.freedesktop.portal.FileChooser");
+            _openUriAvailable = await IsInterfaceAvailableAsync(XdgDesktopPortal.OpenUriInterface);
             WriteReport();
 
             if (_expectedMode == "present")
@@ -108,39 +109,78 @@ internal sealed class PortalConformanceProbe
         WriteReport();
     }
 
+    // parity-scaffolding: the portal probe reports backend availability before driving the desktop.
+    private static async Task<bool> IsInterfaceAvailableAsync(string interfaceName)
+    {
+        try
+        {
+            if (DBusAddress.Session is not { } address)
+            {
+                return false;
+            }
+
+            TimeSpan timeout = TimeSpan.FromSeconds(8);
+            using DBusConnection connection = new(new DBusConnectionOptions(address)
+            {
+                AutoConnect = false,
+            });
+            await connection.ConnectAsync().AsTask().WaitAsync(timeout);
+            MessageWriter writer = connection.GetMessageWriter();
+            writer.WriteMethodCallHeader(
+                "org.freedesktop.portal.Desktop",
+                "/org/freedesktop/portal/desktop",
+                "org.freedesktop.DBus.Properties",
+                "Get",
+                "ss");
+            writer.WriteString(interfaceName);
+            writer.WriteString("version");
+            VariantValue version = await connection.CallMethodAsync(
+                writer.CreateMessage(),
+                static (message, _) => message.GetBodyReader().ReadVariantValue(),
+                null).WaitAsync(timeout);
+            return version.GetUInt32() > 0;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
     private void RunPickers()
     {
         _stage = "openFilePicker";
         WriteReport();
-        _openFilePickerCompleted = PortalPickerGuard.PickPath(_mainWindow, new FilePickerOpenOptions
+        _openFilePickerCompleted = NativePicker.PickPath(_mainWindow, new FilePickerOpenOptions
         {
             AllowMultiple = false,
             Title = "P8.2 Open file",
-        }, initialDirectory: null, _portal) is not null;
+        }, initialDirectory: null) is not null;
 
         _stage = "openFolderPicker";
         WriteReport();
-        _openFolderPickerCompleted = PortalPickerGuard.PickPath(_mainWindow, new FolderPickerOpenOptions
+        _openFolderPickerCompleted = NativePicker.PickPath(_mainWindow, new FolderPickerOpenOptions
         {
             AllowMultiple = false,
             Title = "P8.2 Open folder",
-        }, initialDirectory: null, _portal) is not null;
+        }, initialDirectory: null) is not null;
 
         _stage = "saveFilePicker";
         WriteReport();
-        _saveFilePickerCompleted = PortalPickerGuard.PickPath(_mainWindow, new FilePickerSaveOptions
+        string? savePath = NativePicker.PickPath(_mainWindow, new FilePickerSaveOptions
         {
-            SuggestedFileName = "p82-portal.txt",
+            SuggestedFileName = "p82-portal",
+            DefaultExtension = "txt",
             Title = "P8.2 Save file",
-        }, initialDirectory: null, _portal) is not null;
+        }, initialDirectory: null);
+        _saveFilePickerCompleted = Path.GetExtension(savePath) == ".txt";
 
         _stage = "cancelFilePicker";
         WriteReport();
-        _cancelFilePickerCompleted = PortalPickerGuard.PickPath(_mainWindow, new FilePickerOpenOptions
+        _cancelFilePickerCompleted = NativePicker.PickPath(_mainWindow, new FilePickerOpenOptions
         {
             AllowMultiple = false,
             Title = "P8.3 Cancel file",
-        }, initialDirectory: null, _portal) is null;
+        }, initialDirectory: null) is null;
     }
 
     private void WriteReport()

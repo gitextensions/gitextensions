@@ -279,22 +279,6 @@ public sealed class GourcePluginTests
             options.SuggestedStartLocation.Should().BeSameAs(repositoryFolder);
             return Task.FromResult<IReadOnlyList<IStorageFolder>>(accept ? [chosenFolder] : []);
         });
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(call =>
-        {
-            XdgFileChooserRequest request = call.Arg<XdgFileChooserRequest>();
-            request.Multiple.Should().BeFalse();
-            request.CurrentFolder.Should().Be(request.Directory ? _workingDirectory : executableDirectory);
-            if (!request.Directory)
-            {
-                request.Filters.Should().ContainSingle().Which.Patterns.Should().Equal(executableName);
-            }
-
-            return accept
-                ? new XdgFileChooserResult(0, [new Uri(request.Directory ? selectedRepository : selectedExecutable)])
-                : new XdgFileChooserResult(1, []);
-        });
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
@@ -302,7 +286,6 @@ public sealed class GourcePluginTests
         module.WorkingDir.Returns(_workingDirectory);
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
-        commands.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
         using GourceStart form = new(executablePath, new GitUIEventArgs(ownerForm: null, commands), "");
         GourceStartTestSupport.Accessor accessor = form.GetTestAccessor();
         form.Show();
@@ -313,15 +296,8 @@ public sealed class GourcePluginTests
 
         accessor.GourcePath.Text.Should().Be(accept ? selectedExecutable : executablePath);
         accessor.WorkingDir.Text.Should().Be(accept ? selectedRepository : _workingDirectory);
-        if (OperatingSystem.IsLinux())
-        {
-            _ = portal.Received(2).ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>());
-        }
-        else
-        {
-            _ = storage.Received(1).OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>());
-            _ = storage.Received(1).OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>());
-        }
+        _ = storage.Received(1).OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>());
+        _ = storage.Received(1).OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>());
     }
 
     [AvaloniaTest]

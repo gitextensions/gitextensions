@@ -80,8 +80,7 @@ public sealed partial class FormAddSubmodule : GitModuleForm
 
     private void BrowseClick(object? sender, EventArgs e)
     {
-        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        string? userSelectedPath = PortalPickerGuard.PickPath(this, new FolderPickerOpenOptions(), GetDirectoryText(), portal);
+        string? userSelectedPath = NativePicker.PickPath(this, new FolderPickerOpenOptions(), GetDirectoryText());
         if (userSelectedPath is not null)
         {
             Directory.SelectedIndex = -1;

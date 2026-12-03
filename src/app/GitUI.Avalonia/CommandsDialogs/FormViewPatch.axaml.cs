@@ -102,9 +102,7 @@ public partial class FormViewPatch : GitModuleForm
     private async Task BrowsePatchAsync()
     {
         CancellationToken request = _patchLoads.Next();
-        TryGetUICommands(out IGitUICommands? commands);
-        IXdgDesktopPortal portal = commands?.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        string? path = await PortalPickerGuard.PickPathAsync(this, new FilePickerOpenOptions
+        string? path = await NativePicker.PickPathAsync(this, new FilePickerOpenOptions
         {
             AllowMultiple = false,
             Title = _patchFileFilterTitle.Text,
@@ -112,7 +110,7 @@ public partial class FormViewPatch : GitModuleForm
             [
                 new FilePickerFileType(_patchFileFilterString.Text) { Patterns = ["*.patch"] },
             ],
-        }, Environment.CurrentDirectory, portal);
+        }, Environment.CurrentDirectory);
 
         // A caller can load a different patch programmatically while a native chooser is open.
         if (request.IsCancellationRequested)

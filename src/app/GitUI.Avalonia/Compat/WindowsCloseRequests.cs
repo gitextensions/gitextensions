@@ -100,7 +100,7 @@ internal static class WindowsCloseRequests
         }
     }
 
-    internal static Window? FindModalForm() => ModalDialog.ActiveWindow ?? GetOpenForms().FirstOrDefault(form => form.IsVisible && form.Modal);
+    internal static Window? FindModalForm() => GetOpenForms().FirstOrDefault(form => form.Modal);
 
     /// <summary>
     /// Gets the application's open forms, like WinForms <c>Application.OpenForms</c>.

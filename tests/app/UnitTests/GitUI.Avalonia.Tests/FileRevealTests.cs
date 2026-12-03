@@ -421,9 +421,6 @@ public sealed class FileRevealTests
         factory.CreateProvider(owner).Returns(ownerStorage);
         IClassicDesktopStyleApplicationLifetime desktop = Substitute.For<IClassicDesktopStyleApplicationLifetime>();
         desktop.MainWindow.Returns(route == "owned before main" ? (Window?)null : main);
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(new XdgFileChooserResult(0, [new Uri(selected)]));
         try
         {
             if (route != "owned before main")
@@ -432,7 +429,7 @@ public sealed class FileRevealTests
             }
 
             owner.Show();
-            AvaloniaFolderPicker picker = new(desktop, portal);
+            AvaloniaFolderPicker picker = new(desktop);
 
             picker.PickFolder(route == "fallback" ? null : owner, start).Should().Be(selected);
 

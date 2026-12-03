@@ -105,20 +105,12 @@ public sealed class ArchiveTests
             PickerAccepted();
             return Task.FromResult(action == "Cancel" ? null : output);
         });
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(_ =>
-        {
-            PickerAccepted();
-            return action == "Cancel" ? new XdgFileChooserResult(1, []) : new XdgFileChooserResult(0, [destinationUri]);
-        });
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
         using ServiceContainer application = new();
         GitExtensions.ServiceContainerRegistry.RegisterServices(application);
         using ServiceContainer services = new(application);
-        services.AddService<IXdgDesktopPortal>(portal);
 
         List<FormProcess> operations = [];
         int revisionChoosers = 0;

@@ -183,8 +183,7 @@ public sealed partial class SshSettingsPage : SettingsPageWithHeader
                 FilePickerFileTypes.All,
             ],
         };
-        IXdgDesktopPortal portal = ServiceProvider.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        string? path = await PortalPickerGuard.PickPathAsync(this, options, Path.GetDirectoryName(target.Text), portal);
+        string? path = await NativePicker.PickPathAsync(this, options, Path.GetDirectoryName(target.Text));
         if (!string.IsNullOrEmpty(path))
         {
             target.Text = path;

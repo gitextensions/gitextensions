@@ -363,9 +363,10 @@ On Linux, a session with `WAYLAND_DISPLAY` set uses Avalonia's native Wayland ba
 An X11-only session, or an explicit launch with `WAYLAND_DISPLAY` unset, uses the X11
 backend. Both paths are exercised by the development runtime harness under `eng/avalonia`.
 The Flatpak release candidate is Wayland-only; it does not expose an X11 socket to the application.
-The portal backend must provide `org.freedesktop.portal.FileChooser` and
-`org.freedesktop.portal.OpenURI`. Contributors can exercise both the available and unavailable
-paths on Linux after a Debug build:
+Avalonia uses the desktop file chooser portal when it can attach the chooser to its owner. On
+Wayland compositors without the xdg-foreign export protocol, Avalonia opens its own file picker.
+Opening files, folders and URLs through the desktop uses `org.freedesktop.portal.OpenURI`.
+Contributors can exercise portal routing on Linux after a Debug build:
 
 ```console
 bash eng/avalonia/portal-conformance.sh eng/avalonia/parity-evidence/portal

@@ -192,8 +192,7 @@ public partial class FormApplyPatch : GitModuleForm
                 },
             ],
         };
-        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        return PortalPickerGuard.PickPathAsync(this, options, initialDirectory, portal);
+        return NativePicker.PickPathAsync(this, options, initialDirectory);
     }
 
     private void BrowsePatch_Click(object? sender, EventArgs e)

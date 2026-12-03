@@ -964,7 +964,7 @@ public sealed partial class BlameControl : GitModuleControl
     }
 
     private WinFormsShims.IWin32Window? GetOwner()
-        => TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window;
+        => ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window;
 
     private Color GetThemeColor(string resourceKey, Color fallback)
     {

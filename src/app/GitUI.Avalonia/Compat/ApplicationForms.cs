@@ -7,8 +7,8 @@ using Avalonia.Controls.Primitives;
 
 namespace GitUI.Compat;
 
-// Framework constraint: WinForms Form.Handle and Form.ActiveForm have no direct Avalonia equivalents.
-internal static class ApplicationForms
+/// <summary>Resolves the owning windows and handles for WinForms-shaped application operations.</summary>
+public static class ApplicationForms
 {
     // parity-scaffolding: substitutes only native window handles in a headless host.
     private static Func<TopLevel, nint>? _handleForTesting;
@@ -73,8 +73,8 @@ internal static class ApplicationForms
     internal static Window? FindWindow(nint windowHandle)
         => windowHandle == 0 ? null : GetWindows().FirstOrDefault(window => GetHandle(window) == windowHandle);
 
-    // A native popup is its own visual root but belongs to the window underneath it.
-    internal static TopLevel? FindTopLevel(Visual? visual)
+    /// <summary>Finds the top level that owns the visual, including visuals inside native popups.</summary>
+    public static TopLevel? FindTopLevel(Visual? visual)
     {
         TopLevel? topLevel = TopLevel.GetTopLevel(visual);
         while (topLevel is PopupRoot popup)
