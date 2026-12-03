@@ -809,6 +809,14 @@ public static partial class AppSettings
 
     public static string? GetGitExtensionsDirectory()
     {
+#if !WINDOWS
+        // The portable target can run as a managed DLL or through an extensionless app host.
+        if (!OperatingSystem.IsWindows() || _applicationExecutablePath == Application.ExecutablePath)
+        {
+            return Application.StartupPath;
+        }
+#endif
+
         return Path.GetDirectoryName(GetGitExtensionsFullPath());
     }
 

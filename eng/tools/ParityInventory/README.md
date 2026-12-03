@@ -14,8 +14,12 @@ dotnet run --project eng/tools/ParityInventory -- compare `
   --output eng/avalonia/parity-evidence/P0.4/functional-findings.json
 ```
 
-The report schema version is `8` (aggregate sweep schema `7`). It contains:
+The report schema version is `9` (aggregate sweep schema `7`). It contains:
 
+- Designer assignments from `InitializeComponent` and assignments from the matching twin source
+  and AXAML. Entries carry the target, authored value and source line. Application-control
+  properties are checked for missing assignments and literal Boolean differences. Layout and
+  other framework values are available for review alongside the native assignments;
 - recursive declared-member coverage of nested classes, structs, interfaces and records. A
   primary constructor and positional record properties are included; class primary parameters
   never become invented fields or properties. Explicit record properties are counted once. A

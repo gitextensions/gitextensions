@@ -2,6 +2,7 @@
                                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                                  xmlns:compat="using:GitUI.Compat"
                                  xmlns:settings="using:GitUI.CommandsDialogs.SettingsDialog"
+                                 xmlns:settingsControls="using:GitUI.UserControls.Settings"
                                  x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.DiffViewerSettingsPage"
                                  Text="Diff viewer">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled"
@@ -22,9 +23,10 @@
                     Content="Remember the 'Show nonprinting characters' preference" />
           <CheckBox x:Name="chkRememberShowEntireFilePreference"
                     Content="Remember the 'Show entire file' preference" />
-          <CheckBox x:Name="chkRememberDiffAppearancePreference"
-                    compat:TranslationCompat.TranslateToolTip="False"
-                    Content="Remember the 'Diff appearance' preference" />
+          <settingsControls:SettingsCheckBox x:Name="chkRememberDiffAppearancePreference"
+                                            ManualSectionAnchorName="diff-appearance"
+                                            compat:TranslationCompat.TranslateToolTip="False"
+                                            Text="Remember the 'Diff appearance' preference" />
           <CheckBox x:Name="chkRememberNumberOfContextLines"
                     Content="Remember the 'Number of context lines' preference" />
           <CheckBox x:Name="chkRememberShowSyntaxHighlightingInDiff"
@@ -35,12 +37,14 @@
                     Content="Enable automatic continuous scroll (without ALT button)" />
           <CheckBox x:Name="chkOpenSubmoduleDiffInSeparateWindow"
                     Content="Open Submodule Diff in separate window" />
-          <CheckBox x:Name="chkShowDiffForAllParents"
-                    compat:TranslationCompat.TranslateToolTip="False"
-                    Content="Show file differences for all parents in browse dialog" />
-          <CheckBox x:Name="chkShowAllCustomDiffTools"
-                    compat:TranslationCompat.TranslateToolTip="False"
-                    Content="Show all available difftools" />
+          <settingsControls:SettingsCheckBox x:Name="chkShowDiffForAllParents"
+                                            ManualSectionAnchorName="general-show-file-differences-for-all-parents-in-browse-dialog"
+                                            compat:TranslationCompat.TranslateToolTip="False"
+                                            Text="Show file differences for all parents in browse dialog" />
+          <settingsControls:SettingsCheckBox x:Name="chkShowAllCustomDiffTools"
+                                            ManualSectionAnchorName="general-show-all-available-difftools"
+                                            compat:TranslationCompat.TranslateToolTip="False"
+                                            Text="Show all available difftools" />
           <Grid ColumnDefinitions="Auto,Auto"
                 RowDefinitions="Auto,Auto"
                 ColumnSpacing="8">
@@ -72,12 +76,14 @@
                 Header="Diff coloring">
         <StackPanel x:Name="tlpnlDiffColoring"
                     Margin="8,4,8,8">
-          <CheckBox x:Name="chkUseGitColoring"
-                    compat:TranslationCompat.TranslateToolTip="False"
-                    Content="Git coloring" />
-          <CheckBox x:Name="chkUseGEThemeGitColoring"
-                    compat:TranslationCompat.TranslateToolTip="False"
-                    Content="Reverse background color" />
+          <settingsControls:SettingsCheckBox x:Name="chkUseGitColoring"
+                                            ManualSectionAnchorName="diff-coloring-git-coloring"
+                                            compat:TranslationCompat.TranslateToolTip="False"
+                                            Text="Git coloring" />
+          <settingsControls:SettingsCheckBox x:Name="chkUseGEThemeGitColoring"
+                                            ManualSectionAnchorName="diff-coloring-reverse-background-color"
+                                            compat:TranslationCompat.TranslateToolTip="False"
+                                            Text="Reverse background color" />
         </StackPanel>
       </GroupBox>
     </StackPanel>

@@ -5,7 +5,7 @@ namespace GitExtensions.ParityInventory;
 // parity-scaffolding: Supplies the stable interchange contract consumed by later parity tooling.
 internal sealed record InventoryReport
 {
-    public const int CurrentSchemaVersion = 8;
+    public const int CurrentSchemaVersion = 9;
 
     public required int SchemaVersion { get; init; }
 
@@ -50,6 +50,14 @@ internal sealed record SourceInventory
     public required IReadOnlyList<TranslationKeyEntry> TranslationKeys { get; init; }
 
     public required IReadOnlyList<CommentEntry> Comments { get; init; }
+
+    public IReadOnlyList<DesignerPropertyEntry> DesignerProperties { get; init; } = [];
+}
+
+// parity-scaffolding: Records the target, property, and authored value for source review.
+internal sealed record DesignerPropertyEntry(string Part, string Target, string Property, string Value, int Line)
+{
+    public bool ApplicationProperty { get; init; }
 }
 
 // parity-scaffolding: Records a source partial and its expected corresponding path.

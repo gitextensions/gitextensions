@@ -35,9 +35,10 @@ mkdir -p "$evidence_dir"
 probe_root="$(mktemp -d "${TMPDIR:-/tmp}/gitextensions-p81-wayland.XXXXXX")"
 runtime_dir="$probe_root/runtime"
 settings_root="$probe_root/settings"
-fixture_repo="$probe_root/repository"
+fixture_root="$probe_root/fixture"
+fixture_repo="$fixture_root/repository"
 mkdir -m 700 "$runtime_dir"
-mkdir -p "$settings_root/config/GitExtensions/GitExtensions" "$settings_root/home" "$fixture_repo"
+mkdir -p "$settings_root/config/GitExtensions/GitExtensions" "$settings_root/home"
 
 app_pid=
 compositor_pid=
@@ -78,12 +79,7 @@ cat > "$settings_root/config/GitExtensions/GitExtensions/GitExtensions.settings"
   </item>
 </dictionary>
 EOF
-git -C "$fixture_repo" init --quiet --initial-branch=main
-git -C "$fixture_repo" config user.name "P8.1 Wayland Conformance"
-git -C "$fixture_repo" config user.email "p81-wayland@example.invalid"
-printf 'P8.1 Wayland conformance\n' > "$fixture_repo/wayland.txt"
-git -C "$fixture_repo" add wayland.txt
-git -C "$fixture_repo" -c commit.gpgSign=false commit --quiet -m initial
+python3 "$repo_root/eng/avalonia/build-representative-repository.py" "$fixture_root" > "$evidence_dir/repository.json"
 
 stdout_log="$evidence_dir/stdout.log"
 stderr_log="$evidence_dir/stderr.log"

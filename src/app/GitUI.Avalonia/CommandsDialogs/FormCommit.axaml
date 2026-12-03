@@ -72,7 +72,7 @@
                 IsHitTestVisible="False" />
           <Grid x:Name="_contentPanel"
                 Grid.Row="1">
-            <gitui:FileStatusList x:Name="Unstaged" />
+            <gitui:FileStatusList x:Name="Unstaged" SelectFirstItemOnSetItems="False" />
             <revisionGrid:LoadingControl x:Name="Loading"
                                          IsVisible="False" />
           </Grid>
@@ -129,7 +129,7 @@
                                IsEnabled="False" />
           </Grid>
           <Grid Grid.Row="1">
-            <gitui:FileStatusList x:Name="Staged" />
+            <gitui:FileStatusList x:Name="Staged" SelectFirstItemOnSetItems="False" />
             <ProgressBar x:Name="LoadingStaged"
                          Width="150"
                          HorizontalAlignment="Center"

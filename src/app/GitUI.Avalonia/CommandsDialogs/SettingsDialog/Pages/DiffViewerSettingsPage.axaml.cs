@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using GitCommands;
 using GitExtensions.Extensibility.Settings;
 using GitUI.UserControls.RevisionGrid;
+using GitUI.UserControls.Settings;
 using ResourceManager;
 
 namespace GitUI.CommandsDialogs.SettingsDialog.Pages;
@@ -34,7 +35,7 @@ public partial class DiffViewerSettingsPage : SettingsPageWithHeader
     {
         InitializeComponent();
         btnSaveCurrentViewSettingsAsDefault.Click += btnSaveCurrentViewSettingsAsDefault_Click;
-        chkUseGitColoring.IsCheckedChanged += chkUseGitColoring_CheckedChanged;
+        chkUseGitColoring.CheckedChanged += chkUseGitColoring_CheckedChanged;
         ConfigureTranslatedText();
         ConfigureToolTips();
         InitializeComplete();
@@ -45,19 +46,19 @@ public partial class DiffViewerSettingsPage : SettingsPageWithHeader
         chkRememberIgnoreWhiteSpacePreference.IsChecked = AppSettings.RememberIgnoreWhiteSpacePreference;
         chkOmitUninterestingDiff.IsChecked = AppSettings.OmitUninterestingDiff;
         chkRememberShowEntireFilePreference.IsChecked = AppSettings.RememberShowEntireFilePreference;
-        chkRememberDiffAppearancePreference.IsChecked = AppSettings.RememberDiffDisplayAppearance;
+        chkRememberDiffAppearancePreference.Checked = AppSettings.RememberDiffDisplayAppearance;
         chkRememberShowNonPrintingCharsPreference.IsChecked = AppSettings.RememberShowNonPrintingCharsPreference;
         chkRememberNumberOfContextLines.IsChecked = AppSettings.RememberNumberOfContextLines;
         chkRememberShowSyntaxHighlightingInDiff.IsChecked = AppSettings.RememberShowSyntaxHighlightingInDiff;
         chkOpenSubmoduleDiffInSeparateWindow.IsChecked = AppSettings.OpenSubmoduleDiffInSeparateWindow;
         chkContScrollToNextFileOnlyWithAlt.IsChecked = AppSettings.AutomaticContinuousScroll;
-        chkShowDiffForAllParents.IsChecked = AppSettings.ShowDiffForAllParents;
-        chkShowAllCustomDiffTools.IsChecked = AppSettings.ShowAvailableDiffTools;
+        chkShowDiffForAllParents.Checked = AppSettings.ShowDiffForAllParents;
+        chkShowAllCustomDiffTools.Checked = AppSettings.ShowAvailableDiffTools;
         VerticalRulerPosition.Value = AppSettings.DiffVerticalRulerPosition;
         MaxDiffFileSize.Value = Math.Clamp(AppSettings.MaxDiffFileSizeMb, MaxDiffFileSize.Minimum, MaxDiffFileSize.Maximum);
-        chkUseGitColoring.IsChecked = AppSettings.UseGitColoring;
-        chkUseGEThemeGitColoring.IsChecked = AppSettings.ReverseGitColoring;
-        chkUseGEThemeGitColoring.IsEnabled = chkUseGitColoring.IsChecked == true;
+        chkUseGitColoring.Checked = AppSettings.UseGitColoring;
+        chkUseGEThemeGitColoring.Checked = AppSettings.ReverseGitColoring;
+        chkUseGEThemeGitColoring.IsEnabled = chkUseGitColoring.Checked;
 
         base.SettingsToPage();
     }
@@ -67,24 +68,24 @@ public partial class DiffViewerSettingsPage : SettingsPageWithHeader
         AppSettings.RememberIgnoreWhiteSpacePreference = chkRememberIgnoreWhiteSpacePreference.IsChecked == true;
         AppSettings.OmitUninterestingDiff = chkOmitUninterestingDiff.IsChecked == true;
         AppSettings.RememberShowEntireFilePreference = chkRememberShowEntireFilePreference.IsChecked == true;
-        AppSettings.RememberDiffDisplayAppearance.Value = chkRememberDiffAppearancePreference.IsChecked == true;
+        AppSettings.RememberDiffDisplayAppearance.Value = chkRememberDiffAppearancePreference.Checked;
         AppSettings.RememberShowNonPrintingCharsPreference = chkRememberShowNonPrintingCharsPreference.IsChecked == true;
         AppSettings.RememberNumberOfContextLines = chkRememberNumberOfContextLines.IsChecked == true;
         AppSettings.RememberShowSyntaxHighlightingInDiff = chkRememberShowSyntaxHighlightingInDiff.IsChecked == true;
         AppSettings.OpenSubmoduleDiffInSeparateWindow = chkOpenSubmoduleDiffInSeparateWindow.IsChecked == true;
         AppSettings.AutomaticContinuousScroll = chkContScrollToNextFileOnlyWithAlt.IsChecked == true;
-        AppSettings.ShowDiffForAllParents = chkShowDiffForAllParents.IsChecked == true;
-        AppSettings.ShowAvailableDiffTools = chkShowAllCustomDiffTools.IsChecked == true;
+        AppSettings.ShowDiffForAllParents = chkShowDiffForAllParents.Checked;
+        AppSettings.ShowAvailableDiffTools = chkShowAllCustomDiffTools.Checked;
         AppSettings.DiffVerticalRulerPosition = Convert.ToInt32(VerticalRulerPosition.Value);
         AppSettings.MaxDiffFileSizeMb = Convert.ToInt32(MaxDiffFileSize.Value);
-        AppSettings.UseGitColoring.Value = chkUseGitColoring.IsChecked == true;
-        AppSettings.ReverseGitColoring.Value = chkUseGEThemeGitColoring.IsChecked == true;
+        AppSettings.UseGitColoring.Value = chkUseGitColoring.Checked;
+        AppSettings.ReverseGitColoring.Value = chkUseGEThemeGitColoring.Checked;
 
         base.PageToSettings();
     }
 
     private void chkUseGitColoring_CheckedChanged(object? sender, EventArgs e)
-        => chkUseGEThemeGitColoring.IsEnabled = chkUseGitColoring.IsChecked == true;
+        => chkUseGEThemeGitColoring.IsEnabled = chkUseGitColoring.Checked;
 
     public override void AddTranslationItems(GitExtensions.Extensibility.Translations.ITranslation translation)
     {
@@ -113,7 +114,7 @@ public partial class DiffViewerSettingsPage : SettingsPageWithHeader
 
     private void ConfigureTranslatedText()
     {
-        chkShowDiffForAllParents.Content = TranslatedStrings.ShowDiffForAllParentsText;
+        chkShowDiffForAllParents.Text = TranslatedStrings.ShowDiffForAllParentsText;
         chkContScrollToNextFileOnlyWithAlt.Content = TranslatedStrings.ContScrollToNextFileOnlyWithAlt;
     }
 
@@ -126,7 +127,7 @@ public partial class DiffViewerSettingsPage : SettingsPageWithHeader
         SetToolTip(chkUseGitColoring, nameof(chkUseGitColoring), GitColoringToolTip);
         SetToolTip(chkUseGEThemeGitColoring, nameof(chkUseGEThemeGitColoring), ReverseGitColoringToolTip);
 
-        void SetToolTip(Control control, string name, string source)
+        void SetToolTip(SettingsCheckBox control, string name, string source)
         {
             string text = translation?.TranslateItem(
                 nameof(DiffViewerSettingsPage),

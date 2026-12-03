@@ -929,6 +929,47 @@ public sealed class CommitInfoTests
     }
 
     [AvaloniaTest]
+    public void CommitInfoHeader_should_realign_translated_labels_when_the_portable_font_changes()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("Windows uses the native RichEdit tab interval.");
+        }
+
+        CommitInfoHeader header = new();
+        XhtmlTextBlock block = header.GetRevisionHeader();
+        Window window = new() { Width = 1100, Height = 200, Content = header };
+        window.Show();
+        try
+        {
+            block.SetXHTMLText(
+                "Author:\t<a href='gitext://author'>Ada Example</a>\n"
+                + "Parents:\t<a href='gitext://parent'>first parent</a>\n"
+                + "Révisions parentes et références liées &amp; importées:\t<a href='gitext://other'>second parent</a>",
+                alignLabelColumn: true);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            double firstOrigin = AssertAlignedValueColumn();
+
+            block.FontSize *= 1.5;
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            AssertAlignedValueColumn().Should().BeGreaterThan(firstOrigin);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        double AssertAlignedValueColumn()
+        {
+            Rect[] values = GetTextLinks(block).Select(link => GetTextLinkBounds(block, link)).ToArray();
+            values.Should().HaveCount(3);
+            values[1].X.Should().BeApproximately(values[0].X, 1);
+            values[2].X.Should().BeApproximately(values[0].X, 1);
+            return values[0].X;
+        }
+    }
+
+    [AvaloniaTest]
     [Category("P8.6i.126")]
     [TestCase("a37bf89fffa0b681b81ac532fc2188f0d54c7a90")]
     [TestCase("54930791bbaca26f32883b799bbed65f81ec9150")]

@@ -89,6 +89,8 @@ public partial class ViewPullRequestsForm : GitModuleForm
 
     private void WireControls()
     {
+        _postCommentText.TextBoxFont = new WinFormsShims.Font("Segoe UI", 9F);
+
         if (TryGetUICommands(out _))
         {
             // Framework constraint: WinForms GitModuleControls discover their containing form;

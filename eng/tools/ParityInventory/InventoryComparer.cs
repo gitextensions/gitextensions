@@ -14,6 +14,7 @@ internal static class InventoryComparer
         CompareMemberDetails(comparableOriginal, comparableTwin, findings);
         CompareMemberOrder(comparableOriginal, comparableTwin, findings);
         CompareEventWiring(comparableOriginal.EventWiring, comparableTwin.EventWiring, findings);
+        CompareDesignerProperties(comparableOriginal.DesignerProperties, comparableTwin.DesignerProperties, findings);
         CompareSet(comparableOriginal.EventHandlers, comparableTwin.EventHandlers, value => value, "events", "event.handler", findings);
         CompareMenuSequences(comparableOriginal.Menus, comparableTwin.Menus, findings);
         CompareSet(comparableOriginal.HotkeyCommandIds, comparableTwin.HotkeyCommandIds, value => value, "hotkeys", "hotkey.command", findings);
@@ -53,6 +54,41 @@ internal static class InventoryComparer
             AdaptedComments = commentComparison.AdaptedComments,
             AcceptedFrameworkDeviations = frameworkInputs.Deviations
         });
+    }
+
+    private static void CompareDesignerProperties(
+        IReadOnlyList<DesignerPropertyEntry> original,
+        IReadOnlyList<DesignerPropertyEntry> twin,
+        List<FunctionalFinding> findings)
+    {
+        ILookup<(string Target, string Property), DesignerPropertyEntry> native = twin.ToLookup(entry => (entry.Target, entry.Property));
+        foreach (DesignerPropertyEntry source in original.Where(entry => entry.ApplicationProperty)
+                     .DistinctBy(entry => (entry.Target, entry.Property)))
+        {
+            string target = $"{source.Target}.{source.Property}";
+            IReadOnlyList<DesignerPropertyEntry> candidates = native[(source.Target, source.Property)].ToArray();
+            if (candidates.Count == 0)
+            {
+                findings.Add(NewFinding(
+                    "designer-properties",
+                    "designer-property.missing",
+                    $"designer-property/{target}",
+                    $"Designer assignment '{target}' is missing from the twin.",
+                    source.Value,
+                    null));
+            }
+            else if (bool.TryParse(source.Value, out bool originalValue)
+                     && candidates.All(entry => bool.TryParse(entry.Value, out bool value) && value != originalValue))
+            {
+                findings.Add(NewFinding(
+                    "designer-properties",
+                    "designer-property.value",
+                    $"designer-property/{target}",
+                    $"Designer assignment '{target}' has a different value in the twin.",
+                    source.Value,
+                    candidates[0].Value));
+            }
+        }
     }
 
     private static void CompareParts(
