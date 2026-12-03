@@ -1,6 +1,7 @@
 using System.ComponentModel.Design;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -15,6 +16,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.HelperDialogs;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
@@ -227,9 +229,8 @@ public sealed class ReflogTests
         File.AppendAllText(path, "unsaved");
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
-        StubMessageBoxHost messages = new() { Result = WinFormsShims.DialogResult.Yes };
         WinFormsShims.IMessageBoxHost? previousHost = GetMessageBoxHost();
-        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(new ClassicDesktopStyleApplicationLifetime());
         using FormReflog form = new(commands);
         try
         {
@@ -237,27 +238,26 @@ public sealed class ReflogTests
             FormReflogTestSupport.Accessor controls = form.GetTestAccessor();
             await WaitUntilAsync(() => controls.RefLines.Count >= 2);
             controls.Reflog.SelectedItem = controls.RefLines[1];
-            messages.Respond = () =>
+            int confirmations = 0;
+            using IDisposable observer = DialogTestSupport.OnMessageBoxOpened(dialog =>
             {
-                if (messages.Messages.Count == 1)
+                confirmations++;
+                if (action == "switch")
                 {
-                    switch (action)
-                    {
-                        case "switch":
-                            module.GitExecutable.RunCommand("checkout --quiet other").Should().BeTrue();
-                            break;
-                        case "close":
-                            form.Close();
-                            break;
-                    }
+                    module.GitExecutable.RunCommand("checkout --quiet other").Should().BeTrue();
                 }
 
-                return WinFormsShims.DialogResult.Yes;
-            };
+                dialog.AnswerMessageBox(accept: true);
+                if (action == "close")
+                {
+                    form.Close();
+                }
+            });
 
             controls.Reset.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
-            messages.Messages.Should().ContainSingle();
+            confirmations.Should().Be(1);
+            form.IsVisible.Should().Be(action != "close");
             commands.DidNotReceive().DoActionOnRepo(Arg.Any<Func<bool>>());
             module.GetSelectedBranch().Should().Be(action == "switch" ? "other" : originalBranch);
             module.GetCurrentCheckout().Should().Be(head);

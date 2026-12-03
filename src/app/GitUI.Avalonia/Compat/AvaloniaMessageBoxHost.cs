@@ -14,12 +14,10 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
 {
     public DialogResult Show(IWin32Window? owner, string? text, string? caption, MessageBoxButtons buttons, MessageBoxIcon icon, MessageBoxDefaultButton defaultButton)
     {
-        return DispatcherPump.Wait(ShowDialogAsync);
+        return ModalDialog.Show(owner, ShowDialogAsync, DialogResult.Cancel, desktop);
 
-        async Task<DialogResult> ShowDialogAsync()
+        async Task<DialogResult> ShowDialogAsync(Window? ownerWindow)
         {
-            Window? ownerWindow = ModalDialog.ResolveOwner(owner, desktop);
-
             Window dialog = new()
             {
                 Title = caption ?? string.Empty,

@@ -169,12 +169,12 @@ partial class ScriptsManager
             }
 
             if (script.AskConfirmation
-                && (MessageBoxes.Show(
+                && MessageBoxes.Show(
                     owner,
                     $"{TranslatedStrings.ScriptConfirmExecute}: '{script.GetDisplayName()}'?",
                     TranslatedStrings.ScriptText,
                     MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question) != DialogResult.Yes || !IsCurrent()))
+                    MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return false;
             }
@@ -261,7 +261,8 @@ partial class ScriptsManager
                                 uiCommands.RepoChangedNotifier.Notify();
                             }
 
-                            return true;
+                            // A plugin can close the initiating window before the caller resumes.
+                            return root is null || IsCurrent();
                         }
                     }
                 }
@@ -302,6 +303,9 @@ partial class ScriptsManager
                 {
                     uiCommands.RepoChangedNotifier.Notify();
                 }
+
+                // Close all can arrive while the script runs in the process dialog.
+                return root is null || IsCurrent();
             }
             else
             {
@@ -313,7 +317,7 @@ partial class ScriptsManager
 
             return true;
 
-            // Avalonia confirmation and input dialogs dispatch callbacks while the script is waiting.
+            // Native file prompts yield, and plugins or repository subscribers can replace the owner.
             bool IsCurrent()
             {
                 if (!ReferenceEquals(module, uiCommands.Module) || !ReferenceEquals(browse, uiCommands.BrowseRepo)

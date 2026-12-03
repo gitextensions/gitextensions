@@ -1093,11 +1093,12 @@ partial class FileStatusList
 
         void ResetSelectedItemsTo(bool resetToParent, bool resetAndDelete)
         {
-            // The native modal can dispatch a repository or selection refresh while the user reads it.
+            // A background refresh can replace the displayed group while Reset is open.
             try
             {
                 foreach (ObjectId id in resetToParent ? items.FirstIds() : items.SecondIds())
                 {
+                    // An error for a preceding group can leave time for a repository refresh or Close all.
                     if (!OwnsReset(topLevel, module))
                     {
                         return;
@@ -1145,7 +1146,7 @@ partial class FileStatusList
 
     private void ResetSubmoduleChanges_Click(object sender, EventArgs e)
     {
-        // The native confirmation can dispatch a selection or repository change before resetting.
+        // A background submodule refresh can replace the list while Reset is open.
         string[] submodules = [.. SelectedItems.Where(item => item.Item.IsSubmodule).Select(item => item.Item.Name).Distinct()];
         IGitModule module = Module;
         TopLevel? topLevel = TopLevel.GetTopLevel(this);
@@ -1165,7 +1166,7 @@ partial class FileStatusList
         RequestRefresh();
     }
 
-    // An Avalonia list can detach or change repositories during a native confirmation.
+    // A background refresh can rebind the list before the confirmed operation resumes.
     private bool OwnsReset(TopLevel? topLevel, IGitModule module)
         => ReferenceEquals(TopLevel.GetTopLevel(this), topLevel) && ReferenceEquals(Module, module);
 

@@ -193,17 +193,13 @@ public sealed partial class FormCreateBranch : GitExtensionsDialog
 
             bool success = commands.StartGitCommandProcessDialog(this, command);
 
-            if (success && checkout && objectId != originalHash && OwnsCreation())
+            // Close all can arrive while the process creates the branch.
+            if (success && checkout && objectId != originalHash && !HasClosed)
             {
                 commands.UpdateSubmodules(this);
             }
 
-            if (OwnsCreation())
-            {
-                DialogResult = success ? DialogResult.OK : DialogResult.None;
-            }
-
-            bool OwnsCreation() => !HasClosed && ReferenceEquals(Module, module);
+            DialogResult = success ? DialogResult.OK : DialogResult.None;
         }
         catch (Exception ex)
         {

@@ -68,16 +68,14 @@ public sealed partial class FormDeleteTag : GitModuleForm
             IGitModule module = Module;
             module.DeleteTag(tagName);
 
-            if (remote is not null && tagName.Length != 0 && IsVisible && ReferenceEquals(Module, module))
+            // The Git wait can yield to Close all before the optional remote command.
+            if (remote is not null && tagName.Length != 0 && !HasClosed)
             {
                 RemoveRemoteTag(tagName, remote, module);
             }
 
-            if (IsVisible && ReferenceEquals(Module, module))
-            {
-                DialogResult = WinFormsShims.DialogResult.OK;
-                Close();
-            }
+            DialogResult = WinFormsShims.DialogResult.OK;
+            Close();
         }
         catch (Exception ex)
         {
@@ -91,7 +89,7 @@ public sealed partial class FormDeleteTag : GitModuleForm
         }
     }
 
-    // The native script dialog can leave another remote selected or close this window before push.
+    // A before-push script can close this window or change the repository.
     private void RemoveRemoteTag(string tagName, string remote, IGitModule module)
     {
         ArgumentString pushCommand = new GitArgumentBuilder("push")
@@ -101,7 +99,7 @@ public sealed partial class FormDeleteTag : GitModuleForm
         };
 
         bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
-        if (!success || !IsVisible || !ReferenceEquals(Module, module))
+        if (!success || HasClosed || !ReferenceEquals(Module, module))
         {
             return;
         }
@@ -122,7 +120,8 @@ public sealed partial class FormDeleteTag : GitModuleForm
         ////Text = string.Format(_deleteFromCaption.Text, currentRemote),
         form.ShowDialog(this);
 
-        if (remotePushSucceeded && IsVisible && ReferenceEquals(Module, module) && !module.InTheMiddleOfAction() && !form.ErrorOccurred())
+        // Close all can arrive while the remote process runs.
+        if (remotePushSucceeded && !HasClosed && !module.InTheMiddleOfAction() && !form.ErrorOccurred())
         {
             ScriptsRunner.RunEventScripts(ScriptEvent.AfterPush, this);
         }

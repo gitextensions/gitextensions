@@ -105,10 +105,7 @@ public sealed partial class FormCreateTag : GitModuleForm
                 PushTag(tagName);
             }
 
-            if (OwnsCreation())
-            {
-                DialogResult = DialogResult.OK;
-            }
+            DialogResult = DialogResult.OK;
         }
         catch (Exception ex)
         {
@@ -118,8 +115,8 @@ public sealed partial class FormCreateTag : GitModuleForm
             }
         }
 
-        // The native create process can return to a different repository while the Tag window remains open.
-        bool OwnsCreation() => !HasClosed && HasRepositoryContext(commands, module);
+        // The tag controller notifies repository subscribers before returning from Git.
+        bool OwnsCreation() => HasRepositoryContext(commands, module);
     }
 
     private string CreateTag()
@@ -151,6 +148,8 @@ public sealed partial class FormCreateTag : GitModuleForm
         IGitModule module = commands.Module;
         string remote = _currentRemote;
         ArgumentString pushCommand = Commands.PushTag(remote, tagName, false);
+
+        // A before-push script can close the dialog or change its repository.
         bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
         if (!success || HasClosed || !ReferenceEquals(Module, module))
         {
@@ -172,6 +171,7 @@ public sealed partial class FormCreateTag : GitModuleForm
         };
         form.ShowDialog(this);
 
+        // Close all can arrive while the remote process runs.
         if (remotePushSucceeded && !HasClosed && ReferenceEquals(Module, module)
             && !module.InTheMiddleOfAction() && !form.ErrorOccurred())
         {

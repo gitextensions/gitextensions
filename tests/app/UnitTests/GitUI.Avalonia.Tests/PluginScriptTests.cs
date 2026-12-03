@@ -1,4 +1,5 @@
 using System.Reflection;
+using Avalonia.Headless.NUnit;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
@@ -63,6 +64,45 @@ public class PluginScriptTests
             result.Should().BeTrue();
             plugin.Received(1).Execute(Arg.Is<GitUIEventArgs>(args => args.GitUICommands == commands));
             notifier.Received(switchDuringPlugin ? 0 : 1).Notify();
+        }
+        finally
+        {
+            lock (PluginRegistry.Plugins)
+            {
+                PluginRegistry.Plugins.Remove(plugin);
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    public void Plugin_script_should_cancel_the_operation_when_the_plugin_closes_its_owner()
+    {
+        using InitializedTestForm owner = new();
+        owner.Show();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(Substitute.For<IGitModule>());
+        ILockableNotifier notifier = Substitute.For<ILockableNotifier>();
+        commands.RepoChangedNotifier.Returns(notifier);
+        IGitPlugin plugin = Substitute.For<IGitPlugin>();
+        plugin.Name.Returns("Closing Plugin");
+        plugin.Execute(Arg.Any<GitUIEventArgs>()).Returns(_ =>
+        {
+            owner.Close();
+            return true;
+        });
+        ScriptInfo script = new() { Name = "Run closing plugin", Command = "{plugin:closing plugin}" };
+
+        lock (PluginRegistry.Plugins)
+        {
+            PluginRegistry.Plugins.Add(plugin);
+        }
+
+        try
+        {
+            ScriptsManager.ScriptRunner.RunScript(script, owner, commands, ScriptOptionsProviderBase.Default).Should().BeFalse();
+            plugin.Received(1).Execute(Arg.Is<GitUIEventArgs>(args => args.GitUICommands == commands));
+            notifier.DidNotReceive().Notify();
+            owner.IsVisible.Should().BeFalse();
         }
         finally
         {

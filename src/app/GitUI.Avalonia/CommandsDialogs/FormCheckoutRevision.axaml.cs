@@ -45,7 +45,6 @@ public partial class FormCheckoutRevision : GitExtensionsDialog
         {
             IGitUICommands commands = UICommands;
             IGitModule module = commands.Module;
-            bool wasVisible = IsVisible;
 
             ObjectId selectedObjectId = commitPickerSmallControl1.SelectedObjectId;
 
@@ -60,6 +59,7 @@ public partial class FormCheckoutRevision : GitExtensionsDialog
 
             DebugHelpers.Assert(!checkedOutObjectId.IsZero, "checkedOutObjectId is not zero");
 
+            // Checkout scripts can change the repository or close the dialog.
             bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeCheckout, this);
             if (!success || !IsCurrent())
             {
@@ -69,7 +69,7 @@ public partial class FormCheckoutRevision : GitExtensionsDialog
             string command = Commands.Checkout(selectedObjectId.ToString(), localChanges);
             success = FormProcess.ShowDialog(this, commands, arguments: command, module.WorkingDir, input: null, useDialogSettings: true);
 
-            // Preserve the selected revision when the native Git process rejects the checkout.
+            // Preserve the selected revision when the native Git process rejects the checkout. Close all can also arrive during Git.
             if (!success || !IsCurrent())
             {
                 return;
@@ -80,6 +80,7 @@ public partial class FormCheckoutRevision : GitExtensionsDialog
                 commands.UpdateSubmodules(this);
             }
 
+            // Submodule processing can dispatch the Close all command.
             if (!IsCurrent())
             {
                 return;
@@ -93,9 +94,7 @@ public partial class FormCheckoutRevision : GitExtensionsDialog
                 Close();
             }
 
-            // Native modal completion must still belong to the source project's dialog.
-            bool IsCurrent() => (!wasVisible || IsVisible)
-                && HasRepositoryContext(commands, module);
+            bool IsCurrent() => HasRepositoryContext(commands, module);
         }
         catch (Exception ex)
         {

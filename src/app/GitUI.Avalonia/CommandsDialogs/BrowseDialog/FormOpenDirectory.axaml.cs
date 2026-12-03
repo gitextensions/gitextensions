@@ -113,24 +113,21 @@ public partial class FormOpenDirectory : GitExtensionsForm
 
     public static IGitModule? OpenModule(WinFormsShims.IWin32Window owner, IGitExecutorProvider executorProvider, IGitModule? currentModule)
     {
-        // The native modal pump may close the owner or let Browse replace its repository.
+        // A native picker can yield before the selected repository is opened.
         Visual? ownerVisual = owner as Visual;
         TopLevel? ownerTopLevel = GetOwnerTopLevel();
-        bool wasVisible = ownerVisual?.IsEffectivelyVisible is true;
         GitExtensionsForm? ownerForm = ownerTopLevel as GitExtensionsForm;
         IGitUICommands? ownerCommands = ownerForm is not null && ownerForm.TryGetUICommands(out IGitUICommands? commands) ? commands : null;
         IGitModule? ownerModule = ownerCommands?.Module;
         using FormOpenDirectory open = new(executorProvider, currentModule) { _ownsOpenRequest = IsCurrentOwner };
-        open.ShowDialog(owner);
-        return IsCurrentOwner() ? open._chosenModule : null;
+        return open.ShowDialog(owner) != WinFormsShims.DialogResult.Cancel && IsCurrentOwner() ? open._chosenModule : null;
 
         TopLevel? GetOwnerTopLevel() => owner as TopLevel
             ?? (ownerVisual is null ? null : TopLevel.GetTopLevel(ownerVisual));
 
-        bool IsCurrentOwner() => (!wasVisible || ownerVisual?.IsEffectivelyVisible is true)
+        bool IsCurrentOwner() => ownerTopLevel is not Window { PlatformImpl: null }
             && ReferenceEquals(ownerTopLevel, GetOwnerTopLevel())
-            && (ownerCommands is null || (ownerForm!.TryGetUICommands(out IGitUICommands? current)
-                && ReferenceEquals(ownerCommands, current) && ReferenceEquals(ownerModule, current.Module)));
+            && (ownerCommands is null || ownerForm!.HasRepositoryContext(ownerCommands, ownerModule!));
     }
 
     private void LoadClick(object? sender, EventArgs e)

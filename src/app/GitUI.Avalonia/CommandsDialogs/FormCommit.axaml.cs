@@ -1960,7 +1960,6 @@ public sealed partial class FormCommit : GitModuleForm
             return;
         }
 
-        bool wasVisible = IsVisible;
         IGitUICommands commands = UICommands;
         IGitModule module = commands.Module;
         bool createAmendCommit = Amend.IsChecked == true;
@@ -1975,19 +1974,13 @@ public sealed partial class FormCommit : GitModuleForm
             return;
         }
 
-        if (!OwnsCommitRequest())
-        {
-            return;
-        }
-
         if (!createAmendCommit && Staged.GitItemStatuses.Count == 0)
         {
             if (_isMergeCommit)
             {
                 // it is a merge commit, so user can commit just for merging two branches even the changeset is empty,
                 // but also user may forget to add files, so only ask for confirmation that user really wants to commit an empty changeset
-                if (MessageBoxes.Show(this, _noFilesStagedAndConfirmAnEmptyMergeCommit.Text, _noStagedChanges.Text, WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Question) != WinFormsShims.DialogResult.Yes
-                    || !OwnsCommitRequest())
+                if (MessageBoxes.Show(this, _noFilesStagedAndConfirmAnEmptyMergeCommit.Text, _noStagedChanges.Text, WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Question) != WinFormsShims.DialogResult.Yes)
                 {
                     return;
                 }
@@ -2022,7 +2015,7 @@ public sealed partial class FormCommit : GitModuleForm
 
                 // Option 2: the user just wants to make an empty commit
                 page.Buttons.Add(new TaskDialogCommandLinkButton(_noFilesStagedMakeEmptyCommitOption.Text));
-                if (TaskDialog.ShowDialog(this, page) == TaskDialogButton.Cancel || !OwnsCommitRequest())
+                if (TaskDialog.ShowDialog(this, page) == TaskDialogButton.Cancel)
                 {
                     return;
                 }
@@ -2052,7 +2045,8 @@ public sealed partial class FormCommit : GitModuleForm
                         }
                     }
 
-                    if (!IsVisible || !OwnsCommitRequest())
+                    // The owner can close while Git stages the approved files.
+                    if (!OwnsCommitRequest())
                     {
                         return;
                     }
@@ -2091,7 +2085,7 @@ public sealed partial class FormCommit : GitModuleForm
             return;
         }
 
-        if (!ConfirmDetachedHead() || !OwnsCommitRequest())
+        if (!ConfirmDetachedHead())
         {
             return;
         }
@@ -2113,11 +2107,13 @@ public sealed partial class FormCommit : GitModuleForm
                     cancellationToken);
             }
 
+            // Writing the draft can yield to a close or repository change.
             if (!OwnsCommitRequest())
             {
                 return;
             }
 
+            // A before-commit script can close the form or change its repository.
             bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeCommit, this);
             if (!success || !OwnsCommitRequest())
             {
@@ -2206,8 +2202,7 @@ public sealed partial class FormCommit : GitModuleForm
             }
         }
 
-        bool OwnsCommitRequest() => (!wasVisible || IsVisible)
-            && HasRepositoryContext(commands, module);
+        bool OwnsCommitRequest() => HasRepositoryContext(commands, module);
     }
 
     private ArgumentString CreateCommitArguments(bool amend, bool allowEmpty)

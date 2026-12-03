@@ -259,7 +259,7 @@ public sealed partial class FormPull : GitExtensionsDialog
         {
             string messageBoxTitle = string.Format(_pruneFromCaption.Text, string.IsNullOrEmpty(remote) ? AllRemotes : remote);
             bool isActionConfirmed = MessageBoxes.ConfirmSuppressible(owner ?? this, _pullFetchPruneAllConfirmation.Text, messageBoxTitle, AppSettings.DontConfirmFetchAndPruneAll);
-            if (!isActionConfirmed || !request.IsCurrentOwner())
+            if (!isActionConfirmed)
             {
                 return WinFormsShims.DialogResult.Cancel;
             }
@@ -303,14 +303,13 @@ public sealed partial class FormPull : GitExtensionsDialog
                     _allMergeConflictSolvedQuestion.Text,
                     _allMergeConflictSolvedQuestionCaption.Text,
                     WinFormsShims.MessageBoxButtons.YesNo,
-                    WinFormsShims.MessageBoxIcon.Question) == WinFormsShims.DialogResult.Yes
-                && IsCurrentOwner())
+                    WinFormsShims.MessageBoxIcon.Question) == WinFormsShims.DialogResult.Yes)
             {
                 commands.StartCommitDialog(this);
             }
         });
 
-        bool IsCurrentOwner() => IsVisible && HasRepositoryContext(commands, module);
+        bool IsCurrentOwner() => HasRepositoryContext(commands, module);
     }
 
     private void BranchesDropDown(object? sender, EventArgs e)
@@ -375,15 +374,13 @@ public sealed partial class FormPull : GitExtensionsDialog
     public WinFormsShims.DialogResult PullChanges(WinFormsShims.IWin32Window? owner)
         => PullChangesCore(owner, CapturePullRequest(owner));
 
-    // Native modal dialogs can reenter the originating Browse and pull windows.
+    // Scripts can change the originating Browse repository while a pull is running.
     private PullRequest CapturePullRequest(WinFormsShims.IWin32Window? owner)
     {
         IGitUICommands commands = UICommands;
         IGitModule module = commands.Module;
-        bool wasVisible = IsVisible;
         Visual? ownerVisual = owner as Visual;
         TopLevel? ownerTopLevel = GetOwnerTopLevel();
-        bool ownerWasVisible = ownerVisual?.IsEffectivelyVisible is true;
         GitExtensionsForm? ownerForm = ownerTopLevel as GitExtensionsForm;
         IGitUICommands? ownerCommands = ownerForm is not null && ownerForm.TryGetUICommands(out IGitUICommands? original)
             ? original
@@ -394,9 +391,9 @@ public sealed partial class FormPull : GitExtensionsDialog
         TopLevel? GetOwnerTopLevel() => owner as TopLevel
             ?? (ownerVisual is null ? null : TopLevel.GetTopLevel(ownerVisual));
 
-        bool IsCurrentOwner() => !HasClosed && (!wasVisible || IsVisible)
-            && HasRepositoryContext(commands, module)
-            && (!ownerWasVisible || ownerVisual?.IsEffectivelyVisible is true) && ReferenceEquals(ownerTopLevel, GetOwnerTopLevel())
+        bool IsCurrentOwner() => HasRepositoryContext(commands, module)
+            && ownerTopLevel is not Window { PlatformImpl: null }
+            && ReferenceEquals(ownerTopLevel, GetOwnerTopLevel())
             && (ownerCommands is null || ownerForm!.HasRepositoryContext(ownerCommands, ownerModule!));
     }
 
@@ -413,11 +410,6 @@ public sealed partial class FormPull : GitExtensionsDialog
         if (rebaseChoice != WinFormsShims.DialogResult.Yes)
         {
             return rebaseChoice;
-        }
-
-        if (!request.IsCurrentOwner())
-        {
-            return WinFormsShims.DialogResult.Cancel;
         }
 
         if (Fetch.IsChecked != true && string.IsNullOrWhiteSpace(Branches.Text) && request.Module.IsDetachedHead())
@@ -437,7 +429,7 @@ public sealed partial class FormPull : GitExtensionsDialog
             page.Buttons.Add(btnCheckout);
             page.Buttons.Add(btnContinue);
             TaskDialogButton result = TaskDialog.ShowDialog(owner, page);
-            if (result == TaskDialogButton.Cancel || !request.IsCurrentOwner())
+            if (result == TaskDialogButton.Cancel)
             {
                 return WinFormsShims.DialogResult.Cancel;
             }
@@ -452,6 +444,8 @@ public sealed partial class FormPull : GitExtensionsDialog
         if (PullFromUrl.IsChecked == true && Directory.Exists(url))
         {
             ThreadHelper.JoinableTaskFactory.Run(() => RepositoryHistoryManager.Remotes.AddAsMostRecentAsync(url!));
+
+            // Saving recent remotes can yield to a close.
             if (!request.IsCurrentOwner())
             {
                 return WinFormsShims.DialogResult.Cancel;
@@ -459,6 +453,8 @@ public sealed partial class FormPull : GitExtensionsDialog
         }
 
         string source = CalculateSource();
+
+        // Loading a Pageant key can yield to Close all on Windows.
         if (!request.IsCurrentOwner())
         {
             return WinFormsShims.DialogResult.Cancel;
@@ -467,11 +463,6 @@ public sealed partial class FormPull : GitExtensionsDialog
         if (!CalculateLocalBranch(owner, source, out string? curLocalBranch, out string? curRemoteBranch))
         {
             return WinFormsShims.DialogResult.No;
-        }
-
-        if (!request.IsCurrentOwner())
-        {
-            return WinFormsShims.DialogResult.Cancel;
         }
 
         PullOptions options = new(
@@ -500,6 +491,8 @@ public sealed partial class FormPull : GitExtensionsDialog
         try
         {
             stashed = CalculateStashedValue(owner, request, options);
+
+            // The stash command notifies repository subscribers before returning.
             if (!request.IsCurrentOwner())
             {
                 return WinFormsShims.DialogResult.Cancel;
@@ -514,6 +507,8 @@ public sealed partial class FormPull : GitExtensionsDialog
             form.ShowDialog(owner);
             ErrorOccurred = form.ErrorOccurred();
             request.Module.InvalidateGitSettings();
+
+            // Close all can arrive while the remote process runs.
             if (!request.IsCurrentOwner())
             {
                 return WinFormsShims.DialogResult.OK;
@@ -528,7 +523,7 @@ public sealed partial class FormPull : GitExtensionsDialog
                     // If the "Update submodules on checkout" option is `true`, initialize and update
                     // all submodules. If it's `false` don't initialize/update the submodules. If it's
                     // indeterminate, ask the user what they'd like to do.
-                    if (!InitModules(owner, request) && request.IsCurrentOwner())
+                    if (!InitModules(owner, request))
                     {
                         request.Commands.UpdateSubmodules(owner);
                     }
@@ -636,7 +631,7 @@ public sealed partial class FormPull : GitExtensionsDialog
                 _questionInitSubmodulesCaption.Text,
                 WinFormsShims.MessageBoxButtons.YesNo,
                 WinFormsShims.MessageBoxIcon.Question) == WinFormsShims.DialogResult.Yes;
-        if (shouldInitialize && request.IsCurrentOwner())
+        if (shouldInitialize)
         {
             request.Commands.StartUpdateSubmodulesDialog(owner);
         }
@@ -683,11 +678,6 @@ public sealed partial class FormPull : GitExtensionsDialog
                 SizeToContent = true,
             };
             TaskDialogButton answer = TaskDialog.ShowDialog(owner, page);
-            if (!request.IsCurrentOwner())
-            {
-                return;
-            }
-
             popStash = answer == TaskDialogButton.Yes;
 
             // Dismissing the dialog is not an answer, so it must not be remembered as one
@@ -794,7 +784,7 @@ public sealed partial class FormPull : GitExtensionsDialog
                     DefaultButton = TaskDialogButton.No,
                     SizeToContent = true,
                 };
-                if (TaskDialog.ShowDialog(process, page) == TaskDialogButton.Yes && request.IsCurrentOwner())
+                if (TaskDialog.ShowDialog(process, page) == TaskDialogButton.Yes)
                 {
                     GitArgumentBuilder pruneArguments = new("remote")
                     {

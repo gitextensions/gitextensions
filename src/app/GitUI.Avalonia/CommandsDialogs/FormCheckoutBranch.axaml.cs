@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
@@ -286,8 +287,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     {
         IGitUICommands commands = UICommands;
         IGitModule module = commands.Module;
-        bool wasVisible = IsVisible;
-        bool ownerWasVisible = owner is Visual { IsEffectivelyVisible: true };
+        Window? ownerWindow = ModalDialog.ResolveOwner(owner);
 
         // Ok button set as the "AcceptButton" for the form
         // if the user hits [Enter] at any point, we need to trigger txtCustomBranchName Leave event
@@ -300,7 +300,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
         System.ComponentModel.CancelEventArgs validation = new();
         Branches_Validating(Branches, validation);
-        if (validation.Cancel || !IsCurrent())
+        if (validation.Cancel)
         {
             return DialogResult.None;
         }
@@ -343,8 +343,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
                         : mergeBaseId.ToShortString();
 
                     string warningMessage = string.Format(_resetNonFastForwardBranch.Text, resetBranchName, mergeBaseText);
-                    if (MessageBoxes.Show(this, warningMessage, _resetCaption.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Exclamation) != DialogResult.Yes
-                        || !IsCurrent())
+                    if (MessageBoxes.Show(this, warningMessage, _resetCaption.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Exclamation) != DialogResult.Yes)
                     {
                         return DialogResult.None;
                     }
@@ -391,6 +390,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             }
         }
 
+        // The stash command can close the owner through a repository notification.
         if (!IsCurrent())
         {
             return DialogResult.Cancel;
@@ -398,6 +398,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
         ObjectId originalId = module.GetCurrentCheckout();
 
+        // Checkout scripts can change the repository or close the dialog.
         bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeCheckout, this);
         if (!success || !IsCurrent())
         {
@@ -486,10 +487,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             return module.GetRefs(RefsFilter.Remotes).FirstOrDefault(head => head.Name == name);
         }
 
-        // Keep the source operation with its native dialog or fast-checkout caller through modal dispatch.
-        bool IsCurrent() => (!wasVisible || IsVisible)
-            && (!ownerWasVisible || owner is Visual { IsEffectivelyVisible: true })
-            && HasRepositoryContext(commands, module);
+        bool IsCurrent() => ownerWindow is not { PlatformImpl: null } && HasRepositoryContext(commands, module);
     }
 
     private void LocalBranchCheckedChanged(object? sender, EventArgs e)

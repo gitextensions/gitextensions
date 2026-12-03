@@ -736,7 +736,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         action(selectedRef);
     }
 
-    // Avalonia's modal dispatcher can run repository switches and window detachment before returning.
+    // Background history updates and plugin callbacks can detach or rebind the grid.
     private bool IsCurrentDialogOwner(Window? ownerWindow, IGitUICommands commands, IGitModule module)
     {
         return ReferenceEquals(ownerWindow, _ownerWindow)

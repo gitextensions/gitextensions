@@ -767,9 +767,7 @@ Inactive remote is completely invisible to git.");
                             _questionDeleteRemoteCaption.Text,
                             WinFormsShims.MessageBoxButtons.YesNo,
                             WinFormsShims.MessageBoxIcon.Warning,
-                            WinFormsShims.MessageBoxDefaultButton.Button2) == WinFormsShims.DialogResult.Yes
-            && IsVisible
-            && ReferenceEquals(Module, module))
+                            WinFormsShims.MessageBoxDefaultButton.Button2) == WinFormsShims.DialogResult.Yes)
         {
             Validates.NotNull(_remotesManager);
 
@@ -802,7 +800,8 @@ Inactive remote is completely invisible to git.");
             // it would hinder user's ability to *quickly* clone the remote repository
             // The flipside is that the history list may grow long without a UI to manage it
 
-            if (IsVisible && ReferenceEquals(Module, module))
+            // Close all can arrive while the Git output message is open.
+            if (!HasClosed)
             {
                 Initialize();
             }

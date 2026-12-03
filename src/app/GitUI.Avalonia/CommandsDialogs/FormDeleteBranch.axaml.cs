@@ -90,7 +90,6 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
         }
 
         IGitUICommands commands = UICommands;
-        IGitModule module = commands.Module;
         IGitRef[] selectedBranches = [.. Branches.GetSelectedBranches()];
         if (selectedBranches.Length == 0)
         {
@@ -124,25 +123,18 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
             }
         }
 
-        if (!OwnsDeletion())
-        {
-            return;
-        }
-
         // Collect the unmerged-branch decision before any linked checkout can be removed.
         selectedBranches = HandleWorktreeBranches(selectedBranches);
-        if (selectedBranches.Length == 0 || !OwnsDeletion())
+        if (selectedBranches.Length == 0 || HasClosed)
         {
             return;
         }
 
         IGitCommand command = Commands.DeleteBranch(selectedBranches, force: true);
-        if (commands.StartCommandLineProcessDialog(this, command) && OwnsDeletion())
+        if (commands.StartCommandLineProcessDialog(this, command))
         {
             Close();
         }
-
-        bool OwnsDeletion() => IsVisible && ReferenceEquals(Module, module);
     }
 
     /// <summary>
@@ -179,7 +171,9 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
         if (classification.HasDeletedWorktrees)
         {
             commands.StartCommandLineProcessDialog(this, command: null, "worktree prune");
-            if (!OwnsDeletion())
+
+            // Close all can arrive while Git prunes the worktrees.
+            if (HasClosed)
             {
                 return [];
             }
@@ -196,7 +190,9 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
                 WinFormsShims.MessageBoxButtons.OK,
                 WinFormsShims.MessageBoxIcon.Warning);
             excludedBranches.Add(branch.Name);
-            if (!OwnsDeletion())
+
+            // Close all can close the owner while the warning is open.
+            if (HasClosed)
             {
                 return [];
             }
@@ -223,16 +219,13 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
             page.Buttons.Add(TaskDialogButton.No);
 
             TaskDialogButton response = TaskDialog.ShowDialog(this, page);
-            if (!OwnsDeletion())
-            {
-                return [];
-            }
 
             if (response == TaskDialogButton.Yes)
             {
                 foreach ((IGitRef branch, GitWorktree worktree) in classification.LinkedWorktreeBranches)
                 {
-                    if (!OwnsDeletion())
+                    // Close all can arrive during a previous removal or its error prompt.
+                    if (HasClosed)
                     {
                         return [];
                     }
@@ -274,8 +267,6 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
         return excludedBranches.Count > 0
             ? selectedBranches.Where(branch => !excludedBranches.Contains(branch.Name)).ToArray()
             : selectedBranches;
-
-        bool OwnsDeletion() => IsVisible && ReferenceEquals(Module, module);
     }
 
     /// <summary>
