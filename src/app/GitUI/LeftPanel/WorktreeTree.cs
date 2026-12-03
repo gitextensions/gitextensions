@@ -307,7 +307,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
     /// <remarks>
     ///  The longest matching folder wins, e.g. %TEMP% inside %LOCALAPPDATA%, itself inside %USERPROFILE%.
     /// </remarks>
-    internal static string AbbreviateFolder(string path, IReadOnlyList<(string Name, string Folder)> folderVariables)
+    private static string AbbreviateFolder(string path, IReadOnlyList<(string Name, string Folder)> folderVariables)
     {
         string? bestVariable = null;
         int bestLength = 0;
@@ -335,7 +335,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
     ///  Values which are not a fully qualified path are skipped, like "C:" or "%PATH%", and so are root folders.
     ///  Where several variables hold the same folder, a special folder wins, otherwise the shortest name.
     /// </remarks>
-    internal static IReadOnlyList<(string Name, string Folder)> GetFolderVariables(IDictionary environment)
+    private static IReadOnlyList<(string Name, string Folder)> GetFolderVariables(IDictionary environment)
     {
         Dictionary<string, string> nameByFolder = new(StringComparer.OrdinalIgnoreCase);
 
@@ -569,6 +569,12 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
 
     internal readonly struct TestAccessor(WorktreeTree tree)
     {
+        public static string AbbreviateFolder(string path, IReadOnlyList<(string Name, string Folder)> folderVariables)
+            => WorktreeTree.AbbreviateFolder(path, folderVariables);
+
+        public static IReadOnlyList<(string Name, string Folder)> GetFolderVariables(IDictionary environment)
+            => WorktreeTree.GetFolderVariables(environment);
+
         /// <summary>
         ///  Replaces the nodes like a reload does once the worktrees are loaded.
         /// </summary>
