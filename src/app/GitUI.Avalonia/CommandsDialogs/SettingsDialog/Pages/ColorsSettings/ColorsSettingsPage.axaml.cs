@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using GitCommands;
 using GitExtensions.Extensibility.Settings;
 using GitExtUtils.GitUI.Theming;
+using GitUI.Compat;
 using GitUI.Theming;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -60,7 +61,7 @@ public partial class ColorsSettingsPage : SettingsPageWithHeader, IColorsSetting
                 string theme = formattedThemeId.ToString();
                 if (!string.IsNullOrWhiteSpace(theme))
                 {
-                    WinFormsShims.IWin32Window? owner = TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window;
+                    WinFormsShims.IWin32Window? owner = ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window;
                     MessageBoxes.ShowError(owner, $"Theme not found: {theme}");
                 }
 
@@ -104,7 +105,7 @@ public partial class ColorsSettingsPage : SettingsPageWithHeader, IColorsSetting
         string variationsStr = string.Concat(variations.Select(_ => "." + _));
         string identifier = new FormattedThemeId(themeId).ToString();
         AppSettings.ThemeId = ThemeId.DefaultLight;
-        WinFormsShims.IWin32Window? owner = TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window;
+        WinFormsShims.IWin32Window? owner = ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window;
         MessageBoxes.ShowError(owner, $"Failed to load theme {identifier}{variationsStr}: {ex.Message}"
             + $"{Environment.NewLine}{Environment.NewLine}See also https://github.com/gitextensions/gitextensions/wiki/Dark-Mode");
     }

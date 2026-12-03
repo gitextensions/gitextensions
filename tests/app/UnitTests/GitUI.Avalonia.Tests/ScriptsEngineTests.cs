@@ -303,7 +303,6 @@ public sealed class ScriptsEngineTests
         TaskCompletionSource opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
         int pickerCalls = 0;
         TaskCompletionSource<IReadOnlyList<IStorageFile>> selection = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        TaskCompletionSource<XdgFileChooserResult> portalSelection = new(TaskCreationOptions.RunContinuationsAsynchronously);
         IStorageFile file = Substitute.For<IStorageFile>();
         file.Path.Returns(selectedUri);
         IStorageProvider storage = Substitute.For<IStorageProvider>();
@@ -312,11 +311,8 @@ public sealed class ScriptsEngineTests
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Do<XdgFileChooserRequest>(_ => MarkPickerOpened())).Returns(portalSelection.Task);
 
-        using FormFilePrompt form = new() { DesktopPortal = portal };
+        using FormFilePrompt form = new();
         TextBox input = form.FindControl<TextBox>("txtFilePath")!;
         input.Text = "previous input";
         try
@@ -340,7 +336,6 @@ public sealed class ScriptsEngineTests
             }
 
             selection.SetResult([file]);
-            portalSelection.SetResult(new XdgFileChooserResult(0, [selectedUri]));
             using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
 
@@ -360,7 +355,6 @@ public sealed class ScriptsEngineTests
         finally
         {
             selection.TrySetResult([]);
-            portalSelection.TrySetResult(new XdgFileChooserResult(1, []));
             if (form.IsVisible)
             {
                 form.Close();

@@ -50,7 +50,6 @@ public static class ServiceContainerRegistry
         serviceContainer.AddService<ITerminalLauncher>(new TerminalLauncher());
 
         // The Linux conflict exporter resolves the selected path through the XDG portal.
-        serviceContainer.AddService<IXdgDesktopPortal>(new XdgDesktopPortal());
 
         IRepositoryCurrentBranchNameCache branchNameCache = new RepositoryCurrentBranchNameCache(
             new RepositoryCurrentBranchNameProvider(serviceContainer.GetRequiredService<IGitExecutorProvider>()));

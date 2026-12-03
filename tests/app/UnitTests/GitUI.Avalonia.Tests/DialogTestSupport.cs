@@ -181,22 +181,12 @@ internal static class DialogTestSupport
                 return Task.FromResult<IReadOnlyList<IStorageFolder>>(selected is null ? [] : [CreateFolder(new Uri(selected))]);
             });
 
-            IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-            portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-            portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(call =>
-            {
-                XdgFileChooserRequest request = call.Arg<XdgFileChooserRequest>();
-                request.Directory.Should().BeTrue();
-                string? selected = selectPath(request.CurrentFolder);
-                return selected is null ? new XdgFileChooserResult(1, []) : new XdgFileChooserResult(0, [new Uri(selected)]);
-            });
-
             IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
             factory.CreateProvider(owner).Returns(storage);
             _storageScope = FileRevealTests.InstallStorageFactory(factory);
             IClassicDesktopStyleApplicationLifetime desktop = Substitute.For<IClassicDesktopStyleApplicationLifetime>();
             desktop.MainWindow.Returns(owner);
-            WinFormsShims.ShimHost.FolderPicker = new AvaloniaFolderPicker(desktop, portal);
+            WinFormsShims.ShimHost.FolderPicker = new AvaloniaFolderPicker(desktop);
         }
 
         public void Dispose()

@@ -139,7 +139,7 @@ public sealed partial class ChecklistSettingsPage : SettingsPageWithHeader
     private void translationConfig_Click(object? sender, EventArgs e)
     {
         using FormChooseTranslation frm = new();
-        frm.ShowDialog(TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window); // will set Settings.Translation
+        frm.ShowDialog(ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window); // will set Settings.Translation
 
         PageHost.LoadAll();
 
@@ -165,7 +165,7 @@ public sealed partial class ChecklistSettingsPage : SettingsPageWithHeader
             if (SshSettingsPage.AutoFindPuttyPaths())
             {
                 MessageBoxes.Show(
-                    TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window,
+                    ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window,
                     _puttyFoundAuto.Text,
                     _putty,
                     WinFormsShims.MessageBoxButtons.OK,
@@ -196,7 +196,7 @@ public sealed partial class ChecklistSettingsPage : SettingsPageWithHeader
         if (!CheckSettingsLogic.SolveLinuxToolsDir())
         {
             MessageBoxes.Show(
-                TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window,
+                ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window,
                 _linuxToolsShNotFound.Text,
                 _linuxToolsShNotFoundCaption.Text,
                 WinFormsShims.MessageBoxButtons.OK,
@@ -206,7 +206,7 @@ public sealed partial class ChecklistSettingsPage : SettingsPageWithHeader
         }
 
         MessageBoxes.Show(
-            TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window,
+            ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window,
             string.Format(_shCanBeRun.Text, AppSettings.LinuxToolsDir),
             _shCanBeRunCaption.Text,
             WinFormsShims.MessageBoxButtons.OK,
@@ -272,7 +272,7 @@ public sealed partial class ChecklistSettingsPage : SettingsPageWithHeader
         if (!CheckSettingsLogic.SolveGitCommand())
         {
             MessageBoxes.Show(
-                TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window,
+                ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window,
                 _solveGitCommandFailed.Text,
                 _solveGitCommandFailedCaption.Text,
                 WinFormsShims.MessageBoxButtons.OK,
@@ -282,7 +282,7 @@ public sealed partial class ChecklistSettingsPage : SettingsPageWithHeader
         }
 
         MessageBoxes.Show(
-            TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window,
+            ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window,
             string.Format(_gitCanBeRun.Text, AppSettings.GitCommandValue),
             _gitCanBeRunCaption.Text,
             WinFormsShims.MessageBoxButtons.OK,
@@ -318,7 +318,7 @@ public sealed partial class ChecklistSettingsPage : SettingsPageWithHeader
             catch (Exception exception)
             {
                 MessageBoxes.Show(
-                    TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window,
+                    ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window,
                     exception.Message,
                     TranslatedStrings.Error,
                     WinFormsShims.MessageBoxButtons.OK,

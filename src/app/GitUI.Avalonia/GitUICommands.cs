@@ -434,7 +434,7 @@ public sealed class GitUICommands : IGitUICommands
         // The owner may be a child control (e.g. the repository objects tree), so resolve its containing form first.
         if (window is Avalonia.Controls.Control control and not Window)
         {
-            window = Avalonia.Controls.TopLevel.GetTopLevel(control) as IWin32Window;
+            window = ApplicationForms.FindTopLevel(control) as IWin32Window;
         }
 
         if (window is FormBrowse browse)

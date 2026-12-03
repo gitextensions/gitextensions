@@ -1628,7 +1628,6 @@ public partial class FormResolveConflicts : GitModuleForm
 
     private void SaveAs(string side)
     {
-        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
         using (WaitCursorScope.Enter())
         {
             ConflictData conflictData = GetConflict();
@@ -1638,7 +1637,7 @@ public partial class FormResolveConflicts : GitModuleForm
             // The WinForms SaveFileDialog becomes the Avalonia storage provider
             // (which uses the XDG desktop portal on Linux).
             string ext = Path.GetExtension(fileName);
-            string? savePath = PortalPickerGuard.PickPath(this, new FilePickerSaveOptions
+            string? savePath = NativePicker.PickPath(this, new FilePickerSaveOptions
             {
                 SuggestedFileName = fileName,
                 DefaultExtension = ext.TrimStart('.'),
@@ -1647,7 +1646,7 @@ public partial class FormResolveConflicts : GitModuleForm
                     new FilePickerFileType(string.Format(_currentFormatFilter.Text, ext.TrimStart('.'))) { Patterns = [$"*{ext}"] },
                     new FilePickerFileType(_allFilesFilter.Text) { Patterns = ["*.*"] },
                 ],
-            }, initialDirectory, portal);
+            }, initialDirectory);
 
             if (savePath is null)
             {

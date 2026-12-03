@@ -185,8 +185,7 @@ public partial class FormCleanupRepository : GitModuleForm
 
     private string? RequestUserFolderPath()
     {
-        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        string? subFoldersToClean = PortalPickerGuard.PickPath(this, new FolderPickerOpenOptions(), Module.WorkingDir, portal);
+        string? subFoldersToClean = NativePicker.PickPath(this, new FolderPickerOpenOptions(), Module.WorkingDir);
         if (string.IsNullOrEmpty(subFoldersToClean)
             || !subFoldersToClean.StartsWith(Module.WorkingDir)
             || !Directory.Exists(subFoldersToClean)
@@ -208,8 +207,7 @@ public partial class FormCleanupRepository : GitModuleForm
 
     private string? RequestUserFilePath()
     {
-        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        string? fileToExclude = PortalPickerGuard.PickPath(this, new FilePickerOpenOptions(), Module.WorkingDir, portal);
+        string? fileToExclude = NativePicker.PickPath(this, new FilePickerOpenOptions(), Module.WorkingDir);
         if (string.IsNullOrEmpty(fileToExclude) || !fileToExclude.StartsWith(Module.WorkingDir))
         {
             return null;

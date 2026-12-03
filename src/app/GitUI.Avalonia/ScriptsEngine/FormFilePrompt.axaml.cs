@@ -11,9 +11,6 @@ internal sealed partial class FormFilePrompt : GitExtensionsForm, IUserInputProm
 {
     public string UserInput { get; private set; } = string.Empty;
 
-    // parity-scaffolding: supply the asynchronous Linux picker to the native prompt fixture.
-    internal IXdgDesktopPortal DesktopPortal { get; init; } = new XdgDesktopPortal();
-
     public FormFilePrompt()
     {
         InitializeComponent();
@@ -39,7 +36,7 @@ internal sealed partial class FormFilePrompt : GitExtensionsForm, IUserInputProm
     private async Task BrowseAsync()
     {
         FilePickerOpenOptions options = new() { AllowMultiple = true, Title = Text };
-        IReadOnlyList<string> paths = await PortalPickerGuard.PickPathsAsync(this, options, Environment.CurrentDirectory, DesktopPortal);
+        IReadOnlyList<string> paths = await NativePicker.PickPathsAsync(this, options, Environment.CurrentDirectory);
         if (paths.Count > 0)
         {
             txtFilePath.Text = string.Join(' ', paths.Select(path => path.Quote()));

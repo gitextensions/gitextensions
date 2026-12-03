@@ -146,9 +146,7 @@ public sealed class CommonLogic : Translate, IDisposable
             FileTypeFilter = [filter, FilePickerFileTypes.All],
         };
 
-        IXdgDesktopPortal portal = (owner as SettingsPageBase)?.ServiceProvider.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal
-            ?? new XdgDesktopPortal();
-        return await PortalPickerGuard.PickPathAsync(owner, options, Directory.Exists(initialDirectory) ? initialDirectory : null, portal) ?? prev;
+        return await NativePicker.PickPathAsync(owner, options, Directory.Exists(initialDirectory) ? initialDirectory : null) ?? prev;
     }
 #pragma warning restore VSTHRD200
 

@@ -740,19 +740,10 @@ public sealed class FileHistoryTests
             OnPickerAccepted();
             return result;
         });
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(call =>
-        {
-            call.Arg<XdgFileChooserRequest>().SuggestedFileName.Should().Be("tracked.txt");
-            OnPickerAccepted();
-            return new XdgFileChooserResult(0, [destinationUri]);
-        });
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(provider);
         using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
         IGitUICommands commands = CreateCommands(module);
-        commands.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
 
         WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
         FieldInfo host = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;

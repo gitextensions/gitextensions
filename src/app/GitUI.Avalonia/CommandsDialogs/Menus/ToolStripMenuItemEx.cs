@@ -29,7 +29,7 @@ internal abstract class ToolStripMenuItemEx : GitUI.Compat.WinFormsControls.Tool
     ///  Gets the form that is displaying the menu item.
     /// </summary>
     // Avalonia resolves the owning top level from this menu instance instead of a process-global active form.
-    protected WinFormsShims.IWin32Window? OwnerForm => TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window;
+    protected WinFormsShims.IWin32Window? OwnerForm => ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window;
 
     protected Window? OwnerWindow => TopLevel.GetTopLevel(this) as Window;
 

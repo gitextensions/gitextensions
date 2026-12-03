@@ -795,22 +795,12 @@ public sealed class ResolveConflictsTests
             call.Arg<FilePickerSaveOptions>().SuggestedFileName.Should().Be(fileName);
             return Task.FromResult(ChooseDestination() ? file : null);
         });
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(call =>
-        {
-            XdgFileChooserRequest request = call.Arg<XdgFileChooserRequest>();
-            request.Save.Should().BeTrue();
-            request.SuggestedFileName.Should().Be(fileName);
-            return ChooseDestination() ? new XdgFileChooserResult(0, [destinationUri]) : new XdgFileChooserResult(1, []);
-        });
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
 
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
-        commands.GetService(typeof(IXdgDesktopPortal)).Returns(portal);
         string previousDirectory = Environment.CurrentDirectory;
         using FormResolveConflicts form = new(commands, offerCommit: false);
         choosingForm = form;

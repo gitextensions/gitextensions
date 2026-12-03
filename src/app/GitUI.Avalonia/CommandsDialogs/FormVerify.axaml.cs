@@ -877,7 +877,6 @@ public partial class FormVerify : GitModuleForm
             return;
         }
 
-        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
         IGitModule module = Module;
         string fileName = _defaultFilename ?? lostObject.ObjectId + "_LOST_FOUND.txt";
         string extension = Path.GetExtension(fileName).TrimStart('.');
@@ -889,12 +888,12 @@ public partial class FormVerify : GitModuleForm
 
         fileTypes.Add(FilePickerFileTypes.All);
         string? initialDirectory = Directory.Exists(module.WorkingDir) ? module.WorkingDir : null;
-        string? targetPath = PortalPickerGuard.PickPath(this, new FilePickerSaveOptions
+        string? targetPath = NativePicker.PickPath(this, new FilePickerSaveOptions
         {
             SuggestedFileName = fileName,
             DefaultExtension = extension,
             FileTypeChoices = fileTypes,
-        }, initialDirectory, portal);
+        }, initialDirectory);
 
         if (!string.IsNullOrWhiteSpace(targetPath))
         {

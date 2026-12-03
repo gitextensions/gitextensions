@@ -353,7 +353,7 @@ internal sealed partial class FilterToolBar : TranslatedControl
                                 SizeToContent = true,
                             };
                             TaskDialog.ShowDialog(
-                                TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window,
+                                ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window,
                                 page);
                             continue;
                         }

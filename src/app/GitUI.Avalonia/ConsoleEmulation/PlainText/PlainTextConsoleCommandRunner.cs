@@ -334,7 +334,7 @@ public sealed class PlainTextConsoleCommandRunner : UserControl, IPlainTextConso
         }
         catch (Exception ex)
         {
-            MessageBoxes.ShowError(TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window, ex.Message);
+            MessageBoxes.ShowError(ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window, ex.Message);
         }
     }
 

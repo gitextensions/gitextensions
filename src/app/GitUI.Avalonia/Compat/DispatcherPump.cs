@@ -22,7 +22,8 @@ public static class DispatcherPump
         Task<T> task = asyncFunc();
         if (!task.IsCompleted)
         {
-            DispatcherFrame frame = new();
+            // Shutdown can request frame exit before an owner-close cancellation has resumed on the UI thread.
+            DispatcherFrame frame = new(exitWhenRequested: false);
             task.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
             Dispatcher.UIThread.PushFrame(frame);
         }

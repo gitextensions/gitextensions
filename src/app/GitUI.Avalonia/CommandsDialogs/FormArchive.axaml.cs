@@ -162,8 +162,7 @@ public sealed partial class FormArchive : GitModuleForm
         FilePickerSaveOptions options = CreateSaveFileOptions();
         IGitUICommands commands = UICommands;
         IGitModule module = commands.Module;
-        IXdgDesktopPortal portal = commands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
-        string? fileName = await PortalPickerGuard.PickPathAsync(this, options, initialDirectory: null, portal);
+        string? fileName = await NativePicker.PickPathAsync(this, options, initialDirectory: null);
         if (string.IsNullOrWhiteSpace(fileName))
         {
             return;

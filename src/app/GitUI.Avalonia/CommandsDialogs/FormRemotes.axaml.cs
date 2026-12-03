@@ -827,7 +827,6 @@ Inactive remote is completely invisible to git.");
 
     private async Task SshBrowseAsync()
     {
-        IXdgDesktopPortal portal = UICommands.GetService(typeof(IXdgDesktopPortal)) as IXdgDesktopPortal ?? new XdgDesktopPortal();
         FilePickerOpenOptions options = new()
         {
             AllowMultiple = false,
@@ -838,7 +837,7 @@ Inactive remote is completely invisible to git.");
                 FilePickerFileTypes.All,
             ],
         };
-        string? path = await PortalPickerGuard.PickPathAsync(this, options, Environment.CurrentDirectory, portal);
+        string? path = await NativePicker.PickPathAsync(this, options, Environment.CurrentDirectory);
         if (!string.IsNullOrEmpty(path))
         {
             PuttySshKey.Text = path;

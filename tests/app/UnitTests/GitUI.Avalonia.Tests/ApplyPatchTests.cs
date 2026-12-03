@@ -210,17 +210,7 @@ public sealed class ApplyPatchTests
         storage.TryGetFileFromPathAsync(Arg.Any<Uri>()).Returns(file);
         TaskCompletionSource<IReadOnlyList<IStorageFile>> selection = new(TaskCreationOptions.RunContinuationsAsynchronously);
         storage.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(_ => opened.TrySetResult())).Returns(selection.Task);
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        TaskCompletionSource<XdgFileChooserResult> portalSelection = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        portal.ShowFileChooserAsync(Arg.Do<XdgFileChooserRequest>(_ => opened.TrySetResult())).Returns(portalSelection.Task);
-        reply = accepted =>
-        {
-            selection.TrySetResult(accepted ? [file] : []);
-            portalSelection.TrySetResult(accepted ? new XdgFileChooserResult(0, [uri]) : new XdgFileChooserResult(1, []));
-        };
-        _serviceContainer.RemoveService(typeof(IXdgDesktopPortal));
-        _serviceContainer.AddService<IXdgDesktopPortal>(portal);
+        reply = accepted => selection.TrySetResult(accepted ? [file] : []);
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         return FileRevealTests.InstallStorageFactory(factory);

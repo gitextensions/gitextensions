@@ -6,6 +6,7 @@ using GitCommands.Utils;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
 using GitUI.Avatars;
+using GitUI.Compat;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -265,7 +266,7 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
         catch
         {
             MessageBoxes.Show(
-                TopLevel.GetTopLevel(this) as WinFormsShims.IWin32Window,
+                ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window,
                 string.Format(_noDictFilesFound.Text, AppSettings.GetDictionaryDir()),
                 GitUI.TranslatedStrings.Error,
                 WinFormsShims.MessageBoxButtons.OK,

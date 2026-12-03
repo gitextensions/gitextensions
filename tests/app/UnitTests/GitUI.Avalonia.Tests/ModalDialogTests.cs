@@ -1,3 +1,4 @@
+using System.ComponentModel.Design;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
@@ -13,6 +14,14 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using CommonTestUtils;
+using GitCommands;
+using GitExtensions.Extensibility;
+using GitExtensions.Extensibility.Git;
+using GitExtUtils;
+using GitUI;
+using GitUI.CommandsDialogs;
+using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.Compat;
 using NSubstitute;
 using ResourceManager;
@@ -104,6 +113,7 @@ public sealed class ModalDialogTests
         owner.Show();
         int[] clicksWhileNested = [];
         int[] clicksAfterNested = [];
+        Window? firstModal = null;
         Dispatcher.UIThread.Post(() =>
         {
             modeless.Show(owner);
@@ -115,6 +125,7 @@ public sealed class ModalDialogTests
                 Click(outerAction);
                 Click(innerAction);
                 Click(modelessAction);
+                firstModal = WindowsCloseRequests.FindModalForm();
                 clicksWhileNested = [ownerClicks, outerClicks, innerClicks, modelessClicks];
                 inner.DialogResult = WinFormsShims.DialogResult.OK;
             });
@@ -128,6 +139,7 @@ public sealed class ModalDialogTests
 
         outer.ShowDialog(owner);
 
+        firstModal.Should().BeSameAs(outer);
         clicksWhileNested.Should().Equal(0, 1, 1, 1);
         clicksAfterNested.Should().Equal(0, 2, 2);
         modeless.IsVisible.Should().BeTrue();
@@ -283,26 +295,6 @@ public sealed class ModalDialogTests
         typeof(RawDragEvent).GetProperty("Effects").Should().NotBeNull("the shared modal input gate rejects the native drop effect");
     }
 
-    [Test]
-    public void AvaloniaModalInput_should_bind_the_pinned_wayland_portal_parent_contract()
-    {
-        Type? windowType = Type.GetType("Avalonia.Wayland.WindowImpl, Avalonia.Wayland");
-        windowType.Should().NotBeNull("the shared Linux picker exports the Wayland owner through this backend");
-        (MethodInfo acquire, PropertyInfo result, PropertyInfo handle) =
-            AvaloniaModalInput.GetWaylandPortalContract(windowType!);
-        typeof(Task).IsAssignableFrom(acquire.ReturnType).Should().BeTrue("acquiring the native export must be asynchronous");
-        typeof(IAsyncDisposable).IsAssignableFrom(result.PropertyType).Should().BeTrue("the native export must have a bounded lifetime");
-        handle.PropertyType.Should().Be(typeof(string));
-    }
-
-    [TestCase("XID", 0x12ab, "x11:12ab")]
-    [TestCase("XID", 0, null)]
-    [TestCase("HWND", 0x12ab, null)]
-    public void AvaloniaModalInput_should_use_only_a_valid_X11_window_identifier(string descriptor, int handle, string? expected)
-    {
-        AvaloniaModalInput.GetX11PortalParent(new PlatformHandle(handle, descriptor)).Should().Be(expected);
-    }
-
     [AvaloniaTest]
     public void ShowDialog_should_leave_child_disabled_states_and_owner_rendering_unchanged()
     {
@@ -434,17 +426,13 @@ public sealed class ModalDialogTests
         Button otherAction = AddAction(other, () => clicks++);
         owner.Show();
         other.Show();
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        TaskCompletionSource<XdgFileChooserResult> portalResponse = new();
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(true);
-        portal.ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>()).Returns(portalResponse.Task);
         IStorageProvider storage = Substitute.For<IStorageProvider>();
         TaskCompletionSource<IReadOnlyList<IStorageFile>> nativeResponse = new();
         storage.OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>()).Returns(nativeResponse.Task);
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(owner).Returns(storage);
         using IDisposable storageScope = FileRevealTests.InstallStorageFactory(factory);
-        Task<string?> picker = PortalPickerGuard.PickPathAsync(owner, new FilePickerOpenOptions(), initialDirectory: null, portal);
+        Task<string?> picker = NativePicker.PickPathAsync(owner, new FilePickerOpenOptions(), initialDirectory: null);
 
         Click(ownerAction);
         Click(otherAction);
@@ -452,21 +440,13 @@ public sealed class ModalDialogTests
         if (fail)
         {
             IOException expected = new("File picker failed.");
-            if (OperatingSystem.IsLinux())
-            {
-                portalResponse.SetException(expected);
-            }
-            else
-            {
-                nativeResponse.SetException(expected);
-            }
+            nativeResponse.SetException(expected);
 
             Func<Task> wait = () => picker.WaitAsync(TimeSpan.FromSeconds(10));
             (await wait.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(expected);
         }
         else
         {
-            portalResponse.SetResult(new XdgFileChooserResult(1, []));
             nativeResponse.SetResult([]);
             (await picker.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeNull();
         }
@@ -477,8 +457,7 @@ public sealed class ModalDialogTests
     }
 
     [AvaloniaTest]
-    [Platform("Linux")]
-    public async Task Closing_the_picker_owner_during_portal_detection_should_restore_input_without_opening_a_chooser()
+    public async Task Closing_the_picker_owner_during_folder_lookup_should_restore_input_without_opening_a_chooser()
     {
         using TestForm owner = new();
         using TestForm other = new();
@@ -486,10 +465,13 @@ public sealed class ModalDialogTests
         Button otherAction = AddAction(other, () => clicks++);
         owner.Show();
         other.Show();
-        IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
-        TaskCompletionSource<bool> available = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        portal.IsInterfaceAvailableAsync(XdgDesktopPortal.FileChooserInterface).Returns(available.Task);
-        Task<string?> picker = PortalPickerGuard.PickPathAsync(owner, new FilePickerSaveOptions(), initialDirectory: null, portal);
+        TaskCompletionSource<IStorageFolder?> startLocation = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        storage.TryGetFolderFromPathAsync(Arg.Any<Uri>()).Returns(startLocation.Task);
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(owner).Returns(storage);
+        using IDisposable storageScope = FileRevealTests.InstallStorageFactory(factory);
+        Task<string?> picker = NativePicker.PickPathAsync(owner, new FilePickerSaveOptions(), Path.GetTempPath());
         try
         {
             Click(otherAction);
@@ -497,16 +479,64 @@ public sealed class ModalDialogTests
 
             owner.Close();
             (await picker.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeNull();
-            await portal.DidNotReceive().ShowFileChooserAsync(Arg.Any<XdgFileChooserRequest>());
+            await storage.DidNotReceive().SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>());
 
             Click(otherAction);
             clicks.Should().Be(1);
         }
         finally
         {
-            available.TrySetResult(true);
+            startLocation.TrySetResult(null);
         }
     }
+
+    [Test]
+    public async Task Linux_close_all_should_unwind_a_pending_native_picker_during_shutdown()
+        => await DedicatedHeadlessTestSession.RunAsync(async () =>
+        {
+            using JoinableTaskContextTestScope threading = new();
+            using AppSettingsTestScope settings = new();
+            AppSettings.CheckForUpdates = false;
+            using GitModuleTestHelper repository = new("close-with-picker");
+            using ServiceContainer services = new();
+            GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+            ShimServices.Install(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
+            using FormBrowse browse = new(new GitUICommands(services, repository.Module), new BrowseArguments());
+            using FormOpenDirectory modal = new(services.GetRequiredService<IGitExecutorProvider>(), currentModule: null);
+            IStorageProvider storage = Substitute.For<IStorageProvider>();
+            TaskCompletionSource<IReadOnlyList<IStorageFolder>> result = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+            factory.CreateProvider(modal).Returns(storage);
+            using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+
+            List<string> closed = [];
+            bool pickerReturned = false;
+            storage.OpenFolderPickerAsync(Arg.Do<FolderPickerOpenOptions>(_ =>
+                Dispatcher.UIThread.Post(() => new LinuxLauncherShell().InvokeAction(LinuxLauncherActions.CloseAll))))
+                .Returns(result.Task);
+            modal.Closed += (_, _) => closed.Add("modal");
+            browse.Closed += (_, _) =>
+            {
+                closed.Add("browse");
+                Dispatcher.UIThread.ExitAllFrames();
+            };
+
+            browse.Show();
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(20));
+            await browse.JoinLoadOperationsForTestAsync(deadline.Token);
+            Dispatcher.UIThread.Post(() =>
+            {
+                modal.ClickControl(modal.FindControl<Button>("folderBrowserButton")!);
+                pickerReturned = true;
+            });
+            modal.ShowDialog(browse);
+
+            _ = storage.Received(1).OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>());
+            pickerReturned.Should().BeTrue();
+            closed.Should().Equal("modal", "browse");
+            result.Task.IsCompleted.Should().BeFalse("closing the application must unwind the picker without waiting for a desktop reply");
+            result.TrySetResult([]);
+        });
 
     [AvaloniaTest]
     public void ShowDialog_should_restore_input_when_native_show_throws()

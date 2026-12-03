@@ -43,7 +43,7 @@ internal static partial class NativeApplicationChooser
         try
         {
             string fileName = Path.GetFullPath(target);
-            string? application = await PortalPickerGuard.OpenApplicationPickerAsync(owner);
+            string? application = await NativePicker.OpenApplicationPickerAsync(owner);
             if (application is null)
             {
                 return true;

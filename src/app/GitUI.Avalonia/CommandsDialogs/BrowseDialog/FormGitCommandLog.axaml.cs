@@ -15,11 +15,6 @@ namespace GitUI.CommandsDialogs.BrowseDialog;
 
 public sealed partial class FormGitCommandLog : GitExtensionsForm
 {
-    // The asynchronous native chooser can return after a newer Save request.
-
-    // parity-scaffolding: substitutes only the chooser process boundary in export tests.
-    internal IXdgDesktopPortal DesktopPortal { get; init; } = new XdgDesktopPortal();
-
     // parity-scaffolding: Avalonia's view inventory and designer require a public parameterless constructor.
     public FormGitCommandLog()
         : base(enablePositionRestore: true)
@@ -209,7 +204,7 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
     private async Task SaveToFileAsync()
     {
         // The Linux portal can return a new output path before a storage file exists.
-        string? targetPath = await PortalPickerGuard.PickPathAsync(this, new FilePickerSaveOptions
+        string? targetPath = await NativePicker.PickPathAsync(this, new FilePickerSaveOptions
         {
             Title = Name,
             DefaultExtension = "txt",
@@ -219,7 +214,7 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
                 new FilePickerFileType("CSV files (*.csv)") { Patterns = ["*.csv"] },
                 new FilePickerFileType("All files *.*") { Patterns = ["*.*"] },
             ],
-        }, initialDirectory: null, DesktopPortal);
+        }, initialDirectory: null);
 
         if (string.IsNullOrEmpty(targetPath))
         {
