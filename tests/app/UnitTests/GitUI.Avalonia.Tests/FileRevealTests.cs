@@ -190,7 +190,7 @@ public sealed class FileRevealTests
             module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "--quiet", "main" }).Should().BeTrue();
             Commit("main\n", "main");
             module.GitExecutable.RunCommand(new GitArgumentBuilder("merge") { "--no-edit", "side" }, throwOnErrorExit: false).Should().BeFalse();
-            IClassicDesktopStyleApplicationLifetime desktop = (IClassicDesktopStyleApplicationLifetime)Avalonia.Application.Current!.ApplicationLifetime!;
+            IClassicDesktopStyleApplicationLifetime desktop = TestAppBuilder.DesktopLifetime;
             IXdgDesktopPortal portal = Substitute.For<IXdgDesktopPortal>();
             bool? popupAtLaunch = null;
             portal.TryLaunchAsync(target, kind).Returns(_ =>
@@ -263,7 +263,7 @@ public sealed class FileRevealTests
         Directory.CreateDirectory(directory);
         string name = "chosen file ž.txt";
         string target = Path.Combine(directory, name);
-        IClassicDesktopStyleApplicationLifetime desktop = (IClassicDesktopStyleApplicationLifetime)Avalonia.Application.Current!.ApplicationLifetime!;
+        IClassicDesktopStyleApplicationLifetime desktop = TestAppBuilder.DesktopLifetime;
         FieldInfo[] fields = typeof(WinFormsShims.ShimHost).GetFields(BindingFlags.Static | BindingFlags.NonPublic);
         object?[] previousServices = fields.Select(field => field.GetValue(null)).ToArray();
         Func<ProcessStartInfo, bool, Task<bool>> previousReveal = NativeFileReveal.TestAccessor.StartProcess;
