@@ -92,13 +92,13 @@ public class FormBrowse_LeftPanel_SubmodulesTests
     public void RepoObjectTree_should_show_all_submodules()
     {
         RunFormTest(
-            form =>
+            async form =>
             {
                 TreeNode submodulesNode = GetSubmoduleNode(form);
 
                 // act: wait until loaded by left panel
-                // Describing the detached submodules requires additional git commands
-                UITest.ProcessUntil("Loading submodules", () => submodulesNode.Nodes.Count == 1, maxMilliseconds: 10_000);
+                // Do not use UITest.ProcessUntil: the tree view is filled on Application.Idle, which Application.DoEvents does not raise
+                await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 
                 // assert
                 submodulesNode.Nodes.Count.Should().Be(1);
@@ -114,8 +114,6 @@ public class FormBrowse_LeftPanel_SubmodulesTests
                 TreeNode repo3Node = repo2Node.Nodes[0];
                 repo3Node.Name.Should().StartWith("repo3");
                 repo3Node.Nodes.Count.Should().Be(0);
-
-                return Task.CompletedTask;
             });
     }
 
