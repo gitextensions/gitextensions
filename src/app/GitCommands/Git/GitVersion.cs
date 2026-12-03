@@ -20,7 +20,7 @@ public class GitVersion : IComparable<GitVersion>, IGitVersion
     /// The recommended Git version (normally latest official before a GE release).
     /// This and later versions are green in the settings check.
     /// </summary>
-    public static readonly GitVersion LastRecommendedVersion = new("2.53.0");
+    public static readonly GitVersion LastRecommendedVersion = new("2.56.1");
 
     /// <summary>
     /// The oldest version with reasonable reliable support in GE.
