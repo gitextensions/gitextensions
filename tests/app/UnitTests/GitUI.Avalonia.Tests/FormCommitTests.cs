@@ -1720,7 +1720,7 @@ public sealed class FormCommitTests
                 }
                 else
                 {
-                    commit.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                    form.ClickControl(commit);
                     UpstreamTaskDialogObserver.Click(window, "Stage and commit all unstaged files");
                 }
             });

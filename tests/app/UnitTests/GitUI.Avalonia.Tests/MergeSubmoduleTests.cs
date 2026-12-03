@@ -14,6 +14,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.HelperDialogs;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
@@ -135,30 +136,44 @@ public sealed class MergeSubmoduleTests
         commands.WithWorkingDirectory(module.GetSubmoduleFullPath("submodule")).Returns(submoduleCommands);
         using FormMergeSubmodule form = new(commands, "submodule");
         form.Show();
-        int checkouts = 0;
+        bool ownerInputAttempted = false;
+        using TranslationTestScope translation = new("");
+        using UpstreamTaskDialogObserver modal = new(dialog =>
+        {
+            if (!close)
+            {
+                ownerInputAttempted = true;
+                form.ClickControl(form.btStageCurrent);
+                form.ClickControl(form.btCheckoutBranch);
+            }
+
+            UpstreamTaskDialogObserver.Click(dialog, "OK");
+            if (close)
+            {
+                form.Close();
+            }
+        });
         submoduleCommands.StartCheckoutBranch(form,
             Arg.Is<IReadOnlyList<ObjectId>>(ids => ids.SequenceEqual(new[] { localId, remoteId }))).Returns(_ =>
         {
-            if (++checkouts == 1)
+            TaskDialogPage confirmation = new() { Caption = "Checkout" };
+            confirmation.Buttons.Add(TaskDialogButton.OK);
+            TaskDialog.ShowDialog(form, confirmation);
+            if (!close)
             {
-                if (close)
-                {
-                    form.Close();
-                }
-                else
-                {
-                    form.btStageCurrent.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
-                    form.btCheckoutBranch.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
-                    module.InTheMiddleOfConflictedMerge().Should().BeTrue();
-                }
+                module.InTheMiddleOfConflictedMerge().Should().BeTrue();
             }
 
             return true;
         });
 
-        form.btCheckoutBranch.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        form.ClickControl(form.btCheckoutBranch);
 
-        checkouts.Should().Be(1);
+        modal.Failure.Should().BeNull();
+        modal.Count.Should().Be(1);
+        ownerInputAttempted.Should().Be(!close);
+        submoduleCommands.Received(1).StartCheckoutBranch(form, Arg.Any<IReadOnlyList<ObjectId>>());
         module.InTheMiddleOfConflictedMerge().Should().Be(close);
         form.IsVisible.Should().BeFalse();
         if (close)

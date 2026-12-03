@@ -55,7 +55,6 @@ public partial class FormRebase : GitExtensionsDialog
     private readonly string? _defaultBranch;
     private readonly string? _defaultToBranch;
     private readonly bool _startRebaseImmediately;
-    private bool _startingRebase;
 
     public FormRebase()
     {
@@ -441,21 +440,7 @@ public partial class FormRebase : GitExtensionsDialog
 
     private void OkClick(object? sender, EventArgs e)
     {
-        if (_startingRebase)
-        {
-            return;
-        }
-
-        // The native process window can dispatch another click while this rebase is running.
-        _startingRebase = true;
-        try
-        {
-            StartRebase();
-        }
-        finally
-        {
-            _startingRebase = false;
-        }
+        StartRebase();
     }
 
     private void StartRebase()

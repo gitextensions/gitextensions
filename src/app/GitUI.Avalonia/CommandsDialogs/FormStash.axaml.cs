@@ -464,7 +464,7 @@ public sealed partial class FormStash : GitModuleForm
         {
             if (MessageBoxes.ConfirmSuppressible(this, TranslatedStrings.AreYouSure, TranslatedStrings.StashDropConfirmTitle, AppSettings.DontConfirmStashDrop, heading: TranslatedStrings.CannotBeUndone, icon: TaskDialogIcon.Information))
             {
-                if (!IsVisible || !ReferenceEquals(commands.Module, module))
+                if (!IsVisible || !HasRepositoryContext(commands, module))
                 {
                     return;
                 }
@@ -475,7 +475,7 @@ public sealed partial class FormStash : GitModuleForm
                     commands.StashDrop(this, stashName);
                 }
 
-                if (IsVisible && ReferenceEquals(commands.Module, module))
+                if (IsVisible && HasRepositoryContext(commands, module))
                 {
                     Initialize();
                 }

@@ -26,10 +26,6 @@ public sealed partial class FormCreateTag : GitModuleForm
     private readonly IGitTagController? _gitTagController;
     private string _currentRemote = "";
 
-    // The native Git and script dialogs can dispatch another Create while a tag is being made.
-    private bool _createInProgress;
-    private bool _closed;
-
     public FormCreateTag()
     {
         InitializeComponent();
@@ -74,12 +70,6 @@ public sealed partial class FormCreateTag : GitModuleForm
         FormCreateTag_Load(this, e);
     }
 
-    protected override void OnClosed(EventArgs e)
-    {
-        _closed = true;
-        base.OnClosed(e);
-    }
-
     // Avalonia gives the tag textbox a focus scope by the time the window opens.
     private void FormCreateTag_Load(object sender, EventArgs e)
     {
@@ -95,13 +85,12 @@ public sealed partial class FormCreateTag : GitModuleForm
 
     private void OkClick(object? sender, EventArgs e)
     {
-        if (_closed || _createInProgress || !TryGetUICommands(out IGitUICommands? commands))
+        if (HasClosed || !TryGetUICommands(out IGitUICommands? commands))
         {
             return;
         }
 
         IGitModule module = commands.Module;
-        _createInProgress = true;
         try
         {
             bool pushRequested = pushTag.IsChecked == true;
@@ -128,14 +117,9 @@ public sealed partial class FormCreateTag : GitModuleForm
                 MessageBoxes.Show(this, ex.Message, TranslatedStrings.Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
-        finally
-        {
-            _createInProgress = false;
-        }
 
         // The native create process can return to a different repository while the Tag window remains open.
-        bool OwnsCreation() => !_closed && TryGetUICommands(out IGitUICommands? current)
-            && ReferenceEquals(commands, current) && ReferenceEquals(module, current.Module);
+        bool OwnsCreation() => !HasClosed && HasRepositoryContext(commands, module);
     }
 
     private string CreateTag()
@@ -168,7 +152,7 @@ public sealed partial class FormCreateTag : GitModuleForm
         string remote = _currentRemote;
         ArgumentString pushCommand = Commands.PushTag(remote, tagName, false);
         bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
-        if (!success || _closed || !ReferenceEquals(Module, module))
+        if (!success || HasClosed || !ReferenceEquals(Module, module))
         {
             return;
         }
@@ -188,7 +172,7 @@ public sealed partial class FormCreateTag : GitModuleForm
         };
         form.ShowDialog(this);
 
-        if (remotePushSucceeded && !_closed && ReferenceEquals(Module, module)
+        if (remotePushSucceeded && !HasClosed && ReferenceEquals(Module, module)
             && !module.InTheMiddleOfAction() && !form.ErrorOccurred())
         {
             ScriptsRunner.RunEventScripts(ScriptEvent.AfterPush, this);

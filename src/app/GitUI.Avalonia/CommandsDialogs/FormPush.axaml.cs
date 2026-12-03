@@ -49,10 +49,9 @@ public sealed partial class FormPush : GitModuleForm
     private string? _selectedBranch;
     private ConfigFileRemote? _selectedRemote;
     private string? _selectedRemoteBranchName;
-    private PushRequest? _pushRequest;
 
     // The native process window and confirmations pump the dispatcher while a push is active.
-    private sealed record PushRequest(IGitUICommands Commands, bool IsInteractive)
+    private sealed record PushRequest(IGitUICommands Commands, IGitModule Module, bool IsInteractive)
     {
         public ConfigFileRemote? Remote { get; set; }
         public string? PullRequestUrl { get; set; }
@@ -156,12 +155,7 @@ public sealed partial class FormPush : GitModuleForm
 
     public WinFormsShims.DialogResult PushAndShowDialogWhenFailed(WinFormsShims.IWin32Window? owner = null)
     {
-        if (_pushRequest is not null)
-        {
-            return WinFormsShims.DialogResult.None;
-        }
-
-        if (!PushWithRequest(owner))
+        if (!PushChanges(owner))
         {
             return ShowDialog(owner);
         }
@@ -256,13 +250,8 @@ public sealed partial class FormPush : GitModuleForm
 
     private void PushClick(object? sender, EventArgs e)
     {
-        if (_pushRequest is not null)
-        {
-            return;
-        }
-
         bool wasVisible = IsVisible;
-        bool success = PushWithRequest(this);
+        bool success = PushChanges(this);
         if (wasVisible && !IsVisible)
         {
             return;
@@ -305,24 +294,9 @@ public sealed partial class FormPush : GitModuleForm
         => GetRemoteBranches(remote).Any(reference => reference.LocalName == branch)
             || _gitRefs.Any(reference => reference.IsHead && reference.Name == branch && reference.TrackingRemote == remote);
 
-    private bool PushWithRequest(WinFormsShims.IWin32Window? owner)
-    {
-        PushRequest request = new(UICommands, IsVisible);
-        _pushRequest = request;
-        try
-        {
-            return PushChanges(owner);
-        }
-        finally
-        {
-            _pushRequest = null;
-        }
-    }
-
     private bool PushChanges(WinFormsShims.IWin32Window? owner)
     {
-        Validates.NotNull(_pushRequest);
-        PushRequest request = _pushRequest;
+        PushRequest request = new(UICommands, Module, IsVisible);
         ErrorOccurred = false;
         bool pushToUrl = PushToUrl.IsChecked == true;
         string destination;
@@ -480,7 +454,7 @@ public sealed partial class FormPush : GitModuleForm
         {
             Remote = remote,
             Text = string.Format(_pushToCaption.Text, destination),
-            HandleOnExitCallback = HandlePushOnExit,
+            HandleOnExitCallback = (ref bool isError, FormProcess process) => HandlePushOnExit(ref isError, process, request),
         };
         form.ShowDialog(owner);
         ErrorOccurred = form.ErrorOccurred();
@@ -503,7 +477,7 @@ public sealed partial class FormPush : GitModuleForm
                 }
                 else
                 {
-                    TryOpenAzureDevOpsPullRequestInBrowser();
+                    TryOpenAzureDevOpsPullRequestInBrowser(request.PullRequestUrl);
                 }
             }
 
@@ -608,8 +582,8 @@ public sealed partial class FormPush : GitModuleForm
     }
 
     private bool OwnsPush(PushRequest request)
-        => (!request.IsInteractive || IsVisible)
-            && TryGetUICommands(out IGitUICommands? commands) && ReferenceEquals(request.Commands, commands);
+        => !HasClosed && (!request.IsInteractive || IsVisible)
+            && HasRepositoryContext(request.Commands, request.Module);
 
     private ForcePushOptions GetForcePushOption()
     {
@@ -625,9 +599,8 @@ public sealed partial class FormPush : GitModuleForm
             : ForcePushOptions.DoNotForce;
     }
 
-    private bool IsRebasingMergeCommit()
+    private bool IsRebasingMergeCommit(ConfigFileRemote? remote)
     {
-        ConfigFileRemote? remote = _pushRequest?.Remote;
         if (AppSettings.DefaultPullAction != GitPullAction.Rebase
             || !_candidateForRebasingMergeCommit
             || _selectedBranch != _currentBranchName
@@ -640,13 +613,13 @@ public sealed partial class FormPush : GitModuleForm
         return Module.ExistsMergeCommit($"{remote.Name}/{_selectedRemoteBranchName}", _selectedBranch);
     }
 
-    private bool HandlePushOnExit(ref bool isError, FormProcess form)
+    private bool HandlePushOnExit(ref bool isError, FormProcess form, PushRequest request)
     {
         // there is no way to pull to not current branch
         // auto pull from URL not supported. See https://github.com/gitextensions/gitextensions/issues/1887
         if (!isError
             || _selectedBranch != _currentBranchName
-            || _pushRequest is not { Remote.Name: not null } request
+            || request.Remote?.Name is null
             || !OwnsPush(request)
             || string.IsNullOrWhiteSpace(_currentBranchName))
         {
@@ -706,7 +679,7 @@ public sealed partial class FormPush : GitModuleForm
             return false;
         }
 
-        if (IsRebasingMergeCommit())
+        if (IsRebasingMergeCommit(request.Remote))
         {
             MessageBoxes.ShowError(
                 form,
@@ -1530,9 +1503,8 @@ public sealed partial class FormPush : GitModuleForm
     ///  Opens the Azure DevOps "create pull request" page in the default browser
     ///  for the currently selected remote and branch.
     /// </summary>
-    private void TryOpenAzureDevOpsPullRequestInBrowser()
+    private void TryOpenAzureDevOpsPullRequestInBrowser(string? remoteUrl)
     {
-        string? remoteUrl = _pushRequest?.PullRequestUrl;
         if (string.IsNullOrWhiteSpace(remoteUrl))
         {
             return;

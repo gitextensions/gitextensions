@@ -181,6 +181,8 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     // Avalonia supplies OnClosed and the ported forms retain the original OnFormClosed hook.
     protected override void OnClosed(EventArgs e) => OnFormClosed(e);
 
+    protected bool HasClosed => _closed;
+
     protected virtual void OnFormClosed(EventArgs e)
     {
         _closed = true;
@@ -359,6 +361,11 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
         commands = null;
         return false;
     }
+
+    internal bool HasRepositoryContext(IGitUICommands expectedCommands, IGitModule expectedModule)
+        => TryGetUICommands(out IGitUICommands? commands)
+            && ReferenceEquals(expectedCommands, commands)
+            && ReferenceEquals(expectedModule, commands.Module);
 
     /// <summary>Performs post-initialisation tasks such as translation and DPI scaling.</summary>
     /// <remarks>

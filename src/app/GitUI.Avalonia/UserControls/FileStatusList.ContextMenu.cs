@@ -81,8 +81,6 @@ partial class FileStatusList
     private readonly IFileStatusListContextMenuController _itemContextMenuController = new FileStatusListContextMenuController();
     private readonly CancellationTokenSequence _interactiveAddResetChunkSequence = new();
 
-    // The native reset confirmation can dispatch a second reset from the same list.
-    private bool _resetInProgress;
     private readonly RememberFileContextMenuController _rememberFileContextMenuController = RememberFileContextMenuController.Default;
     private readonly TranslationString _aiCaption = new("AI prompt");
     private readonly TranslationString _aiNoChanges = new("No changes found for the selected files.");
@@ -1059,11 +1057,6 @@ partial class FileStatusList
 
     public void ResetSelectedItemsWithConfirmation(bool resetToParent)
     {
-        if (_resetInProgress)
-        {
-            return;
-        }
-
         FileStatusItem[] items = [.. SelectedItems];
         if (items.Length == 0)
         {
@@ -1081,26 +1074,18 @@ partial class FileStatusList
         string description = resetToParent
             ? $"{_firstRevision.Text}{DescribeRevisions([.. items.FirstRevs()])}"
             : $"{_selectedRevision.Text}{DescribeRevisions([.. items.SecondRevs()])}";
-        _resetInProgress = true;
-        try
+        FormResetChanges.ActionEnum resetType = FormResetChanges.ShowResetDialog(
+            GetOwner(),
+            hasExistingFiles,
+            hasNewFiles,
+            string.Format(_resetSelectedChangesText.Text, description));
+        if (resetType == FormResetChanges.ActionEnum.Cancel || !OwnsReset(topLevel, module))
         {
-            FormResetChanges.ActionEnum resetType = FormResetChanges.ShowResetDialog(
-                GetOwner(),
-                hasExistingFiles,
-                hasNewFiles,
-                string.Format(_resetSelectedChangesText.Text, description));
-            if (resetType == FormResetChanges.ActionEnum.Cancel || !OwnsReset(topLevel, module))
-            {
-                return;
-            }
+            return;
+        }
 
-            bool resetAndDelete = resetType == FormResetChanges.ActionEnum.ResetAndDelete;
-            ResetSelectedItemsTo(resetToParent, resetAndDelete);
-        }
-        finally
-        {
-            _resetInProgress = false;
-        }
+        bool resetAndDelete = resetType == FormResetChanges.ActionEnum.ResetAndDelete;
+        ResetSelectedItemsTo(resetToParent, resetAndDelete);
 
         return;
 
@@ -1160,36 +1145,24 @@ partial class FileStatusList
 
     private void ResetSubmoduleChanges_Click(object sender, EventArgs e)
     {
-        if (_resetInProgress)
-        {
-            return;
-        }
-
         // The native confirmation can dispatch a selection or repository change before resetting.
         string[] submodules = [.. SelectedItems.Where(item => item.Item.IsSubmodule).Select(item => item.Item.Name).Distinct()];
         IGitModule module = Module;
         TopLevel? topLevel = TopLevel.GetTopLevel(this);
-        _resetInProgress = true;
-        try
-        {
-            // Show a form asking the user if they want to reset the changes.
-            FormResetChanges.ActionEnum resetType = FormResetChanges.ShowResetDialog(GetOwner(), true, true);
-            if (resetType == FormResetChanges.ActionEnum.Cancel || !OwnsReset(topLevel, module))
-            {
-                return;
-            }
 
-            foreach (string name in submodules)
-            {
-                module.GetSubmodule(name).ResetAllChanges(clean: resetType == FormResetChanges.ActionEnum.ResetAndDelete);
-            }
-
-            RequestRefresh();
-        }
-        finally
+        // Show a form asking the user if they want to reset the changes.
+        FormResetChanges.ActionEnum resetType = FormResetChanges.ShowResetDialog(GetOwner(), true, true);
+        if (resetType == FormResetChanges.ActionEnum.Cancel || !OwnsReset(topLevel, module))
         {
-            _resetInProgress = false;
+            return;
         }
+
+        foreach (string name in submodules)
+        {
+            module.GetSubmodule(name).ResetAllChanges(clean: resetType == FormResetChanges.ActionEnum.ResetAndDelete);
+        }
+
+        RequestRefresh();
     }
 
     // An Avalonia list can detach or change repositories during a native confirmation.

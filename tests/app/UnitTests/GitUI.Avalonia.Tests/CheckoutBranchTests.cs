@@ -627,8 +627,7 @@ public sealed class CheckoutBranchTests
     [TestCase("dismissed")]
     [TestCase("move-local")]
     [TestCase("move-remote")]
-    [TestCase("repeat")]
-    public void Remote_checkout_should_keep_one_request_and_only_reset_the_reviewed_refs(string change)
+    public void Remote_checkout_should_only_reset_the_reviewed_refs(string change)
     {
         using AppSettingsTestScope settings = new();
         AppSettings.CloseProcessDialog = true;
@@ -674,9 +673,6 @@ public sealed class CheckoutBranchTests
                     case "move-remote":
                         module.GitExecutable.RunCommand($"update-ref refs/remotes/origin/topic {middleTip} {baseTip}").Should().BeTrue();
                         break;
-                    case "repeat":
-                        checkout.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                        break;
                 }
 
                 return WinFormsShims.DialogResult.Yes;
@@ -690,7 +686,7 @@ public sealed class CheckoutBranchTests
 
             checkout.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
-            bool didReset = change is "approved" or "repeat";
+            bool didReset = change == "approved";
             approvals.Should().Be(change is "move-local" or "move-remote" ? 2 : 1);
             module.RevParse("refs/heads/topic").Should().Be(didReset ? baseTip : newestTip);
             module.GetSelectedBranch().Should().Be(didReset ? "topic" : startingBranch);

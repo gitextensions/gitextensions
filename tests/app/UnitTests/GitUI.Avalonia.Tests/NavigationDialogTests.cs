@@ -781,35 +781,34 @@ public sealed class NavigationDialogTests
         int starts = 0;
         scripts.RunEventScripts(ScriptEvent.BeforeCheckout, form).Returns(_ =>
         {
-            if (++starts == 1)
+            starts++;
+            if (change == "replace-repository")
             {
-                switch (change)
-                {
-                    case "force-change":
-                        force.IsChecked = true;
-                        break;
-                    case "replace-repository":
-                        IGitModule replacement = Substitute.For<IGitModule>();
-                        replacement.WorkingDir.Returns(module.WorkingDir);
-                        commands.Module.Returns(replacement);
-                        break;
-                    case "repeat":
-                        checkout.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                        break;
-                }
+                IGitModule replacement = Substitute.For<IGitModule>();
+                replacement.WorkingDir.Returns(module.WorkingDir);
+                commands.Module.Returns(replacement);
             }
 
             return true;
+        });
+        bool inputAttempted = false;
+        using IDisposable processOpened = Window.WindowOpenedEvent.AddClassHandler<FormProcess>((_, _) =>
+        {
+            inputAttempted = true;
+            form.ClickControl(change == "force-change" ? force : checkout);
         });
         try
         {
             form.Show();
             form.SetRevision(selected.ToString());
+            Dispatcher.UIThread.RunJobs();
 
-            checkout.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.ClickControl(checkout);
 
             starts.Should().Be(1);
             bool dispatch = change != "replace-repository";
+            inputAttempted.Should().Be(dispatch);
+            force.IsChecked.Should().BeFalse();
             runner.ReceivedCalls().Count(call => call.GetMethodInfo().Name == nameof(IConsoleCommandRunner.StartCommand))
                 .Should().Be(dispatch ? 1 : 0);
             if (dispatch)

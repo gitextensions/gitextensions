@@ -13,6 +13,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.ScriptsEngine;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
@@ -213,25 +214,29 @@ public sealed class CreateTagTests
         tagName.Text = "approved-tag";
         push.IsChecked = requestPush;
         List<IGitCommand> creations = [];
+        using TranslationTestScope translation = new("");
+        using UpstreamTaskDialogObserver modal = new(dialog =>
+        {
+            form.ClickControl(push);
+            form.ClickControl(create);
+            UpstreamTaskDialogObserver.Click(dialog, "OK");
+        });
         commands.StartCommandLineProcessDialog(form, Arg.Any<IGitCommand>()).Returns(call =>
         {
             creations.Add(call.Arg<IGitCommand>());
-            if (creations.Count == 1)
+            if (close)
             {
-                if (close)
-                {
-                    form.Close();
-                }
-                else if (replaceRepository)
-                {
-                    commands.Module.Returns(Substitute.For<IGitModule>());
-                }
-                else
-                {
-                    tagName.Text = "later-tag";
-                    push.IsChecked = !requestPush;
-                    create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                }
+                form.Close();
+            }
+            else if (replaceRepository)
+            {
+                commands.Module.Returns(Substitute.For<IGitModule>());
+            }
+            else
+            {
+                TaskDialogPage confirmation = new() { Caption = "Create tag" };
+                confirmation.Buttons.Add(TaskDialogButton.OK);
+                TaskDialog.ShowDialog(form, confirmation);
             }
 
             return true;
@@ -239,8 +244,12 @@ public sealed class CreateTagTests
 
         try
         {
-            create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            form.ClickControl(create);
 
+            modal.Failure.Should().BeNull();
+            modal.Count.Should().Be(close || replaceRepository ? 0 : 1);
+            push.IsChecked.Should().Be(requestPush);
             creations.Should().ContainSingle().Which.Arguments.ToString().Should().Be($"tag \"approved-tag\" -- {RevisionId}");
             form.DialogResult.Should().Be(close || replaceRepository ? WinFormsShims.DialogResult.None : WinFormsShims.DialogResult.OK);
             if (requestPush && !close && !replaceRepository)

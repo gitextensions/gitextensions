@@ -257,13 +257,11 @@ public sealed class DeleteBranchTests
         string protectedFile = Path.Combine(linked, "unrelated.txt");
         string moved = Path.Combine(repository.TemporaryPath, "moved checkout");
         using FormDeleteBranch form = new(commands, ["linked"]);
-        bool repeated = false;
         using UpstreamTaskDialogObserver dialogs = new(window =>
         {
-            if (changedWhileConfirming == "repeat" && !repeated)
+            if (changedWhileConfirming == "repeat" && form.IsVisible)
             {
-                repeated = true;
-                form.FindControl<Button>("Delete")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                form.ClickControl(form.FindControl<Button>("Delete")!);
             }
 
             if (changedWhileConfirming == "directory")
