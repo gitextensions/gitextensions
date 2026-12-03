@@ -29,17 +29,17 @@ public class FormBrowseTests
         _showAvailableDiffTools = AppSettings.ShowAvailableDiffTools;
 
         // Stop loading custom diff tools
-        AppSettings.ShowAvailableDiffTools = false;
+        AppSettings.ShowAvailableDiffTools.Value = false;
 
         // We don't want avatars during tests, otherwise we will be attempting to download them from gravatar....
-        AppSettings.ShowAuthorAvatarColumn = false;
+        AppSettings.ShowAuthorAvatarColumn.Value = false;
     }
 
     [OneTimeTearDown]
     public void OneTimeTearDown()
     {
-        AppSettings.ShowAuthorAvatarColumn = _originalShowAuthorAvatarColumn;
-        AppSettings.ShowAvailableDiffTools = _showAvailableDiffTools;
+        AppSettings.ShowAuthorAvatarColumn.Value = _originalShowAuthorAvatarColumn;
+        AppSettings.ShowAvailableDiffTools.Value = _showAvailableDiffTools;
     }
 
     [SetUp]
@@ -75,7 +75,7 @@ public class FormBrowseTests
         AppSettings.ShowReflogReferences.Value = false;
         AppSettings.BranchFilterEnabled.Value = false;
         AppSettings.ShowCurrentBranchOnly.Value = false;
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
 
         RunFormTest(
             form =>
@@ -146,7 +146,7 @@ public class FormBrowseTests
                     AppSettings.ShowReflogReferences.Value = reflogEnabled;
                     AppSettings.BranchFilterEnabled.Value = branchFilterEnabled;
                     AppSettings.ShowCurrentBranchOnly.Value = showCurrentBranchOnly;
-                    AppSettings.RevisionGraphShowArtificialCommits = revisionGraphShowArtificialCommits;
+                    AppSettings.RevisionGraphShowArtificialCommits.Value = revisionGraphShowArtificialCommits;
                 }
             });
     }
@@ -320,8 +320,8 @@ public class FormBrowseTests
         bool showStashes = AppSettings.ShowStashes;
         bool revisionGraphShowArtificialCommits = AppSettings.RevisionGraphShowArtificialCommits;
 
-        AppSettings.ShowStashes = false;
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.ShowStashes.Value = false;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
 
         RunFormTest(
             form =>
@@ -332,7 +332,7 @@ public class FormBrowseTests
                     Console.WriteLine("Scenario 1: set 'Show stashes' to false");
                     WaitForRevisionsToBeLoaded(form);
                     // Assert
-                    AppSettings.ShowStashes.Should().BeFalse();
+                    AppSettings.ShowStashes.Value.Should().BeFalse();
                     form.GetTestAccessor().RevisionGrid.GetTestAccessor().VisibleRevisionCount.Should().Be(4);
 
                     // 2. Change ShowStashes to enabled
@@ -340,13 +340,13 @@ public class FormBrowseTests
                     form.GetTestAccessor().RevisionGrid.ToggleShowStashes();
                     WaitForRevisionsToBeLoaded(form);
                     // Assert
-                    AppSettings.ShowStashes.Should().BeTrue();
+                    AppSettings.ShowStashes.Value.Should().BeTrue();
                     form.GetTestAccessor().RevisionGrid.GetTestAccessor().VisibleRevisionCount.Should().Be(7);
                 }
                 finally
                 {
-                    AppSettings.ShowStashes = showStashes;
-                    AppSettings.RevisionGraphShowArtificialCommits = revisionGraphShowArtificialCommits;
+                    AppSettings.ShowStashes.Value = showStashes;
+                    AppSettings.RevisionGraphShowArtificialCommits.Value = revisionGraphShowArtificialCommits;
                 }
             },
             commands);
@@ -367,8 +367,8 @@ public class FormBrowseTests
         bool showStashes = AppSettings.ShowStashes;
         bool revisionGraphShowArtificialCommits = AppSettings.RevisionGraphShowArtificialCommits;
 
-        AppSettings.ShowStashes = true;
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.ShowStashes.Value = true;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
         RunFormTest(
             form =>
             {
@@ -378,7 +378,7 @@ public class FormBrowseTests
                     Console.WriteLine("Scenario 1: set 'Show stash' to true");
                     WaitForRevisionsToBeLoaded(form);
                     // Assert
-                    AppSettings.ShowStashes.Should().BeTrue();
+                    AppSettings.ShowStashes.Value.Should().BeTrue();
                     form.GetTestAccessor().RevisionGrid.GetTestAccessor().VisibleRevisionCount.Should().Be(7);
 
                     // 2. Change ShowStashes to disabled
@@ -386,15 +386,15 @@ public class FormBrowseTests
                     form.GetTestAccessor().RevisionGrid.ToggleShowStashes();
                     WaitForRevisionsToBeLoaded(form);
                     // Assert
-                    AppSettings.ShowStashes.Should().BeFalse();
+                    AppSettings.ShowStashes.Value.Should().BeFalse();
                     // https://github.com/gitextensions/gitextensions/issues/10170
                     // This test occasionaly fails with 3 visible revisions
                     form.GetTestAccessor().RevisionGrid.GetTestAccessor().VisibleRevisionCount.Should().Be(4);
                 }
                 finally
                 {
-                    AppSettings.ShowStashes = showStashes;
-                    AppSettings.RevisionGraphShowArtificialCommits = revisionGraphShowArtificialCommits;
+                    AppSettings.ShowStashes.Value = showStashes;
+                    AppSettings.RevisionGraphShowArtificialCommits.Value = revisionGraphShowArtificialCommits;
                 }
             },
             commands);
