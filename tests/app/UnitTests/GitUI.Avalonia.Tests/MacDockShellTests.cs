@@ -196,9 +196,10 @@ public sealed class MacDockShellTests
     [AvaloniaTest]
     public void Close_all_should_reach_this_instances_installed_windows()
     {
+        WindowsCloseRequests.TestAccessor.ClearInstalledHooks();
         Action<TopLevel, Win32Properties.CustomWndProcHookCallback>? previousAttach = WindowsCloseRequests.TestAccessor.Attach;
         Action<TopLevel, Win32Properties.CustomWndProcHookCallback>? previousDetach = WindowsCloseRequests.TestAccessor.Detach;
-        List<(nint Window, uint Message)> received = [];
+        List<(nint Window, uint Message, nint Command)> received = [];
         try
         {
             WindowsCloseRequests.TestAccessor.Attach = (_, _) => { };
@@ -206,16 +207,16 @@ public sealed class MacDockShellTests
             _window = new ShellTestWindow();
             WindowsCloseRequests.Install(_window, (nint handle, uint message, nint wordParameter, nint longParameter, ref bool handled) =>
             {
-                received.Add((handle, message));
+                received.Add((handle, message, wordParameter));
                 return 0;
             });
             _window.Show();
 
-            WindowsCloseRequests.DispatchToInstalledWindows(0xc124);
-            received.Should().Equal((WindowHandle, 0xc124u));
+            WindowsCloseRequests.CloseInstalledWindows();
+            received.Should().Equal((WindowHandle, WindowsCloseRequests.SystemCommand, (nint)WindowsCloseRequests.CloseCommand));
 
             _window.Close();
-            WindowsCloseRequests.DispatchToInstalledWindows(0xc124);
+            WindowsCloseRequests.CloseInstalledWindows();
             received.Should().HaveCount(1, "a closed window no longer receives the request");
         }
         finally
