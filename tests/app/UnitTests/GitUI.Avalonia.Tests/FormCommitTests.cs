@@ -1738,6 +1738,8 @@ public sealed class FormCommitTests
             else
             {
                 await WaitUntilAsync(() => module.GetCurrentCheckout() != initialCommit);
+                using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+                await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
                 scripts.Events.Should().Equal(ScriptEvent.BeforeCommit, ScriptEvent.AfterCommit);
             }
 
