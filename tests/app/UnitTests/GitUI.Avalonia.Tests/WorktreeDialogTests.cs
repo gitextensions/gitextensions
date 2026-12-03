@@ -322,7 +322,7 @@ public sealed class WorktreeDialogTests
     [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
-    public async Task Worktree_creation_should_keep_the_confirmed_branch_during_the_process_dialog(bool closeDuringProcess)
+    public async Task Worktree_creation_should_keep_the_confirmed_branch_through_a_modal(bool closeDuringProcess)
     {
         using AppSettingsTestScope settings = new();
         AppSettings.AutoNormaliseBranchName.Value = false;
@@ -335,22 +335,25 @@ public sealed class WorktreeDialogTests
         string initialDirectory = Path.Combine(repository.TemporaryPath, "checkout");
         using FormCreateWorktree form = new(commands, initialDirectory);
         WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
-        int calls = 0;
-        commands.StartGitCommandProcessDialog(form, Arg.Any<ArgumentString>()).Returns(call =>
+        using TranslationTestScope translation = new("");
+        using UpstreamTaskDialogObserver modal = new(dialog =>
         {
-            if (++calls == 1)
+            if (!closeDuringProcess)
             {
-                if (closeDuringProcess)
-                {
-                    form.Close();
-                }
-                else
-                {
-                    accessor.SelectNewBranch("replacement");
-                    accessor.Create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                }
+                form.ClickControl(accessor.Create);
             }
 
+            UpstreamTaskDialogObserver.Click(dialog, "OK");
+            if (closeDuringProcess)
+            {
+                form.Close();
+            }
+        });
+        commands.StartGitCommandProcessDialog(form, Arg.Any<ArgumentString>()).Returns(call =>
+        {
+            GitUI.Compat.TaskDialogPage confirmation = new() { Caption = "Create worktree" };
+            confirmation.Buttons.Add(GitUI.Compat.TaskDialogButton.OK);
+            GitUI.Compat.TaskDialog.ShowDialog(form, confirmation);
             return module.GitExecutable.RunCommand(call.ArgAt<ArgumentString>(1));
         });
 
@@ -363,9 +366,11 @@ public sealed class WorktreeDialogTests
             accessor.SelectNewBranch("confirmed");
             Dispatcher.UIThread.RunJobs();
             accessor.Create.IsEnabled.Should().BeTrue();
-            accessor.Create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.ClickControl(accessor.Create);
 
-            calls.Should().Be(1);
+            modal.Failure.Should().BeNull();
+            modal.Count.Should().Be(1);
+            commands.Received(1).StartGitCommandProcessDialog(form, Arg.Any<ArgumentString>());
             GitWorktree added = module.GetWorktrees().Skip(1).Should().ContainSingle().Subject;
             added.Branch.Should().Be("confirmed");
             Path.GetFullPath(added.Path).Should().Be(initialDirectory + "_confirmed");

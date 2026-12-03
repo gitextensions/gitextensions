@@ -594,18 +594,38 @@ public sealed class RepositoryHostCreatePullRequestTests
                 });
         using CreatePullRequestForm form = CreateForm(fixture, chooseRemote: "upstream", chooseBranch: "feature");
         CreatePullRequestFormTestSupport.Accessor accessor = form.GetTestAccessor();
-        await accessor.InitializeAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
         await accessor.JoinOperationsAsync().WaitAsync(TimeSpan.FromSeconds(5));
         accessor.Title = "Portable PR";
         accessor.Body = "Body";
 
-        accessor.Create();
+        Dispatcher.UIThread.RunJobs();
+        Button createButton = form.FindControl<Button>("_createBtn")!;
+        Point createButtonCenter = createButton.TranslatePoint(createButton.Bounds.Center - createButton.Bounds.Position, form)!.Value;
+        Click();
 
         int providerThreadId = await providerThread.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        accessor.CreateEnabled.Should().BeFalse();
-        providerRelease.SetResult();
+        try
+        {
+            accessor.CreateEnabled.Should().BeFalse();
+            Click();
+        }
+        finally
+        {
+            providerRelease.SetResult();
+        }
+
         await accessor.JoinOperationsAsync().WaitAsync(TimeSpan.FromSeconds(5));
         providerThreadId.Should().NotBe(uiThreadId);
+        fixture.TargetRepository.Received(1).CreatePullRequest("feature", "develop", "Portable PR", "Body");
+
+        void Click()
+        {
+            form.MouseDown(createButtonCenter, Avalonia.Input.MouseButton.Left);
+            form.MouseUp(createButtonCenter, Avalonia.Input.MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+        }
     }
 
     [AvaloniaTest]

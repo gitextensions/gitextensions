@@ -367,6 +367,32 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
             && ReferenceEquals(expectedCommands, commands)
             && ReferenceEquals(expectedModule, commands.Module);
 
+    protected bool FileOperationInProgress { get; private set; }
+
+    // A native save or close prompt can pump another programmatic close for the same draft.
+    protected void RunFileOperation(Action operation, WindowClosingEventArgs? closing = null)
+    {
+        if (FileOperationInProgress)
+        {
+            if (closing is not null)
+            {
+                closing.Cancel = true;
+            }
+
+            return;
+        }
+
+        FileOperationInProgress = true;
+        try
+        {
+            operation();
+        }
+        finally
+        {
+            FileOperationInProgress = false;
+        }
+    }
+
     /// <summary>Performs post-initialisation tasks such as translation and DPI scaling.</summary>
     /// <remarks>
     /// <para>Subclasses must ensure this method is called in their constructor, ideally as the final statement.</para>

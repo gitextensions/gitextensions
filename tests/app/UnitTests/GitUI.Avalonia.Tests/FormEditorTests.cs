@@ -1,6 +1,7 @@
 using System.ComponentModel.Design;
 using System.Text;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -16,6 +17,7 @@ using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.SettingsDialog;
+using GitUI.Compat;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -296,23 +298,34 @@ public sealed class FormEditorTests
         await WaitUntilAsync(() => controls.FileViewer.GetText() == original);
 
         controls.FileViewer.TextEditor.Text = draft;
-        _stubMessageBoxHost.Respond = () =>
+        int prompts = 0;
+        WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
+        using IDisposable modal = DialogTestSupport.OnMessageBoxOpened(dialog =>
         {
-            if (_stubMessageBoxHost.Messages.Count != 1)
+            prompts++;
+            if (prompts > 1)
             {
-                return WinFormsShims.DialogResult.No;
+                dialog.AnswerMessageBox(accept: false);
+                return;
             }
 
             form.KeyPress(Key.S, RawInputModifiers.Control, PhysicalKey.S, keySymbol: null);
             form.Close();
-            return answer;
-        };
+            if (answer == WinFormsShims.DialogResult.Cancel)
+            {
+                dialog.Close();
+            }
+            else
+            {
+                dialog.AnswerMessageBox(answer == WinFormsShims.DialogResult.Yes);
+            }
+        });
 
         try
         {
             form.Close();
 
-            _stubMessageBoxHost.Messages.Should().ContainSingle().Which.Should().Be("Do you want to save changes?");
+            prompts.Should().Be(1);
             form.IsVisible.Should().Be(answer == WinFormsShims.DialogResult.Cancel);
             form.DialogResult.Should().Be(answer switch
             {
@@ -325,7 +338,7 @@ public sealed class FormEditorTests
         }
         finally
         {
-            _stubMessageBoxHost.Respond = null;
+            WinFormsShims.ShimHost.MessageBoxHost = _stubMessageBoxHost;
             _stubMessageBoxHost.Result = WinFormsShims.DialogResult.No;
             form.Close();
         }

@@ -64,6 +64,7 @@ public sealed class ArchiveTests
     [TestCase("Blocked publication")]
     [TestCase("Cancel")]
     [TestCase("Dismissed while choosing")]
+    [TestCase("Closed after Git succeeds")]
     [TestCase("Blocked revision change")]
     [TestCase("Blocked filter change")]
     [TestCase("Blocked format change")]
@@ -71,7 +72,8 @@ public sealed class ArchiveTests
     public async Task FormArchive_should_preserve_an_existing_destination_until_Git_succeeds(string action)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        bool closedAfterSuccess = action == "Closed after Git succeeds";
+        AppSettings.CloseProcessDialog = !closedAfterSuccess;
         GitModule module = CreateRepositoryWithTwoCommits();
         ObjectId targetRevision = action == "Missing revision"
             ? ObjectId.Parse("deadbeefdeadbeefdeadbeefdeadbeefdeadbeef")
@@ -128,14 +130,29 @@ public sealed class ArchiveTests
                 Button ok = process.FindControl<Button>("Ok")!;
                 ok.PropertyChanged += (_, e) =>
                 {
-                    if (e.Property == Button.IsEnabledProperty && ok.IsEnabled && process.ErrorOccurred())
+                    if (e.Property == Button.IsEnabledProperty && ok.IsEnabled)
                     {
-                        Dispatcher.UIThread.Post(process.Close);
+                        CloseProcessWhenReady();
                     }
                 };
                 if (ok.IsEnabled && process.ErrorOccurred())
                 {
-                    Dispatcher.UIThread.Post(process.Close);
+                    CloseProcessWhenReady();
+                }
+
+                void CloseProcessWhenReady()
+                {
+                    if (closedAfterSuccess || process.ErrorOccurred())
+                    {
+                        Dispatcher.UIThread.Post(() =>
+                        {
+                            process.Close();
+                            if (closedAfterSuccess)
+                            {
+                                choosingForm!.Close();
+                            }
+                        });
+                    }
                 }
             }
         });
@@ -188,6 +205,15 @@ public sealed class ArchiveTests
             {
                 File.ReadAllText(destination).Should().Be(previousArchive);
                 operations.Should().BeEmpty();
+                form.IsVisible.Should().BeFalse();
+                Directory.EnumerateFiles(_workingDirectory, ".gitextensions-*.tmp").Should().BeEmpty();
+                return;
+            }
+
+            if (closedAfterSuccess)
+            {
+                operations.Should().ContainSingle().Which.ErrorOccurred().Should().BeFalse();
+                File.ReadAllText(destination).Should().Be(previousArchive);
                 form.IsVisible.Should().BeFalse();
                 Directory.EnumerateFiles(_workingDirectory, ".gitextensions-*.tmp").Should().BeEmpty();
                 return;
