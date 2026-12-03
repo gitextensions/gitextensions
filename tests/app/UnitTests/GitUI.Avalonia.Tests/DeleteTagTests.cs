@@ -119,6 +119,11 @@ public sealed class DeleteTagTests
             "_documentationBaseUrl", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
         object? priorUrl = urlField.GetValue(null);
         urlField.SetValue(null, "https://example.invalid/docs/");
+        WinFormsShims.IOsShell originalShell = WinFormsShims.ShimHost.OsShell;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        const string targetUrl = "https://example.invalid/docs/tags.html#create";
+        shell.TryLaunch(targetUrl, WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        WinFormsShims.ShimHost.OsShell = shell;
         Window? window = null;
         try
         {
@@ -136,11 +141,16 @@ public sealed class DeleteTagTests
 
             ToolTip.GetTip(help).Should().Be("Read more about this feature at https://example.invalid/docs/tags.html#delete");
             control.ManualSectionAnchorName = "create";
-            ToolTip.GetTip(help).Should().Be("Read more about this feature at https://example.invalid/docs/tags.html#create");
+            ToolTip.GetTip(help).Should().Be($"Read more about this feature at {targetUrl}");
+
+            window.ClickControl(help);
+
+            shell.Received(1).TryLaunch(targetUrl, WinFormsShims.OsShellLaunchKind.OpenUri);
         }
         finally
         {
             window?.Close();
+            WinFormsShims.ShimHost.OsShell = originalShell;
             urlField.SetValue(null, priorUrl);
         }
     }
@@ -265,18 +275,31 @@ public sealed class DeleteTagTests
                 return false;
             }
 
-            tags.Text = "later";
-            remotes.SelectedRemote = "later-remote";
-            delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            if (closeDuringScript)
+            using InitializedTestForm script = new() { Title = "Before pushing the approved tag" };
+            Dispatcher.UIThread.Post(() =>
             {
-                form.Close();
-            }
+                try
+                {
+                    tags.Text = "later";
+                    remotes.SelectedRemote = "later-remote";
+                    form.ClickControl(delete);
+                }
+                finally
+                {
+                    script.Close();
+                    if (closeDuringScript)
+                    {
+                        form.Close();
+                    }
+                }
+            }, DispatcherPriority.ApplicationIdle);
+            script.ShowDialog(form);
 
             return true;
         });
 
-        delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        form.ClickControl(delete);
 
         module.GetRefs(RefsFilter.Tags).Select(reference => reference.LocalName).Should().Equal("later");
         attempts.Should().Be(1);

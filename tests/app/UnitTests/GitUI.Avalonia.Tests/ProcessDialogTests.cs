@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -77,6 +78,53 @@ public sealed class ProcessDialogTests
     {
         PasswordInput control = new();
         control.Password.Should().NotBeNull();
+    }
+
+    [AvaloniaTest]
+    public void PasswordInput_should_send_on_enter_while_focused_and_restore_the_owner_default_button()
+    {
+        PasswordInput input = new();
+        Button originalAccept = new() { Content = "Owner action" };
+        int originalAcceptClicks = 0;
+        originalAccept.Click += (_, _) => originalAcceptClicks++;
+        List<string> submitted = [];
+        input.PasswordEntered += (_, e) => submitted.Add(e.Text);
+        using InitializedTestForm owner = new()
+        {
+            Content = new StackPanel { Children = { input, originalAccept } },
+            AcceptButton = originalAccept,
+            Width = 380,
+            Height = 150,
+        };
+        owner.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        TextBox password = input.Password;
+        Button reveal = input.FindControl<Button>("ShowPassword")!;
+        password.Text = "example";
+        char passwordMask = password.PasswordChar;
+        passwordMask.Should().NotBe(default);
+
+        owner.ClickControl(reveal);
+        password.PasswordChar.Should().Be(default);
+        password.IsFocused.Should().BeTrue();
+        reveal.Focus().Should().BeTrue();
+        password.PasswordChar.Should().Be(default);
+        owner.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, keySymbol: " ");
+        owner.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, keySymbol: " ");
+        password.PasswordChar.Should().Be(passwordMask);
+        password.IsFocused.Should().BeTrue();
+
+        owner.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.None, keySymbol: null);
+        submitted.Should().Equal("example");
+        password.Text.Should().BeEmpty();
+        originalAcceptClicks.Should().Be(0);
+
+        originalAccept.Focus().Should().BeTrue();
+        owner.AcceptButton.Should().BeSameAs(originalAccept);
+        owner.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.None, keySymbol: null);
+        originalAcceptClicks.Should().Be(1);
+        submitted.Should().ContainSingle();
     }
 
     [AvaloniaTest]

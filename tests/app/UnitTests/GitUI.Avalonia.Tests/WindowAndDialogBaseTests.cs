@@ -376,6 +376,34 @@ public sealed class WindowAndDialogBaseTests
     }
 
     [Test]
+    [NonParallelizable]
+    public void Window_positions_should_recover_a_missing_or_invalid_store_and_replace_the_exact_name()
+    {
+        using AppSettingsTestScope settings = new();
+        string directory = Path.Combine(Path.GetDirectoryName(settings.WindowPositionPath)!, "positions");
+        string path = Path.Combine(directory, "WindowPositions.xml");
+        WindowPositionList.ConfigFilePathProvider = () => path;
+
+        WindowPositionList list = WindowPositionList.Load()!;
+        list.WindowPositions.Should().BeEmpty();
+        Rectangle bounds = new(12, 34, 210, 180);
+        list.AddOrUpdate(new WindowPosition(bounds, 96, WindowState.Normal, "Browse"));
+        list.AddOrUpdate(new WindowPosition(bounds, 120, WindowState.Maximized, "Browse"));
+        list.AddOrUpdate(new WindowPosition(bounds, 96, WindowState.Normal, "browse"));
+        list.Save();
+
+        WindowPositionList reloaded = WindowPositionList.Load()!;
+        reloaded.WindowPositions.Should().HaveCount(2);
+        reloaded.Get("Browse")!.DeviceDpi.Should().Be(120);
+        reloaded.Get("Browse")!.State.Should().Be(WindowState.Maximized);
+        reloaded.Get("browse")!.DeviceDpi.Should().Be(96);
+        reloaded.Get("browse")!.Rect.Should().Be(bounds);
+
+        File.WriteAllText(path, "invalid");
+        WindowPositionList.Load()!.WindowPositions.Should().BeEmpty();
+    }
+
+    [Test]
     public void Window_position_XML_should_round_trip_the_shared_property_names_and_state_values()
     {
         XmlSerializer serializer = new(typeof(TestWindowPositionList));

@@ -9,11 +9,13 @@ namespace GitUI.UserControls;
 
 public partial class PasswordInput : TranslatedControl
 {
+    private readonly char _passwordMask;
     private Button? _originalAcceptButton;
 
     public PasswordInput()
     {
         InitializeComponent();
+        _passwordMask = Password.PasswordChar;
         ShowPassword.Icon = Properties.Images.EyeClosed.AdaptLightness();
 
         SendInput.Click += SendInput_Click;
@@ -38,10 +40,10 @@ public partial class PasswordInput : TranslatedControl
 
     private void ShowPassword_Click(object sender, EventArgs e)
     {
-        Password.RevealPassword = !Password.RevealPassword;
-        ShowPassword.Icon = Password.RevealPassword
-            ? Properties.Images.EyeOpened.AdaptLightness()
-            : Properties.Images.EyeClosed.AdaptLightness();
+        // Avalonia resets RevealPassword when focus changes. The source keeps the selected mask until the next toggle.
+        bool maskPassword = Password.PasswordChar == default;
+        Password.PasswordChar = maskPassword ? _passwordMask : default;
+        ShowPassword.Icon = (maskPassword ? Properties.Images.EyeClosed : Properties.Images.EyeOpened).AdaptLightness();
         Password.Focus();
     }
 

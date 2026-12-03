@@ -90,11 +90,13 @@
     <Compile Include="..\GitUI\CommandsDialogs\SettingsDialog\RevisionLinks\CloudProviderExternalLinkDefinitionExtractorFactory.cs" Link="CommandsDialogs\SettingsDialog\RevisionLinks\CloudProviderExternalLinkDefinitionExtractorFactory.cs" />
     <Compile Include="..\GitUI\CommandsDialogs\SettingsDialog\RevisionLinks\CloudProviderKind.cs" Link="CommandsDialogs\SettingsDialog\RevisionLinks\CloudProviderKind.cs" />
     <Compile Include="..\GitUI\CommandsDialogs\SettingsDialog\RevisionLinks\ICloudProviderExternalLinkDefinitionExtractorFactory.cs" Link="CommandsDialogs\SettingsDialog\RevisionLinks\ICloudProviderExternalLinkDefinitionExtractorFactory.cs" />
+    <Compile Include="..\GitUI\CommandsDialogs\SettingsDialog\ISettingsPageHost.cs" Link="CommandsDialogs\SettingsDialog\ISettingsPageHost.cs" />
     <Compile Include="..\GitUI\CommandsDialogs\SettingsDialog\SettingsPageReference.cs" Link="CommandsDialogs\SettingsDialog\SettingsPageReference.cs" />
     <Compile Include="..\GitUI\ConsoleEmulation\ConsoleOutputEventArgs.cs" Link="ConsoleEmulation\ConsoleOutputEventArgs.cs" />
     <Compile Include="..\GitUI\ConsoleEmulation\ConsoleProcessExitEventArgs.cs" Link="ConsoleEmulation\ConsoleProcessExitEventArgs.cs" />
     <Compile Include="..\GitUI\ConsoleEmulation\IConsoleEmulatorsRegistry.cs" Link="ConsoleEmulation\IConsoleEmulatorsRegistry.cs" />
     <Compile Include="..\GitUI\ConsoleEmulation\PlainText\IPlainTextConsoleCommandRunner.cs" Link="ConsoleEmulation\PlainText\IPlainTextConsoleCommandRunner.cs" />
+    <Compile Include="..\GitUI\Editor\Diff\DiffLinesInfo.cs" Link="Editor\Diff\DiffLinesInfo.cs" />
     <Compile Include="..\GitUI\Editor\ViewMode.cs" Link="Editor\ViewMode.cs" />
     <Compile Include="..\GitUI\Editor\ViewModeExtension.cs" Link="Editor\ViewModeExtension.cs" />
     <Compile Include="..\GitUI\FindFilePredicateProvider.cs" Link="FindFilePredicateProvider.cs" />
@@ -109,6 +111,13 @@
     <Compile Include="..\GitUI\Models\IOutputHistoryRecorder.cs" Link="Models\IOutputHistoryRecorder.cs" />
     <Compile Include="..\GitUI\Models\IOutputHistoryProvider.cs" Link="Models\IOutputHistoryProvider.cs" />
     <Compile Include="..\GitUI\Models\RunProcessInfo.cs" Link="Models\RunProcessInfo.cs" />
+    <Compile Include="..\GitUI\LeftPanel\BranchPathNode.cs" Link="LeftPanel\BranchPathNode.cs" />
+    <Compile Include="..\GitUI\LeftPanel\ContextMenu\LocalBranchMenuItems.cs" Link="LeftPanel\ContextMenu\LocalBranchMenuItems.cs" />
+    <Compile Include="..\GitUI\LeftPanel\ContextMenu\MenuItemsStrings.cs" Link="LeftPanel\ContextMenu\MenuItemsStrings.cs" />
+    <Compile Include="..\GitUI\LeftPanel\ContextMenu\RemoteBranchMenuItems.cs" Link="LeftPanel\ContextMenu\RemoteBranchMenuItems.cs" />
+    <Compile Include="..\GitUI\LeftPanel\ContextMenu\TagMenuItems.cs" Link="LeftPanel\ContextMenu\TagMenuItems.cs" />
+    <Compile Include="..\GitUI\LeftPanel\RepoObjectsTree.Command.cs" Link="LeftPanel\RepoObjectsTree.Command.cs" />
+    <Compile Include="..\GitUI\NBugReports\ExceptionExtensions.cs" Link="NBugReports\ExceptionExtensions.cs" />
     <Compile Include="..\GitUI\Plugin\GitPluginSettingsContainer.cs" Link="Plugin\GitPluginSettingsContainer.cs" />
     <Compile Include="..\GitUI\Plugin\PluginRegistry.cs" Link="Plugin\PluginRegistry.cs" />
     <Compile Include="..\GitUI\RevisionDiffInfoProvider.cs" Link="RevisionDiffInfoProvider.cs" />
@@ -123,6 +132,7 @@
     <Compile Include="..\GitUI\ScriptsEngine\ScriptOptionsParser.cs" Link="ScriptsEngine\ScriptOptionsParser.cs" />
     <Compile Include="..\GitUI\ScriptsEngine\ScriptsManager.cs" Link="ScriptsEngine\ScriptsManager.cs" />
     <Compile Include="..\GitUI\ScriptsEngine\SimplePromptCreator.cs" Link="ScriptsEngine\SimplePromptCreator.cs" />
+    <Compile Include="..\GitUI\Theming\AppColorExtension.cs" Link="Theming\AppColorExtension.cs" />
     <Compile Include="..\GitUI\Theming\ThemeCssUrlResolver.cs" Link="Theming\ThemeCssUrlResolver.cs" />
     <Compile Include="..\GitUI\Theming\ThemeCssUrlResolverException.cs" Link="Theming\ThemeCssUrlResolverException.cs" />
     <Compile Include="..\GitUI\Theming\ThemeException.cs" Link="Theming\ThemeException.cs" />
@@ -134,6 +144,9 @@
     <Compile Include="..\GitUI\SpellChecker\TextPos.cs" Link="SpellChecker\TextPos.cs" />
     <Compile Include="..\GitUI\SpellChecker\WordAtCursorExtractor.cs" Link="SpellChecker\WordAtCursorExtractor.cs" />
     <Compile Include="..\GitUI\TranslatedStrings.cs" Link="TranslatedStrings.cs" />
+    <Compile Include="..\GitUI\RepositoryCurrentBranchNameProvider.cs" Link="RepositoryCurrentBranchNameProvider.cs" />
+    <Compile Include="..\GitUI\UserControls\FileStatusList.GroupBy.cs" Link="UserControls\FileStatusList.GroupBy.cs" />
+    <Compile Include="..\GitUI\UserControls\FileStatusList.GroupKey.cs" Link="UserControls\FileStatusList.GroupKey.cs" />
     <Compile Include="..\GitUI\UserControls\DiffProvider.cs" Link="UserControls\DiffProvider.cs" />
     <Compile Include="..\GitUI\UserControls\FileStatusItem.cs" Link="UserControls\FileStatusItem.cs" />
     <Compile Include="..\GitUI\UserControls\FileStatusItemExtensions.cs" Link="UserControls\FileStatusItemExtensions.cs" />
