@@ -75,7 +75,8 @@ internal sealed class ModalDialog : IDisposable
         using ModalDialog scope = new(dialog, owner ?? FindActiveWindow());
         if (owner is not null && owner != dialog)
         {
-            return await dialog.ShowDialog<TResult>(owner);
+            TResult? result = await dialog.ShowDialog<TResult>(owner);
+            return owner.PlatformImpl is null ? default : result;
         }
 
         // Avalonia requires a visible owner for ShowDialog, including during startup.
@@ -93,6 +94,31 @@ internal sealed class ModalDialog : IDisposable
         }
 
         void OnClosed(object? sender, EventArgs e) => closed.TrySetResult();
+    }
+
+    internal static TResult Show<TResult>(
+        WinFormsShims.IWin32Window? owner,
+        Func<Window?, Task<TResult>> show,
+        TResult canceled,
+        IClassicDesktopStyleApplicationLifetime? desktop = null,
+        Window? dialog = null)
+    {
+        Window? ownerWindow = null;
+        TResult result = DispatcherPump.Wait(ShowWithOwnerAsync);
+
+        // Close all can close the owner in the same dispatcher turn that accepted the prompt.
+        return ownerWindow is { PlatformImpl: null } ? canceled : result;
+
+        Task<TResult> ShowWithOwnerAsync()
+        {
+            ownerWindow = ResolveOwner(owner, desktop);
+            if (ownerWindow == dialog)
+            {
+                ownerWindow = null;
+            }
+
+            return show(ownerWindow);
+        }
     }
 
     internal static ModalDialog? ForPicker(TopLevel? owner)
