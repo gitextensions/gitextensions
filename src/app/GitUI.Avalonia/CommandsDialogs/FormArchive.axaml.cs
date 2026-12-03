@@ -182,7 +182,7 @@ public sealed partial class FormArchive : GitModuleForm
             form.ShowDialog(this);
         }
 
-        if (!succeeded || !IsVisible || !ReferenceEquals(Module, module))
+        if (!succeeded || HasClosed || !HasRepositoryContext(commands, module))
         {
             return;
         }

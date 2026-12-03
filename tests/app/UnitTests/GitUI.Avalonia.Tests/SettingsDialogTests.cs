@@ -401,6 +401,7 @@ public sealed class SettingsDialogTests
         };
         controls.SettingsTreeView.AddSettingsPage(page, parentPageReference: null, icon: null);
         form.Show();
+        Dispatcher.UIThread.RunJobs();
         int loadsBefore = page.LoadCount;
         int prompts = 0;
         bool remainedOpen = false;
@@ -415,10 +416,10 @@ public sealed class SettingsDialogTests
             {
                 if (++prompts == 1)
                 {
-                    controls.ApplyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    form.FindControl<Button>("buttonOk")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    controls.DiscardButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    controls.CancelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    form.ClickControl(controls.ApplyButton);
+                    form.ClickControl(form.FindControl<Button>("buttonOk")!);
+                    form.ClickControl(controls.DiscardButton);
+                    form.ClickControl(controls.CancelButton);
                     remainedOpen = form.IsVisible;
                 }
 
@@ -428,7 +429,7 @@ public sealed class SettingsDialogTests
 
         try
         {
-            controls.ApplyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.ClickControl(controls.ApplyButton);
 
             prompts.Should().Be(1);
             page.SaveCount.Should().Be(1);
@@ -436,7 +437,7 @@ public sealed class SettingsDialogTests
             remainedOpen.Should().BeTrue();
             form.IsVisible.Should().BeTrue();
 
-            controls.ApplyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.ClickControl(controls.ApplyButton);
             page.SaveCount.Should().Be(2);
             prompts.Should().Be(2);
             form.IsVisible.Should().BeTrue();

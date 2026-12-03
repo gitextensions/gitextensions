@@ -2,6 +2,7 @@ using System.ComponentModel.Design;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -393,28 +394,25 @@ public sealed class RemotesTests
         FormRemotesTestSupport.Accessor accessor = form.GetRemoteTestAccessor();
 
         int confirmations = 0;
-        _messageBoxes.BeforeYesNo = () =>
+        WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
+        using IDisposable modal = DialogTestSupport.OnMessageBoxOpened(dialog =>
         {
-            if (++confirmations != 1)
+            confirmations++;
+            if (!close)
             {
-                return;
+                form.ClickControl(accessor.Delete);
             }
 
+            dialog.AnswerMessageBox(accept: true);
             if (close)
             {
                 form.Close();
             }
-            else
-            {
-                ListBox remotes = form.FindControl<ListBox>("Remotes")!;
-                remotes.SelectedIndex = remotes.ItemCount - 1;
-                accessor.Delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            }
-        };
-
+        });
         try
         {
-            accessor.Delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            form.ClickControl(accessor.Delete);
 
             confirmations.Should().Be(1);
             if (close)
@@ -431,6 +429,7 @@ public sealed class RemotesTests
         }
         finally
         {
+            WinFormsShims.ShimHost.MessageBoxHost = _messageBoxes;
             form.Close();
         }
     }

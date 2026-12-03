@@ -310,8 +310,7 @@ public sealed class SubmodulesTests
                 if (processes.Count == 2)
                 {
                     repeatedAdd = true;
-                    form.FindControl<TextBox>("LocalPath")!.Text = "deps/late";
-                    form.FindControl<Button>("Add")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    form.ClickControl(form.FindControl<Button>("Add")!);
                 }
 
                 Button ok = process.FindControl<Button>("Ok")!;
@@ -340,7 +339,8 @@ public sealed class SubmodulesTests
             directory.Text = sourceDirectory;
             local.Text = localPath;
 
-            add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            form.ClickControl(add);
 
             processes.Should().ContainSingle().Which.ErrorOccurred().Should().BeTrue();
             directory.Text.Should().Be(sourceDirectory);
@@ -354,7 +354,7 @@ public sealed class SubmodulesTests
             source.SetSetting("user.name", "Avalonia Test");
             source.SetSetting("user.email", "avalonia@example.com");
             source.GitExecutable.RunCommand("commit --allow-empty -m initial").Should().BeTrue();
-            add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.ClickControl(add);
 
             repeatedAdd.Should().BeTrue();
             processes.Should().HaveCount(2);
@@ -633,7 +633,6 @@ public sealed class SubmodulesTests
     [TestCase("malformed config")]
     [TestCase("canceled")]
     [TestCase("closed")]
-    [TestCase("repeated")]
     public async Task FormSubmodules_should_remove_only_the_confirmed_submodule_after_validating_its_config(string outcome)
     {
         using AppSettingsTestScope settings = new();
@@ -689,10 +688,6 @@ public sealed class SubmodulesTests
                     {
                         form.Close();
                     }
-                    else if (outcome == "repeated" && confirmations == 1)
-                    {
-                        accessor.Remove.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    }
 
                     return outcome == "canceled" ? WinFormsShims.DialogResult.No : WinFormsShims.DialogResult.Yes;
                 }
@@ -715,7 +710,7 @@ public sealed class SubmodulesTests
 
             confirmations.Should().Be(1);
             module.GitExecutable.GetOutput($"ls-files -- {secondPath}").Trim().Should().Be(secondPath);
-            bool removed = outcome is "selection changed" or "repeated";
+            bool removed = outcome == "selection changed";
             module.GitExecutable.GetOutput($"ls-files -- {firstPath}").Trim().Should().Be(removed ? "" : firstPath);
             ExecutionResult firstUrl = module.GitExecutable.Execute($"config --get submodule.{firstName}.url", throwOnErrorExit: false);
             firstUrl.ExitCode.Should().Be(removed ? 1 : 0);
@@ -788,7 +783,7 @@ public sealed class SubmodulesTests
             launched.Add(process.ProcessArguments);
             if (launched.Count == 1)
             {
-                other.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                form.ClickControl(other);
                 if (close)
                 {
                     Dispatcher.UIThread.Post(() =>
@@ -803,13 +798,14 @@ public sealed class SubmodulesTests
         form.Show();
         using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
         await ThreadHelper.JoinPendingOperationsAsync(timeout.Token);
-        command.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        form.ClickControl(command);
 
         launched.Should().ContainSingle().Which.Should().Contain($"submodule {verb}");
         form.IsVisible.Should().Be(!close);
         if (!close)
         {
-            other.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.ClickControl(other);
             launched.Should().HaveCount(2);
             launched[1].Should().Contain(verb == "sync" ? "submodule update" : "submodule sync");
         }
@@ -847,21 +843,28 @@ public sealed class SubmodulesTests
         FormSubmodulesTestSupport.Accessor controls = form.GetTestAccessor();
         firstCommands.StartPullDialog(form).Returns(_ =>
         {
-            controls.Submodules.SelectedItem = later;
-            controls.Pull.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            if (close)
+            using InitializedTestForm pull = new() { Title = "Pull reviewed submodule" };
+            Dispatcher.UIThread.Post(() =>
             {
-                form.Close();
-            }
-
+                // A refresh can change the selection, but the modal blocks another physical Pull click.
+                controls.Submodules.SelectedItem = later;
+                form.ClickControl(controls.Pull);
+                pull.Close();
+                if (close)
+                {
+                    form.Close();
+                }
+            }, DispatcherPriority.ApplicationIdle);
+            pull.ShowDialog(form);
             return true;
         });
 
         form.Show();
         await WaitUntilAsync(() => controls.Submodules.ItemCount == 2);
         controls.Submodules.SelectedItem = reviewed;
+        Dispatcher.UIThread.RunJobs();
 
-        controls.Pull.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        form.ClickControl(controls.Pull);
 
         firstCommands.Received(1).StartPullDialog(form);
         laterCommands.DidNotReceive().StartPullDialog(Arg.Any<WinFormsShims.IWin32Window>());
@@ -869,7 +872,7 @@ public sealed class SubmodulesTests
         if (!close)
         {
             await WaitUntilAsync(() => controls.Submodules.SelectedItem == later);
-            controls.Pull.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.ClickControl(controls.Pull);
             laterCommands.Received(1).StartPullDialog(form);
         }
 

@@ -146,7 +146,6 @@ public partial class FormResolveConflicts : GitModuleForm
     private int _conflictItemsCount;
     private readonly CancellationTokenSequence _customDiffToolsSequence = new();
     private readonly CancellationTokenSequence _mergeToolSequence = new();
-    private bool _mergeToolRunning;
     private bool _inTheMiddleOfRebase;
     private bool _sortAscending = true;
     private Action<TaskDialogPage>? _solveMergeConflictDialogPageCreatedForTests;
@@ -1517,26 +1516,18 @@ public partial class FormResolveConflicts : GitModuleForm
     // Keep the native window and repository that own an external tool request through all awaits.
     private void RunMergeToolOperation(Func<IGitModule, CancellationToken, Task> operation)
     {
-        if (_mergeToolRunning || !IsVisible)
+        if (!IsVisible)
         {
             return;
         }
 
         IGitModule module = Module;
-        _mergeToolRunning = true;
         this.InvokeAndForget(async () =>
         {
-            try
+            CancellationToken cancellationToken = _mergeToolSequence.Next();
+            using (FormBusyScope.Enter(this))
             {
-                CancellationToken cancellationToken = _mergeToolSequence.Next();
-                using (FormBusyScope.Enter(this))
-                {
-                    await operation(module, cancellationToken);
-                }
-            }
-            finally
-            {
-                _mergeToolRunning = false;
+                await operation(module, cancellationToken);
             }
         });
     }
