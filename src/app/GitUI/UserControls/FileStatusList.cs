@@ -10,6 +10,7 @@ using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.CommandsDialogs;
@@ -33,7 +34,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
     public static readonly TimeSpan SelectedIndexChangeThrottleDuration = TimeSpan.FromMilliseconds(50);
 
-    private readonly FileStatusDiffCalculator _diffCalculator;
+    private readonly FileStatusDiffCalculator _diffCalculator = new();
     private readonly IFullPathResolver _fullPathResolver;
     private readonly IGitRevisionTester _gitRevisionTester;
     private readonly FileAssociatedIconProvider _iconProvider = new();
@@ -129,10 +130,9 @@ public sealed partial class FileStatusList : GitModuleControl
         cboFilterComboBox.Items.Add(@"^(?!.*\bg?tests?/)");
         cboFindInCommitFilesGitGrep.Font = new Font(cboFindInCommitFilesGitGrep.Font, FontStyle.Bold);
 
-        _diffCalculator = new FileStatusDiffCalculator(() => Module);
         _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
         _gitRevisionTester = new GitRevisionTester(_fullPathResolver);
-        _revisionDiffController = new RevisionDiffController(() => Module, _fullPathResolver);
+        _revisionDiffController = ServiceProvider.GetRequiredService<IRevisionDiffController>();
         _noItemStatuses =
         [
             new GitItemStatus(name: $"- {NoFiles.Text} -")
@@ -846,11 +846,14 @@ public sealed partial class FileStatusList : GitModuleControl
         UpdateToolbar(revisions);
         _enableDisablingShowDiffForAllParents = true;
         _diffCalculator.SetDiff(revisions, headId: default(ObjectId), allowMultiDiff: false);
-        UpdateFileStatusListView(_diffCalculator.Calculate(prevList: [], refreshDiff: true, refreshGrep: false, cancellationToken), cancellationToken: cancellationToken);
+        UpdateFileStatusListView(_diffCalculator.Calculate(GetDiffModule(), prevList: [], refreshDiff: true, refreshGrep: false, cancellationToken), cancellationToken: cancellationToken);
     }
+
+    private IGitModule GetDiffModule() => ServiceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
 
     public async Task SetDiffsAsync(IReadOnlyList<GitRevision> revisions, ObjectId headId, CancellationToken cancellationToken)
     {
+        IGitModule module = GetDiffModule();
         FileStatusListLoading();
         UpdateToolbar(revisions);
 
@@ -867,7 +870,7 @@ public sealed partial class FileStatusList : GitModuleControl
             cancellationToken.ThrowIfCancellationRequested();
 
             _diffCalculator.SetDiff(revisions, headId, allowMultiDiff: true, tsmiShowSkipWorktreeFiles.Checked, tsmiShowUntrackedFiles.Checked);
-            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription = _diffCalculator.Calculate(prevList: [], refreshDiff: true, refreshGrep: false, cancellationToken);
+            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription = _diffCalculator.Calculate(module, prevList: [], refreshDiff: true, refreshGrep: false, cancellationToken);
 
             await this.SwitchToMainThreadAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
@@ -883,7 +886,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
         await TaskScheduler.Default;
         cancellationToken.ThrowIfCancellationRequested();
-        IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithGitGrep = _diffCalculator.Calculate(prevList: GitItemStatusesWithDescription, refreshDiff: false, refreshGrep: true, cancellationToken);
+        IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithGitGrep = _diffCalculator.Calculate(module, prevList: GitItemStatusesWithDescription, refreshDiff: false, refreshGrep: true, cancellationToken);
 
         await this.SwitchToMainThreadAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -2060,6 +2063,7 @@ public sealed partial class FileStatusList : GitModuleControl
     {
         SetDeleteSearchButtonVisibility();
 
+        IGitModule module = GetDiffModule();
         CancellationToken cancellationToken = _reloadSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {
@@ -2073,7 +2077,7 @@ public sealed partial class FileStatusList : GitModuleControl
             }
 
             _diffCalculator.SetGrep(searchArg, fileTreeMode: _isFileTreeMode && string.IsNullOrWhiteSpace(searchArg));
-            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription = _diffCalculator.Calculate(prevList: GitItemStatusesWithDescription, refreshDiff: false, refreshGrep: true, cancellationToken);
+            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription = _diffCalculator.Calculate(module, prevList: GitItemStatusesWithDescription, refreshDiff: false, refreshGrep: true, cancellationToken);
 
             await this.SwitchToMainThreadAsync(cancellationToken);
             cboFindInCommitFilesGitGrep.BackColor = string.IsNullOrEmpty(search) ? SystemColors.Window : _activeInputColor;

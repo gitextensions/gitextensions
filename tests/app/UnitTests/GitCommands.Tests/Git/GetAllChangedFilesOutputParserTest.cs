@@ -22,12 +22,8 @@ public class GetAllChangedFilesOutputParserTest
     [TestCase("deleted_by_us", "u DU N... 100644 000000 100644 100644 dc7a0a8364df7cb022b3e29a48ecd84992af4613 0000000000000000000000000000000000000000 bf42fd75847fdc76d4f4a2b89d92a1b289b2e4ea GitUI/CommandsDialogs/FormFormatPatch.Designer.cs")]
     public async Task TestGetStatusChangedFilesFromString(string testName, string statusString)
     {
-        // TODO produce a valid working directory
-        GitModule module = new(new GitExecutorProvider(new GitDirectoryResolver()), Path.GetTempPath());
-        GetAllChangedFilesOutputParser getAllChangedFilesOutputParser = new(() => module);
-
         // git status --porcelain=2 --untracked-files=no -z
-        IReadOnlyList<GitItemStatus> statuses = getAllChangedFilesOutputParser.Parse(statusString);
+        IReadOnlyList<GitItemStatus> statuses = GetAllChangedFilesOutputParser.Parse(statusString);
         await Verifier.VerifyJson(JsonSerializer.Serialize(statuses))
             .UseParameters(testName);
     }
@@ -65,10 +61,8 @@ public class GetAllChangedFilesOutputParserTest
 #endif
     public async Task GetDiffChangedFilesFromString(string testName, StagedStatus stagedStatus, string statusString)
     {
-        // TODO produce a valid working directory
-        GitModule module = new(new GitExecutorProvider(new GitDirectoryResolver()), Path.GetTempPath());
         // git diff --find-renames --find-copies -z --raw
-        List<GitItemStatus> statuses = module.GetTestAccessor().GetDiffChangedFilesFromString(statusString, stagedStatus);
+        List<GitItemStatus> statuses = GetAllChangedFilesOutputParser.GetDiffChangedFilesFromString(statusString, stagedStatus);
 
         await Verifier.VerifyJson(JsonSerializer.Serialize(statuses))
             .UseParameters(testName);

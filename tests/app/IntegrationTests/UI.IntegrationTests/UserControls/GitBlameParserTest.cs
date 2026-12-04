@@ -63,7 +63,7 @@ public sealed class GitBlameParserTest
         GetOriginalLineInPreviousCommit(824).Should().Be(824);
 
         int GetOriginalLineInPreviousCommit(int blamedLineNumber)
-            => new GitBlameParser(() => gitModule)
+            => new GitBlameParser(new PinnedGitModuleProvider(gitModule))
                     .GetOriginalLineInPreviousCommit(selectedBlamedRevision, "GitUI/CommandsDialogs/FormBrowse.cs", blamedLineNumber);
     }
 }

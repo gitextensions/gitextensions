@@ -825,6 +825,6 @@ internal class SubmoduleStatusProviderTests
     {
         ArgumentString cmd = Commands.GetAllChangedFiles(true, UntrackedFilesMode.Default, noLocks: true);
         string output = module.GitExecutable.GetOutput(cmd);
-        return new GetAllChangedFilesOutputParser(() => module).Parse(output);
+        return GetAllChangedFilesOutputParser.Parse(output);
     }
 }

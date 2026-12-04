@@ -83,7 +83,7 @@ public sealed partial class BlameControl : GitModuleControl
 
         _commitHighlightColor = Application.IsDarkModeEnabled ? AppColor.EditorBackground.GetThemeColor().MakeDarkerBy(-0.06) : SystemColors.ControlLight;
         _gitRevisionSummaryBuilder = new GitRevisionSummaryBuilder();
-        _gitBlameParser = new GitBlameParser(() => UICommands.Module);
+        _gitBlameParser = ServiceProvider.GetRequiredService<IGitBlameParser>();
     }
 
     public void InitSplitterManager(NestedSplitterManager splitterManager)

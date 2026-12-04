@@ -12,6 +12,7 @@ using GitUI.Hotkey;
 using GitUI.Models;
 using GitUI.ScriptsEngine;
 using GitUI.Shells;
+using GitUI.UserControls;
 using ResourceManager;
 using ResourceManager.CommitDataRenders;
 
@@ -28,6 +29,8 @@ public static class ServiceContainerRegistry
         ServiceContainer services = new(new CurrentCommandServices(getCommands));
         GitCommands.ServiceContainerRegistry.RegisterModuleServices(services);
         services.AddService(typeof(ICommitDataBodyRenderer), static (scope, _) => new CommitDataBodyRenderer(scope, scope.GetRequiredService<ILinkFactory>()));
+        services.AddService(typeof(IGitBlameParser), static (scope, _) => new GitBlameParser(scope));
+        services.AddService(typeof(IRevisionDiffController), static (scope, _) => new RevisionDiffController(scope));
         owner.Disposed += (_, _) => services.Dispose();
         return services;
     }
