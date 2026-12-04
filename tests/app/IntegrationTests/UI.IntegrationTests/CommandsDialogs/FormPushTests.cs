@@ -82,7 +82,10 @@ public class FormPushTests
             accessor.SelectMultipleBranchTab();
             DataGridView grid = accessor.BranchGrid;
             DataGridViewRow remoteOnly = grid.Rows.Cast<DataGridViewRow>().Single(row => Equals(row.Cells[RemoteColumn].Value, RemoteBranch));
-            Rectangle cell = grid.GetCellDisplayRectangle(remoteOnly.Cells[PushColumn].ColumnIndex, remoteOnly.Index, true);
+            DataGridViewCell actionCell = remoteOnly.Cells[PushColumn];
+            grid.FirstDisplayedScrollingRowIndex = remoteOnly.Index;
+            Rectangle cell = grid.GetCellDisplayRectangle(actionCell.ColumnIndex, remoteOnly.Index, cutOverflow: true);
+            cell.Size.Should().Be(actionCell.Size, "both edges of the cell must be in view");
             using Bitmap rendering = new(grid.Width, grid.Height);
             grid.DrawToBitmap(rendering, grid.ClientRectangle);
 
