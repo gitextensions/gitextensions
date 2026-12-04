@@ -49,9 +49,10 @@ public class GitExecutorTests
         // are escaped (\") so that Windows' command-line parser passes them to the shell as
         // literal quotes. bash is run interactively (-i) so its .bashrc's interactive guard is
         // passed and the user's shell-level setup (e.g. an ssh-agent) runs; the other supported
-        // shells stay non-interactive, so -i is optional here.
+        // shells stay non-interactive, so -i is optional here. fish already reads config.fish on
+        // every start, so its wrapper is just `exec $argv` with nothing sourced explicitly.
         executor.GitExecutable.PrefixArguments.Should()
-            .MatchRegex(@"--exec\s+\S+(?:\s+-i)?\s+-c\s+""(?:source|\.)\s+\S+ 2>/dev/null >/dev/null; exec .+""\s+git\s*$");
+            .MatchRegex(@"--exec\s+\S+(?:\s+-i)?\s+-c\s+""(?:(?:source|\.)\s+\S+ 2>/dev/null >/dev/null; exec .+|exec \$argv)""\s+git\s*$");
     }
 
     [Test]
