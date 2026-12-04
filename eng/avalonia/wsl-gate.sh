@@ -144,18 +144,27 @@ run_runtime_smokes()
 {
     mkdir -p "$evidence_root"
     cd "$mirror_root"
-    GITEXTENSIONS_CAPTURE_SCRIPT="$source_root/eng/avalonia/Capture-SmokeWindow.ps1" \
-        eng/avalonia/linux-runtime-smoke.sh wayland "$evidence_root/wayland"
-    GITEXTENSIONS_CAPTURE_SCRIPT="$source_root/eng/avalonia/Capture-SmokeWindow.ps1" \
-        eng/avalonia/linux-runtime-smoke.sh x11 "$evidence_root/x11"
+    for backend in wayland x11; do
+        if [[ -n "${GITEXTENSIONS_PRIVATE_XVFB:-}" ]]; then
+            bash eng/avalonia/with-private-x11.sh bash eng/avalonia/linux-runtime-smoke.sh "$backend" "$evidence_root/$backend"
+        else
+            GITEXTENSIONS_CAPTURE_SCRIPT="$source_root/eng/avalonia/Capture-SmokeWindow.ps1" \
+                eng/avalonia/linux-runtime-smoke.sh "$backend" "$evidence_root/$backend"
+        fi
+    done
 }
 
 run_flatpak_smoke()
 {
     mkdir -p "$evidence_root"
     cd "$mirror_root"
-    GITEXTENSIONS_CAPTURE_SCRIPT="$source_root/eng/avalonia/Capture-SmokeWindow.ps1" \
-        eng/avalonia/flatpak/build-and-smoke.sh "$evidence_root/flatpak"
+    if [[ -n "${GITEXTENSIONS_PRIVATE_XVFB:-}" ]]; then
+        FLATPAK_USER_DIR="${FLATPAK_USER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/flatpak}" \
+            bash eng/avalonia/with-private-x11.sh --temporary-home bash eng/avalonia/flatpak/build-and-smoke.sh "$evidence_root/flatpak"
+    else
+        GITEXTENSIONS_CAPTURE_SCRIPT="$source_root/eng/avalonia/Capture-SmokeWindow.ps1" \
+            eng/avalonia/flatpak/build-and-smoke.sh "$evidence_root/flatpak"
+    fi
 }
 
 command_name=${1:-}
