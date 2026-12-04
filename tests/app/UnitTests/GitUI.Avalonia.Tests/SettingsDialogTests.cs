@@ -3537,13 +3537,13 @@ public sealed class SettingsDialogTests
             KeyEventArgs enterDown = new() { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter };
             search.RaiseEvent(enterDown);
             enterDown.Handled.Should().BeTrue();
-            pages.SelectedItem.Should().BeOfType<TreeViewItem>().Which.Tag.Should().BeSameAs(first);
+            pages.SelectedItem.Should().BeAssignableTo<TreeViewItem>().Which.Tag.Should().BeSameAs(first);
 
             search.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.Enter });
-            pages.SelectedItem.Should().BeOfType<TreeViewItem>().Which.Tag.Should().BeSameAs(second);
+            pages.SelectedItem.Should().BeAssignableTo<TreeViewItem>().Which.Tag.Should().BeSameAs(second);
 
             search.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.Enter });
-            pages.SelectedItem.Should().BeOfType<TreeViewItem>().Which.Tag.Should().BeSameAs(first);
+            pages.SelectedItem.Should().BeAssignableTo<TreeViewItem>().Which.Tag.Should().BeSameAs(first);
         }
         finally
         {

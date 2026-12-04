@@ -122,7 +122,7 @@ internal sealed class CommitIdColumnProvider : ColumnProvider
                 FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal,
                 FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal,
             };
-            width = WinFormsTextMeasurer.MeasureTextRendererLayoutWidth(probe, text);
+            width = WinFormsTextMeasurer.MeasureTextRenderer(probe, text).Width;
             return true;
         }
         catch (InvalidOperationException)

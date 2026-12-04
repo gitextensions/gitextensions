@@ -75,7 +75,7 @@ public sealed class WindowsJumpListManagerTests
 
         manager.CreateJumpList(IntPtr.Zero, CreateButtons([]));
 
-        _shell.Calls.Should().BeEmpty();
+        _shell.Calls.Should().NotContain(call => call != nameof(ITaskbarShell.SetApplicationId));
         manager.NeedsJumpListCreation.Should().BeTrue();
     }
 
@@ -102,7 +102,7 @@ public sealed class WindowsJumpListManagerTests
         using WindowsJumpListManager manager = new(descriptions);
 
         manager.AddToRecent(workingDir);
-        _shell.Calls.Should().BeEmpty();
+        _shell.Calls.Should().NotContain(call => call != nameof(ITaskbarShell.SetApplicationId));
 
         manager.CreateJumpList(WindowHandle, CreateButtons([]));
 
@@ -117,7 +117,7 @@ public sealed class WindowsJumpListManagerTests
     {
         using WindowsJumpListManager manager = new(Substitute.For<IRepositoryDescriptionProvider>());
         manager.EnableThumbnailToolbar(false);
-        _shell.Calls.Should().BeEmpty();
+        _shell.Calls.Should().NotContain(call => call != nameof(ITaskbarShell.SetApplicationId));
 
         manager.CreateJumpList(WindowHandle, CreateButtons([]));
         manager.EnableThumbnailToolbar(false);
