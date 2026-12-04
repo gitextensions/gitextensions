@@ -33,14 +33,10 @@ public class GitRevisionInfoProviderTests
     }
 
     [Test]
-    public void LoadChildren_should_report_a_missing_module_provider()
+    public void Constructor_should_require_a_module_provider()
     {
-        IGitItem item = Substitute.For<IGitItem>();
-        item.ObjectId.Returns(ObjectId.Random());
-
-        _provider = new GitRevisionInfoProvider(Substitute.For<IServiceProvider>());
-
-        ((Action)(() => _provider.LoadChildren(item))).Should().Throw<InvalidOperationException>().WithMessage($"*{nameof(ICurrentGitModuleProvider)}*");
+        Action construct = () => _ = new GitRevisionInfoProvider(null!);
+        construct.Should().Throw<ArgumentNullException>().WithParameterName("moduleProvider");
     }
 
     [Test]

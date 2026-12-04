@@ -1,4 +1,5 @@
 using System.IO.Abstractions;
+using GitExtensions.Extensibility.Git;
 
 namespace GitCommands;
 
@@ -57,16 +58,16 @@ public sealed class CommitTemplateManager : ICommitTemplateManager
     private static readonly Lock _registeredTemplatesStorageSync = new();
     private static readonly List<RegisteredCommitTemplateItem> _registeredTemplatesStorage = [];
     private readonly IFileSystem _fileSystem;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
 
-    public CommitTemplateManager(IServiceProvider serviceProvider, IFileSystem fileSystem)
+    public CommitTemplateManager(ICurrentGitModuleProvider moduleProvider, IFileSystem fileSystem)
     {
-        _serviceProvider = serviceProvider;
+        _moduleProvider = moduleProvider;
         _fileSystem = fileSystem;
     }
 
-    public CommitTemplateManager(IServiceProvider serviceProvider)
-        : this(serviceProvider, new FileSystem())
+    public CommitTemplateManager(ICurrentGitModuleProvider moduleProvider)
+        : this(moduleProvider, new FileSystem())
     {
     }
 
@@ -96,7 +97,7 @@ public sealed class CommitTemplateManager : ICommitTemplateManager
     /// </remarks>
     public string? LoadGitCommitTemplate()
     {
-        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(_serviceProvider);
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(_moduleProvider);
         string? fileName = repository.Get().GetEffectiveSetting("commit.template");
         if (string.IsNullOrEmpty(fileName))
         {

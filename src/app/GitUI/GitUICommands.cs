@@ -21,7 +21,7 @@ using JetBrains.Annotations;
 namespace GitUI;
 
 /// <summary>Contains methods to invoke GitEx forms, dialogs, etc.</summary>
-public sealed class GitUICommands : IGitUICommands
+public sealed class GitUICommands : IGitUICommands, ICurrentGitModuleProvider
 {
     private const string BlameHistoryCommand = "blamehistory";
     private const string FileHistoryCommand = "filehistory";
@@ -30,6 +30,7 @@ public sealed class GitUICommands : IGitUICommands
     private const string PathFilterArg = "--pathFilter";
 
     private readonly IServiceProvider _serviceProvider;
+    private readonly IGitExecutorProvider? _executorProvider;
     private readonly ICommitTemplateManager _commitTemplateManager;
     private readonly IFindFilePredicateProvider _findFilePredicateProvider;
 
@@ -45,6 +46,7 @@ public sealed class GitUICommands : IGitUICommands
         ArgumentNullException.ThrowIfNull(module);
 
         _serviceProvider = serviceProvider;
+        _executorProvider = serviceProvider.GetService<IGitExecutorProvider>();
         Module = module;
 
         _commitTemplateManager = new CommitTemplateManager(this);
@@ -86,6 +88,8 @@ public sealed class GitUICommands : IGitUICommands
         => serviceType == typeof(ICurrentGitModuleProvider)
             ? new PinnedGitModuleProvider(Module)
             : _serviceProvider.GetService(serviceType);
+
+    IGitModule ICurrentGitModuleProvider.Get() => Module;
 
     private bool RequiresValidWorkingDir(object? owner)
     {
@@ -2117,7 +2121,8 @@ public sealed class GitUICommands : IGitUICommands
     /// </summary>
     /// <param name="workingDirectory">The git repository working directory.</param>
     /// <returns>A new instance of <see cref="IGitUICommands"/>.</returns>
-    public IGitUICommands WithWorkingDirectory(string? workingDirectory) => new GitUICommands(_serviceProvider, new GitModule(this.GetRequiredService<IGitExecutorProvider>(), workingDirectory));
+    public IGitUICommands WithWorkingDirectory(string? workingDirectory)
+        => WithGitModule(new GitModule(_executorProvider ?? throw new InvalidOperationException($"Changing working directory requires {nameof(IGitExecutorProvider)}."), workingDirectory));
 
     #region Nested class: GitRemoteCommand
 

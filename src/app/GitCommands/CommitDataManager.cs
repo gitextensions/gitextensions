@@ -48,18 +48,16 @@ public interface ICommitDataManager
 public sealed class CommitDataManager : ICommitDataManager
 {
     private readonly CancellationTokenSequence _cancellationTokenSequence = new();
-    private readonly IServiceProvider _serviceProvider;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
 
     /// <summary>
     ///  Creates a manager that reads commit data from the repository selected when each request starts.
     /// </summary>
-    /// <param name="serviceProvider">The services of the owner whose repository should be used.</param>
-    public CommitDataManager(IServiceProvider serviceProvider)
+    /// <param name="moduleProvider">The repository context of the owner.</param>
+    public CommitDataManager(ICurrentGitModuleProvider moduleProvider)
     {
-        ArgumentNullException.ThrowIfNull(serviceProvider);
-
-        // The owner can change repositories between requests. Do not retain its transient module provider.
-        _serviceProvider = serviceProvider;
+        ArgumentNullException.ThrowIfNull(moduleProvider);
+        _moduleProvider = moduleProvider;
     }
 
     public event EventHandler<GitRevision>? RevisionDetailsLoaded;
@@ -156,7 +154,7 @@ public sealed class CommitDataManager : ICommitDataManager
         }
     }
 
-    private IGitModule GetCurrentModule() => _serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
+    private IGitModule GetCurrentModule() => _moduleProvider.Get();
 
     private static bool TryGetCommitLog(IGitModule module, string commitId, string format, [NotNullWhen(returnValue: false)] out string? error, [NotNullWhen(returnValue: true)] out string? data, bool cache)
     {

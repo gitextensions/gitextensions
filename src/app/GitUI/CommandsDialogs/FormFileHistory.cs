@@ -25,6 +25,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
     private readonly TranslationString _fileNotFound = new(" - Git could not identify the file {0}");
     private readonly AsyncLoader _asyncLoader = new();
     private readonly ICommitDataManager _commitDataManager;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
     private readonly FormBrowseMenus _formBrowseMenus;
     private readonly IFullPathResolver _fullPathResolver;
     private readonly CancellationTokenSequence _customDiffToolsSequence = new();
@@ -50,7 +51,8 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         InitializeComponent();
         ConfigureTabControl();
 
-        ToolStripFilters.Bind(ServiceProvider, RevisionGrid);
+        _moduleProvider = ServiceProvider.GetRequiredService<ICurrentGitModuleProvider>();
+        ToolStripFilters.Bind(_moduleProvider, RevisionGrid);
 
         Color toolForeColor = SystemColors.WindowText;
         Color toolBackColor = Color.Transparent;
@@ -388,7 +390,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
             CommitDiff.SetRevision(revision.ObjectId, fileName);
         }
 
-        _buildReportTabPageExtension ??= new BuildReportTabPageExtension(ServiceProvider, tabControl1, _buildReportTabCaption.Text);
+        _buildReportTabPageExtension ??= new BuildReportTabPageExtension(_moduleProvider, tabControl1, _buildReportTabCaption.Text);
 
         _buildReportTabPageExtension.FillBuildReport(selectedRevisions.Count == 1 ? revision : null);
     }

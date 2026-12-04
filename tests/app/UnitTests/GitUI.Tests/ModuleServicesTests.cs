@@ -63,7 +63,7 @@ public class ModuleServicesTests
         IGitUICommandsSource secondSource = Substitute.For<IGitUICommandsSource>();
         firstSource.UICommands.Returns(a);
         first.UICommandsSource = firstSource;
-        ICurrentGitModuleProvider pinned = PinnedGitModuleProvider.Capture(ownerServices);
+        ICurrentGitModuleProvider pinned = PinnedGitModuleProvider.Capture(live);
         live.Get().Should().BeSameAs(a.Module);
 
         IGitUICommands b = a.WithGitModule(Substitute.For<IGitModule>());

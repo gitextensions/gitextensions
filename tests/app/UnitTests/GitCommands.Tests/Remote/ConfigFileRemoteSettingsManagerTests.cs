@@ -26,7 +26,7 @@ internal class ConfigFileRemoteSettingsManagerTests
     [Test]
     public void LoadRemotes_should_not_throw_if_module_is_null()
     {
-        _remotesManager = new ConfigFileRemoteSettingsManager(Substitute.For<IServiceProvider>());
+        _remotesManager = new ConfigFileRemoteSettingsManager(null);
         _remotesManager.LoadRemotes(true).Should().BeEmpty();
     }
 
@@ -35,9 +35,9 @@ internal class ConfigFileRemoteSettingsManagerTests
     {
         IGitModule other = Substitute.For<IGitModule>();
         IGitModule current = _module;
-        IServiceProvider services = Substitute.For<IServiceProvider>();
-        services.GetService(typeof(ICurrentGitModuleProvider)).Returns(_ => new PinnedGitModuleProvider(current));
-        ConfigFileRemoteSettingsManager manager = new(services);
+        ICurrentGitModuleProvider provider = Substitute.For<ICurrentGitModuleProvider>();
+        provider.Get().Returns(_ => current);
+        ConfigFileRemoteSettingsManager manager = new(provider);
         _module.GetRemoteNames().Returns(_ =>
         {
             current = other;

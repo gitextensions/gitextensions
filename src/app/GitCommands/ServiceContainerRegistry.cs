@@ -16,15 +16,16 @@ public static class ServiceContainerRegistry
     /// </summary>
     public static void RegisterModuleServices(IServiceContainer services)
     {
-        services.AddService(typeof(ICommitDataManager), static (scope, _) => new CommitDataManager(scope));
-        services.AddService(typeof(ICommitTemplateManager), static (scope, _) => new CommitTemplateManager(scope));
-        services.AddService(typeof(IConfigFileRemoteSettingsManager), static (scope, _) => new ConfigFileRemoteSettingsManager(scope));
-        services.AddService(typeof(IFullPathResolver), static (scope, _) => new FullPathResolver(scope.GetRequiredService<ICurrentGitModuleProvider>()));
-        services.AddService(typeof(IGitDescribeProvider), static (scope, _) => new GitDescribeProvider(scope));
-        services.AddService(typeof(IGitGpgController), static (scope, _) => new GitGpgController(scope));
-        services.AddService(typeof(IGitRevisionInfoProvider), static (scope, _) => new GitRevisionInfoProvider(scope));
+        ICurrentGitModuleProvider provider = services.GetRequiredService<ICurrentGitModuleProvider>();
+        services.AddService(typeof(ICommitDataManager), (_, _) => new CommitDataManager(provider));
+        services.AddService(typeof(ICommitTemplateManager), (_, _) => new CommitTemplateManager(provider));
+        services.AddService(typeof(IConfigFileRemoteSettingsManager), (_, _) => new ConfigFileRemoteSettingsManager(provider));
+        services.AddService(typeof(IFullPathResolver), (_, _) => new FullPathResolver(provider));
+        services.AddService(typeof(IGitDescribeProvider), (_, _) => new GitDescribeProvider(provider));
+        services.AddService(typeof(IGitGpgController), (_, _) => new GitGpgController(provider));
+        services.AddService(typeof(IGitRevisionInfoProvider), (_, _) => new GitRevisionInfoProvider(provider));
         services.AddService(typeof(IGitRevisionTester), static (scope, _) => new GitRevisionTester(scope.GetRequiredService<IFullPathResolver>()));
-        services.AddService(typeof(IRepoNameExtractor), static (scope, _) => new RepoNameExtractor(scope));
+        services.AddService(typeof(IRepoNameExtractor), (_, _) => new RepoNameExtractor(provider));
     }
 
     public static void RegisterServices(ServiceContainer serviceContainer)

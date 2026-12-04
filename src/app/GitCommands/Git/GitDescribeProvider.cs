@@ -1,5 +1,4 @@
 ﻿using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitCommands.Git;
 
@@ -16,12 +15,14 @@ public interface IGitDescribeProvider
     (string precedingTag, string commitCount) Get(ObjectId objectId, CancellationToken cancellationToken = default);
 }
 
-public sealed class GitDescribeProvider(IServiceProvider serviceProvider) : IGitDescribeProvider
+public sealed class GitDescribeProvider(ICurrentGitModuleProvider moduleProvider) : IGitDescribeProvider
 {
+    private readonly ICurrentGitModuleProvider _moduleProvider = moduleProvider ?? throw new ArgumentNullException(nameof(moduleProvider));
+
     /// <inheritdoc />
     public (string precedingTag, string commitCount) Get(ObjectId objectId, CancellationToken cancellationToken = default)
     {
-        IGitModule module = serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
+        IGitModule module = _moduleProvider.Get();
         string? description = module.GetDescribe(objectId, cancellationToken);
         if (string.IsNullOrEmpty(description))
         {

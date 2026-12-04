@@ -130,7 +130,7 @@ public class FormBrowse_LeftPanel_SubmodulesTests
         {
             FileStatusList files = form.GetTestAccessor().RevisionDiffControl.GetTestAccessor().DiffFiles;
             IFullPathResolver live = files.GetTestAccessor().FullPathResolver;
-            FullPathResolver pinned = new(PinnedGitModuleProvider.Capture(form.UICommands));
+            FullPathResolver pinned = new(PinnedGitModuleProvider.Capture(form.UICommands.GetRequiredService<ICurrentGitModuleProvider>()));
             live.Resolve(fileName).Should().Be(parentPath);
 
             form.SetWorkingDir(_repo2Module.WorkingDir);

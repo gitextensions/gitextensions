@@ -9,7 +9,7 @@ namespace ResourceManagerTests.CommitDataRenders;
 public class CommitDataBodyRendererTests
 {
     private IGitModule _module = null!;
-    private IServiceProvider _services = null!;
+    private ICurrentGitModuleProvider _provider = null!;
     private ILinkFactory _linkFactory = null!;
     private CommitDataBodyRenderer _renderer = null!;
     private CommitDataBodyRenderer _rendererReal = null!;
@@ -18,12 +18,12 @@ public class CommitDataBodyRendererTests
     public void Setup()
     {
         _module = Substitute.For<IGitModule>();
-        _services = Substitute.For<IServiceProvider>();
-        _services.GetService(typeof(ICurrentGitModuleProvider)).Returns(_ => new PinnedGitModuleProvider(_module));
+        _provider = Substitute.For<ICurrentGitModuleProvider>();
+        _provider.Get().Returns(_module);
         _linkFactory = Substitute.For<ILinkFactory>();
 
-        _renderer = new CommitDataBodyRenderer(_services, _linkFactory);
-        _rendererReal = new CommitDataBodyRenderer(_services, new LinkFactory());
+        _renderer = new CommitDataBodyRenderer(_provider, _linkFactory);
+        _rendererReal = new CommitDataBodyRenderer(_provider, new LinkFactory());
     }
 
     [Test]
@@ -60,7 +60,7 @@ b3e7944 and 11119447928051cfb3494c9c0ef1a1d0ecde56a8
 ");
 
         string result = _rendererReal.Render(data, true);
-        _services.Received(1).GetService(typeof(ICurrentGitModuleProvider));
+        _provider.Received(1).Get();
 
         result.Should().Be(@"fix\n\nAllow cherry-picking multiple commits from FormBrowse menu
 
@@ -81,7 +81,7 @@ The ability to do so from the RevisionGrid context menu has been added in commit
             "fix\n\nAllow cherry-picking multiple commits from FormBrowse menu\r\n\r\nThe ability to do so from the RevisionGrid context menu has been added in commit\r\nb3e79447928051cfb3494c9c0ef1a1d0ecde56a8\r\n");
 
         string result = _rendererReal.Render(data, false);
-        _services.DidNotReceive().GetService(typeof(ICurrentGitModuleProvider));
+        _provider.DidNotReceive().Get();
 
         // TODO remove leading newline and achieve padding at the top via the control layout
         result.Should().Be("fix\n\nAllow cherry-picking multiple commits from FormBrowse menu\r\n\r\nThe ability to do so from the RevisionGrid context menu has been added in commit\r\nb3e79447928051cfb3494c9c0ef1a1d0ecde56a8");

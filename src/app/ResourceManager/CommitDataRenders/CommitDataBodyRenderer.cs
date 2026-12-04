@@ -22,12 +22,12 @@ public interface ICommitDataBodyRenderer
 /// </summary>
 public sealed class CommitDataBodyRenderer : ICommitDataBodyRenderer
 {
-    private readonly IServiceProvider _serviceProvider;
+    private readonly ICurrentGitModuleProvider? _moduleProvider;
     private readonly ILinkFactory _linkFactory;
 
-    public CommitDataBodyRenderer(IServiceProvider serviceProvider, ILinkFactory linkFactory)
+    public CommitDataBodyRenderer(ICurrentGitModuleProvider? moduleProvider, ILinkFactory linkFactory)
     {
-        _serviceProvider = serviceProvider;
+        _moduleProvider = moduleProvider;
         _linkFactory = linkFactory;
     }
 
@@ -40,7 +40,7 @@ public sealed class CommitDataBodyRenderer : ICommitDataBodyRenderer
 
         string body = WebUtility.HtmlEncode((UIExtensions.FormatBodyAndNotes(commitData.Body, commitData.Notes) ?? "").Trim());
 
-        if (showRevisionsAsLinks && _serviceProvider.GetService<ICurrentGitModuleProvider>()?.Get() is { } module)
+        if (showRevisionsAsLinks && _moduleProvider?.Get() is { } module)
         {
             body = GitRevision.Sha1HashShortRegex.Replace(body, match => ProcessHashCandidate(module, match.Value));
         }

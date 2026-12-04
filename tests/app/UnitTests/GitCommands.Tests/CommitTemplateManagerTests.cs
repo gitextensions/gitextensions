@@ -67,9 +67,9 @@ public class CommitTemplateManagerTests
     {
         IGitModule other = Substitute.For<IGitModule>();
         IGitModule current = _module;
-        IServiceProvider services = Substitute.For<IServiceProvider>();
-        services.GetService(typeof(ICurrentGitModuleProvider)).Returns(_ => new PinnedGitModuleProvider(current));
-        CommitTemplateManager manager = new(services, _fileSystem);
+        ICurrentGitModuleProvider provider = Substitute.For<ICurrentGitModuleProvider>();
+        provider.Get().Returns(_ => current);
+        CommitTemplateManager manager = new(provider, _fileSystem);
         _module.WorkingDir.Returns(_workingDir);
         other.WorkingDir.Returns(@"c:\dev\other");
         const string fileName = "template.txt";

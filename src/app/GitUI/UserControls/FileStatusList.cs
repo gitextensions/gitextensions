@@ -35,6 +35,7 @@ public sealed partial class FileStatusList : GitModuleControl
     public static readonly TimeSpan SelectedIndexChangeThrottleDuration = TimeSpan.FromMilliseconds(50);
 
     private readonly FileStatusDiffCalculator _diffCalculator;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
     private readonly IFullPathResolver _fullPathResolver;
     private readonly IGitRevisionTester _gitRevisionTester;
     private readonly FileAssociatedIconProvider _iconProvider = new();
@@ -85,7 +86,8 @@ public sealed partial class FileStatusList : GitModuleControl
 
     public FileStatusList()
     {
-        _diffCalculator = new FileStatusDiffCalculator(ServiceProvider.GetRequiredService<ICurrentGitModuleProvider>());
+        _moduleProvider = ServiceProvider.GetRequiredService<ICurrentGitModuleProvider>();
+        _diffCalculator = new FileStatusDiffCalculator(_moduleProvider);
         InitializeComponent();
         InitialiseFiltering();
         Disposed += (sender, e) =>
@@ -852,7 +854,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
     public async Task SetDiffsAsync(IReadOnlyList<GitRevision> revisions, ObjectId headId, CancellationToken cancellationToken)
     {
-        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(ServiceProvider);
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(_moduleProvider);
         FileStatusListLoading();
         UpdateToolbar(revisions);
 
@@ -2062,7 +2064,7 @@ public sealed partial class FileStatusList : GitModuleControl
     {
         SetDeleteSearchButtonVisibility();
 
-        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(ServiceProvider);
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(_moduleProvider);
         CancellationToken cancellationToken = _reloadSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {

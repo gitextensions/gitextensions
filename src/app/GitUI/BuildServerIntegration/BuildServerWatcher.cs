@@ -36,7 +36,8 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     private readonly RevisionGridControl _revisionGrid;
     private readonly RevisionDataGridView _revisionGridView;
     private readonly IRevisionGridInfo _revisionGridInfo;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
+    private readonly IRepoNameExtractor _repoNameExtractor;
     private SingleAssignmentDisposable? _activeSubscription;
     private IBuildServerAdapter? _buildServerAdapter;
     private readonly Lock _observerLock = new();
@@ -48,9 +49,10 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         _revisionGrid = revisionGrid;
         _revisionGridView = revisionGridView;
         _revisionGridInfo = revisionGridInfo;
-        _serviceProvider = serviceProvider;
+        _moduleProvider = serviceProvider.GetRequiredService<ICurrentGitModuleProvider>();
+        _repoNameExtractor = serviceProvider.GetRequiredService<IRepoNameExtractor>();
 
-        ColumnProvider = new BuildStatusColumnProvider(revisionGrid, revisionGridView, serviceProvider);
+        ColumnProvider = new BuildStatusColumnProvider(revisionGrid, revisionGridView, _moduleProvider);
     }
 
     public async Task LaunchBuildServerInfoFetchOperationAsync()
@@ -61,7 +63,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         SingleAssignmentDisposable? previousSubscription;
         lock (_observerLock)
         {
-            module = _serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
+            module = _moduleProvider.Get();
             launchToken = _launchCancellation.Next();
             previousSubscription = _activeSubscription;
             _activeSubscription = subscription;
@@ -296,7 +298,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     }
 
     public string ReplaceVariables(string projectNames)
-        => ReplaceVariables(projectNames, _serviceProvider.GetRequiredService<IRepoNameExtractor>());
+        => ReplaceVariables(projectNames, _repoNameExtractor);
 
     private static string ReplaceVariables(string projectNames, IRepoNameExtractor repoNameExtractor)
     {

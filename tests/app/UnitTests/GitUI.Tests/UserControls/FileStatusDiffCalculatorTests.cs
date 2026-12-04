@@ -45,10 +45,8 @@ public class FileStatusDiffCalculatorTests
     [Test]
     public void Calculate_should_keep_a_queued_request_on_its_repository_and_follow_navigation_on_the_next_request()
     {
-        IServiceProvider services = Substitute.For<IServiceProvider>();
-        services.GetService(typeof(ICurrentGitModuleProvider)).Returns(_provider);
         _module.IsValidGitWorkingDir().Returns(true);
-        PinnedGitModuleProvider queued = PinnedGitModuleProvider.Capture(services);
+        PinnedGitModuleProvider queued = PinnedGitModuleProvider.Capture(_provider);
         IGitModule other = Substitute.For<IGitModule>();
         other.IsValidGitWorkingDir().Returns(true);
         _provider.Get().Returns(other);

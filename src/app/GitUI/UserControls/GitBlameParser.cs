@@ -12,7 +12,7 @@ internal interface IGitBlameParser
     int GetOriginalLineInPreviousCommit(GitRevision selectedBlamedRevision, string filename, int selectedLine);
 }
 
-internal partial class GitBlameParser(IServiceProvider serviceProvider) : IGitBlameParser
+internal partial class GitBlameParser(ICurrentGitModuleProvider moduleProvider) : IGitBlameParser
 {
     [GeneratedRegex(@"\@\@ -(?<PreviousLineNumber>\d+)(,(?<LineRemovedCount>\d+))? \+(?<CurrentLineNumber>\d+)(,(?<LineAddedCount>\d+))? \@\@", RegexOptions.ExplicitCapture)]
     private static partial Regex ChunkHeaderRegex { get; }
@@ -45,7 +45,7 @@ internal partial class GitBlameParser(IServiceProvider serviceProvider) : IGitBl
                 filename
             };
 
-            IGitModule module = serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
+            IGitModule module = moduleProvider.Get();
             string diffOutput = module.GitExecutable.Execute(args, cache: GitModule.GitCommandCache).StandardOutput;
 
             // Find the good chunk of code with current line number (starting from the end), skipping header
