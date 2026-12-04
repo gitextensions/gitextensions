@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -262,18 +262,19 @@ public static class TaskDialog
                 content.Children.Add(buttonPanel);
             }
 
-            StackPanel root = new()
+            Grid root = new()
             {
                 Margin = new Avalonia.Thickness(20),
-                Orientation = Orientation.Horizontal,
-                Spacing = 16,
+                ColumnDefinitions = new ColumnDefinitions("Auto,*"),
             };
             Control? pageIcon = DialogIconFactory.Create(page.Icon);
             if (pageIcon is not null)
             {
                 root.Children.Add(pageIcon);
+                root.ColumnSpacing = 16;
             }
 
+            Grid.SetColumn(content, 1);
             root.Children.Add(content);
             dialog.Content = root;
             configureWindow?.Invoke(dialog);

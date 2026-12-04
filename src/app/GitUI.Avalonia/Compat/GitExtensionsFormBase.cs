@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
@@ -172,6 +172,8 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
             OnRuntimeLoad(e);
             if (!HasClosed)
             {
+                // A control assigned before Show cannot receive Avalonia focus until it is attached.
+                ActiveControl?.Focus();
                 OnShown(e);
             }
         }
