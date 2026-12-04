@@ -2321,7 +2321,8 @@ public sealed partial class GitModule : IGitModule
                 records[i].HeadType,
                 records[i].Sha1,
                 records[i].Branch,
-                IsDeleted: !exists[i]) { IsMain = i == 0 });
+                IsDeleted: !exists[i])
+                { IsMain = i == 0 });
         }
 
         return worktrees;

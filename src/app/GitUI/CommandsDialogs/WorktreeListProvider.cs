@@ -39,7 +39,6 @@ internal sealed class WorktreeListProvider : IDisposable
     private int _generation;
     private Task<IReadOnlyList<GitWorktree>>? _fetchTask;
     private IGitModule? _fetchModule;
-    private IReadOnlyList<GitWorktree> _worktrees = [];
 
     /// <summary>
     ///  Initializes the provider.
@@ -56,7 +55,7 @@ internal sealed class WorktreeListProvider : IDisposable
     /// <summary>
     ///  The last completed worktree list, for the toolbar dropdown.
     /// </summary>
-    public IReadOnlyList<GitWorktree> Worktrees => _worktrees;
+    public IReadOnlyList<GitWorktree> Worktrees { get; private set; } = [];
 
     /// <summary>
     ///  Starts a fresh worktree fetch off the UI thread (independent of the left panel being
@@ -104,7 +103,7 @@ internal sealed class WorktreeListProvider : IDisposable
     {
         lock (_sync)
         {
-            _worktrees = [];
+            Worktrees = [];
 
             // Invalidate the old fetch chain: the in-flight fetch can no longer publish
             // (generation bumped), a fetch still queued is cancelled and will be skipped, and
@@ -174,7 +173,7 @@ internal sealed class WorktreeListProvider : IDisposable
         {
             if (_generation == generation && ReferenceEquals(currentModule, module))
             {
-                _worktrees = worktrees;
+                Worktrees = worktrees;
             }
         }
 
