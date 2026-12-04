@@ -117,7 +117,7 @@ public class FileViewerTests
     [TestCase(100)]
     public void ShowOrDeferAsync_should_defer_file_larger_than_configured_max_size(int maxMb)
     {
-        AppSettings.MaxDiffFileSizeMb = maxMb;
+        AppSettings.MaxDiffFileSizeMb.Value = maxMb;
         FileViewer.TestAccessor accessor = _fileViewer.GetTestAccessor();
         bool showInvoked = false;
 
@@ -139,7 +139,7 @@ public class FileViewerTests
     [TestCase(5)]
     public void ShowOrDeferAsync_should_show_file_within_configured_max_size(int maxMb)
     {
-        AppSettings.MaxDiffFileSizeMb = maxMb;
+        AppSettings.MaxDiffFileSizeMb.Value = maxMb;
         FileViewer.TestAccessor accessor = _fileViewer.GetTestAccessor();
         bool showInvoked = false;
 
@@ -159,7 +159,7 @@ public class FileViewerTests
     [Test]
     public void ShowOrDeferAsync_should_show_file_of_any_size_when_max_size_is_zero()
     {
-        AppSettings.MaxDiffFileSizeMb = 0;
+        AppSettings.MaxDiffFileSizeMb.Value = 0;
         FileViewer.TestAccessor accessor = _fileViewer.GetTestAccessor();
         bool showInvoked = false;
 
@@ -180,7 +180,7 @@ public class FileViewerTests
     public void ShowOrDeferAsync_should_defer_file_when_setting_is_clamped_from_out_of_range_value()
     {
         // 10000 is clamped to 100, so a 150 MB file is deferred
-        AppSettings.MaxDiffFileSizeMb = 10000;
+        AppSettings.MaxDiffFileSizeMb.Value = 10000;
         FileViewer.TestAccessor accessor = _fileViewer.GetTestAccessor();
         bool showInvoked = false;
 

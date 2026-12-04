@@ -10951,6 +10951,18 @@ Yes, I allow telemetry!</source>
         <source>Worktree directory does not exist: {0}</source>
         <target />
       </trans-unit>
+      <trans-unit id="_worktreeLocked.Text">
+        <source>Locked</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_worktreeLockedWithReason.Text">
+        <source>Locked: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_worktreePrunable.Text">
+        <source>Prunable: {0}</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_worktreesText.Text">
         <source>Worktrees</source>
         <target />

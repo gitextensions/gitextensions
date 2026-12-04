@@ -47,6 +47,7 @@ public sealed partial class GitModule : IGitModule
     private readonly IRevisionDiffProvider _revisionDiffProvider = new RevisionDiffProvider();
     private readonly GetAllChangedFilesOutputParser _getAllChangedFilesOutputParser;
     private FrozenDictionary<string, Color>? _remoteColors;
+    private int _remoteColorsVersion;
 
     // Parse lines of format:
     //
@@ -1091,14 +1092,7 @@ public sealed partial class GitModule : IGitModule
     /// If the repo is bare, has no commits, detached head or is corrupt, a zero <see cref="ObjectId"/> is returned.
     /// </summary>
     public ObjectId GetCurrentCheckout()
-    {
-        GitArgumentBuilder args = new("rev-parse") { "HEAD" };
-        ExecutionResult result = GitExecutable.Execute(args, throwOnErrorExit: false);
-
-        return result.ExitedSuccessfully && ObjectId.TryParse(result.StandardOutput, offset: 0, out ObjectId objectId)
-            ? objectId
-            : default;
-    }
+        => GitExecutable.GetCurrentCheckout();
 
     public bool TryResolvePartialCommitId(string objectIdPrefix, out ObjectId objectId)
     {
@@ -2175,18 +2169,29 @@ public sealed partial class GitModule : IGitModule
 
     public FrozenDictionary<string, Color> GetRemoteColors()
     {
-        if (_remoteColors is null)
+        if (_remoteColors is { } remoteColors)
         {
-            lock (_lock)
-            {
-                _remoteColors ??= new ConfigFileRemoteSettingsManager(getModule: () => this)
-                            .LoadRemotes(loadDisabled: false)
-                            .Where(r => !string.IsNullOrEmpty(r.Color) && !string.IsNullOrEmpty(r.Name))
-                            .ToFrozenDictionary(r => r.Name!, r => ColorTranslator.FromHtml(r.Color!), StringComparer.Ordinal);
-            }
+            return remoteColors;
         }
 
-        return _remoteColors;
+        // Do not hold the lock while git commands are run, other threads need it to initialize the settings.
+        // Concurrent callers may load the colors twice, the result is the same.
+        int version = Volatile.Read(ref _remoteColorsVersion);
+        remoteColors = new ConfigFileRemoteSettingsManager(getModule: () => this)
+            .LoadRemotes(loadDisabled: false)
+            .Where(r => !string.IsNullOrEmpty(r.Color) && !string.IsNullOrEmpty(r.Name))
+            .ToFrozenDictionary(r => r.Name!, r => ColorTranslator.FromHtml(r.Color!), StringComparer.Ordinal);
+
+        lock (_lock)
+        {
+            // The colors may be outdated if they have been reset while they were loaded
+            if (version == _remoteColorsVersion)
+            {
+                _remoteColors = remoteColors;
+            }
+
+            return remoteColors;
+        }
     }
 
     public void ResetRemoteColors()
@@ -2194,6 +2199,7 @@ public sealed partial class GitModule : IGitModule
         lock (_lock)
         {
             _remoteColors = null;
+            _remoteColorsVersion++;
         }
     }
 
@@ -2253,33 +2259,41 @@ public sealed partial class GitModule : IGitModule
 
         string output = GitExecutable.GetOutput(args);
 
+        // Note: -z for separator is not configurable before Git 2.36 so paths with \n will fail
+        // Just ignore this case, require Git update (no user feedback other than NBug).
+        char separator = GitVersion.SupportWorktreeZ ? '\0' : '\n';
+
+        return ParseWorktrees(output, separator);
+    }
+
+    private List<GitWorktree> ParseWorktrees(string output, char separator)
+    {
         // Parse all records first, then check existence in parallel: a single dead UNC path
         // must not serialize N blocking Directory.Exists probes (see #13059).
-        List<(string FullPath, GitWorktreeHeadType HeadType, string? Sha1, string? Branch)> records = [];
+        List<WorktreeRecord> records = [];
 
         string? path = null;
         string? sha1 = null;
         string? branch = null;
         GitWorktreeHeadType headType = GitWorktreeHeadType.Branch;
+        bool isLocked = false;
+        string? lockReason = null;
+        string? prunableReason = null;
 
-        // Note: -z for separator is not configurable before Git 2.36 so paths with \n will fail
-        // Just ignore this case, require Git update (no user feedback other than NBug).
-        char sep = GitVersion.SupportWorktreeZ ? '\0' : '\n';
-
-        foreach (string field in output.LazySplit(sep))
+        foreach (string field in output.LazySplit(separator))
         {
             // Double \0 (empty field) marks the boundary between worktree records
             if (field.Length == 0)
             {
-                if (path is not null)
-                {
-                    records.Add((GetWindowsPath(path), headType, sha1, branch));
-                }
+                AddRecord();
 
                 path = null;
                 sha1 = null;
                 branch = null;
                 headType = GitWorktreeHeadType.Branch;
+                isLocked = false;
+                lockReason = null;
+                prunableReason = null;
                 continue;
             }
 
@@ -2303,30 +2317,55 @@ public sealed partial class GitModule : IGitModule
                 case "detached":
                     headType = GitWorktreeHeadType.Detached;
                     break;
+
+                // "locked" and "prunable" are followed by their reason, if any (git 2.31+).
+                case "locked":
+                    isLocked = true;
+                    lockReason = value.Length > 0 ? value : null;
+                    break;
+                case "prunable":
+                    prunableReason = value;
+                    break;
             }
         }
 
-        if (path is not null)
-        {
-            records.Add((GetWindowsPath(path), headType, sha1, branch));
-        }
+        AddRecord();
 
         bool[] exists = PathUtil.CheckExistsInParallel(records.Select(record => record.FullPath), Directory.Exists);
 
         List<GitWorktree> worktrees = new(records.Count);
         for (int i = 0; i < records.Count; i++)
         {
-            worktrees.Add(new GitWorktree(
-                records[i].FullPath,
-                records[i].HeadType,
-                records[i].Sha1,
-                records[i].Branch,
-                IsDeleted: !exists[i])
-                { IsMain = i == 0 });
+            WorktreeRecord record = records[i];
+            worktrees.Add(new GitWorktree(record.FullPath, record.HeadType, record.Sha1, record.Branch, IsDeleted: !exists[i])
+            {
+                IsMain = i == 0,
+                IsLocked = record.IsLocked,
+                LockReason = record.LockReason,
+                IsPrunable = record.PrunableReason is not null,
+                PrunableReason = record.PrunableReason
+            });
         }
 
         return worktrees;
+
+        void AddRecord()
+        {
+            if (path is not null)
+            {
+                records.Add(new WorktreeRecord(GetWindowsPath(path), headType, sha1, branch, isLocked, lockReason, prunableReason));
+            }
+        }
     }
+
+    private readonly record struct WorktreeRecord(
+        string FullPath,
+        GitWorktreeHeadType HeadType,
+        string? Sha1,
+        string? Branch,
+        bool IsLocked,
+        string? LockReason,
+        string? PrunableReason);
 
     public async Task<ExecutionResult> GetSingleDifftoolAsync(
         ObjectId firstId,
@@ -4204,6 +4243,9 @@ public sealed partial class GitModule : IGitModule
 
         public List<GitItemStatus> GetDiffChangedFilesFromString(string statusString, StagedStatus staged)
             => _gitModule.GetDiffChangedFilesFromString(statusString, staged);
+
+        public List<GitWorktree> ParseWorktrees(string output, char separator)
+            => _gitModule.ParseWorktrees(output, separator);
 
         public StagedStatus GetStagedStatus(ObjectId firstId, ObjectId secondId, ObjectId parentToSecond)
             => GitModule.GetStagedStatus(firstId, secondId, parentToSecond);

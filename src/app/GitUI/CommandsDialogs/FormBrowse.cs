@@ -997,11 +997,6 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             toolStripButtonPush.Enabled = validBrowseDir;
             toolStripButtonPush.ResetBeforeUpdate();
 
-            if (validBrowseDir)
-            {
-                UpdateFetchAllVisibility();
-            }
-
             dashboardToolStripMenuItem.Visible = isDashboard;
             pluginsToolStripMenuItem.Visible = validBrowseDir;
             repositoryToolStripMenuItem.Visible = validBrowseDir;
@@ -1766,7 +1761,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             try
             {
                 string path = Module.WorkingDir;
-                AppSettings.RecentWorkingDir = path;
+                AppSettings.RecentWorkingDir.Value = path;
 
                 HideDashboard();
 
@@ -2852,7 +2847,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         AppSettings.ShowSplitViewLayout.Value = !AppSettings.ShowSplitViewLayout;
         DiagnosticsClient.TrackEvent("Layout change",
-            new Dictionary<string, string> { { nameof(AppSettings.ShowSplitViewLayout), AppSettings.ShowSplitViewLayout.Value.ToString() } });
+            new Dictionary<string, string> { { nameof(AppSettings.ShowSplitViewLayout), AppSettings.ShowSplitViewLayout.ToString() } });
 
         RefreshSplitViewLayout();
     }
@@ -2902,7 +2897,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         AppSettings.CommitInfoPosition.Value = position;
         DiagnosticsClient.TrackEvent("Layout change",
-            new Dictionary<string, string> { { nameof(AppSettings.CommitInfoPosition), AppSettings.CommitInfoPosition.Value.ToString() } });
+            new Dictionary<string, string> { { nameof(AppSettings.CommitInfoPosition), AppSettings.CommitInfoPosition.ToString() } });
 
         LayoutRevisionInfo();
         RefreshLayoutToggleButtonStates();
@@ -2912,7 +2907,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         RightSplitContainer.Panel2Collapsed = !AppSettings.ShowSplitViewLayout;
         DiagnosticsClient.TrackEvent("Layout change",
-            new Dictionary<string, string> { { nameof(AppSettings.ShowSplitViewLayout), AppSettings.ShowSplitViewLayout.Value.ToString() } });
+            new Dictionary<string, string> { { nameof(AppSettings.ShowSplitViewLayout), AppSettings.ShowSplitViewLayout.ToString() } });
 
         RefreshLayoutToggleButtonStates();
     }
