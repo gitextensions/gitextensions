@@ -41,6 +41,13 @@ public sealed class ApplicationStartupTests
     }
 
     [Test]
+    public void Wayland_startup_should_bind_both_modal_key_repeat_accessors()
+    {
+        AvaloniaModalInput.InitializeWaylandBindings().Should().BeTrue(
+            "the startup probe must bind both private methods in the packaged Avalonia.Wayland assembly");
+    }
+
+    [Test]
     public void GetWorkingDir_should_resolve_compare_from_the_current_directory()
     {
         using GitModuleTestHelper current = new("compare-current");
