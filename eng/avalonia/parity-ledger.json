@@ -2451,11 +2451,12 @@
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-72/types/GitUI.CommandsDialogs.BrowseDialog.DashboardControl.Dashboard.functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/types/GitUI.CommandsDialogs.BrowseDialog.DashboardControl.Dashboard.functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs"
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Observed on Windows. Returned to Dashboard within the Browse window. Open. Open Browse without a repository and show Dashboard. Tab between repository search and the action links. Down enters the filtered list, and Enter or a pointer click opens the selected repository. Open. Refresh and switch away from Dashboard. Return to it through Browse and verify that the parent still owns the repository list and its history."
+          "note": "Observed on Windows. Returned to Dashboard within the Browse window. Open. Open Browse without a repository and show Dashboard. Tab between repository search and the action links. Down enters the filtered list, and Enter or a pointer click opens the selected repository. Open. Refresh and switch away from Dashboard. Return to it through Browse and verify that the parent still owns the repository list and its history. 20261211 wave 2. Dashboard_search_should_open_the_selected_repository_and_keep_history_after_return_and_reopen covers Tab, keyboard and pointer repository selection, refresh and history on reopen."
         },
         "visual": {
           "status": "partial",
@@ -2726,11 +2727,12 @@
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-72/types/GitUI.CommandsDialogs.BrowseDialog.DashboardControl.Dashboard.functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/types/GitUI.CommandsDialogs.BrowseDialog.DashboardControl.Dashboard.functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs"
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Observed on Windows. Returned to Dashboard within the Browse window. Open. Activate Dashboard, verify recent/favorite sources and refresh after module change. Select repository or choose Open/Clone/Create by Tab, Enter and pointer. Open. Close the owned child and verify repository selection or idle Dashboard state; reopen to confirm recent/favorite persistence. Covered by named headless tests. First window activation places focus in Search."
+          "note": "Observed on Windows. Returned to Dashboard within the Browse window. Open. Activate Dashboard, verify recent/favorite sources and refresh after module change. Select repository or choose Open/Clone/Create by Tab, Enter and pointer. Open. Close the owned child and verify repository selection or idle Dashboard state; reopen to confirm recent/favorite persistence. Covered by named headless tests. First window activation places focus in Search. 20261211 wave 2. Dashboard_search_should_open_the_selected_repository_and_keep_history_after_return_and_reopen checks owner retention and recent and favorite history after choosing a repository, returning, refreshing and reopening. Dashboard_actions_should_keep_the_same_idle_owner_after_cancelling exercises Create, Open and Clone through real Tab and Enter or pointer input."
         },
         "visual": {
           "status": "partial",
@@ -3054,11 +3056,12 @@
           "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
           "evidence": [
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs"
           ],
           "platforms": [],
           "findingCount": 3,
-          "note": "Open. Open Add category from a repository context menu. Start at the name field, then Tab to OK and Cancel. Type a valid name and use Enter or click OK. Open. Cancel with Escape, the button and the close box. Confirm that neither the category nor its assignment changes on cancellation. Open. Verify the authored focus and dialog actions. AcceptButton is"
+          "note": "Open. Open Add category from a repository context menu. Start at the name field, then Tab to OK and Cancel. Type a valid name and use Enter or click OK. Open. Cancel with Escape, the button and the close box. Confirm that neither the category nor its assignment changes on cancellation. Open. Verify the authored focus and dialog actions. AcceptButton is 20261211 wave 2. Dashboard_category_input_should_survive_reopening_only_after_approval covers input focus, Tab, Enter, OK, Escape and Cancel with category persistence. Native title-bar dismissal stays open."
         },
         "visual": {
           "status": "unverified",
@@ -12707,11 +12710,12 @@
           "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
           "evidence": [
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs"
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Observed on Windows. Opened Start > Open through native UI Automation. Posted Tab reached the path, Open, Browse and parent directory. Open. Open Start through pointer and mnemonic. Walk Init, Open, Clone, favorite and recent submenus by keyboard and pointer. Verify submenu population and Clear recent history. Open. Dismiss the menu and confirm focus returns to Browse. Cancel the owned Init/Open/Clone dialogs and verify successful selection updates the recent list."
+          "note": "Observed on Windows. Opened Start > Open through native UI Automation. Posted Tab reached the path, Open, Browse and parent directory. Open. Open Start through pointer and mnemonic. Walk Init, Open, Clone, favorite and recent submenus by keyboard and pointer. Verify submenu population and Clear recent history. Open. Dismiss the menu and confirm focus returns to Browse. Cancel the owned Init/Open/Clone dialogs and verify successful selection updates the recent list. 20261211 wave 2. Start_menu_should_route_owned_repository_commands_and_record_only_an_approved_pick and Start_history_should_open_recent_and_favourite_repositories_and_keep_the_clear_after_reopening cover mnemonic, pointer, owned dialogs, nested history and clear across reopening."
         },
         "visual": {
           "status": "unverified",
@@ -12781,11 +12785,12 @@
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-81/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-81/comparison-accounting.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-81/current-inventory.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs"
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Observed on Windows. Invoked Open from Start and closed its owned chooser. Open. Inspect displayed and executable Start shortcut keys. Populate recent/favourite entries from shared history and open the selected repository by mouse and keyboard. Open. Clear and reopen recent history, cancel the owned chooser and verify focus returns to the same Browse window."
+          "note": "Observed on Windows. Invoked Open from Start and closed its owned chooser. Open. Inspect displayed and executable Start shortcut keys. Populate recent/favourite entries from shared history and open the selected repository by mouse and keyboard. Open. Clear and reopen recent history, cancel the owned chooser and verify focus returns to the same Browse window. 20261211 wave 2. Start_menu_should_route_owned_repository_commands_and_record_only_an_approved_pick and Start_history_should_open_recent_and_favourite_repositories_and_keep_the_clear_after_reopening cover the displayed and actual Ctrl+O, owner focus and the saved recent and favorite history."
         },
         "visual": {
           "status": "unverified",
@@ -12999,11 +13004,12 @@
           "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
           "evidence": [
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs"
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Observed on Windows. Expanded Tools and invoked its Git Command Log item without a physical desktop input event. Open. Open Tools on the Dashboard and inside a repository. Verify menu enablement and activate Settings and Git Command Log by key and pointer. Open. Close modeless Command Log or cancel Settings and verify Browse regains focus. Test installed shell/agent launches separately."
+          "note": "Observed on Windows. Expanded Tools and invoked its Git Command Log item without a physical desktop input event. Open. Open Tools on the Dashboard and inside a repository. Verify menu enablement and activate Settings and Git Command Log by key and pointer. Open. Close modeless Command Log or cancel Settings and verify Browse regains focus. Test installed shell/agent launches separately. 20261211 wave 2. Tools_menu_should_keep_the_current_Browse_owner_for_settings_and_command_log covers keyboard and pointer Tools from Dashboard and a repository, Settings return and reopening Command Log. Native Windows returns focus to the Browse grid after Command Log closes. Installed tool actions remain separate."
         },
         "visual": {
           "status": "unverified",
@@ -29647,11 +29653,12 @@
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-78/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-78/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
             "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs"
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Covered by named headless tests. Local, stash, worktree and submodule context commands use source applicability and routes. Open. Open context action menus on local, remote, stash, worktree and submodule nodes using right click and keyboard. Verify applicability and dispatch on the requested node. Open. Cancel a confirmation and dismiss menus; check ref/tree selection stays correct and saved expansion returns."
+          "note": "Covered by named headless tests. Local, stash, worktree and submodule context commands use source applicability and routes. Open. Open context action menus on local, remote, stash, worktree and submodule nodes using right click and keyboard. Verify applicability and dispatch on the requested node. Open. Cancel a confirmation and dismiss menus; check ref/tree selection stays correct and saved expansion returns. 20261211 wave 2. Browse_worktree_context_should_apply_only_confirmed_switch_or_delete_to_the_linked_checkout and Browse_remote_context_should_persist_deactivation_and_reactivate_the_same_remote_after_reopening cover owned confirmation and saved worktree and remote changes. Stash, submodule and remaining node menus stay open."
         },
         "visual": {
           "status": "notApplicable",
@@ -29940,11 +29947,12 @@
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-77/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-78/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-78/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs"
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Covered by named headless tests. Tree visibility and order use the original settings. Open. Open left-panel options, toggle each tree and move one up/down by pointer. Navigate the resulting tree using keys. Open. Reopen Browse and check saved visibility/order and no duplicate roots. Close the popup by Escape and check owner focus."
+          "note": "Covered by named headless tests. Tree visibility and order use the original settings. Open. Open left-panel options, toggle each tree and move one up/down by pointer. Navigate the resulting tree using keys. Open. Reopen Browse and check saved visibility/order and no duplicate roots. Close the popup by Escape and check owner focus. 20261211 wave 2. Browse_tree_options_should_restore_pointer_visibility_and_order_after_reopening drives each visibility toggle, both reorder directions, keyboard navigation and Escape. It checks the same saved settings and unique roots when Browse reopens."
         },
         "visual": {
           "status": "notApplicable",

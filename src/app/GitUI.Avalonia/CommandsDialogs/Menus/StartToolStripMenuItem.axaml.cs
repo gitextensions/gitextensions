@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Interactivity;
 using GitCommands;
 using GitExtensions.Extensibility;
@@ -24,8 +24,8 @@ internal partial class StartToolStripMenuItem : ToolStripMenuItemEx
 
         initNewRepositoryToolStripMenuItem.Click += InitNewRepositoryToolStripMenuItemClick;
         openToolStripMenuItem.Click += OpenToolStripMenuItemClick;
-        tsmiFavouriteRepositories.SubmenuOpened += tsmiFavouriteRepositories_DropDownOpening;
-        tsmiRecentRepositories.SubmenuOpened += tsmiRecentRepositories_DropDownOpening;
+        tsmiFavouriteRepositories.DropDownOpening += tsmiFavouriteRepositories_DropDownOpening;
+        tsmiRecentRepositories.DropDownOpening += tsmiRecentRepositories_DropDownOpening;
         tsmiRecentRepositoriesClear.Click += tsmiRecentRepositoriesClear_Click;
         cloneToolStripMenuItem.Click += CloneToolStripMenuItemClick;
         exitToolStripMenuItem.Click += ExitToolStripMenuItemClick;

@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -45,6 +45,15 @@ internal static class DialogTestSupport
         Point point = control.TranslatePoint(control.Bounds.Center - control.Bounds.Position, window)!.Value;
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
+    }
+
+    public static void PressKey(this TopLevel window, Key key, PhysicalKey physical, RawInputModifiers modifiers = RawInputModifiers.None, string? symbol = null)
+    {
+        window.KeyPress(key, modifiers, physical, keySymbol: symbol);
+        if (window.IsVisible)
+        {
+            window.KeyRelease(key, modifiers, physical, keySymbol: symbol);
+        }
     }
 
     public static void TypeText(this Window window, Control input, string text)
