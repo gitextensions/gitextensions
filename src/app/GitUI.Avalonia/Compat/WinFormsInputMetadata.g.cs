@@ -6497,8 +6497,8 @@ internal static class WinFormsInputMetadata
             [
                 new("RevisionInfo", ["Top", "Bottom", "Left", "Right"], null, null, new Avalonia.Thickness(8, 8, 16, 8), null, null, "None", null, false, true),
                 new("commitInfoHeader", null, null, true, new Avalonia.Thickness(8, 8, 16, 8), null, null, null, null, false, true),
-                new("pnlCommitMessage", ["Top", "Bottom", "Left", "Right"], null, null, new Avalonia.Thickness(0, 0, 0, 0), null, null, null, null, false, true),
-                new("rtbxCommitMessage", ["Top", "Bottom", "Left", "Right"], null, null, new Avalonia.Thickness(8, 8, 8, 8), null, null, "None", null, false, true),
+                new("pnlCommitMessage", ["Top", "Bottom", "Left", "Right"], null, null, new Avalonia.Thickness(0, 0, 0, 0), new Avalonia.Thickness(8, 8, 8, 8), null, null, null, false, true),
+                new("rtbxCommitMessage", null, "Fill", null, new Avalonia.Thickness(8, 8, 8, 8), null, null, "None", null, false, true),
                 new("tableLayout", null, null, null, new Avalonia.Thickness(0, 0, 0, 0), null, null, null, null, false, true),
             ],
             ["GitUI.CommitInfo.CommitInfoHeader"] =
