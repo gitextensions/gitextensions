@@ -21,6 +21,7 @@ public static class ServiceContainerRegistry
         services.AddService(typeof(IGitDescribeProvider), static (scope, _) => new GitDescribeProvider(scope));
         services.AddService(typeof(IGitGpgController), static (scope, _) => new GitGpgController(scope));
         services.AddService(typeof(IGitRevisionInfoProvider), static (scope, _) => new GitRevisionInfoProvider(scope));
+        services.AddService(typeof(IRepoNameExtractor), static (scope, _) => new RepoNameExtractor(scope));
     }
 
     public static void RegisterServices(ServiceContainer serviceContainer)
