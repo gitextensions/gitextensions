@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.Design;
+﻿using System.ComponentModel;
+using System.ComponentModel.Design;
 using GitCommands;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
@@ -17,6 +18,18 @@ namespace GitUI;
 
 public static class ServiceContainerRegistry
 {
+    /// <summary>
+    ///  Creates services for one form or control. Both the module and inherited services follow its
+    ///  current commands, even when navigation replaces the commands after construction.
+    /// </summary>
+    internal static IServiceProvider CreateModuleServices(Component owner, Func<IGitUICommands> getCommands)
+    {
+        ServiceContainer services = new(new CurrentCommandServices(getCommands));
+        services.AddService(typeof(ICommitDataManager), static (scope, _) => new CommitDataManager(scope));
+        owner.Disposed += (_, _) => services.Dispose();
+        return services;
+    }
+
     public static void RegisterServices(ServiceContainer serviceContainer)
     {
         ScriptsManager scriptsManager = new();
@@ -61,5 +74,10 @@ public static class ServiceContainerRegistry
                 consoleEmulatorName: AppSettings.ConsoleEmulatorName,
                 consoleEmulatorTheme: AppSettings.ConEmuStyle,
                 consoleFont: () => AppSettings.ConEmuConsoleFont));
+    }
+
+    private sealed class CurrentCommandServices(Func<IGitUICommands> getCommands) : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => getCommands().GetService(serviceType);
     }
 }

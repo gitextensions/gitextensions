@@ -4,6 +4,7 @@ using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.CommandsDialogs.BrowseDialog;
@@ -65,7 +66,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         _formBrowseMenus.AddMenuCommandSet(MainMenuItem.ViewMenu, RevisionGrid.MenuCommands.ViewMenuCommands);
         _formBrowseMenus.InsertRevisionGridMainMenuItems(toolStripSeparator4);
 
-        _commitDataManager = new CommitDataManager(() => Module);
+        _commitDataManager = ServiceProvider.GetRequiredService<ICommitDataManager>();
         _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
 
         CommitDiff.EscapePressed += Close;

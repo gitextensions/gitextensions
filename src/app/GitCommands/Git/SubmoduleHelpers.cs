@@ -39,7 +39,7 @@ public static partial class SubmoduleHelpers
         }
 
         IGitModule submodule = module.GetSubmodule(fileName);
-        CommitDataManager commitDataManager = new(() => submodule);
+        CommitDataManager commitDataManager = new(new PinnedGitModuleProvider(submodule));
         return ParseSubmoduleStatus(patch.Text, submodule, commitId => commitDataManager.GetCommitData(commitId));
     }
 

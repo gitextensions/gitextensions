@@ -84,7 +84,10 @@ public sealed class GitUICommands : IGitUICommands
 
     #endregion
 
-    public object? GetService(Type serviceType) => _serviceProvider.GetService(serviceType);
+    public object? GetService(Type serviceType)
+        => serviceType == typeof(ICurrentGitModuleProvider)
+            ? new PinnedGitModuleProvider(Module)
+            : _serviceProvider.GetService(serviceType);
 
     private bool RequiresValidWorkingDir(object? owner)
     {

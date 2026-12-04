@@ -16,6 +16,7 @@ public class GitModuleForm : GitExtensionsForm, IGitUICommandsSource, IGitModule
 {
     private bool _isReactivation;
     private IHotkeySettingsLoader? _hotkeySettingsLoader;
+    private IServiceProvider? _moduleServices;
     private IScriptsRunner? _scriptsRunner;
     private IGitUICommands? _uiCommands;
 
@@ -73,6 +74,11 @@ public class GitModuleForm : GitExtensionsForm, IGitUICommandsSource, IGitModule
     /// </summary>
     [Browsable(false)]
     public IGitModule Module => UICommands.Module;
+
+    /// <summary>
+    ///  Gets services that follow this form's repository across navigation.
+    /// </summary>
+    protected IServiceProvider ServiceProvider => _moduleServices ??= ServiceContainerRegistry.CreateModuleServices(this, () => UICommands);
 
     [Obsolete("For VS designer and translation test only. Do not remove.")]
     protected GitModuleForm()

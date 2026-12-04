@@ -96,7 +96,7 @@ public partial class CommitInfo : GitModuleControl
         InitializeComponent();
         InitializeComplete();
 
-        _commitDataManager = commitDataManager ?? new CommitDataManager(() => Module);
+        _commitDataManager = commitDataManager ?? ServiceProvider.GetRequiredService<ICommitDataManager>();
 
         _externalLinksStorage = new ExternalLinksStorage();
         _effectiveLinkDefinitionsProvider = new ConfiguredLinkDefinitionsProvider(_externalLinksStorage);
