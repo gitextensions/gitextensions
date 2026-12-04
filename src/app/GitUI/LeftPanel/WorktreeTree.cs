@@ -1,14 +1,22 @@
 ﻿using System.Buffers;
+using System.Collections;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI.CommandsDialogs.WorktreeDialog;
+using GitUI.UserControls;
 using Microsoft.VisualStudio.Threading;
 
 namespace GitUI.LeftPanel;
 
 internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCommands) : Tree(treeNode, uiCommands)
 {
+    // Whether each folder was expanded before the reload, by directory.
+    private Dictionary<string, bool>? _foldersBeforeReload;
+
+    // The worktree or folder selected before the reload, by path.
+    private (bool IsFolder, string Path)? _selectedBeforeReload;
+
     internal void Refresh()
     {
         if (!IsAttached)
@@ -16,7 +24,84 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
             return;
         }
 
-        ReloadNodesDetached((_, cancellationToken) => LoadNodesAsync(cancellationToken), getRefs: null!);
+        ReloadWorktrees();
+    }
+
+    // The worktrees are not loaded from refs, so there are no refs to get.
+    private JoinableTask ReloadWorktrees()
+        => ReloadNodesDetached((_, cancellationToken) => LoadNodesAsync(cancellationToken), getRefs: _ => []);
+
+    /// <summary>
+    ///  Remembers the expanded folders and the selected node by their path on disk. Unlike their path in the tree, which
+    ///  the base tree restores them by, it stays the same when a refresh splits or compacts a folder chain, or when
+    ///  a worktree added or deleted elsewhere changes the common prefix of the paths shown.
+    /// </summary>
+    protected override void OnNodesReplacing()
+    {
+        Dictionary<string, bool> folders = [];
+        foreach (WorktreeFolderNode folder in DepthEnumerator<WorktreeFolderNode>())
+        {
+            folders[folder.Directory] = folder.TreeViewNode.IsExpanded;
+        }
+
+        _foldersBeforeReload = folders;
+        _selectedBeforeReload = TreeViewNode.TreeView?.SelectedNode?.Tag switch
+        {
+            WorktreeNode worktree => (IsFolder: false, worktree.Worktree.Path),
+            WorktreeFolderNode folder => (IsFolder: true, folder.Directory),
+            _ => null
+        };
+    }
+
+    private void RestoreFolders()
+    {
+        if (_foldersBeforeReload is not { } foldersBefore)
+        {
+            return;
+        }
+
+        _foldersBeforeReload = null;
+
+        foreach (WorktreeFolderNode folder in DepthEnumerator<WorktreeFolderNode>())
+        {
+            // A folder split out of an expanded chain stays expanded.
+            bool expand = foldersBefore.TryGetValue(folder.Directory, out bool wasExpanded)
+                ? wasExpanded
+                : foldersBefore.Any(pair => pair.Value && IsInDirectory(pair.Key, folder.Directory));
+
+            if (expand)
+            {
+                folder.TreeViewNode.Expand();
+            }
+            else
+            {
+                folder.TreeViewNode.Collapse(ignoreChildren: true);
+            }
+        }
+
+        static bool IsInDirectory(string path, string directory)
+            => path.Length > directory.Length
+                && path[directory.Length] == Path.DirectorySeparatorChar
+                && path.StartsWith(directory, StringComparison.Ordinal);
+    }
+
+    private void RestoreSelection()
+    {
+        if (_selectedBeforeReload is not (bool isFolder, string path) || TreeViewNode.TreeView is not { } treeView)
+        {
+            return;
+        }
+
+        _selectedBeforeReload = null;
+
+        // Where the node is gone, e.g. a deleted worktree, the base tree's choice stays.
+        NodeBase? node = isFolder
+            ? DepthEnumerator<WorktreeFolderNode>().FirstOrDefault(folder => folder.Directory == path)
+            : DepthEnumerator<WorktreeNode>().FirstOrDefault(worktree => worktree.Worktree.Path == path);
+        if (node is not null && treeView.SelectedNode != node.TreeViewNode)
+        {
+            treeView.SelectedNode = node.TreeViewNode;
+        }
     }
 
     private async Task<Nodes> LoadNodesAsync(CancellationToken token)
@@ -28,11 +113,12 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
     }
 
     private Nodes FillWorktreeTree(CancellationToken token)
+        => FillWorktreeTree(Module.GetWorktrees(), Module.WorkingDir, token);
+
+    private Nodes FillWorktreeTree(IReadOnlyList<GitWorktree> worktrees, string workingDir, CancellationToken token)
     {
         Nodes nodes = new(this);
-        string currentWorkingDir = Module.WorkingDir.TrimEnd(Path.DirectorySeparatorChar);
-
-        IReadOnlyList<GitWorktree> worktrees = Module.GetWorktrees();
+        string currentWorkingDir = workingDir.TrimEnd(Path.DirectorySeparatorChar);
 
         // Use the main worktree's parent as the reference for relative paths.
         // Git always lists the main worktree first. Using the main worktree's parent
@@ -52,7 +138,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
             bool isCurrent = string.Equals(
                 worktree.Path.TrimEnd(Path.DirectorySeparatorChar),
                 currentWorkingDir,
-                StringComparison.OrdinalIgnoreCase);
+                StringComparison.Ordinal);
 
             string relativePath;
             try
@@ -72,23 +158,249 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         string commonPrefix = GetCommonPrefix(
             worktreeInfos.Skip(1).Select(w => w.RelativePath));
 
+        // The remaining directories become folders, like branch folders. Folder paths use '/', the separator of BasePathNode.
+        List<string[]> worktreeSegments = [];
+        Dictionary<string, HashSet<string>> folderChildren = [];
+
+        // Read once, and only where a worktree outside the common root is shown with its full path.
+        Lazy<IReadOnlyList<(string Name, string Folder)>> folderVariables = new(
+            () => GetFolderVariables(Environment.GetEnvironmentVariables()),
+            LazyThreadSafetyMode.None);
+
+        for (int i = 0; i < worktreeInfos.Count; i++)
+        {
+            (GitWorktree worktree, _, string relativePath) = worktreeInfos[i];
+
+            // The main worktree always stays first and at the top level.
+            string[] segments = i == 0 ? [relativePath] : GetPathSegments(relativePath, commonPrefix, worktree.Path, folderVariables);
+            worktreeSegments.Add(segments);
+
+            string folderPath = "";
+            for (int s = 0; s < segments.Length - 1; s++)
+            {
+                folderPath = s == 0 ? segments[s] : $"{folderPath}/{segments[s]}";
+                if (!folderChildren.TryGetValue(folderPath, out HashSet<string>? children))
+                {
+                    folderChildren.Add(folderPath, children = []);
+                }
+
+                // Tell folders from worktrees with the same name.
+                children.Add(s < segments.Length - 2 ? $"{segments[s + 1]}/" : segments[s + 1]);
+            }
+        }
+
+        Dictionary<string, WorktreeFolderNode> folders = [];
+
         for (int i = 0; i < worktreeInfos.Count; i++)
         {
             token.ThrowIfCancellationRequested();
 
-            (GitWorktree worktree, bool isCurrent, string relativePath) = worktreeInfos[i];
+            (GitWorktree worktree, bool isCurrent, _) = worktreeInfos[i];
+            string[] segments = worktreeSegments[i];
 
-            string displayPath = i > 0
-                && commonPrefix.Length > 0
-                && relativePath.StartsWith(commonPrefix, StringComparison.OrdinalIgnoreCase)
-                ? relativePath[commonPrefix.Length..]
-                : relativePath;
+            Nodes parentNodes = nodes;
+            string folderPath = "";
+            string folderName = "";
+            for (int s = 0; s < segments.Length - 1; s++)
+            {
+                folderPath = s == 0 ? segments[s] : $"{folderPath}/{segments[s]}";
+                folderName = folderName.Length == 0 ? segments[s] : $"{folderName}/{segments[s]}";
 
-            WorktreeNode node = new(this, worktree, isCurrent, displayPath);
-            nodes.AddNode(node);
+                // Compact a chain of single-child folders into one folder "a/b/c", as in the Submodules tree.
+                if (folderChildren[folderPath] is { Count: 1 } children && children.First().EndsWith('/'))
+                {
+                    continue;
+                }
+
+                if (!folders.TryGetValue(folderPath, out WorktreeFolderNode? folder))
+                {
+                    // The segments are the last directories of the worktree path.
+                    folder = new WorktreeFolderNode(this, folderPath, folderName, GetAncestorDirectory(worktree.Path, levels: segments.Length - 1 - s));
+                    folders.Add(folderPath, folder);
+                    parentNodes.AddNode(folder);
+                }
+
+                parentNodes = folder.Nodes;
+                folderName = "";
+            }
+
+            parentNodes.AddNode(new WorktreeNode(this, worktree, isCurrent, segments[^1]));
         }
 
         return nodes;
+    }
+
+    private static string GetAncestorDirectory(string path, int levels)
+    {
+        string directory = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        for (int i = 0; i < levels; i++)
+        {
+            directory = Path.GetDirectoryName(directory) ?? directory;
+        }
+
+        return directory;
+    }
+
+    /// <summary>
+    ///  Splits the relative path of a linked worktree, without the common prefix, into its folders and the worktree's own name.
+    /// </summary>
+    /// <remarks>
+    ///  A path outside the common root (on another drive or through "..") is neither stripped nor split: it is shown in full
+    ///  at the top level. Several such paths can share a prefix, like "..\worktrees\", which must not be stripped.
+    /// </remarks>
+    private static string[] GetPathSegments(string relativePath, string commonPrefix, string worktreePath, Lazy<IReadOnlyList<(string Name, string Folder)>> folderVariables)
+    {
+        if (!IsOutsideCommonRoot(relativePath))
+        {
+            ReadOnlySpan<char> displayPath = relativePath;
+            if (commonPrefix.Length > 0 && displayPath.StartsWith(commonPrefix, StringComparison.Ordinal))
+            {
+                displayPath = displayPath[commonPrefix.Length..];
+            }
+
+            List<string> segments = [];
+            foreach (Range range in displayPath.SplitAny(DirectorySeparatorChars))
+            {
+                if (!displayPath[range].IsEmpty)
+                {
+                    segments.Add(displayPath[range].ToString());
+                }
+            }
+
+            if (segments.Count > 0)
+            {
+                return [.. segments];
+            }
+        }
+
+        try
+        {
+            return [AbbreviateFolder(Path.GetFullPath(worktreePath).TrimEnd(Path.DirectorySeparatorChar), folderVariables.Value)];
+        }
+        catch
+        {
+            return [worktreePath];
+        }
+    }
+
+    private static bool IsOutsideCommonRoot(ReadOnlySpan<char> relativePath)
+    {
+        if (Path.IsPathRooted(relativePath))
+        {
+            return true;
+        }
+
+        foreach (Range range in relativePath.SplitAny(DirectorySeparatorChars))
+        {
+            if (relativePath[range] is "..")
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///  Replaces a leading folder with its environment variable, e.g. "%LOCALAPPDATA%\tool\worktree".
+    /// </summary>
+    /// <remarks>
+    ///  The longest matching folder wins, e.g. %TEMP% inside %LOCALAPPDATA%, itself inside %USERPROFILE%.
+    /// </remarks>
+    private static string AbbreviateFolder(string path, IReadOnlyList<(string Name, string Folder)> folderVariables)
+    {
+        string? bestVariable = null;
+        int bestLength = 0;
+
+        foreach ((string name, string folder) in folderVariables)
+        {
+            if (folder.Length > bestLength
+                && path.Length > folder.Length
+                && path[folder.Length] == Path.DirectorySeparatorChar
+                && path.StartsWith(folder, StringComparison.Ordinal))
+            {
+                bestVariable = name;
+                bestLength = folder.Length;
+            }
+        }
+
+        return bestVariable is null ? path : $"%{bestVariable}%{path[bestLength..]}";
+    }
+
+    /// <summary>
+    ///  Gets the environment variables which hold a folder, e.g. %USERPROFILE% or a variable defined by the user,
+    ///  with one variable per folder.
+    /// </summary>
+    /// <remarks>
+    ///  Values which are not a fully qualified path are skipped, like "C:" or "%PATH%", and so are root folders.
+    ///  Where several variables hold the same folder, a special folder wins, otherwise the shortest name.
+    /// </remarks>
+    private static IReadOnlyList<(string Name, string Folder)> GetFolderVariables(IDictionary environment)
+    {
+        Dictionary<string, string> nameByFolder = [];
+
+        foreach (DictionaryEntry entry in environment)
+        {
+            if (entry.Key is not string name || entry.Value is not string value || GetFullFolderPath(value) is not { Length: > 0 } folder)
+            {
+                continue;
+            }
+
+            // Show a special folder as it was always shown, e.g. %ONEDRIVE% rather than %OneDrive%.
+            // This compares variable names, which Windows matches ignoring case, not paths.
+            int knownIndex = Array.FindIndex(KnownFolderVariables, known => string.Equals(known, name, StringComparison.OrdinalIgnoreCase));
+            if (knownIndex >= 0)
+            {
+                name = KnownFolderVariables[knownIndex];
+            }
+
+            if (!nameByFolder.TryGetValue(folder, out string? best) || IsPreferred(name, best))
+            {
+                nameByFolder[folder] = name;
+            }
+        }
+
+        return [.. nameByFolder.Select(pair => (pair.Value, pair.Key))];
+
+        static bool IsPreferred(string name, string other)
+        {
+            int known = GetKnownRank(name);
+            int otherKnown = GetKnownRank(other);
+            return known != otherKnown ? known < otherKnown
+                : name.Length != other.Length ? name.Length < other.Length
+                : string.CompareOrdinal(name, other) < 0;
+        }
+
+        static int GetKnownRank(string name)
+        {
+            int index = Array.IndexOf(KnownFolderVariables, name);
+            return index >= 0 ? index : int.MaxValue;
+        }
+    }
+
+    /// <summary>
+    ///  Normalizes a folder like the worktree path, e.g. expands a short 8.3 name such as "C:\Users\RUNNER~1".
+    /// </summary>
+    /// <returns>
+    ///  The folder without a trailing separator, or an empty string if the value is not a fully qualified path or is a root folder.
+    /// </returns>
+    private static string GetFullFolderPath(string value)
+    {
+        if (!Path.IsPathFullyQualified(value) || value.Contains(Path.PathSeparator))
+        {
+            return "";
+        }
+
+        try
+        {
+            string folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(value));
+            bool isRoot = Path.TrimEndingDirectorySeparator(Path.GetPathRoot(folder.AsSpan())).Length == folder.Length;
+            return isRoot ? "" : folder;
+        }
+        catch
+        {
+            return "";
+        }
     }
 
     /// <summary>
@@ -126,7 +438,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
             int matchLength = 0;
             for (int i = 0; i < limit; i++)
             {
-                if (char.ToUpperInvariant(prefix[i]) != char.ToUpperInvariant(span[i]))
+                if (prefix[i] != span[i])
                 {
                     break;
                 }
@@ -172,11 +484,44 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
     private static readonly SearchValues<char> WordBoundaryChars = SearchValues.Create(
         ['_', '-', '.', ' ']);
 
+    // Environment variables of special folders, preferred in this order over other variables with the same folder.
+    // Like any variable, they can be pasted into File Explorer.
+    private static readonly string[] KnownFolderVariables =
+    [
+        "TEMP",
+        "LOCALAPPDATA",
+        "APPDATA",
+        "ONEDRIVE",
+        "USERPROFILE",
+        "PUBLIC",
+        "PROGRAMDATA",
+        "PROGRAMFILES",
+        "PROGRAMFILES(X86)",
+        "SYSTEMROOT",
+    ];
+
     protected override void PostFillTreeViewNode(bool firstTime)
     {
-        if (firstTime && TreeViewNode.Nodes.Count > 1)
+        if (!firstTime)
+        {
+            RestoreFolders();
+            RestoreSelection();
+            return;
+        }
+
+        _foldersBeforeReload = null;
+        _selectedBeforeReload = null;
+
+        if (TreeViewNode.Nodes.Count > 1)
         {
             TreeViewNode.Expand();
+        }
+
+        // Keep the current worktree visible, as the current branch is.
+        WorktreeNode? current = Nodes.DepthEnumerator<WorktreeNode>().FirstOrDefault(node => node.IsCurrent);
+        for (TreeNode? folder = current?.TreeViewNode.Parent; folder is not null && folder != TreeViewNode; folder = folder.Parent)
+        {
+            folder.Expand();
         }
     }
 
@@ -218,5 +563,32 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         }
 
         return Module.WorkingDir;
+    }
+
+    internal TestAccessor GetTestAccessor()
+        => new(this);
+
+    internal readonly struct TestAccessor(WorktreeTree tree)
+    {
+        public static string AbbreviateFolder(string path, IReadOnlyList<(string Name, string Folder)> folderVariables)
+            => WorktreeTree.AbbreviateFolder(path, folderVariables);
+
+        public static IReadOnlyList<(string Name, string Folder)> GetFolderVariables(IDictionary environment)
+            => WorktreeTree.GetFolderVariables(environment);
+
+        /// <summary>
+        ///  Replaces the nodes like a reload does once the worktrees are loaded.
+        /// </summary>
+        public void FillTree(IReadOnlyList<GitWorktree> worktrees, string workingDir, bool firstTime = true)
+        {
+            Nodes newNodes = tree.FillWorktreeTree(worktrees, workingDir, CancellationToken.None);
+            tree.GetTreeTestAccessor().ReplaceNodes(newNodes, firstTime);
+        }
+
+        /// <summary>
+        ///  Reloads the worktrees from the module asynchronously, like <see cref="Refresh"/>.
+        /// </summary>
+        public JoinableTask ReloadWorktrees()
+            => tree.ReloadWorktrees();
     }
 }
