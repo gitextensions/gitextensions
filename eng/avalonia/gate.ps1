@@ -53,7 +53,7 @@ param(
     [string]$Base = 'HEAD',
 
     # Run only these legs. Such a run never satisfies -Verify.
-    [ValidateSet('winforms', 'edit-build', 'avalonia-build', 'focused', 'construction', 'tool-tests', 'linux-tool-tests', 'inventory', 'linux', 'linux-inventory', 'windows-smoke', 'linux-runtime')]
+    [ValidateSet('winforms', 'edit-build', 'avalonia-build', 'focused', 'construction', 'tool-tests', 'linux-tool-tests', 'inventory', 'linux', 'linux-inventory', 'windows-smoke', 'linux-runtime', 'flatpak')]
     [string[]]$Only,
 
     # Print the legs and why, and run nothing.
@@ -71,11 +71,27 @@ param(
     # Preserve existing run logs, results, test deployments, and the previous reviewed inventory.
     [switch]$KeepEvidence,
 
+    # Run desktop smokes on a private Windows desktop and a disposable Linux display.
+    [switch]$PrivateRuntime,
+
+    # The executable name or its absolute path inside WSL.
+    [string]$PrivateLinuxXvfb = 'Xvfb',
+
+    # Include the confined smoke in the Exit receipt.
+    [switch]$IncludeFlatpak,
+
     # Remove the Windows test and application build outputs, then exit.
     [switch]$CleanOutputs
 )
 
 $ErrorActionPreference = 'Stop'
+
+if ($IncludeFlatpak -and $Level -ne 'Exit') {
+    throw '-IncludeFlatpak requires the Exit gate.'
+}
+if ($PrivateRuntime -and ($PrivateLinuxXvfb -notmatch '^[a-zA-Z0-9_./-]+$')) {
+    throw 'Specify an Xvfb executable name or absolute WSL path.'
+}
 
 if ($CommentOnly -and ($Level -ne 'Batch' -or $Only -or $ToolTestProject.Count -or $Filter)) {
     throw '-CommentOnly requires Batch with no -Only, -ToolTestProject or -Filter.'
@@ -413,12 +429,26 @@ bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' run bash -c 'dotnet b
         if ($difference.Count) { throw "Linux and Windows inventories differ in $($difference.Count) file entries" }
     }
     'windows-smoke' = {
-        & (Join-Path $PSScriptRoot 'windows-runtime-smoke.ps1') -BrowseWindow -CheckPlugins -EvidenceDirectory (Join-Path $runDirectory 'windows-smoke') *> (Join-Path $runDirectory 'windows-smoke.log')
+        $smokeScript = Join-Path $PSScriptRoot 'windows-runtime-smoke.ps1'
+        $evidence = Join-Path $runDirectory 'windows-smoke'
+        $log = Join-Path $runDirectory 'windows-smoke.log'
+        if ($PrivateRuntime) {
+            $literal = { param($path) "'" + $path.Replace("'", "''") + "'" }
+            $script = 'try {{ & {0} -BrowseWindow -CheckPlugins -PrivateDesktop -EvidenceDirectory {1} *> {2} }} catch {{ ($_ | Out-String) | Add-Content -LiteralPath {2}; exit 1 }}' -f
+                (& $literal $smokeScript), (& $literal $evidence), (& $literal $log)
+            $status = & (Join-Path $PSScriptRoot 'Invoke-PrivateDesktop.ps1') -Command ([scriptblock]::Create($script)) -TimeoutSeconds 300
+            if ($status -ne 0) { throw "Private Windows runtime smoke failed (exit $status). See $log" }
+        }
+        else {
+            & $smokeScript -BrowseWindow -CheckPlugins -EvidenceDirectory $evidence *> $log
+        }
     }
     'linux-runtime' = {
+        $privateLinuxRuntime = if ($PrivateRuntime) { "export GITEXTENSIONS_PRIVATE_XVFB='$PrivateLinuxXvfb'" }
         $runtimeEvidence = ConvertTo-WslPath (Join-Path $runDirectory 'linux-runtime')
         $exitCode = Invoke-WslScript 'linux-runtime' @"
 export GITEXTENSIONS_RUNTIME_EVIDENCE='$runtimeEvidence'
+$privateLinuxRuntime
 bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' runtime
 "@
         if ($exitCode -ne 0) { throw "Linux runtime smoke failed (exit $exitCode)" }
@@ -429,6 +459,21 @@ bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' runtime
             if ($manifest.backend -ne $backend -or $manifest.screenshotSha256 -cnotmatch '^[0-9a-f]{64}$') {
                 throw "Invalid Linux $backend runtime manifest: $manifestPath"
             }
+        }
+    }
+    'flatpak' = {
+        $runtimeEvidence = ConvertTo-WslPath (Join-Path $runDirectory 'flatpak-smoke')
+        $privateLinuxRuntime = if ($PrivateRuntime) { "export GITEXTENSIONS_PRIVATE_XVFB='$PrivateLinuxXvfb'" }
+        $exitCode = Invoke-WslScript 'flatpak' @"
+export GITEXTENSIONS_RUNTIME_EVIDENCE='$runtimeEvidence'
+$privateLinuxRuntime
+bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' flatpak
+"@
+        if ($exitCode -ne 0) { throw "Flatpak smoke failed (exit $exitCode)" }
+        $manifestPath = Join-Path $runDirectory 'flatpak-smoke/flatpak/smoke.json'
+        $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+        if ($manifest.screenshotSha256 -cnotmatch '^[0-9a-f]{64}$') {
+            throw "Invalid Flatpak runtime manifest: $manifestPath"
         }
     }
 }
@@ -500,6 +545,7 @@ $legs = if ($CommentOnly) { Get-CommentOnlyLegs } else { switch ($Level) {
             @{ Name = 'linux-inventory'; Ignored = $anyPath }
             @{ Name = 'windows-smoke'; Ignored = $anyPath }
             @{ Name = 'linux-runtime'; Ignored = $anyPath }
+            if ($IncludeFlatpak) { @{ Name = 'flatpak'; Ignored = $anyPath } }
         }
     }
 } }
@@ -631,7 +677,10 @@ finally {
     Remove-Item -LiteralPath $lockPath -ErrorAction SilentlyContinue
 }
 
-$notRun = @('native captures and paired comparison', 'manual side-by-side walk', 'IDE preview', 'macOS', 'Flatpak (run eng/avalonia/wsl-gate.sh flatpak when the batch can affect it)')
+$notRun = @('native captures and paired comparison', 'manual side-by-side walk', 'IDE preview', 'macOS')
+if (-not @($records | Where-Object { $_.name -eq 'flatpak' -and $_.status -eq 'passed' }).Count) {
+    $notRun += 'passing Flatpak smoke (use -IncludeFlatpak on an Exit gate)'
+}
 if ($CommentOnly) { $notRun += 'all test legs and Linux: comment-only mode requires proof, Windows build and inventory instead' }
 if ($Level -ne 'Exit') { $notRun += @('runtime smokes', 'Linux inventory comparison') }
 foreach ($assemblyLeg in @(@{ Name = 'focused'; Platform = 'Windows'; Trx = 'focused.trx' }, @{ Name = 'linux'; Platform = 'Linux'; Trx = 'linux-focused.trx' })) {
