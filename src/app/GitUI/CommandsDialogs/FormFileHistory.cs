@@ -67,7 +67,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         _formBrowseMenus.InsertRevisionGridMainMenuItems(toolStripSeparator4);
 
         _commitDataManager = ServiceProvider.GetRequiredService<ICommitDataManager>();
-        _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
+        _fullPathResolver = ServiceProvider.GetRequiredService<IFullPathResolver>();
 
         CommitDiff.EscapePressed += Close;
         View.EscapePressed += Close;

@@ -2,6 +2,7 @@
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using GitExtUtils.GitUI.Theming;
 using GitUI.HelperDialogs;
 using GitUI.Theming;
@@ -76,9 +77,9 @@ public partial class FormDiff : GitModuleForm
         ckCompareToMergeBase.Text = $"{_ckCompareToMergeBase} ({_mergeBase?.ObjectId.ToShortString()})";
         ckCompareToMergeBase.Enabled = _mergeBase is not null;
 
-        _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
+        _fullPathResolver = ServiceProvider.GetRequiredService<IFullPathResolver>();
         _findFilePredicateProvider = new FindFilePredicateProvider();
-        _revisionTester = new GitRevisionTester(_fullPathResolver);
+        _revisionTester = ServiceProvider.GetRequiredService<IGitRevisionTester>();
         _revisionDiffContextMenuController = new FileStatusListContextMenuController();
 
         lblFirstCommit.BackColor = AppColor.AnsiTerminalRedBackNormal.GetThemeColor();

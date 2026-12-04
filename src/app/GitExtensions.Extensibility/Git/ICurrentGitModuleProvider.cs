@@ -6,8 +6,8 @@ namespace GitExtensions.Extensibility.Git;
 public interface ICurrentGitModuleProvider
 {
     /// <summary>
-    ///  Gets the module to use for one operation, including its asynchronous work. Resolve the provider
-    ///  again from the owner's services when starting another operation: navigation may have replaced it.
+    ///  Gets the module to use for one operation, including its asynchronous work. Call again for the
+    ///  next operation: a view's provider follows navigation, while a pinned provider always returns the same module.
     /// </summary>
     IGitModule Get();
 }

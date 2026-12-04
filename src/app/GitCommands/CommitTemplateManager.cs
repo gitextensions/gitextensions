@@ -1,7 +1,4 @@
 using System.IO.Abstractions;
-using GitExtensions.Extensibility;
-using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitCommands;
 
@@ -99,14 +96,14 @@ public sealed class CommitTemplateManager : ICommitTemplateManager
     /// </remarks>
     public string? LoadGitCommitTemplate()
     {
-        IGitModule module = _serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
-        string? fileName = module.GetEffectiveSetting("commit.template");
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(_serviceProvider);
+        string? fileName = repository.Get().GetEffectiveSetting("commit.template");
         if (string.IsNullOrEmpty(fileName))
         {
             return null;
         }
 
-        fileName = new FullPathResolver(() => module.WorkingDir).Resolve(fileName);
+        fileName = new FullPathResolver(repository).Resolve(fileName);
         if (!_fileSystem.File.Exists(fileName))
         {
             throw new FileNotFoundException("File not found", fileName);

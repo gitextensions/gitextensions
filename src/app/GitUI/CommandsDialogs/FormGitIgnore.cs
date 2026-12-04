@@ -75,12 +75,11 @@ public sealed partial class FormGitIgnore : GitModuleForm
 
     private IGitIgnoreDialogModel CreateGitIgnoreDialogModel(bool localExclude)
     {
-        if (localExclude)
-        {
-            return new GitLocalExcludeModel(Module);
-        }
-
-        return new GitIgnoreModel(Module);
+        // Keep saving to the same file that was opened in the editor.
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(ServiceProvider);
+        return localExclude
+            ? new GitLocalExcludeModel(repository)
+            : new GitIgnoreModel(new FullPathResolver(repository));
     }
 
     private string? ExcludeFile => _dialogModel.ExcludeFile;

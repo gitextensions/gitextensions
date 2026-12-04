@@ -1,6 +1,5 @@
 ﻿using GitCommands;
 using GitExtensions.Extensibility;
-using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using ResourceManager;
 
@@ -25,10 +24,13 @@ public class GitIgnoreModel : Translate, IGitIgnoreDialogModel
 
     private readonly IFullPathResolver _fullPathResolver;
 
-    public GitIgnoreModel(IGitModule module)
+    /// <summary>
+    ///  Creates the editor model for the owning dialog's working-tree ignore file.
+    /// </summary>
+    public GitIgnoreModel(IFullPathResolver fullPathResolver)
     {
         Translator.Translate(this, AppSettings.CurrentTranslation);
-        _fullPathResolver = new FullPathResolver(() => module.WorkingDir);
+        _fullPathResolver = fullPathResolver;
     }
 
     public string FormCaption => _editGitignoreTitle.Text;

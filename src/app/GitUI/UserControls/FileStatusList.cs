@@ -130,8 +130,8 @@ public sealed partial class FileStatusList : GitModuleControl
         cboFilterComboBox.Items.Add(@"^(?!.*\bg?tests?/)");
         cboFindInCommitFilesGitGrep.Font = new Font(cboFindInCommitFilesGitGrep.Font, FontStyle.Bold);
 
-        _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
-        _gitRevisionTester = new GitRevisionTester(_fullPathResolver);
+        _fullPathResolver = ServiceProvider.GetRequiredService<IFullPathResolver>();
+        _gitRevisionTester = ServiceProvider.GetRequiredService<IGitRevisionTester>();
         _revisionDiffController = ServiceProvider.GetRequiredService<IRevisionDiffController>();
         _noItemStatuses =
         [
@@ -2214,6 +2214,7 @@ public sealed partial class FileStatusList : GitModuleControl
         internal ComboBox FilterComboBox => _fileStatusList.cboFilterComboBox;
         internal Regex? Filter => _fileStatusList._filter;
         internal bool FilterWatermarkLabelVisible => _fileStatusList.cboFilterComboBox.IsWatermarkVisible;
+        internal IFullPathResolver FullPathResolver => _fileStatusList._fullPathResolver;
         internal void StoreFilter(string value) => _fileStatusList.StoreFilter(value);
         internal void SetFileStatusListVisibility(bool showNoFiles) => _fileStatusList.SetFileStatusListVisibility(showNoFiles);
     }

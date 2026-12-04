@@ -53,18 +53,19 @@ cannot update a service the window already holds.
 - **In repository forms and controls, use `ServiceProvider` to resolve dependencies and `UICommands`
   to perform Git actions.** This applies to both view-owned services (commit data) and shared services
   (scripts, history, shells). Helpers that resolve services for a view should receive its `ServiceProvider`.
-- Start a repository operation with `ServiceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get()`.
-  [GitUICommands](../../../src/app/GitUI/GitUICommands.cs) supplies the [module provider](../../../src/app/GitExtensions.Extensibility/Git/ICurrentGitModuleProvider.cs)
-  for its own repo; commands explicitly created for a submodule do not change the parent's services.
+- A service that needs only the repository can take [ICurrentGitModuleProvider](../../../src/app/GitExtensions.Extensibility/Git/ICurrentGitModuleProvider.cs)
+  directly. For example, [FullPathResolver](../../../src/app/GitCommands/FullPathResolver.cs) calls `Get()` only for a relative path.
+  The view's provider follows its current commands even if the resolver was constructed before the control was attached.
 - For a long-lived service such as [CommitDataManager](../../../src/app/GitCommands/CommitDataManager.cs),
   inject the owning form/control's `ServiceProvider`, **not** the `UICommands` instance it opened with.
-  The [owner's container](../../../src/app/GitUI/ServiceContainerRegistry.cs) forwards module lookups to
-  the current commands on each request. Constructing the manager does not require a repository or an attached control.
+  The [owner's container](../../../src/app/GitUI/ServiceContainerRegistry.cs) supplies the live provider and
+  forwards inherited services to the current commands. Constructing a service need not read a repository.
 - Resolve the module once per repository operation, **before** queuing background work. Keep it through
   completion, including output decoding. The next operation gets the new module. The dashboard is not a
   fallback to the last repository or the process working directory.
-- For an explicitly selected repo, such as a submodule being described while its parent stays open,
-  use [PinnedGitModuleProvider](../../../src/app/GitCommands/PinnedGitModuleProvider.cs) instead of the window's provider.
+- For a multi-step operation, [PinnedGitModuleProvider.Capture](../../../src/app/GitCommands/PinnedGitModuleProvider.cs)
+  pins the owner's repository at the start. Give that provider to helpers that must not follow navigation,
+  such as a path resolver for a save dialog. Commands created for a submodule do not change the parent's services.
 - If an operation already selected its module, pass it to the helpers for that operation.
   [FileStatusDiffCalculator](../../../src/app/GitUI/UserControls/FileStatusDiffCalculator.cs) uses the same module for diff and grep.
   A [parser of Git output](../../../src/app/GitCommands/Git/GetAllChangedFilesOutputParser.cs) needs no module at all.

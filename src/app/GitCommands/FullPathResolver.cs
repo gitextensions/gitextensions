@@ -1,14 +1,22 @@
 using GitExtensions.Extensibility;
+using GitExtensions.Extensibility.Git;
 
 namespace GitCommands;
 
+/// <summary>
+///  Resolves relative paths against the live or pinned repository supplied by the owner.
+/// </summary>
 public sealed class FullPathResolver : IFullPathResolver
 {
-    private readonly Func<string> _getWorkingDir;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
 
-    public FullPathResolver(Func<string> getWorkingDir)
+    /// <summary>
+    ///  Creates a resolver without reading the repository until a relative path needs resolving.
+    /// </summary>
+    public FullPathResolver(ICurrentGitModuleProvider moduleProvider)
     {
-        _getWorkingDir = getWorkingDir;
+        ArgumentNullException.ThrowIfNull(moduleProvider);
+        _moduleProvider = moduleProvider;
     }
 
     /// <inheritdoc />
@@ -32,7 +40,7 @@ public sealed class FullPathResolver : IFullPathResolver
             return path;
         }
 
-        string workingDir = _getWorkingDir();
+        string workingDir = _moduleProvider.Get().WorkingDir;
         if (string.IsNullOrWhiteSpace(workingDir))
         {
             workingDir = Environment.CurrentDirectory;
