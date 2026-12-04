@@ -126,7 +126,7 @@ public sealed class BranchOperationsTests
     public void FormDeleteRemoteBranch_should_keep_the_approved_remote_and_tracking_candidates(string outcome, bool deleteTracking)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         IGitModule module = Substitute.For<IGitModule>();
         module.WorkingDir.Returns(Path.GetTempPath());
         module.GetRemoteNames().Returns(["origin"]);
@@ -235,7 +235,7 @@ public sealed class BranchOperationsTests
     public void FormDeleteRemoteBranch_should_offer_local_tracking_only_for_successful_remote_groups(bool firstHasTracking, int? secondExitCode)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         IGitRef firstRemote = RemoteRef("a-good");
         IGitRef secondRemote = RemoteRef("z-other");
         IGitRef firstLocal = TrackingRef("first-tracking", firstRemote);
@@ -375,7 +375,7 @@ public sealed class BranchOperationsTests
     public void FormDeleteRemoteBranch_should_only_delete_from_an_unambiguous_namespaced_remote(bool overlapping)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using GitModuleTestHelper repository = new("delete-namespaced-remote");
         GitModule module = repository.Module;
         module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();
@@ -507,7 +507,7 @@ public sealed class BranchOperationsTests
     public void FormDeleteRemoteBranch_should_delete_only_the_tip_displayed_by_the_selector(bool remoteAdvanced)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using GitModuleTestHelper repository = new("delete-remote-reviewed-tip");
         GitModule module = repository.Module;
         module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();

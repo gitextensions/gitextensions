@@ -142,12 +142,12 @@ public partial class ColorsSettingsPage : SettingsPageWithHeader, IColorsSetting
 
     protected override void PageToSettings()
     {
-        AppSettings.MulticolorBranches = MulticolorBranches.IsChecked == true;
-        AppSettings.RevisionGraphDrawAlternateBackColor = chkDrawAlternateBackColor.IsChecked == true;
-        AppSettings.RevisionGraphDrawNonRelativesGray = DrawNonRelativesGray.IsChecked == true;
-        AppSettings.RevisionGraphDrawNonRelativesTextGray = DrawNonRelativesTextGray.IsChecked == true;
-        AppSettings.HighlightAuthoredRevisions = chkHighlightAuthored.IsChecked == true;
-        AppSettings.FillRefLabels = chkFillRefLabels.IsChecked == true;
+        AppSettings.MulticolorBranches.Value = MulticolorBranches.IsChecked == true;
+        AppSettings.RevisionGraphDrawAlternateBackColor.Value = chkDrawAlternateBackColor.IsChecked == true;
+        AppSettings.RevisionGraphDrawNonRelativesGray.Value = DrawNonRelativesGray.IsChecked == true;
+        AppSettings.RevisionGraphDrawNonRelativesTextGray.Value = DrawNonRelativesTextGray.IsChecked == true;
+        AppSettings.HighlightAuthoredRevisions.Value = chkHighlightAuthored.IsChecked == true;
+        AppSettings.FillRefLabels.Value = chkFillRefLabels.IsChecked == true;
         _controller.ApplyThemeSettings();
 
         base.PageToSettings();

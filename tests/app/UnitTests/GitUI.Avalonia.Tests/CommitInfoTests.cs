@@ -1185,7 +1185,7 @@ public sealed class CommitInfoTests
     public void CommitInfoHeader_should_auto_size_all_source_rows_and_the_visible_avatar(bool artificial, bool showAvatar, int rowCount)
     {
         bool originalShowAvatar = AppSettings.ShowAuthorAvatarInCommitInfo;
-        AppSettings.ShowAuthorAvatarInCommitInfo = showAvatar;
+        AppSettings.ShowAuthorAvatarInCommitInfo.Value = showAvatar;
         CommitInfoHeader header = new() { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
         header.CommandClicked += (_, _) => { };
         XhtmlTextBlock block = header.GetRevisionHeader();
@@ -1244,7 +1244,7 @@ public sealed class CommitInfoTests
         finally
         {
             window.Close();
-            AppSettings.ShowAuthorAvatarInCommitInfo = originalShowAvatar;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = originalShowAvatar;
         }
     }
 
@@ -1254,7 +1254,7 @@ public sealed class CommitInfoTests
     public void CommitInfoHeader_should_remeasure_contents_height_on_font_changes_and_shrink_to_the_final_paragraph()
     {
         bool originalShowAvatar = AppSettings.ShowAuthorAvatarInCommitInfo;
-        AppSettings.ShowAuthorAvatarInCommitInfo = false;
+        AppSettings.ShowAuthorAvatarInCommitInfo.Value = false;
         CommitInfoHeader header = new() { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
         header.CommandClicked += (_, _) => { };
         XhtmlTextBlock block = header.GetRevisionHeader();
@@ -1301,7 +1301,7 @@ public sealed class CommitInfoTests
         finally
         {
             window.Close();
-            AppSettings.ShowAuthorAvatarInCommitInfo = originalShowAvatar;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = originalShowAvatar;
         }
     }
 
@@ -1418,21 +1418,21 @@ public sealed class CommitInfoTests
             accessor.ShowAnnotatedTagMessagesMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             accessor.ShowDerivedTagMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
-            AppSettings.CommitInfoShowContainedInBranchesLocal.Should().Be(!originalLocal);
-            AppSettings.CommitInfoShowContainedInBranchesRemote.Should().Be(!originalRemote);
-            AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal.Should().Be(!originalRemoteIfNoLocal);
-            AppSettings.CommitInfoShowContainedInTags.Should().Be(!originalTags);
-            AppSettings.ShowAnnotatedTagsMessages.Should().Be(!originalAnnotated);
-            AppSettings.CommitInfoShowTagThisCommitDerivesFrom.Should().Be(!originalDerived);
+            AppSettings.CommitInfoShowContainedInBranchesLocal.Value.Should().Be(!originalLocal);
+            AppSettings.CommitInfoShowContainedInBranchesRemote.Value.Should().Be(!originalRemote);
+            AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal.Value.Should().Be(!originalRemoteIfNoLocal);
+            AppSettings.CommitInfoShowContainedInTags.Value.Should().Be(!originalTags);
+            AppSettings.ShowAnnotatedTagsMessages.Value.Should().Be(!originalAnnotated);
+            AppSettings.CommitInfoShowTagThisCommitDerivesFrom.Value.Should().Be(!originalDerived);
         }
         finally
         {
-            AppSettings.CommitInfoShowContainedInBranchesLocal = originalLocal;
-            AppSettings.CommitInfoShowContainedInBranchesRemote = originalRemote;
-            AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal = originalRemoteIfNoLocal;
-            AppSettings.CommitInfoShowContainedInTags = originalTags;
-            AppSettings.ShowAnnotatedTagsMessages = originalAnnotated;
-            AppSettings.CommitInfoShowTagThisCommitDerivesFrom = originalDerived;
+            AppSettings.CommitInfoShowContainedInBranchesLocal.Value = originalLocal;
+            AppSettings.CommitInfoShowContainedInBranchesRemote.Value = originalRemote;
+            AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal.Value = originalRemoteIfNoLocal;
+            AppSettings.CommitInfoShowContainedInTags.Value = originalTags;
+            AppSettings.ShowAnnotatedTagsMessages.Value = originalAnnotated;
+            AppSettings.CommitInfoShowTagThisCommitDerivesFrom.Value = originalDerived;
         }
     }
 

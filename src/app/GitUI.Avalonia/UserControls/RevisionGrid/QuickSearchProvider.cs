@@ -84,6 +84,17 @@ internal sealed class QuickSearchProvider
         ShowQuickSearchString();
     }
 
+    /// <summary>
+    ///  Cancels the quick search.
+    /// </summary>
+    /// <returns><see langword="true"/> if the quick search was active.</returns>
+    public bool Cancel()
+    {
+        bool wasActive = _labelHost.IsVisible;
+        HideQuickSearchString();
+        return wasActive;
+    }
+
     public void OnPreviewKeyDown(KeyEventArgs e)
     {
         int curIndex = _gridView.SelectedIndex;
@@ -107,10 +118,6 @@ internal sealed class QuickSearchProvider
             // paste
             string text = WinFormsShims.Clipboard.GetText();
             UpdateQuickSearchString(string.Concat(_quickSearchString, text));
-        }
-        else if (e.Key == Key.Escape)
-        {
-            HideQuickSearchString();
         }
 
         return;

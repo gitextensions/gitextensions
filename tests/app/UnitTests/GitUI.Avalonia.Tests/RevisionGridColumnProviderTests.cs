@@ -132,14 +132,14 @@ public sealed class RevisionGridColumnProviderTests
         AvatarFallbackType originalAvatarFallback = AppSettings.AvatarFallbackType;
         try
         {
-            AppSettings.ShowRevisionGridGraphColumn = true;
+            AppSettings.ShowRevisionGridGraphColumn.Value = true;
             AppSettings.ShowGitNotesColumn.Value = true;
-            AppSettings.ShowAuthorAvatarColumn = true;
-            AppSettings.ShowAuthorNameColumn = false;
-            AppSettings.ShowDateColumn = true;
-            AppSettings.ShowObjectIdColumn = true;
-            AppSettings.AvatarProvider = AvatarProvider.None;
-            AppSettings.AvatarFallbackType = AvatarFallbackType.AuthorInitials;
+            AppSettings.ShowAuthorAvatarColumn.Value = true;
+            AppSettings.ShowAuthorNameColumn.Value = false;
+            AppSettings.ShowDateColumn.Value = true;
+            AppSettings.ShowObjectIdColumn.Value = true;
+            AppSettings.AvatarProvider.Value = AvatarProvider.None;
+            AppSettings.AvatarFallbackType.Value = AvatarFallbackType.AuthorInitials;
             AvatarService.UpdateAvatarProvider();
 
             RevisionGridControl control = new();
@@ -179,7 +179,7 @@ public sealed class RevisionGridColumnProviderTests
                     .IsVisible.Should().BeFalse();
 
                 AppSettings.ShowGitNotesColumn.Value = false;
-                AppSettings.ShowAuthorNameColumn = true;
+                AppSettings.ShowAuthorNameColumn.Value = true;
                 control.ApplyColumnSettings();
 
                 row.ColumnDefinitions[2].Width.Should().Be(new GridLength(0));
@@ -199,8 +199,8 @@ public sealed class RevisionGridColumnProviderTests
         finally
         {
             original.Restore();
-            AppSettings.AvatarProvider = originalAvatarProvider;
-            AppSettings.AvatarFallbackType = originalAvatarFallback;
+            AppSettings.AvatarProvider.Value = originalAvatarProvider;
+            AppSettings.AvatarFallbackType.Value = originalAvatarFallback;
             AvatarService.UpdateAvatarProvider();
         }
     }
@@ -243,8 +243,8 @@ public sealed class RevisionGridColumnProviderTests
         bool originalRelativeDate = AppSettings.RelativeDate;
         try
         {
-            AppSettings.ShowAuthorDate = showAuthorDate;
-            AppSettings.RelativeDate = false;
+            AppSettings.ShowAuthorDate.Value = showAuthorDate;
+            AppSettings.RelativeDate.Value = false;
             using RevisionGridControl grid = new();
             DateColumnProvider provider = new(grid);
             TextBlock cell = (TextBlock)provider.CreateCell();
@@ -266,8 +266,8 @@ public sealed class RevisionGridColumnProviderTests
         }
         finally
         {
-            AppSettings.ShowAuthorDate = originalShowAuthorDate;
-            AppSettings.RelativeDate = originalRelativeDate;
+            AppSettings.ShowAuthorDate.Value = originalShowAuthorDate;
+            AppSettings.RelativeDate.Value = originalRelativeDate;
         }
     }
 
@@ -280,7 +280,7 @@ public sealed class RevisionGridColumnProviderTests
         ICommitDataManager commitDataManager = Substitute.For<ICommitDataManager>();
         try
         {
-            AppSettings.RelativeDate = false;
+            AppSettings.RelativeDate.Value = false;
             AppSettings.Font = new WinFormsShims.Font("Segoe UI", 9);
             GitRevision revision = CreateRevision();
             revision.Notes = null;
@@ -329,7 +329,7 @@ public sealed class RevisionGridColumnProviderTests
         }
         finally
         {
-            AppSettings.RelativeDate = originalRelativeDate;
+            AppSettings.RelativeDate.Value = originalRelativeDate;
             AppSettings.Font = originalFont;
         }
     }
@@ -375,10 +375,10 @@ public sealed class RevisionGridColumnProviderTests
         bool originalDrawNonRelativesGray = AppSettings.RevisionGraphDrawNonRelativesGray;
         try
         {
-            AppSettings.FillRefLabels = true;
-            AppSettings.ShowRemoteBranches = false;
-            AppSettings.ShowTags = false;
-            AppSettings.RevisionGraphDrawNonRelativesGray = false;
+            AppSettings.FillRefLabels.Value = true;
+            AppSettings.ShowRemoteBranches.Value = false;
+            AppSettings.ShowTags.Value = false;
+            AppSettings.RevisionGraphDrawNonRelativesGray.Value = false;
 
             IGitModule module = Substitute.For<IGitModule>();
             GitRevision revision = CreateRevision();
@@ -434,10 +434,10 @@ public sealed class RevisionGridColumnProviderTests
         }
         finally
         {
-            AppSettings.FillRefLabels = originalFill;
-            AppSettings.ShowRemoteBranches = originalShowRemoteBranches;
-            AppSettings.ShowTags = originalShowTags;
-            AppSettings.RevisionGraphDrawNonRelativesGray = originalDrawNonRelativesGray;
+            AppSettings.FillRefLabels.Value = originalFill;
+            AppSettings.ShowRemoteBranches.Value = originalShowRemoteBranches;
+            AppSettings.ShowTags.Value = originalShowTags;
+            AppSettings.RevisionGraphDrawNonRelativesGray.Value = originalDrawNonRelativesGray;
         }
     }
 
@@ -501,7 +501,7 @@ public sealed class RevisionGridColumnProviderTests
         bool originalShowRemoteBranches = AppSettings.ShowRemoteBranches;
         try
         {
-            AppSettings.ShowRemoteBranches = true;
+            AppSettings.ShowRemoteBranches.Value = true;
             RevisionGridControl control = new();
             MessageColumnProvider provider = (MessageColumnProvider)control.ColumnProviders
                 .Single(column => column.Name == "Message");
@@ -540,7 +540,7 @@ public sealed class RevisionGridColumnProviderTests
         }
         finally
         {
-            AppSettings.ShowRemoteBranches = originalShowRemoteBranches;
+            AppSettings.ShowRemoteBranches.Value = originalShowRemoteBranches;
         }
     }
 
@@ -725,7 +725,7 @@ public sealed class RevisionGridColumnProviderTests
         bool originalShowRemoteBranches = AppSettings.ShowRemoteBranches;
         try
         {
-            AppSettings.ShowRemoteBranches = true;
+            AppSettings.ShowRemoteBranches.Value = true;
             RevisionGridControl grid = new();
             MessageColumnProvider provider = grid.ColumnProviders.OfType<MessageColumnProvider>().Single();
             provider.ApplySettings();
@@ -758,7 +758,7 @@ public sealed class RevisionGridColumnProviderTests
         }
         finally
         {
-            AppSettings.ShowRemoteBranches = originalShowRemoteBranches;
+            AppSettings.ShowRemoteBranches.Value = originalShowRemoteBranches;
         }
     }
 
@@ -809,12 +809,12 @@ public sealed class RevisionGridColumnProviderTests
 
         public void Restore()
         {
-            AppSettings.ShowRevisionGridGraphColumn = ShowGraph;
+            AppSettings.ShowRevisionGridGraphColumn.Value = ShowGraph;
             AppSettings.ShowGitNotesColumn.Value = ShowNotes;
-            AppSettings.ShowAuthorAvatarColumn = ShowAvatar;
-            AppSettings.ShowAuthorNameColumn = ShowAuthor;
-            AppSettings.ShowDateColumn = ShowDate;
-            AppSettings.ShowObjectIdColumn = ShowObjectId;
+            AppSettings.ShowAuthorAvatarColumn.Value = ShowAvatar;
+            AppSettings.ShowAuthorNameColumn.Value = ShowAuthor;
+            AppSettings.ShowDateColumn.Value = ShowDate;
+            AppSettings.ShowObjectIdColumn.Value = ShowObjectId;
         }
     }
 }

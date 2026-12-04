@@ -190,7 +190,7 @@ public sealed class FormUpdatesTests
         DateTime originalLastUpdateCheck = AppSettings.LastUpdateCheck;
         try
         {
-            AppSettings.CheckForUpdates = true;
+            AppSettings.CheckForUpdates.Value = true;
             AppSettings.LastUpdateCheck = DateTime.Now.AddDays(-8);
             GitModule module = new(services.GetRequiredService<IGitExecutorProvider>(), workingDirectory);
             FormBrowse form = new(new GitUICommands(services, module), new BrowseArguments());
@@ -215,7 +215,7 @@ public sealed class FormUpdatesTests
         }
         finally
         {
-            AppSettings.CheckForUpdates = originalCheckForUpdates;
+            AppSettings.CheckForUpdates.Value = originalCheckForUpdates;
             AppSettings.LastUpdateCheck = originalLastUpdateCheck;
             Directory.Delete(workingDirectory, recursive: true);
         }

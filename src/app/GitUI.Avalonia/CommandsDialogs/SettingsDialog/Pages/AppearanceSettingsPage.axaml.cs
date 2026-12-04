@@ -87,7 +87,7 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
         chkShowRepoCurrentBranch.IsChecked = AppSettings.ShowRepoCurrentBranch;
         chkShowCurrentBranchInVisualStudio.IsChecked = AppSettings.ShowCurrentBranchInVisualStudio;
         chkEnableAutoScale.IsChecked = AppSettings.EnableAutoScale;
-        truncatePathMethod.SelectedIndex = AppSettings.TruncatePathMethod switch
+        truncatePathMethod.SelectedIndex = AppSettings.TruncatePathMethod.Value switch
         {
             TruncatePathMethod.Compact => 1,
             TruncatePathMethod.TrimStart => 2,
@@ -98,8 +98,8 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
         _NO_TRANSLATE_DaysToCacheImages.Value = AppSettings.AvatarImageCacheDays;
         ShowAuthorAvatarInCommitInfo.IsChecked = AppSettings.ShowAuthorAvatarInCommitInfo;
         ShowAuthorAvatarInCommitGraph.IsChecked = AppSettings.ShowAuthorAvatarColumn;
-        SelectEnumValue(AvatarProvider, AppSettings.AvatarProvider);
-        SelectEnumValue(_NO_TRANSLATE_NoImageService, AppSettings.AvatarFallbackType);
+        SelectEnumValue(AvatarProvider, AppSettings.AvatarProvider.Value);
+        SelectEnumValue(_NO_TRANSLATE_NoImageService, AppSettings.AvatarFallbackType.Value);
         txtCustomAvatarTemplate.Text = AppSettings.CustomAvatarTemplate;
         ManageAvatarOptionsDisplay();
 
@@ -192,11 +192,11 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
 
     protected override void PageToSettings()
     {
-        AppSettings.RelativeDate = chkShowRelativeDate.IsChecked == true;
-        AppSettings.ShowRepoCurrentBranch = chkShowRepoCurrentBranch.IsChecked == true;
+        AppSettings.RelativeDate.Value = chkShowRelativeDate.IsChecked == true;
+        AppSettings.ShowRepoCurrentBranch.Value = chkShowRepoCurrentBranch.IsChecked == true;
         AppSettings.ShowCurrentBranchInVisualStudio = chkShowCurrentBranchInVisualStudio.IsChecked == true;
-        AppSettings.EnableAutoScale = chkEnableAutoScale.IsChecked == true;
-        AppSettings.TruncatePathMethod = truncatePathMethod.SelectedIndex switch
+        AppSettings.EnableAutoScale.Value = chkEnableAutoScale.IsChecked == true;
+        AppSettings.TruncatePathMethod.Value = truncatePathMethod.SelectedIndex switch
         {
             1 => TruncatePathMethod.Compact,
             2 => TruncatePathMethod.TrimStart,
@@ -204,19 +204,19 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
             _ => TruncatePathMethod.None,
         };
 
-        GitCommands.AvatarProvider avatarProvider = GetSelectedEnumValue(AvatarProvider, AppSettings.AvatarProvider);
-        AvatarFallbackType fallbackType = GetSelectedEnumValue(_NO_TRANSLATE_NoImageService, AppSettings.AvatarFallbackType);
+        GitCommands.AvatarProvider avatarProvider = GetSelectedEnumValue(AvatarProvider, AppSettings.AvatarProvider.Value);
+        AvatarFallbackType fallbackType = GetSelectedEnumValue(_NO_TRANSLATE_NoImageService, AppSettings.AvatarFallbackType.Value);
         string customTemplate = txtCustomAvatarTemplate.Text ?? string.Empty;
         bool shouldClearCache = AppSettings.AvatarProvider != avatarProvider
             || AppSettings.AvatarFallbackType != fallbackType
             || AppSettings.CustomAvatarTemplate != customTemplate;
 
-        AppSettings.ShowAuthorAvatarColumn = ShowAuthorAvatarInCommitGraph.IsChecked == true;
-        AppSettings.ShowAuthorAvatarInCommitInfo = ShowAuthorAvatarInCommitInfo.IsChecked == true;
-        AppSettings.AvatarImageCacheDays = (int)(_NO_TRANSLATE_DaysToCacheImages.Value ?? AppSettings.AvatarImageCacheDays);
-        AppSettings.CustomAvatarTemplate = customTemplate;
-        AppSettings.AvatarProvider = avatarProvider;
-        AppSettings.AvatarFallbackType = fallbackType;
+        AppSettings.ShowAuthorAvatarColumn.Value = ShowAuthorAvatarInCommitGraph.IsChecked == true;
+        AppSettings.ShowAuthorAvatarInCommitInfo.Value = ShowAuthorAvatarInCommitInfo.IsChecked == true;
+        AppSettings.AvatarImageCacheDays.Value = (int)(_NO_TRANSLATE_DaysToCacheImages.Value ?? AppSettings.AvatarImageCacheDays);
+        AppSettings.CustomAvatarTemplate.Value = customTemplate;
+        AppSettings.AvatarProvider.Value = avatarProvider;
+        AppSettings.AvatarFallbackType.Value = fallbackType;
 
         if (shouldClearCache)
         {
@@ -226,7 +226,7 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
             ClearImageCache_Click(this, EventArgs.Empty);
         }
 
-        AppSettings.Translation = Language.SelectedItem as string ?? Language.Text ?? "English";
+        AppSettings.Translation.Value = Language.SelectedItem as string ?? Language.Text ?? "English";
         ResourceManager.TranslatedStrings.Reinitialize();
         GitUI.TranslatedStrings.Reinitialize();
         AppSettings.Dictionary = Dictionary.SelectedIndex == 0

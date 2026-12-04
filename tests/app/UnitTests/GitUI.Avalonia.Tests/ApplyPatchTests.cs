@@ -44,7 +44,7 @@ public sealed class ApplyPatchTests
         _applyPatchIgnoreWhitespace = AppSettings.ApplyPatchIgnoreWhitespace;
         _applyPatchSignOff = AppSettings.ApplyPatchSignOff;
         _closeProcessDialog = AppSettings.CloseProcessDialog;
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
 
         _serviceContainer = new ServiceContainer();
         GitExtUtils.ServiceContainerRegistry.RegisterServices(_serviceContainer);
@@ -65,9 +65,9 @@ public sealed class ApplyPatchTests
     [TearDown]
     public void TearDown()
     {
-        AppSettings.ApplyPatchIgnoreWhitespace = _applyPatchIgnoreWhitespace;
-        AppSettings.ApplyPatchSignOff = _applyPatchSignOff;
-        AppSettings.CloseProcessDialog = _closeProcessDialog;
+        AppSettings.ApplyPatchIgnoreWhitespace.Value = _applyPatchIgnoreWhitespace;
+        AppSettings.ApplyPatchSignOff.Value = _applyPatchSignOff;
+        AppSettings.CloseProcessDialog.Value = _closeProcessDialog;
         _serviceContainer.Dispose();
         TestDirectory.Delete(_workingDirectory);
     }

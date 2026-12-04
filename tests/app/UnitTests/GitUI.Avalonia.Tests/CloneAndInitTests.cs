@@ -41,8 +41,8 @@ public sealed class CloneAndInitTests
         // The clone runs in the process dialog; it must close itself on success.
         _closeProcessDialog = AppSettings.CloseProcessDialog;
         _cloneInitializeAllSubmodules = AppSettings.CloneInitializeAllSubmodules;
-        AppSettings.CloneInitializeAllSubmodules = true;
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloneInitializeAllSubmodules.Value = true;
+        AppSettings.CloseProcessDialog.Value = true;
 
         AvaloniaSynchronizationContext.InstallIfNeeded();
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
@@ -69,8 +69,8 @@ public sealed class CloneAndInitTests
     [TearDown]
     public void TearDown()
     {
-        AppSettings.CloseProcessDialog = _closeProcessDialog;
-        AppSettings.CloneInitializeAllSubmodules = _cloneInitializeAllSubmodules;
+        AppSettings.CloseProcessDialog.Value = _closeProcessDialog;
+        AppSettings.CloneInitializeAllSubmodules.Value = _cloneInitializeAllSubmodules;
         _serviceContainer.Dispose();
         TestDirectory.Delete(_workingDirectory);
     }
@@ -483,7 +483,7 @@ public sealed class CloneAndInitTests
     [TestCase(false)]
     public void FormClone_should_restore_the_initialize_submodules_preference(bool initializeSubmodules)
     {
-        AppSettings.CloneInitializeAllSubmodules = initializeSubmodules;
+        AppSettings.CloneInitializeAllSubmodules.Value = initializeSubmodules;
         FormClone form = new(CreateCommands().Commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
         try
         {
@@ -888,7 +888,7 @@ public sealed class CloneAndInitTests
         }
 
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         string sourcePath = CreateSourceRepository();
         string destination = Path.Combine(_workingDirectory, "cloned");
         Directory.CreateDirectory(destination);
@@ -943,7 +943,7 @@ public sealed class CloneAndInitTests
                 Directory.Exists(siblingPath).Should().BeFalse();
             }
 
-            AppSettings.CloneInitializeAllSubmodules.Should().Be(initializeSubmodules);
+            AppSettings.CloneInitializeAllSubmodules.Value.Should().Be(initializeSubmodules);
             _messageBoxes.Confirmations.Should().Be(showInTaskbar ? 0 : 1);
             switchedDirectory.Should().Be(showInTaskbar ? null : dirTo);
             (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).Select(repository => repository.Path)
@@ -972,7 +972,7 @@ public sealed class CloneAndInitTests
         }
 
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         string ordinarySource = CreateSourceRepository();
         string repository = scenario switch
         {

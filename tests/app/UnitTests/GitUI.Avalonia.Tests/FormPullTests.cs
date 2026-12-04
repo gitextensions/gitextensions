@@ -91,14 +91,14 @@ public sealed class FormPullTests
     [TearDown]
     public void TearDown()
     {
-        AppSettings.AutoStash = _autoStash;
-        AppSettings.AutoPopStashAfterPull = _autoPopStashAfterPull;
-        AppSettings.CloseProcessDialog = _closeProcessDialog;
+        AppSettings.AutoStash.Value = _autoStash;
+        AppSettings.AutoPopStashAfterPull.Value = _autoPopStashAfterPull;
+        AppSettings.CloseProcessDialog.Value = _closeProcessDialog;
         AppSettings.DontConfirmFetchAndPruneAll.Value = _dontConfirmFetchAndPruneAll;
         AppSettings.DontConfirmResolveConflicts.Value = _dontConfirmResolveConflicts;
         AppSettings.DontConfirmUpdateSubmodulesOnCheckout.Value = _dontConfirmUpdateSubmodulesOnCheckout;
-        AppSettings.FormPullAction = _formPullAction;
-        AppSettings.UpdateSubmodulesOnCheckout = _updateSubmodulesOnCheckout;
+        AppSettings.FormPullAction.Value = _formPullAction;
+        AppSettings.UpdateSubmodulesOnCheckout.Value = _updateSubmodulesOnCheckout;
         _serviceContainer.Dispose();
         DeleteDirectory(_workingDirectory);
         DeleteDirectory(_publisherDirectory);
@@ -338,7 +338,7 @@ public sealed class FormPullTests
     public void StartPullDialogAndPullImmediately_should_pull_from_a_local_bare_remote()
     {
         bool closeProcessDialog = AppSettings.CloseProcessDialog;
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         try
         {
             GitModule module = CreateRepositoryWithNewRemoteCommit(out ObjectId remoteCommit);
@@ -370,7 +370,7 @@ public sealed class FormPullTests
         }
         finally
         {
-            AppSettings.CloseProcessDialog = closeProcessDialog;
+            AppSettings.CloseProcessDialog.Value = closeProcessDialog;
         }
     }
 
@@ -379,8 +379,8 @@ public sealed class FormPullTests
     [TestCase(true)]
     public void FormPull_should_keep_the_approved_merge_through_the_script_modal(bool closeBeforeGit)
     {
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.AutoStash = false;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.AutoStash.Value = false;
         GitModule module = CreateRepositoryWithNewRemoteCommit(out ObjectId remoteCommit);
         ObjectId localCommit = module.GetCurrentCheckout();
         IScriptsRunner scripts = Substitute.For<IScriptsRunner>();
@@ -446,7 +446,7 @@ public sealed class FormPullTests
     public void StartPullDialogAndPullImmediately_should_fetch_without_changing_head()
     {
         bool closeProcessDialog = AppSettings.CloseProcessDialog;
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         TestScriptEventRecorder scriptEvents = TestScriptEventRecorder.Install(_serviceContainer);
         try
         {
@@ -481,7 +481,7 @@ public sealed class FormPullTests
         }
         finally
         {
-            AppSettings.CloseProcessDialog = closeProcessDialog;
+            AppSettings.CloseProcessDialog.Value = closeProcessDialog;
         }
     }
 
@@ -490,8 +490,8 @@ public sealed class FormPullTests
     [TestCase(true)]
     public void FormPull_should_keep_the_confirmed_prune_mode_and_ignore_a_closed_owner(bool closeBeforeGit)
     {
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.AutoStash = false;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.AutoStash.Value = false;
         AppSettings.DontConfirmFetchAndPruneAll.Value = false;
         GitModule module = CreateRepositoryWithNewRemoteCommit(out ObjectId remoteCommit);
         ObjectId localCommit = module.GetCurrentCheckout();
@@ -547,8 +547,8 @@ public sealed class FormPullTests
     [AvaloniaTest]
     public void FormPull_should_prune_only_the_remote_offered_before_a_reentrant_edit()
     {
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.AutoStash = false;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.AutoStash.Value = false;
         GitModule module = CreateRepositoryWithNewRemoteCommit(out _);
         ObjectId local = module.GetCurrentCheckout();
         module.GitExecutable.RunCommand($"remote add backup {_bareRemoteDirectory.Quote()}").Should().BeTrue();
@@ -623,9 +623,9 @@ public sealed class FormPullTests
     {
         GitModule module = CreateRepositoryWithNewRemoteCommit(out _);
         TestConsoleCommandRecorder recorder = TestConsoleCommandRecorder.Install(_serviceContainer);
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.AutoStash = false;
-        AppSettings.UpdateSubmodulesOnCheckout = false;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.AutoStash.Value = false;
+        AppSettings.UpdateSubmodulesOnCheckout.Value = false;
         FormPull form = new(new GitUICommands(_serviceContainer, module), module.GetSelectedBranch(), "origin", GitPullAction.Merge);
         try
         {
@@ -666,7 +666,7 @@ public sealed class FormPullTests
     [AvaloniaTest]
     public void FormPull_should_pull_from_a_portable_local_path_without_a_configured_remote()
     {
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         TestScriptEventRecorder scriptEvents = TestScriptEventRecorder.Install(_serviceContainer);
         GitModule module = CreateRepositoryWithNewRemoteCommit(out ObjectId remoteCommit);
         string branch = module.GetSelectedBranch();
@@ -696,8 +696,8 @@ public sealed class FormPullTests
     [AvaloniaTest]
     public void FormPull_should_restore_auto_stashed_changes_after_pull()
     {
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.AutoPopStashAfterPull = true;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.AutoPopStashAfterPull.Value = true;
         GitModule module = CreateRepositoryWithNewRemoteCommit(out ObjectId remoteCommit);
         string localFile = Path.Combine(_workingDirectory, "local.txt");
         File.WriteAllText(localFile, "local edit\n");
@@ -721,8 +721,8 @@ public sealed class FormPullTests
     [AvaloniaTest]
     public void FormPull_should_restore_its_own_stash_when_a_newer_one_appears_during_confirmation()
     {
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.AutoPopStashAfterPull = null;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.AutoPopStashAfterPull.Value = null;
         using TranslationTestScope translation = new("");
         GitModule module = CreateRepositoryWithNewRemoteCommit(out ObjectId remoteCommit);
         string localFile = Path.Combine(_workingDirectory, "local.txt");
@@ -761,8 +761,8 @@ public sealed class FormPullTests
     [TestCase("No")]
     public void FormPull_should_not_persist_a_dismissed_verified_auto_pop_stash_prompt(string answer)
     {
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.AutoPopStashAfterPull = null;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.AutoPopStashAfterPull.Value = null;
         using TranslationTestScope translation = new("");
         GitModule module = CreateRepositoryWithNewRemoteCommit(out ObjectId remoteCommit);
         string localFile = Path.Combine(_workingDirectory, "local.txt");
@@ -788,7 +788,7 @@ public sealed class FormPullTests
 
             observer.Count.Should().Be(1);
             observer.Failure.Should().BeNull();
-            AppSettings.AutoPopStashAfterPull.Should().Be(answer == "cancel" ? null : false);
+            AppSettings.AutoPopStashAfterPull.Value.Should().Be(answer == "cancel" ? null : false);
             form.ErrorOccurred.Should().BeFalse();
             module.GetCurrentCheckout().Should().Be(remoteCommit);
             File.ReadAllLines(localFile).Should().Equal("initial local");
@@ -804,7 +804,7 @@ public sealed class FormPullTests
     public void FormPull_should_offer_conflict_recovery_after_a_failed_merge()
     {
         AppSettings.DontConfirmResolveConflicts.Value = false;
-        AppSettings.AutoStash = false;
+        AppSettings.AutoStash.Value = false;
         TestScriptEventRecorder scripts = TestScriptEventRecorder.Install(_serviceContainer);
         bool confirmationPresented = false;
         MessageBoxTestSupport.TaskDialogPresenter = (_, _) =>
@@ -869,8 +869,8 @@ public sealed class FormPullTests
     [AvaloniaTest]
     public void FormPull_should_initialize_a_newly_pulled_submodule()
     {
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.UpdateSubmodulesOnCheckout = true;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.UpdateSubmodulesOnCheckout.Value = true;
         GitModule module = CreateRepositoryWithNewRemoteCommit(out _);
         AddSubmoduleToPublisher(module);
         module.SetSetting("protocol.file.allow", "always");

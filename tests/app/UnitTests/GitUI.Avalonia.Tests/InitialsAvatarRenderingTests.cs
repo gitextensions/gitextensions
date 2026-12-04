@@ -52,7 +52,7 @@ public sealed class InitialsAvatarRenderingTests
         try
         {
             AppSettings.Font = new Font(family, 9, ShimFontStyle.Bold | ShimFontStyle.Italic);
-            AppSettings.AvatarAuthorInitialsPalette = "OrangeRed";
+            AppSettings.AvatarAuthorInitialsPalette.Value = "OrangeRed";
             AppSettings.AvatarAuthorInitialsLuminanceThreshold.Should().Be(0.5f);
             InitialsAvatarProvider provider = new();
             provider.GetInitialsAndColorIndex(Email, name).initials.Should().Be(initials);
@@ -137,7 +137,7 @@ public sealed class InitialsAvatarRenderingTests
         finally
         {
             AppSettings.Font = previousFont;
-            AppSettings.AvatarAuthorInitialsPalette = previousPalette;
+            AppSettings.AvatarAuthorInitialsPalette.Value = previousPalette;
         }
     }
 
@@ -182,7 +182,7 @@ public sealed class InitialsAvatarRenderingTests
         string previousPalette = AppSettings.AvatarAuthorInitialsPalette;
         try
         {
-            AppSettings.AvatarAuthorInitialsPalette = "OrangeRed";
+            AppSettings.AvatarAuthorInitialsPalette.Value = "OrangeRed";
             AppSettings.Font = new Font("Segoe UI", 9);
             InitialsAvatarProvider provider = new();
             byte[] initial = await provider.GetAvatarAsync(Email, "Nikola Begovic", 22)
@@ -203,7 +203,7 @@ public sealed class InitialsAvatarRenderingTests
         finally
         {
             AppSettings.Font = previousFont;
-            AppSettings.AvatarAuthorInitialsPalette = previousPalette;
+            AppSettings.AvatarAuthorInitialsPalette.Value = previousPalette;
         }
     }
 

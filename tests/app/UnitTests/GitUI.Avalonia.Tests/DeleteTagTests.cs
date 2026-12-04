@@ -514,7 +514,7 @@ public sealed class DeleteTagTests
     public void Delete_click_should_use_the_exact_configured_remote(string remoteName)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using GitModuleTestHelper repository = new("delete-tag-exact-remote");
         GitModule module = repository.Module;
         module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();

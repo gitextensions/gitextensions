@@ -393,7 +393,7 @@ public sealed class StashTests
     public async Task FormStash_should_stash_only_the_selected_literal_path()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using GitModuleTestHelper repository = new("stash-literal-path");
         GitModule module = repository.Module;
         const string selected = "file[1].txt";
@@ -469,7 +469,7 @@ public sealed class StashTests
     {
         using AppSettingsTestScope settings = new();
         using TranslationTestScope translation = new("");
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         AppSettings.DontConfirmStashDrop.Value = false;
         GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
         module.GitExecutable.RunCommand("init --quiet -b main").Should().BeTrue();

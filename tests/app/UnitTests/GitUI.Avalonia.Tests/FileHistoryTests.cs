@@ -101,32 +101,32 @@ public sealed class FileHistoryTests
         _showOriginalFilePath = AppSettings.BlameShowOriginalFilePath;
         _simplifyMerges = AppSettings.SimplifyMergesInFileHistory;
 
-        AppSettings.FollowRenamesInFileHistory = true;
-        AppSettings.LoadBlameOnShow = true;
-        AppSettings.LoadFileHistoryOnShow = true;
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.FollowRenamesInFileHistory.Value = true;
+        AppSettings.LoadBlameOnShow.Value = true;
+        AppSettings.LoadFileHistoryOnShow.Value = true;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
     }
 
     [TearDown]
     public void TearDown()
     {
-        AppSettings.DetectCopyInAllOnBlame = _detectCopyInAllOnBlame;
-        AppSettings.DetectCopyInFileOnBlame = _detectCopyInFileOnBlame;
-        AppSettings.BlameDisplayAuthorFirst = _displayAuthorFirst;
-        AppSettings.FollowRenamesInFileHistory = _followRenames;
-        AppSettings.FollowRenamesInFileHistoryExactOnly = _followRenamesExactOnly;
-        AppSettings.FullHistoryInFileHistory = _fullHistory;
-        AppSettings.IgnoreWhitespaceOnBlame = _ignoreWhitespaceOnBlame;
-        AppSettings.LoadBlameOnShow = _loadBlameOnShow;
-        AppSettings.LoadFileHistoryOnShow = _loadHistoryOnShow;
-        AppSettings.RevisionGraphShowArtificialCommits = _revisionGraphShowArtificialCommits;
-        AppSettings.BlameShowAuthor = _showAuthor;
-        AppSettings.BlameShowAuthorAvatar = _showAuthorAvatar;
-        AppSettings.BlameShowAuthorDate = _showAuthorDate;
-        AppSettings.BlameShowAuthorTime = _showAuthorTime;
-        AppSettings.BlameShowLineNumbers = _showLineNumbers;
-        AppSettings.BlameShowOriginalFilePath = _showOriginalFilePath;
-        AppSettings.SimplifyMergesInFileHistory = _simplifyMerges;
+        AppSettings.DetectCopyInAllOnBlame.Value = _detectCopyInAllOnBlame;
+        AppSettings.DetectCopyInFileOnBlame.Value = _detectCopyInFileOnBlame;
+        AppSettings.BlameDisplayAuthorFirst.Value = _displayAuthorFirst;
+        AppSettings.FollowRenamesInFileHistory.Value = _followRenames;
+        AppSettings.FollowRenamesInFileHistoryExactOnly.Value = _followRenamesExactOnly;
+        AppSettings.FullHistoryInFileHistory.Value = _fullHistory;
+        AppSettings.IgnoreWhitespaceOnBlame.Value = _ignoreWhitespaceOnBlame;
+        AppSettings.LoadBlameOnShow.Value = _loadBlameOnShow;
+        AppSettings.LoadFileHistoryOnShow.Value = _loadHistoryOnShow;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = _revisionGraphShowArtificialCommits;
+        AppSettings.BlameShowAuthor.Value = _showAuthor;
+        AppSettings.BlameShowAuthorAvatar.Value = _showAuthorAvatar;
+        AppSettings.BlameShowAuthorDate.Value = _showAuthorDate;
+        AppSettings.BlameShowAuthorTime.Value = _showAuthorTime;
+        AppSettings.BlameShowLineNumbers.Value = _showLineNumbers;
+        AppSettings.BlameShowOriginalFilePath.Value = _showOriginalFilePath;
+        AppSettings.SimplifyMergesInFileHistory.Value = _simplifyMerges;
         _serviceContainer.Dispose();
         TestDirectory.Delete(_workingDirectory);
     }
@@ -192,8 +192,8 @@ public sealed class FileHistoryTests
     {
         using AppSettingsTestScope settings = new();
         AppSettings.UseBrowseForFileHistory.Value = useBrowse;
-        AppSettings.LoadFileHistoryOnShow = false;
-        AppSettings.LoadBlameOnShow = false;
+        AppSettings.LoadFileHistoryOnShow.Value = false;
+        AppSettings.LoadBlameOnShow.Value = false;
         using GitModuleTestHelper sourceRepository = new("history-source");
         using GitModuleTestHelper superproject = new("history-superproject");
         sourceRepository.Module.GitExecutable.RunCommand("commit --allow-empty -m submodule").Should().BeTrue();
@@ -238,8 +238,8 @@ public sealed class FileHistoryTests
     {
         using AppSettingsTestScope settings = new();
         AppSettings.UseBrowseForFileHistory.Value = useBrowse;
-        AppSettings.LoadFileHistoryOnShow = true;
-        AppSettings.LoadBlameOnShow = false;
+        AppSettings.LoadFileHistoryOnShow.Value = true;
+        AppSettings.LoadBlameOnShow.Value = false;
         using GitModuleTestHelper repository = new("HistoryWorkbench");
         GitModule module = repository.Module;
         const string relativePath = "Sources/Old Name.txt";
@@ -416,8 +416,8 @@ public sealed class FileHistoryTests
     public void Blame_splitters_should_save_under_the_original_form_keys_and_restore_on_reopen(bool fileHistory)
     {
         using AppSettingsTestScope settingsScope = new();
-        AppSettings.LoadFileHistoryOnShow = false;
-        AppSettings.LoadBlameOnShow = false;
+        AppSettings.LoadFileHistoryOnShow.Value = false;
+        AppSettings.LoadBlameOnShow.Value = false;
         IGitUICommands commands = CreateCommands(CreateRepositoryWithFileHistory());
         string formName = fileHistory ? nameof(FormFileHistory) : nameof(FormBlame);
         string blameName = fileHistory ? "Blame" : "blameControl1";
@@ -643,7 +643,7 @@ public sealed class FileHistoryTests
         showAvatars.IsChecked.Should().Be(original);
         showAvatars.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
-        AppSettings.BlameShowAuthorAvatar.Should().Be(!original);
+        AppSettings.BlameShowAuthorAvatar.Value.Should().Be(!original);
         showAvatars.IsChecked.Should().Be(!original);
     }
 
@@ -702,7 +702,7 @@ public sealed class FileHistoryTests
         ObjectId revision;
         if (isArtificial)
         {
-            AppSettings.RevisionGraphShowArtificialCommits = true;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = true;
             File.WriteAllText(original, artificialRow == "Index" ? content! : "the stage");
             module.GitExecutable.RunCommand("add -- tracked.txt").Should().BeTrue();
             File.WriteAllText(original, artificialRow == "Index" ? "the working tree" : content!);
@@ -838,7 +838,7 @@ public sealed class FileHistoryTests
                 .Single(item => item.Name == "showAuthorDateToolStripMenuItem");
             bool showAuthorDateBefore = AppSettings.ShowAuthorDate;
             showAuthorDate.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-            AppSettings.ShowAuthorDate.Should().Be(!showAuthorDateBefore);
+            AppSettings.ShowAuthorDate.Value.Should().Be(!showAuthorDateBefore);
             menu.Close();
 
             tabs.SelectedItem = viewTab;
@@ -858,7 +858,7 @@ public sealed class FileHistoryTests
     public async Task FormFileHistory_should_remove_the_build_report_when_selection_is_cleared_or_closed()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.LoadFileHistoryOnShow = false;
+        AppSettings.LoadFileHistoryOnShow.Value = false;
         BuildServerSettings.ShowBuildResultPage[AppSettings.SettingsContainer] = true;
         IGitModule module = Substitute.For<IGitModule>();
         module.WorkingDir.Returns(_workingDirectory);
@@ -900,9 +900,9 @@ public sealed class FileHistoryTests
     public async Task FormFileHistory_should_cancel_the_pending_blame_when_its_view_loses_ownership(string change)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.LoadFileHistoryOnShow = false;
-        AppSettings.LoadBlameOnShow = true;
-        AppSettings.BlameShowAuthorAvatar = false;
+        AppSettings.LoadFileHistoryOnShow.Value = false;
+        AppSettings.LoadBlameOnShow.Value = true;
+        AppSettings.BlameShowAuthorAvatar.Value = false;
         using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
         using ManualResetEventSlim release = new();
         TaskCompletionSource<CancellationToken> started = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -968,7 +968,7 @@ public sealed class FileHistoryTests
     [TestCase(true, true)]
     public async Task FormFileHistory_should_replace_file_tabs_for_artificial_revisions_and_restore_their_order(bool index, bool missingFromWorkTree)
     {
-        AppSettings.RevisionGraphShowArtificialCommits = true;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = true;
         GitModule module = CreateRepositoryWithFileHistory();
         ObjectId head = module.GetCurrentCheckout();
         string path = Path.Combine(_workingDirectory, "tracked.txt");
@@ -1061,7 +1061,7 @@ public sealed class FileHistoryTests
     [AvaloniaTest]
     public async Task FormFileHistory_should_remove_unavailable_tabs_at_an_artificial_folder()
     {
-        AppSettings.RevisionGraphShowArtificialCommits = true;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = true;
         GitModule module = CreateRepositoryWithFileHistory();
         string folder = Path.Combine(_workingDirectory, "folder");
         Directory.CreateDirectory(folder);
@@ -1192,7 +1192,7 @@ public sealed class FileHistoryTests
     [AvaloniaTest]
     public async Task FormFileHistory_should_wait_for_explicit_load_when_auto_load_is_disabled()
     {
-        AppSettings.LoadFileHistoryOnShow = false;
+        AppSettings.LoadFileHistoryOnShow.Value = false;
         GitModule module = CreateRepositoryWithFileHistory();
         FormFileHistory form = new(CreateCommands(module), "tracked.txt");
         form.Show();
@@ -1221,8 +1221,8 @@ public sealed class FileHistoryTests
     [AvaloniaTest]
     public void FormFileHistory_history_and_blame_options_should_update_shared_settings()
     {
-        AppSettings.FullHistoryInFileHistory = false;
-        AppSettings.SimplifyMergesInFileHistory = true;
+        AppSettings.FullHistoryInFileHistory.Value = false;
+        AppSettings.SimplifyMergesInFileHistory.Value = true;
         bool previousIgnoreWhitespace = AppSettings.IgnoreWhitespaceOnBlame;
         FormFileHistory form = new();
 
@@ -1234,14 +1234,14 @@ public sealed class FileHistoryTests
         simplifyMerges.IsEnabled.Should().BeFalse();
 
         fullHistory.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
-        AppSettings.FullHistoryInFileHistory.Should().BeTrue();
+        AppSettings.FullHistoryInFileHistory.Value.Should().BeTrue();
         simplifyMerges.IsEnabled.Should().BeTrue();
 
         simplifyMerges.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
-        AppSettings.SimplifyMergesInFileHistory.Should().BeFalse();
+        AppSettings.SimplifyMergesInFileHistory.Value.Should().BeFalse();
 
         ignoreWhitespace.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
-        AppSettings.IgnoreWhitespaceOnBlame.Should().Be(!previousIgnoreWhitespace);
+        AppSettings.IgnoreWhitespaceOnBlame.Value.Should().Be(!previousIgnoreWhitespace);
     }
 
     [AvaloniaTest]
@@ -1289,8 +1289,8 @@ public sealed class FileHistoryTests
     [AvaloniaTest]
     public async Task FormFileHistory_blame_tab_should_mask_loading_and_publish_revision_children()
     {
-        AppSettings.FullHistoryInFileHistory = false;
-        AppSettings.BlameShowAuthorAvatar = false;
+        AppSettings.FullHistoryInFileHistory.Value = false;
+        AppSettings.BlameShowAuthorAvatar.Value = false;
         GitModule module = CreateRepositoryWithFileHistory();
         ObjectId firstRevision = module.RevParse("HEAD~2");
         IGitUICommands commands = Substitute.For<IGitUICommands>();

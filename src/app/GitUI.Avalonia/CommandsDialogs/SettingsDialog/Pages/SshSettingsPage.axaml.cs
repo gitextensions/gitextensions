@@ -65,7 +65,7 @@ public sealed partial class SshSettingsPage : SettingsPageWithHeader
         AppSettings.Plink = PlinkPath.Text ?? string.Empty;
         AppSettings.Puttygen = PuttygenPath.Text ?? string.Empty;
         AppSettings.Pageant = PageantPath.Text ?? string.Empty;
-        AppSettings.AutoStartPageant = AutostartPageant.IsChecked == true;
+        AppSettings.AutoStartPageant.Value = AutostartPageant.IsChecked == true;
 
         string path = OpenSSH.IsChecked == true
             ? string.Empty

@@ -1409,7 +1409,7 @@ partial class FileStatusList
         tsmiOpenWorkingDirectoryFileWith.IsVisible = canOpenFile;
 
         bool canIgnoreFiles = selectionInfo.IsAnyItemWorkTree && !isSubmodule;
-        bool canStopTracking = isSingleFile && selectionInfo.IsAnyTracked;
+        bool canStopTracking = _revisionDiffController.ShouldShowMenuStopTracking(selectionInfo);
 
         sepIgnore.IsVisible = canIgnoreFiles || canStopTracking;
 

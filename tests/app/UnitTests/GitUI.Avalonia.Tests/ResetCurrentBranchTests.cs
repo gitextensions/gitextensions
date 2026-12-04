@@ -169,8 +169,8 @@ public sealed class ResetCurrentBranchTests
     public void FormResetCurrentBranch_should_only_report_success_and_update_submodules_after_a_successful_reset(bool hasLocalChanges)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.UpdateSubmodulesOnCheckout = true;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.UpdateSubmodulesOnCheckout.Value = true;
         (GitModule module, GitRevision target) = CreateRepositoryWithResetTarget(hasLocalChanges);
         ObjectId originalCheckout = module.GetCurrentCheckout();
         string filePath = Path.Combine(module.WorkingDir, "content.txt");
@@ -220,8 +220,8 @@ public sealed class ResetCurrentBranchTests
     public void FormResetCurrentBranch_should_require_acceptance_of_the_branch_it_will_reset(bool switchDuringConfirmation)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.UpdateSubmodulesOnCheckout = false;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.UpdateSubmodulesOnCheckout.Value = false;
         (GitModule module, GitRevision target) = CreateRepositoryWithResetTarget();
         ObjectId originalCheckout = module.GetCurrentCheckout();
         const string otherBranch = "other";
@@ -299,8 +299,8 @@ public sealed class ResetCurrentBranchTests
     public void FormResetCurrentBranch_should_own_one_hard_reset_while_the_warning_is_open(bool close)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.UpdateSubmodulesOnCheckout = false;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.UpdateSubmodulesOnCheckout.Value = false;
         (GitModule module, GitRevision target) = CreateRepositoryWithResetTarget();
         ObjectId original = module.GetCurrentCheckout();
         IGitUICommands commands = Substitute.For<IGitUICommands>();
@@ -357,7 +357,7 @@ public sealed class ResetCurrentBranchTests
     public void FormResetAnotherBranch_should_use_the_approved_checkout_after_the_process_opens(bool checkout)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         AppSettings.CheckoutOtherBranchAfterReset.Value = checkout;
         (GitModule module, GitRevision target) = CreateRepositoryWithResetTarget();
         ObjectId original = module.GetCurrentCheckout();
@@ -476,7 +476,7 @@ public sealed class ResetCurrentBranchTests
     public void FormResetAnotherBranch_should_keep_a_branch_that_moved_after_loading(bool refMoved)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         AppSettings.CheckoutOtherBranchAfterReset.Value = true;
         (GitModule module, GitRevision target) = CreateRepositoryWithResetTarget();
         const string branch = "kept";
@@ -544,7 +544,7 @@ public sealed class ResetCurrentBranchTests
     public void FormResetAnotherBranch_should_preserve_a_branch_checked_out_after_loading()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         AppSettings.CheckoutOtherBranchAfterReset.Value = true;
         (GitModule module, GitRevision target) = CreateRepositoryWithResetTarget(hasLocalChanges: false);
         const string branch = "checked-out";

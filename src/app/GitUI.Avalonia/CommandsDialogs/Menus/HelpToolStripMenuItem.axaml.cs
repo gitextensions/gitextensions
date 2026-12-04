@@ -28,7 +28,7 @@ internal partial class HelpToolStripMenuItem : ToolStripMenuItemEx
 
     private void this_DropDownOpening(object? sender, EventArgs e)
     {
-        tsmiTelemetryEnabled.IsChecked = AppSettings.TelemetryEnabled ?? false;
+        tsmiTelemetryEnabled.IsChecked = AppSettings.TelemetryEnabled.Value ?? false;
     }
 
     private void AboutToolStripMenuItemClick(object? sender, EventArgs e)

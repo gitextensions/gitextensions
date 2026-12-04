@@ -55,7 +55,7 @@ internal sealed class GitRefsSortOrderContextMenuItem : MenuItem
         if (sender is MenuItem item)
         {
             GitRefsSortOrder sortingType = (GitRefsSortOrder)item.Tag!;
-            AppSettings.RefsSortOrder = sortingType;
+            AppSettings.RefsSortOrder.Value = sortingType;
 
             _onSortOrderChanged?.Invoke();
         }

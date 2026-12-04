@@ -53,7 +53,7 @@ internal sealed class GitRefsSortByContextMenuItem : MenuItem
         if (sender is MenuItem item)
         {
             GitRefsSortBy sortingType = (GitRefsSortBy)item.Tag!;
-            AppSettings.RefsSortBy = sortingType;
+            AppSettings.RefsSortBy.Value = sortingType;
 
             _onSortByChanged?.Invoke();
         }

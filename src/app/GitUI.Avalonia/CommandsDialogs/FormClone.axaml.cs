@@ -324,7 +324,7 @@ public sealed partial class FormClone : GitExtensionsDialog
                     string.Equals(path, sourcePath, StringComparison.Ordinal) ? from : path);
             }
 
-            AppSettings.CloneInitializeAllSubmodules = cbIntializeAllSubmodules.IsChecked == true;
+            AppSettings.CloneInitializeAllSubmodules.Value = cbIntializeAllSubmodules.IsChecked == true;
 
             ArgumentString cloneCmd = Commands.Clone(sourcePath,
                 repositoryPath,

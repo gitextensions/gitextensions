@@ -46,17 +46,17 @@ public partial class AdvancedSettingsPage : SettingsPageWithHeader
 
     protected override void PageToSettings()
     {
-        AppSettings.AlwaysShowCheckoutBranchDlg = chkAlwaysShowCheckoutDlg.IsChecked == true;
-        AppSettings.UseDefaultCheckoutBranchAction = chkUseLocalChangesAction.IsChecked == true;
-        AppSettings.DontShowHelpImages = chkDontSHowHelpImages.IsChecked == true;
-        AppSettings.AlwaysShowAdvOpt = chkAlwaysShowAdvOpt.IsChecked == true;
-        AppSettings.CheckForUpdates = chkCheckForUpdates.IsChecked == true;
-        AppSettings.CheckForReleaseCandidates = chkCheckForRCVersions.IsChecked == true;
+        AppSettings.AlwaysShowCheckoutBranchDlg.Value = chkAlwaysShowCheckoutDlg.IsChecked == true;
+        AppSettings.UseDefaultCheckoutBranchAction.Value = chkUseLocalChangesAction.IsChecked == true;
+        AppSettings.DontShowHelpImages.Value = chkDontSHowHelpImages.IsChecked == true;
+        AppSettings.AlwaysShowAdvOpt.Value = chkAlwaysShowAdvOpt.IsChecked == true;
+        AppSettings.CheckForUpdates.Value = chkCheckForUpdates.IsChecked == true;
+        AppSettings.CheckForReleaseCandidates.Value = chkCheckForRCVersions.IsChecked == true;
         AppSettings.UseConsoleEmulatorForCommands.Value = chkConsoleEmulator.IsChecked == true;
         AppSettings.AutoNormaliseBranchName.Value = chkAutoNormaliseBranchName.IsChecked == true;
         string symbol = cboAutoNormaliseSymbol.SelectedItem as string ?? "_";
         AppSettings.AutoNormaliseSymbol = symbol == "(none)" ? string.Empty : symbol;
-        AppSettings.CommitAndPushForcedWhenAmend = chkCommitAndPushForcedWhenAmend.IsChecked == true;
+        AppSettings.CommitAndPushForcedWhenAmend.Value = chkCommitAndPushForcedWhenAmend.IsChecked == true;
 
         base.PageToSettings();
     }

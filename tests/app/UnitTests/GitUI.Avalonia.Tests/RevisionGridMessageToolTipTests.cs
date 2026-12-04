@@ -495,13 +495,13 @@ public sealed class RevisionGridMessageToolTipTests
                 key => _cache.TryGetValue(key, out string? value) ? value : null, StringComparer.Ordinal);
             AppSettings.ShowRevisionGridTooltips.Value = tooltips;
             AppSettings.ShowGitNotesColumn.Value = separateNotes;
-            AppSettings.ShowCommitBodyInRevisionGrid = true;
-            AppSettings.ShowGitNotes = true;
-            AppSettings.ShowRevisionGridGraphColumn = false;
-            AppSettings.ShowAuthorAvatarColumn = false;
-            AppSettings.ShowAuthorNameColumn = false;
-            AppSettings.ShowDateColumn = false;
-            AppSettings.ShowObjectIdColumn = false;
+            AppSettings.ShowCommitBodyInRevisionGrid.Value = true;
+            AppSettings.ShowGitNotes.Value = true;
+            AppSettings.ShowRevisionGridGraphColumn.Value = false;
+            AppSettings.ShowAuthorAvatarColumn.Value = false;
+            AppSettings.ShowAuthorNameColumn.Value = false;
+            AppSettings.ShowDateColumn.Value = false;
+            AppSettings.ShowObjectIdColumn.Value = false;
         }
 
         public void Dispose()

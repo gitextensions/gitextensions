@@ -73,7 +73,7 @@ public sealed class RepoObjectsTreeLifetimeTests
     {
         using TreeThemeScope themeScope = new(theme);
         bool showBranches = AppSettings.RepoObjectsTreeShowBranches;
-        AppSettings.RepoObjectsTreeShowBranches = true;
+        AppSettings.RepoObjectsTreeShowBranches.Value = true;
         IGitModule module = Substitute.For<IGitModule>();
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
@@ -146,7 +146,7 @@ public sealed class RepoObjectsTreeLifetimeTests
             }
 
             Dispatcher.UIThread.RunJobs();
-            AppSettings.RepoObjectsTreeShowBranches = showBranches;
+            AppSettings.RepoObjectsTreeShowBranches.Value = showBranches;
         }
     }
 

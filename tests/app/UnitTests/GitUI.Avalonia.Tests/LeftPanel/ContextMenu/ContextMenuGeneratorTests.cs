@@ -85,7 +85,7 @@ public sealed class ContextMenuGeneratorTests
 
             foreach (GitRefsSortBy value in EnumHelper.GetValues<GitRefsSortBy>())
             {
-                AppSettings.RefsSortBy = value;
+                AppSettings.RefsSortBy.Value = value;
                 item.GetTestAccessor().RaiseDropDownOpening();
                 options.Single(option => Equals(option.Tag, value)).IsChecked.Should().BeTrue();
                 options.Where(option => !Equals(option.Tag, value)).Should().OnlyContain(option => !option.IsChecked);
@@ -93,7 +93,7 @@ public sealed class ContextMenuGeneratorTests
         }
         finally
         {
-            AppSettings.RefsSortBy = original;
+            AppSettings.RefsSortBy.Value = original;
         }
     }
 
@@ -110,14 +110,14 @@ public sealed class ContextMenuGeneratorTests
             foreach (MenuItem option in options)
             {
                 option.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-                AppSettings.RefsSortBy.Should().Be((GitRefsSortBy)option.Tag!);
+                AppSettings.RefsSortBy.Value.Should().Be((GitRefsSortBy)option.Tag!);
             }
 
             refreshCount.Should().Be(options.Length);
         }
         finally
         {
-            AppSettings.RefsSortBy = original;
+            AppSettings.RefsSortBy.Value = original;
         }
     }
 
@@ -133,7 +133,7 @@ public sealed class ContextMenuGeneratorTests
 
             foreach (GitRefsSortOrder value in EnumHelper.GetValues<GitRefsSortOrder>())
             {
-                AppSettings.RefsSortOrder = value;
+                AppSettings.RefsSortOrder.Value = value;
                 item.GetTestAccessor().RaiseDropDownOpening();
                 options.Single(option => Equals(option.Tag, value)).IsChecked.Should().BeTrue();
                 options.Where(option => !Equals(option.Tag, value)).Should().OnlyContain(option => !option.IsChecked);
@@ -141,7 +141,7 @@ public sealed class ContextMenuGeneratorTests
         }
         finally
         {
-            AppSettings.RefsSortOrder = original;
+            AppSettings.RefsSortOrder.Value = original;
         }
     }
 
@@ -158,14 +158,14 @@ public sealed class ContextMenuGeneratorTests
             foreach (MenuItem option in options)
             {
                 option.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-                AppSettings.RefsSortOrder.Should().Be((GitRefsSortOrder)option.Tag!);
+                AppSettings.RefsSortOrder.Value.Should().Be((GitRefsSortOrder)option.Tag!);
             }
 
             refreshCount.Should().Be(options.Length);
         }
         finally
         {
-            AppSettings.RefsSortOrder = original;
+            AppSettings.RefsSortOrder.Value = original;
         }
     }
 

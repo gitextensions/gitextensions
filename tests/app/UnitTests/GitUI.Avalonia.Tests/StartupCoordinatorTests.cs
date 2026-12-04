@@ -35,7 +35,7 @@ public sealed class StartupCoordinatorTests
     {
         _originalCheckSettings = AppSettings.CheckSettings;
         _originalGitCommand = AppSettings.GitCommandValue;
-        _originalRecentWorkingDir = AppSettings.RecentWorkingDir ?? string.Empty;
+        _originalRecentWorkingDir = AppSettings.RecentWorkingDir.Value ?? string.Empty;
         _originalStartWithRecentWorkingDir = AppSettings.StartWithRecentWorkingDir;
     }
 
@@ -44,8 +44,8 @@ public sealed class StartupCoordinatorTests
     {
         AppSettings.CheckSettings = _originalCheckSettings;
         AppSettings.GitCommandValue = _originalGitCommand;
-        AppSettings.RecentWorkingDir = _originalRecentWorkingDir;
-        AppSettings.StartWithRecentWorkingDir = _originalStartWithRecentWorkingDir;
+        AppSettings.RecentWorkingDir.Value = _originalRecentWorkingDir;
+        AppSettings.StartWithRecentWorkingDir.Value = _originalStartWithRecentWorkingDir;
     }
 
     [Test]
@@ -267,15 +267,15 @@ public sealed class StartupCoordinatorTests
         using GitModuleTestHelper fixture = new("startup-working-directory");
         string repository = fixture.Module.WorkingDir;
 
-        AppSettings.StartWithRecentWorkingDir = false;
+        AppSettings.StartWithRecentWorkingDir.Value = false;
         ApplicationStartupTests.GetWorkingDir(["app"]).Should().BeNull();
 
-        AppSettings.RecentWorkingDir = repository;
-        AppSettings.StartWithRecentWorkingDir = true;
+        AppSettings.RecentWorkingDir.Value = repository;
+        AppSettings.StartWithRecentWorkingDir.Value = true;
         NormalizePath(ApplicationStartupTests.GetWorkingDir(["app"])!)
             .Should().Be(NormalizePath(repository));
 
-        AppSettings.StartWithRecentWorkingDir = false;
+        AppSettings.StartWithRecentWorkingDir.Value = false;
         NormalizePath(ApplicationStartupTests.GetWorkingDir(["app", "browse", repository])!)
             .Should().Be(NormalizePath(repository));
     }
