@@ -39,7 +39,9 @@ Each layer owns a `ServiceContainerRegistry`:
 ## How (add a service)
 
 1. Define the interface in the layer that owns the contract (often `Extensibility`).
-2. Register application-wide implementations in that layer's `ServiceContainerRegistry.RegisterServices`.
+2. Register application-wide implementations in that layer's `RegisterServices`. Register services
+   that follow a repository in [GitCommands.RegisterModuleServices](../../../src/app/GitCommands/ServiceContainerRegistry.cs)
+   or [GitUI.CreateModuleServices](../../../src/app/GitUI/ServiceContainerRegistry.cs), **not** at startup.
 3. Resolve it via `GetRequiredService<T>()`; in tests, register a substitute instead.
 
 ### Services that need the current repository
@@ -63,6 +65,11 @@ cannot update a service the window already holds.
   fallback to the last repository or the process working directory.
 - For an explicitly selected repo, such as a submodule being described while its parent stays open,
   use [PinnedGitModuleProvider](../../../src/app/GitCommands/PinnedGitModuleProvider.cs) instead of the window's provider.
+- If an operation already selected its module, pass it to the helpers for that operation.
+  [FileStatusDiffCalculator](../../../src/app/GitUI/UserControls/FileStatusDiffCalculator.cs) uses the same module for diff and grep.
+  A [parser of Git output](../../../src/app/GitCommands/Git/GetAllChangedFilesOutputParser.cs) needs no module at all.
+- A repository-aware service must also use repository-aware cache keys: data cached for a SHA in one
+  repo is not evidence that the SHA exists in another. See [RevisionReader](../../../src/app/GitCommands/RevisionReader.cs).
 
 ## Hard rules
 
