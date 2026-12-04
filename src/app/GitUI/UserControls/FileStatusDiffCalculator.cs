@@ -10,9 +10,20 @@ public sealed partial class FileStatusDiffCalculator
 {
     internal const string GitGrepIconName = nameof(GitGrepIconName);
 
+    private readonly ICurrentGitModuleProvider _moduleProvider;
+
     // Currently bound revisions etc. Cache so we can reload the view, if AppSettings.ShowDiffForAllParents is changed.
     private FileStatusDiffCalculatorInfo _fileStatusDiffCalculatorInfo = new();
     private const string _grepSummaryPrefix = "grep: ";
+
+    /// <summary>
+    ///  Creates a calculator for the owning view's repository.
+    /// </summary>
+    public FileStatusDiffCalculator(ICurrentGitModuleProvider moduleProvider)
+    {
+        ArgumentNullException.ThrowIfNull(moduleProvider);
+        _moduleProvider = moduleProvider;
+    }
 
     // Default helper functions, can be set
     public Func<ObjectId, string>? DescribeRevision { get; set; }
@@ -41,7 +52,16 @@ public sealed partial class FileStatusDiffCalculator
         _fileStatusDiffCalculatorInfo.FileTreeMode = fileTreeMode;
     }
 
-    public IReadOnlyList<FileStatusWithDescription> Calculate(IGitModule module, IReadOnlyList<FileStatusWithDescription> prevList, bool refreshDiff, bool refreshGrep, CancellationToken cancellationToken)
+    /// <summary>
+    ///  Calculates the requested diff and grep results in the current repository.
+    /// </summary>
+    public IReadOnlyList<FileStatusWithDescription> Calculate(IReadOnlyList<FileStatusWithDescription> prevList, bool refreshDiff, bool refreshGrep, CancellationToken cancellationToken)
+        => Calculate(_moduleProvider, prevList, refreshDiff, refreshGrep, cancellationToken);
+
+    /// <summary>
+    ///  Allows a caller to pin the repository before queuing work or yielding between diff and grep.
+    /// </summary>
+    internal IReadOnlyList<FileStatusWithDescription> Calculate(ICurrentGitModuleProvider repository, IReadOnlyList<FileStatusWithDescription> prevList, bool refreshDiff, bool refreshGrep, CancellationToken cancellationToken)
     {
         if (_fileStatusDiffCalculatorInfo.Revisions?.Count is not > 0
             || _fileStatusDiffCalculatorInfo.Revisions[0] is not GitRevision selectedRev)
@@ -49,6 +69,7 @@ public sealed partial class FileStatusDiffCalculator
             return [];
         }
 
+        IGitModule module = repository.Get();
         List<FileStatusWithDescription> fileStatusDescs = refreshDiff
             ? CalculateDiffs(module, _fileStatusDiffCalculatorInfo.Revisions,
                 selectedRev,

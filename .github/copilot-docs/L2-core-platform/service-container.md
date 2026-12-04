@@ -66,8 +66,9 @@ cannot update a service the window already holds.
 - For a multi-step operation, [PinnedGitModuleProvider.Capture](../../../src/app/GitCommands/PinnedGitModuleProvider.cs)
   pins the owner's repository at the start. Give that provider to helpers that must not follow navigation,
   such as a path resolver for a save dialog. Commands created for a submodule do not change the parent's services.
-- If an operation already selected its module, pass it to the helpers for that operation.
-  [FileStatusDiffCalculator](../../../src/app/GitUI/UserControls/FileStatusDiffCalculator.cs) uses the same module for diff and grep.
+- Prefer a provider over a raw `IGitModule` in a public consumer API. An operation can pass its
+  selected module to private helpers. [FileStatusDiffCalculator](../../../src/app/GitUI/UserControls/FileStatusDiffCalculator.cs)
+  accepts the provider by constructor; queued diff and grep work uses a single pin taken before the first await.
   A [parser of Git output](../../../src/app/GitCommands/Git/GetAllChangedFilesOutputParser.cs) needs no module at all.
 - A repository-aware service must also use repository-aware cache keys: data cached for a SHA in one
   repo is not evidence that the SHA exists in another. See [RevisionReader](../../../src/app/GitCommands/RevisionReader.cs).

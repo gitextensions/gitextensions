@@ -34,7 +34,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
     public static readonly TimeSpan SelectedIndexChangeThrottleDuration = TimeSpan.FromMilliseconds(50);
 
-    private readonly FileStatusDiffCalculator _diffCalculator = new();
+    private readonly FileStatusDiffCalculator _diffCalculator;
     private readonly IFullPathResolver _fullPathResolver;
     private readonly IGitRevisionTester _gitRevisionTester;
     private readonly FileAssociatedIconProvider _iconProvider = new();
@@ -85,6 +85,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
     public FileStatusList()
     {
+        _diffCalculator = new FileStatusDiffCalculator(ServiceProvider.GetRequiredService<ICurrentGitModuleProvider>());
         InitializeComponent();
         InitialiseFiltering();
         Disposed += (sender, e) =>
@@ -846,14 +847,12 @@ public sealed partial class FileStatusList : GitModuleControl
         UpdateToolbar(revisions);
         _enableDisablingShowDiffForAllParents = true;
         _diffCalculator.SetDiff(revisions, headId: default(ObjectId), allowMultiDiff: false);
-        UpdateFileStatusListView(_diffCalculator.Calculate(GetDiffModule(), prevList: [], refreshDiff: true, refreshGrep: false, cancellationToken), cancellationToken: cancellationToken);
+        UpdateFileStatusListView(_diffCalculator.Calculate(prevList: [], refreshDiff: true, refreshGrep: false, cancellationToken), cancellationToken: cancellationToken);
     }
-
-    private IGitModule GetDiffModule() => ServiceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
 
     public async Task SetDiffsAsync(IReadOnlyList<GitRevision> revisions, ObjectId headId, CancellationToken cancellationToken)
     {
-        IGitModule module = GetDiffModule();
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(ServiceProvider);
         FileStatusListLoading();
         UpdateToolbar(revisions);
 
@@ -870,7 +869,7 @@ public sealed partial class FileStatusList : GitModuleControl
             cancellationToken.ThrowIfCancellationRequested();
 
             _diffCalculator.SetDiff(revisions, headId, allowMultiDiff: true, tsmiShowSkipWorktreeFiles.Checked, tsmiShowUntrackedFiles.Checked);
-            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription = _diffCalculator.Calculate(module, prevList: [], refreshDiff: true, refreshGrep: false, cancellationToken);
+            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription = _diffCalculator.Calculate(repository, prevList: [], refreshDiff: true, refreshGrep: false, cancellationToken);
 
             await this.SwitchToMainThreadAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
@@ -886,7 +885,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
         await TaskScheduler.Default;
         cancellationToken.ThrowIfCancellationRequested();
-        IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithGitGrep = _diffCalculator.Calculate(module, prevList: GitItemStatusesWithDescription, refreshDiff: false, refreshGrep: true, cancellationToken);
+        IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithGitGrep = _diffCalculator.Calculate(repository, prevList: GitItemStatusesWithDescription, refreshDiff: false, refreshGrep: true, cancellationToken);
 
         await this.SwitchToMainThreadAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -2063,7 +2062,7 @@ public sealed partial class FileStatusList : GitModuleControl
     {
         SetDeleteSearchButtonVisibility();
 
-        IGitModule module = GetDiffModule();
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(ServiceProvider);
         CancellationToken cancellationToken = _reloadSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {
@@ -2077,7 +2076,7 @@ public sealed partial class FileStatusList : GitModuleControl
             }
 
             _diffCalculator.SetGrep(searchArg, fileTreeMode: _isFileTreeMode && string.IsNullOrWhiteSpace(searchArg));
-            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription = _diffCalculator.Calculate(module, prevList: GitItemStatusesWithDescription, refreshDiff: false, refreshGrep: true, cancellationToken);
+            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription = _diffCalculator.Calculate(repository, prevList: GitItemStatusesWithDescription, refreshDiff: false, refreshGrep: true, cancellationToken);
 
             await this.SwitchToMainThreadAsync(cancellationToken);
             cboFindInCommitFilesGitGrep.BackColor = string.IsNullOrEmpty(search) ? SystemColors.Window : _activeInputColor;
