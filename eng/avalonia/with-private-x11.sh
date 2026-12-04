@@ -4,7 +4,15 @@ set -euo pipefail
 # parity-scaffolding: hosts runtime smoke windows in a disposable desktop session.
 : "${GITEXTENSIONS_PRIVATE_XVFB:?Set the Xvfb executable for private runtime smoke}"
 
-private_session=$(mktemp -d "${TMPDIR:-/var/tmp}/gitextensions-smoke-display.XXXXXX")
+private_root=${TMPDIR:-/var/tmp}
+temporary_home=false
+if [[ "${1:-}" == --temporary-home ]]; then
+    # Flatpak hides system temporary directories even with host filesystem access.
+    private_root=$HOME
+    temporary_home=true
+    shift
+fi
+private_session=$(mktemp -d "$private_root/ge.XXXXXX")
 xvfb_pid=
 cleanup()
 {
@@ -49,10 +57,9 @@ xprop -root >/dev/null
 export GITEXTENSIONS_SMOKE_PRIVATE_DISPLAY=1
 unset GITEXTENSIONS_CAPTURE_SCRIPT
 private_environment=()
-if [[ "${1:-}" == --temporary-home ]]; then
+if "$temporary_home"; then
     mkdir -m 700 "$private_session/home"
     private_environment=(env "HOME=$private_session/home" "NUGET_PACKAGES=${NUGET_PACKAGES:-$HOME/.nuget/packages}"
         GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1)
-    shift
 fi
 "${private_environment[@]}" dbus-run-session -- "$@"
