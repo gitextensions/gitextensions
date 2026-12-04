@@ -1,6 +1,8 @@
-﻿using System.Diagnostics;
+﻿using System.ComponentModel;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
 using GitCommands;
 using GitCommands.Config;
 using GitCommands.Git;
@@ -35,6 +37,9 @@ using Microsoft.VisualStudio.Threading;
 using Microsoft.Win32;
 using Microsoft.WindowsAPICodePack.Taskbar;
 using ResourceManager;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace GitUI.CommandsDialogs;
 
@@ -222,6 +227,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private readonly IShellProvider _shellProvider;
     private IConsoleShellRunner? _terminal;
     private Dashboard? _dashboard;
+    private bool _windowIsActive;
     private bool _isFileHistoryMode;
     private bool _fileBlameHistoryLeftPanelStartupState;
 
@@ -457,6 +463,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         if (disposing)
         {
+            // Destroying a composited control hierarchy can terminate the hosting process.
+            SetWindowCompositing(enabled: false);
+            _windowIsActive = false;
             _loadOperations.JoinPendingOperations();
             _formBrowseMenus?.Dispose();
             components?.Dispose();
@@ -562,6 +571,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     protected override void OnActivated(EventArgs e)
     {
+        _windowIsActive = true;
+        SetWindowCompositing(ShouldCompositeWindow());
+
         // wait for windows to really be displayed, which isn't necessarily the case in OnLoad()
         if (_windowsJumpListManager.NeedsJumpListCreation)
         {
@@ -582,6 +594,11 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     protected override void OnDeactivate(EventArgs e)
     {
+        _windowIsActive = false;
+
+        // An inactive composited owner can prevent its modal dialogs from responding.
+        SetWindowCompositing(enabled: false);
+
         bool formDeactivatedByOwnModalDialog = ActiveForm is not null;
         _windowsJumpListManager.EnableThumbnailToolbar(!formDeactivatedByOwnModalDialog && _dashboard?.Visible is not true && Module.IsValidGitWorkingDir());
 
@@ -631,6 +648,20 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         UICommands.BrowseRepo = this;
 
         base.OnUICommandsChanged(e);
+    }
+
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            CreateParams createParams = base.CreateParams;
+            if (_windowIsActive && ShouldCompositeWindow())
+            {
+                createParams.ExStyle |= (int)WINDOW_EX_STYLE.WS_EX_COMPOSITED;
+            }
+
+            return createParams;
+        }
     }
 
     protected override void WndProc(ref Message m)
@@ -785,6 +816,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void ShowDashboard()
     {
+        // Compositing the dark dashboard causes continuous background flicker.
+        SetWindowCompositing(enabled: !Application.IsDarkModeEnabled);
         _windowsJumpListManager.EnableThumbnailToolbar(false);
 
         toolPanel.SuspendLayout();
@@ -824,6 +857,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         _dashboard!.Visible = false;
+        SetWindowCompositing(ShouldCompositeWindow());
         toolPanel.SuspendLayout();
         toolPanel.TopToolStripPanelVisible = true;
         toolPanel.BottomToolStripPanelVisible = true;
@@ -1603,6 +1637,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void CommitInfoTabControl_SelectedIndexChanged(object? sender, EventArgs e)
     {
+        SetWindowCompositing(ShouldCompositeWindow());
         RefreshSelection();
         FillTerminalTab();
         if (CommitInfoTabControl.SelectedTab == DiffTabPage)
@@ -2773,6 +2808,12 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 return;
             }
 
+            if (_dashboard?.Visible is not true)
+            {
+                // Native terminal windows can flicker when an ancestor is composited.
+                SetWindowCompositing(enabled: false);
+            }
+
             if (_terminal is null)
             {
                 _terminal = _consoleEmulatorsRegistry.CreateShellRunner();
@@ -2793,6 +2834,55 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
             _terminal.StartShell(Module.WorkingDir);
         };
+    }
+
+    private void SetWindowCompositing(bool enabled)
+    {
+        if (!IsHandleCreated)
+        {
+            return;
+        }
+
+        HWND hwnd = (HWND)Handle;
+        Marshal.SetLastPInvokeError(0);
+        int style = PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
+        if (style == 0 && Marshal.GetLastPInvokeError() != 0)
+        {
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        }
+
+        int newStyle = enabled && _windowIsActive
+            ? style | (int)WINDOW_EX_STYLE.WS_EX_COMPOSITED
+            : style & ~(int)WINDOW_EX_STYLE.WS_EX_COMPOSITED;
+        if (newStyle == style)
+        {
+            return;
+        }
+
+        Marshal.SetLastPInvokeError(0);
+        if (PInvoke.SetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE, newStyle) == 0
+            && Marshal.GetLastPInvokeError() != 0)
+        {
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        }
+
+        if (!PInvoke.SetWindowPos(hwnd, HWND.Null, 0, 0, 0, 0,
+            SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE
+            | SET_WINDOW_POS_FLAGS.SWP_NOZORDER | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE
+            | SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED))
+        {
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        }
+    }
+
+    private bool ShouldCompositeWindow()
+    {
+        if (_dashboard?.Visible is true)
+        {
+            return !Application.IsDarkModeEnabled;
+        }
+
+        return _consoleTabPage is null || CommitInfoTabControl.SelectedTab != _consoleTabPage;
     }
 
     public void ChangeTerminalActiveFolder(string path)

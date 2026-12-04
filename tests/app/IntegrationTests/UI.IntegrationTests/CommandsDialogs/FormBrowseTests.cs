@@ -1,10 +1,16 @@
-﻿using System.Runtime.CompilerServices;
+﻿using System.ComponentModel;
+using System.ComponentModel.Design;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using CommonTestUtils;
 using GitCommands;
 using GitCommands.Logging;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.ConsoleEmulation;
+using NSubstitute;
 
 namespace GitExtensions.UITests.CommandsDialogs;
 
@@ -55,6 +61,79 @@ public class FormBrowseTests
     {
         _referenceRepository.Dispose();
     }
+
+    [Test]
+    [NonParallelizable]
+    public void WindowCompositing_should_be_disabled_for_terminal_and_modal_dialogs()
+    {
+        bool showConsoleTab = AppSettings.ShowConEmuTab;
+        AppSettings.ShowConEmuTab.Value = true;
+
+        try
+        {
+            IConsoleEmulatorsRegistry registry = Substitute.For<IConsoleEmulatorsRegistry>();
+            registry.AvailableConsoleEmulators.Returns([Substitute.For<IConsoleEmulator>()]);
+            IConsoleShellRunner terminal = Substitute.For<IConsoleShellRunner>();
+            terminal.Control.Returns(new Panel());
+            terminal.IsShellRunning.Returns(true);
+            registry.CreateShellRunner().Returns(terminal);
+
+            IServiceContainer services = GlobalServiceContainer.CreateDefaultMockServiceContainer();
+            services.RemoveService<IConsoleEmulatorsRegistry>();
+            services.AddService(registry);
+            GitUICommands commands = new(services, _referenceRepository.Module);
+
+            RunFormTest(
+                form =>
+                {
+                    form.Activate();
+                    IsWindowComposited(form).Should().BeTrue();
+
+                    TabControl tabs = form.GetTestAccessor().CommitInfoTabControl;
+                    TabPage? initialTab = tabs.SelectedTab;
+                    initialTab.Should().NotBeNull();
+                    TabPage terminalTab = tabs.TabPages.Cast<TabPage>().Single(tab => tab.ImageKey == "Console");
+                    tabs.SelectedTab = terminalTab;
+                    IsWindowComposited(form).Should().BeFalse();
+
+                    tabs.SelectedTab = initialTab;
+                    IsWindowComposited(form).Should().BeTrue();
+
+                    using Form dialog = new();
+                    bool? dialogOwnerComposited = null;
+                    dialog.Shown += (_, _) =>
+                    {
+                        dialogOwnerComposited = IsWindowComposited(form);
+                        dialog.Close();
+                    };
+                    dialog.ShowDialog(form);
+                    dialogOwnerComposited.Should().BeFalse();
+                    IsWindowComposited(form).Should().BeTrue();
+                },
+                commands);
+        }
+        finally
+        {
+            AppSettings.ShowConEmuTab.Value = showConsoleTab;
+        }
+    }
+
+    private static bool IsWindowComposited(Form form)
+    {
+        const int extendedStyleIndex = -20;
+        const int compositedStyle = 0x02000000;
+        Marshal.SetLastPInvokeError(0);
+        int style = GetWindowLong(form.Handle, extendedStyleIndex);
+        if (style == 0 && Marshal.GetLastPInvokeError() != 0)
+        {
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        }
+
+        return (style & compositedStyle) != 0;
+    }
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
+    private static extern int GetWindowLong(nint window, int index);
 
     [Test]
     public void Filters_should_behave_as_expected()
