@@ -370,6 +370,12 @@ public sealed class ModalDialogTests
         typeof(IWindowImpl).GetProperty("GotInputWhenDisabled").Should().NotBeNull("the shared modal input gate redirects native activation");
         typeof(RawInputEventArgs).GetProperty("Handled").Should().NotBeNull("the shared modal input gate suppresses native fallback");
         typeof(RawDragEvent).GetProperty("Effects").Should().NotBeNull("the shared modal input gate rejects the native drop effect");
+
+        Type wayland = Type.GetType("Avalonia.Wayland.WindowBaseImpl, Avalonia.Wayland", throwOnError: true)!;
+        Type? inputSink = wayland.GetNestedType("Sink", BindingFlags.NonPublic);
+        inputSink.Should().NotBeNull();
+        wayland.GetProperty("CurrentSink", BindingFlags.Instance | BindingFlags.NonPublic)?.PropertyType.Should().Be(inputSink);
+        inputSink!.GetMethod("StopKeyRepeat", BindingFlags.Instance | BindingFlags.NonPublic).Should().NotBeNull();
     }
 
     [AvaloniaTest]

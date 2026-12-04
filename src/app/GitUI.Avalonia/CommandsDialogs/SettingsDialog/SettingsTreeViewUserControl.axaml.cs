@@ -88,7 +88,7 @@ public sealed partial class SettingsTreeViewUserControl : UserControl
                 new TextBlock { Text = page.GetTitle(), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center },
             },
         };
-        TreeViewItem node = new() { Header = header };
+        TreeViewItem node = new NativeTreeViewItem { Header = header };
         treeNodeCollection.Add(node);
         _parents.Add(node, parent);
         return node;

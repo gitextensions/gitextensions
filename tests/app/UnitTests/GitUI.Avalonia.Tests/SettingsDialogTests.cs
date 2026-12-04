@@ -1,6 +1,7 @@
 using System.Text;
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Headless;
@@ -242,6 +243,8 @@ public sealed class SettingsDialogTests
             search.Text = "Matching";
             Dispatcher.UIThread.RunJobs();
             group.IsExpanded.Should().BeTrue();
+            ControlAutomationPeer.CreatePeerForElement(group)!.GetName().Should().Be("First group");
+            ControlAutomationPeer.CreatePeerForElement(childNode)!.GetName().Should().Be("Matching first child");
             childNode.Classes.Should().Contain("settings-search-match");
             secondNode.Classes.Should().Contain("settings-search-match");
 
