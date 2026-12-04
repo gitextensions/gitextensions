@@ -469,6 +469,7 @@ public interface IGitModule
     /// <param name="errorMessage">On failure, git's error detail (exit code and stderr/stdout); otherwise <see cref="string.Empty"/>.</param>
     /// <returns><see langword="true"/> if the conflict was resolved; otherwise, <see langword="false"/>.</returns>
     bool HandleConflictSelectSide(string fileName, string side, out string errorMessage);
+    bool HandleConflictSelectSide(string fileName, string side) => HandleConflictSelectSide(fileName, side, out string _);
 
     void Reset(ResetMode mode, string? file = null);
 
