@@ -7,13 +7,18 @@ namespace GitUI.Infrastructure;
 
 public static class PuttyHelpers
 {
+    // An empty working directory makes the child process inherit GE's current directory, which is the last opened
+    // repository (GitModule calls Directory.SetCurrentDirectory) and may be on a removable drive (#11834).
+    // The system directory always exists and is on the fixed system drive.
+    private static string AgentWorkingDirectory => Environment.SystemDirectory;
+
     /// <summary>
     ///  Starts PuTTY agent.
     /// </summary>
     /// <remarks>
-    ///  The agent is a long-running process, so it is started with a neutral working
-    ///  directory: pinning a repository directory (e.g. on a removable drive) would
-    ///  keep the drive locked for the agent's entire lifetime (#11834).
+    ///  The agent is a long-running process, so it is started with an explicit system working
+    ///  directory: neither pinning a repository directory nor inheriting GE's current directory
+    ///  (e.g. on a removable drive) may keep the drive locked for the agent's lifetime (#11834).
     /// </remarks>
     /// <exception cref="UserExternalOperationException">PuTTY executable cannot be found.</exception>
     /// <exception cref="COMException">The method was not called on the UI thread.</exception>
@@ -24,7 +29,7 @@ public static class PuttyHelpers
 
         ThrowIfFileNotFound(AppSettings.Pageant, $"'{AppSettings.Pageant}'\r\n\r\n{TranslatedStrings.ErrorSshPuTTYInstalled}");
 
-        new Executable(AppSettings.Pageant).Start();
+        new Executable(AppSettings.Pageant, AgentWorkingDirectory).Start();
     }
 
     /// <summary>
@@ -69,7 +74,7 @@ public static class PuttyHelpers
 
         ThrowIfFileNotFound(AppSettings.Pageant, $"'{AppSettings.Pageant}'\r\n\r\n{TranslatedStrings.ErrorSshPuTTYInstalled}");
 
-        Executable pageantExecutable = new(AppSettings.Pageant);
+        Executable pageantExecutable = new(AppSettings.Pageant, AgentWorkingDirectory);
 
         // ensure pageant is loaded, so we can wait for loading a key in the next command
         // otherwise we'll stuck there waiting until pageant exits
