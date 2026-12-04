@@ -100,7 +100,7 @@ public partial class CommitInfo : GitModuleControl
 
         _externalLinksStorage = new ExternalLinksStorage();
         _effectiveLinkDefinitionsProvider = new ConfiguredLinkDefinitionsProvider(_externalLinksStorage);
-        _remotesManager = new ConfigFileRemoteSettingsManager(() => Module);
+        _remotesManager = ServiceProvider.GetRequiredService<IConfigFileRemoteSettingsManager>();
         _externalLinkRevisionParser = new ExternalLinkRevisionParser(_remotesManager);
         _gitRevisionExternalLinksParser = new GitRevisionExternalLinksParser(_effectiveLinkDefinitionsProvider, _externalLinkRevisionParser);
         _gitDescribeProvider = ServiceProvider.GetRequiredService<IGitDescribeProvider>();

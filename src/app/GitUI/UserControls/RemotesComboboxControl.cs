@@ -1,4 +1,5 @@
 ﻿using GitCommands.Remotes;
+using GitExtUtils;
 
 namespace GitUI.UserControls;
 
@@ -39,7 +40,7 @@ public partial class RemotesComboboxControl : GitModuleControl
             return;
         }
 
-        ConfigFileRemoteSettingsManager remotesManager = new(() => Module);
+        IConfigFileRemoteSettingsManager remotesManager = ServiceProvider.GetRequiredService<IConfigFileRemoteSettingsManager>();
         comboBoxRemotes.DataSource = remotesManager.LoadRemotes(false).Select(x => x.Name).ToList();
     }
 }

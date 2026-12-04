@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel.Design;
 using GitCommands.Git;
 using GitCommands.Git.Gpg;
+using GitCommands.Remotes;
 using GitCommands.Submodules;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
@@ -15,6 +16,8 @@ public static class ServiceContainerRegistry
     public static void RegisterModuleServices(IServiceContainer services)
     {
         services.AddService(typeof(ICommitDataManager), static (scope, _) => new CommitDataManager(scope));
+        services.AddService(typeof(ICommitTemplateManager), static (scope, _) => new CommitTemplateManager(scope));
+        services.AddService(typeof(IConfigFileRemoteSettingsManager), static (scope, _) => new ConfigFileRemoteSettingsManager(scope));
         services.AddService(typeof(IGitDescribeProvider), static (scope, _) => new GitDescribeProvider(scope));
         services.AddService(typeof(IGitGpgController), static (scope, _) => new GitGpgController(scope));
         services.AddService(typeof(IGitRevisionInfoProvider), static (scope, _) => new GitRevisionInfoProvider(scope));

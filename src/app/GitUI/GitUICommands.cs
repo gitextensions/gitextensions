@@ -48,7 +48,7 @@ public sealed class GitUICommands : IGitUICommands
         _serviceProvider = serviceProvider;
         Module = module;
 
-        _commitTemplateManager = new CommitTemplateManager(() => module);
+        _commitTemplateManager = new CommitTemplateManager(this);
         RepoChangedNotifier = new ActionNotifier(
             () => InvokeEvent(null, PostRepositoryChanged));
 

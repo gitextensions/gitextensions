@@ -2,6 +2,7 @@
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using Microsoft;
 
 namespace GitCommands.Remotes;
@@ -84,17 +85,11 @@ public interface IConfigFileRemoteSettingsManager
     IReadOnlyList<string> GetEnabledRemoteNames();
 }
 
-public class ConfigFileRemoteSettingsManager : IConfigFileRemoteSettingsManager
+public class ConfigFileRemoteSettingsManager(IServiceProvider serviceProvider) : IConfigFileRemoteSettingsManager
 {
     internal static readonly string DisabledSectionPrefix = "-";
     internal static readonly string SectionRemote = "remote";
     internal static readonly string SectionRemoteDisabled = $"{DisabledSectionPrefix}{SectionRemote}";
-    private readonly Func<IGitModule?> _getModule;
-
-    public ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule)
-    {
-        _getModule = getModule;
-    }
 
     /// <summary>
     /// Returns the default remote for push operation.
@@ -148,7 +143,7 @@ public class ConfigFileRemoteSettingsManager : IConfigFileRemoteSettingsManager
     {
         IGitModule module = GetModule();
 
-        return GetDisabledRemoteNames()
+        return GetDisabledRemoteNames(module)
             .Select(remoteName =>
             {
                 string settingPrefix = $"{SectionRemoteDisabled}.{remoteName}.";
@@ -159,10 +154,10 @@ public class ConfigFileRemoteSettingsManager : IConfigFileRemoteSettingsManager
             .ToList();
     }
 
-    public IReadOnlyList<string> GetDisabledRemoteNames()
-    {
-        IGitModule module = GetModule();
+    public IReadOnlyList<string> GetDisabledRemoteNames() => GetDisabledRemoteNames(GetModule());
 
+    private static IReadOnlyList<string> GetDisabledRemoteNames(IGitModule module)
+    {
         return EnumerateDisabledRemoteNames()
             .WhereNotNull()
             .Distinct()
@@ -190,7 +185,7 @@ public class ConfigFileRemoteSettingsManager : IConfigFileRemoteSettingsManager
     public IEnumerable<ConfigFileRemote> LoadRemotes(bool loadDisabled)
     {
         List<ConfigFileRemote> remotes = [];
-        IGitModule? module = _getModule();
+        IGitModule? module = serviceProvider.GetService<ICurrentGitModuleProvider>()?.Get();
         if (module is null)
         {
             return remotes;
@@ -205,19 +200,10 @@ public class ConfigFileRemoteSettingsManager : IConfigFileRemoteSettingsManager
         return remotes.OrderBy(x => x.Name);
 
         // pass the list in to minimise allocations
-        void PopulateRemotes(IGitModule module, List<ConfigFileRemote> allRemotes, bool enabled)
+        static void PopulateRemotes(IGitModule module, List<ConfigFileRemote> allRemotes, bool enabled)
         {
-            Func<IReadOnlyList<string>> func;
-            if (enabled)
-            {
-                func = module.GetRemoteNames;
-            }
-            else
-            {
-                func = GetDisabledRemoteNames;
-            }
-
-            List<string> gitRemotes = [.. func().Where(x => !string.IsNullOrWhiteSpace(x))];
+            IReadOnlyList<string> names = enabled ? module.GetRemoteNames() : GetDisabledRemoteNames(module);
+            List<string> gitRemotes = [.. names.Where(x => !string.IsNullOrWhiteSpace(x))];
             if (gitRemotes.Count == 0)
             {
                 return;
@@ -412,7 +398,7 @@ public class ConfigFileRemoteSettingsManager : IConfigFileRemoteSettingsManager
     }
 
     private IGitModule GetModule()
-        => _getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
+        => serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
 
     private static string GetSettingKey(string settingKey, string remoteName, bool remoteEnabled)
     {
