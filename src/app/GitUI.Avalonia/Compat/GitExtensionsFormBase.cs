@@ -326,6 +326,9 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
         return false;
     }
 
+    // AvaloniaEdit handles Escape at the editor before it can reach the dialog's key route.
+    internal void ProcessEditorEscape() => ProcessCmdKey(Key.Escape, KeyModifiers.None);
+
     protected WinFormsShims.Keys GetShortcutKeys<T>(T commandCode)
         where T : struct, Enum
         => _hotkeys.GetShortcutKey(commandCode);
@@ -414,6 +417,13 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     protected override void OnKeyDown(KeyEventArgs e)
     {
         if (ProcessCmdKey(e.Key, e.KeyModifiers))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        // Avalonia's native IsCancel button ignores modifiers when it listens at the window.
+        if (e.Key == Key.Escape && (e.KeyModifiers & (KeyModifiers.Alt | KeyModifiers.Control | KeyModifiers.Meta)) != KeyModifiers.None)
         {
             e.Handled = true;
             return;
