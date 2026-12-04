@@ -551,7 +551,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         {
             lbChanges.Text = "";
         }
-        else
+        else if (Branches.Items.Contains(branch))
         {
             ThreadHelper.FileAndForget(async () =>
             {
@@ -568,6 +568,11 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
                 lbChanges.Text = aheadBehindInfo;
             });
+        }
+        else
+        {
+            // A free-text name that is not an existing branch: querying it would only fail.
+            lbChanges.Text = "";
         }
 
         return;
