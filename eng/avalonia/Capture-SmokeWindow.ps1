@@ -14,10 +14,17 @@ param(
 
     [switch]$OpenViewMenu,
 
-    [switch]$CheckPlugins
+    [switch]$CheckPlugins,
+
+    [switch]$PrivateDesktop
 )
 
 $ErrorActionPreference = "Stop"
+
+if ($PrivateDesktop -and ($CaptureMethod -ne "PrintWindow" -or $OpenViewMenu))
+{
+    throw "A private desktop capture requires PrintWindow."
+}
 
 if ($CheckPlugins -and ($OpenViewMenu -or $ProcessId -le 0))
 {
@@ -89,7 +96,7 @@ function Get-PluginMenuEvidence([IntPtr]$Handle, [int]$OwnedProcessId)
                     }
                     else
                     {
-                        if ([GitExtensionsSmokeWindows]::GetForeground() -ne $Handle)
+                        if ($PrivateDesktop -or [GitExtensionsSmokeWindows]::GetForeground() -ne $Handle)
                         {
                             throw 'The owned window is not foreground; cannot safely invoke the Plugins mnemonic.'
                         }
@@ -313,7 +320,7 @@ if ($window -eq [IntPtr]::Zero)
     throw "No visible window matching '$TitlePattern' appeared. Visible titles:`n$visibleTitles"
 }
 
-$previousForeground = [GitExtensionsSmokeWindows]::GetForeground()
+$previousForeground = if ($PrivateDesktop) { [IntPtr]::Zero } else { [GitExtensionsSmokeWindows]::GetForeground() }
 if ($CaptureMethod -eq "Screen" -and
     $previousForeground -ne [IntPtr]::Zero -and
     $previousForeground -ne $window)
@@ -321,7 +328,10 @@ if ($CaptureMethod -eq "Screen" -and
     [GitExtensionsSmokeWindows]::Minimize($previousForeground)
 }
 
-[GitExtensionsSmokeWindows]::Activate($window)
+if (-not $PrivateDesktop)
+{
+    [GitExtensionsSmokeWindows]::Activate($window)
+}
 Start-Sleep -Milliseconds 750
 
 $pluginsExpanded = $false
@@ -332,7 +342,7 @@ if ($CheckPlugins)
     [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($pluginPath)) | Out-Null
     $pluginEvidence | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $pluginPath
     $pluginsExpanded = $pluginEvidence.status -eq 'passed' -or $null -ne $pluginEvidence.automationPattern
-    if ($pluginsExpanded -and [GitExtensionsSmokeWindows]::GetForeground() -eq $window)
+    if (!$PrivateDesktop -and $pluginsExpanded -and [GitExtensionsSmokeWindows]::GetForeground() -eq $window)
     {
         $CaptureMethod = 'Screen'
     }
@@ -396,6 +406,11 @@ try
 
         if (-not $printed)
         {
+            if ($PrivateDesktop)
+            {
+                throw "PrintWindow did not capture the owned private window."
+            }
+
             $graphics.CopyFromScreen(
                 $captureLeft,
                 $captureTop,

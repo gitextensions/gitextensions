@@ -167,7 +167,16 @@ fi
 
 flatpak remote-add --user --if-not-exists flathub \
     https://dl.flathub.org/repo/flathub.flatpakrepo
+cached_builder_arguments=()
+if [[ -n "${GITEXTENSIONS_FLATPAK_SOURCE_CACHE:-}" ]]; then
+    cp -a --reflink=auto -- "$GITEXTENSIONS_FLATPAK_SOURCE_CACHE/git" "$state_root/"
+    if [[ -d "$GITEXTENSIONS_FLATPAK_SOURCE_CACHE/cache" ]]; then
+        cp -a --reflink=auto -- "$GITEXTENSIONS_FLATPAK_SOURCE_CACHE/cache" "$state_root/"
+    fi
+    cached_builder_arguments=(--disable-download)
+fi
 flatpak-builder \
+    "${cached_builder_arguments[@]}" \
     --user \
     --disable-rofiles-fuse \
     --state-dir="$state_root" \
@@ -485,6 +494,10 @@ flatpak_pid=
 } >>"$actions_log"
 
 screenshot_sha256="$(sha256sum "$screenshot" | cut -d' ' -f1)"
+session_host=nestedWestonOnWslgX11
+if [[ -n "${GITEXTENSIONS_SMOKE_PRIVATE_DISPLAY:-}" ]]; then
+    session_host=nestedWestonOnPrivateX11
+fi
 cat > "$manifest_output" <<EOF
 {
   "schemaVersion": 1,
@@ -495,7 +508,7 @@ cat > "$manifest_output" <<EOF
   "backend": "wayland",
   "backendAssembly": "Avalonia.Wayland.dll",
   "backendEvidence": "Wayland-only sandbox plus compositor-native screenshot",
-  "sessionHost": "nestedWestonOnWslgX11",
+  "sessionHost": "$session_host",
   "command": "browse <dedicated-smoke-repository>",
   "filesystemGrant": "--filesystem=host",
   "theme": "P83Confined",
