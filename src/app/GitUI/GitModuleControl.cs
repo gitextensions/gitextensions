@@ -137,14 +137,14 @@ public class GitModuleControl : GitExtensionsControl, IGitModuleControl
 
         bool ExecuteScriptCommand()
         {
-            IScriptsManager scriptsManager = UICommands.GetRequiredService<IScriptsManager>();
+            IScriptsManager scriptsManager = ServiceProvider.GetRequiredService<IScriptsManager>();
             ScriptInfo? scriptInfo = scriptsManager.GetScript(command);
             if (scriptInfo is null)
             {
                 return false;
             }
 
-            IScriptsRunner scriptsRunner = UICommands.GetRequiredService<IScriptsRunner>();
+            IScriptsRunner scriptsRunner = ServiceProvider.GetRequiredService<IScriptsRunner>();
             _ = scriptsRunner.RunScript(scriptInfo, owner: this, UICommands, FindScriptOptionsProvider());
             return true;
         }

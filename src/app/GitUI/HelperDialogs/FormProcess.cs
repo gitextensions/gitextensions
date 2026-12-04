@@ -20,8 +20,8 @@ public partial class FormProcess : FormStatus
     public HandleOnExit? HandleOnExitCallback { get; set; }
     public readonly Dictionary<string, string> ProcessEnvVariables = [];
 
-    private FormProcess(IGitUICommands commands, IConsoleEmulatorsRegistry consoleEmulatorsRegistry, ArgumentString arguments, string workingDirectory, string? input, bool useDialogSettings, string? process)
-        : base(commands, consoleEmulatorsRegistry, useDialogSettings)
+    public FormProcess(IGitUICommands commands, ArgumentString arguments, string workingDirectory, string? input, bool useDialogSettings, string? process = null)
+        : base(commands, consoleEmulatorsRegistry: null, useDialogSettings)
     {
         ProcessCallback = ProcessStart;
         AbortCallback = ProcessAbort;
@@ -57,11 +57,6 @@ public partial class FormProcess : FormStatus
 
         ConsoleCommandRunner.CommandProcessExited += (_, args) => OnExit(args.ExitCode);
         ConsoleCommandRunner.CommandOutputReceived += DataReceivedCore;
-    }
-
-    public FormProcess(IGitUICommands commands, ArgumentString arguments, string workingDirectory, string? input, bool useDialogSettings, string? process = null)
-        : this(commands, consoleEmulatorsRegistry: commands.GetRequiredService<IConsoleEmulatorsRegistry>(), arguments, workingDirectory, input, useDialogSettings, process)
-    {
     }
 
     // Note that "DialogResult FormProcess.ShowDialog(owner)" may exit when the process (command) finishes,
@@ -147,7 +142,7 @@ public partial class FormProcess : FormStatus
         {
             ConsoleCommandRunner.KillCommandProcess();
 
-            GitModule module = new(UICommands.GetRequiredService<IGitExecutorProvider>(), WorkingDirectory);
+            GitModule module = new(ServiceProvider.GetRequiredService<IGitExecutorProvider>(), WorkingDirectory);
             module.UnlockIndex(includeSubmodules: true);
         }
         catch

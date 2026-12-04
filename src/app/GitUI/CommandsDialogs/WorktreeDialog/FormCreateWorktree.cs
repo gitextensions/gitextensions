@@ -24,7 +24,7 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
     {
         InitializeComponent();
 
-        _branchNameNormaliser = commands.GetRequiredService<IGitBranchNameNormaliser>();
+        _branchNameNormaliser = ServiceProvider.GetRequiredService<IGitBranchNameNormaliser>();
 
         tlpnlMain.AdjustWidthToSize(0, rbCheckoutExistingBranch, rbCreateNewBranch, lblNewWorktreeFolder);
         tlpnlCheckout.AdjustWidthToSize(0, rbCheckoutExistingBranch, rbCreateNewBranch, lblNewWorktreeFolder);

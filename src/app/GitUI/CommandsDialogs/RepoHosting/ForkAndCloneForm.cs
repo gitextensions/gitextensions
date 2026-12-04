@@ -39,6 +39,8 @@ public partial class ForkAndCloneForm : GitExtensionsForm
     private readonly IRepositoryHostPlugin _gitHoster;
     private readonly EventHandler<GitModuleEventArgs>? _gitModuleChanged;
 
+    protected override IServiceProvider ServiceProvider => _commands;
+
     public ForkAndCloneForm(IGitUICommands commands, IRepositoryHostPlugin gitHoster, EventHandler<GitModuleEventArgs>? gitModuleChanged)
     {
         _gitModuleChanged = gitModuleChanged;
@@ -387,7 +389,7 @@ public partial class ForkAndCloneForm : GitExtensionsForm
             return;
         }
 
-        GitModule module = new(_commands.GetRequiredService<IGitExecutorProvider>(), targetDir);
+        GitModule module = new(ServiceProvider.GetRequiredService<IGitExecutorProvider>(), targetDir);
 
         if (addUpstreamRemoteAsCB.Text.Trim().Length > 0 && !string.IsNullOrEmpty(repo.ParentUrl))
         {

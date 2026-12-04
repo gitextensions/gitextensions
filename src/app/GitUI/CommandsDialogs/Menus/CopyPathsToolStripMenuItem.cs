@@ -15,9 +15,9 @@ internal partial class CopyPathsToolStripMenuItem : ToolStripMenuItemEx
         copyFullPathsNativeToolStripMenuItem.Font = new(copyFullPathsNativeToolStripMenuItem.Font, FontStyle.Bold);
     }
 
-    public CopyPathsToolStripMenuItem Initialize(Func<IGitUICommands> getUICommands, Func<IEnumerable<string?>> getSelectedFilePaths)
+    public CopyPathsToolStripMenuItem Initialize(Func<IGitUICommands> getUICommands, IServiceProvider serviceProvider, Func<IEnumerable<string?>> getSelectedFilePaths)
     {
-        Initialize(getUICommands);
+        Initialize(getUICommands, serviceProvider);
         _getSelectedFilePaths = getSelectedFilePaths;
         return this;
     }

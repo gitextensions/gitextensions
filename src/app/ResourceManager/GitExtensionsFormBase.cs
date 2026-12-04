@@ -64,6 +64,11 @@ public class GitExtensionsFormBase : Form, ITranslate
 
     protected bool IsDesignMode => _initialiser.IsDesignMode;
 
+    /// <summary>
+    ///  Gets this form's services, or <see langword="null"/> for a form without a service context.
+    /// </summary>
+    protected internal virtual IServiceProvider? ServiceProvider => TryGetUICommands(out IGitUICommands? commands) ? commands : null;
+
     #region Hotkeys
 
     /// <summary>
@@ -96,13 +101,13 @@ public class GitExtensionsFormBase : Form, ITranslate
             return [];
         }
 
-        if (!TryGetUICommands(out IGitUICommands? commands))
+        if (ServiceProvider is not { } serviceProvider)
         {
             DebugHelpers.Fail($"{GetType().FullName}: service provider is unavailable.");
             return [];
         }
 
-        return commands.GetRequiredService<IHotkeySettingsLoader>().LoadHotkeys(hotkeySettingsName);
+        return serviceProvider.GetRequiredService<IHotkeySettingsLoader>().LoadHotkeys(hotkeySettingsName);
     }
 
     /// <summary>Overridden: Checks if a hotkey wants to handle the key before letting the message propagate</summary>

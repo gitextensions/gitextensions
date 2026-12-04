@@ -62,7 +62,7 @@ public partial class FormInit : GitExtensionsDialog
             return;
         }
 
-        GitModule module = new(UICommands.GetRequiredService<IGitExecutorProvider>(), directoryPath);
+        GitModule module = new(ServiceProvider.GetRequiredService<IGitExecutorProvider>(), directoryPath);
 
         if (!System.IO.Directory.Exists(module.WorkingDir))
         {

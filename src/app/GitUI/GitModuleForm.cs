@@ -62,8 +62,8 @@ public class GitModuleForm : GitExtensionsForm, IGitUICommandsSource, IGitModule
             IGitUICommands? oldCommands = _uiCommands;
             _uiCommands = value;
 
-            _hotkeySettingsLoader = _uiCommands.GetRequiredService<IHotkeySettingsLoader>();
-            _scriptsRunner = _uiCommands.GetRequiredService<IScriptsRunner>();
+            _hotkeySettingsLoader = ServiceProvider.GetRequiredService<IHotkeySettingsLoader>();
+            _scriptsRunner = ServiceProvider.GetRequiredService<IScriptsRunner>();
 
             OnUICommandsChanged(new GitUICommandsChangedEventArgs(oldCommands));
         }
@@ -78,7 +78,7 @@ public class GitModuleForm : GitExtensionsForm, IGitUICommandsSource, IGitModule
     /// <summary>
     ///  Gets services that follow this form's repository across navigation.
     /// </summary>
-    protected IServiceProvider ServiceProvider => _moduleServices ??= ServiceContainerRegistry.CreateModuleServices(this, () => UICommands);
+    protected override IServiceProvider ServiceProvider => _moduleServices ??= ServiceContainerRegistry.CreateModuleServices(this, () => UICommands);
 
     [Obsolete("For VS designer and translation test only. Do not remove.")]
     protected GitModuleForm()
@@ -118,7 +118,7 @@ public class GitModuleForm : GitExtensionsForm, IGitUICommandsSource, IGitModule
 
         bool ExecuteScriptCommand()
         {
-            IScriptsManager scriptsManager = UICommands.GetRequiredService<IScriptsManager>();
+            IScriptsManager scriptsManager = ServiceProvider.GetRequiredService<IScriptsManager>();
             ScriptInfo? scriptInfo = scriptsManager.GetScript(command);
             if (scriptInfo is null)
             {
