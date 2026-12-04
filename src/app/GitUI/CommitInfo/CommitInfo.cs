@@ -60,7 +60,7 @@ public partial class CommitInfo : GitModuleControl
     private readonly IGitRevisionExternalLinksParser _gitRevisionExternalLinksParser;
     private readonly IExternalLinkRevisionParser _externalLinkRevisionParser;
     private readonly IConfigFileRemoteSettingsManager _remotesManager;
-    private readonly GitDescribeProvider _gitDescribeProvider;
+    private readonly IGitDescribeProvider _gitDescribeProvider;
     private readonly CancellationTokenSequence _asyncLoadCancellation = new();
     private bool _hasSubscribedToUICommandsChanged;
 
@@ -103,7 +103,7 @@ public partial class CommitInfo : GitModuleControl
         _remotesManager = new ConfigFileRemoteSettingsManager(() => Module);
         _externalLinkRevisionParser = new ExternalLinkRevisionParser(_remotesManager);
         _gitRevisionExternalLinksParser = new GitRevisionExternalLinksParser(_effectiveLinkDefinitionsProvider, _externalLinkRevisionParser);
-        _gitDescribeProvider = new GitDescribeProvider(() => Module);
+        _gitDescribeProvider = ServiceProvider.GetRequiredService<IGitDescribeProvider>();
 
         Color messageBackground = SystemColors.Window.MakeDarkerBy(0.04);
         pnlCommitMessage.BackColor = messageBackground;
@@ -203,7 +203,7 @@ public partial class CommitInfo : GitModuleControl
         }
 
         _linkFactory = ServiceProvider.GetRequiredService<ILinkFactory>();
-        _commitDataBodyRenderer = new CommitDataBodyRenderer(() => Module, _linkFactory);
+        _commitDataBodyRenderer = ServiceProvider.GetRequiredService<ICommitDataBodyRenderer>();
         _refsFormatter = new RefsFormatter(_linkFactory);
     }
 

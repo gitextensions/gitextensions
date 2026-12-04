@@ -320,7 +320,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         UICommands.PostRepositoryChanged += UICommands_PostRepositoryChanged;
         UICommands.BrowseRepo = this;
 
-        _controller = new GpgInfoProvider(new GitGpgController(() => Module));
+        _controller = new GpgInfoProvider(ServiceProvider.GetRequiredService<IGitGpgController>());
 
         _submoduleStatusProvider = ServiceProvider.GetRequiredService<ISubmoduleStatusProvider>();
         _submoduleStatusProvider.StatusUpdating += SubmoduleStatusProvider_StatusUpdating;

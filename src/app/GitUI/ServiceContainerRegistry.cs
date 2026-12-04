@@ -13,6 +13,7 @@ using GitUI.Models;
 using GitUI.ScriptsEngine;
 using GitUI.Shells;
 using ResourceManager;
+using ResourceManager.CommitDataRenders;
 
 namespace GitUI;
 
@@ -25,7 +26,8 @@ public static class ServiceContainerRegistry
     internal static IServiceProvider CreateModuleServices(Component owner, Func<IGitUICommands> getCommands)
     {
         ServiceContainer services = new(new CurrentCommandServices(getCommands));
-        services.AddService(typeof(ICommitDataManager), static (scope, _) => new CommitDataManager(scope));
+        GitCommands.ServiceContainerRegistry.RegisterModuleServices(services);
+        services.AddService(typeof(ICommitDataBodyRenderer), static (scope, _) => new CommitDataBodyRenderer(scope, scope.GetRequiredService<ILinkFactory>()));
         owner.Disposed += (_, _) => services.Dispose();
         return services;
     }

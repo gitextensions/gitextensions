@@ -1,5 +1,6 @@
 ﻿using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 
 namespace GitCommands;
 
@@ -12,15 +13,8 @@ public interface IGitRevisionInfoProvider
     IEnumerable<INamedGitItem> LoadChildren(IGitItem item);
 }
 
-public sealed class GitRevisionInfoProvider : IGitRevisionInfoProvider
+public sealed class GitRevisionInfoProvider(IServiceProvider serviceProvider) : IGitRevisionInfoProvider
 {
-    private readonly Func<IGitModule> _getModule;
-
-    public GitRevisionInfoProvider(Func<IGitModule> getModule)
-    {
-        _getModule = getModule;
-    }
-
     /// <summary>
     /// Loads children item for the given <paramref name="item"/>.
     /// </summary>
@@ -36,7 +30,7 @@ public sealed class GitRevisionInfoProvider : IGitRevisionInfoProvider
             throw new ArgumentException("Item must have a valid identifier", nameof(item));
         }
 
-        IGitModule module = _getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
+        IGitModule module = serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
         return YieldSubItems();
 
         IEnumerable<INamedGitItem> YieldSubItems()
