@@ -2185,7 +2185,7 @@ public sealed partial class GitModule : IGitModule
         // Do not hold the lock while git commands are run, other threads need it to initialize the settings.
         // Concurrent callers may load the colors twice, the result is the same.
         int version = Volatile.Read(ref _remoteColorsVersion);
-        remoteColors = new ConfigFileRemoteSettingsManager(getModule: () => this)
+        remoteColors = new ConfigFileRemoteSettingsManager(new PinnedGitModuleProvider(this))
             .LoadRemotes(loadDisabled: false)
             .Where(r => !string.IsNullOrEmpty(r.Color) && !string.IsNullOrEmpty(r.Name))
             .ToFrozenDictionary(r => r.Name!, r => ColorTranslator.FromHtml(r.Color!), StringComparer.Ordinal);

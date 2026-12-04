@@ -11,12 +11,14 @@ namespace GitUI.LeftPanel;
 internal sealed class RemoteBranchTree : BaseRefTree
 {
     private readonly IAheadBehindDataProvider? _aheadBehindDataProvider;
+    private readonly IConfigFileRemoteSettingsManager _remotesManager;
     private Dictionary<string, Remote> _remoteByName = [];
 
-    public RemoteBranchTree(TreeNode treeNode, IGitUICommandsSource uiCommands, IAheadBehindDataProvider? aheadBehindDataProvider, ICheckRefs refsSource)
+    public RemoteBranchTree(TreeNode treeNode, IGitUICommandsSource uiCommands, IAheadBehindDataProvider? aheadBehindDataProvider, ICheckRefs refsSource, IConfigFileRemoteSettingsManager remotesManager)
         : base(treeNode, uiCommands, refsSource, RefsFilter.Remotes)
     {
         _aheadBehindDataProvider = aheadBehindDataProvider;
+        _remotesManager = remotesManager;
     }
 
     protected override async Task PreloadAsync(CancellationToken token)
@@ -35,8 +37,6 @@ internal sealed class RemoteBranchTree : BaseRefTree
 
         List<RemoteRepoNode> enabledRemoteRepoNodes = [];
         Dictionary<string, Remote> remoteByName = _remoteByName;
-
-        ConfigFileRemoteSettingsManager remotesManager = new(() => Module);
 
         // Create nodes for enabled remotes with branches
         foreach (IGitRef branch in PrioritizedBranches(branches))
@@ -74,7 +74,7 @@ internal sealed class RemoteBranchTree : BaseRefTree
         {
             if (remoteByName.TryGetValue(remoteName, out Remote remote))
             {
-                RemoteRepoNode node = new(this, remoteName, remotesManager, remote, true);
+                RemoteRepoNode node = new(this, remoteName, _remotesManager, remote, true);
                 enabledRemoteRepoNodes.Add(node);
             }
         }
@@ -86,13 +86,13 @@ internal sealed class RemoteBranchTree : BaseRefTree
         }
 
         // Add disabled remotes, if any
-        IReadOnlyList<Remote> disabledRemotes = remotesManager.GetDisabledRemotes();
+        IReadOnlyList<Remote> disabledRemotes = _remotesManager.GetDisabledRemotes();
         if (disabledRemotes.Count > 0)
         {
             List<RemoteRepoNode> disabledRemoteRepoNodes = [];
             foreach (Remote remote in disabledRemotes)
             {
-                RemoteRepoNode node = new(this, remote.Name, remotesManager, remote, false);
+                RemoteRepoNode node = new(this, remote.Name, _remotesManager, remote, false);
                 disabledRemoteRepoNodes.Add(node);
             }
 
@@ -111,7 +111,7 @@ internal sealed class RemoteBranchTree : BaseRefTree
         {
             if (parentPath == remote.Name)
             {
-                return new RemoteRepoNode(tree, parentPath, remotesManager, remote, true);
+                return new RemoteRepoNode(tree, parentPath, _remotesManager, remote, true);
             }
 
             return new BasePathNode(tree, parentPath);

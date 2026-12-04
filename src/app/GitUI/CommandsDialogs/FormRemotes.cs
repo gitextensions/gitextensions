@@ -412,7 +412,7 @@ Inactive remote is completely invisible to git.");
         label2.MinimumSize = label2.MaximumSize = widestLabelMinSize;        // Url
         labelPushUrl.MinimumSize = labelPushUrl.MaximumSize = widestLabelMinSize;  // Push URL
 
-        _remotesManager = new ConfigFileRemoteSettingsManager(() => Module);
+        _remotesManager = ServiceProvider.GetRequiredService<IConfigFileRemoteSettingsManager>();
 
         // load the data for the very first time
         Initialize(PreselectRemoteOnLoad, PreselectLocalOnLoad);

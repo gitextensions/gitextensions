@@ -230,7 +230,7 @@ public sealed partial class FormCommit : GitModuleForm
         Message.TextAssigned += Message_TextAssigned;
         Message.AddAutoCompleteProvider(new CommitAutoCompleteProvider(() => Module));
         Message.AddAutoCompleteProvider(new CommitMessageMetadataProvider());
-        _commitTemplateManager = new CommitTemplateManager(() => Module);
+        _commitTemplateManager = ServiceProvider.GetRequiredService<ICommitTemplateManager>();
 
         SolveMergeconflicts.Font = new Font(SolveMergeconflicts.Font, FontStyle.Bold);
 

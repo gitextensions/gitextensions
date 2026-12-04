@@ -3,8 +3,10 @@ using System.Drawing.Imaging;
 using System.Reflection;
 using GitCommands;
 using GitCommands.Git;
+using GitCommands.Remotes;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.CommandsDialogs;
@@ -422,7 +424,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
             SelectedImageKey = nameof(Images.BranchRemoteRoot)
         };
 
-        _remotesTree = new RemoteBranchTree(rootNode, UICommandsSource, _aheadBehindDataProvider, _refsSource);
+        _remotesTree = new RemoteBranchTree(rootNode, UICommandsSource, _aheadBehindDataProvider, _refsSource, ServiceProvider.GetRequiredService<IConfigFileRemoteSettingsManager>());
     }
 
     private void CreateWorktrees()
