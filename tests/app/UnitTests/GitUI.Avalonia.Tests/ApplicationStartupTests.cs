@@ -86,8 +86,8 @@ public sealed class ApplicationStartupTests
         string literal = Path.Combine(root.Module.WorkingDir, "candidate ");
         Directory.Exists(Path.Combine(literal, ".git")).Should().BeTrue();
         using AppSettingsTestScope settings = new();
-        AppSettings.StartWithRecentWorkingDir = true;
-        AppSettings.RecentWorkingDir = literal;
+        AppSettings.StartWithRecentWorkingDir.Value = true;
+        AppSettings.RecentWorkingDir.Value = literal;
 
         string? resolved = GetWorkingDir(restoreRecent ? ["ge"] : ["ge", "browse", literal]);
 

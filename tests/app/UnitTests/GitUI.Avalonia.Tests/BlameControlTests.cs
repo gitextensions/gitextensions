@@ -77,7 +77,7 @@ public sealed class BlameControlTests
     public async Task BlameControl_should_ignore_a_superseded_repository_result_that_finishes_last()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.BlameShowAuthorAvatar = false;
+        AppSettings.BlameShowAuthorAvatar.Value = false;
         using ManualResetEventSlim releaseOld = new();
         TaskCompletionSource oldStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         bool oldWaitExpired = false;
@@ -123,7 +123,7 @@ public sealed class BlameControlTests
     public async Task BlameControl_should_reload_a_previous_revision_when_the_selection_returns_during_a_load()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.BlameShowAuthorAvatar = false;
+        AppSettings.BlameShowAuthorAvatar.Value = false;
         using ManualResetEventSlim release = new();
         using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
         TaskCompletionSource<CancellationToken> started = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -178,7 +178,7 @@ public sealed class BlameControlTests
     public async Task BlameControl_should_release_only_the_current_viewers_mask(string completion)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.BlameShowAuthorAvatar = false;
+        AppSettings.BlameShowAuthorAvatar.Value = false;
         using ManualResetEventSlim releaseOld = new();
         using ManualResetEventSlim releaseCurrent = new();
         TaskCompletionSource oldStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -400,7 +400,7 @@ public sealed class BlameControlTests
         BlameControl? control = null;
         try
         {
-            AppSettings.BlameShowAuthorAvatar = true;
+            AppSettings.BlameShowAuthorAvatar.Value = true;
             InitialsAvatarProvider imageProvider = new();
             IAvatarProvider provider = Substitute.For<IAvatarProvider>();
             provider.GetAvatarAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<int>())
@@ -432,7 +432,7 @@ public sealed class BlameControlTests
         finally
         {
             control?.CancelBackgroundTasks();
-            AppSettings.BlameShowAuthorAvatar = originalShowAvatar;
+            AppSettings.BlameShowAuthorAvatar.Value = originalShowAvatar;
         }
     }
 
@@ -462,7 +462,7 @@ public sealed class BlameControlTests
         bool originalShowAvatar = AppSettings.BlameShowAuthorAvatar;
         try
         {
-            AppSettings.BlameShowAuthorAvatar = false;
+            AppSettings.BlameShowAuthorAvatar.Value = false;
             BlameControl control = new();
             BlameControlTestSupport.Accessor accessor = control.GetBlameTestAccessor();
             accessor.SetBlame(new GitBlame([_gitBlameLine]));
@@ -475,7 +475,7 @@ public sealed class BlameControlTests
         }
         finally
         {
-            AppSettings.BlameShowAuthorAvatar = originalShowAvatar;
+            AppSettings.BlameShowAuthorAvatar.Value = originalShowAvatar;
         }
     }
 
@@ -501,7 +501,7 @@ public sealed class BlameControlTests
     public async Task BlameControl_should_render_the_active_palette_in_both_editors_and_the_age_gutter(bool dark)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.BlameShowAuthorAvatar = true;
+        AppSettings.BlameShowAuthorAvatar.Value = true;
         GitRevision revision = new(ObjectId.Random());
         GitBlame blame = new(
         [

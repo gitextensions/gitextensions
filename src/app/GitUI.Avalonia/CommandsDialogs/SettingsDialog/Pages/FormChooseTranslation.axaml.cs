@@ -114,7 +114,7 @@ public partial class FormChooseTranslation : GitExtensionsForm
     {
         if (string.IsNullOrEmpty(AppSettings.Translation))
         {
-            AppSettings.Translation = "English";
+            AppSettings.Translation.Value = "English";
         }
     }
 
@@ -129,7 +129,7 @@ public partial class FormChooseTranslation : GitExtensionsForm
         // take the selection if any, else see the fallback in FormChooseTranslation_FormClosing
         if (lvTranslations.SelectedItem is ListBoxItem { Tag: string translation })
         {
-            AppSettings.Translation = translation;
+            AppSettings.Translation.Value = translation;
             Close();
         }
 

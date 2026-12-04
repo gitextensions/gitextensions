@@ -68,8 +68,8 @@ public partial class ConfirmationsSettingsPage : SettingsPageWithHeader
         AppSettings.ConfirmBranchCheckout.Value = chkBranchCheckoutConfirmation.IsChecked == true;
 
         // Stashes:
-        AppSettings.AutoPopStashAfterPull = ToBooleanInverted(chkAutoPopStashAfterPull.IsChecked);
-        AppSettings.AutoPopStashAfterCheckoutBranch = ToBooleanInverted(chkAutoPopStashAfterCheckout.IsChecked);
+        AppSettings.AutoPopStashAfterPull.Value = ToBooleanInverted(chkAutoPopStashAfterPull.IsChecked);
+        AppSettings.AutoPopStashAfterCheckoutBranch.Value = ToBooleanInverted(chkAutoPopStashAfterCheckout.IsChecked);
         AppSettings.DontConfirmStashDrop.Value = chkConfirmStashDrop.IsChecked != true;
 
         // Conflict resolution:

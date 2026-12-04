@@ -52,8 +52,8 @@ public sealed class CherryPickTests
     [TearDown]
     public void TearDown()
     {
-        AppSettings.CommitAutomaticallyAfterCherryPick = _originalAutoCommit;
-        AppSettings.AddCommitReferenceToCherryPick = _originalAddReference;
+        AppSettings.CommitAutomaticallyAfterCherryPick.Value = _originalAutoCommit;
+        AppSettings.AddCommitReferenceToCherryPick.Value = _originalAddReference;
         _serviceContainer.Dispose();
         TestDirectory.Delete(_workingDirectory);
     }
@@ -73,8 +73,8 @@ public sealed class CherryPickTests
     [AvaloniaTest]
     public void FormCherryPick_should_load_and_save_options_only_after_success()
     {
-        AppSettings.CommitAutomaticallyAfterCherryPick = false;
-        AppSettings.AddCommitReferenceToCherryPick = false;
+        AppSettings.CommitAutomaticallyAfterCherryPick.Value = false;
+        AppSettings.AddCommitReferenceToCherryPick.Value = false;
         FormCherryPick form = CreateForm(new GitRevision(ObjectId.Random()), isMerge: false);
         BranchWorkflowTestSupport.CherryPickAccessor accessor = form.GetTestAccessor();
 
@@ -85,13 +85,13 @@ public sealed class CherryPickTests
         accessor.AddReference.IsChecked = true;
         form.DialogResult = WinFormsShims.DialogResult.Cancel;
         accessor.Save();
-        AppSettings.CommitAutomaticallyAfterCherryPick.Should().BeFalse();
-        AppSettings.AddCommitReferenceToCherryPick.Should().BeFalse();
+        AppSettings.CommitAutomaticallyAfterCherryPick.Value.Should().BeFalse();
+        AppSettings.AddCommitReferenceToCherryPick.Value.Should().BeFalse();
 
         form.DialogResult = WinFormsShims.DialogResult.OK;
         accessor.Save();
-        AppSettings.CommitAutomaticallyAfterCherryPick.Should().BeTrue();
-        AppSettings.AddCommitReferenceToCherryPick.Should().BeTrue();
+        AppSettings.CommitAutomaticallyAfterCherryPick.Value.Should().BeTrue();
+        AppSettings.AddCommitReferenceToCherryPick.Value.Should().BeTrue();
     }
 
     [AvaloniaTest]
@@ -283,7 +283,7 @@ public sealed class CherryPickTests
     public void Cherry_pick_and_revert_should_distinguish_a_rejected_command_from_a_conflict(bool revert, bool createConflict)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         (GitModule module, GitRevision revision) = CreateRepositoryWithCherryPickSource();
         if (revert)
         {
@@ -382,7 +382,7 @@ public sealed class CherryPickTests
     public void Cherry_pick_and_revert_should_block_apply_while_its_process_is_open(bool revert)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         (GitModule module, GitRevision revision) = CreateRepositoryWithCherryPickSource();
         if (revert)
         {
@@ -427,7 +427,7 @@ public sealed class CherryPickTests
     public void Cherry_pick_and_revert_should_preserve_closure_during_conflict_recovery(bool revert, bool closeBeforePrompt)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         AppSettings.DontConfirmResolveConflicts.Value = false;
         (GitModule module, GitRevision revision) = CreateRepositoryWithCherryPickSource();
         if (revert)
@@ -481,7 +481,7 @@ public sealed class CherryPickTests
     public void FormCherryPick_should_finish_a_paused_empty_pick_with_no_unmerged_paths(bool useReftable)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         IGitExecutorProvider executors = _serviceContainer.GetRequiredService<IGitExecutorProvider>();
         GitModule module = new(executors, _workingDirectory);
         string refFormat = useReftable ? " --ref-format=reftable" : string.Empty;

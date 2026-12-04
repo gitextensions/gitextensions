@@ -43,7 +43,7 @@ public sealed class DashboardMetadataThreadingTests
         FormBrowse? form = null;
         try
         {
-            AppSettings.ShowRepoCurrentBranch = true;
+            AppSettings.ShowRepoCurrentBranch.Value = true;
             historyRepo.Module.GitExecutable.GetOutput("symbolic-ref HEAD refs/heads/fixture-branch");
             historyRepo.Module.GitExecutable.GetOutput("commit --allow-empty -m initial");
             await RepositoryHistoryManager.Locals.SaveRecentHistoryAsync([new Repository(historyRepo.Module.WorkingDir)]);

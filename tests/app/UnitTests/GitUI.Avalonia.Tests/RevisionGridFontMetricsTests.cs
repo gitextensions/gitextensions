@@ -124,7 +124,7 @@ public sealed class RevisionGridFontMetricsTests
         Window? window = null;
         try
         {
-            AppSettings.ShowAuthorAvatarColumn = true;
+            AppSettings.ShowAuthorAvatarColumn.Value = true;
             AppSettings.Font = new Font("Segoe UI", 9);
             AvaloniaFontSettings.ApplyAppSettings();
             RevisionGridControl control = new() { UICommandsSource = CreateCommandsSource() };
@@ -160,7 +160,7 @@ public sealed class RevisionGridFontMetricsTests
         {
             window?.Close();
             AppSettings.Font = originalFont;
-            AppSettings.ShowAuthorAvatarColumn = originalShowAvatars;
+            AppSettings.ShowAuthorAvatarColumn.Value = originalShowAvatars;
             AvaloniaFontSettings.ApplyAppSettings();
         }
     }
@@ -180,8 +180,8 @@ public sealed class RevisionGridFontMetricsTests
         RevisionGridControl? grid = null;
         try
         {
-            AppSettings.ShowAuthorNameColumn = true;
-            AppSettings.ShowTags = true;
+            AppSettings.ShowAuthorNameColumn.Value = true;
+            AppSettings.ShowTags.Value = true;
             AppSettings.Font = CreateFont(bold: false, italic: true);
             AvaloniaFontSettings.ApplyAppSettings();
             grid = new() { UICommandsSource = source };
@@ -302,7 +302,7 @@ public sealed class RevisionGridFontMetricsTests
         {
             AppSettings.Font = CreateFont(bold, italic);
             AvaloniaFontSettings.ApplyAppSettings();
-            AppSettings.ShowCommitBodyInRevisionGrid = true;
+            AppSettings.ShowCommitBodyInRevisionGrid.Value = true;
             RevisionGridControl grid = new();
             GitRevision revision = new(ObjectId.Random()) { Subject = "subject", Body = "subject\n\nbody", HasMultiLineMessage = true };
             if (emphasized)
@@ -330,7 +330,7 @@ public sealed class RevisionGridFontMetricsTests
             window?.Close();
             AppSettings.Font = original;
             AvaloniaFontSettings.ApplyAppSettings();
-            AppSettings.ShowCommitBodyInRevisionGrid = originalShowBody;
+            AppSettings.ShowCommitBodyInRevisionGrid.Value = originalShowBody;
         }
     }
 

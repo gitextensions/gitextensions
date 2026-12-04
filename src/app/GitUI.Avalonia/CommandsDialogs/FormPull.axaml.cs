@@ -623,7 +623,7 @@ public sealed partial class FormPull : GitExtensionsDialog
             return false;
         }
 
-        bool shouldInitialize = AppSettings.UpdateSubmodulesOnCheckout
+        bool shouldInitialize = AppSettings.UpdateSubmodulesOnCheckout.Value
             ?? AppSettings.DontConfirmUpdateSubmodulesOnCheckout.Value
             ?? MessageBoxes.Show(
                 owner,
@@ -683,7 +683,7 @@ public sealed partial class FormPull : GitExtensionsDialog
             // Dismissing the dialog is not an answer, so it must not be remembered as one
             if (page.Verification.Checked && answer != TaskDialogButton.Cancel)
             {
-                AppSettings.AutoPopStashAfterPull = popStash;
+                AppSettings.AutoPopStashAfterPull.Value = popStash;
             }
         }
 
@@ -695,14 +695,14 @@ public sealed partial class FormPull : GitExtensionsDialog
 
     private void UpdateSettingsDuringPull()
     {
-        AppSettings.FormPullAction = Merge.IsChecked == true
+        AppSettings.FormPullAction.Value = Merge.IsChecked == true
             ? GitPullAction.Merge
             : Rebase.IsChecked == true
                 ? GitPullAction.Rebase
                 : Fetch.IsChecked == true
                     ? GitPullAction.Fetch
                     : GitPullAction.Default;
-        AppSettings.AutoStash = AutoStash.IsChecked == true;
+        AppSettings.AutoStash.Value = AutoStash.IsChecked == true;
     }
 
     private WinFormsShims.DialogResult ShouldRebaseMergeCommit(WinFormsShims.IWin32Window? owner)

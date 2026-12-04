@@ -75,7 +75,7 @@ public sealed class RemoteProcessRecoveryTests
         _createPageant = PuttyHelpers.TestAccessor.CreatePageantExecutable;
         _pageantPath = AppSettings.Pageant;
         AppSettings.SshPath = "plink.exe";
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         AppSettings.DontConfirmPushNewBranch.Value = true;
         AppSettings.DontConfirmAddTrackingRef.Value = true;
         _services = new ServiceContainer();
@@ -107,7 +107,7 @@ public sealed class RemoteProcessRecoveryTests
         AppSettings.Pageant = _pageantPath;
         WinFormsShims.ShimHost.MessageBoxHost = _messageBoxes!;
         AppSettings.SshPath = _sshPath;
-        AppSettings.CloseProcessDialog = _closeProcess;
+        AppSettings.CloseProcessDialog.Value = _closeProcess;
         AppSettings.DontConfirmPushNewBranch.Value = _confirmBranch;
         AppSettings.DontConfirmAddTrackingRef.Value = _confirmTracking;
         Environment.SetEnvironmentVariable("GIT_CONFIG_GLOBAL", _globalConfig);

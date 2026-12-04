@@ -127,7 +127,7 @@ public sealed class FormBrowseTests
     [TestCase(true)]
     public async Task FormBrowse_stash_button_should_keep_the_latest_count_request(bool hideCount)
     {
-        AppSettings.ShowStashCount = true;
+        AppSettings.ShowStashCount.Value = true;
         IGitModule module = Substitute.For<IGitModule>();
         module.WorkingDir.Returns(_workingDirectory);
         bool repositoryIsValid = false;
@@ -159,7 +159,7 @@ public sealed class FormBrowseTests
         {
             form.stashToolStripMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             await firstCountStarted.Task.WaitAsync(deadline.Token);
-            AppSettings.ShowStashCount = !hideCount;
+            AppSettings.ShowStashCount.Value = !hideCount;
             form.stashToolStripMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             if (!hideCount)
             {
@@ -181,11 +181,15 @@ public sealed class FormBrowseTests
     [TestCase(true)]
     public void RefreshButton_should_apply_a_queued_index_notification_only_to_the_active_window(bool close)
     {
-        AppSettings.ShowGitStatusInBrowseToolbar = true;
+        AppSettings.ShowGitStatusInBrowseToolbar.Value = true;
         CreateRepositoryWithInitialCommit();
         GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
         using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
-        IndexWatcher watcher = form.FindControl<RevisionGridControl>("RevisionGrid")!.IndexWatcher;
+        RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")!;
+
+        // The refresh resets the watchers in the background, which must not re-enable them after the test took them over
+        grid.CancelBackgroundTasks();
+        IndexWatcher watcher = grid.IndexWatcher;
         Image icon = (Image)form.FindControl<Button>("RefreshButton")!.Content!;
         watcher.Reset();
         FileSystemWatcher fileWatcher = GetIndexFileWatcher(watcher);
@@ -339,9 +343,9 @@ public sealed class FormBrowseTests
     {
         WinFormsShims.Font originalFont = AppSettings.Font;
         AppSettings.Font = new WinFormsShims.Font(originalFont.Name, 9);
-        AppSettings.MaxTopRepositories = 0;
-        AppSettings.ShorteningRecentRepoPathStrategy = ShorteningRecentRepoPathStrategy.MiddleDots;
-        AppSettings.RecentReposComboMinWidth = 240;
+        AppSettings.MaxTopRepositories.Value = 0;
+        AppSettings.ShorteningRecentRepoPathStrategy.Value = ShorteningRecentRepoPathStrategy.MiddleDots;
+        AppSettings.RecentReposComboMinWidth.Value = 240;
         using FormBrowse form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithInitialCommit()), new BrowseArguments());
         MenuFlyout? menu = null;
         try
@@ -772,7 +776,7 @@ public sealed class FormBrowseTests
             WindowsJumpListManagerTests.ClearSharedIconCache();
             TaskbarManager.TestAccessor.Shell = shell;
             ApplicationForms.TestAccessor.Handle = window => ReferenceEquals(window, form) ? browseHandle : 0;
-            AppSettings.ShowGitStatusInBrowseToolbar = true;
+            AppSettings.ShowGitStatusInBrowseToolbar.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             form = new FormBrowse(new GitUICommands(_serviceContainer, module), new BrowseArguments());
             form.Show();
@@ -815,10 +819,10 @@ public sealed class FormBrowseTests
 
             // Turning the status display off stops the monitor, which removes the overlay.
             int overlays = shell.OverlayIcons.Count;
-            AppSettings.ShowGitStatusInBrowseToolbar = false;
-            AppSettings.ShowGitStatusForArtificialCommits = false;
+            AppSettings.ShowGitStatusInBrowseToolbar.Value = false;
+            AppSettings.ShowGitStatusForArtificialCommits.Value = false;
             typeof(FormBrowse).GetMethod("HandleSettingsChanged", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .Invoke(form, [AppSettings.Translation, AppSettings.CommitInfoPosition.Value]);
+                .Invoke(form, [AppSettings.Translation.Value, AppSettings.CommitInfoPosition.Value]);
             await WaitUntilAsync(() => shell.OverlayIcons.Count > overlays);
             shell.OverlayIcons[^1].Should().Be((shell.OwnerHandle, (TaskbarIcon?)null, string.Empty));
         }
@@ -870,7 +874,7 @@ public sealed class FormBrowseTests
             toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             right.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             AppSettings.GetBool("Detailed.ShowSplitViewLayout", false).Should().BeTrue();
-            AppSettings.GetEnum("Detailed.CommitInfoPosition", CommitInfoPosition.BelowList)
+            AppSettings.SettingsContainer.GetEnum("Detailed.CommitInfoPosition", CommitInfoPosition.BelowList)
                 .Should().Be(CommitInfoPosition.RightwardFromList);
             form.CommitInfoTabControl.IsVisible.Should().BeTrue();
         }
@@ -1049,7 +1053,7 @@ public sealed class FormBrowseTests
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
         _settingsScope = new AppSettingsTestScope();
         _revisionGraphShowArtificialCommits = AppSettings.RevisionGraphShowArtificialCommits;
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
 
         _serviceContainer = new ServiceContainer();
         GitExtUtils.ServiceContainerRegistry.RegisterServices(_serviceContainer);
@@ -1074,7 +1078,7 @@ public sealed class FormBrowseTests
     {
         try
         {
-            AppSettings.RevisionGraphShowArtificialCommits = _revisionGraphShowArtificialCommits;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = _revisionGraphShowArtificialCommits;
             _serviceContainer.Dispose();
             TestDirectory.Delete(_workingDirectory);
         }
@@ -1189,7 +1193,7 @@ public sealed class FormBrowseTests
         await RepositoryHistoryManager.Locals.SaveRecentHistoryAsync(isFavourite ? [] : [new Repository(lowerPath)]);
         await RepositoryHistoryManager.Locals.SaveFavouriteHistoryAsync(isFavourite ? [first, second] : [first]);
 
-        AppSettings.ShowRepoCurrentBranch = false;
+        AppSettings.ShowRepoCurrentBranch.Value = false;
         using FormBrowse form = new(new GitUICommands(_serviceContainer, new GitModule(executors, _workingDirectory)), new BrowseArguments());
         ContextMenu? menu = null;
         try
@@ -2153,7 +2157,7 @@ public sealed class FormBrowseTests
     [Category("P8.6i.126")]
     public async Task Browse_diff_tab_should_keep_the_original_refresh_and_find_toolbar_commands()
     {
-        AppSettings.ShowDiffForAllParents = true;
+        AppSettings.ShowDiffForAllParents.Value = true;
         GitModule module = CreateRepositoryWithInitialCommit();
         ObjectId head = module.GetCurrentCheckout();
         using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
@@ -2676,7 +2680,7 @@ public sealed class FormBrowseTests
         bool previousSplitView = AppSettings.ShowSplitViewLayout;
         try
         {
-            AppSettings.ShowDiffForAllParents = true;
+            AppSettings.ShowDiffForAllParents.Value = true;
             DiffListSortService.Instance.DiffListSorting = DiffListSortType.FilePathFlat;
             AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
             AppSettings.ShowSplitViewLayout.Value = true;
@@ -2737,7 +2741,7 @@ public sealed class FormBrowseTests
         }
         finally
         {
-            AppSettings.ShowDiffForAllParents = previousParents;
+            AppSettings.ShowDiffForAllParents.Value = previousParents;
             DiffListSortService.Instance.DiffListSorting = previousSort;
             AppSettings.CommitInfoPosition.Value = previousPosition;
             AppSettings.ShowSplitViewLayout.Value = previousSplitView;
@@ -2825,8 +2829,8 @@ public sealed class FormBrowseTests
         bool previousSplitView = AppSettings.ShowSplitViewLayout;
         try
         {
-            AppSettings.RevisionGraphShowArtificialCommits = true;
-            AppSettings.ShowGitStatusForArtificialCommits = true;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = true;
+            AppSettings.ShowGitStatusForArtificialCommits.Value = true;
             AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
             AppSettings.ShowSplitViewLayout.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
@@ -2875,8 +2879,8 @@ public sealed class FormBrowseTests
         }
         finally
         {
-            AppSettings.RevisionGraphShowArtificialCommits = previousArtificial;
-            AppSettings.ShowGitStatusForArtificialCommits = previousStatus;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = previousArtificial;
+            AppSettings.ShowGitStatusForArtificialCommits.Value = previousStatus;
             AppSettings.CommitInfoPosition.Value = previousPosition;
             AppSettings.ShowSplitViewLayout.Value = previousSplitView;
         }
@@ -2891,7 +2895,7 @@ public sealed class FormBrowseTests
         bool previousSplitView = AppSettings.ShowSplitViewLayout;
         try
         {
-            AppSettings.ShowDiffForAllParents = true;
+            AppSettings.ShowDiffForAllParents.Value = true;
             DiffListSortService.Instance.DiffListSorting = DiffListSortType.FilePathFlat;
             AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
             AppSettings.ShowSplitViewLayout.Value = true;
@@ -2968,7 +2972,7 @@ public sealed class FormBrowseTests
         }
         finally
         {
-            AppSettings.ShowDiffForAllParents = previousParents;
+            AppSettings.ShowDiffForAllParents.Value = previousParents;
             DiffListSortService.Instance.DiffListSorting = previousSort;
             AppSettings.CommitInfoPosition.Value = previousPosition;
             AppSettings.ShowSplitViewLayout.Value = previousSplitView;
@@ -3385,9 +3389,9 @@ public sealed class FormBrowseTests
         module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "feature" });
         try
         {
-            AppSettings.AlwaysShowCheckoutBranchDlg = false;
-            AppSettings.CheckForUncommittedChangesInCheckoutBranch = true;
-            AppSettings.CloseProcessDialog = true;
+            AppSettings.AlwaysShowCheckoutBranchDlg.Value = false;
+            AppSettings.CheckForUncommittedChangesInCheckoutBranch.Value = true;
+            AppSettings.CloseProcessDialog.Value = true;
             using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
             form.Show();
             TextBlock loadingStatus = form.RevisionGrid.FindControl<TextBlock>("lblLoadingStatus")!;
@@ -3440,9 +3444,9 @@ public sealed class FormBrowseTests
         }
         finally
         {
-            AppSettings.AlwaysShowCheckoutBranchDlg = originalAlwaysShowCheckout;
-            AppSettings.CheckForUncommittedChangesInCheckoutBranch = originalCheckForUncommittedChanges;
-            AppSettings.CloseProcessDialog = originalCloseProcessDialog;
+            AppSettings.AlwaysShowCheckoutBranchDlg.Value = originalAlwaysShowCheckout;
+            AppSettings.CheckForUncommittedChangesInCheckoutBranch.Value = originalCheckForUncommittedChanges;
+            AppSettings.CloseProcessDialog.Value = originalCloseProcessDialog;
         }
     }
 
@@ -3452,9 +3456,9 @@ public sealed class FormBrowseTests
     [TestCase(true)]
     public async Task FormBrowse_branch_selector_should_discard_a_checkout_after_its_window_or_repository_changes(bool close)
     {
-        AppSettings.AlwaysShowCheckoutBranchDlg = false;
-        AppSettings.CheckForUncommittedChangesInCheckoutBranch = false;
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.AlwaysShowCheckoutBranchDlg.Value = false;
+        AppSettings.CheckForUncommittedChangesInCheckoutBranch.Value = false;
+        AppSettings.CloseProcessDialog.Value = true;
         GitModule module = CreateRepositoryWithInitialCommit();
         module.GitExecutable.RunCommand("branch feature").Should().BeTrue();
         using GitModuleTestHelper replacement = new(nameof(FormBrowseTests));
@@ -3513,10 +3517,10 @@ public sealed class FormBrowseTests
 
         try
         {
-            AppSettings.RevisionGraphShowArtificialCommits = true;
-            AppSettings.ShowGitStatusForArtificialCommits = true;
-            AppSettings.ShowGitStatusInBrowseToolbar = true;
-            AppSettings.ShowAheadBehindData = true;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = true;
+            AppSettings.ShowGitStatusForArtificialCommits.Value = true;
+            AppSettings.ShowGitStatusInBrowseToolbar.Value = true;
+            AppSettings.ShowAheadBehindData.Value = true;
 
             GitModule module = CreateRepositoryWithInitialCommit();
             GitModule remote = new(
@@ -3602,10 +3606,10 @@ public sealed class FormBrowseTests
         }
         finally
         {
-            AppSettings.RevisionGraphShowArtificialCommits = originalShowArtificial;
-            AppSettings.ShowGitStatusForArtificialCommits = originalShowArtificialStatus;
-            AppSettings.ShowGitStatusInBrowseToolbar = originalShowToolbarStatus;
-            AppSettings.ShowAheadBehindData = originalShowAheadBehind;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = originalShowArtificial;
+            AppSettings.ShowGitStatusForArtificialCommits.Value = originalShowArtificialStatus;
+            AppSettings.ShowGitStatusInBrowseToolbar.Value = originalShowToolbarStatus;
+            AppSettings.ShowAheadBehindData.Value = originalShowAheadBehind;
             TestDirectory.Delete(remoteDirectory);
         }
     }
@@ -3672,8 +3676,8 @@ public sealed class FormBrowseTests
         FormBrowse? form = null;
         try
         {
-            AppSettings.ShowStashes = true;
-            AppSettings.RepoObjectsTreeShowStashes = true;
+            AppSettings.ShowStashes.Value = true;
+            AppSettings.RepoObjectsTreeShowStashes.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), "stashed");
             module.GitExecutable.RunCommand(new GitArgumentBuilder("stash") { "push", "-m", "older left panel".Quote() });
@@ -3705,8 +3709,8 @@ public sealed class FormBrowseTests
         finally
         {
             form?.Close();
-            AppSettings.ShowStashes = originalShowStashes;
-            AppSettings.RepoObjectsTreeShowStashes = originalShowStashTree;
+            AppSettings.ShowStashes.Value = originalShowStashes;
+            AppSettings.RepoObjectsTreeShowStashes.Value = originalShowStashTree;
         }
     }
 
@@ -3720,8 +3724,8 @@ public sealed class FormBrowseTests
         FormBrowse? form = null;
         try
         {
-            AppSettings.ShowStashes = true;
-            AppSettings.RevisionGraphShowArtificialCommits = true;
+            AppSettings.ShowStashes.Value = true;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), "second");
             module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "second" });
@@ -3763,8 +3767,8 @@ public sealed class FormBrowseTests
         finally
         {
             form?.Close();
-            AppSettings.ShowStashes = originalShowStashes;
-            AppSettings.RevisionGraphShowArtificialCommits = originalShowArtificial;
+            AppSettings.ShowStashes.Value = originalShowStashes;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = originalShowArtificial;
         }
     }
 
@@ -3777,7 +3781,7 @@ public sealed class FormBrowseTests
         FormBrowse? form = null;
         try
         {
-            AppSettings.RepoObjectsTreeShowWorktrees = true;
+            AppSettings.RepoObjectsTreeShowWorktrees.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "feature" });
             module.GitExecutable.RunCommand(new GitArgumentBuilder("worktree") { "add", "--quiet", linkedPath.Quote(), "feature" });
@@ -3814,7 +3818,7 @@ public sealed class FormBrowseTests
         finally
         {
             form?.Close();
-            AppSettings.RepoObjectsTreeShowWorktrees = originalShowWorktrees;
+            AppSettings.RepoObjectsTreeShowWorktrees.Value = originalShowWorktrees;
             TestDirectory.Delete(linkedPath);
         }
     }
@@ -3823,7 +3827,7 @@ public sealed class FormBrowseTests
     [NonParallelizable]
     public void FormBrowse_should_share_one_submodule_provider_between_its_surfaces_and_isolate_other_windows()
     {
-        AppSettings.RepoObjectsTreeShowSubmodules = true;
+        AppSettings.RepoObjectsTreeShowSubmodules.Value = true;
         GitModule firstModule = CreateRepositoryWithInitialCommit();
         string secondPath = Path.Combine(_workingDirectory, "second repository");
         Directory.CreateDirectory(secondPath);
@@ -4293,13 +4297,13 @@ public sealed class FormBrowseTests
         bool? originalTelemetry = AppSettings.TelemetryEnabled;
         try
         {
-            AppSettings.TelemetryEnabled = true;
+            AppSettings.TelemetryEnabled.Value = true;
             form.helpToolStripMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
             help.TelemetryMenuItem.IsChecked.Should().BeTrue();
         }
         finally
         {
-            AppSettings.TelemetryEnabled = originalTelemetry;
+            AppSettings.TelemetryEnabled.Value = originalTelemetry;
         }
     }
 
@@ -4502,7 +4506,7 @@ public sealed class FormBrowseTests
         bool originalShowRemoteBranches = AppSettings.ShowRemoteBranches;
         try
         {
-            AppSettings.ShowRemoteBranches = false;
+            AppSettings.ShowRemoteBranches.Value = false;
             using FormBrowse form = new(commands, new BrowseArguments());
             MenuItem view = GetMainMenuItem(form, "viewToolStripMenuItem");
             MenuItem mainRemote = GetTaggedMenuItem(view, "ShowRemoteBranches");
@@ -4515,18 +4519,18 @@ public sealed class FormBrowseTests
 
             mainRemote.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
-            AppSettings.ShowRemoteBranches.Should().BeTrue();
+            AppSettings.ShowRemoteBranches.Value.Should().BeTrue();
             mainRemote.IsChecked.Should().BeTrue();
             contextRemote.IsChecked.Should().BeTrue();
 
-            AppSettings.ShowRemoteBranches = false;
+            AppSettings.ShowRemoteBranches.Value = false;
             view.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
             mainRemote.IsChecked.Should().BeFalse();
             contextRemote.IsChecked.Should().BeFalse();
         }
         finally
         {
-            AppSettings.ShowRemoteBranches = originalShowRemoteBranches;
+            AppSettings.ShowRemoteBranches.Value = originalShowRemoteBranches;
         }
     }
 
@@ -4537,10 +4541,10 @@ public sealed class FormBrowseTests
         bool originalShowGitStatus = AppSettings.ShowGitStatusForArtificialCommits;
         try
         {
-            AppSettings.RevisionGraphShowArtificialCommits = true;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = true;
             // This fixture tests navigation, not the asynchronously populated change-count
             // filter. A saved status setting must not skip its artificial destination.
-            AppSettings.ShowGitStatusForArtificialCommits = false;
+            AppSettings.ShowGitStatusForArtificialCommits.Value = false;
             GitModule module = CreateRepositoryWithInitialCommit();
             ObjectId head = module.GetCurrentCheckout();
             File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), "dirty");
@@ -4577,8 +4581,8 @@ public sealed class FormBrowseTests
         }
         finally
         {
-            AppSettings.RevisionGraphShowArtificialCommits = originalShowArtificialCommits;
-            AppSettings.ShowGitStatusForArtificialCommits = originalShowGitStatus;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = originalShowArtificialCommits;
+            AppSettings.ShowGitStatusForArtificialCommits.Value = originalShowGitStatus;
         }
     }
 
@@ -5004,7 +5008,7 @@ public sealed class FormBrowseTests
     [TestCase(true)]
     public async Task Browse_revision_refresh_should_restore_the_source_graph_draw_style(bool drawNonRelativesGray)
     {
-        AppSettings.RevisionGraphDrawNonRelativesGray = drawNonRelativesGray;
+        AppSettings.RevisionGraphDrawNonRelativesGray.Value = drawNonRelativesGray;
         GitModule module = CreateRepositoryWithInitialCommit();
         using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
         form.Show();
@@ -5051,8 +5055,8 @@ public sealed class FormBrowseTests
     [AvaloniaTest]
     public async Task Browse_submodule_node_should_open_through_its_real_owner()
     {
-        AppSettings.RepoObjectsTreeShowSubmodules = true;
-        AppSettings.ShowSubmoduleStatus = false;
+        AppSettings.RepoObjectsTreeShowSubmodules.Value = true;
+        AppSettings.ShowSubmoduleStatus.Value = false;
         GitModule parent = CreateRepositoryWithInitialCommit();
         string sourceDirectory = Path.Combine(Path.GetTempPath(), $"GitExtensions.SubmoduleSource-{Guid.NewGuid():N}");
         Directory.CreateDirectory(sourceDirectory);
@@ -5134,7 +5138,7 @@ public sealed class FormBrowseTests
     [TestCase(true, Key.F10, RawInputModifiers.Shift)]
     public async Task Recent_repository_settings_should_remove_the_focused_list_selection_by_keyboard(bool firstOpenByPointer, Key key, RawInputModifiers modifiers)
     {
-        AppSettings.MaxTopRepositories = 1;
+        AppSettings.MaxTopRepositories.Value = 1;
         AppSettings.HideTopRepositoriesFromRecentList.Value = true;
         DirectoryInfo topPath = Directory.CreateDirectory(Path.Combine(_workingDirectory, "pinned"));
         DirectoryInfo recentPath = Directory.CreateDirectory(Path.Combine(_workingDirectory, "recent"));
@@ -5198,7 +5202,7 @@ public sealed class FormBrowseTests
             Assert.Ignore("The Windows application keeps case-insensitive repository history.");
         }
 
-        AppSettings.MaxTopRepositories = 1;
+        AppSettings.MaxTopRepositories.Value = 1;
         AppSettings.HideTopRepositoriesFromRecentList.Value = true;
         DirectoryInfo upper = Directory.CreateDirectory(Path.Combine(_workingDirectory, "WorkingCopy"));
         DirectoryInfo lower = Directory.CreateDirectory(Path.Combine(_workingDirectory, "workingcopy"));
@@ -6466,8 +6470,8 @@ public sealed class FormBrowseTests
         AppSettings.ShowGpgInformation.Value = true;
         AppSettings.CommitInfoPosition.Value = position;
         AppSettings.ShowSplitViewLayout.Value = true;
-        AppSettings.RevisionGraphShowArtificialCommits = true;
-        AppSettings.ShowGitStatusForArtificialCommits = false;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = true;
+        AppSettings.ShowGitStatusForArtificialCommits.Value = false;
         GitModule module = CreateRepositoryWithInitialCommit();
         ObjectId head = module.GetCurrentCheckout();
         File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), "uncommitted");
@@ -6565,7 +6569,7 @@ public sealed class FormBrowseTests
         try
         {
             AppSettings.ShowGitNotesColumn.Value = true;
-            AppSettings.ShowGitNotes = false;
+            AppSettings.ShowGitNotes.Value = false;
             AppSettings.ShowRevisionGridTooltips.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             module.GitExecutable.RunCommand(new GitArgumentBuilder("notes")
@@ -6601,7 +6605,7 @@ public sealed class FormBrowseTests
         finally
         {
             AppSettings.ShowGitNotesColumn.Value = originalShowNotesColumn;
-            AppSettings.ShowGitNotes = originalShowGitNotes;
+            AppSettings.ShowGitNotes.Value = originalShowGitNotes;
             AppSettings.ShowRevisionGridTooltips.Value = originalShowToolTips;
         }
     }
@@ -6613,7 +6617,7 @@ public sealed class FormBrowseTests
         bool originalShowToolTips = AppSettings.ShowRevisionGridTooltips.Value;
         try
         {
-            AppSettings.ShowAuthorNameColumn = true;
+            AppSettings.ShowAuthorNameColumn.Value = true;
             AppSettings.ShowRevisionGridTooltips.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             ObjectId initialCommit = module.GetCurrentCheckout();
@@ -6671,7 +6675,7 @@ public sealed class FormBrowseTests
         }
         finally
         {
-            AppSettings.ShowAuthorNameColumn = originalShowAuthor;
+            AppSettings.ShowAuthorNameColumn.Value = originalShowAuthor;
             AppSettings.ShowRevisionGridTooltips.Value = originalShowToolTips;
         }
     }
@@ -6724,7 +6728,7 @@ public sealed class FormBrowseTests
     public async Task Revision_copy_submenu_should_keep_branch_and_tag_captions_noninteractive()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.ShowTags = true;
+        AppSettings.ShowTags.Value = true;
         GitModule module = CreateRepositoryWithInitialCommit();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("tag") { "v1" }).Should().BeTrue();
         ObjectId head = module.GetCurrentCheckout();
@@ -7186,7 +7190,7 @@ public sealed class FormBrowseTests
         bool focused)
     {
         bool previousAlwaysShowAdvanced = AppSettings.AlwaysShowAdvOpt;
-        AppSettings.AlwaysShowAdvOpt = alwaysShowAdvanced;
+        AppSettings.AlwaysShowAdvOpt.Value = alwaysShowAdvanced;
         GitModule module = CreateRepositoryWithInitialCommit();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "feature" }).Should().BeTrue();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "other" }).Should().BeTrue();
@@ -7304,7 +7308,7 @@ public sealed class FormBrowseTests
         {
             form.RevisionGrid.FindControl<ContextMenu>("mainContextMenu")?.Close();
             form.Close();
-            AppSettings.AlwaysShowAdvOpt = previousAlwaysShowAdvanced;
+            AppSettings.AlwaysShowAdvOpt.Value = previousAlwaysShowAdvanced;
         }
     }
 
@@ -7321,7 +7325,7 @@ public sealed class FormBrowseTests
         FormBrowse? form = null;
         try
         {
-            AppSettings.ShowStashes = true;
+            AppSettings.ShowStashes.Value = true;
             AppSettings.ShowReflogReferences.Value = false;
             AppSettings.SetInt(limitSetting, limit);
             GitModule module = CreateRepositoryWithInitialCommit();
@@ -7352,7 +7356,7 @@ public sealed class FormBrowseTests
         finally
         {
             form?.Close();
-            AppSettings.ShowStashes = previousShowStashes;
+            AppSettings.ShowStashes.Value = previousShowStashes;
             AppSettings.ShowReflogReferences.Value = previousShowReflog;
             AppSettings.SettingsContainer.SetString(limitSetting, previousLimit);
         }
@@ -7375,8 +7379,8 @@ public sealed class FormBrowseTests
         FormBrowse? form = null;
         try
         {
-            AppSettings.RevisionGraphShowArtificialCommits = true;
-            AppSettings.ShowGitStatusForArtificialCommits = showStatus;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = true;
+            AppSettings.ShowGitStatusForArtificialCommits.Value = showStatus;
             GitModule module = CreateRepositoryWithInitialCommit();
             form = new FormBrowse(new GitUICommands(_serviceContainer, module), new BrowseArguments());
             form.Show();
@@ -7415,8 +7419,8 @@ public sealed class FormBrowseTests
         finally
         {
             form?.Close();
-            AppSettings.RevisionGraphShowArtificialCommits = previousShowArtificial;
-            AppSettings.ShowGitStatusForArtificialCommits = previousShowStatus;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = previousShowArtificial;
+            AppSettings.ShowGitStatusForArtificialCommits.Value = previousShowStatus;
         }
     }
 
@@ -7429,7 +7433,7 @@ public sealed class FormBrowseTests
         FormBrowse? form = null;
         try
         {
-            AppSettings.RevisionGraphShowArtificialCommits = true;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
             File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), "second");
             module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "second" })
@@ -7465,7 +7469,7 @@ public sealed class FormBrowseTests
         finally
         {
             form?.Close();
-            AppSettings.RevisionGraphShowArtificialCommits = previousShowArtificial;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = previousShowArtificial;
         }
     }
 
@@ -7524,7 +7528,7 @@ public sealed class FormBrowseTests
         File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), "second revision\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "second" }).Should().BeTrue();
         ObjectId second = module.GetCurrentCheckout();
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
         DiffListSortType originalSort = DiffListSortService.Instance.DiffListSorting;
         DiffListSortService.Instance.DiffListSorting = DiffListSortType.FilePath;
         using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1200, Height = 800 };
@@ -7587,7 +7591,7 @@ public sealed class FormBrowseTests
         File.WriteAllText(firstFile, "updated");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "folder-updated" }).Should().BeTrue();
         ObjectId checkout = module.GetCurrentCheckout();
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
         AppSettings.UseBrowseForFileHistory.Value = false;
         DiffListSortType previousSort = DiffListSortService.Instance.DiffListSorting;
         DiffListSortService.Instance.DiffListSorting = DiffListSortType.FilePath;
@@ -7633,7 +7637,7 @@ public sealed class FormBrowseTests
         module.GitExecutable.RunCommand("add -- quoted.txt unquoted.txt").Should().BeTrue();
         module.GitExecutable.RunCommand("commit --quiet -m grep").Should().BeTrue();
         ObjectId revision = module.GetCurrentCheckout();
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
         AppSettings.ShowFindInCommitFilesGitGrep.Value = true;
         AppSettings.GitGrepUserArguments.Value = string.Empty;
 
@@ -7685,7 +7689,7 @@ public sealed class FormBrowseTests
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", laterPath }).Should().BeTrue();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "later" }).Should().BeTrue();
         ObjectId second = module.GetCurrentCheckout();
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
         AppSettings.ShowFindInCommitFilesGitGrep.Value = true;
         AppSettings.FileStatusMergeSingleItemWithFolder.Value = false;
         DiffListSortType previousSort = DiffListSortService.Instance.DiffListSorting;

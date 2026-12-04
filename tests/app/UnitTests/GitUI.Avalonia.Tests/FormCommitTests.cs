@@ -644,7 +644,7 @@ public sealed class FormCommitTests
     [TestCase(true)]
     public async Task Stage_button_should_complete_after_an_index_lock_failure_and_allow_retry(bool showErrors)
     {
-        AppSettings.ShowErrorsWhenStagingFiles = showErrors;
+        AppSettings.ShowErrorsWhenStagingFiles.Value = showErrors;
         GitModule module = CreateRepositoryWithTwoUnstagedChanges();
         string lockPath = Path.Combine(_workingDirectory, ".git", "index.lock");
         FormCommit form = new(new GitUICommands(_serviceContainer, module));
@@ -799,7 +799,7 @@ public sealed class FormCommitTests
     public async Task FormCommit_should_add_body_only_word_wrap_to_the_message_context_menu()
     {
         int originalLineLimit = AppSettings.CommitValidationMaxCntCharsPerLine;
-        AppSettings.CommitValidationMaxCntCharsPerLine = 12;
+        AppSettings.CommitValidationMaxCntCharsPerLine.Value = 12;
         FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()));
         try
         {
@@ -822,7 +822,7 @@ public sealed class FormCommitTests
         {
             form.Close();
             await form.WaitForClosePersistenceAsync();
-            AppSettings.CommitValidationMaxCntCharsPerLine = originalLineLimit;
+            AppSettings.CommitValidationMaxCntCharsPerLine.Value = originalLineLimit;
         }
     }
 
@@ -1043,7 +1043,7 @@ public sealed class FormCommitTests
     public async Task FormCommit_should_keep_Amend_changes_made_during_draft_recovery(bool saved, bool? selected)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.UseFormCommitMessage = true;
+        AppSettings.UseFormCommitMessage.Value = true;
         GitModule module = CreateCleanRepository();
         using FormCommit form = new(new GitUICommands(_serviceContainer, module));
         FormCommit.TestAccessor controls = form.GetTestAccessor();
@@ -1086,7 +1086,7 @@ public sealed class FormCommitTests
     public async Task FormCommit_should_load_the_git_template_instead_of_the_recovery_message_when_the_editor_is_disabled()
     {
         bool useFormCommitMessage = AppSettings.UseFormCommitMessage;
-        AppSettings.UseFormCommitMessage = false;
+        AppSettings.UseFormCommitMessage.Value = false;
         GitModule module = CreateRepositoryWithTwoUnstagedChanges();
         string templatePath = Path.Combine(_workingDirectory, "commit-template.txt");
         File.WriteAllText(templatePath, "Configured template");
@@ -1106,7 +1106,7 @@ public sealed class FormCommitTests
         {
             form.Close();
             await form.WaitForClosePersistenceAsync();
-            AppSettings.UseFormCommitMessage = useFormCommitMessage;
+            AppSettings.UseFormCommitMessage.Value = useFormCommitMessage;
         }
     }
 
@@ -1163,7 +1163,7 @@ public sealed class FormCommitTests
     public void FormCommit_should_build_the_complete_commit_argument_contract()
     {
         bool useFormCommitMessage = AppSettings.UseFormCommitMessage;
-        AppSettings.UseFormCommitMessage = true;
+        AppSettings.UseFormCommitMessage.Value = true;
         GitModule module = CreateRepositoryWithTwoUnstagedChanges();
         FormCommit form = new(new GitUICommands(_serviceContainer, module));
         try
@@ -1188,7 +1188,7 @@ public sealed class FormCommitTests
         }
         finally
         {
-            AppSettings.UseFormCommitMessage = useFormCommitMessage;
+            AppSettings.UseFormCommitMessage.Value = useFormCommitMessage;
             form.Close();
         }
     }
@@ -1287,12 +1287,12 @@ public sealed class FormCommitTests
     public async Task FormCommit_should_apply_the_original_message_from_the_history_flyout()
     {
         const string previous = "  Restored subject  \n\n  body \t  ";
-        AppSettings.CommitDialogShowOnlyMyMessages = false;
+        AppSettings.CommitDialogShowOnlyMyMessages.Value = false;
         FormCommit form = new(new GitUICommands(_serviceContainer, CreateCleanRepository()));
         try
         {
             form.Show();
-            AppSettings.LastCommitMessage = previous;
+            AppSettings.LastCommitMessage.Value = previous;
             DropDownButton history = form.FindControl<DropDownButton>("commitMessageToolStripMenuItem")!;
             form.UpdateLayout();
             Click(history);
@@ -1382,8 +1382,8 @@ public sealed class FormCommitTests
         try
         {
             form.Show();
-            AppSettings.LastCommitMessage = "Last message from another repository";
-            AppSettings.CommitDialogShowOnlyMyMessages = false;
+            AppSettings.LastCommitMessage.Value = "Last message from another repository";
+            AppSettings.CommitDialogShowOnlyMyMessages.Value = false;
             CommitTemplateItem.SaveToSettings([new CommitTemplateItem("Saved template", "Template body", icon: null, isRegex: false)]);
             MenuFlyout messageHistory = (MenuFlyout)form.FindControl<DropDownButton>("commitMessageToolStripMenuItem")!.Flyout!;
             MenuFlyout templates = (MenuFlyout)form.FindControl<DropDownButton>("commitTemplatesToolStripMenuItem")!.Flyout!;
@@ -1413,9 +1413,9 @@ public sealed class FormCommitTests
         }
         finally
         {
-            AppSettings.LastCommitMessage = lastCommitMessage;
-            AppSettings.CommitTemplates = commitTemplates;
-            AppSettings.CommitDialogShowOnlyMyMessages = showOnlyMyMessages;
+            AppSettings.LastCommitMessage.Value = lastCommitMessage;
+            AppSettings.CommitTemplates.Value = commitTemplates;
+            AppSettings.CommitDialogShowOnlyMyMessages.Value = showOnlyMyMessages;
             form.Close();
             await form.WaitForClosePersistenceAsync();
         }
@@ -1433,20 +1433,20 @@ public sealed class FormCommitTests
         FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()));
         try
         {
-            AppSettings.CommitValidationMaxCntCharsFirstLine = 5;
-            AppSettings.CommitValidationMaxCntCharsPerLine = 0;
-            AppSettings.CommitValidationSecondLineMustBeEmpty = false;
-            AppSettings.CommitValidationRegEx = string.Empty;
+            AppSettings.CommitValidationMaxCntCharsFirstLine.Value = 5;
+            AppSettings.CommitValidationMaxCntCharsPerLine.Value = 0;
+            AppSettings.CommitValidationSecondLineMustBeEmpty.Value = false;
+            AppSettings.CommitValidationRegEx.Value = string.Empty;
 
             form.IsCommitMessageValid("Too long").Should().BeFalse();
             stub.Messages.Should().ContainSingle(message => message.Contains("too many characters", StringComparison.Ordinal));
         }
         finally
         {
-            AppSettings.CommitValidationMaxCntCharsFirstLine = maxFirstLine;
-            AppSettings.CommitValidationMaxCntCharsPerLine = maxPerLine;
-            AppSettings.CommitValidationSecondLineMustBeEmpty = secondLineEmpty;
-            AppSettings.CommitValidationRegEx = validationRegex;
+            AppSettings.CommitValidationMaxCntCharsFirstLine.Value = maxFirstLine;
+            AppSettings.CommitValidationMaxCntCharsPerLine.Value = maxPerLine;
+            AppSettings.CommitValidationSecondLineMustBeEmpty.Value = secondLineEmpty;
+            AppSettings.CommitValidationRegEx.Value = validationRegex;
             WinFormsShims.ShimHost.MessageBoxHost = new StubMessageBoxHost { Result = WinFormsShims.DialogResult.Yes };
             form.Close();
         }
@@ -1465,11 +1465,11 @@ public sealed class FormCommitTests
         try
         {
             AppSettings.CommitFont = expectedFont;
-            AppSettings.CommitValidationMaxCntCharsFirstLine = 0;
-            AppSettings.CommitValidationMaxCntCharsPerLine = 20;
-            AppSettings.CommitValidationSecondLineMustBeEmpty = true;
-            AppSettings.CommitValidationAutoWrap = true;
-            AppSettings.CommitValidationIndentAfterFirstLine = true;
+            AppSettings.CommitValidationMaxCntCharsFirstLine.Value = 0;
+            AppSettings.CommitValidationMaxCntCharsPerLine.Value = 20;
+            AppSettings.CommitValidationSecondLineMustBeEmpty.Value = true;
+            AppSettings.CommitValidationAutoWrap.Value = true;
+            AppSettings.CommitValidationIndentAfterFirstLine.Value = true;
             FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()));
             try
             {
@@ -1492,11 +1492,11 @@ public sealed class FormCommitTests
         finally
         {
             AppSettings.CommitFont = commitFont;
-            AppSettings.CommitValidationMaxCntCharsFirstLine = maxFirstLine;
-            AppSettings.CommitValidationMaxCntCharsPerLine = maxPerLine;
-            AppSettings.CommitValidationSecondLineMustBeEmpty = secondLineEmpty;
-            AppSettings.CommitValidationAutoWrap = autoWrap;
-            AppSettings.CommitValidationIndentAfterFirstLine = indentAfterFirstLine;
+            AppSettings.CommitValidationMaxCntCharsFirstLine.Value = maxFirstLine;
+            AppSettings.CommitValidationMaxCntCharsPerLine.Value = maxPerLine;
+            AppSettings.CommitValidationSecondLineMustBeEmpty.Value = secondLineEmpty;
+            AppSettings.CommitValidationAutoWrap.Value = autoWrap;
+            AppSettings.CommitValidationIndentAfterFirstLine.Value = indentAfterFirstLine;
         }
     }
 
@@ -1504,7 +1504,7 @@ public sealed class FormCommitTests
     public async Task FormCommit_should_keep_a_matching_empty_term_in_selection_filter_history()
     {
         bool selectionFilterVisible = AppSettings.CommitDialogSelectionFilter;
-        AppSettings.CommitDialogSelectionFilter = true;
+        AppSettings.CommitDialogSelectionFilter.Value = true;
         try
         {
             FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()));
@@ -1555,7 +1555,7 @@ public sealed class FormCommitTests
         }
         finally
         {
-            AppSettings.CommitDialogSelectionFilter = selectionFilterVisible;
+            AppSettings.CommitDialogSelectionFilter.Value = selectionFilterVisible;
         }
     }
 
@@ -1568,10 +1568,10 @@ public sealed class FormCommitTests
         bool showCommitAndPush = AppSettings.ShowCommitAndPush;
         try
         {
-            AppSettings.CommitDialogSelectionFilter = true;
-            AppSettings.ShowResetAllChanges = false;
-            AppSettings.ShowResetWorkTreeChanges = false;
-            AppSettings.ShowCommitAndPush = false;
+            AppSettings.CommitDialogSelectionFilter.Value = true;
+            AppSettings.ShowResetAllChanges.Value = false;
+            AppSettings.ShowResetWorkTreeChanges.Value = false;
+            AppSettings.ShowCommitAndPush.Value = false;
             FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()));
             try
             {
@@ -1606,10 +1606,10 @@ public sealed class FormCommitTests
         }
         finally
         {
-            AppSettings.CommitDialogSelectionFilter = selectionFilterVisible;
-            AppSettings.ShowResetAllChanges = showResetAll;
-            AppSettings.ShowResetWorkTreeChanges = showResetWorkTree;
-            AppSettings.ShowCommitAndPush = showCommitAndPush;
+            AppSettings.CommitDialogSelectionFilter.Value = selectionFilterVisible;
+            AppSettings.ShowResetAllChanges.Value = showResetAll;
+            AppSettings.ShowResetWorkTreeChanges.Value = showResetWorkTree;
+            AppSettings.ShowCommitAndPush.Value = showCommitAndPush;
         }
     }
 
@@ -1618,8 +1618,8 @@ public sealed class FormCommitTests
     {
         using AppSettingsTestScope settings = new();
         using TranslationTestScope translation = new("");
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.UseFormCommitMessage = true;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.UseFormCommitMessage.Value = true;
         TestScriptEventRecorder.Install(_serviceContainer);
         GitModule module = CreateCleanRepository();
         module.SetSetting("core.hooksPath", Path.Combine(_workingDirectory, "unused-hooks"));
@@ -1687,8 +1687,8 @@ public sealed class FormCommitTests
     {
         using AppSettingsTestScope settings = new();
         using TranslationTestScope translation = new("");
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.UseFormCommitMessage = true;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.UseFormCommitMessage.Value = true;
         TestScriptEventRecorder scripts = TestScriptEventRecorder.Install(_serviceContainer);
         GitModule module = CreateCleanRepository();
         module.SetSetting("core.hooksPath", Path.Combine(_workingDirectory, "unused-hooks"));
@@ -1759,9 +1759,9 @@ public sealed class FormCommitTests
     {
         using AppSettingsTestScope settings = new();
         using TranslationTestScope translation = new("");
-        AppSettings.UseFormCommitMessage = true;
-        AppSettings.CommitValidationMaxCntCharsFirstLine = 5;
-        AppSettings.CommitValidationMaxCntCharsPerLine = 5;
+        AppSettings.UseFormCommitMessage.Value = true;
+        AppSettings.CommitValidationMaxCntCharsFirstLine.Value = 5;
+        AppSettings.CommitValidationMaxCntCharsPerLine.Value = 5;
         TestScriptEventRecorder scripts = TestScriptEventRecorder.Install(_serviceContainer);
         GitModule module = CreateCleanRepository();
         ObjectId initialCommit = module.GetCurrentCheckout();
@@ -1818,8 +1818,8 @@ public sealed class FormCommitTests
     public async Task FormCommit_should_protect_the_commit_flow_while_staging_approved_files(bool closeWhileStaging)
     {
         using TranslationTestScope translation = new("");
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.UseFormCommitMessage = true;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.UseFormCommitMessage.Value = true;
         TestScriptEventRecorder.Install(_serviceContainer);
         GitModule module = CreateCleanRepository();
         module.SetSetting("core.hooksPath", Path.Combine(_workingDirectory, "unused-hooks"));
@@ -1902,7 +1902,7 @@ public sealed class FormCommitTests
     {
         bool closeProcessDialog = AppSettings.CloseProcessDialog;
         string lastCommitMessage = AppSettings.LastCommitMessage;
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         TestScriptEventRecorder scriptEvents = TestScriptEventRecorder.Install(_serviceContainer);
         GitModule module = CreateRepositoryWithTwoUnstagedChanges();
         ObjectId initialCommit = module.GetCurrentCheckout();
@@ -1951,8 +1951,8 @@ public sealed class FormCommitTests
         }
         finally
         {
-            AppSettings.CloseProcessDialog = closeProcessDialog;
-            AppSettings.LastCommitMessage = lastCommitMessage;
+            AppSettings.CloseProcessDialog.Value = closeProcessDialog;
+            AppSettings.LastCommitMessage.Value = lastCommitMessage;
             if (form.IsVisible)
             {
                 form.Close();
@@ -1997,11 +1997,11 @@ public sealed class FormCommitTests
             File.WriteAllText(Path.Combine(parent.Module.WorkingDirGitDir, "index.lock"), string.Empty);
         }
 
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.CloseCommitDialogAfterCommit = true;
-        AppSettings.UseFormCommitMessage = true;
-        AppSettings.StageInSuperprojectAfterCommit = true;
-        AppSettings.ShowErrorsWhenStagingFiles = showStageErrors;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.CloseCommitDialogAfterCommit.Value = true;
+        AppSettings.UseFormCommitMessage.Value = true;
+        AppSettings.StageInSuperprojectAfterCommit.Value = true;
+        AppSettings.ShowErrorsWhenStagingFiles.Value = showStageErrors;
         StubMessageBoxHost messageBoxes = new() { Result = WinFormsShims.DialogResult.OK };
         WinFormsShims.ShimHost.MessageBoxHost = messageBoxes;
         using FormCommit form = new(new GitUICommands(_serviceContainer, child));
@@ -2052,9 +2052,9 @@ public sealed class FormCommitTests
         bool closeCommitDialog = AppSettings.CloseCommitDialogAfterCommit;
         bool useFormCommitMessage = AppSettings.UseFormCommitMessage;
         string lastCommitMessage = AppSettings.LastCommitMessage;
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.CloseCommitDialogAfterCommit = true;
-        AppSettings.UseFormCommitMessage = true;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.CloseCommitDialogAfterCommit.Value = true;
+        AppSettings.UseFormCommitMessage.Value = true;
         GitModule module = CreateRepositoryWithTwoUnstagedChanges();
         ObjectId initialCommit = module.GetCurrentCheckout();
         string hookPath = Path.Combine(_workingDirectory, ".git", "hooks", "pre-commit");
@@ -2095,10 +2095,10 @@ public sealed class FormCommitTests
         }
         finally
         {
-            AppSettings.CloseProcessDialog = closeProcessDialog;
-            AppSettings.CloseCommitDialogAfterCommit = closeCommitDialog;
-            AppSettings.UseFormCommitMessage = useFormCommitMessage;
-            AppSettings.LastCommitMessage = lastCommitMessage;
+            AppSettings.CloseProcessDialog.Value = closeProcessDialog;
+            AppSettings.CloseCommitDialogAfterCommit.Value = closeCommitDialog;
+            AppSettings.UseFormCommitMessage.Value = useFormCommitMessage;
+            AppSettings.LastCommitMessage.Value = lastCommitMessage;
             if (form.IsVisible)
             {
                 form.Close();
@@ -2195,7 +2195,7 @@ public sealed class FormCommitTests
     [AvaloniaTest]
     public async Task FormCommit_reset_should_get_its_delete_choice_from_filtered_files()
     {
-        AppSettings.ShowResetWorkTreeChanges = true;
+        AppSettings.ShowResetWorkTreeChanges.Value = true;
         GitModule module = CreateRepositoryWithTwoUnstagedChanges();
         FormCommit form = new(new GitUICommands(_serviceContainer, module));
         try

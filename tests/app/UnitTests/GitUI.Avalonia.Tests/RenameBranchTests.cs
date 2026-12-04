@@ -39,7 +39,7 @@ public sealed class RenameBranchTests
 
         _closeProcessDialog = AppSettings.CloseProcessDialog;
         _revisionGraphShowArtificialCommits = AppSettings.RevisionGraphShowArtificialCommits;
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
 
         _serviceContainer = new ServiceContainer();
         GitExtUtils.ServiceContainerRegistry.RegisterServices(_serviceContainer);
@@ -62,8 +62,8 @@ public sealed class RenameBranchTests
     [TearDown]
     public void TearDown()
     {
-        AppSettings.CloseProcessDialog = _closeProcessDialog;
-        AppSettings.RevisionGraphShowArtificialCommits = _revisionGraphShowArtificialCommits;
+        AppSettings.CloseProcessDialog.Value = _closeProcessDialog;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = _revisionGraphShowArtificialCommits;
         _serviceContainer.Dispose();
         TestDirectory.Delete(_workingDirectory);
     }
@@ -166,7 +166,7 @@ public sealed class RenameBranchTests
     [AvaloniaTest]
     public void Rename_click_should_block_a_second_click_while_Git_runs()
     {
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         GitModule module = CreateRepositoryWithInitialCommit(branchName: "old-name");
         GitUICommands commands = new(_serviceContainer, module);
         using FormRenameBranch form = new(commands, "old-name");
@@ -206,7 +206,7 @@ public sealed class RenameBranchTests
     [AvaloniaTest]
     public void Rename_click_should_rename_a_branch_in_a_real_repository()
     {
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
 
         GitModule module = CreateRepositoryWithInitialCommit(branchName: "old-name");
         GitUICommands commands = new(_serviceContainer, module);

@@ -35,15 +35,15 @@ public partial class CommitDialogSettingsPage : SettingsPageWithHeader
 
     protected override void PageToSettings()
     {
-        AppSettings.ShowErrorsWhenStagingFiles = chkShowErrorsWhenStagingFiles.IsChecked == true;
-        AppSettings.EnsureCommitMessageSecondLineEmpty = chkEnsureCommitMessageSecondLineEmpty.IsChecked == true;
-        AppSettings.UseFormCommitMessage = chkWriteCommitMessageInCommitWindow.IsChecked == true;
-        AppSettings.CommitDialogNumberOfPreviousMessages = (int)(_NO_TRANSLATE_CommitDialogNumberOfPreviousMessages.Value ?? 1);
-        AppSettings.ShowCommitAndPush = chkShowCommitAndPush.IsChecked == true;
-        AppSettings.ShowResetWorkTreeChanges = chkShowResetWorkTreeChanges.IsChecked == true;
-        AppSettings.ShowResetAllChanges = chkShowResetAllChanges.IsChecked == true;
-        AppSettings.ProvideAutocompletion = chkAutocomplete.IsChecked == true;
-        AppSettings.RememberAmendCommitState = cbRememberAmendCommitState.IsChecked == true;
+        AppSettings.ShowErrorsWhenStagingFiles.Value = chkShowErrorsWhenStagingFiles.IsChecked == true;
+        AppSettings.EnsureCommitMessageSecondLineEmpty.Value = chkEnsureCommitMessageSecondLineEmpty.IsChecked == true;
+        AppSettings.UseFormCommitMessage.Value = chkWriteCommitMessageInCommitWindow.IsChecked == true;
+        AppSettings.CommitDialogNumberOfPreviousMessages.Value = (int)(_NO_TRANSLATE_CommitDialogNumberOfPreviousMessages.Value ?? 1);
+        AppSettings.ShowCommitAndPush.Value = chkShowCommitAndPush.IsChecked == true;
+        AppSettings.ShowResetWorkTreeChanges.Value = chkShowResetWorkTreeChanges.IsChecked == true;
+        AppSettings.ShowResetAllChanges.Value = chkShowResetAllChanges.IsChecked == true;
+        AppSettings.ProvideAutocompletion.Value = chkAutocomplete.IsChecked == true;
+        AppSettings.RememberAmendCommitState.Value = cbRememberAmendCommitState.IsChecked == true;
 
         base.PageToSettings();
     }

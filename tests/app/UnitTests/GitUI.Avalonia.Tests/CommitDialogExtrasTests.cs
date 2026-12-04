@@ -288,7 +288,7 @@ public sealed class CommitDialogExtrasTests
         CommitSettingsSnapshot snapshot = CommitSettingsSnapshot.Capture();
         try
         {
-            AppSettings.CommitTemplates = string.Empty;
+            AppSettings.CommitTemplates.Value = string.Empty;
             FormCommitTemplateSettings form = new(CreateCommands());
             form.Show();
             form.FindControl<TextBox>("_NO_TRANSLATE_textBoxCommitTemplateName")!.Text = "Feature";
@@ -304,12 +304,12 @@ public sealed class CommitDialogExtrasTests
 
             form.FindControl<Button>("buttonOk")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
-            AppSettings.CommitValidationMaxCntCharsFirstLine.Should().Be(52);
-            AppSettings.CommitValidationMaxCntCharsPerLine.Should().Be(72);
-            AppSettings.CommitValidationRegEx.Should().Be("^[A-Z]+-[0-9]+");
-            AppSettings.CommitValidationAutoWrap.Should().BeFalse();
-            AppSettings.CommitValidationIndentAfterFirstLine.Should().BeFalse();
-            AppSettings.CommitValidationSecondLineMustBeEmpty.Should().BeTrue();
+            AppSettings.CommitValidationMaxCntCharsFirstLine.Value.Should().Be(52);
+            AppSettings.CommitValidationMaxCntCharsPerLine.Value.Should().Be(72);
+            AppSettings.CommitValidationRegEx.Value.Should().Be("^[A-Z]+-[0-9]+");
+            AppSettings.CommitValidationAutoWrap.Value.Should().BeFalse();
+            AppSettings.CommitValidationIndentAfterFirstLine.Value.Should().BeFalse();
+            AppSettings.CommitValidationSecondLineMustBeEmpty.Value.Should().BeTrue();
             CommitTemplateItem[] templates = CommitTemplateItem.LoadFromSettings()!;
             templates[0].Name.Should().Be("Feature");
             templates[0].Text.Should().Be("feature text");
@@ -328,8 +328,8 @@ public sealed class CommitDialogExtrasTests
         CommitSettingsSnapshot snapshot = CommitSettingsSnapshot.Capture();
         try
         {
-            AppSettings.CommitTemplates = string.Empty;
-            AppSettings.CommitValidationMaxCntCharsFirstLine = 50;
+            AppSettings.CommitTemplates.Value = string.Empty;
+            AppSettings.CommitValidationMaxCntCharsFirstLine.Value = 50;
             FormCommitTemplateSettings form = new(CreateCommands());
             form.Show();
             form.FindControl<TextBox>("_NO_TRANSLATE_textBoxCommitTemplateName")!.Text = "unsaved";
@@ -338,8 +338,8 @@ public sealed class CommitDialogExtrasTests
             form.FindControl<Button>("buttonCancel")!.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
 
             form.IsVisible.Should().BeFalse();
-            AppSettings.CommitTemplates.Should().BeEmpty();
-            AppSettings.CommitValidationMaxCntCharsFirstLine.Should().Be(50);
+            AppSettings.CommitTemplates.Value.Should().BeEmpty();
+            AppSettings.CommitValidationMaxCntCharsFirstLine.Value.Should().Be(50);
         }
         finally
         {
@@ -375,13 +375,13 @@ public sealed class CommitDialogExtrasTests
 
         public void Restore()
         {
-            AppSettings.CommitTemplates = Templates;
-            AppSettings.CommitValidationMaxCntCharsFirstLine = MaxFirstLineLength;
-            AppSettings.CommitValidationMaxCntCharsPerLine = MaxLineLength;
-            AppSettings.CommitValidationSecondLineMustBeEmpty = SecondLineEmpty;
-            AppSettings.CommitValidationIndentAfterFirstLine = UseIndent;
-            AppSettings.CommitValidationAutoWrap = AutoWrap;
-            AppSettings.CommitValidationRegEx = ValidationRegex;
+            AppSettings.CommitTemplates.Value = Templates;
+            AppSettings.CommitValidationMaxCntCharsFirstLine.Value = MaxFirstLineLength;
+            AppSettings.CommitValidationMaxCntCharsPerLine.Value = MaxLineLength;
+            AppSettings.CommitValidationSecondLineMustBeEmpty.Value = SecondLineEmpty;
+            AppSettings.CommitValidationIndentAfterFirstLine.Value = UseIndent;
+            AppSettings.CommitValidationAutoWrap.Value = AutoWrap;
+            AppSettings.CommitValidationRegEx.Value = ValidationRegex;
         }
     }
 }

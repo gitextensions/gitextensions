@@ -52,8 +52,8 @@ public sealed class CustomDiffMergeToolRefreshTests
         _previousMergeTools = ToolsField.GetValue(CustomDiffMergeToolCache.MergeToolCache);
         _showAvailableDiffTools = AppSettings.GetString("difftools.showavailable", null);
         _showAheadBehindData = AppSettings.GetString("showaheadbehinddata", null);
-        AppSettings.ShowAvailableDiffTools = true;
-        AppSettings.ShowAheadBehindData = false;
+        AppSettings.ShowAvailableDiffTools.Value = true;
+        AppSettings.ShowAheadBehindData.Value = false;
         await CustomDiffMergeToolCache.DiffToolCache.ClearAsync();
         await CustomDiffMergeToolCache.MergeToolCache.ClearAsync();
     }

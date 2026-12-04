@@ -99,7 +99,7 @@ public sealed class HotkeyTests
     public void HotkeySettingsManager_should_load_default_browse_hotkeys()
     {
         string? serializedHotkeys = AppSettings.SerializedHotkeys;
-        AppSettings.SerializedHotkeys = string.Empty;
+        AppSettings.SerializedHotkeys.Value = string.Empty;
         try
         {
             IHotkeySettingsLoader loader = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
@@ -165,7 +165,7 @@ public sealed class HotkeyTests
         }
         finally
         {
-            AppSettings.SerializedHotkeys = serializedHotkeys!;
+            AppSettings.SerializedHotkeys.Value = serializedHotkeys!;
         }
     }
 
@@ -173,7 +173,7 @@ public sealed class HotkeyTests
     public void HotkeySettingsManager_should_load_the_original_commit_dialog_hotkeys()
     {
         string? serializedHotkeys = AppSettings.SerializedHotkeys;
-        AppSettings.SerializedHotkeys = string.Empty;
+        AppSettings.SerializedHotkeys.Value = string.Empty;
         try
         {
             IHotkeySettingsLoader loader = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
@@ -207,7 +207,7 @@ public sealed class HotkeyTests
         }
         finally
         {
-            AppSettings.SerializedHotkeys = serializedHotkeys ?? string.Empty;
+            AppSettings.SerializedHotkeys.Value = serializedHotkeys ?? string.Empty;
         }
     }
 
@@ -215,7 +215,7 @@ public sealed class HotkeyTests
     public void HotkeySettingsManager_should_expose_user_scripts_in_the_original_settings_category()
     {
         string? serializedHotkeys = AppSettings.SerializedHotkeys;
-        AppSettings.SerializedHotkeys = string.Empty;
+        AppSettings.SerializedHotkeys.Value = string.Empty;
         try
         {
             ScriptInfo script = new() { Name = "&Review", HotkeyCommandIdentifier = 9012 };
@@ -232,7 +232,7 @@ public sealed class HotkeyTests
         }
         finally
         {
-            AppSettings.SerializedHotkeys = serializedHotkeys!;
+            AppSettings.SerializedHotkeys.Value = serializedHotkeys!;
         }
     }
 
@@ -257,7 +257,7 @@ public sealed class HotkeyTests
     public void HotkeySettingsManager_should_load_default_FileViewer_hotkeys()
     {
         string? serializedHotkeys = AppSettings.SerializedHotkeys;
-        AppSettings.SerializedHotkeys = string.Empty;
+        AppSettings.SerializedHotkeys.Value = string.Empty;
         try
         {
             IHotkeySettingsLoader loader = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
@@ -286,7 +286,7 @@ public sealed class HotkeyTests
         }
         finally
         {
-            AppSettings.SerializedHotkeys = serializedHotkeys!;
+            AppSettings.SerializedHotkeys.Value = serializedHotkeys!;
         }
     }
 
@@ -294,7 +294,7 @@ public sealed class HotkeyTests
     public void HotkeySettingsManager_should_load_default_resolve_conflicts_hotkeys()
     {
         string? serializedHotkeys = AppSettings.SerializedHotkeys;
-        AppSettings.SerializedHotkeys = string.Empty;
+        AppSettings.SerializedHotkeys.Value = string.Empty;
         try
         {
             IHotkeySettingsLoader loader = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
@@ -310,7 +310,7 @@ public sealed class HotkeyTests
         }
         finally
         {
-            AppSettings.SerializedHotkeys = serializedHotkeys!;
+            AppSettings.SerializedHotkeys.Value = serializedHotkeys!;
         }
     }
 
@@ -318,7 +318,7 @@ public sealed class HotkeyTests
     public void HotkeySettingsManager_should_load_default_stash_hotkeys()
     {
         string? serializedHotkeys = AppSettings.SerializedHotkeys;
-        AppSettings.SerializedHotkeys = string.Empty;
+        AppSettings.SerializedHotkeys.Value = string.Empty;
         try
         {
             IHotkeySettingsLoader loader = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
@@ -337,7 +337,7 @@ public sealed class HotkeyTests
         }
         finally
         {
-            AppSettings.SerializedHotkeys = serializedHotkeys!;
+            AppSettings.SerializedHotkeys.Value = serializedHotkeys!;
         }
     }
 
@@ -345,7 +345,7 @@ public sealed class HotkeyTests
     public void HotkeySettingsManager_should_load_upstream_revision_grid_hotkeys()
     {
         string? serializedHotkeys = AppSettings.SerializedHotkeys;
-        AppSettings.SerializedHotkeys = string.Empty;
+        AppSettings.SerializedHotkeys.Value = string.Empty;
         try
         {
             IHotkeySettingsLoader loader = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
@@ -364,7 +364,7 @@ public sealed class HotkeyTests
         }
         finally
         {
-            AppSettings.SerializedHotkeys = serializedHotkeys!;
+            AppSettings.SerializedHotkeys.Value = serializedHotkeys!;
         }
     }
 
@@ -391,7 +391,7 @@ public sealed class HotkeyTests
                 serializer.Serialize(xmlWriter, settings);
             }
 
-            AppSettings.SerializedHotkeys = writer.ToString();
+            AppSettings.SerializedHotkeys.Value = writer.ToString();
             IHotkeySettingsLoader loader = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
 
             IReadOnlyList<HotkeyCommand> hotkeys = loader.LoadHotkeys(FormBrowse.HotkeySettingsName);
@@ -402,7 +402,7 @@ public sealed class HotkeyTests
         }
         finally
         {
-            AppSettings.SerializedHotkeys = serializedHotkeys!;
+            AppSettings.SerializedHotkeys.Value = serializedHotkeys!;
         }
     }
 
@@ -410,7 +410,7 @@ public sealed class HotkeyTests
     public void HotkeySettingsManager_should_save_the_edited_settings()
     {
         string? serializedHotkeys = AppSettings.SerializedHotkeys;
-        AppSettings.SerializedHotkeys = string.Empty;
+        AppSettings.SerializedHotkeys.Value = string.Empty;
         try
         {
             IHotkeySettingsManager manager = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
@@ -423,7 +423,7 @@ public sealed class HotkeyTests
 
             manager.SaveSettings(settings);
 
-            AppSettings.SerializedHotkeys.Should().Contain(nameof(FormBrowse.Command.QuickPullOrFetch));
+            AppSettings.SerializedHotkeys.Value.Should().Contain(nameof(FormBrowse.Command.QuickPullOrFetch));
             manager.IsUniqueKey(WinFormsShims.Keys.F6).Should().BeTrue();
             manager.LoadHotkeys(FormBrowse.HotkeySettingsName)
                 .Should()
@@ -433,7 +433,7 @@ public sealed class HotkeyTests
         }
         finally
         {
-            AppSettings.SerializedHotkeys = serializedHotkeys!;
+            AppSettings.SerializedHotkeys.Value = serializedHotkeys!;
         }
     }
 
@@ -579,7 +579,7 @@ public sealed class HotkeyTests
     public void HotkeySettingsManager_should_load_the_original_left_panel_hotkeys()
     {
         string? serializedHotkeys = AppSettings.SerializedHotkeys;
-        AppSettings.SerializedHotkeys = string.Empty;
+        AppSettings.SerializedHotkeys.Value = string.Empty;
         try
         {
             IHotkeySettingsLoader loader = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
@@ -597,7 +597,7 @@ public sealed class HotkeyTests
         }
         finally
         {
-            AppSettings.SerializedHotkeys = serializedHotkeys!;
+            AppSettings.SerializedHotkeys.Value = serializedHotkeys!;
         }
     }
 
@@ -616,7 +616,7 @@ public sealed class HotkeyTests
             messageBoxHost = null;
         }
 
-        AppSettings.ShowAheadBehindData = false;
+        AppSettings.ShowAheadBehindData.Value = false;
         WinFormsShims.ShimHost.MessageBoxHost = Substitute.For<WinFormsShims.IMessageBoxHost>();
         (FormBrowse form, IGitUICommands commands, _) = CreateBrowseForm(
             browseHotkeys: [],
@@ -651,7 +651,7 @@ public sealed class HotkeyTests
         finally
         {
             form.Close();
-            AppSettings.ShowAheadBehindData = showAheadBehindData;
+            AppSettings.ShowAheadBehindData.Value = showAheadBehindData;
             WinFormsShims.ShimHost.MessageBoxHost = messageBoxHost!;
         }
     }
@@ -844,11 +844,11 @@ public sealed class HotkeyTests
 
             form.KeyPress(Key.LeftAlt, RawInputModifiers.Alt, PhysicalKey.AltLeft, keySymbol: null);
 
-            AppSettings.ShowRemoteBranches.Should().Be(originalShowRemoteBranches);
+            AppSettings.ShowRemoteBranches.Value.Should().Be(originalShowRemoteBranches);
         }
         finally
         {
-            AppSettings.ShowRemoteBranches = originalShowRemoteBranches;
+            AppSettings.ShowRemoteBranches.Value = originalShowRemoteBranches;
             form.Close();
         }
     }
@@ -1017,11 +1017,11 @@ public sealed class HotkeyTests
         {
             form.KeyPress(Key.F6, RawInputModifiers.None, PhysicalKey.F6, keySymbol: null);
 
-            AppSettings.ShowRemoteBranches.Should().Be(!originalShowRemoteBranches);
+            AppSettings.ShowRemoteBranches.Value.Should().Be(!originalShowRemoteBranches);
         }
         finally
         {
-            AppSettings.ShowRemoteBranches = originalShowRemoteBranches;
+            AppSettings.ShowRemoteBranches.Value = originalShowRemoteBranches;
             form.Close();
         }
     }
@@ -1076,7 +1076,7 @@ public sealed class HotkeyTests
         GitPullAction previous = AppSettings.DefaultPullAction;
         try
         {
-            AppSettings.DefaultPullAction = GitPullAction.Rebase;
+            AppSettings.DefaultPullAction.Value = GitPullAction.Rebase;
             (FormBrowse form, IGitUICommands commands, _) = CreateBrowseForm();
             using (form)
             {
@@ -1086,7 +1086,7 @@ public sealed class HotkeyTests
         }
         finally
         {
-            AppSettings.DefaultPullAction = previous;
+            AppSettings.DefaultPullAction.Value = previous;
         }
     }
 

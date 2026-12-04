@@ -367,7 +367,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
         if (localChanges != LocalChangesAction.Reset && rememberLocalChanges)
         {
-            AppSettings.CheckoutBranchAction = localChanges;
+            AppSettings.CheckoutBranchAction.Value = localChanges;
         }
 
         if ((!IsVisible && !AppSettings.UseDefaultCheckoutBranchAction) || !HasUncommittedChanges)
@@ -444,7 +444,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
                     // Dismissing the dialog is not an answer, so it must not be remembered as one
                     if (page.Verification.Checked && answer != TaskDialogButton.Cancel)
                     {
-                        AppSettings.AutoPopStashAfterCheckoutBranch = messageBoxResult;
+                        AppSettings.AutoPopStashAfterCheckoutBranch.Value = messageBoxResult;
                     }
                 }
 

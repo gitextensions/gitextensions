@@ -29,13 +29,13 @@ public sealed class BrowsePrewarmTests
             using AppSettingsTestScope settings = new();
             using ServiceContainer services = new();
             GitExtensions.ServiceContainerRegistry.RegisterServices(services);
-            AppSettings.CheckForUpdates = false;
+            AppSettings.CheckForUpdates.Value = false;
             string directory = Path.Combine(Path.GetTempPath(), $"GitExtensions.BrowsePrewarm-{Guid.NewGuid():N}");
             Directory.CreateDirectory(directory);
             try
             {
-                AppSettings.ShowAheadBehindData = true;
-                AppSettings.RevisionGraphShowArtificialCommits = false;
+                AppSettings.ShowAheadBehindData.Value = true;
+                AppSettings.RevisionGraphShowArtificialCommits.Value = false;
                 GitModule repository = new(services.GetRequiredService<IGitExecutorProvider>(), directory);
                 repository.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" }).Should().BeTrue();
                 repository.SetSetting("user.name", "Avalonia Test");

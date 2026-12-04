@@ -498,7 +498,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     /// </summary>
     private static List<string> GetOrderedRemoteUrls(IGitModule module)
     {
-        string[] prioritizedNames = AppSettings.PrioritizedBuildServerRemoteNames
+        string[] prioritizedNames = AppSettings.PrioritizedBuildServerRemoteNames.Value
             .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         IEnumerable<string> orderedRemotes = module.GetRemoteNames().OrderBy(remoteName =>
         {

@@ -594,8 +594,8 @@ public sealed class NativeTreeKeyboardAdapterTests
         Window window = new() { Width = 300, Height = 250 };
         try
         {
-            AppSettings.RepoObjectsTreeShowBranches = true;
-            AppSettings.RepoObjectsTreeShowTags = true;
+            AppSettings.RepoObjectsTreeShowBranches.Value = true;
+            AppSettings.RepoObjectsTreeShowTags.Value = true;
             IGitModule module = Substitute.For<IGitModule>();
             RepoObjectsTree control = new();
             control.SetRefs(
@@ -624,8 +624,8 @@ public sealed class NativeTreeKeyboardAdapterTests
         finally
         {
             window.Close();
-            AppSettings.RepoObjectsTreeShowBranches = showBranches;
-            AppSettings.RepoObjectsTreeShowTags = showTags;
+            AppSettings.RepoObjectsTreeShowBranches.Value = showBranches;
+            AppSettings.RepoObjectsTreeShowTags.Value = showTags;
             ThreadHelper.JoinableTaskContext = previousContext!;
         }
     }
