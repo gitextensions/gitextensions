@@ -38,8 +38,17 @@ public sealed class GitlabAdapter : IBuildServerAdapter
     {
         _loadedItems.Clear();
 
+        string instanceUrl = config.GetString("InstanceUrl", string.Empty);
+
+        // The API client requires an absolute base URI; incomplete or malformed settings
+        // must not break the revision grid.
+        if (!Uri.IsWellFormedUriString(instanceUrl, UriKind.Absolute))
+        {
+            return;
+        }
+
         _apiClient = _apiClientFactory.CreateGitlabApiClient(
-            config.GetString("InstanceUrl", string.Empty),
+            instanceUrl,
             config.GetString("ApiToken", string.Empty),
             config.GetInt("ProjectId", 0));
 
@@ -76,7 +85,11 @@ public sealed class GitlabAdapter : IBuildServerAdapter
 
     private async Task ObserveBuildsAsync(DateTime? sinceDate, bool running, IObserver<BuildInfo> observer, CancellationToken cancellationToken)
     {
-        Validates.NotNull(_apiClient);
+        if (_apiClient is null)
+        {
+            observer.OnCompleted();
+            return;
+        }
 
         try
         {

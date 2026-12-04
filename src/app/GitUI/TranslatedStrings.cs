@@ -155,6 +155,9 @@ the last selected commit.");
     private readonly TranslationString _pruneWorktrees = new("Prune worktrees");
     private readonly TranslationString _manageWorktrees = new("Manage worktrees...");
     private readonly TranslationString _worktreeDirectoryNotFound = new("Worktree directory does not exist: {0}");
+    private readonly TranslationString _worktreeLocked = new("Locked");
+    private readonly TranslationString _worktreeLockedWithReason = new("Locked: {0}");
+    private readonly TranslationString _worktreePrunable = new("Prunable: {0}");
 
     private readonly TranslationString _nonexistingGitRevision = new("Git revision does not exist");
     private readonly TranslationString _ignoringReference = new("\"{0}\" is not a Git revision and will be ignored.");
@@ -382,6 +385,9 @@ Copy error details to clipboard?");
     public static string PruneWorktrees => _instance.Value._pruneWorktrees.Text;
     public static string ManageWorktrees => _instance.Value._manageWorktrees.Text;
     public static string WorktreeDirectoryNotFound => _instance.Value._worktreeDirectoryNotFound.Text;
+    public static string WorktreeLocked => _instance.Value._worktreeLocked.Text;
+    public static string WorktreeLockedWithReason => _instance.Value._worktreeLockedWithReason.Text;
+    public static string WorktreePrunable => _instance.Value._worktreePrunable.Text;
     public static string NonexistingGitRevision => _instance.Value._nonexistingGitRevision.Text;
     public static string IgnoringReference => _instance.Value._ignoringReference.Text;
 

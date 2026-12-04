@@ -16,16 +16,16 @@ public class DateColumnProviderTests
     [SetUp]
     public void SetUp()
     {
-        _originalRelativeDate = AppSettings.RelativeDate;
-        _originalOmitSeconds = AppSettings.OmitSecondsInRevisionGridDate;
-        AppSettings.RelativeDate = false;
+        _originalRelativeDate = AppSettings.RelativeDate.Value;
+        _originalOmitSeconds = AppSettings.OmitSecondsInRevisionGridDate.Value;
+        AppSettings.RelativeDate.Value = false;
         AppSettings.OmitSecondsInRevisionGridDate.Value = false;
     }
 
     [TearDown]
     public void TearDown()
     {
-        AppSettings.RelativeDate = _originalRelativeDate;
+        AppSettings.RelativeDate.Value = _originalRelativeDate;
         AppSettings.OmitSecondsInRevisionGridDate.Value = _originalOmitSeconds;
     }
 

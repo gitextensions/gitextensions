@@ -314,7 +314,7 @@ public partial class FormPush : GitModuleForm
             ThreadHelper.JoinableTaskFactory.Run(() => RepositoryHistoryManager.Remotes.AddAsMostRecentAsync(path));
         }
 
-        AppSettings.RecursiveSubmodules = RecursiveSubmodules.SelectedIndex;
+        AppSettings.RecursiveSubmodules.Value = RecursiveSubmodules.SelectedIndex;
 
         string remote = "";
         string destination;
@@ -614,7 +614,7 @@ public partial class FormPush : GitModuleForm
         {
             string destination = _NO_TRANSLATE_Remotes.Text;
             string pullDefaultButtonText;
-            switch (AppSettings.DefaultPullAction)
+            switch (AppSettings.DefaultPullAction.Value)
             {
                 case GitPullAction.Fetch:
                 case GitPullAction.FetchAll:
@@ -684,7 +684,7 @@ public partial class FormPush : GitModuleForm
 
             if (page.Verification.Checked)
             {
-                AppSettings.AutoPullOnPushRejectedAction = onRejectedPullAction;
+                AppSettings.AutoPullOnPushRejectedAction.Value = onRejectedPullAction;
             }
         }
 
