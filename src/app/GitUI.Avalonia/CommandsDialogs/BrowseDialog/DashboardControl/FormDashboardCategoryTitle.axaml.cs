@@ -1,4 +1,4 @@
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -17,9 +17,14 @@ public partial class FormDashboardCategoryTitle : GitExtensionsForm
         InitializeComponent();
         btnOk.Click += OkButton_Click;
         btnCancel.Click += btnCancel_Click;
+        AcceptButton = btnOk;
+        CancelButton = btnCancel;
 
         // Avalonia queues TextChanged, so use the text property to update the default button immediately.
         txtCategoryName.PropertyChanged += txtCategoryName_TextChanged;
+
+        // Preserve the first control of the WinForms table's tab order when the native window opens.
+        ActiveControl = txtCategoryName;
         InitializeComplete();
     }
 
