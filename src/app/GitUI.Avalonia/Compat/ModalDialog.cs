@@ -58,7 +58,12 @@ internal sealed class ModalDialog : IDisposable
 
     internal static Window? ResolveOwner(WinFormsShims.IWin32Window? owner, IClassicDesktopStyleApplicationLifetime? desktop = null)
     {
-        Window? window = owner switch
+        Window? window = GetOwnerWindow(owner, desktop);
+        return window is { IsVisible: true, PlatformImpl: not null } ? window : null;
+    }
+
+    private static Window? GetOwnerWindow(WinFormsShims.IWin32Window? owner, IClassicDesktopStyleApplicationLifetime? desktop)
+        => owner switch
         {
             Window direct => direct,
             Visual visual => ApplicationForms.FindTopLevel(visual) as Window,
@@ -66,9 +71,6 @@ internal sealed class ModalDialog : IDisposable
                 ?? (desktop ?? Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow,
             _ => ApplicationForms.FindWindow(owner.Handle),
         };
-
-        return window is { IsVisible: true, PlatformImpl: not null } ? window : null;
-    }
 
     internal static async Task<TResult?> ShowAsync<TResult>(Window dialog, Window? owner)
     {
@@ -111,8 +113,13 @@ internal sealed class ModalDialog : IDisposable
 
         Task<TResult> ShowWithOwnerAsync()
         {
-            ownerWindow = ResolveOwner(owner, desktop);
-            if (ownerWindow == dialog)
+            ownerWindow = GetOwnerWindow(owner, desktop);
+            if (owner is not null && ownerWindow is { PlatformImpl: null })
+            {
+                return Task.FromResult(canceled);
+            }
+
+            if (ownerWindow is { IsVisible: false } || ownerWindow == dialog)
             {
                 ownerWindow = null;
             }

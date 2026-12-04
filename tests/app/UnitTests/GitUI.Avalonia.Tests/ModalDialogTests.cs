@@ -1,4 +1,4 @@
-using System.ComponentModel.Design;
+﻿using System.ComponentModel.Design;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
@@ -14,6 +14,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CommonTestUtils;
 using GitCommands;
 using GitExtensions.Extensibility;
@@ -158,6 +159,12 @@ public sealed class ModalDialogTests
         Window? messageBox = null;
         using IDisposable observer = DialogTestSupport.OnMessageBoxOpened(dialog =>
         {
+            if (messageBox is not null)
+            {
+                dialog.AnswerMessageBox(accept: false);
+                return;
+            }
+
             messageBox = dialog;
             closeTarget = WindowsCloseRequests.FindModalForm();
             dialog.AnswerMessageBox(accept: true);
@@ -167,10 +174,56 @@ public sealed class ModalDialogTests
 
         host.Show(owner, "Continue?", "Confirmation", WinFormsShims.MessageBoxButtons.YesNo,
             WinFormsShims.MessageBoxIcon.Question, WinFormsShims.MessageBoxDefaultButton.Button2)
-            .Should().Be(WinFormsShims.DialogResult.Cancel);
+            .Should().Be(WinFormsShims.DialogResult.No);
         messageBox.Should().NotBeNull();
         closeTarget.Should().BeSameAs(messageBox);
         owner.IsVisible.Should().BeFalse();
+
+        int followUps = 0;
+        using IDisposable followUp = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            followUps++;
+            dialog.AnswerMessageBox(accept: false);
+        });
+        host.Show(owner, "Try again?", "Confirmation", WinFormsShims.MessageBoxButtons.YesNo,
+            WinFormsShims.MessageBoxIcon.Question, WinFormsShims.MessageBoxDefaultButton.Button2)
+            .Should().Be(WinFormsShims.DialogResult.No);
+        followUps.Should().Be(0);
+    }
+
+    [AvaloniaTest]
+    public void Task_dialog_should_discard_verification_and_skip_a_follow_up_after_owner_close()
+    {
+        using TestForm owner = new();
+        owner.Show();
+        TaskDialogPage page = new()
+        {
+            Caption = "Confirmation",
+            Buttons = { TaskDialogButton.Yes, TaskDialogButton.No },
+            Verification = new TaskDialogVerificationCheckBox { Text = "Remember choice" },
+        };
+        WindowBase? promptOwner = null;
+        TaskDialogButton result = TaskDialog.ShowDialog(owner, page, dialog =>
+        {
+            dialog.Opened += (_, _) => Dispatcher.UIThread.Post(() =>
+            {
+                promptOwner = dialog.Owner;
+                dialog.GetVisualDescendants().OfType<CheckBox>().Single().IsChecked = true;
+                owner.Close();
+            });
+        });
+
+        promptOwner.Should().BeSameAs(owner);
+        result.Should().BeSameAs(TaskDialogButton.Cancel);
+        page.Verification.Checked.Should().BeFalse();
+
+        bool followUpCreated = false;
+        TaskDialog.ShowDialog(owner, page, dialog =>
+        {
+            followUpCreated = true;
+            dialog.Opened += (_, _) => Dispatcher.UIThread.Post(() => dialog.Close());
+        }).Should().BeSameAs(TaskDialogButton.Cancel);
+        followUpCreated.Should().BeFalse();
     }
 
     [AvaloniaTest]

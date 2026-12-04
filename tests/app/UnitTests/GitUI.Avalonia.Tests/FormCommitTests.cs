@@ -1,9 +1,10 @@
-using System.ComponentModel.Design;
+﻿using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.Reflection;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Platform;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -1748,6 +1749,64 @@ public sealed class FormCommitTests
         }
         finally
         {
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Commit_should_stop_invalid_message_validation_when_its_owner_closes()
+    {
+        using AppSettingsTestScope settings = new();
+        using TranslationTestScope translation = new("");
+        AppSettings.UseFormCommitMessage = true;
+        AppSettings.CommitValidationMaxCntCharsFirstLine = 5;
+        AppSettings.CommitValidationMaxCntCharsPerLine = 5;
+        TestScriptEventRecorder scripts = TestScriptEventRecorder.Install(_serviceContainer);
+        GitModule module = CreateCleanRepository();
+        ObjectId initialCommit = module.GetCurrentCheckout();
+        File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), "staged work\n");
+        module.GitExecutable.RunCommand("add tracked.txt").Should().BeTrue();
+        using FormCommit form = new(new GitUICommands(_serviceContainer, module));
+        WinFormsShims.IMessageBoxHost? previousHost = WinFormsShims.ShimHost.MessageBoxHost;
+        form.Show();
+        try
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(new ClassicDesktopStyleApplicationLifetime());
+            FileStatusList unstaged = form.FindControl<FileStatusList>("Unstaged")!;
+            FileStatusList staged = form.FindControl<FileStatusList>("Staged")!;
+            await WaitForCountsAsync(unstaged, 0, staged, 1);
+            form.GetTestAccessor().Message.Text = "An overlong subject";
+            Button commit = form.FindControl<Button>("Commit")!;
+            await WaitUntilAsync(() => commit.IsEnabled);
+            List<WindowBase?> promptOwners = [];
+            using IDisposable prompts = DialogTestSupport.OnMessageBoxOpened(dialog =>
+            {
+                promptOwners.Add(dialog.Owner);
+                if (promptOwners.Count == 1)
+                {
+                    form.Close();
+                }
+                else
+                {
+                    dialog.AnswerMessageBox(accept: false);
+                }
+            });
+
+            form.ClickControl(commit);
+            await form.WaitForClosePersistenceAsync();
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+
+            promptOwners.Should().Equal(form);
+            form.IsVisible.Should().BeFalse();
+            module.GetCurrentCheckout().Should().Be(initialCommit);
+            module.GitExecutable.GetOutput("diff --cached --name-only").Trim().Should().Be("tracked.txt");
+            scripts.Events.Should().BeEmpty();
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = previousHost;
             form.Close();
             await form.WaitForClosePersistenceAsync();
         }
