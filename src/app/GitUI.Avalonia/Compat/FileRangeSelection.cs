@@ -1,0 +1,278 @@
+﻿using System.Collections;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+
+namespace GitUI.Compat;
+
+/// <summary>
+///  Shares the original MultiSelectTreeView drag selection between the native file presenters.
+/// </summary>
+internal sealed class FileRangeSelection
+{
+    private readonly ItemsControl _view;
+    private object? _anchor;
+    private (IPointer Pointer, object Item)? _deferredClick;
+    private Gesture? _gesture;
+
+    internal FileRangeSelection(ItemsControl view) => _view = view;
+
+    private SelectionMode Mode => _view is TreeView tree ? tree.SelectionMode : ((ListBox)_view).SelectionMode;
+
+    private IList? SelectedItems => _view is TreeView tree ? tree.SelectedItems : ((ListBox)_view).SelectedItems;
+
+    /// <summary>Classifies the press before the native control can change selection.</summary>
+    internal bool Begin(PointerPressedEventArgs e)
+    {
+        if (e.Pointer.Type != PointerType.Mouse
+            || e.GetCurrentPoint(_view).Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonPressed)
+        {
+            return false;
+        }
+
+        End();
+        if (e.Source is not Visual source
+            || source.FindAncestorOfType<ScrollBar>(includeSelf: true) is not null
+            || source.FindAncestorOfType<ToggleButton>(includeSelf: true) is not null
+            || GetRow(source) is not { DataContext: { } item } row
+            || SelectedItems is not { } selected)
+        {
+            return false;
+        }
+
+        KeyModifiers modifiers = e.KeyModifiers;
+        const KeyModifiers addModifiers = KeyModifiers.Control | KeyModifiers.Meta;
+        if ((modifiers & ~(addModifiers | KeyModifiers.Shift)) != KeyModifiers.None)
+        {
+            return selected.Count > 0;
+        }
+
+        if (!Mode.HasFlag(SelectionMode.Multiple))
+        {
+            return true;
+        }
+
+        if (modifiers == KeyModifiers.None && selected.Contains(item))
+        {
+            if (selected.Count > 1)
+            {
+                // Native presenters collapse an existing group on press. The source defers that action until release.
+                _deferredClick = (e.Pointer, item);
+                row.Focus(NavigationMethod.Pointer);
+                e.Handled = true;
+            }
+
+            return true;
+        }
+
+        object anchor = modifiers.HasFlag(KeyModifiers.Shift)
+            ? _anchor ?? GetRow(TopLevel.GetTopLevel(_view)?.FocusManager?.GetFocusedElement() as Visual)?.DataContext ?? item
+            : item;
+        _anchor = anchor;
+        _gesture = new Gesture(e.Pointer, item, anchor, (modifiers & addModifiers) != KeyModifiers.None ? [.. selected.Cast<object>()] : []);
+        return false;
+    }
+
+    /// <summary>Cancels the deferred click when the pointer starts a file drop.</summary>
+    internal void BeginFileDrop() => _deferredClick = null;
+
+    /// <summary>Records the framework's ordinary single-press selection for drag backtracking.</summary>
+    internal void ConfirmPress()
+    {
+        if (_gesture is { PressSelection: null } gesture && SelectedItems is { } selected)
+        {
+            gesture.PressSelection = [.. selected.Cast<object>()];
+        }
+    }
+
+    /// <summary>Extends the native selection over visible items while the original pointer remains held.</summary>
+    internal void Move(PointerEventArgs e)
+    {
+        if (_gesture is not { PressSelection: { } pressSelection } gesture || e.Pointer != gesture.Pointer)
+        {
+            return;
+        }
+
+        if (!e.GetCurrentPoint(_view).Properties.IsLeftButtonPressed || !_view.IsEffectivelyVisible)
+        {
+            End();
+            return;
+        }
+
+        if (SelectedItems is not { } selected
+            || _view.FindDescendantOfType<ScrollContentPresenter>() is not { } viewport)
+        {
+            return;
+        }
+
+        List<(object Item, Control? Row)> rows = [.. GetRows(_view)];
+        int pressedIndex = rows.FindIndex(row => ReferenceEquals(row.Item, gesture.PressedItem));
+        if (pressedIndex < 0)
+        {
+            End();
+            return;
+        }
+
+        double pointerY = e.GetPosition(viewport).Y;
+        int targetIndex = GetTargetIndex(rows, viewport, pointerY);
+        if (targetIndex < 0 || (targetIndex == pressedIndex && !gesture.Dragging))
+        {
+            return;
+        }
+
+        if (!gesture.Dragging)
+        {
+            gesture.Pointer.Capture(_view);
+            gesture.Dragging = true;
+        }
+
+        int anchorIndex = rows.FindIndex(row => ReferenceEquals(row.Item, gesture.Anchor));
+        if (anchorIndex < 0)
+        {
+            anchorIndex = pressedIndex;
+        }
+
+        int first = Math.Min(anchorIndex, targetIndex);
+        int last = Math.Max(anchorIndex, targetIndex);
+        HashSet<object> target = targetIndex == pressedIndex
+            ? [.. pressSelection]
+            : [.. gesture.BaseSelection, .. rows.Skip(first).Take(last - first + 1).Select(row => row.Item)];
+        foreach (object item in selected.Cast<object>().Where(item => !target.Contains(item)).ToArray())
+        {
+            selected.Remove(item);
+        }
+
+        foreach (object item in target.Where(item => !selected.Contains(item)))
+        {
+            selected.Add(item);
+        }
+
+        if (rows[targetIndex].Row is { } targetRow)
+        {
+            targetRow.Focus(NavigationMethod.Pointer);
+            if (pointerY < 0 || pointerY >= viewport.Bounds.Height)
+            {
+                GetRowHeader(targetRow)?.BringIntoView();
+            }
+        }
+        else if (_view is ListBox list)
+        {
+            list.ScrollIntoView(rows[targetIndex].Item);
+        }
+
+        e.Handled = true;
+    }
+
+    /// <summary>Applies the original single-click selection when no drag started.</summary>
+    internal void Release(PointerReleasedEventArgs e)
+    {
+        if (_deferredClick is { } click && click.Pointer == e.Pointer && SelectedItems is { } selected)
+        {
+            _anchor = click.Item;
+            foreach (object other in selected.Cast<object>().Where(item => !ReferenceEquals(item, click.Item)).ToArray())
+            {
+                selected.Remove(other);
+            }
+        }
+
+        End();
+    }
+
+    /// <summary>Ends the gesture and releases capture acquired for range selection.</summary>
+    internal void End()
+    {
+        _deferredClick = null;
+        Gesture? gesture = _gesture;
+        _gesture = null;
+        if (gesture is { Dragging: true } && gesture.Pointer.Captured == _view)
+        {
+            gesture.Pointer.Capture(null);
+        }
+    }
+
+    private Control? GetRow(Visual? source)
+        => _view is TreeView
+            ? source?.FindAncestorOfType<TreeViewItem>(includeSelf: true)
+            : source?.FindAncestorOfType<ListBoxItem>(includeSelf: true);
+
+    private static Control? GetRowHeader(Control? row)
+        => row is TreeViewItem
+            ? row.GetVisualDescendants().OfType<Border>()
+                .FirstOrDefault(border => border.Name == "PART_LayoutRoot" && border.TemplatedParent == row)
+            : row;
+
+    private static IEnumerable<(object Item, Control? Row)> GetRows(ItemsControl items)
+    {
+        for (int i = 0; i < items.Items.Count; i++)
+        {
+            Control? row = items.ContainerFromIndex(i);
+            if (items.Items[i] is not { } item)
+            {
+                continue;
+            }
+
+            yield return (item, row);
+            if (row is TreeViewItem { IsExpanded: true } parent)
+            {
+                foreach (var child in GetRows(parent))
+                {
+                    yield return child;
+                }
+            }
+        }
+    }
+
+    private static int GetTargetIndex(List<(object Item, Control? Row)> rows, ScrollContentPresenter viewport, double y)
+    {
+        int first = -1;
+        int last = -1;
+        for (int i = 0; i < rows.Count; i++)
+        {
+            Control? header = GetRowHeader(rows[i].Row);
+            if (header?.TranslatePoint(default, viewport) is not { } position)
+            {
+                continue;
+            }
+
+            double bottom = position.Y + header.Bounds.Height;
+            if (bottom <= 0 || position.Y >= viewport.Bounds.Height)
+            {
+                continue;
+            }
+
+            if (y >= position.Y && y < bottom)
+            {
+                return i;
+            }
+
+            if (first < 0)
+            {
+                first = i;
+            }
+
+            last = i;
+        }
+
+        if (y < 0 && first >= 0)
+        {
+            return Math.Max(0, first - 1);
+        }
+
+        if (y >= viewport.Bounds.Height && last >= 0)
+        {
+            return Math.Min(rows.Count - 1, last + 1);
+        }
+
+        return last == rows.Count - 1 ? last : -1;
+    }
+
+    private sealed record Gesture(IPointer Pointer, object PressedItem, object Anchor, object[] BaseSelection)
+    {
+        public bool Dragging { get; set; }
+
+        public object[]? PressSelection { get; set; }
+    }
+}

@@ -1,4 +1,4 @@
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
@@ -35,7 +35,7 @@ public sealed class CommitInfoParentLayoutTests
     private const int SourceTableWidth = 472;
     private const int SourceHeaderWidth = 260;
     private const int SourceHeaderHeight = 96;
-    private const int SourceCommitMessageWidth = 440;
+    private const int SourceCommitMessageWidth = 456;
     private const int SourceMinimumHeight = 1;
     private const string PlainParagraphs = "first short line\nsecond line with descenders gjpq\nlast line";
     private const string WrappedParagraph = "first short line second line with descenders gjpq last line repeated ordinary words for genuine RichEdit word wrapping";
@@ -53,7 +53,7 @@ public sealed class CommitInfoParentLayoutTests
     [TestCase("Consolas", 11)]
     [TestCase("Consolas", 18)]
     [TestCase("Consolas", 22)]
-    public void CommitInfo_parent_should_use_contents_rows_and_source_cached_anchors(string family, int points)
+    public void CommitInfo_parent_should_use_contents_rows_and_source_dock_padding(string family, int points)
     {
         WithConfiguredFonts(family, points, (control, window) =>
         {
@@ -71,8 +71,8 @@ public sealed class CommitInfoParentLayoutTests
             accessor.TableLayout.RowDefinitions[0].ActualHeight.Should().Be(SourceHeaderHeight + accessor.Header.Margin.Top + accessor.Header.Margin.Bottom);
             accessor.CommitMessage.Bounds.Width.Should().Be(SourceCommitMessageWidth);
             accessor.CommitMessage.MinWidth.Should().Be(SourceMinimumHeight);
-            accessor.CommitMessage.Margin.Should().Be(new Thickness(8),
-                "the source's public Margin is separate from DefaultLayout's cached anchor distances");
+            accessor.CommitMessagePanel.Padding.Should().Be(new Thickness(8),
+                "the source's Dock.Fill leaves the panel's padding around the message");
             double ordinaryBodyHeight = accessor.CommitMessage.Bounds.Height;
             double ordinaryRefsHeight = accessor.RevisionInfo.Bounds.Height;
 
@@ -102,7 +102,7 @@ public sealed class CommitInfoParentLayoutTests
             AssertParentLayout(control);
             accessor.CommitMessageHeight.Should().Be((int)accessor.CommitMessage.LineHeight);
             accessor.RevisionInfoHeight.Should().Be((int)accessor.RevisionInfo.LineHeight);
-            accessor.CommitMessage.Bounds.Height.Should().Be(accessor.CommitMessage.LineHeight + SourceMinimumHeight);
+            accessor.CommitMessage.Bounds.Height.Should().Be(accessor.CommitMessage.LineHeight);
             accessor.RevisionInfo.Bounds.Height.Should().Be(accessor.RevisionInfo.LineHeight);
         });
     }
@@ -134,11 +134,11 @@ public sealed class CommitInfoParentLayoutTests
             window.Width = 240;
             RunLayout(window);
             AssertParentLayout(control);
-            accessor.TableLayout.Bounds.Width.Should().Be(SourceHeaderWidth + accessor.Header.Margin.Left + accessor.Header.Margin.Right);
+            accessor.TableLayout.Bounds.Width.Should().Be(240);
             GetLayout(accessor.CommitMessage).TextLines.Count.Should().BeGreaterThan(wideRows);
             AssertSelection(accessor.CommitMessage);
             ScrollViewer scroll = control.GetVisualDescendants().OfType<ScrollViewer>().First();
-            scroll.Extent.Width.Should().BeGreaterThan(scroll.Viewport.Width);
+            scroll.Extent.Width.Should().Be(scroll.Viewport.Width);
 
             window.Width = 912;
             RunLayout(window);
@@ -335,13 +335,9 @@ public sealed class CommitInfoParentLayoutTests
             GetLayout(accessor.RevisionInfo).TextLines.Should().ContainSingle();
             ScrollViewer scroll = control.GetVisualDescendants().OfType<ScrollViewer>().First();
 
-            // The portable resolved header font can make its preferred width exceed
-            // the authored table width. Include the actual horizontal scrollbar's
-            // viewport reservation rather than assuming one spare text row encloses it.
-            double viewportReservation = control.Bounds.Height - scroll.Viewport.Height;
-            window.Height = accessor.TableLayout.Bounds.Height + accessor.RevisionInfo.LineHeight + viewportReservation;
+            window.Height = accessor.TableLayout.Bounds.Height + accessor.RevisionInfo.LineHeight;
             RunLayout(window);
-            TestContext.Out.WriteLine($"initial async refs table={accessor.TableLayout.Bounds} owner={control.Bounds} viewport={scroll.Viewport} extent={scroll.Extent} headerPreferred={accessor.Header.DesiredSize} lineHeight={accessor.RevisionInfo.LineHeight} reservation={viewportReservation}");
+            scroll.Extent.Width.Should().Be(scroll.Viewport.Width);
             scroll.Extent.Height.Should().BeLessThanOrEqualTo(scroll.Viewport.Height);
 
             const string refs = "Contained in branches:\n<a href='gitext://gotobranch/main'>main</a>\n"
@@ -370,8 +366,7 @@ public sealed class CommitInfoParentLayoutTests
                 .Single(bar => bar.Orientation == Orientation.Vertical);
             scrollbar.IsVisible.Should().BeTrue();
             scrollbar.Bounds.Width.Should().BeGreaterThan(0);
-            accessor.TableLayout.Bounds.Width.Should().Be(Math.Max(
-                control.Bounds.Width - scrollbar.Bounds.Width, accessor.Header.DesiredSize.Width));
+            accessor.TableLayout.Bounds.Width.Should().Be(control.Bounds.Width - scrollbar.Bounds.Width);
             XhtmlLinkRun[] links = GetLinks(accessor.RevisionInfo);
             links.Select(link => link.Text).Should().Equal("main", "feature/parity", "v1.0", "v1.0");
             links.Select(link => link.LinkUri).Should().Equal("gitext://gotobranch/main",
@@ -406,7 +401,7 @@ public sealed class CommitInfoParentLayoutTests
             GetLayout(accessor.RevisionInfo).TextLines.Should().ContainSingle();
             accessor.RevisionInfoHeight.Should().Be((int)accessor.RevisionInfo.LineHeight);
             scroll.Extent.Height.Should().BeLessThanOrEqualTo(scroll.Viewport.Height);
-            accessor.TableLayout.Bounds.Width.Should().Be(Math.Max(control.Bounds.Width, accessor.Header.DesiredSize.Width));
+            accessor.TableLayout.Bounds.Width.Should().Be(control.Bounds.Width);
         });
     }
 
@@ -443,7 +438,7 @@ public sealed class CommitInfoParentLayoutTests
             form.Show();
             CommitInfoTestSupport.Accessor accessor = form.RevisionInfo.GetNativeTestSupport();
             accessor.TableLayout.IsVisible = true;
-            accessor.CommitMessage.SetXHTMLText("body with source cached anchors");
+            accessor.CommitMessage.SetXHTMLText("body with source dock padding");
             accessor.RevisionInfo.SetXHTMLText("refs");
             for (int pass = 0; pass < 8; pass++)
             {
@@ -455,8 +450,8 @@ public sealed class CommitInfoParentLayoutTests
             CommitInfoTestSupport.WaitForContentsLayout(form);
             XhtmlTextBlock body = accessor.CommitMessage;
             body.IsEffectivelyVisible.Should().BeTrue();
-            body.Bounds.Height.Should().Be(body.ContentsHeight + SourceMinimumHeight,
-                "the actual source anchor rectangle already includes its minimum-size edge allowance");
+            body.Bounds.Height.Should().Be(body.ContentsHeight,
+                "the docked control fills the contents rectangle inside the panel padding");
             CaptureSurface surface = new AvaloniaControlTreeReader(form, renderScale: 1)
                 .ReadPrimary(form, new PixelSize((int)form.Bounds.Width, (int)form.Bounds.Height));
             CaptureNode capturedBody = EnumerateNodes(surface.Root).Single(node =>
@@ -503,7 +498,8 @@ public sealed class CommitInfoParentLayoutTests
         accessor.TableLayout.RowDefinitions[2].Height.GridUnitType.Should().Be(GridUnitType.Pixel);
         accessor.TableLayout.ColumnDefinitions[0].Width.GridUnitType.Should().Be(GridUnitType.Pixel);
         double headerRow = accessor.Header.Bounds.Height + accessor.Header.Margin.Top + accessor.Header.Margin.Bottom;
-        double messageRow = contentsHeight + accessor.CommitMessage.Margin.Top + accessor.CommitMessage.Margin.Bottom;
+        Thickness padding = accessor.CommitMessagePanel.Padding;
+        double messageRow = contentsHeight + padding.Top + padding.Bottom;
         double refsRow = refsHeight + accessor.RevisionInfo.Margin.Top + accessor.RevisionInfo.Margin.Bottom;
         accessor.TableLayout.RowDefinitions[0].ActualHeight.Should().Be(headerRow);
         accessor.TableLayout.RowDefinitions[1].ActualHeight.Should().Be(messageRow);
@@ -511,13 +507,11 @@ public sealed class CommitInfoParentLayoutTests
         accessor.TableLayout.Bounds.Height.Should().Be(headerRow + messageRow + refsRow);
         accessor.CommitMessagePanel.Bounds.Width.Should().Be(accessor.TableLayout.Bounds.Width);
         accessor.CommitMessagePanel.Bounds.Height.Should().Be(messageRow);
-        accessor.CommitMessage.Bounds.X.Should().Be(accessor.CommitMessage.Margin.Left);
-        accessor.CommitMessage.Bounds.Y.Should().Be(accessor.CommitMessage.Margin.Top);
-        accessor.CommitMessage.Bounds.Height.Should().Be(contentsHeight + SourceMinimumHeight);
-        double anchorRight = SourceTableWidth - accessor.CommitMessage.Margin.Left - SourceCommitMessageWidth;
-        double anchorBottom = accessor.CommitMessage.Margin.Bottom - SourceMinimumHeight;
-        (accessor.CommitMessagePanel.Bounds.Width - accessor.CommitMessage.Bounds.Right).Should().Be(anchorRight);
-        (accessor.CommitMessagePanel.Bounds.Height - accessor.CommitMessage.Bounds.Bottom).Should().Be(anchorBottom);
+        accessor.CommitMessage.Bounds.X.Should().Be(padding.Left);
+        accessor.CommitMessage.Bounds.Y.Should().Be(padding.Top);
+        accessor.CommitMessage.Bounds.Height.Should().Be(contentsHeight);
+        (accessor.CommitMessagePanel.Bounds.Width - accessor.CommitMessage.Bounds.Right).Should().Be(padding.Right);
+        (accessor.CommitMessagePanel.Bounds.Height - accessor.CommitMessage.Bounds.Bottom).Should().Be(padding.Bottom);
         accessor.RevisionInfo.Bounds.Height.Should().Be(refsHeight);
         accessor.RevisionInfo.Bounds.Width.Should().Be(accessor.TableLayout.Bounds.Width - accessor.RevisionInfo.Margin.Left - accessor.RevisionInfo.Margin.Right);
         accessor.RevisionInfo.Bounds.Y.Should().Be(headerRow + messageRow + accessor.RevisionInfo.Margin.Top);

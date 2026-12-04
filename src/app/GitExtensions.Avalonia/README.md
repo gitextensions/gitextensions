@@ -364,6 +364,8 @@ The built-in Git editor command also follows the current launch mode when Git op
 On Linux, a session with `WAYLAND_DISPLAY` set uses Avalonia's native Wayland backend.
 An X11-only session, or an explicit launch with `WAYLAND_DISPLAY` unset, uses the X11
 backend. Both paths are exercised by the development runtime harness under `eng/avalonia`.
+If the Wayland backend's private key-repeat hook is unavailable, startup logs a warning and
+modal dialogs continue to block owner input. The opening key may continue to repeat on dismissal.
 The Flatpak release candidate is Wayland-only; it does not expose an X11 socket to the application.
 Avalonia uses the desktop file chooser portal when it can attach the chooser to its owner. On
 Wayland compositors without the xdg-foreign export protocol, Avalonia opens its own file picker.

@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Net;
 using System.Reactive.Linq;
 using System.Text;
@@ -157,21 +157,10 @@ public partial class CommitInfo : GitModuleControl
         // unchanged DesiredSize, so retain the same route from the actual child size.
         commitInfoHeader.SizeChanged += (_, _) => InvalidateMeasure();
 
-        // The source first lays out its zero-contents row, then applies MinimumSize(1,1).
-        // DefaultLayout caches the resulting anchored edges, independently of Margin.
-        // These are authored Designer bounds and the constructor's minimum, not a text
-        // metric correction or dimensions inferred from a screenshot.
-        const int sourceTableWidth = 472;
-        const int sourceCommitMessageWidth = 440;
+        // Avalonia uses separate minimum dimensions for the original MinimumSize.
         const int sourceCommitMessageMinimumSize = 1;
         rtbxCommitMessage.MinWidth = sourceCommitMessageMinimumSize;
-        Thickness messageMargin = rtbxCommitMessage.Margin;
-        double initialRowHeight = messageMargin.Top + messageMargin.Bottom;
-        rtbxCommitMessage.SetNativeAnchorInsets(new Thickness(
-            messageMargin.Left,
-            messageMargin.Top,
-            sourceTableWidth - messageMargin.Left - sourceCommitMessageWidth,
-            initialRowHeight - messageMargin.Top - sourceCommitMessageMinimumSize));
+        rtbxCommitMessage.MinHeight = sourceCommitMessageMinimumSize;
 
         copyLinkToolStripMenuItem.Click += copyLinkToolStripMenuItem_Click;
         copyCommitInfoToolStripMenuItem.Click += copyCommitInfoToolStripMenuItem_Click;
@@ -1052,7 +1041,7 @@ public partial class CommitInfo : GitModuleControl
 
         //
         double rowHeight = contentsHeight + rtbxCommitMessage.Margin.Top + rtbxCommitMessage.Margin.Bottom
-            + pnlCommitMessage.Margin.Top + pnlCommitMessage.Margin.Bottom;
+            + pnlCommitMessage.Padding.Top + pnlCommitMessage.Padding.Bottom;
         if (tableLayout.RowDefinitions[1].Height.Value != rowHeight)
         {
             InvalidateMeasure();
@@ -1071,10 +1060,9 @@ public partial class CommitInfo : GitModuleControl
 
         _layoutSize = default;
         commitInfoHeader.Measure(Size.Infinity);
-        double clientWidth = double.IsFinite(availableSize.Width)
+        double width = double.IsFinite(availableSize.Width)
             ? availableSize.Width
             : Math.Max(Bounds.Width, commitInfoHeader.DesiredSize.Width);
-        double width = Math.Max(clientWidth, commitInfoHeader.DesiredSize.Width);
 
         // The two candidate widths are one layout transaction. Publishing the full-
         // width height before the scrollbar-constrained height would invalidate the
@@ -1088,8 +1076,7 @@ public partial class CommitInfo : GitModuleControl
             heights = GetHeights();
             if (heights.Sum() > availableSize.Height)
             {
-                clientWidth = Math.Max(0, clientWidth - GetVerticalScrollBarWidth());
-                width = Math.Max(clientWidth, commitInfoHeader.DesiredSize.Width);
+                width = Math.Max(0, width - GetVerticalScrollBarWidth());
                 MeasureContents(width);
                 heights = GetHeights();
             }
@@ -1108,22 +1095,6 @@ public partial class CommitInfo : GitModuleControl
 
         double height = heights.Sum();
 
-        // WinForms recomputes scrolling from the full client, not a viewport left
-        // reduced by the previous bars. Both text rows already wrap to this finite
-        // column; only the header's minimum width can require horizontal scrolling.
-        // Auto on both axes can alternate reduced viewports when the contents fit
-        // the full client but not the space left beside either scrollbar.
-        if (Content is ScrollViewer scrollViewer)
-        {
-            ScrollBarVisibility horizontalVisibility = width > clientWidth
-                ? ScrollBarVisibility.Auto
-                : ScrollBarVisibility.Disabled;
-            if (scrollViewer.HorizontalScrollBarVisibility != horizontalVisibility)
-            {
-                scrollViewer.SetCurrentValue(ScrollViewer.HorizontalScrollBarVisibilityProperty, horizontalVisibility);
-            }
-        }
-
         // leave 1st row Height = Auto to let CommitInfoHeader.DesiredSize be correctly applied
         for (int i = 1; i < tableLayout.RowDefinitions.Count; i++)
         {
@@ -1140,7 +1111,7 @@ public partial class CommitInfo : GitModuleControl
         [
             commitInfoHeader.DesiredSize.Height,
             rtbxCommitMessage.ContentsHeight + rtbxCommitMessage.Margin.Top + rtbxCommitMessage.Margin.Bottom
-                + pnlCommitMessage.Margin.Top + pnlCommitMessage.Margin.Bottom,
+                + pnlCommitMessage.Padding.Top + pnlCommitMessage.Padding.Bottom,
             RevisionInfo.ContentsHeight + RevisionInfo.Margin.Top + RevisionInfo.Margin.Bottom
         ];
 
@@ -1161,7 +1132,8 @@ public partial class CommitInfo : GitModuleControl
 
         void MeasureContents(double columnWidth)
         {
-            rtbxCommitMessage.Measure(new Size(columnWidth, double.PositiveInfinity));
+            Thickness padding = pnlCommitMessage.Padding;
+            rtbxCommitMessage.Measure(new Size(Math.Max(0, columnWidth - padding.Left - padding.Right), double.PositiveInfinity));
             RevisionInfo.Measure(new Size(columnWidth, double.PositiveInfinity));
         }
     }

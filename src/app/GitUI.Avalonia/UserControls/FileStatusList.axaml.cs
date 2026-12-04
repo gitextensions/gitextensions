@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.ComponentModel;
 using System.Reactive.Linq;
 using System.Text;
@@ -52,6 +52,8 @@ public partial class FileStatusList : GitModuleControl
     private IGitUICommands? _boundCommands;
     private bool _hasKeyboardFocus;
     private (object Row, object? Selection)? _lastFileStatusCaret;
+    private FileRangeSelection? _rangeSelection;
+    private bool _fileDropPress;
     private PointerPressedEventArgs? _dragPointerPressedEventArgs;
     public static readonly TimeSpan SelectedIndexChangeThrottleDuration = TimeSpan.FromMilliseconds(50);
 
@@ -200,9 +202,23 @@ public partial class FileStatusList : GitModuleControl
         };
         GotFocus += FileStatusList_Enter;
         PropertyChanged += FileStatusList_LostFocus;
-        Control[] fileStatusListViews = [lstFiles, tvDiffFiles, tvFiles];
-        foreach (Control fileStatusListView in fileStatusListViews)
+        ItemsControl[] fileStatusListViews = [lstFiles, tvDiffFiles, tvFiles];
+        foreach (ItemsControl fileStatusListView in fileStatusListViews)
         {
+            FileRangeSelection rangeSelection = new(fileStatusListView);
+            fileStatusListView.AddHandler(PointerPressedEvent, (_, e) =>
+            {
+                // Snapshot the selection before a native row handles the press.
+                if (_rangeSelection != rangeSelection)
+                {
+                    _rangeSelection?.End();
+                    _rangeSelection = rangeSelection;
+                }
+
+                _fileDropPress = rangeSelection.Begin(e);
+            }, RoutingStrategies.Tunnel);
+            fileStatusListView.PointerCaptureLost += (_, _) => rangeSelection.End();
+
             // Avalonia tree rows handle NumPad Multiply before the key bubbles to the list.
             fileStatusListView.AddHandler(KeyDownEvent, FileStatusListView_KeyDown, RoutingStrategies.Tunnel);
             fileStatusListView.AddHandler(PointerPressedEvent, FileStatusListView_MouseDown, RoutingStrategies.Bubble, handledEventsToo: true);
@@ -2201,7 +2217,8 @@ public partial class FileStatusList : GitModuleControl
         // DRAG
         if (point.Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed)
         {
-            if (SelectedItems.Any())
+            _rangeSelection?.ConfirmPress();
+            if (_fileDropPress && SelectedItems.Any())
             {
                 // Remember the point where the mouse down occurred.
                 // The DragSize indicates the size that the mouse can move
@@ -2232,19 +2249,24 @@ public partial class FileStatusList : GitModuleControl
         // Release the drag capture
         if (e.InitialPressMouseButton == MouseButton.Left)
         {
+            _rangeSelection?.Release(e);
             ClearDragState();
         }
     }
 
     private void FileStatusListView_MouseMove(object? sender, PointerEventArgs e)
     {
+        _rangeSelection?.Move(e);
+
         // DRAG
         // If the mouse moves outside the rectangle, start the drag.
-        if (_dragBoxFromMouseDown != default
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed
+            && _dragBoxFromMouseDown != default
             && !_dragBoxFromMouseDown.Contains(e.GetPosition(this))
             && _dragPointerPressedEventArgs is PointerPressedEventArgs pressedEventArgs
             && SelectedItems.Any())
         {
+            _rangeSelection?.BeginFileDrop();
             ClearDragState();
             this.InvokeAndForget(() => StartFileDragAsync(pressedEventArgs));
         }

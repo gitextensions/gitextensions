@@ -1,4 +1,4 @@
-using System.ComponentModel.Design;
+﻿using System.ComponentModel.Design;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -91,6 +91,8 @@ internal static class Program
 
         if (ShouldUseWayland(OperatingSystem.IsLinux(), Environment.GetEnvironmentVariable("WAYLAND_DISPLAY")))
         {
+            AvaloniaModalInput.InitializeWaylandBindings();
+
             // Wayland launchers link a window to its desktop entry, icon and launcher state by the app id,
             // which Avalonia otherwise sets to the assembly name.
             builder = builder.With(new WaylandPlatformOptions { AppId = LinuxLauncherShell.DesktopId }).UseWayland();
@@ -105,6 +107,7 @@ internal static class Program
             .UsePlatformDetect();
         if (ShouldUseWayland(OperatingSystem.IsLinux(), Environment.GetEnvironmentVariable("WAYLAND_DISPLAY")))
         {
+            AvaloniaModalInput.InitializeWaylandBindings();
             builder = builder.With(new WaylandPlatformOptions { AppId = LinuxLauncherShell.DesktopId }).UseWayland();
         }
 

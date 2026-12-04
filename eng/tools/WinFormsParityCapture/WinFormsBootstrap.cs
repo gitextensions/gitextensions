@@ -133,12 +133,12 @@ internal sealed class WinFormsBootstrap : IDisposable
         AppSettings.MonospaceFont = new Font(profile.FixedFontFamily, profile.FixedFontSizePoints, FontStyle.Regular, GraphicsUnit.Point);
         AppSettings.ThemeId = new ThemeId(theme.Id, theme.IsBuiltin);
         AppSettings.ThemeVariations = [];
-        AppSettings.UseSystemVisualStyle = theme.Id.Equals("light", StringComparison.OrdinalIgnoreCase);
-        AppSettings.TelemetryEnabled = false;
-        AppSettings.CheckForUpdates = false;
-        AppSettings.ShowAvailableDiffTools = false;
+        AppSettings.UseSystemVisualStyle.Value = theme.Id.Equals("light", StringComparison.OrdinalIgnoreCase);
+        AppSettings.TelemetryEnabled.Value = false;
+        AppSettings.CheckForUpdates.Value = false;
+        AppSettings.ShowAvailableDiffTools.Value = false;
         AppSettings.ShowConEmuTab.Value = false;
-        AppSettings.Translation = "English";
+        AppSettings.Translation.Value = "English";
         AppSettings.CurrentTranslation = "English";
 
         foreach ((string key, string value) in profile.AppSettings)
