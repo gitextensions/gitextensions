@@ -22,8 +22,10 @@
                MinWidth="292"
                TabIndex="1" />
     </Grid>
+    <!-- WinForms compares the buttons' tab indices within the footer's own scope. -->
     <StackPanel x:Name="flpnlControls"
                 Grid.Row="1"
+                KeyboardNavigation.TabNavigation="Local"
                 Classes="gitextensions-dialog-controls"
                 Orientation="Horizontal">
       <Button x:Name="btnCancel"

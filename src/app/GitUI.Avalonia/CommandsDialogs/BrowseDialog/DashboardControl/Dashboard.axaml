@@ -70,10 +70,13 @@
                 AllowAutoHide="False">
   <wf:TableLayoutPanel x:Name="tableLayoutPanel1"
                        ColumnDefinitions="7.142857*,213,85.71428*,7.142857*"
+                       KeyboardNavigation.TabNavigation="Local"
                        Margin="0"
+                       TabIndex="2"
                        Background="{StaticResource GitExtensionsTransparentBrush}">
     <!-- Native child HWNDs clip their children to each panel's client rectangle. -->
-    <wf:Panel x:Name="pnlLeft" Grid.Column="1" Margin="0" ClipToBounds="True">
+    <wf:Panel x:Name="pnlLeft" Grid.Column="1" Margin="0" ClipToBounds="True"
+              KeyboardNavigation.TabNavigation="Local" TabIndex="0">
       <Grid RowDefinitions="68,*,Auto">
       <wf:Panel x:Name="pnlLogo"
                 Height="68"
@@ -92,15 +95,19 @@
       </wf:Panel>
       <Border x:Name="flpnlStart"
               Grid.Row="1"
+              KeyboardNavigation.TabNavigation="Local"
               Padding="20"
               ClipToBounds="True"
+              TabIndex="1"
               Background="{DynamicResource DashboardStartBackgroundBrush}">
         <StackPanel />
       </Border>
       <Border x:Name="flpnlContribute"
               Grid.Row="2"
+              KeyboardNavigation.TabNavigation="Local"
               Padding="20,20,20,30"
               ClipToBounds="True"
+              TabIndex="2"
               Background="{DynamicResource DashboardContributeBackgroundBrush}">
         <StackPanel>
           <compat:DashboardTextBlock x:Name="lblContribute" Text="Contribute" Margin="2,0,2,8" HorizontalAlignment="Left" />
@@ -108,7 +115,8 @@
       </Border>
       </Grid>
     </wf:Panel>
-    <local:UserRepositoriesList x:Name="userRepositoriesList" Grid.Column="2" />
+    <local:UserRepositoriesList x:Name="userRepositoriesList" Grid.Column="2"
+                                KeyboardNavigation.TabNavigation="Local" TabIndex="1" />
   </wf:TableLayoutPanel>
   </ScrollViewer>
 </UserControl>

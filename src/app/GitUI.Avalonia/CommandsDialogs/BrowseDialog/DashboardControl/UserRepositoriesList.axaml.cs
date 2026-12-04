@@ -1,5 +1,4 @@
-using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
+﻿using System.ComponentModel;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -878,17 +877,24 @@ public partial class UserRepositoriesList : GitExtensionsControl
         return text + ellipsis;
     }
 
-    private bool PromptCategoryName(List<string> categories, string? originalName, [NotNullWhen(returnValue: true)] out string? name)
+    // Avalonia must finish dismissing the popup before entering the modal loop.
+    private void PromptCategoryName(ContextMenu menu, List<string> categories, string? originalName, Action<string> applyName)
     {
-        FormDashboardCategoryTitle dialog = new(categories, originalName);
-        if (dialog.ShowDialog(GetOwner()) == WinFormsShims.DialogResult.OK)
+        Func<bool> isCurrentOwner = CaptureCategoryActionOwner();
+        MenuPopup.InvokeAfterClose(menu.Close, () =>
         {
-            name = dialog.Category;
-            return name is not null;
-        }
+            if (!isCurrentOwner())
+            {
+                return;
+            }
 
-        name = null;
-        return false;
+            using FormDashboardCategoryTitle dialog = new(categories, originalName);
+            if (dialog.ShowDialog(GetOwner()) == WinFormsShims.DialogResult.OK
+                && dialog.Category is { } name && isCurrentOwner())
+            {
+                applyName(name);
+            }
+        });
     }
 
     private bool PromptUserConfirm(string question, string caption)
@@ -1160,12 +1166,11 @@ public partial class UserRepositoriesList : GitExtensionsControl
     {
         RepositoryContextAction(sender as MenuItem, selectedRepositoryItem =>
         {
-            Func<bool> isCurrentOwner = CaptureCategoryActionOwner();
-            if (PromptCategoryName(GetCategories(), originalName: null, out string? categoryName) && isCurrentOwner())
+            PromptCategoryName(contextMenuStripRepository, GetCategories(), originalName: null, categoryName =>
             {
                 ThreadHelper.JoinableTaskFactory.Run(() => Controller.AssignCategoryAsync(selectedRepositoryItem.Repository, categoryName));
                 ShowRecentRepositories();
-            }
+            });
         });
     }
 
@@ -1205,11 +1210,8 @@ public partial class UserRepositoriesList : GitExtensionsControl
         categories.Remove(originalName!);
 
         Repository[] repositories = [.. GetRepositories()];
-        Func<bool> isCurrentOwner = CaptureCategoryActionOwner();
-        if (PromptCategoryName(categories, originalName, out string? newName) && isCurrentOwner())
-        {
-            UpdateCategoryName(originalName, newName, repositories);
-        }
+        PromptCategoryName(contextMenuStripCategory, categories, originalName,
+            newName => UpdateCategoryName(originalName, newName, repositories));
     }
 
     private void tsmiCategoryDelete_Click(object? sender, RoutedEventArgs e)

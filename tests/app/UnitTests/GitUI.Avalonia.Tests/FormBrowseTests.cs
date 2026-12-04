@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.Reflection;
@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -66,6 +67,1101 @@ public sealed class FormBrowseTests
     private ServiceContainer _serviceContainer = null!;
     private string _workingDirectory = null!;
     private bool _revisionGraphShowArtificialCommits;
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Browse_create_ref_menu_should_reopen_the_new_branch_or_tag_at_the_selected_commit(bool isTag)
+    {
+        using GitModuleTestHelper repository = new("browse-ref-actions");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "fixture" }).Should().BeTrue();
+        ObjectId head = module.GetCurrentCheckout();
+        const string created = "parity-created";
+        AppSettings.RepoObjectsTreeShowBranches.Value = true;
+        AppSettings.RepoObjectsTreeShowTags.Value = true;
+        AppSettings.CloseProcessDialog.Value = true;
+
+        using (FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()))
+        {
+            form.Width = 1200;
+            form.Height = 850;
+            form.Show();
+            try
+            {
+                await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == head);
+                if (isTag)
+                {
+                    await DriveAsync<FormCreateTag>(form, () => OpenCreateMenu(form, "tagToolStripMenuItem"), dialog =>
+                    {
+                        dialog.TypeText(dialog.FindControl<TextBox>("textBoxTagName")!, created);
+                        dialog.ClickControl(dialog.FindControl<Button>("Ok")!);
+                    });
+                }
+                else
+                {
+                    await DriveAsync<FormCreateBranch>(form, () => OpenCreateMenu(form, "branchToolStripMenuItem"), dialog =>
+                    {
+                        TextBox name = dialog.FindControl<TextBox>("BranchNameTextBox")!;
+                        dialog.ClickControl(name);
+                        dialog.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                        dialog.KeyTextInput(created);
+                        CheckBox checkout = dialog.FindControl<CheckBox>("chkCheckoutAfterCreate")!;
+                        if (checkout.IsChecked == true)
+                        {
+                            dialog.ClickControl(checkout);
+                        }
+
+                        dialog.ClickControl(dialog.FindControl<Button>("cmdOk")!);
+                    });
+                }
+
+                ReadRefs().Should().Contain(refItem => refItem.LocalName == created && refItem.ObjectId == head);
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        using FormBrowse reopened = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        reopened.Show();
+        try
+        {
+            await WaitUntilAsync(() => reopened.RevisionGrid.SelectedRevision?.ObjectId == head);
+            await reopened.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            ReadRefs().Should().Contain(refItem => refItem.LocalName == created && refItem.ObjectId == head);
+        }
+        finally
+        {
+            reopened.Close();
+        }
+
+        return;
+
+        static async Task DriveAsync<TDialog>(FormBrowse owner, Action open, Action<TDialog> drive) where TDialog : Window
+        {
+            TaskCompletionSource completion = new();
+            using IDisposable messages = DialogTestSupport.OnMessageBoxOpened(dialog =>
+            {
+                string message = string.Join(" ", dialog.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text));
+                completion.TrySetException(new InvalidOperationException(message));
+                dialog.Close();
+            });
+            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<TDialog>((dialog, _) =>
+                Dispatcher.UIThread.Post(() =>
+                {
+                    try
+                    {
+                        dialog.Owner.Should().BeSameAs(owner);
+                        dialog.UpdateLayout();
+                        drive(dialog);
+                        dialog.IsVisible.Should().BeFalse();
+                        completion.TrySetResult();
+                    }
+                    catch (Exception e)
+                    {
+                        completion.TrySetException(e);
+                        dialog.Close();
+                    }
+                }));
+            open();
+            await completion.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        }
+
+        static void OpenCreateMenu(FormBrowse form, string name)
+        {
+            MenuItem menu = GetMainMenuItem(form, "commandsToolStripMenuItem");
+            Click(form, menu, MouseButton.Left);
+            menu.IsSubMenuOpen.Should().BeTrue();
+            MenuItem command = GetTaggedMenuItem(menu, name);
+            Click(TopLevel.GetTopLevel(command)!, command, MouseButton.Left);
+        }
+
+        IEnumerable<IGitRef> ReadRefs() => module.GetRefs(isTag ? RefsFilter.Tags : RefsFilter.Heads);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task Browse_worktree_context_should_apply_only_confirmed_switch_or_delete_to_the_linked_checkout(bool delete, bool confirm)
+    {
+        using GitModuleTestHelper repository = new("worktree-context");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "fixture" }).Should().BeTrue();
+        string linked = Path.Combine(repository.TemporaryPath, "linked-checkout");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("worktree") { "add", "-b", "linked-branch", "--", linked.Quote() }).Should().BeTrue();
+        AppSettings.RepoObjectsTreeShowWorktrees.Value = true;
+        AppSettings.DontConfirmSwitchWorktree.Value = false;
+        GitModule? resultingModule = null;
+
+        using (FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()))
+        {
+            form.Show();
+            try
+            {
+                await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+                RepoObjectsTree.TestAccessor tree = form.GetLogicalDescendants().OfType<RepoObjectsTree>().Single().GetTestAccessor();
+                await WaitUntilAsync(() => FindLinked(tree) is not null);
+                TreeViewItem node = FindLinked(tree)!;
+                Control hit = node.GetVisualDescendants().OfType<Border>().First(border =>
+                    border.Name == "PART_LayoutRoot" && border.TemplatedParent == node);
+                Click(form, hit, MouseButton.Right);
+                await WaitUntilAsync(() => tree.ContextMenu.IsOpen);
+                MenuItem item = tree.ContextMenu.Items.OfType<MenuItem>().Single(command =>
+                    command.Name == (delete ? "mnubtnDeleteWorktree" : "mnubtnOpenWorktree"));
+                item.IsEnabled.Should().BeTrue();
+                TaskCompletionSource<WindowBase?> observedOwner = new();
+                Exception? unexpectedPrompt = null;
+                using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, _) =>
+                {
+                    if (dialog.Classes.Contains("gitextensions-task-dialog"))
+                    {
+                        Dispatcher.UIThread.Post(() =>
+                        {
+                            try
+                            {
+                                dialog.UpdateLayout();
+                                WindowBase? owner = dialog.Owner;
+                                string answer = confirm ? "Yes" : "No";
+                                Button button = dialog.GetVisualDescendants().OfType<Button>()
+                                    .Single(candidate => candidate.Content is AccessText label
+                                        && AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(label.Text ?? string.Empty) == answer);
+                                Click(dialog, button, MouseButton.Left);
+                                dialog.IsVisible.Should().BeFalse();
+                                observedOwner.TrySetResult(owner);
+                            }
+                            catch (Exception e)
+                            {
+                                unexpectedPrompt = e;
+                                dialog.Close();
+                            }
+                        });
+                    }
+                });
+                Click(TopLevel.GetTopLevel(item)!, item, MouseButton.Left);
+                if (unexpectedPrompt is not null)
+                {
+                    throw new InvalidOperationException("The worktree route showed an unexpected prompt.", unexpectedPrompt);
+                }
+
+                (await observedOwner.Task.WaitAsync(TimeSpan.FromSeconds(20))).Should().BeSameAs(form);
+                await WaitUntilAsync(() => !tree.ContextMenu.IsOpen);
+                if (delete && confirm)
+                {
+                    await WaitUntilAsync(() => !Directory.Exists(linked));
+                }
+                else if (confirm)
+                {
+                    await WaitUntilAsync(() => Path.TrimEndingDirectorySeparator(form.UICommands.Module.WorkingDir) == linked);
+                }
+
+                resultingModule = (GitModule)form.UICommands.Module;
+                Path.TrimEndingDirectorySeparator(resultingModule.WorkingDir).Should()
+                    .Be(confirm && !delete ? linked : Path.TrimEndingDirectorySeparator(module.WorkingDir));
+                Directory.Exists(linked).Should().Be(!delete || !confirm);
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        using FormBrowse reopened = new(new GitUICommands(_serviceContainer, resultingModule!), new BrowseArguments());
+        reopened.Show();
+        try
+        {
+            await reopened.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            RepoObjectsTree.TestAccessor tree = reopened.GetLogicalDescendants().OfType<RepoObjectsTree>().Single().GetTestAccessor();
+            int expectedCount = delete && confirm ? 1 : 2;
+            await WaitUntilAsync(() => tree.TreeView.Items.OfType<TreeViewItem>()
+                .Any(item => item.Tag is WorktreeTree && item.Items.Count == expectedCount));
+            TreeViewItem worktrees = tree.TreeView.Items.OfType<TreeViewItem>().Single(item => item.Tag is WorktreeTree);
+            worktrees.Items.OfType<TreeViewItem>().Select(item => item.Tag).OfType<WorktreeNode>()
+                .Count(item => Path.TrimEndingDirectorySeparator(item.Worktree.Path) == linked)
+                .Should().Be(expectedCount - 1);
+            if (confirm && !delete)
+            {
+                reopened.UICommands.Module.GetSelectedBranch().Should().Be("linked-branch");
+            }
+        }
+        finally
+        {
+            reopened.Close();
+        }
+
+        return;
+
+        TreeViewItem? FindLinked(RepoObjectsTree.TestAccessor tree)
+            => tree.TreeView.GetVisualDescendants().OfType<TreeViewItem>().SingleOrDefault(item =>
+                item.Tag is WorktreeNode worktree && Path.TrimEndingDirectorySeparator(worktree.Worktree.Path) == linked);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Start_history_should_open_recent_and_favourite_repositories_and_keep_the_clear_after_reopening(bool keyboard)
+    {
+        using GitModuleTestHelper recent = new("menu-recent");
+        using GitModuleTestHelper favourite = new("menu-favourite");
+        await LocalRepositoryHistory.Manager.SaveRecentHistoryAsync([new Repository(recent.Module.WorkingDir)]);
+        await LocalRepositoryHistory.Manager.SaveFavouriteHistoryAsync([new Repository(favourite.Module.WorkingDir) { Category = "Fixture group" }]);
+        AppSettings.ShowRepoCurrentBranch.Value = false;
+        GitModule empty = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
+        using (FormBrowse form = new(new GitUICommands(_serviceContainer, empty), new BrowseArguments()))
+        {
+            form.Show();
+            try
+            {
+                await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+                MenuItem start = GetMainMenuItem(form, "fileToolStripMenuItem");
+                MenuItem recentMenu = await OpenSectionAsync(form, start, "tsmiRecentRepositories");
+                MenuItem recentItem = recentMenu.Items.OfType<MenuItem>().Single(item =>
+                    item.Tag is Repository repository && repository.Path == recent.Module.WorkingDir);
+                Choose(recentMenu, recentItem);
+                await WaitUntilAsync(() => form.UICommands.Module.WorkingDir == recent.Module.WorkingDir);
+                await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+
+                MenuItem favourites = await OpenSectionAsync(form, start, "tsmiFavouriteRepositories");
+                MenuItem category = favourites.Items.OfType<MenuItem>().Single(item => Equals(item.Header, "Fixture group"));
+                Choose(favourites, category);
+                await WaitUntilAsync(() => category.IsSubMenuOpen);
+                MenuItem favouriteItem = category.Items.OfType<MenuItem>().Single(item =>
+                    item.Tag is Repository repository && repository.Path == favourite.Module.WorkingDir);
+                await WaitUntilAsync(() => TopLevel.GetTopLevel(favouriteItem) is not null && favouriteItem.Bounds.Height > 0);
+                Choose(category, favouriteItem);
+                await WaitUntilAsync(() => form.UICommands.Module.WorkingDir == favourite.Module.WorkingDir);
+                await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+
+                recentMenu = await OpenSectionAsync(form, start, "tsmiRecentRepositories");
+                Choose(recentMenu, GetTaggedMenuItem(recentMenu, "tsmiRecentRepositoriesClear"));
+                (await LocalRepositoryHistory.Manager.LoadRecentHistoryAsync()).Should().BeEmpty();
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        using FormBrowse reopened = new(new GitUICommands(_serviceContainer, empty), new BrowseArguments());
+        reopened.Show();
+        try
+        {
+            await reopened.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            MenuItem start = GetMainMenuItem(reopened, "fileToolStripMenuItem");
+            MenuItem recentMenu = await OpenSectionAsync(reopened, start, "tsmiRecentRepositories");
+            recentMenu.Items.OfType<MenuItem>().Should().NotContain(item => item.Tag is Repository);
+            (await LocalRepositoryHistory.Manager.LoadFavouriteHistoryAsync()).Should().ContainSingle()
+                .Which.Path.Should().Be(favourite.Module.WorkingDir);
+            reopened.PressKey(Key.Escape, PhysicalKey.Escape);
+        }
+        finally
+        {
+            reopened.Close();
+        }
+
+        return;
+
+        void Choose(MenuItem owner, MenuItem item)
+        {
+            if (keyboard)
+            {
+                ChooseMenuItemWithKeys(owner, item);
+            }
+            else
+            {
+                Click(TopLevel.GetTopLevel(item)!, item, MouseButton.Left);
+            }
+        }
+
+        async Task<MenuItem> OpenSectionAsync(FormBrowse form, MenuItem start, string sectionName)
+        {
+            if (keyboard)
+            {
+                form.PressKey(Key.S, PhysicalKey.S, RawInputModifiers.Alt, symbol: "s");
+            }
+            else
+            {
+                Click(form, start, MouseButton.Left);
+            }
+
+            await WaitUntilAsync(() => start.IsSubMenuOpen);
+            MenuItem section = GetTaggedMenuItem(start, sectionName);
+            if (section.IsEnabled)
+            {
+                Choose(start, section);
+            }
+
+            return section;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Browse_remote_context_should_persist_deactivation_and_reactivate_the_same_remote_after_reopening()
+    {
+        using GitModuleTestHelper repository = new("browse-remote");
+        using GitModuleTestHelper peer = new("local-peer");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "fixture" }).Should().BeTrue();
+        string remotePath = Path.TrimEndingDirectorySeparator(peer.Module.WorkingDir);
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "peer", remotePath.Quote() }).Should().BeTrue();
+        AppSettings.RepoObjectsTreeShowRemotes.Value = true;
+
+        using (FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()))
+        {
+            form.Show();
+            try
+            {
+                RepoObjectsTree.TestAccessor tree = await ReadTreeAsync(form);
+                await WaitUntilAsync(() => FindRemote(tree, enabled: true) is not null);
+                TreeViewItem node = FindRemote(tree, enabled: true)!;
+                Click(form, RowHit(node), MouseButton.Right);
+                await InvokeMenuAsync(tree, "DisableRemote");
+                module.GetRemoteNames().Should().NotContain("peer");
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        using FormBrowse reopened = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        reopened.Show();
+        try
+        {
+            RepoObjectsTree.TestAccessor tree = await ReadTreeAsync(reopened);
+            await WaitUntilAsync(() => FindInactive(tree) is not null);
+            TreeViewItem inactive = FindInactive(tree)!;
+            if (!inactive.IsExpanded)
+            {
+                ToggleButton chevron = inactive.GetVisualDescendants().OfType<ToggleButton>().Single(button =>
+                    button.TemplatedParent == inactive && button.Name == "PART_ExpandCollapseChevron");
+                Click(reopened, chevron, MouseButton.Left);
+            }
+
+            await WaitUntilAsync(() => inactive.IsExpanded);
+            await WaitUntilAsync(() => FindRemote(tree, enabled: false) is not null);
+            TreeViewItem disabled = FindRemote(tree, enabled: false)!;
+            Click(reopened, RowHit(disabled), MouseButton.Left);
+            reopened.PressKey(Key.Apps, PhysicalKey.ContextMenu);
+            await InvokeMenuAsync(tree, "EnableRemote");
+            module.GetRemoteNames().Should().Contain("peer");
+            module.GetEffectiveSetting("remote.peer.url").Should().Be(remotePath);
+            await reopened.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            await WaitUntilAsync(() => tree.TreeView.GetVisualDescendants().OfType<TreeViewItem>()
+                .Any(item => item.Tag is RemoteRepoNode { Enabled: true, FullPath: "peer" }));
+        }
+        finally
+        {
+            reopened.Close();
+        }
+
+        return;
+
+        static TreeViewItem? FindInactive(RepoObjectsTree.TestAccessor tree)
+            => tree.TreeView.Items.OfType<TreeViewItem>().SingleOrDefault(item => item.Tag is RemoteBranchTree)
+                ?.Items.OfType<TreeViewItem>().SingleOrDefault(item => item.Tag is RemoteRepoFolderNode);
+
+        static TreeViewItem? FindRemote(RepoObjectsTree.TestAccessor tree, bool enabled)
+            => tree.TreeView.GetVisualDescendants().OfType<TreeViewItem>()
+                .SingleOrDefault(item => item.Tag is RemoteRepoNode { FullPath: "peer" } remote && remote.Enabled == enabled);
+
+        static async Task InvokeMenuAsync(RepoObjectsTree.TestAccessor tree, string action)
+        {
+            await WaitUntilAsync(() => tree.ContextMenu.IsOpen);
+            MenuItem item = tree.GetActionMenuItem(action);
+            item.IsEnabled.Should().BeTrue();
+            Click(TopLevel.GetTopLevel(item)!, item, MouseButton.Left);
+            await WaitUntilAsync(() => !tree.ContextMenu.IsOpen);
+        }
+
+        static async Task<RepoObjectsTree.TestAccessor> ReadTreeAsync(FormBrowse form)
+        {
+            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            form.UpdateLayout();
+            return form.GetLogicalDescendants().OfType<RepoObjectsTree>().Single().GetTestAccessor();
+        }
+
+        static Control RowHit(TreeViewItem node)
+            => node.GetVisualDescendants().OfType<ContentPresenter>().First(presenter =>
+                presenter.Name == "PART_HeaderPresenter" && presenter.TemplatedParent == node);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("initNewRepositoryToolStripMenuItem", false)]
+    [TestCase("initNewRepositoryToolStripMenuItem", true)]
+    [TestCase("cloneToolStripMenuItem", false)]
+    [TestCase("cloneToolStripMenuItem", true)]
+    [TestCase("openToolStripMenuItem", false)]
+    [TestCase("openToolStripMenuItem", true)]
+    [TestCase("picker", false)]
+    [TestCase("picker", true)]
+    [TestCase("shortcut", true)]
+    public async Task Start_menu_should_route_owned_repository_commands_and_record_only_an_approved_pick(string action, bool keyboard)
+    {
+        GitModule original = CreateRepositoryWithInitialCommit();
+        using GitModuleTestHelper picked = new("start-picked");
+        picked.Module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "picked" }).Should().BeTrue();
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, original), new BrowseArguments());
+        form.Show();
+        try
+        {
+            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            form.RevisionGrid._gridView.Focus().Should().BeTrue();
+            object? before = form.FocusManager?.GetFocusedElement();
+            MenuItem start = GetMainMenuItem(form, "fileToolStripMenuItem");
+            if (keyboard)
+            {
+                form.KeyPress(Key.S, RawInputModifiers.Alt, PhysicalKey.S, keySymbol: "s");
+                form.KeyRelease(Key.S, RawInputModifiers.Alt, PhysicalKey.S, keySymbol: "s");
+            }
+            else
+            {
+                Click(form, start, MouseButton.Left);
+            }
+
+            await WaitUntilAsync(() => start.IsSubMenuOpen);
+            MenuItem command = GetTaggedMenuItem(start, action is "picker" or "shortcut" ? "openToolStripMenuItem" : action);
+            Type dialogType = action switch
+            {
+                "initNewRepositoryToolStripMenuItem" => typeof(FormInit),
+                "cloneToolStripMenuItem" => typeof(FormClone),
+                _ => typeof(FormOpenDirectory),
+            };
+
+            TaskCompletionSource<WindowBase?> observedOwner = new();
+            bool pickedFolder = false;
+            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, _) =>
+            {
+                if (dialog.GetType() != dialogType)
+                {
+                    return;
+                }
+
+                Dispatcher.UIThread.Post(() =>
+                {
+                    try
+                    {
+                        WindowBase? owner = dialog.Owner;
+                        if (action == "picker")
+                        {
+                            using IDisposable picker = DialogTestSupport.UseNativeFolderPicker(dialog, _ =>
+                            {
+                                pickedFolder = true;
+                                return picked.Module.WorkingDir;
+                            });
+                            dialog.ClickControl(dialog.FindControl<Button>("folderBrowserButton")!);
+                        }
+                        else
+                        {
+                            dialog.PressKey(Key.Escape, PhysicalKey.Escape);
+                        }
+
+                        dialog.IsVisible.Should().BeFalse();
+                        observedOwner.TrySetResult(owner);
+                    }
+                    catch (Exception e)
+                    {
+                        observedOwner.TrySetException(e);
+                        dialog.Close();
+                    }
+                });
+            });
+
+            TopLevel popup = TopLevel.GetTopLevel(command)!;
+            if (action == "shortcut")
+            {
+                command.InputGesture!.Key.Should().Be(Key.O);
+                popup.PressKey(Key.Escape, PhysicalKey.Escape);
+                await WaitUntilAsync(() => !start.IsSubMenuOpen);
+                form.PressKey(Key.O, PhysicalKey.O, RawInputModifiers.Control, symbol: "o");
+            }
+            else if (keyboard)
+            {
+                ChooseMenuItemWithKeys(start, command);
+            }
+            else
+            {
+                Click(popup, command, MouseButton.Left);
+            }
+
+            (await observedOwner.Task.WaitAsync(TimeSpan.FromSeconds(20))).Should().BeSameAs(form);
+            await WaitUntilAsync(() => !start.IsSubMenuOpen);
+            if (action == "picker")
+            {
+                pickedFolder.Should().BeTrue();
+                await WaitUntilAsync(() => form.UICommands.Module.WorkingDir == picked.Module.WorkingDir);
+                await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+                form.RevisionGrid.SelectedRevision?.ObjectId.Should().Be(picked.Module.GetCurrentCheckout());
+            }
+            else
+            {
+                form.UICommands.Module.WorkingDir.Should().Be(original.WorkingDir);
+                form.FocusManager?.GetFocusedElement().Should().BeSameAs(before);
+            }
+
+            IList<Repository> recent = await LocalRepositoryHistory.Manager.LoadRecentHistoryAsync();
+            recent.Any(repository => repository.Path == picked.Module.WorkingDir).Should().Be(action == "picker");
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task Tools_menu_should_keep_the_current_Browse_owner_for_settings_and_command_log(bool dashboard, bool keyboard)
+    {
+        GitModule module = dashboard
+            ? new GitModule(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory)
+            : CreateRepositoryWithInitialCommit();
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        form.Show();
+        try
+        {
+            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            if (dashboard)
+            {
+                form.Activate();
+                await WaitUntilAsync(() => form.GetLogicalDescendants().OfType<Dashboard>()
+                    .Any(view => view.userRepositoriesList.textBoxSearch.IsFocused));
+            }
+            else
+            {
+                form.RevisionGrid._gridView.Focus().Should().BeTrue();
+            }
+
+            IInputElement? before = form.FocusManager?.GetFocusedElement();
+            MenuItem tools = GetMainMenuItem(form, "toolsToolStripMenuItem");
+            await OpenToolsAsync();
+            GetTaggedMenuItem(tools, "gitGUIToolStripMenuItem").IsEnabled.Should().Be(!module.IsBareRepository());
+            GetTaggedMenuItem(tools, "gitBashToolStripMenuItem").IsVisible.Should().BeTrue();
+            GetTaggedMenuItem(tools, "kGitToolStripMenuItem").IsVisible.Should().BeTrue();
+            GetTaggedMenuItem(tools, "PuTTYToolStripMenuItem").IsVisible.Should().Be(OperatingSystem.IsWindows());
+            MenuItem settings = GetTaggedMenuItem(tools, "settingsToolStripMenuItem");
+            MenuItem log = GetTaggedMenuItem(tools, "gitcommandLogToolStripMenuItem");
+            log.InputGesture!.Key.Should().Be(Key.F12);
+
+            TaskCompletionSource<WindowBase?> settingsOwner = new();
+            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<FormSettings>((dialog, _) =>
+                Dispatcher.UIThread.Post(() =>
+                {
+                    try
+                    {
+                        WindowBase? owner = dialog.Owner;
+                        dialog.PressKey(Key.Escape, PhysicalKey.Escape);
+                        dialog.IsVisible.Should().BeFalse();
+                        settingsOwner.TrySetResult(owner);
+                    }
+                    catch (Exception e)
+                    {
+                        settingsOwner.TrySetException(e);
+                        dialog.Close();
+                    }
+                }));
+            Choose(settings);
+            (await settingsOwner.Task.WaitAsync(TimeSpan.FromSeconds(20))).Should().BeSameAs(form);
+            await WaitUntilAsync(() => !tools.IsSubMenuOpen);
+            form.FocusManager?.GetFocusedElement().Should().BeSameAs(before);
+            GetOpenCommandLog().Should().BeNull();
+
+            await OpenToolsAsync();
+            Choose(log);
+            await WaitUntilAsync(() => GetOpenCommandLog() is { IsVisible: true });
+            FormGitCommandLog commandLog = GetOpenCommandLog()!;
+            try
+            {
+                commandLog.Owner.Should().BeSameAs(form);
+                tools.IsSubMenuOpen.Should().BeFalse();
+                commandLog.PressKey(Key.Escape, PhysicalKey.Escape);
+                await WaitUntilAsync(() => !commandLog.IsVisible);
+                form.Activate();
+                form.PressKey(Key.F12, PhysicalKey.F12);
+                await WaitUntilAsync(() => GetOpenCommandLog() is { IsVisible: true });
+                FormGitCommandLog reopened = GetOpenCommandLog()!;
+                reopened.Owner.Should().BeSameAs(form);
+                reopened.PressKey(Key.Escape, PhysicalKey.Escape);
+                await WaitUntilAsync(() => !reopened.IsVisible);
+            }
+            finally
+            {
+                if (commandLog.IsVisible)
+                {
+                    commandLog.Close();
+                }
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        return;
+
+        void Choose(MenuItem item)
+        {
+            TopLevel popup = TopLevel.GetTopLevel(item)!;
+            if (keyboard)
+            {
+                ChooseMenuItemWithKeys(GetMainMenuItem(form, "toolsToolStripMenuItem"), item);
+            }
+            else
+            {
+                Click(popup, item, MouseButton.Left);
+            }
+        }
+
+        async Task OpenToolsAsync()
+        {
+            if (keyboard)
+            {
+                form.KeyPress(Key.T, RawInputModifiers.Alt, PhysicalKey.T, keySymbol: "t");
+                form.KeyRelease(Key.T, RawInputModifiers.Alt, PhysicalKey.T, keySymbol: "t");
+            }
+            else
+            {
+                Click(form, GetMainMenuItem(form, "toolsToolStripMenuItem"), MouseButton.Left);
+            }
+
+            await WaitUntilAsync(() => GetMainMenuItem(form, "toolsToolStripMenuItem").IsSubMenuOpen);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Dashboard_search_should_open_the_selected_repository_and_keep_history_after_return_and_reopen(bool keyboard)
+    {
+        using GitModuleTestHelper recent = new("dashboard-recent");
+        using GitModuleTestHelper favourite = new("dashboard-favourite");
+        foreach (GitModule module in new[] { recent.Module, favourite.Module })
+        {
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "fixture" }).Should().BeTrue();
+        }
+
+        string chosenPath = keyboard ? favourite.Module.WorkingDir : recent.Module.WorkingDir;
+        string searchText = keyboard ? "dashboard-favourite" : "dashboard-recent";
+        AppSettings.ShowRepoCurrentBranch.Value = false;
+        await LocalRepositoryHistory.Manager.SaveRecentHistoryAsync([new Repository(recent.Module.WorkingDir)]);
+        await LocalRepositoryHistory.Manager.SaveFavouriteHistoryAsync([new Repository(favourite.Module.WorkingDir) { Category = "Test group" }]);
+        GitModule dashboardModule = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
+
+        using (FormBrowse form = new(new GitUICommands(_serviceContainer, dashboardModule), new BrowseArguments()))
+        {
+            form.Show();
+            try
+            {
+                Dashboard dashboard = await FindDashboardAsync(form);
+                UserRepositoriesList list = dashboard.userRepositoriesList;
+                TextBox search = list.textBoxSearch;
+                form.Activate();
+                await WaitUntilAsync(() => search.IsFocused);
+                for (int index = 0; index < 20 && form.FocusManager?.GetFocusedElement() is not DashboardLinkLabel; index++)
+                {
+                    form.PressKey(Key.Tab, PhysicalKey.Tab);
+                }
+
+                form.FocusManager?.GetFocusedElement().Should().BeOfType<DashboardLinkLabel>();
+                Click(form, search, MouseButton.Left);
+                await WaitUntilAsync(() => list.listView1.Items.OfType<UserRepositoriesList.RepositoryListItem>().Count() == 2);
+                form.KeyTextInput(searchText);
+                await WaitUntilAsync(() => list.listView1.Items.OfType<UserRepositoriesList.RepositoryListItem>().Count() == 1);
+                if (keyboard)
+                {
+                    form.PressKey(Key.Down, PhysicalKey.ArrowDown);
+                    list.listView1.IsKeyboardFocusWithin.Should().BeTrue();
+                    form.PressKey(Key.Enter, PhysicalKey.Enter);
+                }
+                else
+                {
+                    form.UpdateLayout();
+                    ListBoxItem row = list.GetVisualDescendants().OfType<ListBoxItem>()
+                        .Single(tile => tile.Content is UserRepositoriesList.RepositoryListItem);
+                    Click(form, row, MouseButton.Left);
+                }
+
+                await WaitUntilAsync(() => form.UICommands.Module.WorkingDir == chosenPath && !dashboard.IsVisible);
+                await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+                form.RevisionGrid.FindControl<TextBlock>("lblLoadingStatus")!.Text.Should().Be("1 revisions");
+
+                MenuItem repositoryMenu = GetMainMenuItem(form, "repositoryToolStripMenuItem");
+                Click(form, repositoryMenu, MouseButton.Left);
+                repositoryMenu.IsSubMenuOpen.Should().BeTrue();
+                MenuItem close = GetTaggedMenuItem(repositoryMenu, "closeToolStripMenuItem");
+                Click(TopLevel.GetTopLevel(close)!, close, MouseButton.Left);
+                Dashboard returned = await FindDashboardAsync(form);
+                returned.userRepositoriesList.Should().BeSameAs(list);
+                form.PressKey(Key.F5, PhysicalKey.F5);
+                await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+                returned.userRepositoriesList.Should().BeSameAs(list);
+                list.listView1.Items.OfType<UserRepositoriesList.RepositoryListItem>()
+                    .Should().Contain(item => item.Repository.Repo.Path == chosenPath);
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        using FormBrowse reopened = new(new GitUICommands(_serviceContainer, dashboardModule), new BrowseArguments());
+        reopened.Show();
+        try
+        {
+            Dashboard dashboard = await FindDashboardAsync(reopened);
+            var history = dashboard.userRepositoriesList.listView1.Items;
+            await WaitUntilAsync(() => history.OfType<UserRepositoriesList.RepositoryListItem>()
+                .Any(item => item.IsFavourite && item.Repository.Repo.Category == "Test group"));
+            history.OfType<UserRepositoriesList.RepositoryListItem>().Should()
+                .Contain(item => item.Repository.Repo.Path == chosenPath);
+            (await LocalRepositoryHistory.Manager.LoadRecentHistoryAsync()).Should().Contain(repo => repo.Path == chosenPath);
+        }
+        finally
+        {
+            reopened.Close();
+        }
+
+        return;
+
+        static async Task<Dashboard> FindDashboardAsync(FormBrowse form)
+        {
+            await WaitUntilAsync(() => form.GetLogicalDescendants().OfType<Dashboard>().Any(control => control.IsVisible));
+            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            return form.GetLogicalDescendants().OfType<Dashboard>().Single(control => control.IsVisible);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("Create new repository", typeof(FormInit), false)]
+    [TestCase("Create new repository", typeof(FormInit), true)]
+    [TestCase("Open repository", typeof(FormOpenDirectory), false)]
+    [TestCase("Open repository", typeof(FormOpenDirectory), true)]
+    [TestCase("Clone repository", typeof(FormClone), false)]
+    [TestCase("Clone repository", typeof(FormClone), true)]
+    public async Task Dashboard_actions_should_keep_the_same_idle_owner_after_cancelling(string caption, Type dialogType, bool keyboard)
+    {
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        form.Show();
+        try
+        {
+            form.Activate();
+            await WaitUntilAsync(() => form.GetLogicalDescendants().OfType<Dashboard>()
+                .Any(view => view.userRepositoriesList.textBoxSearch.IsFocused));
+            Dashboard dashboard = form.GetLogicalDescendants().OfType<Dashboard>().Single();
+            DashboardLinkLabel action = dashboard.GetVisualDescendants().OfType<DashboardLinkLabel>().Single(link =>
+                link.GetVisualDescendants().OfType<DashboardTextBlock>().Any(text => text.Text == caption));
+            TaskCompletionSource<WindowBase?> observedOwner = new();
+            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, _) =>
+            {
+                if (dialog.GetType() != dialogType)
+                {
+                    return;
+                }
+
+                Dispatcher.UIThread.Post(() =>
+                {
+                    try
+                    {
+                        WindowBase? owner = dialog.Owner;
+                        dialog.PressKey(Key.Escape, PhysicalKey.Escape);
+                        dialog.IsVisible.Should().BeFalse();
+                        observedOwner.TrySetResult(owner);
+                    }
+                    catch (Exception ex)
+                    {
+                        observedOwner.TrySetException(ex);
+                        dialog.Close();
+                    }
+                });
+            });
+
+            if (keyboard)
+            {
+                List<string> visited = [];
+                for (int step = 0; step < 20 && !action.IsFocused; step++)
+                {
+                    form.PressKey(Key.Tab, PhysicalKey.Tab);
+                    InputElement? focused = form.FocusManager?.GetFocusedElement() as InputElement;
+                    string? text = (focused as Control)?.GetVisualDescendants().OfType<DashboardTextBlock>().FirstOrDefault()?.Text;
+                    visited.Add(text ?? (focused as Control)?.Name ?? focused?.GetType().Name ?? "<none>");
+                }
+
+                action.IsFocused.Should().BeTrue($"Tab visited {string.Join(", ", visited)}");
+                form.PressKey(Key.Enter, PhysicalKey.Enter);
+            }
+            else
+            {
+                Click(form, action, MouseButton.Left);
+            }
+
+            (await observedOwner.Task.WaitAsync(TimeSpan.FromSeconds(20))).Should().BeSameAs(form);
+            dashboard.IsVisible.Should().BeTrue();
+            form.UICommands.Module.Should().BeSameAs(module);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("enter")]
+    [TestCase("ok")]
+    [TestCase("escape")]
+    [TestCase("cancel")]
+    public async Task Dashboard_category_input_should_survive_reopening_only_after_approval(string action)
+    {
+        using GitModuleTestHelper repository = new("dashboard-category");
+        string path = repository.Module.WorkingDir;
+        const string category = "Review repositories";
+        bool accepted = action is "enter" or "ok";
+        await LocalRepositoryHistory.Manager.SaveFavouriteHistoryAsync([new Repository(path)]);
+        AppSettings.ShowRepoCurrentBranch.Value = false;
+        GitModule noRepository = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
+
+        using (FormBrowse form = new(new GitUICommands(_serviceContainer, noRepository), new BrowseArguments()))
+        {
+            form.Show();
+            try
+            {
+                UserRepositoriesList list = await FindListAsync(form);
+                ListBoxItem tile = GetTile(list);
+                Click(form, tile, MouseButton.Right);
+                list.contextMenuStripRepository.IsOpen.Should().BeTrue();
+                Click(TopLevel.GetTopLevel(list.tsmiCategories)!, list.tsmiCategories, MouseButton.Left);
+                await WaitUntilAsync(() => list.tsmiCategories.IsSubMenuOpen);
+                MenuItem add = list.tsmiCategoryAdd;
+                bool droveDialog = false;
+                Exception? inputFailure = null;
+                using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<FormDashboardCategoryTitle>((dialog, _) =>
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        try
+                        {
+                            dialog.Owner.Should().BeSameAs(form);
+                            TextBox name = dialog.FindControl<TextBox>("txtCategoryName")!;
+                            Button ok = dialog.FindControl<Button>("btnOk")!;
+                            Button cancel = dialog.FindControl<Button>("btnCancel")!;
+                            dialog.Activate();
+                            dialog.UpdateLayout();
+                            Dispatcher.UIThread.RunJobs(DispatcherPriority.Loaded);
+                            string? focused = (dialog.FocusManager?.GetFocusedElement() as Control)?.Name;
+                            name.IsKeyboardFocusWithin.Should().BeTrue($"the initial control was {focused}");
+                            ok.IsDefault.Should().BeTrue();
+                            cancel.IsCancel.Should().BeTrue();
+                            dialog.KeyTextInput(category);
+                            name.Text.Should().Be(category);
+                            dialog.PressKey(Key.Tab, PhysicalKey.Tab);
+                            ok.IsFocused.Should().BeTrue();
+                            dialog.PressKey(Key.Tab, PhysicalKey.Tab);
+                            cancel.IsFocused.Should().BeTrue();
+                            if (action == "escape")
+                            {
+                                dialog.PressKey(Key.Escape, PhysicalKey.Escape);
+                            }
+                            else if (action == "enter")
+                            {
+                                dialog.PressKey(Key.Tab, PhysicalKey.Tab);
+                                name.IsKeyboardFocusWithin.Should().BeTrue();
+                                dialog.PressKey(Key.Enter, PhysicalKey.Enter);
+                            }
+                            else
+                            {
+                                dialog.ClickControl(accepted ? ok : cancel);
+                            }
+
+                            dialog.DialogResult.Should().Be(accepted ? WinFormsShims.DialogResult.OK : WinFormsShims.DialogResult.Cancel);
+                            droveDialog = true;
+                        }
+                        catch (Exception e)
+                        {
+                            inputFailure = e;
+                        }
+                        finally
+                        {
+                            if (dialog.IsVisible)
+                            {
+                                dialog.Close();
+                            }
+                        }
+                    }));
+                Click(TopLevel.GetTopLevel(add)!, add, MouseButton.Left);
+                await WaitUntilAsync(() => droveDialog || inputFailure is not null);
+                inputFailure.Should().BeNull();
+                list.contextMenuStripRepository.IsOpen.Should().BeFalse();
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        IList<Repository> saved = await LocalRepositoryHistory.Manager.LoadFavouriteHistoryAsync();
+        saved.Should().ContainSingle().Which.Category.Should().Be(accepted ? category : null);
+        using FormBrowse reopened = new(new GitUICommands(_serviceContainer, noRepository), new BrowseArguments());
+        reopened.Show();
+        try
+        {
+            UserRepositoriesList list = await FindListAsync(reopened);
+            UserRepositoriesList.RepositoryListItem tile = (UserRepositoriesList.RepositoryListItem)GetTile(list).Content!;
+            tile.Repository.Repo.Category.Should().Be(accepted ? category : null);
+        }
+        finally
+        {
+            reopened.Close();
+        }
+
+        return;
+
+        async Task<UserRepositoriesList> FindListAsync(FormBrowse form)
+        {
+            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            UserRepositoriesList list = form.GetLogicalDescendants().OfType<Dashboard>().Single().userRepositoriesList;
+            await WaitUntilAsync(() => list.listView1.Items.OfType<UserRepositoriesList.RepositoryListItem>()
+                .Any(item => item.Repository.Repo.Path == path));
+            form.UpdateLayout();
+            return list;
+        }
+
+        ListBoxItem GetTile(UserRepositoriesList list)
+            => list.GetVisualDescendants().OfType<ListBoxItem>().Single(item =>
+                item.Content is UserRepositoriesList.RepositoryListItem row && row.Repository.Repo.Path == path);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("tsbShowBranches", "LocalBranchTree")]
+    [TestCase("tsbShowRemotes", "RemoteBranchTree")]
+    [TestCase("tsbShowWorktrees", "WorktreeTree")]
+    [TestCase("tsbShowTags", "TagTree")]
+    [TestCase("tsbShowSubmodules", "SubmoduleTree")]
+    [TestCase("tsbShowStashes", "StashTree")]
+    public async Task Browse_tree_options_should_restore_pointer_visibility_and_order_after_reopening(string toggleName, string rootType)
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        AppSettings.RepoObjectsTreeShowBranches.Value = true;
+        AppSettings.RepoObjectsTreeShowRemotes.Value = true;
+        AppSettings.RepoObjectsTreeShowWorktrees.Value = true;
+        AppSettings.RepoObjectsTreeShowTags.Value = true;
+        AppSettings.RepoObjectsTreeShowSubmodules.Value = true;
+        AppSettings.RepoObjectsTreeShowStashes.Value = true;
+        AppSettings.RepoObjectsTreeBranchesIndex.Value = 0;
+        AppSettings.RepoObjectsTreeRemotesIndex.Value = 1;
+        AppSettings.RepoObjectsTreeWorktreesIndex.Value = 2;
+        AppSettings.RepoObjectsTreeTagsIndex.Value = 3;
+        AppSettings.RepoObjectsTreeSubmodulesIndex.Value = 4;
+        AppSettings.RepoObjectsTreeStashesIndex.Value = 5;
+
+        string[] savedOrder;
+        using (FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()))
+        {
+            form.Width = 1200;
+            form.Height = 850;
+            form.Show();
+            try
+            {
+                await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+                RepoObjectsTree tree = form.GetLogicalDescendants().OfType<RepoObjectsTree>().Single();
+                RepoObjectsTree.TestAccessor accessor = tree.GetTestAccessor();
+                string[] initialOrder = ReadOrder(accessor);
+                initialOrder.Should().Contain(rootType);
+
+                await MoveTagsAsync(form, accessor, "MoveUp");
+                AppSettings.RepoObjectsTreeTagsIndex.Value.Should().Be(2);
+                await MoveTagsAsync(form, accessor, "MoveDown");
+                ReadOrder(accessor).Should().Equal(initialOrder);
+                await MoveTagsAsync(form, accessor, "MoveUp");
+
+                TreeViewItem tags = accessor.TreeView.Items.OfType<TreeViewItem>().Single(item => item.Tag is TagTree);
+                await ClickLabelAsync(form, tags, MouseButton.Left);
+                form.PressKey(Key.Apps, PhysicalKey.ContextMenu);
+                accessor.ContextMenu.IsOpen.Should().BeTrue();
+                TopLevel popup = TopLevel.GetTopLevel(accessor.GetActionMenuItem("MoveDown"))!;
+                popup.PressKey(Key.Escape, PhysicalKey.Escape);
+                await WaitUntilAsync(() => !accessor.ContextMenu.IsOpen);
+                tags.IsKeyboardFocusWithin.Should().BeTrue();
+
+                ToggleButton toggle = tree.FindControl<ToggleButton>(toggleName)!;
+                toggle.IsChecked.Should().BeTrue();
+                Click(form, toggle, MouseButton.Left);
+                toggle.IsChecked.Should().BeFalse();
+                savedOrder = ReadOrder(accessor);
+                savedOrder.Should().NotContain(rootType);
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        using FormBrowse reopened = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        reopened.Width = 1200;
+        reopened.Height = 850;
+        reopened.Show();
+        try
+        {
+            await reopened.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            RepoObjectsTree tree = reopened.GetLogicalDescendants().OfType<RepoObjectsTree>().Single();
+            RepoObjectsTree.TestAccessor accessor = tree.GetTestAccessor();
+            ReadOrder(accessor).Should().Equal(savedOrder).And.OnlyHaveUniqueItems();
+            tree.FindControl<ToggleButton>(toggleName)!.IsChecked.Should().BeFalse();
+            TreeViewItem first = accessor.TreeView.Items.OfType<TreeViewItem>().First();
+            await ClickLabelAsync(reopened, first, MouseButton.Left);
+            reopened.PressKey(Key.Down, PhysicalKey.ArrowDown);
+            accessor.TreeView.SelectedItem.Should().NotBeSameAs(first);
+            accessor.TreeView.IsKeyboardFocusWithin.Should().BeTrue();
+        }
+        finally
+        {
+            reopened.Close();
+        }
+
+        return;
+
+        static async Task ClickLabelAsync(FormBrowse form, TreeViewItem item, MouseButton button)
+        {
+            TextBlock label = (TextBlock)((StackPanel)item.Header!).Children[1];
+            Point position = default;
+            await WaitUntilAsync(() =>
+            {
+                using WriteableBitmap? frame = form.CaptureRenderedFrame();
+                return label.TranslatePoint(new Point(5, label.Bounds.Height / 2), form) is Point point
+                    && ReferenceEquals(form.InputHitTest(position = point), label);
+            });
+            form.MouseMove(position);
+            form.MouseDown(position, button);
+            form.MouseUp(position, button);
+        }
+
+        static async Task MoveTagsAsync(FormBrowse form, RepoObjectsTree.TestAccessor accessor, string action)
+        {
+            TreeViewItem tags = accessor.TreeView.Items.OfType<TreeViewItem>().Single(item => item.Tag is TagTree);
+            await ClickLabelAsync(form, tags, MouseButton.Right);
+            await WaitUntilAsync(() => accessor.ContextMenu.IsOpen);
+            MenuItem command = accessor.GetActionMenuItem(action);
+            command.IsEnabled.Should().BeTrue();
+            Click(TopLevel.GetTopLevel(command)!, command, MouseButton.Left);
+            await WaitUntilAsync(() => !accessor.ContextMenu.IsOpen);
+        }
+
+        static string[] ReadOrder(RepoObjectsTree.TestAccessor accessor)
+            => [.. accessor.TreeView.Items.OfType<TreeViewItem>().Select(item => item.Tag!.GetType().Name)];
+    }
 
     [AvaloniaTest]
     [Platform("Linux")]
@@ -1049,6 +2145,11 @@ public sealed class FormBrowseTests
     [SetUp]
     public void SetUp()
     {
+        if (Environment.GetEnvironmentVariable("GITEXTENSIONS_WAVE2_TRACE") is string trace)
+        {
+            File.AppendAllText(trace, $"{DateTime.Now:O} START {TestContext.CurrentContext.Test.Name}\n");
+        }
+
         AvaloniaSynchronizationContext.InstallIfNeeded();
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
         _settingsScope = new AppSettingsTestScope();
@@ -1076,6 +2177,11 @@ public sealed class FormBrowseTests
     [TearDown]
     public void TearDown()
     {
+        if (Environment.GetEnvironmentVariable("GITEXTENSIONS_WAVE2_TRACE") is string trace)
+        {
+            File.AppendAllText(trace, $"{DateTime.Now:O} END {TestContext.CurrentContext.Test.Name}\n");
+        }
+
         try
         {
             AppSettings.RevisionGraphShowArtificialCommits.Value = _revisionGraphShowArtificialCommits;
@@ -8327,6 +9433,18 @@ public sealed class FormBrowseTests
         => parent.Items
             .OfType<MenuItem>()
             .Single(item => item.Tag as string == tag || item.Name == tag);
+
+    private static void ChooseMenuItemWithKeys(MenuItem menu, MenuItem item)
+    {
+        TopLevel popup = TopLevel.GetTopLevel(item)!;
+        for (int index = 0; index <= menu.Items.Count && !item.IsFocused; index++)
+        {
+            popup.PressKey(Key.Down, PhysicalKey.ArrowDown);
+        }
+
+        item.IsFocused.Should().BeTrue();
+        popup.PressKey(Key.Enter, PhysicalKey.Enter);
+    }
 
     private static string[] GetTaggedItemNames(MenuItem parent)
         => parent.Items

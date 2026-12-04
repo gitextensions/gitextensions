@@ -700,6 +700,9 @@ public class ToolStripPanel : Avalonia.Controls.Panel
 /// </summary>
 public class ToolStripDropDownItem : MenuItem
 {
+    /// <summary>Occurs when this item's drop-down opens.</summary>
+    public event EventHandler? DropDownOpening;
+
     /// <summary>
     ///  Gets the effective menu font in the source API's point units.
     /// </summary>
@@ -723,6 +726,12 @@ public class ToolStripDropDownItem : MenuItem
 
     protected override void OnSubmenuOpened(RoutedEventArgs e)
     {
+        // WinForms reports the opening to the item that owns the drop-down.
+        if (ReferenceEquals(e.Source, this))
+        {
+            DropDownOpening?.Invoke(this, EventArgs.Empty);
+        }
+
         base.OnSubmenuOpened(e);
 
         if (!UseDefaultDropDownLayout)
