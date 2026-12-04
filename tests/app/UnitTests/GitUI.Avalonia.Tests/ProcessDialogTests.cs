@@ -549,7 +549,7 @@ public sealed class ProcessDialogTests
     {
         using AppSettingsTestScope settings = new();
         AppSettings.UseConsoleEmulatorForCommands.Value = false;
-        AppSettings.CloseProcessDialog = false;
+        AppSettings.CloseProcessDialog.Value = false;
         DirectoryInfo directory = Directory.CreateTempSubdirectory("gitextensions-cleanup-preview-");
         try
         {
@@ -649,7 +649,7 @@ public sealed class ProcessDialogTests
         bool originalCloseProcessDialog = AppSettings.CloseProcessDialog;
         try
         {
-            AppSettings.CloseProcessDialog = false;
+            AppSettings.CloseProcessDialog.Value = false;
             form.Show();
             Stopwatch stopwatch = Stopwatch.StartNew();
             while (!form.GetOkButton().IsEnabled && stopwatch.ElapsedMilliseconds < 30_000)
@@ -666,7 +666,7 @@ public sealed class ProcessDialogTests
         finally
         {
             form.Close();
-            AppSettings.CloseProcessDialog = originalCloseProcessDialog;
+            AppSettings.CloseProcessDialog.Value = originalCloseProcessDialog;
         }
     }
 
@@ -708,7 +708,7 @@ public sealed class ProcessDialogTests
         bool originalCloseProcessDialog = AppSettings.CloseProcessDialog;
         try
         {
-            AppSettings.CloseProcessDialog = false;
+            AppSettings.CloseProcessDialog.Value = false;
             form.Show();
             runner.CommandOutputReceived += Raise.EventWith(runner, new ConsoleOutputEventArgs("FATAL ERROR: authentication failed\n"));
             runner.CommandProcessExited += Raise.EventWith(runner, new ConsoleProcessExitEventArgs(1));
@@ -727,7 +727,7 @@ public sealed class ProcessDialogTests
         finally
         {
             form.Close();
-            AppSettings.CloseProcessDialog = originalCloseProcessDialog;
+            AppSettings.CloseProcessDialog.Value = originalCloseProcessDialog;
             AppSettings.SshPath = originalSshPath;
         }
     }
@@ -1170,7 +1170,7 @@ public sealed class ProcessDialogTests
     public void Redirected_runner_should_reject_a_restart_from_its_disposal_exit_event()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.ShowGitCommandLine = false;
+        AppSettings.ShowGitCommandLine.Value = false;
         using PlainTextConsoleCommandRunner runner = new();
         DirectoryInfo directory = Directory.CreateTempSubdirectory("gitextensions-redirected-dispose-");
         const string arguments = "hash-object --stdin";
@@ -1202,7 +1202,7 @@ public sealed class ProcessDialogTests
     public async Task Redirected_runner_should_keep_a_replacement_command_after_an_earlier_process_exits()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.ShowGitCommandLine = false;
+        AppSettings.ShowGitCommandLine.Value = false;
         DirectoryInfo directory = Directory.CreateTempSubdirectory("gitextensions-redirected-replace-");
         using PlainTextConsoleCommandRunner runner = new();
         ConcurrentQueue<int> exits = new();

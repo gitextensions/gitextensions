@@ -1290,7 +1290,6 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         pluginsToolStripMenuItem.IsVisible = isValidWorkingDir;
         UpdateRepositoryHostsMenu();
         UpdatePluginMenu(isValidWorkingDir);
-        UpdateFetchAllVisibility();
         RefreshDefaultPullAction();
         toolsToolStripMenuItem.RefreshState(module.IsBareRepository());
 
@@ -2380,7 +2379,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
             if (isValidGitWorkingDir)
             {
                 string path = Module.WorkingDir;
-                AppSettings.RecentWorkingDir = path;
+                AppSettings.RecentWorkingDir.Value = path;
 
                 HideDashboard();
             }

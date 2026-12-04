@@ -82,14 +82,14 @@ public sealed class CaptureConstructionObservationTests
             }
 
             AppSettings.Font = new WinFormsShims.Font("Segoe UI", 9);
-            AppSettings.ShowDateColumn = true;
-            AppSettings.ShowAvailableDiffTools = false;
-            AppSettings.RevisionGraphShowArtificialCommits = false;
+            AppSettings.ShowDateColumn.Value = true;
+            AppSettings.ShowAvailableDiffTools.Value = false;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = false;
             AppSettings.BranchFilterEnabled.Value = false;
             AppSettings.ShowCurrentBranchOnly.Value = false;
             AppSettings.ThemeId = ThemeId.DefaultLight;
             AppSettings.ThemeVariations = [];
-            AppSettings.UseSystemVisualStyle = true;
+            AppSettings.UseSystemVisualStyle.Value = true;
             AvaloniaThemeSettings.ApplyAppSettings();
         }
         catch
@@ -146,7 +146,7 @@ public sealed class CaptureConstructionObservationTests
                 "the source settings font serialization retains only bold and italic");
         }
 
-        AppSettings.RelativeDate = relativeDate;
+        AppSettings.RelativeDate.Value = relativeDate;
         CaptureConstructionClockSample before = ParityScreenshotTests.SampleConstructionClock();
         RevisionGridControl grid = new();
         CaptureConstructionClockSample after = ParityScreenshotTests.SampleConstructionClock();
@@ -220,7 +220,7 @@ public sealed class CaptureConstructionObservationTests
     [TestCase(true)]
     public async Task Actual_capture_consumer_should_emit_manifest_only_constructor_observation(bool unsupported)
     {
-        AppSettings.RelativeDate = false;
+        AppSettings.RelativeDate.Value = false;
         CaptureStatePlan state = new()
         {
             Id = unsupported ? "construction.unsupported" : "normal",

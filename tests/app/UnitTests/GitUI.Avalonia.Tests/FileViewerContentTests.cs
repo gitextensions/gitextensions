@@ -129,7 +129,7 @@ public sealed class FileViewerContentTests
 
         void PublishRuler(int position)
         {
-            AppSettings.DiffVerticalRulerPosition = position;
+            AppSettings.DiffVerticalRulerPosition.Value = position;
             commands.PostSettings += Raise.Event<EventHandler<GitUIPostActionEventArgs>>(commands, new GitUIPostActionEventArgs(null, commands, actionDone: true));
             Dispatcher.UIThread.RunJobs();
         }
@@ -266,7 +266,7 @@ public sealed class FileViewerContentTests
     public async Task FileViewer_should_land_at_the_source_offset_when_scrolling_to_the_previous_file(bool longPatch)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.AutomaticContinuousScroll = false;
+        AppSettings.AutomaticContinuousScroll.Value = false;
         AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
         File.WriteAllText(Path.Combine(_workingDirectory, "first.txt"),
             string.Concat(Enumerable.Range(1, 100).Select(line => $"first file line {line}\n")));
@@ -331,7 +331,7 @@ public sealed class FileViewerContentTests
     public async Task BlameControl_should_refresh_the_author_tip_under_a_stationary_pointer(bool scrollAuthorPane)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.BlameShowAuthorAvatar = false;
+        AppSettings.BlameShowAuthorAvatar.Value = false;
         string path = Path.Combine(_workingDirectory, "blame.txt");
         File.WriteAllText(path, string.Concat(Enumerable.Range(1, 4).Select(line => $"original line {line}\n")));
         _module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "blame.txt" }).Should().BeTrue();
@@ -892,7 +892,7 @@ public sealed class FileViewerContentTests
     {
         using AppSettingsTestScope settings = new();
         AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
-        AppSettings.SerializedHotkeys = string.Empty;
+        AppSettings.SerializedHotkeys.Value = string.Empty;
         if (configureTreatAsText)
         {
             HotkeyCommand command = new((int)FileViewer.Command.TreatFileAsText, nameof(FileViewer.Command.TreatFileAsText))
@@ -1075,7 +1075,7 @@ public sealed class FileViewerContentTests
     public async Task FileViewer_should_raise_continuous_wheel_events_only_from_the_text_area(bool onScrollBar, bool atBottom)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.AutomaticContinuousScroll = false;
+        AppSettings.AutomaticContinuousScroll.Value = false;
         using FileViewer viewer = CreateViewer();
         Window window = new() { Width = 500, Height = 270, Content = viewer };
         try
@@ -1568,7 +1568,7 @@ public sealed class FileViewerContentTests
         Window window = new() { Width = 1000, Height = 310, Content = viewer };
         try
         {
-            AppSettings.UseSystemVisualStyle = false;
+            AppSettings.UseSystemVisualStyle.Value = false;
             ApplyTheme(ThemeId.DefaultDark, [ThemeVariations.Colorblind]);
             Color colorblindColor = AvaloniaThemeResources.ToMediaColor(System.Drawing.Color.Red.AdaptBackColor(ThemeModule.Settings));
             colorblindColor.Should().NotBe(Colors.Red);
@@ -1609,7 +1609,7 @@ public sealed class FileViewerContentTests
         finally
         {
             window.Close();
-            AppSettings.UseSystemVisualStyle = originalUseSystemVisualStyle;
+            AppSettings.UseSystemVisualStyle.Value = originalUseSystemVisualStyle;
             ApplyTheme(originalThemeId, originalVariations);
         }
 
@@ -1659,7 +1659,7 @@ public sealed class FileViewerContentTests
         try
         {
             AppSettings.ThemeVariations = [];
-            AppSettings.UseSystemVisualStyle = useSystemVisualStyle;
+            AppSettings.UseSystemVisualStyle.Value = useSystemVisualStyle;
             ApplyTheme(ThemeId.DefaultDark);
             ThemeModule.Settings.UseSystemVisualStyle.Should().Be(useSystemVisualStyle);
             System.Drawing.Color sourceColor = System.Drawing.Color.DarkGreen;
@@ -1681,7 +1681,7 @@ public sealed class FileViewerContentTests
         {
             window.Close();
             AppSettings.ThemeVariations = originalVariations;
-            AppSettings.UseSystemVisualStyle = originalUseSystemVisualStyle;
+            AppSettings.UseSystemVisualStyle.Value = originalUseSystemVisualStyle;
             ApplyTheme(originalThemeId);
         }
 
@@ -1709,7 +1709,7 @@ public sealed class FileViewerContentTests
         try
         {
             AppSettings.ThemeVariations = [];
-            AppSettings.UseSystemVisualStyle = false;
+            AppSettings.UseSystemVisualStyle.Value = false;
             ApplyTheme(ThemeId.DefaultLight);
             window.Show();
             await viewer.ViewTextAsync(fileName, text);
@@ -1732,7 +1732,7 @@ public sealed class FileViewerContentTests
         {
             window.Close();
             AppSettings.ThemeVariations = originalVariations;
-            AppSettings.UseSystemVisualStyle = originalUseSystemVisualStyle;
+            AppSettings.UseSystemVisualStyle.Value = originalUseSystemVisualStyle;
             ApplyTheme(originalThemeId);
         }
 
@@ -1805,7 +1805,7 @@ public sealed class FileViewerContentTests
         try
         {
             AppSettings.ThemeVariations = [];
-            AppSettings.UseSystemVisualStyle = false;
+            AppSettings.UseSystemVisualStyle.Value = false;
             AppSettings.ThemeId = dark ? ThemeId.DefaultDark : ThemeId.DefaultLight;
             AvaloniaThemeSettings.ApplyAppSettings();
             _module.SetSetting("core.commentchar", "#");
@@ -1831,7 +1831,7 @@ public sealed class FileViewerContentTests
             window.Close();
             AppSettings.ThemeId = originalThemeId;
             AppSettings.ThemeVariations = originalVariations;
-            AppSettings.UseSystemVisualStyle = originalUseSystemVisualStyle;
+            AppSettings.UseSystemVisualStyle.Value = originalUseSystemVisualStyle;
             AvaloniaThemeSettings.ApplyAppSettings();
         }
 
@@ -1916,12 +1916,12 @@ public sealed class FileViewerContentTests
         int originalRuler = AppSettings.DiffVerticalRulerPosition;
         try
         {
-            AppSettings.RememberShowNonPrintingCharsPreference = true;
+            AppSettings.RememberShowNonPrintingCharsPreference.Value = true;
             AppSettings.ShowNonPrintingChars.Value = false;
-            AppSettings.RememberShowSyntaxHighlightingInDiff = true;
+            AppSettings.RememberShowSyntaxHighlightingInDiff.Value = true;
             AppSettings.ShowSyntaxHighlightingInDiff.Value = true;
-            AppSettings.ShowEolMarkerAsGlyph = false;
-            AppSettings.DiffVerticalRulerPosition = 88;
+            AppSettings.ShowEolMarkerAsGlyph.Value = false;
+            AppSettings.DiffVerticalRulerPosition.Value = 88;
 
             string filePath = Path.Combine(_workingDirectory, "Sample.cs");
             File.WriteAllText(filePath, "internal class Sample { }\n");
@@ -1993,12 +1993,12 @@ public sealed class FileViewerContentTests
         }
         finally
         {
-            AppSettings.RememberShowNonPrintingCharsPreference = originalRememberNonPrinting;
+            AppSettings.RememberShowNonPrintingCharsPreference.Value = originalRememberNonPrinting;
             AppSettings.ShowNonPrintingChars.Value = originalShowNonPrinting;
-            AppSettings.RememberShowSyntaxHighlightingInDiff = originalRememberSyntax;
+            AppSettings.RememberShowSyntaxHighlightingInDiff.Value = originalRememberSyntax;
             AppSettings.ShowSyntaxHighlightingInDiff.Value = originalShowSyntax;
-            AppSettings.ShowEolMarkerAsGlyph = originalEolGlyph;
-            AppSettings.DiffVerticalRulerPosition = originalRuler;
+            AppSettings.ShowEolMarkerAsGlyph.Value = originalEolGlyph;
+            AppSettings.DiffVerticalRulerPosition.Value = originalRuler;
         }
     }
 
@@ -2580,7 +2580,7 @@ public sealed class FileViewerContentTests
     public async Task ViewTextAsync_should_honor_the_configured_preview_limit(int megabytes, int length, bool deferred)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.MaxDiffFileSizeMb = megabytes;
+        AppSettings.MaxDiffFileSizeMb.Value = megabytes;
         using FileViewer viewer = CreateViewer();
         FileViewerTestSupport.Accessor accessor = viewer.GetAvaloniaTestAccessor();
 
@@ -2598,7 +2598,7 @@ public sealed class FileViewerContentTests
     public async Task ShowOrDeferAsync_should_apply_the_cap_and_disabled_limit(int megabytes, long length, bool deferred)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.MaxDiffFileSizeMb = megabytes;
+        AppSettings.MaxDiffFileSizeMb.Value = megabytes;
         using FileViewer viewer = CreateViewer();
         FileViewer.TestAccessor accessor = viewer.GetTestAccessor();
         bool showInvoked = false;
@@ -3373,7 +3373,7 @@ public sealed class FileViewerContentTests
     public async Task FileViewer_blame_avatar_gutter_should_keep_the_raw_window_color_beside_the_editor(bool dark)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.BlameShowAuthorAvatar = true;
+        AppSettings.BlameShowAuthorAvatar.Value = true;
         using FileViewer viewer = CreateViewer();
         Window window = new()
         {
@@ -3422,7 +3422,7 @@ public sealed class FileViewerContentTests
     public async Task FileViewer_blame_avatar_gutter_should_keep_its_width_on_pointer_drag()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.BlameShowAuthorAvatar = true;
+        AppSettings.BlameShowAuthorAvatar.Value = true;
         using FileViewer viewer = CreateViewer();
         Window window = new() { Width = 480, Height = 260, Content = viewer };
         try
@@ -3538,7 +3538,7 @@ public sealed class FileViewerContentTests
         Window? window = null;
         try
         {
-            AppSettings.DiffVerticalRulerPosition = 88;
+            AppSettings.DiffVerticalRulerPosition.Value = 88;
             Environment.SetEnvironmentVariable("DFT_WIDTH", "80");
             FileViewer viewer = CreateViewer();
             window = new Window { Width = 700, Height = 400, Content = viewer };
@@ -3567,7 +3567,7 @@ public sealed class FileViewerContentTests
         finally
         {
             window?.Close();
-            AppSettings.DiffVerticalRulerPosition = originalRuler;
+            AppSettings.DiffVerticalRulerPosition.Value = originalRuler;
             Environment.SetEnvironmentVariable("DFT_WIDTH", originalWidth);
         }
     }

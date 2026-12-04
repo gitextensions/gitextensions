@@ -95,7 +95,7 @@ internal sealed class HotkeySettingsManager : IHotkeySettingsManager
             using XmlWriter xmlWriter = XmlWriter.Create(writer, xmlWriterSettings);
 
             _serializer.Serialize(xmlWriter, settings.ToArray());
-            AppSettings.SerializedHotkeys = writer.ToString();
+            AppSettings.SerializedHotkeys.Value = writer.ToString();
         }
         catch
         {
@@ -155,9 +155,9 @@ internal sealed class HotkeySettingsManager : IHotkeySettingsManager
 
     private static HotkeySettings[]? LoadSerializedSettings()
     {
-        if (!string.IsNullOrWhiteSpace(AppSettings.SerializedHotkeys))
+        if (!string.IsNullOrWhiteSpace(AppSettings.SerializedHotkeys.Value))
         {
-            return LoadSerializedSettings(AppSettings.SerializedHotkeys);
+            return LoadSerializedSettings(AppSettings.SerializedHotkeys.Value);
         }
 
         return null;

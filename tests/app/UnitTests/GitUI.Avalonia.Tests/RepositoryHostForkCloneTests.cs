@@ -352,7 +352,7 @@ public sealed class RepositoryHostForkCloneTests
 
         using AppSettingsTestScope settings = new();
         string parent = source == "UNC history" ? @"\\server.invalid\share\team" : Path.Combine(Path.GetTempPath(), "clones");
-        AppSettings.DefaultCloneDestinationPath = source == "configured default"
+        AppSettings.DefaultCloneDestinationPath.Value = source == "configured default"
             ? Path.Combine(Path.GetTempPath(), "configured-clones")
             : string.Empty;
         await RepositoryHistoryManager.Locals.SaveRecentHistoryAsync(

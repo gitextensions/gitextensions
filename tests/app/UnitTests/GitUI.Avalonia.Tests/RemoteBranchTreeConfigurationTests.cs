@@ -43,9 +43,9 @@ public sealed class RemoteBranchTreeConfigurationTests
         _showRemotes = AppSettings.RepoObjectsTreeShowRemotes;
         _prioritizedBranches = AppSettings.PrioritizedBranchNames;
         _prioritizedRemotes = AppSettings.PrioritizedRemoteNames;
-        AppSettings.RepoObjectsTreeShowRemotes = true;
-        AppSettings.PrioritizedBranchNames = string.Empty;
-        AppSettings.PrioritizedRemoteNames = string.Empty;
+        AppSettings.RepoObjectsTreeShowRemotes.Value = true;
+        AppSettings.PrioritizedBranchNames.Value = string.Empty;
+        AppSettings.PrioritizedRemoteNames.Value = string.Empty;
     }
 
     [TearDown]
@@ -55,9 +55,9 @@ public sealed class RemoteBranchTreeConfigurationTests
         _window = null;
         _services.Dispose();
         TestDirectory.Delete(_directory);
-        AppSettings.RepoObjectsTreeShowRemotes = _showRemotes;
-        AppSettings.PrioritizedBranchNames = _prioritizedBranches;
-        AppSettings.PrioritizedRemoteNames = _prioritizedRemotes;
+        AppSettings.RepoObjectsTreeShowRemotes.Value = _showRemotes;
+        AppSettings.PrioritizedBranchNames.Value = _prioritizedBranches;
+        AppSettings.PrioritizedRemoteNames.Value = _prioritizedRemotes;
     }
 
     [AvaloniaTest]
@@ -87,7 +87,7 @@ public sealed class RemoteBranchTreeConfigurationTests
         module.GetRefs(RefsFilter.Remotes).Select(reference => reference.Name).Should().Contain($"{orphanName}/orphan",
             "tree membership must filter the original refs, never prune or hide them from the Git model");
 
-        AppSettings.PrioritizedRemoteNames = $"{orphanName};origin;empty";
+        AppSettings.PrioritizedRemoteNames.Value = $"{orphanName};origin;empty";
         await PublishSnapshotAsync(control, module);
         tree = GetRemotes(control);
         tree.Nodes.OfType<RemoteRepoNode>().Select(node => node.FullPath).Should().Equal("origin", "empty");

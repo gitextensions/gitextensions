@@ -291,7 +291,7 @@ public sealed class SubmodulesTests
     public void FormAddSubmodule_should_keep_the_entered_paths_after_rejection_and_retry()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using GitModuleTestHelper parent = new("submodule-target");
         parent.Module.GitExecutable.RunCommand("commit --allow-empty -m initial").Should().BeTrue();
         string sourceRoot = Path.Combine(parent.TemporaryPath, "submodule-inputs");
@@ -761,7 +761,7 @@ public sealed class SubmodulesTests
     public async Task FormSubmodules_should_hold_one_Git_operation_until_its_native_dialog_returns(string buttonName, string verb, bool close)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using GitModuleTestHelper repository = new("submodule-manager-process");
         repository.Module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();
         using ServiceContainer services = new();

@@ -2129,7 +2129,7 @@ public partial class FileViewer : GitModuleControl
 
     private void ContinuousScrollToolStripMenuItemClick(object? sender, EventArgs e)
     {
-        AppSettings.AutomaticContinuousScroll = !AppSettings.AutomaticContinuousScroll;
+        AppSettings.AutomaticContinuousScroll.Value = !AppSettings.AutomaticContinuousScroll;
         automaticContinuousScrollToolStripMenuItem.IsChecked = AppSettings.AutomaticContinuousScroll;
     }
 

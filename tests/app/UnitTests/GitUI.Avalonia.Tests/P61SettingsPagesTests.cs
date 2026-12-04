@@ -75,16 +75,16 @@ public sealed class P61SettingsPagesTests
         ];
         try
         {
-            AppSettings.IgnoreWhitespaceOnBlame = true;
-            AppSettings.DetectCopyInFileOnBlame = false;
-            AppSettings.DetectCopyInAllOnBlame = true;
-            AppSettings.BlameDisplayAuthorFirst = false;
-            AppSettings.BlameShowAuthor = true;
-            AppSettings.BlameShowAuthorDate = false;
-            AppSettings.BlameShowAuthorTime = true;
-            AppSettings.BlameShowLineNumbers = false;
-            AppSettings.BlameShowOriginalFilePath = true;
-            AppSettings.BlameShowAuthorAvatar = false;
+            AppSettings.IgnoreWhitespaceOnBlame.Value = true;
+            AppSettings.DetectCopyInFileOnBlame.Value = false;
+            AppSettings.DetectCopyInAllOnBlame.Value = true;
+            AppSettings.BlameDisplayAuthorFirst.Value = false;
+            AppSettings.BlameShowAuthor.Value = true;
+            AppSettings.BlameShowAuthorDate.Value = false;
+            AppSettings.BlameShowAuthorTime.Value = true;
+            AppSettings.BlameShowLineNumbers.Value = false;
+            AppSettings.BlameShowOriginalFilePath.Value = true;
+            AppSettings.BlameShowAuthorAvatar.Value = false;
 
             BlameViewerSettingsPage page = new();
             page.LoadSettings();
@@ -121,29 +121,29 @@ public sealed class P61SettingsPagesTests
             showAuthorAvatar.IsChecked = true;
             page.SaveSettings();
 
-            AppSettings.IgnoreWhitespaceOnBlame.Should().BeFalse();
-            AppSettings.DetectCopyInFileOnBlame.Should().BeTrue();
-            AppSettings.DetectCopyInAllOnBlame.Should().BeFalse();
-            AppSettings.BlameDisplayAuthorFirst.Should().BeTrue();
-            AppSettings.BlameShowAuthor.Should().BeFalse();
-            AppSettings.BlameShowAuthorDate.Should().BeTrue();
-            AppSettings.BlameShowAuthorTime.Should().BeFalse();
-            AppSettings.BlameShowLineNumbers.Should().BeTrue();
-            AppSettings.BlameShowOriginalFilePath.Should().BeFalse();
-            AppSettings.BlameShowAuthorAvatar.Should().BeTrue();
+            AppSettings.IgnoreWhitespaceOnBlame.Value.Should().BeFalse();
+            AppSettings.DetectCopyInFileOnBlame.Value.Should().BeTrue();
+            AppSettings.DetectCopyInAllOnBlame.Value.Should().BeFalse();
+            AppSettings.BlameDisplayAuthorFirst.Value.Should().BeTrue();
+            AppSettings.BlameShowAuthor.Value.Should().BeFalse();
+            AppSettings.BlameShowAuthorDate.Value.Should().BeTrue();
+            AppSettings.BlameShowAuthorTime.Value.Should().BeFalse();
+            AppSettings.BlameShowLineNumbers.Value.Should().BeTrue();
+            AppSettings.BlameShowOriginalFilePath.Value.Should().BeFalse();
+            AppSettings.BlameShowAuthorAvatar.Value.Should().BeTrue();
         }
         finally
         {
-            AppSettings.IgnoreWhitespaceOnBlame = original[0];
-            AppSettings.DetectCopyInFileOnBlame = original[1];
-            AppSettings.DetectCopyInAllOnBlame = original[2];
-            AppSettings.BlameDisplayAuthorFirst = original[3];
-            AppSettings.BlameShowAuthor = original[4];
-            AppSettings.BlameShowAuthorDate = original[5];
-            AppSettings.BlameShowAuthorTime = original[6];
-            AppSettings.BlameShowLineNumbers = original[7];
-            AppSettings.BlameShowOriginalFilePath = original[8];
-            AppSettings.BlameShowAuthorAvatar = original[9];
+            AppSettings.IgnoreWhitespaceOnBlame.Value = original[0];
+            AppSettings.DetectCopyInFileOnBlame.Value = original[1];
+            AppSettings.DetectCopyInAllOnBlame.Value = original[2];
+            AppSettings.BlameDisplayAuthorFirst.Value = original[3];
+            AppSettings.BlameShowAuthor.Value = original[4];
+            AppSettings.BlameShowAuthorDate.Value = original[5];
+            AppSettings.BlameShowAuthorTime.Value = original[6];
+            AppSettings.BlameShowLineNumbers.Value = original[7];
+            AppSettings.BlameShowOriginalFilePath.Value = original[8];
+            AppSettings.BlameShowAuthorAvatar.Value = original[9];
         }
     }
 
@@ -165,15 +165,15 @@ public sealed class P61SettingsPagesTests
         int originalPreviousMessages = AppSettings.CommitDialogNumberOfPreviousMessages;
         try
         {
-            AppSettings.ShowErrorsWhenStagingFiles = true;
-            AppSettings.EnsureCommitMessageSecondLineEmpty = false;
-            AppSettings.UseFormCommitMessage = true;
-            AppSettings.CommitDialogNumberOfPreviousMessages = 17;
-            AppSettings.ShowCommitAndPush = false;
-            AppSettings.ShowResetWorkTreeChanges = true;
-            AppSettings.ShowResetAllChanges = false;
-            AppSettings.ProvideAutocompletion = true;
-            AppSettings.RememberAmendCommitState = false;
+            AppSettings.ShowErrorsWhenStagingFiles.Value = true;
+            AppSettings.EnsureCommitMessageSecondLineEmpty.Value = false;
+            AppSettings.UseFormCommitMessage.Value = true;
+            AppSettings.CommitDialogNumberOfPreviousMessages.Value = 17;
+            AppSettings.ShowCommitAndPush.Value = false;
+            AppSettings.ShowResetWorkTreeChanges.Value = true;
+            AppSettings.ShowResetAllChanges.Value = false;
+            AppSettings.ProvideAutocompletion.Value = true;
+            AppSettings.RememberAmendCommitState.Value = false;
 
             CommitDialogSettingsPage page = new();
             page.LoadSettings();
@@ -199,27 +199,27 @@ public sealed class P61SettingsPagesTests
             accessor.RememberAmendState.IsChecked = true;
             page.SaveSettings();
 
-            AppSettings.ShowErrorsWhenStagingFiles.Should().BeFalse();
-            AppSettings.EnsureCommitMessageSecondLineEmpty.Should().BeTrue();
-            AppSettings.UseFormCommitMessage.Should().BeFalse();
-            AppSettings.CommitDialogNumberOfPreviousMessages.Should().Be(23);
-            AppSettings.ShowCommitAndPush.Should().BeTrue();
-            AppSettings.ShowResetWorkTreeChanges.Should().BeFalse();
-            AppSettings.ShowResetAllChanges.Should().BeTrue();
-            AppSettings.ProvideAutocompletion.Should().BeFalse();
-            AppSettings.RememberAmendCommitState.Should().BeTrue();
+            AppSettings.ShowErrorsWhenStagingFiles.Value.Should().BeFalse();
+            AppSettings.EnsureCommitMessageSecondLineEmpty.Value.Should().BeTrue();
+            AppSettings.UseFormCommitMessage.Value.Should().BeFalse();
+            AppSettings.CommitDialogNumberOfPreviousMessages.Value.Should().Be(23);
+            AppSettings.ShowCommitAndPush.Value.Should().BeTrue();
+            AppSettings.ShowResetWorkTreeChanges.Value.Should().BeFalse();
+            AppSettings.ShowResetAllChanges.Value.Should().BeTrue();
+            AppSettings.ProvideAutocompletion.Value.Should().BeFalse();
+            AppSettings.RememberAmendCommitState.Value.Should().BeTrue();
         }
         finally
         {
-            AppSettings.ShowErrorsWhenStagingFiles = original[0];
-            AppSettings.EnsureCommitMessageSecondLineEmpty = original[1];
-            AppSettings.UseFormCommitMessage = original[2];
-            AppSettings.ShowCommitAndPush = original[3];
-            AppSettings.ShowResetWorkTreeChanges = original[4];
-            AppSettings.ShowResetAllChanges = original[5];
-            AppSettings.ProvideAutocompletion = original[6];
-            AppSettings.RememberAmendCommitState = original[7];
-            AppSettings.CommitDialogNumberOfPreviousMessages = originalPreviousMessages;
+            AppSettings.ShowErrorsWhenStagingFiles.Value = original[0];
+            AppSettings.EnsureCommitMessageSecondLineEmpty.Value = original[1];
+            AppSettings.UseFormCommitMessage.Value = original[2];
+            AppSettings.ShowCommitAndPush.Value = original[3];
+            AppSettings.ShowResetWorkTreeChanges.Value = original[4];
+            AppSettings.ShowResetAllChanges.Value = original[5];
+            AppSettings.ProvideAutocompletion.Value = original[6];
+            AppSettings.RememberAmendCommitState.Value = original[7];
+            AppSettings.CommitDialogNumberOfPreviousMessages.Value = originalPreviousMessages;
         }
     }
 
@@ -460,7 +460,7 @@ public sealed class P61SettingsPagesTests
         string originalTranslation = AppSettings.Translation;
         try
         {
-            AppSettings.Translation = string.Empty;
+            AppSettings.Translation.Value = string.Empty;
             using FormChooseTranslation form = new();
             form.Show();
             ListBox translations = form.FindControl<ListBox>("lvTranslations")!;
@@ -476,14 +476,14 @@ public sealed class P61SettingsPagesTests
             ListBoxItem selected = items.First(item => item.Tag is string and not "English");
             translations.SelectedItem = selected;
 
-            AppSettings.Translation.Should().BeEmpty("selecting a WinForms ListView item does not activate it");
+            AppSettings.Translation.Value.Should().BeEmpty("selecting a WinForms ListView item does not activate it");
             translations.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
 
-            AppSettings.Translation.Should().Be((string)selected.Tag!);
+            AppSettings.Translation.Value.Should().Be((string)selected.Tag!);
         }
         finally
         {
-            AppSettings.Translation = originalTranslation;
+            AppSettings.Translation.Value = originalTranslation;
         }
     }
 

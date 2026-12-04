@@ -271,7 +271,7 @@ public sealed class CommitInfoScrollViewportTests
             ThreadHelper.JoinableTaskContext = context;
             AppSettings.Font = new WinFormsShims.Font("Segoe UI", 9);
             AppSettings.CommitFont = new WinFormsShims.Font("Segoe UI", 9);
-            AppSettings.ShowAuthorAvatarInCommitInfo = true;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = true;
             AvaloniaFontSettings.ApplyAppSettings();
             verify();
         }
@@ -279,7 +279,7 @@ public sealed class CommitInfoScrollViewportTests
         {
             AppSettings.Font = originalUiFont;
             AppSettings.CommitFont = originalCommitFont;
-            AppSettings.ShowAuthorAvatarInCommitInfo = originalShowAvatar;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = originalShowAvatar;
             AvaloniaFontSettings.ApplyAppSettings();
             managerField.SetValue(null, originalManager);
             context?.Dispose();

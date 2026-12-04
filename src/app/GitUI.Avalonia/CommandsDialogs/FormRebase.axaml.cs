@@ -50,6 +50,8 @@ public partial class FormRebase : GitExtensionsDialog
     private readonly TranslationString _branchUpToDateCaption = new("Rebase");
     private readonly TranslationString _hoverShowImageLabelText = new("Hover to see scenario when fast forward is possible.");
 
+    private const string RebaseAutosquashSetting = "rebase.autosquash";
+
     private static readonly List<PatchFile> Skipped = [];
 
     private readonly string? _defaultBranch;
@@ -156,8 +158,9 @@ public partial class FormRebase : GitExtensionsDialog
         chkStash.IsEnabled = !Module.InTheMiddleOfRebase() && Module.IsDirtyDir();
         chkPreserveMerges.IsEnabled = Module.GitVersion.SupportRebaseMerges;
 
-        // Honor the rebase.autosquash configuration.
-        chkAutosquash.IsChecked = Module.GetEffectiveSetting<bool>("rebase.autosquash") is true;
+        // Honor the rebase.autosquash configuration; SetIfUnset defaults it to enabled for interactive rebase.
+        bool? autosquash = Module.GetEffectiveSetting<bool>(RebaseAutosquashSetting);
+        chkAutosquash.IsChecked = autosquash is not null ? autosquash.Value : chkInteractive.IsChecked == true;
         if (Module.GetEffectiveSetting<bool>("rebase.updaterefs") is bool updateRefs)
         {
             checkBoxUpdateRefs.IsChecked = updateRefs;
@@ -278,6 +281,12 @@ public partial class FormRebase : GitExtensionsDialog
     private void chkInteractive_CheckedChanged(object? sender, EventArgs e)
     {
         chkAutosquash.IsEnabled = chkInteractive.IsChecked == true;
+
+        // SetIfUnset: default to enabled for interactive rebase when rebase.autosquash is not explicitly set.
+        if (chkInteractive.IsChecked == true && Module.GetEffectiveSetting<bool>(RebaseAutosquashSetting) is null)
+        {
+            chkAutosquash.IsChecked = true;
+        }
     }
 
     private void chkIgnoreDate_CheckedChanged(object? sender, EventArgs e)
@@ -294,17 +303,6 @@ public partial class FormRebase : GitExtensionsDialog
     {
         chkCommitterDateIsAuthorDate.IsEnabled = chkIgnoreDate.IsChecked != true;
         chkIgnoreDate.IsEnabled = chkCommitterDateIsAuthorDate.IsChecked != true;
-        chkPreserveMerges.IsEnabled =
-            chkIgnoreDate.IsChecked != true
-            && chkCommitterDateIsAuthorDate.IsChecked != true
-            && Module.GitVersion.SupportRebaseMerges;
-        chkInteractive.IsEnabled =
-            chkIgnoreDate.IsChecked != true
-            && chkCommitterDateIsAuthorDate.IsChecked != true;
-        chkAutosquash.IsEnabled =
-            chkInteractive.IsChecked == true
-            && chkIgnoreDate.IsChecked != true
-            && chkCommitterDateIsAuthorDate.IsChecked != true;
     }
 
     private void AddFilesClick(object? sender, EventArgs e)
@@ -459,7 +457,7 @@ public partial class FormRebase : GitExtensionsDialog
                 return;
             }
 
-            AppSettings.RebaseAutoStash = chkStash.IsChecked == true;
+            AppSettings.RebaseAutoStash.Value = chkStash.IsChecked == true;
             Skipped.Clear();
 
             IGitUICommands commands = UICommands;
@@ -596,7 +594,7 @@ public partial class FormRebase : GitExtensionsDialog
 
         try
         {
-            AppSettings.ShowStashes = false;
+            AppSettings.ShowStashes.Value = false;
             ObjectId firstParent = UICommands.Module.RevParse("HEAD~");
             string preSelectedCommit = !string.IsNullOrWhiteSpace(txtFrom.Text) ? txtFrom.Text : firstParent.IsZero ? string.Empty : firstParent.ToString();
 
@@ -626,7 +624,7 @@ public partial class FormRebase : GitExtensionsDialog
         }
         finally
         {
-            AppSettings.ShowStashes = previousValueShowStashes;
+            AppSettings.ShowStashes.Value = previousValueShowStashes;
             AppSettings.BranchFilterEnabled.Value = previousValueBranchFilterEnabled;
             AppSettings.ShowCurrentBranchOnly.Value = previousValueShowCurrentBranchOnly;
             AppSettings.ShowReflogReferences.Value = previousValueShowReflogReferences;
@@ -656,5 +654,8 @@ public partial class FormRebase : GitExtensionsDialog
         public CheckBox chkStash => _form.chkStash;
         public CheckBox chkIgnoreDate => _form.chkIgnoreDate;
         public CheckBox chkCommitterDateIsAuthorDate => _form.chkCommitterDateIsAuthorDate;
+
+        // The original OnShown initialization runs in OnRuntimeLoad.
+        public void RaiseShown() => _form.OnRuntimeLoad(EventArgs.Empty);
     }
 }

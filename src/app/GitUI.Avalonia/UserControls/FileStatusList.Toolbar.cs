@@ -215,7 +215,7 @@ partial class FileStatusList
     }
 
     private void RefreshOnFormFocus_Click(object sender, EventArgs e)
-        => AppSettings.RefreshArtificialCommitOnApplicationActivated = tsmiRefreshOnFormFocus.IsChecked;
+        => AppSettings.RefreshArtificialCommitOnApplicationActivated.Value = tsmiRefreshOnFormFocus.IsChecked;
 
     private void Settings_DropDownOpening(object sender, EventArgs e)
     {
@@ -238,7 +238,7 @@ partial class FileStatusList
 
     private void ShowDiffForAllParents_Click(object sender, EventArgs e)
     {
-        AppSettings.ShowDiffForAllParents = tsmiShowDiffForAllParents.IsChecked;
+        AppSettings.ShowDiffForAllParents.Value = tsmiShowDiffForAllParents.IsChecked;
         RequestRefresh();
     }
 

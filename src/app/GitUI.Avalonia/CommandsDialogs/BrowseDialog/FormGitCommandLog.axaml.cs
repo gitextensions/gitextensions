@@ -35,7 +35,7 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
             chkCaptureCallStacks.IsChecked = AppSettings.LogCaptureCallStacks;
         }
 
-        chkCaptureCallStacks.IsCheckedChanged += delegate { AppSettings.LogCaptureCallStacks = chkCaptureCallStacks.IsChecked == true; };
+        chkCaptureCallStacks.IsCheckedChanged += delegate { AppSettings.LogCaptureCallStacks.Value = chkCaptureCallStacks.IsChecked == true; };
 
         chkWordWrap.IsCheckedChanged += delegate
         {

@@ -220,8 +220,8 @@ public sealed class RevisionGridViewportTests
         Window? window = null;
         try
         {
-            AppSettings.ShowRemoteBranches = true;
-            AppSettings.ShowTags = true;
+            AppSettings.ShowRemoteBranches.Value = true;
+            AppSettings.ShowTags.Value = true;
             GitRevision revision = CreateRevisions(1).Single();
             IGitModule module = Substitute.For<IGitModule>();
             module.GetRemoteColors().Returns(System.Collections.Frozen.FrozenDictionary<string, System.Drawing.Color>.Empty);
@@ -258,8 +258,8 @@ public sealed class RevisionGridViewportTests
         finally
         {
             window?.Close();
-            AppSettings.ShowRemoteBranches = showRemotes;
-            AppSettings.ShowTags = showTags;
+            AppSettings.ShowRemoteBranches.Value = showRemotes;
+            AppSettings.ShowTags.Value = showTags;
         }
     }
 

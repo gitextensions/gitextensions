@@ -92,7 +92,7 @@ public partial class FormResetCurrentBranch : GitModuleForm
 
         IGitUICommands commands = UICommands;
         IGitModule module = commands.Module;
-        bool updateSubmodules = AppSettings.UpdateSubmodulesOnCheckout is true
+        bool updateSubmodules = AppSettings.UpdateSubmodulesOnCheckout.Value is true
             && module.HasSubmodules()
             && Revision.ObjectId != module.GetCurrentCheckout();
 

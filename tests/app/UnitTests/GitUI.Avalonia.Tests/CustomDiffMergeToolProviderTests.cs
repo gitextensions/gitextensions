@@ -26,7 +26,7 @@ public sealed class CustomDiffMergeToolProviderTests
 
         try
         {
-            AppSettings.ShowAvailableDiffTools = true;
+            AppSettings.ShowAvailableDiffTools.Value = true;
             IGitModule module = Substitute.For<IGitModule>();
             module.GetEffectiveSetting(Arg.Any<string>(), Arg.Any<string>()).Returns("meld");
             module.GetCustomDiffMergeTools(isDiff: true, Arg.Any<CancellationToken>()).Returns(
@@ -52,12 +52,12 @@ public sealed class CustomDiffMergeToolProviderTests
             clickedSender.Should().BeSameAs(items[1]);
 
             items[2].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-            AppSettings.ShowAvailableDiffTools.Should().BeFalse();
+            AppSettings.ShowAvailableDiffTools.Value.Should().BeFalse();
             parent.Items.Should().BeEmpty();
         }
         finally
         {
-            AppSettings.ShowAvailableDiffTools = showAvailableDiffTools;
+            AppSettings.ShowAvailableDiffTools.Value = showAvailableDiffTools;
             await provider.ClearAsync(isDiff: true);
         }
     }
@@ -67,7 +67,7 @@ public sealed class CustomDiffMergeToolProviderTests
     public async Task Owner_managed_load_should_clear_existing_menu_items_on_the_dispatcher()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.ShowAvailableDiffTools = false;
+        AppSettings.ShowAvailableDiffTools.Value = false;
         using JoinableTaskContext context = new();
         CustomDiffMergeToolProvider provider = new();
         MenuItem parent = new();

@@ -76,8 +76,8 @@ public sealed class ContinuousScrollEventManagerTests
         Window? window = null;
         try
         {
-            AppSettings.AutomaticContinuousScroll = false;
-            AppSettings.AutomaticContinuousScrollDelay = 0;
+            AppSettings.AutomaticContinuousScroll.Value = false;
+            AppSettings.AutomaticContinuousScrollDelay.Value = 0;
             FileViewer viewer = new();
             viewer.TextEditor.Text = "one line";
             window = new Window
@@ -103,7 +103,7 @@ public sealed class ContinuousScrollEventManagerTests
             accessor.RaiseContinuousScroll(-1, KeyModifiers.Alt).Should().BeTrue();
             bottomReached.Should().Be(2);
 
-            AppSettings.AutomaticContinuousScroll = true;
+            AppSettings.AutomaticContinuousScroll.Value = true;
             accessor.RaiseContinuousScroll(-1, KeyModifiers.Shift).Should().BeFalse();
             bottomReached.Should().Be(2);
             accessor.RaiseContinuousScroll(-1, KeyModifiers.None).Should().BeTrue();
@@ -112,8 +112,8 @@ public sealed class ContinuousScrollEventManagerTests
         finally
         {
             window?.Close();
-            AppSettings.AutomaticContinuousScroll = originalAutomaticContinuousScroll;
-            AppSettings.AutomaticContinuousScrollDelay = originalDelay;
+            AppSettings.AutomaticContinuousScroll.Value = originalAutomaticContinuousScroll;
+            AppSettings.AutomaticContinuousScrollDelay.Value = originalDelay;
         }
     }
 

@@ -126,8 +126,8 @@ public partial class FormCherryPick : GitExtensionsDialog
     {
         if (DialogResult == WinFormsShims.DialogResult.OK)
         {
-            AppSettings.CommitAutomaticallyAfterCherryPick = cbxAutoCommit.IsChecked == true;
-            AppSettings.AddCommitReferenceToCherryPick = cbxAddReference.IsChecked == true;
+            AppSettings.CommitAutomaticallyAfterCherryPick.Value = cbxAutoCommit.IsChecked == true;
+            AppSettings.AddCommitReferenceToCherryPick.Value = cbxAddReference.IsChecked == true;
         }
     }
 

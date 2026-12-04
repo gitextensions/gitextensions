@@ -310,11 +310,11 @@ public sealed partial class ParityScreenshotTests
         window.RequestedThemeVariant = themeVariant;
         if (descriptor.ViewType == typeof(FormRemotes))
         {
-            AppSettings.AlwaysShowAdvOpt = true;
+            AppSettings.AlwaysShowAdvOpt.Value = true;
         }
         else if (descriptor.ViewType == typeof(FormChooseCommit))
         {
-            AppSettings.RevisionGraphShowArtificialCommits = true;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = true;
         }
 
         try
@@ -453,8 +453,8 @@ public sealed partial class ParityScreenshotTests
                 disposableWindow.Dispose();
             }
 
-            AppSettings.AlwaysShowAdvOpt = originalAlwaysShowAdvancedOptions;
-            AppSettings.RevisionGraphShowArtificialCommits = originalRevisionGraphShowArtificialCommits;
+            AppSettings.AlwaysShowAdvOpt.Value = originalAlwaysShowAdvancedOptions;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = originalRevisionGraphShowArtificialCommits;
         }
     }
 

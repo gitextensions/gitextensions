@@ -498,13 +498,13 @@ public sealed class SettingsDialogTests
         string originalCloneDestination = AppSettings.DefaultCloneDestinationPath;
         try
         {
-            AppSettings.MaxRevisionGraphCommits = 42000;
-            AppSettings.ShowGitStatusInBrowseToolbar = false;
-            AppSettings.ShowGitStatusForArtificialCommits = false;
-            AppSettings.ShowSubmoduleStatus = true;
-            AppSettings.UpdateSubmodulesOnCheckout = null;
-            AppSettings.DefaultPullAction = GitPullAction.FetchAll;
-            AppSettings.DefaultCloneDestinationPath = @"D:\Repositories";
+            AppSettings.MaxRevisionGraphCommits.Value = 42000;
+            AppSettings.ShowGitStatusInBrowseToolbar.Value = false;
+            AppSettings.ShowGitStatusForArtificialCommits.Value = false;
+            AppSettings.ShowSubmoduleStatus.Value = true;
+            AppSettings.UpdateSubmodulesOnCheckout.Value = null;
+            AppSettings.DefaultPullAction.Value = GitPullAction.FetchAll;
+            AppSettings.DefaultCloneDestinationPath.Value = @"D:\Repositories";
 
             FormSettings form = new();
             FormSettingsTestSupport.Accessor formAccessor = form.GetTestAccessor();
@@ -541,21 +541,21 @@ public sealed class SettingsDialogTests
             accessor.DefaultCloneDestination.Text = @"C:\Source";
             page.SaveSettings();
 
-            AppSettings.ShowSubmoduleStatus.Should().BeTrue();
-            AppSettings.MaxRevisionGraphCommits.Should().Be(0);
-            AppSettings.UpdateSubmodulesOnCheckout.Should().BeFalse();
-            AppSettings.DefaultPullAction.Should().Be(GitPullAction.Rebase);
-            AppSettings.DefaultCloneDestinationPath.Should().Be(@"C:\Source");
+            AppSettings.ShowSubmoduleStatus.Value.Should().BeTrue();
+            AppSettings.MaxRevisionGraphCommits.Value.Should().Be(0);
+            AppSettings.UpdateSubmodulesOnCheckout.Value.Should().BeFalse();
+            AppSettings.DefaultPullAction.Value.Should().Be(GitPullAction.Rebase);
+            AppSettings.DefaultCloneDestinationPath.Value.Should().Be(@"C:\Source");
         }
         finally
         {
-            AppSettings.MaxRevisionGraphCommits = originalMaxCommits;
-            AppSettings.ShowGitStatusInBrowseToolbar = originalToolbarStatus;
-            AppSettings.ShowGitStatusForArtificialCommits = originalArtificialStatus;
-            AppSettings.ShowSubmoduleStatus = originalSubmoduleStatus;
-            AppSettings.UpdateSubmodulesOnCheckout = originalUpdateModules;
-            AppSettings.DefaultPullAction = originalPullAction;
-            AppSettings.DefaultCloneDestinationPath = originalCloneDestination;
+            AppSettings.MaxRevisionGraphCommits.Value = originalMaxCommits;
+            AppSettings.ShowGitStatusInBrowseToolbar.Value = originalToolbarStatus;
+            AppSettings.ShowGitStatusForArtificialCommits.Value = originalArtificialStatus;
+            AppSettings.ShowSubmoduleStatus.Value = originalSubmoduleStatus;
+            AppSettings.UpdateSubmodulesOnCheckout.Value = originalUpdateModules;
+            AppSettings.DefaultPullAction.Value = originalPullAction;
+            AppSettings.DefaultCloneDestinationPath.Value = originalCloneDestination;
         }
     }
 
@@ -591,15 +591,15 @@ public sealed class SettingsDialogTests
         try
         {
             ThemeId selectedTheme = ThemeId.DefaultDark;
-            AppSettings.MulticolorBranches = true;
-            AppSettings.RevisionGraphDrawAlternateBackColor = false;
-            AppSettings.RevisionGraphDrawNonRelativesGray = true;
-            AppSettings.RevisionGraphDrawNonRelativesTextGray = false;
-            AppSettings.HighlightAuthoredRevisions = true;
-            AppSettings.FillRefLabels = false;
+            AppSettings.MulticolorBranches.Value = true;
+            AppSettings.RevisionGraphDrawAlternateBackColor.Value = false;
+            AppSettings.RevisionGraphDrawNonRelativesGray.Value = true;
+            AppSettings.RevisionGraphDrawNonRelativesTextGray.Value = false;
+            AppSettings.HighlightAuthoredRevisions.Value = true;
+            AppSettings.FillRefLabels.Value = false;
             AppSettings.ThemeId = selectedTheme;
             AppSettings.ThemeVariations = [ThemeVariations.Colorblind];
-            AppSettings.UseSystemVisualStyle = false;
+            AppSettings.UseSystemVisualStyle.Value = false;
             AvaloniaThemeSettings.ApplyAppSettings();
 
             FormSettings form = new();
@@ -653,27 +653,27 @@ public sealed class SettingsDialogTests
             colorblind.IsChecked.Should().BeFalse();
             page.SaveSettings();
 
-            AppSettings.MulticolorBranches.Should().BeFalse();
-            AppSettings.RevisionGraphDrawAlternateBackColor.Should().BeTrue();
-            AppSettings.RevisionGraphDrawNonRelativesGray.Should().BeFalse();
-            AppSettings.RevisionGraphDrawNonRelativesTextGray.Should().BeTrue();
-            AppSettings.HighlightAuthoredRevisions.Should().BeFalse();
-            AppSettings.FillRefLabels.Should().BeTrue();
+            AppSettings.MulticolorBranches.Value.Should().BeFalse();
+            AppSettings.RevisionGraphDrawAlternateBackColor.Value.Should().BeTrue();
+            AppSettings.RevisionGraphDrawNonRelativesGray.Value.Should().BeFalse();
+            AppSettings.RevisionGraphDrawNonRelativesTextGray.Value.Should().BeTrue();
+            AppSettings.HighlightAuthoredRevisions.Value.Should().BeFalse();
+            AppSettings.FillRefLabels.Value.Should().BeTrue();
             AppSettings.ThemeId.Should().Be(ThemeId.DefaultLight);
             AppSettings.ThemeVariations.Should().BeEmpty();
-            AppSettings.UseSystemVisualStyle.Should().BeFalse();
+            AppSettings.UseSystemVisualStyle.Value.Should().BeFalse();
         }
         finally
         {
-            AppSettings.MulticolorBranches = originalMulticolorBranches;
-            AppSettings.RevisionGraphDrawAlternateBackColor = originalAlternateBackColor;
-            AppSettings.RevisionGraphDrawNonRelativesGray = originalNonRelativesGray;
-            AppSettings.RevisionGraphDrawNonRelativesTextGray = originalNonRelativesTextGray;
-            AppSettings.HighlightAuthoredRevisions = originalHighlightAuthored;
-            AppSettings.FillRefLabels = originalFillRefLabels;
+            AppSettings.MulticolorBranches.Value = originalMulticolorBranches;
+            AppSettings.RevisionGraphDrawAlternateBackColor.Value = originalAlternateBackColor;
+            AppSettings.RevisionGraphDrawNonRelativesGray.Value = originalNonRelativesGray;
+            AppSettings.RevisionGraphDrawNonRelativesTextGray.Value = originalNonRelativesTextGray;
+            AppSettings.HighlightAuthoredRevisions.Value = originalHighlightAuthored;
+            AppSettings.FillRefLabels.Value = originalFillRefLabels;
             AppSettings.ThemeId = originalThemeId;
             AppSettings.ThemeVariations = originalThemeVariations;
-            AppSettings.UseSystemVisualStyle = originalUseSystemVisualStyle;
+            AppSettings.UseSystemVisualStyle.Value = originalUseSystemVisualStyle;
             AvaloniaThemeSettings.ApplyAppSettings();
         }
     }
@@ -750,7 +750,7 @@ public sealed class SettingsDialogTests
         File.WriteAllText(Path.Join(temporaryDirectory, OperatingSystem.IsWindows() ? "sh.exe" : "sh"), string.Empty);
         try
         {
-            AppSettings.CustomHomeDir = temporaryDirectory;
+            AppSettings.CustomHomeDir.Value = temporaryDirectory;
             Environment.SetEnvironmentVariable("HOME", temporaryDirectory);
             Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", temporaryDirectory);
             Environment.SetEnvironmentVariable("GIT_CONFIG_GLOBAL", overrideGlobalConfig ? Path.Join(temporaryDirectory, "config") : null);
@@ -823,15 +823,15 @@ public sealed class SettingsDialogTests
 
             accessor.ApplySettings().Should().BeTrue();
 
-            AppSettings.CustomHomeDir.Should().Be(temporaryDirectory);
-            AppSettings.UserProfileHomeDir.Should().BeFalse();
+            AppSettings.CustomHomeDir.Value.Should().Be(temporaryDirectory);
+            AppSettings.UserProfileHomeDir.Value.Should().BeFalse();
             EnvironmentConfiguration.GetHomeDir().Should().Be(temporaryDirectory);
             FormFixHome.TestAccessor.HasGlobalGitConfig(temporaryDirectory).Should().BeTrue();
         }
         finally
         {
-            AppSettings.CustomHomeDir = originalCustomHome;
-            AppSettings.UserProfileHomeDir = originalUserProfileHome;
+            AppSettings.CustomHomeDir.Value = originalCustomHome;
+            AppSettings.UserProfileHomeDir.Value = originalUserProfileHome;
             Environment.SetEnvironmentVariable("HOME", originalHome);
             Directory.Delete(temporaryDirectory, recursive: true);
         }
@@ -1379,18 +1379,18 @@ public sealed class SettingsDialogTests
         cacheCleaner.ClearCacheAsync().Returns(Task.CompletedTask);
         try
         {
-            AppSettings.RelativeDate = true;
-            AppSettings.ShowRepoCurrentBranch = false;
+            AppSettings.RelativeDate.Value = true;
+            AppSettings.ShowRepoCurrentBranch.Value = false;
             AppSettings.ShowCurrentBranchInVisualStudio = true;
-            AppSettings.EnableAutoScale = false;
-            AppSettings.TruncatePathMethod = TruncatePathMethod.TrimStart;
-            AppSettings.Translation = "English";
+            AppSettings.EnableAutoScale.Value = false;
+            AppSettings.TruncatePathMethod.Value = TruncatePathMethod.TrimStart;
+            AppSettings.Translation.Value = "English";
             AppSettings.Dictionary = "none";
-            AppSettings.ShowAuthorAvatarColumn = true;
-            AppSettings.ShowAuthorAvatarInCommitInfo = false;
-            AppSettings.AvatarImageCacheDays = 23;
-            AppSettings.AvatarProvider = AvatarProvider.Default;
-            AppSettings.AvatarFallbackType = AvatarFallbackType.AuthorInitials;
+            AppSettings.ShowAuthorAvatarColumn.Value = true;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = false;
+            AppSettings.AvatarImageCacheDays.Value = 23;
+            AppSettings.AvatarProvider.Value = AvatarProvider.Default;
+            AppSettings.AvatarFallbackType.Value = AvatarFallbackType.AuthorInitials;
 
             IServiceProvider services = Substitute.For<IServiceProvider>();
             services.GetService(typeof(IAvatarCacheCleaner)).Returns(cacheCleaner);
@@ -1419,16 +1419,16 @@ public sealed class SettingsDialogTests
             accessor.AvatarFallback.SelectedIndex = Array.IndexOf(Enum.GetValues<AvatarFallbackType>(), AvatarFallbackType.Retro);
             page.SaveSettings();
 
-            AppSettings.RelativeDate.Should().BeFalse();
-            AppSettings.ShowRepoCurrentBranch.Should().BeTrue();
-            AppSettings.EnableAutoScale.Should().BeTrue();
-            AppSettings.TruncatePathMethod.Should().Be(TruncatePathMethod.FileNameOnly);
-            AppSettings.ShowAuthorAvatarColumn.Should().BeFalse();
-            AppSettings.ShowAuthorAvatarInCommitInfo.Should().BeTrue();
-            AppSettings.AvatarImageCacheDays.Should().Be(41);
-            AppSettings.AvatarProvider.Should().Be(AvatarProvider.None);
-            AppSettings.AvatarFallbackType.Should().Be(AvatarFallbackType.Retro);
-            AppSettings.CustomAvatarTemplate.Should().Be(originalAvatarTemplate);
+            AppSettings.RelativeDate.Value.Should().BeFalse();
+            AppSettings.ShowRepoCurrentBranch.Value.Should().BeTrue();
+            AppSettings.EnableAutoScale.Value.Should().BeTrue();
+            AppSettings.TruncatePathMethod.Value.Should().Be(TruncatePathMethod.FileNameOnly);
+            AppSettings.ShowAuthorAvatarColumn.Value.Should().BeFalse();
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value.Should().BeTrue();
+            AppSettings.AvatarImageCacheDays.Value.Should().Be(41);
+            AppSettings.AvatarProvider.Value.Should().Be(AvatarProvider.None);
+            AppSettings.AvatarFallbackType.Value.Should().Be(AvatarFallbackType.Retro);
+            AppSettings.CustomAvatarTemplate.Value.Should().Be(originalAvatarTemplate);
         }
         finally
         {
@@ -1442,19 +1442,19 @@ public sealed class SettingsDialogTests
             }
             finally
             {
-                AppSettings.RelativeDate = originalRelativeDate;
-                AppSettings.ShowRepoCurrentBranch = originalRepositoryBranch;
+                AppSettings.RelativeDate.Value = originalRelativeDate;
+                AppSettings.ShowRepoCurrentBranch.Value = originalRepositoryBranch;
                 AppSettings.ShowCurrentBranchInVisualStudio = originalVisualStudioBranch;
-                AppSettings.EnableAutoScale = originalAutoScale;
-                AppSettings.TruncatePathMethod = originalTruncation;
-                AppSettings.Translation = originalTranslation;
+                AppSettings.EnableAutoScale.Value = originalAutoScale;
+                AppSettings.TruncatePathMethod.Value = originalTruncation;
+                AppSettings.Translation.Value = originalTranslation;
                 AppSettings.Dictionary = originalDictionary;
-                AppSettings.AvatarProvider = originalAvatarProvider;
-                AppSettings.AvatarFallbackType = originalFallback;
-                AppSettings.CustomAvatarTemplate = originalAvatarTemplate;
-                AppSettings.ShowAuthorAvatarColumn = originalShowAvatarColumn;
-                AppSettings.ShowAuthorAvatarInCommitInfo = originalShowAvatarInCommitInfo;
-                AppSettings.AvatarImageCacheDays = originalAvatarCacheDays;
+                AppSettings.AvatarProvider.Value = originalAvatarProvider;
+                AppSettings.AvatarFallbackType.Value = originalFallback;
+                AppSettings.CustomAvatarTemplate.Value = originalAvatarTemplate;
+                AppSettings.ShowAuthorAvatarColumn.Value = originalShowAvatarColumn;
+                AppSettings.ShowAuthorAvatarInCommitInfo.Value = originalShowAvatarInCommitInfo;
+                AppSettings.AvatarImageCacheDays.Value = originalAvatarCacheDays;
                 AvatarService.UpdateAvatarProvider();
             }
         }
@@ -1553,10 +1553,10 @@ public sealed class SettingsDialogTests
         try
         {
             AppSettings.RevisionSortOrder.Value = RevisionSortOrder.AuthorDate;
-            AppSettings.RefsSortBy = GitRefsSortBy.refname;
-            AppSettings.RefsSortOrder = GitRefsSortOrder.Ascending;
-            AppSettings.PrioritizedBranchNames = "main;release/.*";
-            AppSettings.PrioritizedRemoteNames = "upstream;origin";
+            AppSettings.RefsSortBy.Value = GitRefsSortBy.refname;
+            AppSettings.RefsSortOrder.Value = GitRefsSortOrder.Ascending;
+            AppSettings.PrioritizedBranchNames.Value = "main;release/.*";
+            AppSettings.PrioritizedRemoteNames.Value = "upstream;origin";
 
             SortingSettingsPage page = new();
             page.LoadSettings();
@@ -1591,19 +1591,19 @@ public sealed class SettingsDialogTests
             page.SaveSettings();
 
             AppSettings.RevisionSortOrder.Value.Should().Be(RevisionSortOrder.Topology);
-            AppSettings.RefsSortBy.Should().Be(GitRefsSortBy.upstream);
-            AppSettings.RefsSortOrder.Should().Be(GitRefsSortOrder.Descending);
-            AppSettings.PrioritizedBranchNames.Should().Be("develop;feature/.*");
-            AppSettings.PrioritizedRemoteNames.Should().Be("origin;company");
+            AppSettings.RefsSortBy.Value.Should().Be(GitRefsSortBy.upstream);
+            AppSettings.RefsSortOrder.Value.Should().Be(GitRefsSortOrder.Descending);
+            AppSettings.PrioritizedBranchNames.Value.Should().Be("develop;feature/.*");
+            AppSettings.PrioritizedRemoteNames.Value.Should().Be("origin;company");
         }
         finally
         {
             AppSettings.RevisionSortOrder.Value = originalRevisionSort;
             AppSettings.RevisionSortOrder.Save();
-            AppSettings.RefsSortBy = originalRefsSortBy;
-            AppSettings.RefsSortOrder = originalRefsSortOrder;
-            AppSettings.PrioritizedBranchNames = originalPrioritizedBranches;
-            AppSettings.PrioritizedRemoteNames = originalPrioritizedRemotes;
+            AppSettings.RefsSortBy.Value = originalRefsSortBy;
+            AppSettings.RefsSortOrder.Value = originalRefsSortOrder;
+            AppSettings.PrioritizedBranchNames.Value = originalPrioritizedBranches;
+            AppSettings.PrioritizedRemoteNames.Value = originalPrioritizedRemotes;
         }
     }
 
@@ -1760,7 +1760,7 @@ public sealed class SettingsDialogTests
             AppSettings.Font = new WinFormsShims.Font("Segoe UI", 9);
             AppSettings.CommitFont = new WinFormsShims.Font("Arial", 11, WinFormsShims.FontStyle.Italic);
             AppSettings.MonospaceFont = new WinFormsShims.Font("Courier New", 12);
-            AppSettings.ShowEolMarkerAsGlyph = true;
+            AppSettings.ShowEolMarkerAsGlyph.Value = true;
 
             AppearanceFontsSettingsPage page = new();
             page.LoadSettings();
@@ -1797,7 +1797,7 @@ public sealed class SettingsDialogTests
             AppSettings.MonospaceFont.Name.Should().Be(savedMonospace.Name);
             AppSettings.MonospaceFont.Size.Should().Be(savedMonospace.Size);
             AppSettings.MonospaceFont.Style.Should().Be(savedMonospace.Style);
-            AppSettings.ShowEolMarkerAsGlyph.Should().BeFalse();
+            AppSettings.ShowEolMarkerAsGlyph.Value.Should().BeFalse();
         }
         finally
         {
@@ -1805,7 +1805,7 @@ public sealed class SettingsDialogTests
             AppSettings.Font = originalApplicationFont;
             AppSettings.CommitFont = originalCommitFont;
             AppSettings.MonospaceFont = originalMonospaceFont;
-            AppSettings.ShowEolMarkerAsGlyph = originalShowEolMarkerAsGlyph;
+            AppSettings.ShowEolMarkerAsGlyph.Value = originalShowEolMarkerAsGlyph;
         }
     }
 
@@ -2443,7 +2443,7 @@ public sealed class SettingsDialogTests
         }
         finally
         {
-            AppSettings.OwnScripts = originalOwnScripts;
+            AppSettings.OwnScripts.Value = originalOwnScripts;
         }
     }
 
@@ -2870,7 +2870,7 @@ public sealed class SettingsDialogTests
         finally
         {
             window.Close();
-            AppSettings.OwnScripts = originalOwnScripts;
+            AppSettings.OwnScripts.Value = originalOwnScripts;
         }
     }
 
@@ -2945,11 +2945,11 @@ public sealed class SettingsDialogTests
             saved.RunInBackground.Should().BeTrue();
             saved.Icon.Should().Be("Push");
             saved.IconFilePath.Should().Be("new-icon.png");
-            AppSettings.OwnScripts.Should().Be("<serialized-scripts />");
+            AppSettings.OwnScripts.Value.Should().Be("<serialized-scripts />");
         }
         finally
         {
-            AppSettings.OwnScripts = originalOwnScripts;
+            AppSettings.OwnScripts.Value = originalOwnScripts;
         }
     }
 
@@ -2994,7 +2994,7 @@ public sealed class SettingsDialogTests
         }
         finally
         {
-            AppSettings.OwnScripts = originalOwnScripts;
+            AppSettings.OwnScripts.Value = originalOwnScripts;
         }
     }
 
@@ -3051,7 +3051,7 @@ public sealed class SettingsDialogTests
     public void Hotkeys_settings_should_capture_apply_clear_reset_and_save()
     {
         string? serializedHotkeys = AppSettings.SerializedHotkeys;
-        AppSettings.SerializedHotkeys = string.Empty;
+        AppSettings.SerializedHotkeys.Value = string.Empty;
         try
         {
             IHotkeySettingsManager manager = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
@@ -3146,7 +3146,7 @@ public sealed class SettingsDialogTests
         }
         finally
         {
-            AppSettings.SerializedHotkeys = serializedHotkeys!;
+            AppSettings.SerializedHotkeys.Value = serializedHotkeys!;
         }
     }
 
@@ -3223,16 +3223,16 @@ public sealed class SettingsDialogTests
         bool originalForcedPush = AppSettings.CommitAndPushForcedWhenAmend;
         try
         {
-            AppSettings.AlwaysShowCheckoutBranchDlg = true;
-            AppSettings.UseDefaultCheckoutBranchAction = false;
-            AppSettings.DontShowHelpImages = true;
-            AppSettings.AlwaysShowAdvOpt = false;
-            AppSettings.CheckForUpdates = true;
-            AppSettings.CheckForReleaseCandidates = false;
+            AppSettings.AlwaysShowCheckoutBranchDlg.Value = true;
+            AppSettings.UseDefaultCheckoutBranchAction.Value = false;
+            AppSettings.DontShowHelpImages.Value = true;
+            AppSettings.AlwaysShowAdvOpt.Value = false;
+            AppSettings.CheckForUpdates.Value = true;
+            AppSettings.CheckForReleaseCandidates.Value = false;
             AppSettings.UseConsoleEmulatorForCommands.Value = true;
             AppSettings.AutoNormaliseBranchName.Value = false;
             AppSettings.AutoNormaliseSymbol = "-";
-            AppSettings.CommitAndPushForcedWhenAmend = false;
+            AppSettings.CommitAndPushForcedWhenAmend.Value = false;
 
             AdvancedSettingsPage page = new();
             page.LoadSettings();
@@ -3276,29 +3276,29 @@ public sealed class SettingsDialogTests
             commitAndPushForcedWhenAmend.IsChecked = true;
             page.SaveSettings();
 
-            AppSettings.AlwaysShowCheckoutBranchDlg.Should().BeFalse();
-            AppSettings.UseDefaultCheckoutBranchAction.Should().BeTrue();
-            AppSettings.DontShowHelpImages.Should().BeFalse();
-            AppSettings.AlwaysShowAdvOpt.Should().BeTrue();
+            AppSettings.AlwaysShowCheckoutBranchDlg.Value.Should().BeFalse();
+            AppSettings.UseDefaultCheckoutBranchAction.Value.Should().BeTrue();
+            AppSettings.DontShowHelpImages.Value.Should().BeFalse();
+            AppSettings.AlwaysShowAdvOpt.Value.Should().BeTrue();
             AppSettings.AutoNormaliseBranchName.Value.Should().BeTrue();
             AppSettings.AutoNormaliseSymbol.Should().BeEmpty();
-            AppSettings.CommitAndPushForcedWhenAmend.Should().BeTrue();
-            AppSettings.CheckForUpdates.Should().BeTrue();
-            AppSettings.CheckForReleaseCandidates.Should().BeFalse();
+            AppSettings.CommitAndPushForcedWhenAmend.Value.Should().BeTrue();
+            AppSettings.CheckForUpdates.Value.Should().BeTrue();
+            AppSettings.CheckForReleaseCandidates.Value.Should().BeFalse();
             AppSettings.UseConsoleEmulatorForCommands.Value.Should().BeFalse();
         }
         finally
         {
-            AppSettings.AlwaysShowCheckoutBranchDlg = originalAlwaysShowCheckout;
-            AppSettings.UseDefaultCheckoutBranchAction = originalUseLocalChanges;
-            AppSettings.DontShowHelpImages = originalDontShowHelpImages;
-            AppSettings.AlwaysShowAdvOpt = originalAlwaysShowAdvanced;
-            AppSettings.CheckForUpdates = originalCheckForUpdates;
-            AppSettings.CheckForReleaseCandidates = originalCheckForReleaseCandidates;
+            AppSettings.AlwaysShowCheckoutBranchDlg.Value = originalAlwaysShowCheckout;
+            AppSettings.UseDefaultCheckoutBranchAction.Value = originalUseLocalChanges;
+            AppSettings.DontShowHelpImages.Value = originalDontShowHelpImages;
+            AppSettings.AlwaysShowAdvOpt.Value = originalAlwaysShowAdvanced;
+            AppSettings.CheckForUpdates.Value = originalCheckForUpdates;
+            AppSettings.CheckForReleaseCandidates.Value = originalCheckForReleaseCandidates;
             AppSettings.UseConsoleEmulatorForCommands.Value = originalConsoleEmulator;
             AppSettings.AutoNormaliseBranchName.Value = originalAutoNormalise;
             AppSettings.AutoNormaliseSymbol = originalAutoNormaliseSymbol;
-            AppSettings.CommitAndPushForcedWhenAmend = originalForcedPush;
+            AppSettings.CommitAndPushForcedWhenAmend.Value = originalForcedPush;
         }
     }
 
@@ -3333,8 +3333,8 @@ public sealed class SettingsDialogTests
             AppSettings.DontConfirmAddTrackingRef.Value = false;
             AppSettings.DontConfirmDeleteUnmergedBranch.Value = true;
             AppSettings.ConfirmBranchCheckout.Value = true;
-            AppSettings.AutoPopStashAfterPull = null;
-            AppSettings.AutoPopStashAfterCheckoutBranch = true;
+            AppSettings.AutoPopStashAfterPull.Value = null;
+            AppSettings.AutoPopStashAfterCheckoutBranch.Value = true;
             AppSettings.DontConfirmStashDrop.Value = false;
             AppSettings.DontConfirmResolveConflicts.Value = true;
             AppSettings.DontConfirmCommitAfterConflictsResolved.Value = false;
@@ -3408,8 +3408,8 @@ public sealed class SettingsDialogTests
             AppSettings.DontConfirmAddTrackingRef.Value.Should().BeTrue();
             AppSettings.DontConfirmDeleteUnmergedBranch.Value.Should().BeFalse();
             AppSettings.ConfirmBranchCheckout.Value.Should().BeFalse();
-            AppSettings.AutoPopStashAfterPull.Should().BeFalse();
-            AppSettings.AutoPopStashAfterCheckoutBranch.Should().BeNull();
+            AppSettings.AutoPopStashAfterPull.Value.Should().BeFalse();
+            AppSettings.AutoPopStashAfterCheckoutBranch.Value.Should().BeNull();
             AppSettings.DontConfirmStashDrop.Value.Should().BeTrue();
             AppSettings.DontConfirmResolveConflicts.Value.Should().BeFalse();
             AppSettings.DontConfirmCommitAfterConflictsResolved.Value.Should().BeTrue();
@@ -3428,8 +3428,8 @@ public sealed class SettingsDialogTests
             AppSettings.DontConfirmAddTrackingRef.Value = originalAddTrackingRef;
             AppSettings.DontConfirmDeleteUnmergedBranch.Value = originalDeleteUnmerged;
             AppSettings.ConfirmBranchCheckout.Value = originalBranchCheckout;
-            AppSettings.AutoPopStashAfterPull = originalAutoPopAfterPull;
-            AppSettings.AutoPopStashAfterCheckoutBranch = originalAutoPopAfterCheckout;
+            AppSettings.AutoPopStashAfterPull.Value = originalAutoPopAfterPull;
+            AppSettings.AutoPopStashAfterCheckoutBranch.Value = originalAutoPopAfterCheckout;
             AppSettings.DontConfirmStashDrop.Value = originalStashDrop;
             AppSettings.DontConfirmResolveConflicts.Value = originalResolveConflicts;
             AppSettings.DontConfirmCommitAfterConflictsResolved.Value = originalCommitAfterConflicts;

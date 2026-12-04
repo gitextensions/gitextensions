@@ -66,7 +66,7 @@ public sealed class FormBrowseSourceActionTests
                 Path.Combine(_workingDirectory, AppSettings.SettingsFileName), useSharedCache: false);
             accessor.ApplicationDataPath = new Lazy<string?>(() => _workingDirectory);
             SetSettingsContainer(new DistributedSettings(lowerPriority: null, _isolatedSettingsCache, SettingLevel.Unknown));
-            AppSettings.RevisionGraphShowArtificialCommits = false;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = false;
             AppSettings.BranchFilterEnabled.Value = false;
             AppSettings.ShowCurrentBranchOnly.Value = false;
             _serviceContainer = new ServiceContainer();
@@ -346,8 +346,8 @@ public sealed class FormBrowseSourceActionTests
         [Values(GitPullAction.None, GitPullAction.Merge, GitPullAction.Rebase,
             GitPullAction.Fetch, GitPullAction.FetchAll, GitPullAction.FetchPruneAll)] GitPullAction action)
     {
-        AppSettings.DefaultPullAction = action == GitPullAction.Fetch ? GitPullAction.Merge : GitPullAction.Fetch;
-        AppSettings.FormPullAction = action;
+        AppSettings.DefaultPullAction.Value = action == GitPullAction.Fetch ? GitPullAction.Merge : GitPullAction.Fetch;
+        AppSettings.FormPullAction.Value = action;
         (FormBrowse form, IGitUICommands commands) = await OpenBrowseAsync(
             new HotkeyCommand((int)FormBrowse.Command.PullOrFetch, nameof(FormBrowse.Command.PullOrFetch))
             {
@@ -391,8 +391,8 @@ public sealed class FormBrowseSourceActionTests
     public async Task Pull_toolbar_and_quick_action_should_keep_the_configured_default(
         bool hotkey, GitPullAction defaultAction, GitPullAction dialogAction)
     {
-        AppSettings.DefaultPullAction = defaultAction;
-        AppSettings.FormPullAction = dialogAction;
+        AppSettings.DefaultPullAction.Value = defaultAction;
+        AppSettings.FormPullAction.Value = dialogAction;
         (FormBrowse form, IGitUICommands commands) = await OpenBrowseAsync(
             new HotkeyCommand((int)FormBrowse.Command.QuickPullOrFetch, nameof(FormBrowse.Command.QuickPullOrFetch))
             {

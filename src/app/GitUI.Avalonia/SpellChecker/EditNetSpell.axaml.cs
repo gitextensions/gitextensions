@@ -604,7 +604,7 @@ public partial class EditNetSpell : GitModuleControl
         };
         mi.Click += (_, _) =>
         {
-            AppSettings.ProvideAutocompletion = !AppSettings.ProvideAutocompletion;
+            AppSettings.ProvideAutocompletion.Value = !AppSettings.ProvideAutocompletion;
             ToggleAutoCompletion();
         };
         _spellCheckContextMenuItems.Add(mi);
@@ -638,7 +638,7 @@ public partial class EditNetSpell : GitModuleControl
 
     private void MarkIllFormedLinesInCommitMsgClick(object? sender, EventArgs e)
     {
-        AppSettings.MarkIllFormedLinesInCommitMsg = !AppSettings.MarkIllFormedLinesInCommitMsg;
+        AppSettings.MarkIllFormedLinesInCommitMsg.Value = !AppSettings.MarkIllFormedLinesInCommitMsg;
         CheckSpelling();
     }
 

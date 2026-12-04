@@ -95,7 +95,7 @@ public sealed class ReflogTests
     public async Task FormReflog_should_create_a_branch_at_the_selected_entry_without_checking_it_out()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         _serviceContainer.AddService<IRepositoryDescriptionProvider>(
             new RepositoryDescriptionProvider(_serviceContainer.GetRequiredService<IGitDirectoryResolver>()));
         GitUI.ServiceContainerRegistry.RegisterServices(_serviceContainer);

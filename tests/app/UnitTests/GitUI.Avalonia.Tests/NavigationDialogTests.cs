@@ -660,7 +660,7 @@ public sealed class NavigationDialogTests
     public void FormCheckoutRevision_should_keep_the_dialog_open_and_retry_a_rejected_checkout()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using GitModuleTestHelper repository = new("checkout-revision-locked-index");
         GitModule module = repository.Module;
         string trackedFile = Path.Combine(module.WorkingDir, "tracked.txt");
@@ -757,7 +757,7 @@ public sealed class NavigationDialogTests
     public void FormCheckoutRevision_should_keep_one_request_with_the_original_revision_and_force_choice(string change)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using GitModuleTestHelper repository = new("checkout-revision-modal");
         GitModule module = repository.Module;
         module.GitExecutable.RunCommand("commit --allow-empty -m first").Should().BeTrue();

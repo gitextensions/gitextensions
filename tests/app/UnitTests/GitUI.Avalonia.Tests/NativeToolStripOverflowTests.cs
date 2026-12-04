@@ -676,7 +676,7 @@ public sealed class NativeToolStripOverflowTests
         Window window = NewWindow(strip, 50);
         try
         {
-            AppSettings.RecentReposComboMinWidth = 140;
+            AppSettings.RecentReposComboMinWidth.Value = 140;
             window.Show();
             Settle(window);
             strip.GetItemPlacement(selector).Should().Be(NativeToolStripItemPlacement.Overflow);
@@ -726,7 +726,7 @@ public sealed class NativeToolStripOverflowTests
         finally
         {
             window.Close();
-            AppSettings.RecentReposComboMinWidth = originalMinimum;
+            AppSettings.RecentReposComboMinWidth.Value = originalMinimum;
         }
     }
 

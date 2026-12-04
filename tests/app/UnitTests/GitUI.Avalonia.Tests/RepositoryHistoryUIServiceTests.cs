@@ -381,7 +381,7 @@ public sealed class RepositoryHistoryUIServiceTests
         using AppSettingsTestScope settings = new();
         using SplitSettingsScope splitSettings = new();
         using WorkingDirectoryTestSupport.HistoryStorageScope storage = new();
-        AppSettings.MaxTopRepositories = topCount;
+        AppSettings.MaxTopRepositories.Value = topCount;
         Repository[] repositories = [.. Enumerable.Range(0, count).Select(index => new Repository($"Group {index}"))];
         storage.Storage.Load(Arg.Any<string>()).Returns(repositories);
         ToolStripDropDownItem container = new();
@@ -489,20 +489,20 @@ public sealed class RepositoryHistoryUIServiceTests
 
         public SplitSettingsScope()
         {
-            AppSettings.MaxTopRepositories = 1;
+            AppSettings.MaxTopRepositories.Value = 1;
             AppSettings.HideTopRepositoriesFromRecentList.Value = true;
-            AppSettings.SortTopRepos = false;
-            AppSettings.SortRecentRepos = false;
-            AppSettings.ShorteningRecentRepoPathStrategy = ShorteningRecentRepoPathStrategy.None;
+            AppSettings.SortTopRepos.Value = false;
+            AppSettings.SortRecentRepos.Value = false;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = ShorteningRecentRepoPathStrategy.None;
         }
 
         public void Dispose()
         {
-            AppSettings.MaxTopRepositories = _maximum;
+            AppSettings.MaxTopRepositories.Value = _maximum;
             AppSettings.HideTopRepositoriesFromRecentList.Value = _hideTop;
-            AppSettings.SortTopRepos = _sortTop;
-            AppSettings.SortRecentRepos = _sortRecent;
-            AppSettings.ShorteningRecentRepoPathStrategy = _shortening;
+            AppSettings.SortTopRepos.Value = _sortTop;
+            AppSettings.SortRecentRepos.Value = _sortRecent;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = _shortening;
         }
     }
 }

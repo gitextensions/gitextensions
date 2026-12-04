@@ -119,7 +119,7 @@ public sealed class SparseWorkingCopyTests
     public void Sparse_working_copy_refresh_should_open_its_real_Git_process_from_the_settings_window()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = false;
+        AppSettings.CloseProcessDialog.Value = false;
         using GitModuleTestHelper repository = new("sparse-refresh-owner");
         GitModule module = repository.Module;
         module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();

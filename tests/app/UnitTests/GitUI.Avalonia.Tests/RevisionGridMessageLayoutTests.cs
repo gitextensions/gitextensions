@@ -446,10 +446,10 @@ public sealed class RevisionGridMessageLayoutTests
             bool defaultStarColumn = false, bool initiallyMultiline = false)
         {
             AppSettings.Font = new Font("Segoe UI", points);
-            AppSettings.ShowCommitBodyInRevisionGrid = showBody;
+            AppSettings.ShowCommitBodyInRevisionGrid.Value = showBody;
             AppSettings.ShowGitNotesColumn.Value = false;
-            AppSettings.ShowAuthorAvatarColumn = false;
-            AppSettings.RevisionGraphDrawNonRelativesTextGray = false;
+            AppSettings.ShowAuthorAvatarColumn.Value = false;
+            AppSettings.RevisionGraphDrawNonRelativesTextGray.Value = false;
             AvaloniaFontSettings.ApplyAppSettings();
             Application application = Application.Current!;
             foreach (ThemeVariant variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
@@ -924,10 +924,10 @@ public sealed class RevisionGridMessageLayoutTests
 
             ColorHelper.ThemeSettings = _themeSettings;
             AppSettings.Font = _font;
-            AppSettings.ShowCommitBodyInRevisionGrid = _showBody;
+            AppSettings.ShowCommitBodyInRevisionGrid.Value = _showBody;
             AppSettings.ShowGitNotesColumn.Value = _notesColumn;
-            AppSettings.ShowAuthorAvatarColumn = _avatars;
-            AppSettings.RevisionGraphDrawNonRelativesTextGray = _nonRelatives;
+            AppSettings.ShowAuthorAvatarColumn.Value = _avatars;
+            AppSettings.RevisionGraphDrawNonRelativesTextGray.Value = _nonRelatives;
             AvaloniaFontSettings.ApplyAppSettings();
         }
     }

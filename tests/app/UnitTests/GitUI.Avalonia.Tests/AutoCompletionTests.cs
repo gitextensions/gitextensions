@@ -29,14 +29,14 @@ public sealed class AutoCompletionTests
         _originalApplicationExecutablePath = settingsAccessor.ApplicationExecutablePath;
         settingsAccessor.ApplicationExecutablePath = Path.Combine(TestContext.CurrentContext.WorkDirectory, "GitExtensions.Avalonia.exe");
         _originalProvideAutocompletion = AppSettings.ProvideAutocompletion;
-        AppSettings.ProvideAutocompletion = true;
+        AppSettings.ProvideAutocompletion.Value = true;
     }
 
     [TearDown]
     public void TearDown()
     {
         AppSettings.GetTestAccessor().ApplicationExecutablePath = _originalApplicationExecutablePath;
-        AppSettings.ProvideAutocompletion = _originalProvideAutocompletion;
+        AppSettings.ProvideAutocompletion.Value = _originalProvideAutocompletion;
     }
 
     [Test]
@@ -259,7 +259,7 @@ public sealed class AutoCompletionTests
             accessor.ShowAutoCompleteForCapture([new AutoCompleteWord("BranchParser")]);
             accessor.IsAutoCompleteVisible.Should().BeTrue();
 
-            AppSettings.ProvideAutocompletion = false;
+            AppSettings.ProvideAutocompletion.Value = false;
             accessor.ToggleAutoCompletion();
 
             accessor.IsAutoCompleteVisible.Should().BeFalse();

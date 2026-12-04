@@ -39,7 +39,7 @@ public sealed class ScriptsEngineTests
     public void Application_script_command_should_keep_the_managed_entry_assembly_when_needed(string command, string arguments, bool overrideApplicationPath)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         AppSettings.TestAccessor appSettings = AppSettings.GetTestAccessor();
         string originalPath = appSettings.ApplicationExecutablePath;
         string applicationPath = Path.Combine(Path.GetTempPath(), "Git Extensions", "GitExtensions.Avalonia.exe");
@@ -89,7 +89,7 @@ public sealed class ScriptsEngineTests
     public void Script_user_input_should_run_only_while_the_native_input_owner_is_attached(bool detachOwner)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         IGitModule module = Substitute.For<IGitModule>();
         module.WorkingDir.Returns(Path.GetTempPath());
         IGitUICommands commands = Substitute.For<IGitUICommands>();
@@ -166,7 +166,7 @@ public sealed class ScriptsEngineTests
         string? originalScripts = AppSettings.OwnScripts;
         try
         {
-            AppSettings.OwnScripts = string.Empty;
+            AppSettings.OwnScripts.Value = string.Empty;
             ScriptsManager manager = new();
 
             manager.GetScripts().Should().Contain(script => script.HotkeyCommandIdentifier == 9005
@@ -176,7 +176,7 @@ public sealed class ScriptsEngineTests
         }
         finally
         {
-            AppSettings.OwnScripts = originalScripts;
+            AppSettings.OwnScripts.Value = originalScripts;
         }
     }
 

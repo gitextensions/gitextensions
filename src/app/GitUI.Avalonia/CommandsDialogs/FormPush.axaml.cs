@@ -410,7 +410,7 @@ public sealed partial class FormPush : GitModuleForm
             }
         }
 
-        AppSettings.RecursiveSubmodules = Math.Max(recursiveSubmodules, 0);
+        AppSettings.RecursiveSubmodules.Value = Math.Max(recursiveSubmodules, 0);
         ArgumentString pushArguments;
         if (pushTab == BranchTab)
         {
@@ -709,7 +709,7 @@ public sealed partial class FormPush : GitModuleForm
             return (pullAction.Value, false);
         }
 
-        string defaultAction = AppSettings.DefaultPullAction switch
+        string defaultAction = AppSettings.DefaultPullAction.Value switch
         {
             GitPullAction.Fetch or GitPullAction.FetchAll or GitPullAction.FetchPruneAll => _pullActionFetch.Text,
             GitPullAction.Merge => _pullActionMerge.Text,
@@ -750,7 +750,7 @@ public sealed partial class FormPush : GitModuleForm
                     : GitPullAction.None;
         if (page.Verification.Checked && !forcePush)
         {
-            AppSettings.AutoPullOnPushRejectedAction = pullAction;
+            AppSettings.AutoPullOnPushRejectedAction.Value = pullAction;
         }
 
         return (pullAction.Value, forcePush);

@@ -924,7 +924,7 @@ public sealed class RemotesTests
     public async Task FormRemotes_should_keep_the_saved_color_when_the_picker_is_cancelled(bool escape)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.AlwaysShowAdvOpt = true;
+        AppSettings.AlwaysShowAdvOpt.Value = true;
         GitModule module = CreateRepositoryWithCommit();
         module.AddRemote("origin", _workingDirectory).Should().BeEmpty();
         module.SetSetting("remote.origin.color", "#123456");
@@ -1119,7 +1119,7 @@ public sealed class RemotesTests
     public async Task FormRemotes_should_block_color_reset_and_remote_selection_while_the_picker_is_open(bool reset)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.AlwaysShowAdvOpt = true;
+        AppSettings.AlwaysShowAdvOpt.Value = true;
         GitModule module = CreateRepositoryWithCommit();
         module.AddRemote("origin", _workingDirectory).Should().BeEmpty();
         module.AddRemote("upstream", _workingDirectory).Should().BeEmpty();

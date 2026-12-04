@@ -109,8 +109,8 @@ internal static class WorkingDirectoryTestSupport
             int minimum = AppSettings.RecentReposComboMinWidth;
             ShorteningRecentRepoPathStrategy shortening = AppSettings.ShorteningRecentRepoPathStrategy;
             using AppSettingsTestScope settings = new();
-            AppSettings.RecentReposComboMinWidth = minimum;
-            AppSettings.ShorteningRecentRepoPathStrategy = shortening;
+            AppSettings.RecentReposComboMinWidth.Value = minimum;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = shortening;
             ThreadHelper.JoinableTaskFactory.Run(() => RepositoryHistoryManager.Locals.SaveRecentHistoryAsync(recent));
             State state = State;
             state.Module.WorkingDir.Returns(path);

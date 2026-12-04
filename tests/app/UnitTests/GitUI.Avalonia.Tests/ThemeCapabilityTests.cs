@@ -249,7 +249,7 @@ public sealed partial class ThemeCapabilityTests
             window.Close();
             AppSettings.ThemeId = originalThemeId;
             AppSettings.ThemeVariations = originalVariations;
-            AppSettings.UseSystemVisualStyle = originalUseSystemVisualStyle;
+            AppSettings.UseSystemVisualStyle.Value = originalUseSystemVisualStyle;
             AvaloniaThemeSettings.ApplyAppSettings();
         }
     }
@@ -279,7 +279,7 @@ public sealed partial class ThemeCapabilityTests
         try
         {
             AppSettings.ThemeVariations = ThemeVariations.None;
-            AppSettings.UseSystemVisualStyle = false;
+            AppSettings.UseSystemVisualStyle.Value = false;
             Apply(ThemeId.DefaultLight);
             window.Show();
             await viewer.ViewTextAsync("syntax-probe.txt", "alpha [beta] alpha");
@@ -539,7 +539,7 @@ public sealed partial class ThemeCapabilityTests
                 settingsAccessor.ApplicationDataPath = originalApplicationDataPath;
                 AppSettings.ThemeId = originalThemeId;
                 AppSettings.ThemeVariations = originalVariations;
-                AppSettings.UseSystemVisualStyle = originalUseSystemVisualStyle;
+                AppSettings.UseSystemVisualStyle.Value = originalUseSystemVisualStyle;
                 AppSettings.SettingsContainer.SettingsCache.Save();
                 AvaloniaThemeSettings.ApplyAppSettings();
                 application.RequestedThemeVariant = originalVariant;

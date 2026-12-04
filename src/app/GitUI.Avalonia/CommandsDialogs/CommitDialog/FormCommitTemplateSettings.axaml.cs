@@ -101,14 +101,14 @@ public sealed partial class FormCommitTemplateSettings : GitExtensionsDialog
 
     private void SaveSettings()
     {
-        AppSettings.CommitValidationMaxCntCharsFirstLine = Convert.ToInt32(_NO_TRANSLATE_numericMaxFirstLineLength.Value ?? 0);
-        AppSettings.CommitValidationMaxCntCharsPerLine = Convert.ToInt32(_NO_TRANSLATE_numericMaxLineLength.Value ?? 0);
-        AppSettings.CommitValidationSecondLineMustBeEmpty = checkBoxSecondLineEmpty.IsChecked == true;
-        AppSettings.CommitValidationIndentAfterFirstLine = checkBoxUseIndent.IsChecked == true;
-        AppSettings.CommitValidationRegEx = _NO_TRANSLATE_textBoxCommitValidationRegex.Text ?? string.Empty;
+        AppSettings.CommitValidationMaxCntCharsFirstLine.Value = Convert.ToInt32(_NO_TRANSLATE_numericMaxFirstLineLength.Value ?? 0);
+        AppSettings.CommitValidationMaxCntCharsPerLine.Value = Convert.ToInt32(_NO_TRANSLATE_numericMaxLineLength.Value ?? 0);
+        AppSettings.CommitValidationSecondLineMustBeEmpty.Value = checkBoxSecondLineEmpty.IsChecked == true;
+        AppSettings.CommitValidationIndentAfterFirstLine.Value = checkBoxUseIndent.IsChecked == true;
+        AppSettings.CommitValidationRegEx.Value = _NO_TRANSLATE_textBoxCommitValidationRegex.Text ?? string.Empty;
 
         CommitTemplateItem.SaveToSettings(_commitTemplates);
-        AppSettings.CommitValidationAutoWrap = checkBoxAutoWrap.IsChecked == true;
+        AppSettings.CommitValidationAutoWrap.Value = checkBoxAutoWrap.IsChecked == true;
     }
 
     private void buttonOk_Click(object? sender, EventArgs e)

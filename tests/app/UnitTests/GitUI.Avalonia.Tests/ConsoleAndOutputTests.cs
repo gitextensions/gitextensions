@@ -80,7 +80,7 @@ public sealed class ConsoleAndOutputTests
         AppSettings.OutputHistoryPanelVisible.Value = false;
         AppSettings.ShowConEmuTab.Value = true;
         AppSettings.ShowOutputHistoryAsTab.Value = true;
-        AppSettings.SerializedHotkeys = string.Empty;
+        AppSettings.SerializedHotkeys.Value = string.Empty;
     }
 
     [TearDown]
@@ -92,7 +92,7 @@ public sealed class ConsoleAndOutputTests
             AppSettings.OutputHistoryPanelVisible.Value = _originalOutputHistoryPanelVisible;
             AppSettings.ShowConEmuTab.Value = _originalShowConsoleTab;
             AppSettings.ShowOutputHistoryAsTab.Value = _originalShowOutputHistoryAsTab;
-            AppSettings.SerializedHotkeys = _originalSerializedHotkeys!;
+            AppSettings.SerializedHotkeys.Value = _originalSerializedHotkeys!;
             AppSettings.ConEmuConsoleFont = _originalConsoleFont;
         }
         finally

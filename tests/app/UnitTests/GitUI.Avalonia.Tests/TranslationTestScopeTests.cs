@@ -43,7 +43,7 @@ public sealed class TranslationTestScopeTests
         try
         {
             currentTranslation.SetValue(null, null);
-            AppSettings.Translation = "English";
+            AppSettings.Translation.Value = "English";
             IDictionary<string, TranslationFile> originalCache = Translator.GetTranslation("English");
             using (TranslationTestScope scope = new("German"))
             {
@@ -56,7 +56,7 @@ public sealed class TranslationTestScopeTests
         }
         finally
         {
-            AppSettings.Translation = originalSetting;
+            AppSettings.Translation.Value = originalSetting;
         }
     }
 }

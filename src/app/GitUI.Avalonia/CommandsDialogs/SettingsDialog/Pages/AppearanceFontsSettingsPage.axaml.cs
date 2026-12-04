@@ -57,7 +57,7 @@ public partial class AppearanceFontsSettingsPage : SettingsPageWithHeader
             ?? throw new InvalidOperationException("The commit font was not loaded.");
         AppSettings.MonospaceFont = _monospaceFont
             ?? throw new InvalidOperationException("The monospace font was not loaded.");
-        AppSettings.ShowEolMarkerAsGlyph = ShowEolMarkerAsGlyph.IsChecked == true;
+        AppSettings.ShowEolMarkerAsGlyph.Value = ShowEolMarkerAsGlyph.IsChecked == true;
 
         base.PageToSettings();
     }

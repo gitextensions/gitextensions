@@ -103,9 +103,9 @@ public sealed class FilterToolBarInteractionTests
         {
             AppSettings.BranchFilterEnabled.Value = false;
             AppSettings.ShowCurrentBranchOnly.Value = false;
-            AppSettings.ShowOnlyFirstParent = false;
+            AppSettings.ShowOnlyFirstParent.Value = false;
             AppSettings.ShowReflogReferences.Value = false;
-            AppSettings.ShowSimplifyByDecoration = false;
+            AppSettings.ShowSimplifyByDecoration.Value = false;
             using FilterFixture fixture = new();
             (TemplatedControl owner, MenuFlyout menu) = fixture.Menu("tsbtnAdvancedFilter");
             try
@@ -156,9 +156,9 @@ public sealed class FilterToolBarInteractionTests
         {
             AppSettings.BranchFilterEnabled.Value = branchFilterEnabled;
             AppSettings.ShowCurrentBranchOnly.Value = showCurrentBranchOnly;
-            AppSettings.ShowOnlyFirstParent = showOnlyFirstParent;
+            AppSettings.ShowOnlyFirstParent.Value = showOnlyFirstParent;
             AppSettings.ShowReflogReferences.Value = showReflogReferences;
-            AppSettings.ShowSimplifyByDecoration = showSimplifyByDecoration;
+            AppSettings.ShowSimplifyByDecoration.Value = showSimplifyByDecoration;
         }
     }
 

@@ -181,8 +181,8 @@ public sealed partial class FormStash : GitModuleForm
 
     private void FormStashFormClosing(object sender, WindowClosingEventArgs e)
     {
-        AppSettings.StashKeepIndex = StashKeepIndex.IsChecked == true;
-        AppSettings.IncludeUntrackedFilesInManualStash = chkIncludeUntrackedFiles.IsChecked == true;
+        AppSettings.StashKeepIndex.Value = StashKeepIndex.IsChecked == true;
+        AppSettings.IncludeUntrackedFilesInManualStash.Value = chkIncludeUntrackedFiles.IsChecked == true;
     }
 
     protected override void OnRuntimeLoad(EventArgs e)

@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.ComponentModel;
 using System.Reactive.Concurrency;
 using System.Reactive.Linq;
@@ -1098,7 +1099,8 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                 return true; // never select all revisions
 
             case Keys.Escape:
-                if (_toolTipProvider.Hide())
+                // Consume Esc only if it has something to close, otherwise let it be handled as hotkey
+                if (_toolTipProvider.Hide() || _quickSearchProvider.Cancel())
                 {
                     return true;
                 }
@@ -1322,8 +1324,6 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             .ObserveOn(ThreadPoolScheduler.Instance)
             .Subscribe(OnRevisionRead, OnRevisionReaderError, OnRevisionReadCompleted);
 
-        IndexWatcher.Reset();
-
         // Selected is null: Update to trigger reset the tabs etc.
         _selectionTimer.Stop();
         _selectionTimer.Start();
@@ -1336,6 +1336,14 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         {
             try
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                // The git commands for the remote colors and the watchers must not delay painting the window.
+                // The colors are loaded in parallel to reading the refs, they are required when the first revisions are painted.
+                Task<FrozenDictionary<string, System.Drawing.Color>> getRemoteColors = Task.Run(capturedModule.GetRemoteColors, cancellationToken);
+
+                _taskManager.FileAndForget(() => IndexWatcher.ResetAsync(capturedModule, cancellationToken));
+
                 IReadOnlyList<IGitRef> loadedRefs = refs.Value;
                 cancellationToken.ThrowIfCancellationRequested();
                 string selectedBranch = capturedModule.GetSelectedBranch(emptyIfDetached: true);
@@ -1368,6 +1376,24 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                     .Where(gitRef => !gitRef.ObjectId.IsZero)
                     .ToLookup(gitRef => gitRef.ObjectId);
 
+                // The ref labels read the colors cached by the module when they are painted
+                try
+                {
+                    await getRemoteColors;
+
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // A refresh which has been replaced meanwhile must not report the failure
+                    // nor cancel the refresh which replaced it
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    // The revisions are not added to the grid without the colors, do not wait for them forever
+                    OnRevisionReaderError(ex);
+                    return;
+                }
+
                 // Allow add revisions to the grid
                 semaphoreUpdateGrid.Release();
                 await TaskScheduler.Default;
@@ -1391,9 +1417,15 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         }, cancellationToken));
 
         // Apply settings early, adapt column widths, etc.
-        Refresh();
+        // The settings are stored in the common git directory, which is resolved by a git command.
+        _taskManager.FileAndForget(async () =>
+        {
+            _ = capturedModule.GitCommonDirectory;
+            await _taskManager.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+            Refresh();
+        });
 
-        if (!showStashes || stashes.Value.Count == 0)
+        if (!showStashes)
         {
             semaphoreUpdateGrid.Release();
         }
@@ -1403,6 +1435,12 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             {
                 try
                 {
+                    // The stashes are listed by a git command, which must not delay painting the window
+                    if (stashes.Value.Count == 0)
+                    {
+                        return;
+                    }
+
                     stashesById = stashes.Value.ToDictionary(stash => stash.ObjectId);
 
                     // Git stores stashes in 2 or 3 commits. The (first) "stash" commit is listed by git-stash-list,
@@ -3270,19 +3308,19 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     internal void ToggleShowAuthorDate()
     {
-        AppSettings.ShowAuthorDate = !AppSettings.ShowAuthorDate;
+        AppSettings.ShowAuthorDate.Value = !AppSettings.ShowAuthorDate;
         ApplySettingsAndRefreshRows();
     }
 
     internal void ToggleShowRemoteBranches()
     {
-        AppSettings.ShowRemoteBranches = !AppSettings.ShowRemoteBranches;
+        AppSettings.ShowRemoteBranches.Value = !AppSettings.ShowRemoteBranches;
         ApplySettingsAndRefreshRows();
     }
 
     internal void ToggleShowArtificialCommits()
     {
-        AppSettings.RevisionGraphShowArtificialCommits = !AppSettings.RevisionGraphShowArtificialCommits;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = !AppSettings.RevisionGraphShowArtificialCommits;
         ReloadCurrentView();
     }
 
@@ -3311,25 +3349,25 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     internal void ToggleShowStashes()
     {
-        AppSettings.ShowStashes = !AppSettings.ShowStashes;
+        AppSettings.ShowStashes.Value = !AppSettings.ShowStashes;
         ReloadCurrentView();
     }
 
     internal void ToggleShowSuperprojectTags()
     {
-        AppSettings.ShowSuperprojectTags = !AppSettings.ShowSuperprojectTags;
+        AppSettings.ShowSuperprojectTags.Value = !AppSettings.ShowSuperprojectTags;
         ReloadCurrentView();
     }
 
     internal void ShowSuperprojectBranches_ToolStripMenuItemClick()
     {
-        AppSettings.ShowSuperprojectBranches = !AppSettings.ShowSuperprojectBranches;
+        AppSettings.ShowSuperprojectBranches.Value = !AppSettings.ShowSuperprojectBranches;
         ReloadCurrentView();
     }
 
     internal void ShowSuperprojectRemoteBranches_ToolStripMenuItemClick()
     {
-        AppSettings.ShowSuperprojectRemoteBranches = !AppSettings.ShowSuperprojectRemoteBranches;
+        AppSettings.ShowSuperprojectRemoteBranches.Value = !AppSettings.ShowSuperprojectRemoteBranches;
         ReloadCurrentView();
     }
 
@@ -3496,7 +3534,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     internal void ToggleShowRelativeDate()
     {
-        AppSettings.RelativeDate = !AppSettings.RelativeDate;
+        AppSettings.RelativeDate.Value = !AppSettings.RelativeDate;
         ApplySettingsAndRefreshRows();
     }
 
@@ -3532,7 +3570,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     internal void ToggleDrawNonRelativesGray()
     {
-        AppSettings.RevisionGraphDrawNonRelativesGray = !AppSettings.RevisionGraphDrawNonRelativesGray;
+        AppSettings.RevisionGraphDrawNonRelativesGray.Value = !AppSettings.RevisionGraphDrawNonRelativesGray;
         ApplySettingsAndRefreshRows();
     }
 
@@ -3571,14 +3609,14 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     internal void ToggleShowGitNotes()
     {
-        AppSettings.ShowGitNotes = !AppSettings.ShowGitNotes;
+        AppSettings.ShowGitNotes.Value = !AppSettings.ShowGitNotes;
         UpdateViewMenuChecks();
         ReloadCurrentView();
     }
 
     internal void ToggleShowSessionRefs()
     {
-        AppSettings.ShowSessionRefs = !AppSettings.ShowSessionRefs;
+        AppSettings.ShowSessionRefs.Value = !AppSettings.ShowSessionRefs;
         ReloadCurrentView();
     }
 
@@ -3590,13 +3628,13 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     internal void ToggleHideMergeCommits()
     {
-        AppSettings.HideMergeCommits = !AppSettings.HideMergeCommits;
+        AppSettings.HideMergeCommits.Value = !AppSettings.HideMergeCommits;
         PerformRefreshRevisions();
     }
 
     internal void ToggleShowCommitBodyInRevisionGrid()
     {
-        AppSettings.ShowCommitBodyInRevisionGrid = !AppSettings.ShowCommitBodyInRevisionGrid;
+        AppSettings.ShowCommitBodyInRevisionGrid.Value = !AppSettings.ShowCommitBodyInRevisionGrid;
         ReloadCurrentView();
     }
 
@@ -3609,7 +3647,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     public void ToggleFullHistory()
     {
-        AppSettings.FullHistoryInFileHistory = !AppSettings.FullHistoryInFileHistory;
+        AppSettings.FullHistoryInFileHistory.Value = !AppSettings.FullHistoryInFileHistory;
         PerformRefreshRevisions();
     }
 
@@ -3634,7 +3672,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     public void ToggleSimplifyMerges()
     {
-        AppSettings.SimplifyMergesInFileHistory = !AppSettings.SimplifyMergesInFileHistory;
+        AppSettings.SimplifyMergesInFileHistory.Value = !AppSettings.SimplifyMergesInFileHistory;
         PerformRefreshRevisions();
     }
 
@@ -3699,51 +3737,51 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     internal void ToggleRevisionGraphColumn()
     {
-        AppSettings.ShowRevisionGridGraphColumn = !AppSettings.ShowRevisionGridGraphColumn;
+        AppSettings.ShowRevisionGridGraphColumn.Value = !AppSettings.ShowRevisionGridGraphColumn;
         ApplySettingsAndRefreshRows();
     }
 
     internal void ToggleAuthorAvatarColumn()
     {
-        AppSettings.ShowAuthorAvatarColumn = !AppSettings.ShowAuthorAvatarColumn;
+        AppSettings.ShowAuthorAvatarColumn.Value = !AppSettings.ShowAuthorAvatarColumn;
         ApplySettingsAndRefreshRows();
     }
 
     internal void ToggleAuthorNameColumn()
     {
-        AppSettings.ShowAuthorNameColumn = !AppSettings.ShowAuthorNameColumn;
+        AppSettings.ShowAuthorNameColumn.Value = !AppSettings.ShowAuthorNameColumn;
         ApplySettingsAndRefreshRows();
     }
 
     internal void ToggleDateColumn()
     {
-        AppSettings.ShowDateColumn = !AppSettings.ShowDateColumn;
+        AppSettings.ShowDateColumn.Value = !AppSettings.ShowDateColumn;
         ApplySettingsAndRefreshRows();
     }
 
     internal void ToggleObjectIdColumn()
     {
-        AppSettings.ShowObjectIdColumn = !AppSettings.ShowObjectIdColumn;
+        AppSettings.ShowObjectIdColumn.Value = !AppSettings.ShowObjectIdColumn;
         ApplySettingsAndRefreshRows();
     }
 
     internal void ToggleBuildStatusIconColumn()
     {
         ////Module.EffectiveSettings.BuildServer.ShowBuildIconInGrid.Value = !Module.EffectiveSettings.BuildServer.ShowBuildIconInGrid.Value;
-        AppSettings.ShowBuildStatusIconColumn = !AppSettings.ShowBuildStatusIconColumn;
+        AppSettings.ShowBuildStatusIconColumn.Value = !AppSettings.ShowBuildStatusIconColumn;
         ApplySettingsAndRefreshRows();
     }
 
     internal void ToggleBuildStatusTextColumn()
     {
         ////Module.EffectiveSettings.BuildServer.ShowBuildSummaryInGrid.Value = !Module.EffectiveSettings.BuildServer.ShowBuildSummaryInGrid.Value;
-        AppSettings.ShowBuildStatusTextColumn = !AppSettings.ShowBuildStatusTextColumn;
+        AppSettings.ShowBuildStatusTextColumn.Value = !AppSettings.ShowBuildStatusTextColumn;
         ApplySettingsAndRefreshRows();
     }
 
     internal void ToggleShowTags()
     {
-        AppSettings.ShowTags = !AppSettings.ShowTags;
+        AppSettings.ShowTags.Value = !AppSettings.ShowTags;
         ApplySettingsAndRefreshRows();
     }
 

@@ -81,7 +81,7 @@ public sealed class FileStatusListFamilyTests
         TruncatePathMethod original = AppSettings.TruncatePathMethod;
         try
         {
-            AppSettings.TruncatePathMethod = TruncatePathMethod.TrimStart;
+            AppSettings.TruncatePathMethod.Value = TruncatePathMethod.TrimStart;
             const string name = "file.ext";
             const string oldName = "very-long-old-name.ext";
             for (int step = 0; step <= oldName.Length; step++)
@@ -93,7 +93,7 @@ public sealed class FileStatusListFamilyTests
         }
         finally
         {
-            AppSettings.TruncatePathMethod = original;
+            AppSettings.TruncatePathMethod.Value = original;
         }
     }
 
@@ -105,7 +105,7 @@ public sealed class FileStatusListFamilyTests
     public void PathFormatter_should_compact_the_directory_before_the_filename(int capacity, string expected)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.TruncatePathMethod = TruncatePathMethod.Compact;
+        AppSettings.TruncatePathMethod.Value = TruncatePathMethod.Compact;
         const string path = "alpha/beta/gamma/filename.ext";
         (string? prefix, string? name, string? suffix) = PathFormatter.TestAccessor.FormatString(path, oldName: null, path.Length - capacity);
         (prefix + name + suffix).Should().Be(expected);
@@ -174,7 +174,7 @@ public sealed class FileStatusListFamilyTests
     public void RevisionDiff_hotkeys_should_preserve_all_upstream_commands_and_defaults()
     {
         string? serializedHotkeys = AppSettings.SerializedHotkeys;
-        AppSettings.SerializedHotkeys = string.Empty;
+        AppSettings.SerializedHotkeys.Value = string.Empty;
         try
         {
             IHotkeySettingsLoader loader = GitExtensionsTests.HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
@@ -191,7 +191,7 @@ public sealed class FileStatusListFamilyTests
         }
         finally
         {
-            AppSettings.SerializedHotkeys = serializedHotkeys!;
+            AppSettings.SerializedHotkeys.Value = serializedHotkeys!;
         }
     }
 
@@ -593,7 +593,7 @@ public sealed class FileStatusListFamilyTests
         DiffListSortType sortType, bool isFileTreeMode, string presentationName)
     {
         using GitExtensionsTests.AppSettingsTestScope settings = new();
-        AppSettings.TruncatePathMethod = TruncatePathMethod.None;
+        AppSettings.TruncatePathMethod.Value = TruncatePathMethod.None;
         DiffListSortType originalSort = DiffListSortService.Instance.DiffListSorting;
         FileStatusList control = new() { GroupByRevision = false };
         Window window = new() { Width = 600, Height = 360, Content = control };
@@ -614,7 +614,7 @@ public sealed class FileStatusListFamilyTests
             presentation.GetVisualDescendants().OfType<TextBlock>().Select(ReadLabelText)
                 .Should().Contain(label => label != null && label.Contains("old-folder/old.txt"));
 
-            AppSettings.TruncatePathMethod = TruncatePathMethod.FileNameOnly;
+            AppSettings.TruncatePathMethod.Value = TruncatePathMethod.FileNameOnly;
             control.SetDiffs(groups, isFileTreeMode);
             Dispatcher.UIThread.RunJobs();
             control.SelectFileOrFolder(RelativePath.From(rename.Name)).Should().BeTrue();
@@ -646,7 +646,7 @@ public sealed class FileStatusListFamilyTests
         DiffListSortType sortType, bool isFileTreeMode, string presentationName, bool hideWhileUpdating)
     {
         using GitExtensionsTests.AppSettingsTestScope settings = new();
-        AppSettings.TruncatePathMethod = TruncatePathMethod.None;
+        AppSettings.TruncatePathMethod.Value = TruncatePathMethod.None;
         DiffListSortType originalSort = DiffListSortService.Instance.DiffListSorting;
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
@@ -693,7 +693,7 @@ public sealed class FileStatusListFamilyTests
 
         void PublishSetting(TruncatePathMethod method)
         {
-            AppSettings.TruncatePathMethod = method;
+            AppSettings.TruncatePathMethod.Value = method;
             commands.PostSettings += Raise.Event<EventHandler<GitUIPostActionEventArgs>>(
                 commands, new GitUIPostActionEventArgs(null, commands, actionDone: true));
             Dispatcher.UIThread.RunJobs();
@@ -710,7 +710,7 @@ public sealed class FileStatusListFamilyTests
         DiffListSortType sortType, bool isFileTreeMode, string presentationName, TruncatePathMethod pathMethod)
     {
         using GitExtensionsTests.AppSettingsTestScope settings = new();
-        AppSettings.TruncatePathMethod = pathMethod;
+        AppSettings.TruncatePathMethod.Value = pathMethod;
         DiffListSortType originalSort = DiffListSortService.Instance.DiffListSorting;
         FileStatusList control = new() { GroupByRevision = false };
         Window window = new() { Width = 1300, Height = 360, Content = control };
@@ -783,8 +783,8 @@ public sealed class FileStatusListFamilyTests
         try
         {
             AppSettings.ThemeVariations = [];
-            AppSettings.UseSystemVisualStyle = false;
-            AppSettings.TruncatePathMethod = TruncatePathMethod.None;
+            AppSettings.UseSystemVisualStyle.Value = false;
+            AppSettings.TruncatePathMethod.Value = TruncatePathMethod.None;
             DiffListSortService.Instance.DiffListSorting = sortType;
             ApplyTheme(ThemeId.DefaultLight);
             window.Show();
@@ -857,7 +857,7 @@ public sealed class FileStatusListFamilyTests
             window.Close();
             DiffListSortService.Instance.DiffListSorting = originalSort;
             AppSettings.ThemeVariations = originalVariations;
-            AppSettings.UseSystemVisualStyle = originalUseSystemVisualStyle;
+            AppSettings.UseSystemVisualStyle.Value = originalUseSystemVisualStyle;
             ApplyTheme(originalTheme);
         }
 

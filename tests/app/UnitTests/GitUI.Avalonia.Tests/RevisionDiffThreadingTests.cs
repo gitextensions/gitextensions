@@ -53,7 +53,7 @@ public sealed class RevisionDiffThreadingTests
         _controls.Clear();
         _windows.Clear();
         _showAuthorAvatar = AppSettings.BlameShowAuthorAvatar;
-        AppSettings.BlameShowAuthorAvatar = false;
+        AppSettings.BlameShowAuthorAvatar.Value = false;
         WinFormsShims.Application.ThreadException += Application_ThreadException;
 
         _serviceContainer = new ServiceContainer();
@@ -102,7 +102,7 @@ public sealed class RevisionDiffThreadingTests
         finally
         {
             WinFormsShims.Application.ThreadException -= Application_ThreadException;
-            AppSettings.BlameShowAuthorAvatar = _showAuthorAvatar;
+            AppSettings.BlameShowAuthorAvatar.Value = _showAuthorAvatar;
             _repository.Dispose();
             TestDirectory.Delete(_repository.TemporaryPath);
             _serviceContainer.Dispose();

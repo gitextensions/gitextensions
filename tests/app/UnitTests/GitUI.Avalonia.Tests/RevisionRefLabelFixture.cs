@@ -14,10 +14,10 @@ internal static class RevisionRefLabelFixture
     public static IReadOnlyList<Control> Render(params IGitRef[] refs)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.ShowTags = true;
-        AppSettings.ShowRemoteBranches = true;
-        AppSettings.FillRefLabels = false;
-        AppSettings.ShowAnnotatedTagsMessages = false;
+        AppSettings.ShowTags.Value = true;
+        AppSettings.ShowRemoteBranches.Value = true;
+        AppSettings.FillRefLabels.Value = false;
+        AppSettings.ShowAnnotatedTagsMessages.Value = false;
 
         RevisionGridControl grid = new();
         MessageColumnProvider provider = grid.ColumnProviders.OfType<MessageColumnProvider>().Single();

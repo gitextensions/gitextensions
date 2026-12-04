@@ -1415,7 +1415,7 @@ public sealed class VisualParityTests
     public void Revision_grid_should_use_the_original_background_and_active_inactive_selection_colors()
     {
         bool originalDrawNonRelativesTextGray = AppSettings.RevisionGraphDrawNonRelativesTextGray;
-        AppSettings.RevisionGraphDrawNonRelativesTextGray = false;
+        AppSettings.RevisionGraphDrawNonRelativesTextGray.Value = false;
         AvaloniaThemeResources.Apply(Application.Current!, ThemeModule.Settings);
         RevisionGridControl control = new() { UICommandsSource = CreateRevisionGridCommandsSource() };
         ListBox revisions = control.FindControl<ListBox>("_gridView")
@@ -1471,7 +1471,7 @@ public sealed class VisualParityTests
                 : Color.Parse("#BCBCBC"));
             GetColor(row.Background).Should().Be(Colors.Transparent);
 
-            AppSettings.RevisionGraphDrawNonRelativesTextGray = true;
+            AppSettings.RevisionGraphDrawNonRelativesTextGray.Value = true;
             control.RefreshRealizedRows();
             Dispatcher.UIThread.RunJobs();
             GetColor(subject.Foreground).Should().Be(isDark
@@ -1501,7 +1501,7 @@ public sealed class VisualParityTests
         finally
         {
             window.Close();
-            AppSettings.RevisionGraphDrawNonRelativesTextGray = originalDrawNonRelativesTextGray;
+            AppSettings.RevisionGraphDrawNonRelativesTextGray.Value = originalDrawNonRelativesTextGray;
         }
     }
 
@@ -1513,8 +1513,8 @@ public sealed class VisualParityTests
         bool originalHighlightAuthored = AppSettings.HighlightAuthoredRevisions;
         try
         {
-            AppSettings.RevisionGraphDrawAlternateBackColor = true;
-            AppSettings.HighlightAuthoredRevisions = true;
+            AppSettings.RevisionGraphDrawAlternateBackColor.Value = true;
+            AppSettings.HighlightAuthoredRevisions.Value = true;
             AvaloniaThemeResources.Apply(Application.Current!, ThemeModule.Settings);
             RevisionGridControl control = new() { UICommandsSource = CreateRevisionGridCommandsSource() };
             GitRevision[] revisions =
@@ -1566,8 +1566,8 @@ public sealed class VisualParityTests
         }
         finally
         {
-            AppSettings.RevisionGraphDrawAlternateBackColor = originalAlternateBackColor;
-            AppSettings.HighlightAuthoredRevisions = originalHighlightAuthored;
+            AppSettings.RevisionGraphDrawAlternateBackColor.Value = originalAlternateBackColor;
+            AppSettings.HighlightAuthoredRevisions.Value = originalHighlightAuthored;
         }
     }
 

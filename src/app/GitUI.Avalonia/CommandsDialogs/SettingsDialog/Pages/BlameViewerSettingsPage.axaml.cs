@@ -42,17 +42,17 @@ public partial class BlameViewerSettingsPage : SettingsPageWithHeader
 
     protected override void PageToSettings()
     {
-        AppSettings.IgnoreWhitespaceOnBlame = cbIgnoreWhitespace.IsChecked == true;
-        AppSettings.DetectCopyInAllOnBlame = cbDetectMoveAndCopyInAllFiles.Checked;
-        AppSettings.DetectCopyInFileOnBlame = cbDetectMoveAndCopyInThisFile.Checked;
+        AppSettings.IgnoreWhitespaceOnBlame.Value = cbIgnoreWhitespace.IsChecked == true;
+        AppSettings.DetectCopyInAllOnBlame.Value = cbDetectMoveAndCopyInAllFiles.Checked;
+        AppSettings.DetectCopyInFileOnBlame.Value = cbDetectMoveAndCopyInThisFile.Checked;
 
-        AppSettings.BlameDisplayAuthorFirst = cbDisplayAuthorFirst.IsChecked == true;
-        AppSettings.BlameShowAuthor = cbShowAuthor.IsChecked == true;
-        AppSettings.BlameShowAuthorDate = cbShowAuthorDate.IsChecked == true;
-        AppSettings.BlameShowAuthorTime = cbShowAuthorTime.IsChecked == true;
-        AppSettings.BlameShowLineNumbers = cbShowLineNumbers.IsChecked == true;
-        AppSettings.BlameShowOriginalFilePath = cbShowOriginalFilePath.IsChecked == true;
-        AppSettings.BlameShowAuthorAvatar = cbShowAuthorAvatar.IsChecked == true;
+        AppSettings.BlameDisplayAuthorFirst.Value = cbDisplayAuthorFirst.IsChecked == true;
+        AppSettings.BlameShowAuthor.Value = cbShowAuthor.IsChecked == true;
+        AppSettings.BlameShowAuthorDate.Value = cbShowAuthorDate.IsChecked == true;
+        AppSettings.BlameShowAuthorTime.Value = cbShowAuthorTime.IsChecked == true;
+        AppSettings.BlameShowLineNumbers.Value = cbShowLineNumbers.IsChecked == true;
+        AppSettings.BlameShowOriginalFilePath.Value = cbShowOriginalFilePath.IsChecked == true;
+        AppSettings.BlameShowAuthorAvatar.Value = cbShowAuthorAvatar.IsChecked == true;
 
         base.PageToSettings();
     }

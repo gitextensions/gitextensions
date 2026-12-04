@@ -76,7 +76,7 @@ public sealed class SubmoduleNodeStyleStateTests
             WithIsolatedSettings(() =>
             {
                 using ThemeScope themeScope = new(theme);
-                AppSettings.RepoObjectsTreeShowSubmodules = true;
+                AppSettings.RepoObjectsTreeShowSubmodules.Value = true;
                 AppSettings.Font = new WinFormsShims.Font("Consolas", 13);
                 AvaloniaFontSettings.ApplyAppSettings();
                 string topPath = Path.Combine(Path.GetTempPath(), "GitExtensions-submodule-style-model");
