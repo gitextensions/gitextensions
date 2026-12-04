@@ -1,9 +1,10 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -44,9 +45,10 @@ public sealed class ResolveConflictsTests
     }
 
     [AvaloniaTest]
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task OpenMergetool_should_forward_the_real_conflict_files_and_stage_the_host_result(bool closeDuringMerge)
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public async Task OpenMergetool_should_forward_the_real_conflict_files_and_stage_the_host_result(bool closeDuringMerge, bool closeDuringBinaryWarning)
     {
         string root = Path.Combine(Path.GetTempPath(), "GitExtensions.HostMerge-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
@@ -63,9 +65,10 @@ public sealed class ResolveConflictsTests
             Environment.SetEnvironmentVariable(names[2], "1");
             using GitModuleTestHelper repository = new(nameof(ResolveConflictsTests));
             GitModule module = repository.Module;
-            string file = Path.Combine(module.WorkingDir, "file.txt");
+            string fileName = closeDuringBinaryWarning ? "file.png" : "file.txt";
+            string file = Path.Combine(module.WorkingDir, fileName);
             File.WriteAllText(file, "base\n");
-            Git("add file.txt");
+            Git($"add {fileName}");
             Git("commit -qm base");
             Git("checkout -qb other");
             File.WriteAllText(file, "other\n");
@@ -97,7 +100,7 @@ public sealed class ResolveConflictsTests
                                 File.Exists(conflictFile).Should().BeTrue("Git checks out each real conflict side");
                             }
 
-                            paths[4].Should().Be("file.txt");
+                            paths[4].Should().Be(fileName);
                             DateTime before = File.GetLastWriteTimeUtc(file);
                             File.WriteAllText(file, "resolved by host\n");
                             File.SetLastWriteTimeUtc(file, before.AddSeconds(2));
@@ -118,7 +121,36 @@ public sealed class ResolveConflictsTests
             try
             {
                 form.ConflictedFiles.ItemCount.Should().Be(1);
+                List<WindowBase?> promptOwners = [];
+                using IDisposable prompts = DialogTestSupport.OnMessageBoxOpened(dialog =>
+                {
+                    promptOwners.Add(dialog.Owner);
+                    if (promptOwners.Count == 1)
+                    {
+                        form.Close();
+                    }
+                    else
+                    {
+                        dialog.Close();
+                    }
+                });
+                if (closeDuringBinaryWarning)
+                {
+                    WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(new ClassicDesktopStyleApplicationLifetime());
+                }
+
                 form.OpenMergetool.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+                if (closeDuringBinaryWarning)
+                {
+                    await WaitUntilAsync(() => !form.IsVisible);
+                    using CancellationTokenSource closedDeadline = new(TimeSpan.FromSeconds(10));
+                    await ThreadHelper.JoinPendingOperationsAsync(closedDeadline.Token);
+                    promptOwners.Should().Equal(form);
+                    launches.Should().Be(0);
+                    module.GitExecutable.GetOutput("ls-files -u").Should().NotBeEmpty();
+                    return;
+                }
+
                 await WaitUntilAsync(() => launches == 1);
                 if (closeDuringMerge)
                 {
@@ -144,6 +176,7 @@ public sealed class ResolveConflictsTests
             }
             finally
             {
+                WinFormsShims.ShimHost.MessageBoxHost = _messageBoxes;
                 toolExit.TrySetResult(0);
                 form.Close();
             }
