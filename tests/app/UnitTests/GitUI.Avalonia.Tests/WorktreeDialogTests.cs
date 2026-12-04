@@ -609,7 +609,7 @@ public sealed class WorktreeDialogTests
 
     private static void AssertFileTreeProtectsCurrentCheckout(GitModule module)
     {
-        AppSettings.RepoObjectsTreeShowWorktrees = true;
+        AppSettings.RepoObjectsTreeShowWorktrees.Value = true;
         IGitUICommands treeCommands = Substitute.For<IGitUICommands>();
         treeCommands.Module.Returns(module);
         IHotkeySettingsLoader hotkeys = Substitute.For<IHotkeySettingsLoader>();

@@ -128,7 +128,7 @@ public sealed class NativeTreeScrollAdapterTests
         Window window = new() { Width = 240, Height = 140, Content = control };
         try
         {
-            AppSettings.RepoObjectsTreeShowBranches = true;
+            AppSettings.RepoObjectsTreeShowBranches.Value = true;
             string target = "long-path/" + new string('W', 100) + "/target";
             IGitModule module = Substitute.For<IGitModule>();
             control.SetRefs([new GitRef(module, ObjectId.Random(), "refs/heads/" + target)], [], string.Empty);
@@ -159,7 +159,7 @@ public sealed class NativeTreeScrollAdapterTests
         finally
         {
             window.Close();
-            AppSettings.RepoObjectsTreeShowBranches = showBranches;
+            AppSettings.RepoObjectsTreeShowBranches.Value = showBranches;
         }
     }
 

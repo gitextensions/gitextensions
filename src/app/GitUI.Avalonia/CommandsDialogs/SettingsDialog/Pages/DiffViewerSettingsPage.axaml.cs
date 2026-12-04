@@ -65,19 +65,19 @@ public partial class DiffViewerSettingsPage : SettingsPageWithHeader
 
     protected override void PageToSettings()
     {
-        AppSettings.RememberIgnoreWhiteSpacePreference = chkRememberIgnoreWhiteSpacePreference.IsChecked == true;
-        AppSettings.OmitUninterestingDiff = chkOmitUninterestingDiff.IsChecked == true;
-        AppSettings.RememberShowEntireFilePreference = chkRememberShowEntireFilePreference.IsChecked == true;
+        AppSettings.RememberIgnoreWhiteSpacePreference.Value = chkRememberIgnoreWhiteSpacePreference.IsChecked == true;
+        AppSettings.OmitUninterestingDiff.Value = chkOmitUninterestingDiff.IsChecked == true;
+        AppSettings.RememberShowEntireFilePreference.Value = chkRememberShowEntireFilePreference.IsChecked == true;
         AppSettings.RememberDiffDisplayAppearance.Value = chkRememberDiffAppearancePreference.Checked;
-        AppSettings.RememberShowNonPrintingCharsPreference = chkRememberShowNonPrintingCharsPreference.IsChecked == true;
-        AppSettings.RememberNumberOfContextLines = chkRememberNumberOfContextLines.IsChecked == true;
-        AppSettings.RememberShowSyntaxHighlightingInDiff = chkRememberShowSyntaxHighlightingInDiff.IsChecked == true;
-        AppSettings.OpenSubmoduleDiffInSeparateWindow = chkOpenSubmoduleDiffInSeparateWindow.IsChecked == true;
-        AppSettings.AutomaticContinuousScroll = chkContScrollToNextFileOnlyWithAlt.IsChecked == true;
-        AppSettings.ShowDiffForAllParents = chkShowDiffForAllParents.Checked;
-        AppSettings.ShowAvailableDiffTools = chkShowAllCustomDiffTools.Checked;
-        AppSettings.DiffVerticalRulerPosition = Convert.ToInt32(VerticalRulerPosition.Value);
-        AppSettings.MaxDiffFileSizeMb = Convert.ToInt32(MaxDiffFileSize.Value);
+        AppSettings.RememberShowNonPrintingCharsPreference.Value = chkRememberShowNonPrintingCharsPreference.IsChecked == true;
+        AppSettings.RememberNumberOfContextLines.Value = chkRememberNumberOfContextLines.IsChecked == true;
+        AppSettings.RememberShowSyntaxHighlightingInDiff.Value = chkRememberShowSyntaxHighlightingInDiff.IsChecked == true;
+        AppSettings.OpenSubmoduleDiffInSeparateWindow.Value = chkOpenSubmoduleDiffInSeparateWindow.IsChecked == true;
+        AppSettings.AutomaticContinuousScroll.Value = chkContScrollToNextFileOnlyWithAlt.IsChecked == true;
+        AppSettings.ShowDiffForAllParents.Value = chkShowDiffForAllParents.Checked;
+        AppSettings.ShowAvailableDiffTools.Value = chkShowAllCustomDiffTools.Checked;
+        AppSettings.DiffVerticalRulerPosition.Value = Convert.ToInt32(VerticalRulerPosition.Value);
+        AppSettings.MaxDiffFileSizeMb.Value = Convert.ToInt32(MaxDiffFileSize.Value);
         AppSettings.UseGitColoring.Value = chkUseGitColoring.Checked;
         AppSettings.ReverseGitColoring.Value = chkUseGEThemeGitColoring.Checked;
 

@@ -26,7 +26,7 @@ public class InitialsAvatarProvider : IAvatarProvider
 
     public InitialsAvatarProvider()
     {
-        _avatarColors = [.. AppSettings.AvatarAuthorInitialsPalette.Split(',').Select(GetAvatarDrawingMaterial)];
+        _avatarColors = [.. AppSettings.AvatarAuthorInitialsPalette.Value.Split(',').Select(GetAvatarDrawingMaterial)];
         UpdateFontsSettings();
     }
 

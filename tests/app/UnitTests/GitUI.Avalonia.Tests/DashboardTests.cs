@@ -1687,7 +1687,7 @@ public sealed class DashboardTests
         int originalMinimum = AppSettings.RecentReposComboMinWidth;
         try
         {
-            AppSettings.RecentReposComboMinWidth = 0;
+            AppSettings.RecentReposComboMinWidth.Value = 0;
             const string caption = "a deliberately long repository caption used for source-sized dashboard tiles";
             Repository repository = new(@"C:\repos\long");
             RepositoryHistorySnapshot snapshot = new(
@@ -1721,7 +1721,7 @@ public sealed class DashboardTests
         }
         finally
         {
-            AppSettings.RecentReposComboMinWidth = originalMinimum;
+            AppSettings.RecentReposComboMinWidth.Value = originalMinimum;
         }
     }
 
@@ -2379,7 +2379,7 @@ public sealed class DashboardTests
         {
             AppSettings.ThemeId = themeId;
             AppSettings.ThemeVariations = [];
-            AppSettings.UseSystemVisualStyle = false;
+            AppSettings.UseSystemVisualStyle.Value = false;
             ThemeModule.TestAccessor.ReloadThemeSettings(repository);
             DashboardTheme dark = DashboardTheme.Dark;
             Dashboard dashboard = CreateDashboard();
@@ -2394,7 +2394,7 @@ public sealed class DashboardTests
         {
             AppSettings.ThemeId = originalId;
             AppSettings.ThemeVariations = originalVariations;
-            AppSettings.UseSystemVisualStyle = originalVisualStyle;
+            AppSettings.UseSystemVisualStyle.Value = originalVisualStyle;
             IThemeRepository originalRepository = Substitute.For<IThemeRepository>();
             originalRepository.GetInvariantTheme().Returns(originalSettings.InvariantTheme);
             originalRepository.GetTheme(Arg.Any<ThemeId>(), Arg.Any<IReadOnlyList<string>>()).Returns(originalSettings.Theme);

@@ -52,9 +52,9 @@ public sealed class MergeBranchTests
         _closeProcessDialog = AppSettings.CloseProcessDialog;
         _dontCommitMerge = AppSettings.DontCommitMerge;
         _dontShowHelpImages = AppSettings.DontShowHelpImages;
-        AppSettings.AlwaysShowAdvOpt = false;
-        AppSettings.DontCommitMerge = false;
-        AppSettings.DontShowHelpImages = false;
+        AppSettings.AlwaysShowAdvOpt.Value = false;
+        AppSettings.DontCommitMerge.Value = false;
+        AppSettings.DontShowHelpImages.Value = false;
 
         _serviceContainer = new ServiceContainer();
         GitExtUtils.ServiceContainerRegistry.RegisterServices(_serviceContainer);
@@ -75,10 +75,10 @@ public sealed class MergeBranchTests
     [TearDown]
     public void TearDown()
     {
-        AppSettings.AlwaysShowAdvOpt = _alwaysShowAdvanced;
-        AppSettings.CloseProcessDialog = _closeProcessDialog;
-        AppSettings.DontCommitMerge = _dontCommitMerge;
-        AppSettings.DontShowHelpImages = _dontShowHelpImages;
+        AppSettings.AlwaysShowAdvOpt.Value = _alwaysShowAdvanced;
+        AppSettings.CloseProcessDialog.Value = _closeProcessDialog;
+        AppSettings.DontCommitMerge.Value = _dontCommitMerge;
+        AppSettings.DontShowHelpImages.Value = _dontShowHelpImages;
         _serviceContainer.Dispose();
         TestDirectory.Delete(_workingDirectory);
     }
@@ -289,7 +289,7 @@ public sealed class MergeBranchTests
     public void FormMergeBranch_should_fit_its_help_images_when_the_pane_is_toggled()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.DontShowHelpImages = false;
+        AppSettings.DontShowHelpImages.Value = false;
         AppSettings.SetBool("HelpIsExpandedMergeBranches", false);
         (IGitUICommands commands, IGitModule module) = CreateCommands("main", "feature");
         module.GetSelectedBranch().Returns("main");
@@ -502,8 +502,8 @@ public sealed class MergeBranchTests
     public async Task FormMergeBranch_should_merge_the_selected_row_when_a_branch_and_tag_share_a_name(string selectedRef)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.DontCommitMerge = false;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.DontCommitMerge.Value = false;
         TestScriptEventRecorder scriptEvents = TestScriptEventRecorder.Install(_serviceContainer);
         GitModule module = CreateRepositoryWithFeatureBranch(out ObjectId featureId);
         ObjectId originalHead = module.GetCurrentCheckout();
@@ -534,8 +534,8 @@ public sealed class MergeBranchTests
     public async Task FormMergeBranch_should_merge_the_configured_upstream_when_a_tag_shares_its_short_name()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.DontCommitMerge = false;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.DontCommitMerge.Value = false;
         TestScriptEventRecorder scriptEvents = TestScriptEventRecorder.Install(_serviceContainer);
         GitModule module = CreateRepositoryWithFeatureBranch(out ObjectId featureId);
         ObjectId originalHead = module.GetCurrentCheckout();
@@ -579,8 +579,8 @@ public sealed class MergeBranchTests
     public async Task FormMergeBranch_should_keep_a_missing_upstream_from_selecting_a_tag()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.DontCommitMerge = false;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.DontCommitMerge.Value = false;
         TestScriptEventRecorder scriptEvents = TestScriptEventRecorder.Install(_serviceContainer);
         GitModule module = CreateRepositoryWithFeatureBranch(out ObjectId featureId);
         ObjectId originalHead = module.GetCurrentCheckout();
@@ -610,8 +610,8 @@ public sealed class MergeBranchTests
     public async Task FormMergeBranch_should_keep_the_existing_merge_message_after_a_rejected_command()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.DontCommitMerge = false;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.DontCommitMerge.Value = false;
         TestScriptEventRecorder scriptEvents = TestScriptEventRecorder.Install(_serviceContainer);
         CreateRepositoryWithFeatureBranch(out ObjectId featureId);
         GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
@@ -669,8 +669,8 @@ public sealed class MergeBranchTests
     [TestCase(true)]
     public async Task FormMergeBranch_should_keep_the_confirmed_input_while_the_native_dialog_reenters(bool closeBeforeGit)
     {
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.DontCommitMerge = false;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.DontCommitMerge.Value = false;
         GitModule module = CreateRepositoryWithFeatureBranch(out ObjectId featureId);
         module.GitExecutable.RunCommand("config --local core.editor true").Should().BeTrue();
         ObjectId originalHead = module.GetCurrentCheckout();
@@ -741,7 +741,7 @@ public sealed class MergeBranchTests
     [AvaloniaTest]
     public async Task FormMergeBranch_should_fast_forward_a_real_repository()
     {
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         TestScriptEventRecorder scriptEvents = TestScriptEventRecorder.Install(_serviceContainer);
         GitModule module = CreateRepositoryWithFeatureBranch(out ObjectId featureId);
         GitUICommands commands = new(_serviceContainer, module);
@@ -778,8 +778,8 @@ public sealed class MergeBranchTests
     public async Task FormMergeBranch_should_offer_to_commit_only_a_changed_squash_with_commit_enabled(bool noCommit, string? message, bool changes)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.UseFormCommitMessage = true;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.UseFormCommitMessage.Value = true;
         TestScriptEventRecorder scriptEvents = TestScriptEventRecorder.Install(_serviceContainer);
         GitModule module = CreateRepositoryWithFeatureBranch(out _);
         ObjectId before = module.GetCurrentCheckout();

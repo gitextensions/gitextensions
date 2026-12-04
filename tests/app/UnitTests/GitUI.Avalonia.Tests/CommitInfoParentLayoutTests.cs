@@ -196,7 +196,7 @@ public sealed class CommitInfoParentLayoutTests
         bool previousShowAvatar = AppSettings.ShowAuthorAvatarInCommitInfo;
         try
         {
-            AppSettings.ShowAuthorAvatarInCommitInfo = showAvatar;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = showAvatar;
             WithConfiguredFonts("Segoe UI", 9, (control, window) =>
             {
                 CommitInfoTestSupport.Accessor accessor = control.GetNativeTestSupport();
@@ -221,7 +221,7 @@ public sealed class CommitInfoParentLayoutTests
         }
         finally
         {
-            AppSettings.ShowAuthorAvatarInCommitInfo = previousShowAvatar;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = previousShowAvatar;
         }
     }
 

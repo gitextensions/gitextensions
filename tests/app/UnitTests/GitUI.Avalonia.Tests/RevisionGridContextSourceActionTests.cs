@@ -244,7 +244,7 @@ public sealed class RevisionGridContextSourceActionTests
             fixture.Module.GetCustomDiffMergeTools(isDiff: true, Arg.Any<CancellationToken>()).Returns(
                 "'git difftool --tool=<tool>' may be set to one of the following:\n\t\tkdiff3\n\t\tmeld\n");
             await CustomDiffMergeToolCache.DiffToolCache.GetToolsAsync(fixture.Module, delay: 0, CancellationToken.None);
-            AppSettings.ShowAvailableDiffTools = true;
+            AppSettings.ShowAvailableDiffTools.Value = true;
             fixture.Grid.LoadCustomDifftools();
             using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(10));
             await ThreadHelper.JoinPendingOperationsAsync(cancellation.Token);
@@ -403,7 +403,7 @@ public sealed class RevisionGridContextSourceActionTests
             Environment.SetEnvironmentVariable(names[1], config);
             Environment.SetEnvironmentVariable(names[2], "1");
             PortableSequenceEditor.TestAccessor.IsMacOS = () => true;
-            AppSettings.CloseProcessDialog = true;
+            AppSettings.CloseProcessDialog.Value = true;
             using GitModuleTestHelper repository = new(nameof(RevisionGridContextSourceActionTests));
             repository.Module.SetSetting("commit.gpgsign", "false");
             repository.Module.SetSetting("core.editor", "true");
@@ -435,7 +435,7 @@ public sealed class RevisionGridContextSourceActionTests
         finally
         {
             PortableSequenceEditor.TestAccessor.IsMacOS = previousPlatform;
-            AppSettings.CloseProcessDialog = previousClose;
+            AppSettings.CloseProcessDialog.Value = previousClose;
             foreach ((string name, string? value) in previous)
             {
                 Environment.SetEnvironmentVariable(name, value);
@@ -656,11 +656,11 @@ public sealed class RevisionGridContextSourceActionTests
                 "AlwaysShowAdvOpt",
             ];
             _settings = keys.ToDictionary(key => key, key => AppSettings.SettingsContainer.GetValue(key), StringComparer.Ordinal);
-            AppSettings.ShowAvailableDiffTools = false;
-            AppSettings.ShowAuthorAvatarColumn = false;
-            AppSettings.ShowRemoteBranches = true;
-            AppSettings.ShowTags = true;
-            AppSettings.AlwaysShowAdvOpt = false;
+            AppSettings.ShowAvailableDiffTools.Value = false;
+            AppSettings.ShowAuthorAvatarColumn.Value = false;
+            AppSettings.ShowRemoteBranches.Value = true;
+            AppSettings.ShowTags.Value = true;
+            AppSettings.AlwaysShowAdvOpt.Value = false;
             Module = module ?? Substitute.For<IGitModule>();
             if (module is null)
             {

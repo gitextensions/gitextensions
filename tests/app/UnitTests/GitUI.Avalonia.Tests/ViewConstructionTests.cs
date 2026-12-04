@@ -562,7 +562,7 @@ public sealed class ViewConstructionTests
         GitPullAction originalDefaultPullAction = AppSettings.DefaultPullAction;
         try
         {
-            AppSettings.DefaultPullAction = GitPullAction.Merge;
+            AppSettings.DefaultPullAction.Value = GitPullAction.Merge;
             IGitModule module = Substitute.For<IGitModule>();
             module.WorkingDir.Returns(Path.GetTempPath());
             module.IsValidGitWorkingDir().Returns(false);
@@ -600,7 +600,7 @@ public sealed class ViewConstructionTests
         }
         finally
         {
-            AppSettings.DefaultPullAction = originalDefaultPullAction;
+            AppSettings.DefaultPullAction.Value = originalDefaultPullAction;
         }
     }
 

@@ -50,9 +50,9 @@ public sealed class RebaseTests
         _dontShowHelpImages = AppSettings.DontShowHelpImages;
         _rebaseAutoStash = AppSettings.RebaseAutoStash;
         _revisionGraphShowArtificialCommits = AppSettings.RevisionGraphShowArtificialCommits;
-        AppSettings.AlwaysShowAdvOpt = false;
-        AppSettings.DontShowHelpImages = false;
-        AppSettings.RebaseAutoStash = false;
+        AppSettings.AlwaysShowAdvOpt.Value = false;
+        AppSettings.DontShowHelpImages.Value = false;
+        AppSettings.RebaseAutoStash.Value = false;
 
         _serviceContainer = new ServiceContainer();
         GitExtUtils.ServiceContainerRegistry.RegisterServices(_serviceContainer);
@@ -73,11 +73,11 @@ public sealed class RebaseTests
     [TearDown]
     public void TearDown()
     {
-        AppSettings.AlwaysShowAdvOpt = _alwaysShowAdvanced;
-        AppSettings.CloseProcessDialog = _closeProcessDialog;
-        AppSettings.DontShowHelpImages = _dontShowHelpImages;
-        AppSettings.RebaseAutoStash = _rebaseAutoStash;
-        AppSettings.RevisionGraphShowArtificialCommits = _revisionGraphShowArtificialCommits;
+        AppSettings.AlwaysShowAdvOpt.Value = _alwaysShowAdvanced;
+        AppSettings.CloseProcessDialog.Value = _closeProcessDialog;
+        AppSettings.DontShowHelpImages.Value = _dontShowHelpImages;
+        AppSettings.RebaseAutoStash.Value = _rebaseAutoStash;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = _revisionGraphShowArtificialCommits;
         _serviceContainer.Dispose();
         TestDirectory.Delete(_workingDirectory);
     }
@@ -87,7 +87,7 @@ public sealed class RebaseTests
     [TestCase(true)]
     public void FormRebase_should_use_the_advanced_options_setting_during_initialization(bool showAdvanced)
     {
-        AppSettings.AlwaysShowAdvOpt = showAdvanced;
+        AppSettings.AlwaysShowAdvOpt.Value = showAdvanced;
         (IGitUICommands commands, _) = CreateCommands("main", "feature");
         using FormRebase form = new(commands, defaultBranch: "main");
 
@@ -229,7 +229,8 @@ public sealed class RebaseTests
 
         form.chkIgnoreDate.IsChecked = true;
         form.chkCommitterDateIsAuthorDate.IsEnabled.Should().BeFalse();
-        form.chkPreserveMerges.IsEnabled.Should().BeFalse();
+        form.chkInteractive.IsEnabled.Should().BeTrue("interactive rebase can be combined with the date options");
+        form.chkPreserveMerges.IsEnabled.Should().BeTrue();
 
         form.chkIgnoreDate.IsChecked = false;
         form.chkCommitterDateIsAuthorDate.IsChecked = true;
@@ -280,9 +281,42 @@ public sealed class RebaseTests
     }
 
     [AvaloniaTest]
+    [TestCase(true, null, true)]
+    [TestCase(false, null, false)]
+    [TestCase(true, false, false)]
+    [TestCase(false, true, true)]
+    public void FormRebase_should_default_autosquash_from_interactive_mode_when_the_setting_is_unset(bool interactive, bool? autosquashSetting, bool expected)
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands("main", "feature");
+        module.GetEffectiveSetting<bool>("rebase.autosquash").Returns(autosquashSetting);
+
+        FormRebase form = new(commands, from: string.Empty, to: null, defaultBranch: "main", interactive: interactive, startRebaseImmediately: false);
+        form.Show();
+
+        form.chkAutosquash.IsChecked.Should().Be(expected);
+        form.Close();
+    }
+
+    [AvaloniaTest]
+    [TestCase(null, true)]
+    [TestCase(false, false)]
+    public void FormRebase_should_check_autosquash_when_interactive_is_enabled_and_the_setting_is_unset(bool? autosquashSetting, bool expected)
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands("main", "feature");
+        module.GetEffectiveSetting<bool>("rebase.autosquash").Returns(autosquashSetting);
+
+        FormRebase form = new(commands, "main");
+        form.Show();
+        form.chkInteractive.IsChecked = true;
+
+        form.chkAutosquash.IsChecked.Should().Be(expected);
+        form.Close();
+    }
+
+    [AvaloniaTest]
     public async Task FormRebase_should_rebase_a_real_repository()
     {
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         GitModule module = CreateDivergedRepository(out ObjectId mainId, out ObjectId oldFeatureId);
         GitUICommands commands = new(_serviceContainer, module);
         FormRebase form = new(commands, "main");
@@ -329,7 +363,7 @@ public sealed class RebaseTests
     [TestCase(true)]
     public async Task FormRebase_should_use_the_selected_ref_when_a_branch_and_tag_share_a_name(bool selectTag)
     {
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         GitModule module = CreateDivergedRepository(out ObjectId mainId, out ObjectId featureId);
         module.SetSetting("core.editor", "true");
         module.GitExecutable.GetOutput("var GIT_EDITOR").Trim().Should().Be("true");
@@ -360,7 +394,7 @@ public sealed class RebaseTests
     [AvaloniaTest]
     public async Task FormRebase_should_keep_the_dialog_open_after_a_rejected_command()
     {
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         GitModule module = CreateDivergedRepository(out ObjectId mainId, out ObjectId featureId);
         module.SetSetting("core.editor", "true");
         module.GitExecutable.GetOutput("var GIT_EDITOR").Trim().Should().Be("true");
@@ -407,7 +441,7 @@ public sealed class RebaseTests
     [AvaloniaTest]
     public async Task FormRebase_should_update_the_selected_range_branch_and_keep_it_checked_out()
     {
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         GitModule module = CreateDivergedRepository(out ObjectId mainId, out ObjectId featureId);
         module.SetSetting("core.editor", "true");
         module.GitExecutable.GetOutput("var GIT_EDITOR").Trim().Should().Be("true");
@@ -438,7 +472,7 @@ public sealed class RebaseTests
     [AvaloniaTest]
     public async Task FormRebase_should_run_a_real_interactive_rebase()
     {
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         GitModule module = CreateDivergedRepository(out ObjectId mainId, out ObjectId oldFeatureId);
         module.SetSetting("sequence.editor", "true");
         GitUICommands commands = new(_serviceContainer, module);
@@ -685,7 +719,7 @@ public sealed class RebaseTests
     [TestCase(true)]
     public async Task FormRebase_should_mark_a_patch_skipped_only_after_Git_advances(bool anotherConflict)
     {
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         GitModule module = CreateConflictingRepository(secondConflict: anotherConflict);
         module.SetSetting("core.hooksPath", Path.Combine(_workingDirectory, "unused-hooks"));
         module.SetSetting("core.editor", "true");
@@ -769,7 +803,7 @@ public sealed class RebaseTests
     public async Task Rebase_from_chooser_should_block_changes_to_the_range(string change)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.ShowStashes = true;
+        AppSettings.ShowStashes.Value = true;
         GitModule module = CreateDivergedRepository(out ObjectId mainId, out ObjectId selectedId);
         string previousFrom = selectedId.ToString();
         string typedFrom = mainId.ToShortString();
@@ -827,7 +861,7 @@ public sealed class RebaseTests
             rangeDuringChooser.Should().BeTrue();
             confirmations.Should().Be(change == "closed" ? 0 : 1);
             from.Text.Should().Be(change == "closed" ? previousFrom : selectedId.ToShortString());
-            AppSettings.ShowStashes.Should().BeTrue();
+            AppSettings.ShowStashes.Value.Should().BeTrue();
         }
         finally
         {
@@ -838,7 +872,7 @@ public sealed class RebaseTests
     [AvaloniaTest]
     public async Task FormChooseCommit_should_preselect_a_real_revision()
     {
-        AppSettings.RevisionGraphShowArtificialCommits = true;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = true;
         GitModule module = CreateLinearRepository(out _, out ObjectId selectedId, out _);
         GitUICommands commands = new(_serviceContainer, module);
         FormChooseCommit form = new(commands, selectedId.ToString(), showCurrentBranchOnly: true);
@@ -953,7 +987,7 @@ public sealed class RebaseTests
     [AvaloniaTest]
     public async Task FormChooseCommit_should_offer_and_select_artificial_revisions_when_requested()
     {
-        AppSettings.RevisionGraphShowArtificialCommits = true;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = true;
         GitModule module = CreateLinearRepository(out _, out _, out _);
         File.AppendAllText(Path.Combine(_workingDirectory, "history.txt"), "worktree change");
         GitUICommands commands = new(_serviceContainer, module);
@@ -1032,7 +1066,7 @@ public sealed class RebaseTests
     public void FormAddFiles_should_finish_the_preview_before_staging_an_edited_path()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using GitModuleTestHelper repository = new("add-files-native-process");
         repository.CreateRepoFile("approved.txt", "original");
         repository.CreateRepoFile("later.txt", "updated");

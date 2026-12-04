@@ -53,7 +53,7 @@ public sealed class VerifyTests
         GitCommands.ServiceContainerRegistry.RegisterServices(_serviceContainer);
         GitUI.ServiceContainerRegistry.RegisterServices(_serviceContainer);
         _closeProcessDialog = AppSettings.CloseProcessDialog;
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
 
         _workingDirectory = Path.Combine(Path.GetTempPath(), $"GitExtensions.VerifyTests-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_workingDirectory);
@@ -62,7 +62,7 @@ public sealed class VerifyTests
     [TearDown]
     public void TearDown()
     {
-        AppSettings.CloseProcessDialog = _closeProcessDialog;
+        AppSettings.CloseProcessDialog.Value = _closeProcessDialog;
         _serviceContainer.Dispose();
         TestDirectory.Delete(_workingDirectory);
     }
@@ -128,7 +128,7 @@ public sealed class VerifyTests
     public async Task FormVerify_should_select_all_from_mixed_and_clear_a_checked_header(bool keyboard)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         AppSettings.UseConsoleEmulatorForCommands.Value = false;
         GitModule module = CreateRepositoryWithUnreachableCommit();
         File.WriteAllText(Path.Combine(_workingDirectory, "content.txt"), "another unreachable change");
@@ -309,7 +309,7 @@ public sealed class VerifyTests
     public async Task FormVerify_should_view_objects_only_when_double_clicking_a_data_column(bool useEmbeddedTerminal)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         AppSettings.UseConsoleEmulatorForCommands.Value = useEmbeddedTerminal;
         AppSettings.ConsoleEmulatorName.Value = "EmbeddedTerminal";
         GitModule module = CreateRepositoryWithUnreachableCommit();

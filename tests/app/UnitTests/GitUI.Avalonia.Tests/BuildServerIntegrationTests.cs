@@ -863,8 +863,8 @@ public sealed class BuildServerIntegrationTests
         bool originalShowTooltips = AppSettings.ShowRevisionGridTooltips.Value;
         try
         {
-            AppSettings.ShowBuildStatusIconColumn = true;
-            AppSettings.ShowBuildStatusTextColumn = true;
+            AppSettings.ShowBuildStatusIconColumn.Value = true;
+            AppSettings.ShowBuildStatusTextColumn.Value = true;
             AppSettings.ShowRevisionGridTooltips.Value = true;
             SettingsSource settings = Substitute.For<SettingsSource>();
             settings.GetValue(BuildServerSettings.IntegrationEnabled.Name).Returns("true");
@@ -895,15 +895,15 @@ public sealed class BuildServerIntegrationTests
             GetColor(cell.Foreground).Should().Be(AdaptExpected(Colors.DarkRed));
             ToolTip.GetTip(cell).Should().Be("Build failed");
 
-            AppSettings.ShowBuildStatusTextColumn = false;
+            AppSettings.ShowBuildStatusTextColumn.Value = false;
             provider.ApplySettings();
             provider.Column.Width.Should().Be(new GridLength(16));
             provider.Column.Resizable.Should().BeFalse();
         }
         finally
         {
-            AppSettings.ShowBuildStatusIconColumn = originalShowIcon;
-            AppSettings.ShowBuildStatusTextColumn = originalShowText;
+            AppSettings.ShowBuildStatusIconColumn.Value = originalShowIcon;
+            AppSettings.ShowBuildStatusTextColumn.Value = originalShowText;
             AppSettings.ShowRevisionGridTooltips.Value = originalShowTooltips;
         }
     }

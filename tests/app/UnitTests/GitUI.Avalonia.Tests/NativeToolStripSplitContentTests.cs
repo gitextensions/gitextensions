@@ -418,8 +418,8 @@ public sealed class NativeToolStripSplitContentTests
         try
         {
             form.Show();
-            AppSettings.ShorteningRecentRepoPathStrategy = ShorteningRecentRepoPathStrategy.None;
-            AppSettings.RecentReposComboMinWidth = 100;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = ShorteningRecentRepoPathStrategy.None;
+            AppSettings.RecentReposComboMinWidth.Value = 100;
             button.GetTestAccessor().RefreshContent("WorkingDir", []);
             form.UpdateLayout();
             button.Width.Should().Be(100);
@@ -434,7 +434,7 @@ public sealed class NativeToolStripSplitContentTests
             button.Content = "Direct source caption change";
             form.UpdateLayout();
             button.Width.Should().Be(fixedWidth);
-            AppSettings.RecentReposComboMinWidth = 0;
+            AppSettings.RecentReposComboMinWidth.Value = 0;
             button.GetTestAccessor().RefreshContent("working_directory_with_underscores", []);
             form.UpdateLayout();
             double.IsNaN(button.Width).Should().BeTrue();
@@ -443,8 +443,8 @@ public sealed class NativeToolStripSplitContentTests
         }
         finally
         {
-            AppSettings.RecentReposComboMinWidth = previousMinimum;
-            AppSettings.ShorteningRecentRepoPathStrategy = previousShortening;
+            AppSettings.RecentReposComboMinWidth.Value = previousMinimum;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = previousShortening;
             form.Close();
         }
     }
@@ -473,8 +473,8 @@ public sealed class NativeToolStripSplitContentTests
         };
         try
         {
-            AppSettings.ShorteningRecentRepoPathStrategy = ShorteningRecentRepoPathStrategy.None;
-            AppSettings.RecentReposComboMinWidth = minimum;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = ShorteningRecentRepoPathStrategy.None;
+            AppSettings.RecentReposComboMinWidth.Value = minimum;
             button.GetTestAccessor().RefreshContent("WorkingDir", []);
             button.Content.Should().Be("WorkingDir");
             float measured = (float)WinFormsGraphicsTextMeasurer.MeasureSize(button, "WorkingDir").Width;
@@ -488,15 +488,15 @@ public sealed class NativeToolStripSplitContentTests
             button.ImageAlign.Should().Be(HorizontalAlignment.Left);
             button.TextAlign.Should().Be(HorizontalAlignment.Left);
             TranslationCompat.GetConvertMnemonics(button).Should().BeFalse();
-            AppSettings.RecentReposComboMinWidth = 0;
+            AppSettings.RecentReposComboMinWidth.Value = 0;
             button.GetTestAccessor().RefreshContent("working_directory_with_underscores", []);
             double.IsNaN(button.Width).Should().BeTrue("source AutoSize is restored rather than retaining the last configured width");
             button.Content.Should().Be("working_directory_with_underscores");
         }
         finally
         {
-            AppSettings.RecentReposComboMinWidth = previousMinimum;
-            AppSettings.ShorteningRecentRepoPathStrategy = previousShortening;
+            AppSettings.RecentReposComboMinWidth.Value = previousMinimum;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = previousShortening;
         }
     }
 

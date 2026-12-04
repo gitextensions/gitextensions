@@ -120,13 +120,13 @@ public partial class FormRecentReposSettings : GitExtensionsForm
     private void SaveSettings()
     {
         Validates.NotNull(_repositoryHistory);
-        AppSettings.ShorteningRecentRepoPathStrategy = GetShorteningStrategy();
+        AppSettings.ShorteningRecentRepoPathStrategy.Value = GetShorteningStrategy();
         AppSettings.HideTopRepositoriesFromRecentList.Value = hideTopRepositoriesFromRecentList.IsChecked == true;
-        AppSettings.SortTopRepos = sortTopRepos.IsChecked == true;
-        AppSettings.SortRecentRepos = sortRecentRepos.IsChecked == true;
-        AppSettings.MaxTopRepositories = Convert.ToInt32(_NO_TRANSLATE_maxRecentRepositories.Value);
-        AppSettings.RecentReposComboMinWidth = Convert.ToInt32(comboMinWidthEdit.Value);
-        AppSettings.RecentRepositoriesHistorySize = Convert.ToInt32(_NO_TRANSLATE_RecentRepositoriesHistorySize.Value);
+        AppSettings.SortTopRepos.Value = sortTopRepos.IsChecked == true;
+        AppSettings.SortRecentRepos.Value = sortRecentRepos.IsChecked == true;
+        AppSettings.MaxTopRepositories.Value = Convert.ToInt32(_NO_TRANSLATE_maxRecentRepositories.Value);
+        AppSettings.RecentReposComboMinWidth.Value = Convert.ToInt32(comboMinWidthEdit.Value);
+        AppSettings.RecentRepositoriesHistorySize.Value = Convert.ToInt32(_NO_TRANSLATE_RecentRepositoriesHistorySize.Value);
         if (!Design.IsDesignMode)
         {
             Dictionary<string, Repository.RepositoryAnchor> anchors = new(_anchorChanges, _anchorChanges.Comparer);

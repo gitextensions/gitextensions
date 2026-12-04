@@ -242,7 +242,7 @@ public sealed class CheckoutBranchTests
         try
         {
             // Answer the "apply stashed items again?" question without showing it.
-            AppSettings.AutoPopStashAfterCheckoutBranch = true;
+            AppSettings.AutoPopStashAfterCheckoutBranch.Value = true;
 
             FormCheckoutBranch form = new(commands, branch: string.Empty, remote: false);
             form.Show();
@@ -272,7 +272,7 @@ public sealed class CheckoutBranchTests
         }
         finally
         {
-            AppSettings.AutoPopStashAfterCheckoutBranch = original;
+            AppSettings.AutoPopStashAfterCheckoutBranch.Value = original;
         }
     }
 
@@ -287,7 +287,7 @@ public sealed class CheckoutBranchTests
         ConfigureAutoStash(commands, module);
         commands.StartCommandLineProcessDialog(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<IGitCommand>()).Returns(true);
         bool? original = AppSettings.AutoPopStashAfterCheckoutBranch;
-        AppSettings.AutoPopStashAfterCheckoutBranch = null;
+        AppSettings.AutoPopStashAfterCheckoutBranch.Value = null;
         FormCheckoutBranch form = new(commands, branch: string.Empty, remote: false);
         try
         {
@@ -310,7 +310,7 @@ public sealed class CheckoutBranchTests
 
             observer.Count.Should().Be(1);
             observer.Failure.Should().BeNull();
-            AppSettings.AutoPopStashAfterCheckoutBranch.Should().Be(answer == "cancel" ? null : answer == "Yes");
+            AppSettings.AutoPopStashAfterCheckoutBranch.Value.Should().Be(answer == "cancel" ? null : answer == "Yes");
             if (answer == "Yes")
             {
                 commands.Received(1).StashPop(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<string>());
@@ -323,7 +323,7 @@ public sealed class CheckoutBranchTests
         finally
         {
             form.Close();
-            AppSettings.AutoPopStashAfterCheckoutBranch = original;
+            AppSettings.AutoPopStashAfterCheckoutBranch.Value = original;
         }
     }
 
@@ -335,7 +335,7 @@ public sealed class CheckoutBranchTests
     {
         using AppSettingsTestScope settings = new();
         using TranslationTestScope translation = new("");
-        AppSettings.AutoPopStashAfterCheckoutBranch = null;
+        AppSettings.AutoPopStashAfterCheckoutBranch.Value = null;
         using GitModuleTestHelper repository = new("checkout-autostash");
         GitModule module = repository.Module;
         module.GitExecutable.RunCommand("symbolic-ref HEAD refs/heads/main").Should().BeTrue();
@@ -449,7 +449,7 @@ public sealed class CheckoutBranchTests
         bool closeProcessDialog = AppSettings.CloseProcessDialog;
         try
         {
-            AppSettings.CloseProcessDialog = true;
+            AppSettings.CloseProcessDialog.Value = true;
 
             using ServiceContainer services = CreateServiceContainer();
             IGitExecutorProvider executorProvider = services.GetRequiredService<IGitExecutorProvider>();
@@ -492,7 +492,7 @@ public sealed class CheckoutBranchTests
         }
         finally
         {
-            AppSettings.CloseProcessDialog = closeProcessDialog;
+            AppSettings.CloseProcessDialog.Value = closeProcessDialog;
             TestDirectory.Delete(root);
         }
     }
@@ -504,7 +504,7 @@ public sealed class CheckoutBranchTests
     public void Remote_checkout_should_warn_before_resetting_the_exact_branch(bool caseDistinctLocal, bool selectExplicitly)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using GitModuleTestHelper repository = new("checkout-case");
         GitModule module = repository.Module;
         module.GitExecutable.RunCommand("commit --allow-empty -m base").Should().BeTrue();
@@ -572,7 +572,7 @@ public sealed class CheckoutBranchTests
     public void Remote_checkout_should_check_refs_again_before_resetting_a_branch(bool remoteChanged)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using GitModuleTestHelper repository = new("checkout-refresh");
         GitModule module = repository.Module;
         module.GitExecutable.RunCommand("commit --allow-empty -m base").Should().BeTrue();
@@ -630,7 +630,7 @@ public sealed class CheckoutBranchTests
     public void Remote_checkout_should_only_reset_the_reviewed_refs(string change)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using GitModuleTestHelper repository = new("checkout-modal-reset");
         GitModule module = repository.Module;
         module.GitExecutable.RunCommand("commit --allow-empty -m base").Should().BeTrue();
@@ -704,7 +704,7 @@ public sealed class CheckoutBranchTests
     public void Remote_checkout_should_use_the_selected_ref_when_a_tag_has_the_same_name(string optionName, string expectedBranch)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using GitModuleTestHelper repository = new("checkout-remote");
         GitModule module = repository.Module;
         module.GitExecutable.RunCommand("commit --allow-empty -m base").Should().BeTrue();

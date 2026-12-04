@@ -45,12 +45,12 @@ public sealed class RevisionFilterTests
         AppSettings.RevisionFilterDropdowns = ["older"];
         AppSettings.BranchFilterEnabled.Value = false;
         AppSettings.ShowCurrentBranchOnly.Value = false;
-        AppSettings.ShowOnlyFirstParent = false;
+        AppSettings.ShowOnlyFirstParent.Value = false;
         AppSettings.ShowReflogReferences.Value = false;
-        AppSettings.ShowSimplifyByDecoration = false;
-        AppSettings.HideMergeCommits = false;
-        AppSettings.FullHistoryInFileHistory = false;
-        AppSettings.SimplifyMergesInFileHistory = false;
+        AppSettings.ShowSimplifyByDecoration.Value = false;
+        AppSettings.HideMergeCommits.Value = false;
+        AppSettings.FullHistoryInFileHistory.Value = false;
+        AppSettings.SimplifyMergesInFileHistory.Value = false;
     }
 
     [TearDown]
@@ -59,12 +59,12 @@ public sealed class RevisionFilterTests
         AppSettings.RevisionFilterDropdowns = _revisionFilterDropdowns;
         AppSettings.BranchFilterEnabled.Value = _branchFilterEnabled;
         AppSettings.ShowCurrentBranchOnly.Value = _showCurrentBranchOnly;
-        AppSettings.ShowOnlyFirstParent = _showOnlyFirstParent;
+        AppSettings.ShowOnlyFirstParent.Value = _showOnlyFirstParent;
         AppSettings.ShowReflogReferences.Value = _showReflogReferences;
-        AppSettings.ShowSimplifyByDecoration = _showSimplifyByDecoration;
-        AppSettings.HideMergeCommits = _hideMergeCommits;
-        AppSettings.FullHistoryInFileHistory = _showFullHistory;
-        AppSettings.SimplifyMergesInFileHistory = _showSimplifyMerges;
+        AppSettings.ShowSimplifyByDecoration.Value = _showSimplifyByDecoration;
+        AppSettings.HideMergeCommits.Value = _hideMergeCommits;
+        AppSettings.FullHistoryInFileHistory.Value = _showFullHistory;
+        AppSettings.SimplifyMergesInFileHistory.Value = _showSimplifyMerges;
     }
 
     [AvaloniaTest]

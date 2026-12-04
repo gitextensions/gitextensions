@@ -49,8 +49,8 @@ public sealed class RevisionGridSelectionTests
     public async Task ReloadRevisions_should_read_log_while_metadata_is_pending_and_wait_before_inserting_rows(bool delayRefs)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.ShowStashes = true;
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.ShowStashes.Value = true;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
         GitModule repository = CreateRepository();
         ObjectId head = repository.GetCurrentCheckout();
         File.WriteAllText(Path.Combine(_workingDirectory, "untracked.txt"), "stash content");
@@ -142,7 +142,7 @@ public sealed class RevisionGridSelectionTests
     public async Task Ref_hover_should_remain_usable_after_grid_reattachment(bool reattach)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
         GitModule module = CreateRepository();
         AddCommit(module, "second");
         RevisionGridControl control = CreateControl(module);
@@ -210,8 +210,8 @@ public sealed class RevisionGridSelectionTests
     public async Task ReloadRevisions_should_use_the_original_translated_autostash_caption()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.ShowStashes = true;
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.ShowStashes.Value = true;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
         GitModule module = CreateRepository();
         AddCommit(module, "second");
         File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), "pending change");
@@ -271,8 +271,8 @@ public sealed class RevisionGridSelectionTests
         _showStashes = AppSettings.ShowStashes;
         _showReflogReferences = AppSettings.ShowReflogReferences.Value;
         AppSettings.ShowReflogReferences.Value = false;
-        AppSettings.RevisionGraphShowArtificialCommits = true;
-        AppSettings.ShowStashes = false;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = true;
+        AppSettings.ShowStashes.Value = false;
 
         _serviceContainer = new ServiceContainer();
         GitExtUtils.ServiceContainerRegistry.RegisterServices(_serviceContainer);
@@ -293,8 +293,8 @@ public sealed class RevisionGridSelectionTests
     [TearDown]
     public void TearDown()
     {
-        AppSettings.RevisionGraphShowArtificialCommits = _showArtificialCommits;
-        AppSettings.ShowStashes = _showStashes;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = _showArtificialCommits;
+        AppSettings.ShowStashes.Value = _showStashes;
         AppSettings.ShowReflogReferences.Value = _showReflogReferences;
         _serviceContainer.Dispose();
         TestDirectory.Delete(_workingDirectory);
@@ -349,7 +349,7 @@ public sealed class RevisionGridSelectionTests
         bool dirty,
         bool showArtificial)
     {
-        AppSettings.RevisionGraphShowArtificialCommits = showArtificial;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = showArtificial;
         GitModule module = CreateRepository();
         ObjectId head = module.GetCurrentCheckout();
         if (dirty)
@@ -994,7 +994,7 @@ public sealed class RevisionGridSelectionTests
     [TestCase(true)]
     public async Task ReloadRevisions_should_handle_an_unborn_HEAD_without_an_invented_commit_selection(bool showArtificial)
     {
-        AppSettings.RevisionGraphShowArtificialCommits = showArtificial;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = showArtificial;
         GitModule module = CreateRepository(createCommit: false);
         RevisionGridControl control = CreateControl(module);
         try
@@ -1228,7 +1228,7 @@ public sealed class RevisionGridSelectionTests
     public async Task Cancelled_stream_callbacks_should_not_replace_selection_or_focus_from_the_active_load()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
         GitModule module = CreateRepository();
         RevisionGridControl control = CreateControl(module);
         TaskCompletionSource staleMetadataStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1276,7 +1276,7 @@ public sealed class RevisionGridSelectionTests
         string? previousShowTags = AppSettings.SettingsContainer.GetValue("showtags");
         try
         {
-            AppSettings.ShowTags = true;
+            AppSettings.ShowTags.Value = true;
             GitModule module = CreateRepository();
             module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "same" }).Should().BeTrue();
             AddCommit(module, "tagged");

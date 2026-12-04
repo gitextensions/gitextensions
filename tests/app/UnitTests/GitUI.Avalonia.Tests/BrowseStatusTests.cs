@@ -20,13 +20,13 @@ public sealed class BrowseStatusTests
     public void SetUp()
     {
         _showAheadBehindData = AppSettings.ShowAheadBehindData;
-        AppSettings.ShowAheadBehindData = true;
+        AppSettings.ShowAheadBehindData.Value = true;
     }
 
     [TearDown]
     public void TearDown()
     {
-        AppSettings.ShowAheadBehindData = _showAheadBehindData;
+        AppSettings.ShowAheadBehindData.Value = _showAheadBehindData;
     }
 
     [AvaloniaTest]

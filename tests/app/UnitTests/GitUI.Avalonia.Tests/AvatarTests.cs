@@ -232,7 +232,7 @@ public sealed class AvatarTests
     public async Task FileSystemAvatarCache_should_refresh_only_images_that_need_io(string cacheEntry)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.AvatarProvider = AvatarProvider.Default;
+        AppSettings.AvatarProvider.Value = AvatarProvider.Default;
         IFileSystem files = Substitute.For<IFileSystem>();
         IFileInfo file = Substitute.For<IFileInfo>();
         IFileInfoFactory fileFactory = Substitute.For<IFileInfoFactory>();
@@ -319,7 +319,7 @@ public sealed class AvatarTests
     public async Task AvatarService_should_use_the_configured_provider_and_fallback_in_order()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CustomAvatarTemplate = "https://custom.example/avatar/{imagesize}";
+        AppSettings.CustomAvatarTemplate.Value = "https://custom.example/avatar/{imagesize}";
         IAvatarDownloader downloader = Substitute.For<IAvatarDownloader>();
         Uri github = new("https://avatars.githubusercontent.com/example?s=32");
         Uri custom = new("https://custom.example/avatar/32");
@@ -470,7 +470,7 @@ public sealed class AvatarTests
         Window window = new();
         try
         {
-            AppSettings.ShowAuthorAvatarInCommitInfo = true;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = true;
             byte[] firstImage = (await new InitialsAvatarProvider().GetAvatarAsync("author@example.com", "Author", AppSettings.AuthorImageSizeInCommitInfo))!;
             byte[] secondImage = (await new InitialsAvatarProvider().GetAvatarAsync("author@example.com", "Changed Author", AppSettings.AuthorImageSizeInCommitInfo))!;
             TaskCompletionSource<byte[]?> refreshed = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -499,7 +499,7 @@ public sealed class AvatarTests
         finally
         {
             window.Close();
-            AppSettings.ShowAuthorAvatarInCommitInfo = originalShowAvatar;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = originalShowAvatar;
         }
     }
 
@@ -510,7 +510,7 @@ public sealed class AvatarTests
         Window window = new();
         try
         {
-            AppSettings.ShowAuthorAvatarInCommitInfo = true;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = true;
             byte[] imageData = (await new InitialsAvatarProvider().GetAvatarAsync("author@example.com", "Author", AppSettings.AuthorImageSizeInCommitInfo))!;
             IAvatarProvider provider = Substitute.For<IAvatarProvider>();
             provider.GetAvatarAsync("author@example.com", "Author", AppSettings.AuthorImageSizeInCommitInfo).Returns(Task.FromResult<byte[]?>(imageData));
@@ -544,7 +544,7 @@ public sealed class AvatarTests
         finally
         {
             window.Close();
-            AppSettings.ShowAuthorAvatarInCommitInfo = originalShowAvatar;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = originalShowAvatar;
         }
     }
 
@@ -555,7 +555,7 @@ public sealed class AvatarTests
         Window window = new();
         try
         {
-            AppSettings.ShowAuthorAvatarInCommitInfo = true;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = true;
             byte[] imageData = (await new InitialsAvatarProvider().GetAvatarAsync("author@example.com", "Author", AppSettings.AuthorImageSizeInCommitInfo))!;
             IAvatarProvider provider = Substitute.For<IAvatarProvider>();
             provider.GetAvatarAsync("author@example.com", "Author", AppSettings.AuthorImageSizeInCommitInfo).Returns(Task.FromResult<byte[]?>(imageData));
@@ -582,7 +582,7 @@ public sealed class AvatarTests
         finally
         {
             window.Close();
-            AppSettings.ShowAuthorAvatarInCommitInfo = originalShowAvatar;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = originalShowAvatar;
         }
     }
 
@@ -590,7 +590,7 @@ public sealed class AvatarTests
     public async Task AvatarControl_should_cancel_pending_refresh_and_unsubscribe_when_disposed()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.ShowAuthorAvatarInCommitInfo = true;
+        AppSettings.ShowAuthorAvatarInCommitInfo.Value = true;
         IAvatarProvider provider = Substitute.For<IAvatarProvider>();
         IAvatarCacheCleaner cleaner = Substitute.For<IAvatarCacheCleaner>();
         Queue<Func<Task>> workers = new();
@@ -623,7 +623,7 @@ public sealed class AvatarTests
         Window window = new();
         try
         {
-            AppSettings.ShowAuthorAvatarInCommitInfo = true;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = true;
             byte[] imageData = (await new InitialsAvatarProvider().GetAvatarAsync("author@example.com", "Author", AppSettings.AuthorImageSizeInCommitInfo))!;
             IAvatarProvider provider = Substitute.For<IAvatarProvider>();
             provider.GetAvatarAsync("author@example.com", "Author", AppSettings.AuthorImageSizeInCommitInfo).Returns(Task.FromResult<byte[]?>(imageData));
@@ -657,7 +657,7 @@ public sealed class AvatarTests
         finally
         {
             window.Close();
-            AppSettings.ShowAuthorAvatarInCommitInfo = originalShowAvatar;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = originalShowAvatar;
         }
     }
 
@@ -774,8 +774,8 @@ public sealed class AvatarTests
         AvatarFallbackType originalFallback = AppSettings.AvatarFallbackType;
         try
         {
-            AppSettings.AvatarProvider = AvatarProvider.None;
-            AppSettings.AvatarFallbackType = AvatarFallbackType.AuthorInitials;
+            AppSettings.AvatarProvider.Value = AvatarProvider.None;
+            AppSettings.AvatarFallbackType.Value = AvatarFallbackType.AuthorInitials;
             AvatarService.UpdateAvatarProvider();
             await AvatarService.CacheCleaner.ClearCacheAsync();
             byte[] expected = (await new InitialsAvatarProvider().GetAvatarAsync(
@@ -792,8 +792,8 @@ public sealed class AvatarTests
         }
         finally
         {
-            AppSettings.AvatarProvider = originalProvider;
-            AppSettings.AvatarFallbackType = originalFallback;
+            AppSettings.AvatarProvider.Value = originalProvider;
+            AppSettings.AvatarFallbackType.Value = originalFallback;
             AvatarService.UpdateAvatarProvider();
             await AvatarService.CacheCleaner.ClearCacheAsync();
         }
@@ -807,9 +807,9 @@ public sealed class AvatarTests
         AvatarFallbackType originalFallback = AppSettings.AvatarFallbackType;
         try
         {
-            AppSettings.ShowAuthorAvatarInCommitInfo = true;
-            AppSettings.AvatarProvider = AvatarProvider.None;
-            AppSettings.AvatarFallbackType = AvatarFallbackType.AuthorInitials;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = true;
+            AppSettings.AvatarProvider.Value = AvatarProvider.None;
+            AppSettings.AvatarFallbackType.Value = AvatarFallbackType.AuthorInitials;
             AvatarService.UpdateAvatarProvider();
             await AvatarService.CacheCleaner.ClearCacheAsync();
 
@@ -823,9 +823,9 @@ public sealed class AvatarTests
         }
         finally
         {
-            AppSettings.ShowAuthorAvatarInCommitInfo = originalShowAvatar;
-            AppSettings.AvatarProvider = originalProvider;
-            AppSettings.AvatarFallbackType = originalFallback;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = originalShowAvatar;
+            AppSettings.AvatarProvider.Value = originalProvider;
+            AppSettings.AvatarFallbackType.Value = originalFallback;
             AvatarService.UpdateAvatarProvider();
         }
     }

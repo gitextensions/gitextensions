@@ -177,14 +177,14 @@ public sealed partial class FormFixHome : GitExtensionsFormBase
                 return false;
             }
 
-            AppSettings.CustomHomeDir = otherHomeDir.Text;
+            AppSettings.CustomHomeDir.Value = otherHomeDir.Text;
         }
         else
         {
-            AppSettings.CustomHomeDir = string.Empty;
+            AppSettings.CustomHomeDir.Value = string.Empty;
         }
 
-        AppSettings.UserProfileHomeDir = userprofileHome.IsChecked == true;
+        AppSettings.UserProfileHomeDir.Value = userprofileHome.IsChecked == true;
         EnvironmentConfiguration.SetEnvironmentVariables();
         string home = EnvironmentConfiguration.GetHomeDir();
         if (string.IsNullOrEmpty(home) || !Directory.Exists(home))

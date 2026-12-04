@@ -576,20 +576,20 @@ public sealed class RevisionGridRefHitInfoTests
         public SettingsScope()
         {
             AppSettings.Font = new Font("Segoe UI", 9);
-            AppSettings.ShowRemoteBranches = true;
-            AppSettings.ShowTags = true;
+            AppSettings.ShowRemoteBranches.Value = true;
+            AppSettings.ShowTags.Value = true;
             AppSettings.ShowRevisionGridTooltips.Value = true;
-            AppSettings.AlwaysShowAdvOpt = false;
+            AppSettings.AlwaysShowAdvOpt.Value = false;
             AvaloniaFontSettings.ApplyAppSettings();
         }
 
         public void Dispose()
         {
             AppSettings.Font = _font;
-            AppSettings.ShowRemoteBranches = _showRemotes;
-            AppSettings.ShowTags = _showTags;
+            AppSettings.ShowRemoteBranches.Value = _showRemotes;
+            AppSettings.ShowTags.Value = _showTags;
             AppSettings.ShowRevisionGridTooltips.Value = _tooltips;
-            AppSettings.AlwaysShowAdvOpt = _advanced;
+            AppSettings.AlwaysShowAdvOpt.Value = _advanced;
             AvaloniaFontSettings.ApplyAppSettings();
         }
     }

@@ -579,7 +579,7 @@ public sealed class ModalDialogTests
         {
             using JoinableTaskContextTestScope threading = new();
             using AppSettingsTestScope settings = new();
-            AppSettings.CheckForUpdates = false;
+            AppSettings.CheckForUpdates.Value = false;
             using GitModuleTestHelper repository = new("close-with-picker");
             using ServiceContainer services = new();
             GitExtensions.ServiceContainerRegistry.RegisterServices(services);

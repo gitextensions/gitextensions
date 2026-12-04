@@ -152,7 +152,7 @@ public sealed class FormFixHomeDiscoveryTests
     public void Opening_should_discover_and_select_a_readable_home(int candidate)
     {
         CreateConfig(_candidates[candidate]);
-        AppSettings.CustomHomeDir = Path.Combine(_directory, "previous");
+        AppSettings.CustomHomeDir.Value = Path.Combine(_directory, "previous");
         using FormFixHome form = new();
         try
         {
@@ -217,7 +217,7 @@ public sealed class FormFixHomeDiscoveryTests
     public void LoadSettings_should_preserve_the_configured_choice_when_all_candidate_reads_fail()
     {
         string configuredHome = Path.Combine(_directory, "configured");
-        AppSettings.CustomHomeDir = configuredHome;
+        AppSettings.CustomHomeDir.Value = configuredHome;
         _environment.GetEnvironmentVariable("HOME", EnvironmentVariableTarget.User).Returns(_ => throw new System.Security.SecurityException());
         _environment.GetEnvironmentVariable("HOMEDRIVE").Returns(_ => throw new System.Security.SecurityException());
         _environment.GetEnvironmentVariable("USERPROFILE").Returns(_ => throw new System.Security.SecurityException());
@@ -244,8 +244,8 @@ public sealed class FormFixHomeDiscoveryTests
 
             form.FindControl<Button>("ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
-            AppSettings.CustomHomeDir.Should().BeEmpty();
-            AppSettings.UserProfileHomeDir.Should().BeTrue();
+            AppSettings.CustomHomeDir.Value.Should().BeEmpty();
+            AppSettings.UserProfileHomeDir.Value.Should().BeTrue();
             EnvironmentConfiguration.GetHomeDir().Should().Be(_candidates[2]);
             form.IsVisible.Should().BeFalse();
         }
@@ -349,7 +349,7 @@ public sealed class FormFixHomeDiscoveryTests
 
             errors.Should().Be(1);
             controls.OtherHomeDirectory.Text.Should().BeEmpty();
-            AppSettings.CustomHomeDir.Should().BeEmpty();
+            AppSettings.CustomHomeDir.Value.Should().BeEmpty();
             form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
             form.IsVisible.Should().BeTrue();
         }

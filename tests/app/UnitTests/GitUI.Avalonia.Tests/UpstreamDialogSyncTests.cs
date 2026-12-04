@@ -169,7 +169,7 @@ public sealed class UpstreamDialogSyncTests
     public void WorktreeDelete_should_let_git_remove_the_translated_path_before_using_the_fallback(int removeExitCode)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using ServiceContainer services = new();
         TestConsoleCommandRecorder console = TestConsoleCommandRecorder.Install(services);
         using GitModuleTestHelper repository = new(nameof(UpstreamDialogSyncTests));

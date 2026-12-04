@@ -268,6 +268,7 @@ public static class Images
             [nameof(ShellExtensions)] = "Resources/Icons/ShellExtensions.png",
             [nameof(Hotkey)] = "Resources/Icons/Hotkey.png",
             [nameof(Link)] = "Resources/Icons/Link.png",
+            [nameof(Lock)] = "Resources/Icons/Lock.png",
             [nameof(Integration)] = "Resources/Icons/Integration.png",
             [nameof(Font)] = "Resources/Icons/Font.png",
             [nameof(Colors)] = "Resources/Icons/Colors.png",
@@ -788,6 +789,8 @@ public static class Images
     public static Bitmap Hotkey => Get(nameof(Hotkey));
 
     public static Bitmap Link => Get(nameof(Link));
+
+    public static Bitmap Lock => Get(nameof(Lock));
 
     public static Bitmap Integration => Get(nameof(Integration));
 

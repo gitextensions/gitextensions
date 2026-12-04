@@ -37,22 +37,22 @@ public sealed class BrowseCommitInfoSelectionTests
             using AppSettingsTestScope settings = new();
             using ServiceContainer services = new();
             GitExtensions.ServiceContainerRegistry.RegisterServices(services);
-            AppSettings.CheckForUpdates = false;
-            AppSettings.ShowAheadBehindData = false;
+            AppSettings.CheckForUpdates.Value = false;
+            AppSettings.ShowAheadBehindData.Value = false;
             AppSettings.ShowSplitViewLayout.Value = true;
             AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
-            AppSettings.RevisionGraphShowArtificialCommits = false;
-            AppSettings.MaxRevisionGraphCommits = RevisionCount;
-            AppSettings.CommitInfoShowContainedInBranchesLocal = true;
-            AppSettings.CommitInfoShowContainedInBranchesRemote = false;
-            AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal = false;
-            AppSettings.CommitInfoShowContainedInTags = true;
-            AppSettings.ShowAnnotatedTagsMessages = false;
-            AppSettings.CommitInfoShowTagThisCommitDerivesFrom = false;
-            AppSettings.ShowAuthorAvatarInCommitInfo = false;
-            AppSettings.ShowAuthorAvatarColumn = false;
-            AppSettings.AvatarProvider = AvatarProvider.None;
-            AppSettings.AvatarFallbackType = AvatarFallbackType.AuthorInitials;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = false;
+            AppSettings.MaxRevisionGraphCommits.Value = RevisionCount;
+            AppSettings.CommitInfoShowContainedInBranchesLocal.Value = true;
+            AppSettings.CommitInfoShowContainedInBranchesRemote.Value = false;
+            AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal.Value = false;
+            AppSettings.CommitInfoShowContainedInTags.Value = true;
+            AppSettings.ShowAnnotatedTagsMessages.Value = false;
+            AppSettings.CommitInfoShowTagThisCommitDerivesFrom.Value = false;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = false;
+            AppSettings.ShowAuthorAvatarColumn.Value = false;
+            AppSettings.AvatarProvider.Value = AvatarProvider.None;
+            AppSettings.AvatarFallbackType.Value = AvatarFallbackType.AuthorInitials;
             AvatarService.UpdateAvatarProvider();
 
             string directory = Directory.CreateTempSubdirectory("GitExtensions.CommitSelection-").FullName;
@@ -133,7 +133,7 @@ public sealed class BrowseCommitInfoSelectionTests
                     form.UpdateLayout();
                     calls.Clear();
 
-                    AppSettings.ShowAuthorAvatarInCommitInfo = true;
+                    AppSettings.ShowAuthorAvatarInCommitInfo.Value = true;
                     form.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, keySymbol: null);
                     form.KeyRelease(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, keySymbol: null);
                     await WaitForAsync(() => message.GetPlainText().Contains("Fixture selection", StringComparison.Ordinal));

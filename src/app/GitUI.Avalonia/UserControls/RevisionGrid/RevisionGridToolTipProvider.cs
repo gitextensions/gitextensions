@@ -36,12 +36,12 @@ internal sealed class RevisionGridToolTipProvider
     /// <summary>
     /// Hides the tooltip.
     /// </summary>
-    /// <returns>Returns <cref>true</cref> if the tooltip was active.</returns>
+    /// <returns><see langword="true"/> if the tooltip was shown.</returns>
     public bool Hide()
     {
         _autoPopTimer.Stop();
         _autoPopCell = null;
-        bool wasActive = _toolTip is not null && ToolTip.GetIsOpen(_toolTip);
+        bool wasShown = IsShown;
         if (_toolTip is not null)
         {
             ToolTip.SetIsOpen(_toolTip, false);
@@ -49,17 +49,19 @@ internal sealed class RevisionGridToolTipProvider
 
         foreach (Control cell in _cellStates.Keys)
         {
-            if (ToolTip.GetIsOpen(cell))
-            {
-                wasActive = true;
-                ToolTip.SetIsOpen(cell, false);
-            }
+            ToolTip.SetIsOpen(cell, false);
         }
 
         _toolTip = null;
 
-        return wasActive;
+        return wasShown;
     }
+
+    /// <summary>
+    ///  Whether the tooltip is displayed. Avalonia opens the tooltip of each cell, so this is read from their open state.
+    /// </summary>
+    private bool IsShown
+        => (_toolTip is not null && ToolTip.GetIsOpen(_toolTip)) || _cellStates.Keys.Any(ToolTip.GetIsOpen);
 
     // Avalonia's virtualized grid reports the realized cell and revision instead of DataGridView coordinates.
     public void OnCellMouseMove(Control cell, PointerEventArgs e)
@@ -261,6 +263,8 @@ internal sealed class RevisionGridToolTipProvider
     internal readonly struct TestAccessor(RevisionGridToolTipProvider provider)
     {
         public Control? ToolTip => provider._toolTip;
+        public bool IsShown => provider.IsShown;
+        public RevisionGridControl GridView => provider._gridView;
         public int PreviousRowIndex => provider._previousRowIndex;
         public string? GetToolTipText()
             => ToolTip is { } cell ? Avalonia.Controls.ToolTip.GetTip(cell)?.ToString() : null;

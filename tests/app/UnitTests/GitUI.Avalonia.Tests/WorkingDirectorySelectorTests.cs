@@ -60,11 +60,11 @@ public sealed class WorkingDirectorySelectorTests
         ShorteningRecentRepoPathStrategy originalShortening = AppSettings.ShorteningRecentRepoPathStrategy;
         try
         {
-            AppSettings.MaxTopRepositories = 1;
+            AppSettings.MaxTopRepositories.Value = 1;
             AppSettings.HideTopRepositoriesFromRecentList.Value = true;
-            AppSettings.SortTopRepos = false;
-            AppSettings.SortRecentRepos = false;
-            AppSettings.ShorteningRecentRepoPathStrategy = ShorteningRecentRepoPathStrategy.None;
+            AppSettings.SortTopRepos.Value = false;
+            AppSettings.SortRecentRepos.Value = false;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = ShorteningRecentRepoPathStrategy.None;
             Repository favourite = new(@"C:\repos\favourite")
             {
                 Category = "Team",
@@ -117,11 +117,11 @@ public sealed class WorkingDirectorySelectorTests
         }
         finally
         {
-            AppSettings.MaxTopRepositories = originalMaximum;
+            AppSettings.MaxTopRepositories.Value = originalMaximum;
             AppSettings.HideTopRepositoriesFromRecentList.Value = originalHideTop;
-            AppSettings.SortTopRepos = originalSortTop;
-            AppSettings.SortRecentRepos = originalSortRecent;
-            AppSettings.ShorteningRecentRepoPathStrategy = originalShortening;
+            AppSettings.SortTopRepos.Value = originalSortTop;
+            AppSettings.SortRecentRepos.Value = originalSortRecent;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = originalShortening;
         }
     }
 
@@ -256,11 +256,11 @@ public sealed class WorkingDirectorySelectorTests
         ShorteningRecentRepoPathStrategy originalShortening = AppSettings.ShorteningRecentRepoPathStrategy;
         try
         {
-            AppSettings.MaxTopRepositories = 0;
+            AppSettings.MaxTopRepositories.Value = 0;
             AppSettings.HideTopRepositoriesFromRecentList.Value = true;
-            AppSettings.SortTopRepos = false;
-            AppSettings.SortRecentRepos = false;
-            AppSettings.ShorteningRecentRepoPathStrategy = ShorteningRecentRepoPathStrategy.None;
+            AppSettings.SortTopRepos.Value = false;
+            AppSettings.SortRecentRepos.Value = false;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = ShorteningRecentRepoPathStrategy.None;
             Repository[] recent = Enumerable.Range(1, 10).Select(number => new Repository($"repository-{number}"))
                 .Append(new Repository(caption))
                 .ToArray();
@@ -316,11 +316,11 @@ public sealed class WorkingDirectorySelectorTests
         }
         finally
         {
-            AppSettings.MaxTopRepositories = originalMaximum;
+            AppSettings.MaxTopRepositories.Value = originalMaximum;
             AppSettings.HideTopRepositoriesFromRecentList.Value = originalHideTop;
-            AppSettings.SortTopRepos = originalSortTop;
-            AppSettings.SortRecentRepos = originalSortRecent;
-            AppSettings.ShorteningRecentRepoPathStrategy = originalShortening;
+            AppSettings.SortTopRepos.Value = originalSortTop;
+            AppSettings.SortRecentRepos.Value = originalSortRecent;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = originalShortening;
         }
     }
 
@@ -737,13 +737,13 @@ public sealed class WorkingDirectorySelectorTests
         FormRecentReposSettings? form = null;
         try
         {
-            AppSettings.MaxTopRepositories = 1;
-            AppSettings.RecentRepositoriesHistorySize = 20;
-            AppSettings.RecentReposComboMinWidth = 100;
+            AppSettings.MaxTopRepositories.Value = 1;
+            AppSettings.RecentRepositoriesHistorySize.Value = 20;
+            AppSettings.RecentReposComboMinWidth.Value = 100;
             AppSettings.HideTopRepositoriesFromRecentList.Value = true;
-            AppSettings.SortTopRepos = false;
-            AppSettings.SortRecentRepos = false;
-            AppSettings.ShorteningRecentRepoPathStrategy = ShorteningRecentRepoPathStrategy.None;
+            AppSettings.SortTopRepos.Value = false;
+            AppSettings.SortRecentRepos.Value = false;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = ShorteningRecentRepoPathStrategy.None;
             string root = Path.GetDirectoryName(settings.WindowPositionPath)!;
             Repository first = new(Directory.CreateDirectory(Path.Combine(root, "first")).FullName);
             Repository second = new(Directory.CreateDirectory(Path.Combine(root, "second")).FullName);
@@ -788,26 +788,26 @@ public sealed class WorkingDirectorySelectorTests
             form.middleDotRB.IsChecked = true;
             form.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
-            AppSettings.MaxTopRepositories.Should().Be(2);
-            AppSettings.RecentRepositoriesHistorySize.Should().Be(30);
-            AppSettings.RecentReposComboMinWidth.Should().Be(140);
+            AppSettings.MaxTopRepositories.Value.Should().Be(2);
+            AppSettings.RecentRepositoriesHistorySize.Value.Should().Be(30);
+            AppSettings.RecentReposComboMinWidth.Value.Should().Be(140);
             AppSettings.HideTopRepositoriesFromRecentList.Value.Should().BeFalse();
-            AppSettings.SortTopRepos.Should().BeTrue();
-            AppSettings.SortRecentRepos.Should().BeTrue();
-            AppSettings.ShorteningRecentRepoPathStrategy.Should().Be(ShorteningRecentRepoPathStrategy.MiddleDots);
+            AppSettings.SortTopRepos.Value.Should().BeTrue();
+            AppSettings.SortRecentRepos.Value.Should().BeTrue();
+            AppSettings.ShorteningRecentRepoPathStrategy.Value.Should().Be(ShorteningRecentRepoPathStrategy.MiddleDots);
             IList<Repository> saved = ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Locals.LoadRecentHistoryAsync);
             saved.Should().ContainSingle().Which.Path.Should().Be(first.Path);
         }
         finally
         {
             form?.Close();
-            AppSettings.MaxTopRepositories = originalMaximum;
-            AppSettings.RecentRepositoriesHistorySize = originalHistorySize;
-            AppSettings.RecentReposComboMinWidth = originalWidth;
+            AppSettings.MaxTopRepositories.Value = originalMaximum;
+            AppSettings.RecentRepositoriesHistorySize.Value = originalHistorySize;
+            AppSettings.RecentReposComboMinWidth.Value = originalWidth;
             AppSettings.HideTopRepositoriesFromRecentList.Value = originalHideTop;
-            AppSettings.SortTopRepos = originalSortTop;
-            AppSettings.SortRecentRepos = originalSortRecent;
-            AppSettings.ShorteningRecentRepoPathStrategy = originalShortening;
+            AppSettings.SortTopRepos.Value = originalSortTop;
+            AppSettings.SortRecentRepos.Value = originalSortRecent;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = originalShortening;
         }
 
         return;
@@ -834,8 +834,8 @@ public sealed class WorkingDirectorySelectorTests
     public void Recent_repository_settings_should_keep_new_history_and_save_only_approved_anchors(bool removeInDialog, bool save)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.MaxTopRepositories = 1;
-        AppSettings.RecentRepositoriesHistorySize = 20;
+        AppSettings.MaxTopRepositories.Value = 1;
+        AppSettings.RecentRepositoriesHistorySize.Value = 20;
         string root = Path.GetDirectoryName(settings.WindowPositionPath)!;
         Repository first = new(Directory.CreateDirectory(Path.Combine(root, "edit anchor")).FullName);
         Repository remove = new(Directory.CreateDirectory(Path.Combine(root, "remove")).FullName);
@@ -898,10 +898,10 @@ public sealed class WorkingDirectorySelectorTests
     public void FormRecentReposSettings_should_keep_selected_preview_rows_when_the_width_changes()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.MaxTopRepositories = 1;
-        AppSettings.RecentReposComboMinWidth = 0;
+        AppSettings.MaxTopRepositories.Value = 1;
+        AppSettings.RecentReposComboMinWidth.Value = 0;
         AppSettings.HideTopRepositoriesFromRecentList.Value = false;
-        AppSettings.ShorteningRecentRepoPathStrategy = ShorteningRecentRepoPathStrategy.None;
+        AppSettings.ShorteningRecentRepoPathStrategy.Value = ShorteningRecentRepoPathStrategy.None;
         string path = Path.GetDirectoryName(settings.WindowPositionPath)!;
         Repository repository = new(path) { Anchor = Repository.RepositoryAnchor.AnchoredInTop };
         ThreadHelper.JoinableTaskFactory.Run(() => RepositoryHistoryManager.Locals.SaveRecentHistoryAsync([repository]));
@@ -943,10 +943,10 @@ public sealed class WorkingDirectorySelectorTests
         FormRecentReposSettings? second = null;
         try
         {
-            AppSettings.ShorteningRecentRepoPathStrategy = ShorteningRecentRepoPathStrategy.MiddleDots;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = ShorteningRecentRepoPathStrategy.MiddleDots;
             first = new FormRecentReposSettings();
 
-            AppSettings.ShorteningRecentRepoPathStrategy = ShorteningRecentRepoPathStrategy.None;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = ShorteningRecentRepoPathStrategy.None;
             Action constructSecondForm = () => second = new FormRecentReposSettings();
 
             constructSecondForm.Should().NotThrow();
@@ -955,7 +955,7 @@ public sealed class WorkingDirectorySelectorTests
         {
             first?.Close();
             second?.Close();
-            AppSettings.ShorteningRecentRepoPathStrategy = originalShortening;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = originalShortening;
         }
     }
 

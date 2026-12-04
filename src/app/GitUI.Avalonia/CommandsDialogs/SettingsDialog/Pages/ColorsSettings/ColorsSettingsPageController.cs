@@ -55,7 +55,7 @@ internal sealed class ColorsSettingsPageController
             && _page.SelectedThemeId != ThemeId.DefaultLight)
         {
             // set only if UseSystemVisualStyle is not overridden
-            AppSettings.UseSystemVisualStyle = _page.UseSystemVisualStyle;
+            AppSettings.UseSystemVisualStyle.Value = _page.UseSystemVisualStyle;
         }
     }
 

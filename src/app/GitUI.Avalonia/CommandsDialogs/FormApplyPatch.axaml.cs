@@ -363,8 +363,8 @@ public partial class FormApplyPatch : GitModuleForm
         => Mergetool_Click(sender, e);
 
     private void IgnoreWhitespace_CheckedChanged(object? sender, EventArgs e)
-        => AppSettings.ApplyPatchIgnoreWhitespace = IgnoreWhitespace.IsChecked == true;
+        => AppSettings.ApplyPatchIgnoreWhitespace.Value = IgnoreWhitespace.IsChecked == true;
 
     private void SignOff_CheckedChanged(object? sender, EventArgs e)
-        => AppSettings.ApplyPatchSignOff = SignOff.IsChecked == true;
+        => AppSettings.ApplyPatchSignOff.Value = SignOff.IsChecked == true;
 }
