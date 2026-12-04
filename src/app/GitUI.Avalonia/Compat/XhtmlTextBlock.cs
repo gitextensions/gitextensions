@@ -39,7 +39,6 @@ public sealed partial class XhtmlTextBlock : SelectableTextBlock
     private int _defaultTabInterval;
     private int _nativeFormattingInset;
     private int _pointerSelectionAnchor = -1;
-    private Thickness? _nativeAnchorInsets;
     private int _contentsHeight;
     private int _reportedContentsHeight;
     private int _contentsResizeSuspendCount;
@@ -209,13 +208,6 @@ public sealed partial class XhtmlTextBlock : SelectableTextBlock
     {
         _usesNativeContentsHeightMeasurement = true;
         SetXHTMLText(_xhtml);
-    }
-
-    /// <summary>Preserves the source panel's cached edge distances independently of its public Margin.</summary>
-    internal void SetNativeAnchorInsets(Thickness insets)
-    {
-        _nativeAnchorInsets = insets;
-        InvalidateMeasure();
     }
 
     /// <summary>Defers notifications while the parent chooses the actual wrapped viewport width.</summary>
@@ -540,14 +532,6 @@ public sealed partial class XhtmlTextBlock : SelectableTextBlock
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        if (_nativeAnchorInsets is { } insets)
-        {
-            // DefaultLayout anchors use the parent's initial bounds, not the child's
-            // Margin. Keep this width consistent between wrapping and final arrangement.
-            availableSize = availableSize.WithWidth(Math.Max(0,
-                availableSize.Width - insets.Left - insets.Right + Margin.Left + Margin.Right));
-        }
-
         // RichEdit's ContentsResized describes every wrapped line, independently of
         // the current client height. The parent retains its previous absolute row
         // height until this notification arrives; feeding that height back into
@@ -576,20 +560,6 @@ public sealed partial class XhtmlTextBlock : SelectableTextBlock
             _reportedContentsHeight = _contentsHeight;
             ContentsResized?.Invoke(_contentsHeight);
         }
-    }
-
-    protected override void ArrangeCore(Rect finalRect)
-    {
-        if (_nativeAnchorInsets is { } insets)
-        {
-            finalRect = new Rect(new Point(
-                finalRect.X + insets.Left - Margin.Left,
-                finalRect.Y + insets.Top - Margin.Top), new Size(
-                Math.Max(0, finalRect.Width - insets.Left - insets.Right + Margin.Left + Margin.Right),
-                Math.Max(0, finalRect.Height - insets.Top - insets.Bottom + Margin.Top + Margin.Bottom)));
-        }
-
-        base.ArrangeCore(finalRect);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
@@ -861,9 +831,8 @@ public sealed partial class XhtmlTextBlock : SelectableTextBlock
         {
             // Consecutive captured input can precede the normal layout pass. Rebuild
             // the same inline runs with the already arranged client constraint.
-            Thickness insets = _nativeAnchorInsets ?? Margin;
-            Measure(new Size(Bounds.Width + insets.Left + insets.Right,
-                Bounds.Height + insets.Top + insets.Bottom));
+            Measure(new Size(Bounds.Width + Margin.Left + Margin.Right,
+                Bounds.Height + Margin.Top + Margin.Bottom));
         }
     }
 

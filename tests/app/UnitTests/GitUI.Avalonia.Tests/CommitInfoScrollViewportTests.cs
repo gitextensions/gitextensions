@@ -7,6 +7,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
@@ -101,45 +102,49 @@ public sealed class CommitInfoScrollViewportTests
     }
 
     [AvaloniaTest]
-    public void CommitInfo_should_keep_genuine_header_horizontal_and_both_axis_overflow_reachable_and_release_them_after_widening()
+    public void CommitInfo_should_follow_a_narrow_owner_even_when_the_header_is_wider()
     {
         WithConfiguredSettings(() =>
         {
             const int narrowOwnerWidth = 240;
-            using ViewportFixture fixture = new("narrow-owner", narrowOwnerWidth, "subject", "refs");
+            using ViewportFixture fixture = new("narrow-owner", SourceOwnerWidth, "subject", "refs");
+            LayoutState wide = fixture.Settle("wide-header");
+            wide.HeaderDesired.Width.Should().BeGreaterThan(narrowOwnerWidth);
+            Size avatarSize = fixture.Accessor.Avatar.Bounds.Size;
+            Point? avatarOrigin = fixture.Accessor.Avatar.TranslatePoint(default, fixture.Accessor.TableLayout);
+            XhtmlTextBlock headerText = fixture.Accessor.Header.GetRevisionHeader();
+            Point? headerTextOrigin = headerText.TranslatePoint(default, fixture.Accessor.TableLayout);
             for (int cycle = 0; cycle < 3; cycle++)
             {
                 fixture.Window.Width = narrowOwnerWidth;
-                fixture.PostContents("subject", "refs");
-                LayoutState horizontal = fixture.Settle($"horizontal-{cycle}");
-                horizontal.HeaderDesired.Width.Should().BeGreaterThan(horizontal.Owner.Width);
-                horizontal.HorizontalBar.IsVisible.Should().BeTrue();
-                horizontal.HorizontalBar.Maximum.Should().BeGreaterThan(0);
-                horizontal.Extent.Width.Should().BeGreaterThan(horizontal.Viewport.Width);
-                horizontal.VerticalBar.IsVisible.Should().BeFalse();
+                LayoutState narrow = fixture.Settle($"narrow-{cycle}");
+                AssertFitsWithoutScrollbars(narrow);
+                narrow.Body.Width.Should().Be(narrowOwnerWidth - 16);
+                narrow.Body.X.Should().Be(8);
+                narrow.Refs.Width.Should().Be(narrowOwnerWidth - 24);
+                fixture.Accessor.Avatar.Bounds.Size.Should().Be(avatarSize);
+                fixture.Accessor.Avatar.TranslatePoint(default, fixture.Accessor.TableLayout).Should().Be(avatarOrigin);
+                headerText.TranslatePoint(default, fixture.Accessor.TableLayout).Should().Be(headerTextOrigin);
 
                 fixture.PostContents(CreateOverflowMessage(RetainedMessage), RetainedRefs);
-                LayoutState both = fixture.Settle($"both-axes-{cycle}");
-                both.HorizontalBar.IsVisible.Should().BeTrue();
-                both.VerticalBar.IsVisible.Should().BeTrue();
-                both.Extent.Width.Should().BeGreaterThan(both.Viewport.Width);
-                both.Extent.Height.Should().BeGreaterThan(both.Viewport.Height);
-                fixture.Scroll.Offset = new Vector(both.Extent.Width - both.Viewport.Width, both.Extent.Height - both.Viewport.Height);
-                LayoutState scrolled = fixture.Settle($"both-axes-scrolled-{cycle}");
-                scrolled.Offset.X.Should().BeGreaterThan(0);
+                LayoutState tall = fixture.Settle($"narrow-tall-{cycle}");
+                AssertOnlyVerticalOverflow(tall);
+                fixture.Window.MouseWheel(new Point(100, 200), new Vector(0, -3), RawInputModifiers.None);
+                LayoutState scrolled = fixture.Settle($"vertical-scroll-{cycle}");
                 scrolled.Offset.Y.Should().BeGreaterThan(0);
+                scrolled.Offset.X.Should().Be(0);
 
                 fixture.Window.Width = SourceOwnerWidth;
                 fixture.PostContents("subject", "refs");
                 LayoutState widened = fixture.Settle($"wide-short-{cycle}");
                 AssertFitsWithoutScrollbars(widened);
-                widened.Owner.Size.Should().Be(new Size(SourceOwnerWidth, SourceOwnerHeight));
+                AssertSameFinalLayout(wide, widened);
             }
         });
     }
 
     [AvaloniaTest]
-    public void CommitInfo_should_reach_horizontal_overflow_when_only_the_required_vertical_gutter_makes_the_header_too_wide()
+    public void CommitInfo_should_reserve_only_the_vertical_gutter_at_the_header_width_boundary()
     {
         WithConfiguredSettings(() =>
         {
@@ -151,26 +156,30 @@ public sealed class CommitInfoScrollViewportTests
             {
                 fixture.PostContents("subject", "refs");
                 LayoutState shortState = fixture.Settle($"header-fits-full-client-{cycle}");
-                shortState.HeaderDesired.Width.Should().BeLessThanOrEqualTo(shortState.Owner.Width);
-                shortState.HeaderDesired.Width.Should().BeGreaterThan(shortState.Owner.Width - shortState.VerticalBar.CrossAxisSize);
                 AssertFitsWithoutScrollbars(shortState);
 
                 fixture.PostContents(CreateOverflowMessage(RetainedMessage), RetainedRefs);
-                LayoutState tallState = fixture.Settle($"header-exceeds-vertical-client-{cycle}");
-                tallState.HorizontalBar.IsVisible.Should().BeTrue();
-                tallState.VerticalBar.IsVisible.Should().BeTrue();
-                tallState.Extent.Width.Should().BeGreaterThan(tallState.Viewport.Width);
-                tallState.Extent.Height.Should().BeGreaterThan(tallState.Viewport.Height);
-                fixture.Scroll.Offset = new Vector(tallState.Extent.Width - tallState.Viewport.Width,
-                    tallState.Extent.Height - tallState.Viewport.Height);
-                LayoutState scrolled = fixture.Settle($"header-gutter-scrolled-{cycle}");
-                scrolled.Offset.X.Should().BeGreaterThan(0);
-                scrolled.Offset.Y.Should().BeGreaterThan(0);
+                LayoutState tallState = fixture.Settle($"vertical-gutter-{cycle}");
+                AssertOnlyVerticalOverflow(tallState);
+                tallState.Table.Width.Should().BeLessThan(measured.HeaderDesired.Width);
+                tallState.Body.Width.Should().Be(tallState.Viewport.Width - 16);
+                tallState.Refs.Width.Should().Be(tallState.Viewport.Width - 24);
             }
 
             fixture.PostContents("subject", "refs");
             AssertFitsWithoutScrollbars(fixture.Settle("header-gutter-final-shrink"));
         });
+    }
+
+    private static void AssertOnlyVerticalOverflow(LayoutState state)
+    {
+        state.HorizontalBar.IsVisible.Should().BeFalse();
+        state.VerticalBar.IsVisible.Should().BeTrue();
+        state.Viewport.Width.Should().Be(state.Owner.Width - state.VerticalBar.CrossAxisSize);
+        state.Table.Width.Should().Be(state.Viewport.Width);
+        state.Extent.Width.Should().Be(state.Viewport.Width);
+        state.Extent.Height.Should().BeGreaterThan(state.Viewport.Height);
+        state.Offset.X.Should().Be(0);
     }
 
     private static void AssertFitsWithoutScrollbars(LayoutState state)

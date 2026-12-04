@@ -1,3 +1,5 @@
+﻿using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -13,6 +15,7 @@ internal sealed class AvaloniaModalInput : IDisposable
     private const string WaylandWindowBase = "Avalonia.Wayland.WindowBaseImpl, Avalonia.Wayland";
     private const string WaylandInputSink = "Avalonia.Wayland.WindowBaseImpl+Sink, Avalonia.Wayland";
     private static readonly Action<RawInputEventArgs> RejectInput = BlockInput;
+    private static readonly Lazy<bool> WaylandBindingsAvailable = new(CheckWaylandBindings);
 
     private readonly Window _window;
     private readonly Action? _inputWhenDisabled;
@@ -25,7 +28,8 @@ internal sealed class AvaloniaModalInput : IDisposable
         {
             // Wayland can skip key-up and leave cleanup once this modal disables the owner.
             // Stop the backend's repeat before it can replay the opening shortcut on dismissal.
-            if (platform.GetType().FullName is "Avalonia.Wayland.WindowImpl" or "Avalonia.Wayland.PopupImpl"
+            if ((platform.GetType().FullName is "Avalonia.Wayland.WindowImpl" or "Avalonia.Wayland.PopupImpl")
+                && InitializeWaylandBindings()
                 && GetWaylandInputSink(platform) is { } sink)
             {
                 StopWaylandKeyRepeat(sink);
@@ -42,6 +46,9 @@ internal sealed class AvaloniaModalInput : IDisposable
             WriteDisabledInputHandler(native, activateModal);
         }
     }
+
+    /// <summary>Checks the optional Wayland repeat hook before opening any windows.</summary>
+    internal static bool InitializeWaylandBindings() => WaylandBindingsAvailable.Value;
 
     internal void BlockNativeInput()
     {
@@ -111,15 +118,44 @@ internal sealed class AvaloniaModalInput : IDisposable
         }
     }
 
+    private static bool CheckWaylandBindings()
+    {
+        try
+        {
+            // Invoke the actual accessors so the runtime checks the target types and method signatures.
+            // A null receiver lets the binding run without a Wayland connection or a native window.
+            Probe(() => _ = GetWaylandInputSink(null));
+            Probe(() => StopWaylandKeyRepeat(null));
+            return true;
+        }
+        catch (Exception e) when (e is MissingMemberException or TypeLoadException or AmbiguousMatchException or FileNotFoundException or FileLoadException)
+        {
+            Trace.TraceWarning("The Avalonia Wayland key-repeat hook is unavailable: {0}", e.Message);
+            return false;
+        }
+
+        static void Probe(Action accessor)
+        {
+            try
+            {
+                accessor();
+            }
+            catch (NullReferenceException)
+            {
+                // The accessor bound successfully and the backend attempted to use its receiver.
+            }
+        }
+    }
+
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_Input")]
     private static extern Action<RawInputEventArgs>? ReadInput(ITopLevelImpl platform);
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_CurrentSink")]
     [return: UnsafeAccessorType(WaylandInputSink)]
-    private static extern object? GetWaylandInputSink([UnsafeAccessorType(WaylandWindowBase)] object platform);
+    private static extern object? GetWaylandInputSink([UnsafeAccessorType(WaylandWindowBase)] object? platform);
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "StopKeyRepeat")]
-    private static extern void StopWaylandKeyRepeat([UnsafeAccessorType(WaylandInputSink)] object sink);
+    private static extern void StopWaylandKeyRepeat([UnsafeAccessorType(WaylandInputSink)] object? sink);
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "set_Input")]
     private static extern void WriteInput(ITopLevelImpl platform, Action<RawInputEventArgs>? input);
