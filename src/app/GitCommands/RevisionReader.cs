@@ -184,8 +184,6 @@ public sealed class RevisionReader
             throw new InvalidOperationException(nameof(commitHash));
         }
 
-        bool doCacheGitOutput = isValidSha && !hasNotes;
-
         GitArgumentBuilder arguments = new("log")
         {
             "-z",
@@ -196,13 +194,15 @@ public sealed class RevisionReader
             commitHash
         };
 
+        // Even immutable commit IDs need not exist in another repository.
+        string? cacheKey = isValidSha && !hasNotes ? $"{arguments} #{_module.WorkingDir}::revision" : null;
         ReadOnlyMemory<byte> commandBytes;
-        if (doCacheGitOutput && GitModule.GitCommandCache.TryGet(arguments.ToString(), out string? commandOutput, out _) is true)
+        if (cacheKey is not null && GitModule.GitCommandCache.TryGet(cacheKey, out string? commandOutput, out _))
         {
             commandBytes = new ReadOnlyMemory<byte>(Convert.FromBase64String(commandOutput));
 
             // Already cached, reading adds it first to the MRU cache
-            doCacheGitOutput = false;
+            cacheKey = null;
         }
         else
         {
@@ -235,7 +235,7 @@ public sealed class RevisionReader
         }
         else if (!TryParseRevision(commandBytes, out revision))
         {
-            doCacheGitOutput = false;
+            cacheKey = null;
             revision = null;
         }
 
@@ -245,11 +245,11 @@ public sealed class RevisionReader
                 innerException: new Exception($"invalid revision{Environment.NewLine}{commandBytes}"));
         }
 
-        if (doCacheGitOutput)
+        if (cacheKey is not null)
         {
             // store the byte stream as a Base64 string to allow that it can be converted back.
             commandOutput = Convert.ToBase64String(commandBytes.ToArray());
-            GitModule.GitCommandCache.Add(arguments.ToString(), output: commandOutput, error: "");
+            GitModule.GitCommandCache.Add(cacheKey, output: commandOutput, error: "");
         }
 
         return revision;

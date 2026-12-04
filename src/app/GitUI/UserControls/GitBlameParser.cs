@@ -46,7 +46,7 @@ internal partial class GitBlameParser(IServiceProvider serviceProvider) : IGitBl
             };
 
             IGitModule module = serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
-            string diffOutput = module.GitExecutable.GetOutput(args, cache: GitModule.GitCommandCache);
+            string diffOutput = module.GitExecutable.Execute(args, cache: GitModule.GitCommandCache).StandardOutput;
 
             // Find the good chunk of code with current line number (starting from the end), skipping header
             foreach (string chunk in diffOutput.Split("\n@@").Skip(1).Reverse())

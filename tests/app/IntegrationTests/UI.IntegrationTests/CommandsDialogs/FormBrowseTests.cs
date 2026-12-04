@@ -414,11 +414,14 @@ public class FormBrowseTests
         {
             ICommitDataManager manager = form.GetTestAccessor().CommitDataManager;
             VerifyHead(manager, headA, messageA);
+            (manager.GetCommitData(headA.ToString())?.ObjectId).Should().Be(headA);
 
             form.SetWorkingDir(other.Module.WorkingDir);
             VerifyHead(manager, headB, messageB);
+            manager.GetCommitData(headA.ToString()).Should().BeNull();
             form.SetWorkingDir(_referenceRepository.Module.WorkingDir);
             VerifyHead(manager, headA, messageA);
+            (manager.GetCommitData(headA.ToString())?.ObjectId).Should().Be(headA);
 
             form.SetWorkingDir("");
             manager.GetCommitData("HEAD").Should().BeNull();
