@@ -39,13 +39,36 @@ Each layer owns a `ServiceContainerRegistry`:
 ## How (add a service)
 
 1. Define the interface in the layer that owns the contract (often `Extensibility`).
-2. Register the implementation in that layer's `ServiceContainerRegistry.RegisterServices`.
+2. Register application-wide implementations in that layer's `ServiceContainerRegistry.RegisterServices`.
 3. Resolve it via `GetRequiredService<T>()`; in tests, register a substitute instead.
+
+### Services that need the current repository
+
+On navigation, [FormBrowse](../../../src/app/GitUI/CommandsDialogs/FormBrowse.cs) replaces its
+commands object. Registering a module at startup, or resolving a transient around the old commands,
+cannot update a service the window already holds.
+
+- **In repository forms and controls, use `ServiceProvider` to resolve dependencies and `UICommands`
+  to perform Git actions.** This applies to both view-owned services (commit data) and shared services
+  (scripts, history, shells). Helpers that resolve services for a view should receive its `ServiceProvider`.
+- Start a repository operation with `ServiceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get()`.
+  [GitUICommands](../../../src/app/GitUI/GitUICommands.cs) supplies the [module provider](../../../src/app/GitExtensions.Extensibility/Git/ICurrentGitModuleProvider.cs)
+  for its own repo; commands explicitly created for a submodule do not change the parent's services.
+- For a long-lived service such as [CommitDataManager](../../../src/app/GitCommands/CommitDataManager.cs),
+  inject the owning form/control's `ServiceProvider`, **not** the `UICommands` instance it opened with.
+  The [owner's container](../../../src/app/GitUI/ServiceContainerRegistry.cs) forwards module lookups to
+  the current commands on each request. Constructing the manager does not require a repository or an attached control.
+- Resolve the module once per repository operation, **before** queuing background work. Keep it through
+  completion, including output decoding. The next operation gets the new module. The dashboard is not a
+  fallback to the last repository or the process working directory.
+- For an explicitly selected repo, such as a submodule being described while its parent stays open,
+  use [PinnedGitModuleProvider](../../../src/app/GitCommands/PinnedGitModuleProvider.cs) instead of the window's provider.
 
 ## Hard rules
 
 - Register services in the **owning layer's** `ServiceContainerRegistry`, not ad hoc.
 - Prefer container-resolved interfaces over `new`-ing concrete services in forms.
 - Use `GetRequiredService<T>()` for mandatory services so missing registrations fail fast.
+- NEVER register a window's current module or provider in the application-wide container.
 
 **Next:** [shell-integration](shell-integration.md) or back to the [L2 index](docs-index.md).

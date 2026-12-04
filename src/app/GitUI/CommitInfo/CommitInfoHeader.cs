@@ -28,7 +28,7 @@ public partial class CommitInfoHeader : GitModuleControl
         TabbedHeaderLabelFormatter labelFormatter = new();
         TabbedHeaderRenderStyleProvider headerRenderer = new();
 
-        _commitDataManager = new CommitDataManager(() => Module);
+        _commitDataManager = ServiceProvider.GetRequiredService<ICommitDataManager>();
         _commitDataHeaderRenderer = new CommitDataHeaderRenderer(labelFormatter, _dateFormatter, headerRenderer, _linkFactory);
 
         using (Graphics g = CreateGraphics())

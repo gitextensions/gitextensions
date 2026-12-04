@@ -257,7 +257,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         : base(commands)
     {
         _workTreeListProvider = new(() => new WorktreeListProvider(() => Module));
-        _commitDataManager = new CommitDataManager(() => Module);
+        _commitDataManager = ServiceProvider.GetRequiredService<ICommitDataManager>();
         _commitDataManager.RevisionDetailsLoaded += (_, _) => RevisionGrid.Invalidate(invalidateChildren: true);
 
         _splitterManager = new(settingsSource);
@@ -3156,6 +3156,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         public FullBleedTabControl CommitInfoTabControl => _form.CommitInfoTabControl;
+        public ICommitDataManager CommitDataManager => _form._commitDataManager;
         public TabPage DiffTabPage => _form.DiffTabPage;
         public RepoObjectsTree RepoObjectsTree => _form.repoObjectsTree;
         public RevisionDiffControl RevisionDiffControl => _form.revisionDiff;

@@ -14,6 +14,7 @@ public class GitModuleControl : GitExtensionsControl, IGitModuleControl
 {
     private readonly Lock _lock = new();
     private int _isDisposed;
+    private IServiceProvider? _moduleServices;
     private IGitUICommandsSource? _uiCommandsSource;
 
     /// <summary>
@@ -23,7 +24,7 @@ public class GitModuleControl : GitExtensionsControl, IGitModuleControl
     [Browsable(false)]
     public event EventHandler<GitUICommandsSourceEventArgs>? UICommandsSourceSet;
 
-    protected override IServiceProvider ServiceProvider => UICommands;
+    protected override IServiceProvider ServiceProvider => _moduleServices ??= ServiceContainerRegistry.CreateModuleServices(this, () => UICommands);
 
     /// <summary>
     /// Gets a <see cref="IGitUICommandsSource"/> for this control.
