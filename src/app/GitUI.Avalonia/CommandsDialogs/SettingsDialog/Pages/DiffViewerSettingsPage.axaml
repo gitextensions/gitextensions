@@ -1,0 +1,91 @@
+<settings:SettingsPageWithHeader xmlns="https://github.com/avaloniaui"
+                                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                 xmlns:compat="using:GitUI.Compat"
+                                 xmlns:settings="using:GitUI.CommandsDialogs.SettingsDialog"
+                                 xmlns:settingsControls="using:GitUI.UserControls.Settings"
+                                 x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.DiffViewerSettingsPage"
+                                 Text="Diff viewer">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+    <StackPanel x:Name="tlpnlMain"
+                Margin="8"
+                Spacing="6">
+      <GroupBox x:Name="gbGeneral"
+                Header="General">
+        <StackPanel x:Name="tlpnlGeneral"
+                    Margin="8,4,8,8">
+          <Button x:Name="btnSaveCurrentViewSettingsAsDefault"
+                  HorizontalAlignment="Left"
+                  Content="Save current view settings as default" />
+          <CheckBox x:Name="chkRememberIgnoreWhiteSpacePreference"
+                    Content="Remember the 'Ignore whitespaces' preference" />
+          <CheckBox x:Name="chkRememberShowNonPrintingCharsPreference"
+                    Content="Remember the 'Show nonprinting characters' preference" />
+          <CheckBox x:Name="chkRememberShowEntireFilePreference"
+                    Content="Remember the 'Show entire file' preference" />
+          <settingsControls:SettingsCheckBox x:Name="chkRememberDiffAppearancePreference"
+                                            ManualSectionAnchorName="diff-appearance"
+                                            compat:TranslationCompat.TranslateToolTip="False"
+                                            Text="Remember the 'Diff appearance' preference" />
+          <CheckBox x:Name="chkRememberNumberOfContextLines"
+                    Content="Remember the 'Number of context lines' preference" />
+          <CheckBox x:Name="chkRememberShowSyntaxHighlightingInDiff"
+                    Content="Remember the 'Show syntax highlighting' preference" />
+          <CheckBox x:Name="chkOmitUninterestingDiff"
+                    Content="Omit uninteresting changes from combined diff" />
+          <CheckBox x:Name="chkContScrollToNextFileOnlyWithAlt"
+                    Content="Enable automatic continuous scroll (without ALT button)" />
+          <CheckBox x:Name="chkOpenSubmoduleDiffInSeparateWindow"
+                    Content="Open Submodule Diff in separate window" />
+          <settingsControls:SettingsCheckBox x:Name="chkShowDiffForAllParents"
+                                            ManualSectionAnchorName="general-show-file-differences-for-all-parents-in-browse-dialog"
+                                            compat:TranslationCompat.TranslateToolTip="False"
+                                            Text="Show file differences for all parents in browse dialog" />
+          <settingsControls:SettingsCheckBox x:Name="chkShowAllCustomDiffTools"
+                                            ManualSectionAnchorName="general-show-all-available-difftools"
+                                            compat:TranslationCompat.TranslateToolTip="False"
+                                            Text="Show all available difftools" />
+          <Grid ColumnDefinitions="Auto,Auto"
+                RowDefinitions="Auto,Auto"
+                ColumnSpacing="8">
+            <TextBlock x:Name="label1"
+                       VerticalAlignment="Center"
+                       Text="Vertical ruler position [chars]" />
+            <NumericUpDown x:Name="VerticalRulerPosition"
+                           Grid.Column="1"
+                           Width="120"
+                           Minimum="0"
+                           Maximum="1000"
+                           Value="80" />
+            <TextBlock x:Name="label2"
+                       Grid.Row="1"
+                       VerticalAlignment="Center"
+                       Text="Max file size for diff view [MB]" />
+            <NumericUpDown x:Name="MaxDiffFileSize"
+                           Grid.Row="1"
+                           Grid.Column="1"
+                           Width="120"
+                           Minimum="0"
+                           Maximum="100"
+                           Value="5" />
+          </Grid>
+        </StackPanel>
+      </GroupBox>
+
+      <GroupBox x:Name="gbDiffColoring"
+                Header="Diff coloring">
+        <StackPanel x:Name="tlpnlDiffColoring"
+                    Margin="8,4,8,8">
+          <settingsControls:SettingsCheckBox x:Name="chkUseGitColoring"
+                                            ManualSectionAnchorName="diff-coloring-git-coloring"
+                                            compat:TranslationCompat.TranslateToolTip="False"
+                                            Text="Git coloring" />
+          <settingsControls:SettingsCheckBox x:Name="chkUseGEThemeGitColoring"
+                                            ManualSectionAnchorName="diff-coloring-reverse-background-color"
+                                            compat:TranslationCompat.TranslateToolTip="False"
+                                            Text="Reverse background color" />
+        </StackPanel>
+      </GroupBox>
+    </StackPanel>
+  </ScrollViewer>
+</settings:SettingsPageWithHeader>

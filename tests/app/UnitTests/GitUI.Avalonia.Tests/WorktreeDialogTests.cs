@@ -1,0 +1,828 @@
+using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using CommonTestUtils;
+using GitCommands;
+using GitCommands.Git;
+using GitExtensions.Extensibility;
+using GitExtensions.Extensibility.Git;
+using GitExtensions.Extensibility.Translations;
+using GitExtUtils;
+using GitUI;
+using GitUI.CommandsDialogs.WorktreeDialog;
+using GitUI.Compat;
+using GitUI.LeftPanel;
+using Microsoft.VisualStudio.Threading;
+using NSubstitute;
+using ResourceManager;
+using WinFormsShims = GitExtensions.Shims.WinForms;
+
+namespace GitExtensionsTests;
+
+[TestFixture]
+public sealed class WorktreeDialogTests
+{
+    [SetUp]
+    public void SetUp()
+    {
+        AvaloniaSynchronizationContext.InstallIfNeeded();
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+    }
+
+    [AvaloniaTest]
+    public void FormCreateWorktree_should_update_the_target_path_and_validation_from_the_selected_mode()
+    {
+        string mainPath = Path.Combine(Path.GetTempPath(), $"gitextensions-worktree-{Guid.NewGuid():N}");
+        IGitModule module = Substitute.For<IGitModule>();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IGitBranchNameNormaliser)).Returns(Substitute.For<IGitBranchNameNormaliser>());
+        FormCreateWorktree form = new(commands, mainPath);
+        WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
+        IGitRef feature = CreateBranch("feature");
+        IGitRef topic = CreateBranch("topic/test");
+
+        accessor.SetBranches([feature, topic]);
+
+        accessor.Branches.SelectedItem.Should().BeSameAs(feature);
+        accessor.WorktreeDirectory.Text.Should().Be($"{mainPath}_feature");
+        accessor.Create.IsEnabled.Should().BeTrue();
+
+        accessor.SelectNewBranch("topic/test");
+
+        accessor.WorktreeDirectory.Text.Should().Be($"{mainPath}_topic_test");
+        accessor.Create.IsEnabled.Should().BeFalse("an existing branch cannot be recreated");
+    }
+
+    [AvaloniaTest]
+    public async Task FormCreateWorktree_should_reject_the_checked_out_branch_as_a_new_branch()
+    {
+        string mainPath = Path.Combine(Path.GetTempPath(), $"gitextensions-worktree-{Guid.NewGuid():N}");
+        IGitModule module = Substitute.For<IGitModule>();
+        IGitRef current = CreateBranch("main");
+        IGitRef feature = CreateBranch("feature");
+        module.GetSelectedBranch().Returns("main");
+        module.GetRefs(RefsFilter.Heads).Returns([current, feature]);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IGitBranchNameNormaliser)).Returns(Substitute.For<IGitBranchNameNormaliser>());
+        FormCreateWorktree form = new(commands, mainPath);
+        form.Show();
+        try
+        {
+            ComboBox branches = form.FindControl<ComboBox>("cbxBranches")!;
+            Stopwatch timeout = Stopwatch.StartNew();
+            while (branches.ItemCount == 0 && timeout.Elapsed < TimeSpan.FromSeconds(5))
+            {
+                await Task.Delay(10);
+            }
+
+            branches.Items.Should().ContainSingle().Which.Should().BeSameAs(feature);
+            form.FindControl<RadioButton>("rbCreateNewBranch")!.IsChecked = true;
+            TextBox name = form.FindControl<TextBox>("txtNewBranchName")!;
+            Button create = form.FindControl<Button>("btnCreateWorktree")!;
+            name.Text = current.Name;
+            Dispatcher.UIThread.RunJobs();
+
+            create.IsEnabled.Should().BeFalse("the checked-out branch is still an existing branch");
+
+            name.Text = "new-branch";
+            Dispatcher.UIThread.RunJobs();
+            create.IsEnabled.Should().BeTrue();
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormCreateWorktree_should_normalise_a_new_branch_before_creation()
+    {
+        bool originalAutoNormalise = AppSettings.AutoNormaliseBranchName.Value;
+        try
+        {
+            AppSettings.AutoNormaliseBranchName.Value = true;
+            string mainPath = Path.Combine(Path.GetTempPath(), $"gitextensions-worktree-{Guid.NewGuid():N}");
+            IGitModule module = Substitute.For<IGitModule>();
+            IGitBranchNameNormaliser normaliser = Substitute.For<IGitBranchNameNormaliser>();
+            normaliser.Normalise("feature branch", Arg.Any<GitBranchNameOptions>()).Returns("feature-branch");
+            IGitUICommands commands = Substitute.For<IGitUICommands>();
+            commands.Module.Returns(module);
+            commands.GetService(typeof(IGitBranchNameNormaliser)).Returns(normaliser);
+            FormCreateWorktree form = new(commands, mainPath);
+            WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
+
+            accessor.SelectNewBranch("feature branch");
+            accessor.NewBranchName.RaiseEvent(new FocusChangedEventArgs(InputElement.LostFocusEvent));
+
+            accessor.NewBranchName.Text.Should().Be("feature-branch");
+            normaliser.Received(1).Normalise("feature branch", Arg.Any<GitBranchNameOptions>());
+        }
+        finally
+        {
+            AppSettings.AutoNormaliseBranchName.Value = originalAutoNormalise;
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormCreateWorktree_should_fall_back_to_new_branch_mode_when_no_existing_branch_is_available()
+    {
+        FormCreateWorktree form = new();
+        WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
+
+        accessor.SetBranches([]);
+
+        accessor.CheckoutExisting.IsEnabled.Should().BeFalse();
+        accessor.CreateNew.IsChecked.Should().BeTrue();
+        accessor.NewBranchName.IsEnabled.Should().BeTrue();
+        accessor.Create.IsEnabled.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    [TestCase(null, "--linked", true)]
+    [TestCase("created", "--linked", true)]
+    [TestCase("created existing", "ordinary-path", false)]
+    public void FormCreateWorktree_should_pass_the_directory_and_branch_as_literal_arguments(string? newBranch, string directoryName, bool shouldSucceed)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.AutoNormaliseBranchName.Value = false;
+        using GitModuleTestHelper repository = new(nameof(WorktreeDialogTests));
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --allow-empty -m initial").Should().BeTrue();
+        module.GitExecutable.RunCommand("branch existing").Should().BeTrue();
+        IGitRef existing = module.GetRefs(RefsFilter.Heads).Single(reference => reference.LocalName == "existing");
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IGitBranchNameNormaliser)).Returns(Substitute.For<IGitBranchNameNormaliser>());
+        ExecutionResult? result = null;
+        commands.StartGitCommandProcessDialog(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<ArgumentString>())
+            .Returns(call =>
+            {
+                ExecutionResult commandResult = module.GitExecutable.Execute(call.ArgAt<ArgumentString>(1), throwOnErrorExit: false);
+                result = commandResult;
+                return commandResult.ExitCode == 0;
+            });
+
+        using FormCreateWorktree form = new(commands, module.WorkingDir);
+        WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
+        accessor.SetBranches([existing]);
+        if (newBranch is not null)
+        {
+            accessor.SelectNewBranch(newBranch);
+        }
+
+        Dispatcher.UIThread.RunJobs();
+        string path = Path.Combine(module.WorkingDir, directoryName);
+        accessor.WorktreeDirectory.Text = path;
+        Dispatcher.UIThread.RunJobs();
+
+        accessor.Create.IsEnabled.Should().BeTrue();
+        accessor.Create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        ExecutionResult completed = result ?? throw new AssertionException("The dialog did not run Git.");
+        if (!shouldSucceed)
+        {
+            completed.ExitCode.Should().NotBe(0, "Git must reject the entire invalid branch name");
+            completed.AllOutput.Should().Contain(newBranch!);
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
+            Directory.Exists(path).Should().BeFalse();
+            module.GetRefs(RefsFilter.Heads).Should().NotContain(reference => reference.LocalName == "created");
+            return;
+        }
+
+        completed.ExitCode.Should().Be(0, "Git should create the literal destination: {0}", completed.AllOutput);
+        form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+        Directory.Exists(path).Should().BeTrue();
+        module.GetWorktrees().Single(worktree => Path.GetFullPath(worktree.Path) == Path.GetFullPath(path))
+            .Branch.Should().Be(newBranch ?? "existing");
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void FormCreateWorktree_should_never_substitute_a_tag_for_the_selected_branch(bool branchDisappears, bool casingChanges)
+    {
+        using GitModuleTestHelper repository = new("worktree-selected-branch");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m original").Should().BeTrue();
+        module.GitExecutable.RunCommand("branch topic").Should().BeTrue();
+        IGitRef topic = module.GetRefs(RefsFilter.Heads).Single(reference => reference.Name == "topic");
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m tag-tip").Should().BeTrue();
+        module.GitExecutable.RunCommand("tag --no-sign topic").Should().BeTrue();
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IGitBranchNameNormaliser)).Returns(Substitute.For<IGitBranchNameNormaliser>());
+        commands.StartGitCommandProcessDialog(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<ArgumentString>())
+            .Returns(call => module.GitExecutable.RunCommand(call.ArgAt<ArgumentString>(1)));
+        using FormCreateWorktree form = new(commands, module.WorkingDir);
+        WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
+        accessor.SetBranches([topic]);
+        Dispatcher.UIThread.RunJobs();
+        string target = Path.Combine(repository.TemporaryPath, "selected checkout");
+        accessor.WorktreeDirectory.Text = target;
+        Dispatcher.UIThread.RunJobs();
+        accessor.Create.IsEnabled.Should().BeTrue();
+
+        if (branchDisappears)
+        {
+            module.GitExecutable.RunCommand("branch --delete topic").Should().BeTrue();
+            if (casingChanges)
+            {
+                module.GitExecutable.RunCommand($"branch TOPIC {topic.ObjectId}").Should().BeTrue();
+                module.GetRefs(RefsFilter.Heads).Should().Contain(reference => reference.CompleteName == "refs/heads/TOPIC");
+            }
+        }
+
+        WinFormsShims.IMessageBoxHost? previousHost;
+        try
+        {
+            previousHost = WinFormsShims.ShimHost.MessageBoxHost;
+        }
+        catch (InvalidOperationException)
+        {
+            previousHost = null;
+        }
+
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        try
+        {
+            accessor.Create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            if (branchDisappears)
+            {
+                Directory.Exists(target).Should().BeFalse();
+                form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
+                commands.DidNotReceive().StartGitCommandProcessDialog(form, Arg.Any<ArgumentString>());
+                messages.Received(1).Show(form, Arg.Is<string>(text => text.Contains("refs/heads/topic")), Arg.Any<string>(),
+                    WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error, Arg.Any<WinFormsShims.MessageBoxDefaultButton>());
+            }
+            else
+            {
+                Directory.Exists(target).Should().BeTrue();
+                form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+                GitWorktree checkout = module.GetWorktrees().Single(worktree => Path.GetFullPath(worktree.Path) == Path.GetFullPath(target));
+                checkout.Branch.Should().Be("topic");
+                checkout.Sha1.Should().Be(topic.ObjectId.ToString());
+            }
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = previousHost!;
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormCreateWorktree_should_use_the_normalized_automatic_directory_when_creating_a_branch()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.AutoNormaliseBranchName.Value = true;
+        using GitModuleTestHelper repository = new(nameof(WorktreeDialogTests));
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --allow-empty -m initial").Should().BeTrue();
+        IGitBranchNameNormaliser normaliser = Substitute.For<IGitBranchNameNormaliser>();
+        normaliser.Normalise("new branch", Arg.Any<GitBranchNameOptions>()).Returns("new-branch");
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IGitBranchNameNormaliser)).Returns(normaliser);
+        commands.StartGitCommandProcessDialog(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<ArgumentString>())
+            .Returns(call => module.GitExecutable.RunCommand(call.ArgAt<ArgumentString>(1)));
+
+        string initialDirectory = Path.Combine(repository.TemporaryPath, "checkout");
+        using FormCreateWorktree form = new(commands, initialDirectory);
+        WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
+        accessor.SetBranches([]);
+        accessor.SelectNewBranch("new branch");
+        Dispatcher.UIThread.RunJobs();
+
+        accessor.WorktreeDirectory.Text.Should().Be(initialDirectory + "_new branch");
+        accessor.Create.IsEnabled.Should().BeTrue();
+        accessor.Create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+        accessor.WorktreeDirectory.Text.Should().Be(initialDirectory + "_new-branch");
+        Directory.Exists(initialDirectory + "_new-branch").Should().BeTrue();
+        Directory.Exists(initialDirectory + "_new branch").Should().BeFalse();
+        GitWorktree worktree = module.GetWorktrees().Single(worktree => worktree.Branch == "new-branch");
+        Path.GetFullPath(worktree.Path).Should().Be(initialDirectory + "_new-branch");
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Worktree_creation_should_keep_the_confirmed_branch_through_a_modal(bool closeDuringProcess)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.AutoNormaliseBranchName.Value = false;
+        using GitModuleTestHelper repository = new(nameof(WorktreeDialogTests));
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --allow-empty --quiet -m initial").Should().BeTrue();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IGitBranchNameNormaliser)).Returns(Substitute.For<IGitBranchNameNormaliser>());
+        string initialDirectory = Path.Combine(repository.TemporaryPath, "checkout");
+        using FormCreateWorktree form = new(commands, initialDirectory);
+        WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
+        using TranslationTestScope translation = new("");
+        using UpstreamTaskDialogObserver modal = new(dialog =>
+        {
+            if (!closeDuringProcess)
+            {
+                form.ClickControl(accessor.Create);
+            }
+
+            UpstreamTaskDialogObserver.Click(dialog, "OK");
+            if (closeDuringProcess)
+            {
+                form.Close();
+            }
+        });
+        commands.StartGitCommandProcessDialog(form, Arg.Any<ArgumentString>()).Returns(call =>
+        {
+            GitUI.Compat.TaskDialogPage confirmation = new() { Caption = "Create worktree" };
+            confirmation.Buttons.Add(GitUI.Compat.TaskDialogButton.OK);
+            GitUI.Compat.TaskDialog.ShowDialog(form, confirmation);
+            return module.GitExecutable.RunCommand(call.ArgAt<ArgumentString>(1));
+        });
+
+        form.Show();
+        try
+        {
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+            accessor.SetBranches([]);
+            accessor.SelectNewBranch("confirmed");
+            Dispatcher.UIThread.RunJobs();
+            accessor.Create.IsEnabled.Should().BeTrue();
+            form.ClickControl(accessor.Create);
+
+            modal.Failure.Should().BeNull();
+            modal.Count.Should().Be(1);
+            commands.Received(1).StartGitCommandProcessDialog(form, Arg.Any<ArgumentString>());
+            GitWorktree added = module.GetWorktrees().Skip(1).Should().ContainSingle().Subject;
+            added.Branch.Should().Be("confirmed");
+            Path.GetFullPath(added.Path).Should().Be(initialDirectory + "_confirmed");
+            form.DialogResult.Should().Be(closeDuringProcess ? WinFormsShims.DialogResult.None : WinFormsShims.DialogResult.OK);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormCreateWorktree_should_build_the_original_relative_path_command()
+    {
+        IGitModule module = Substitute.For<IGitModule>();
+        module.GetEffectiveSetting("worktree.useRelativePaths").Returns((string?)null);
+        FormCreateWorktree form = new();
+
+        ArgumentString command = form.GetTestAccessor().CreateCommand(module, "\"../repo_feature\"", "refs/heads/feature");
+
+        command.ToString().Should().Contain("worktree add \"../repo_feature\" refs/heads/feature");
+        command.ToString().Should().Contain("worktree.useRelativePaths=true");
+    }
+
+    [AvaloniaTest]
+    public void FormCreateWorktree_should_use_the_existing_translation_keys_once()
+    {
+        FormCreateWorktree form = new();
+        ITranslation translation = Substitute.For<ITranslation>();
+
+        form.AddTranslationItems(translation);
+        form.TranslateItems(translation);
+
+        translation.Received(1).AddTranslationItem(nameof(FormCreateWorktree), "$this", "Text", "Create a new worktree");
+        translation.Received(1).AddTranslationItem(nameof(FormCreateWorktree), "btnCreateWorktree", "Text", "&Create the new worktree");
+        translation.Received(1).AddTranslationItem(nameof(FormCreateWorktree), "gbxWhatToCheckout", "Text", "What to checkout:");
+        translation.Received(1).AddTranslationItem(nameof(FormCreateWorktree), "lblNewWorktreeFolder", "Text", "New worktree &directory:");
+        translation.Received(1).AddTranslationItem(nameof(FormCreateWorktree), "rbCheckoutExistingBranch", "Text", "Checkout an &existing branch:");
+        translation.Received(1).AddTranslationItem(nameof(FormCreateWorktree), "rbCreateNewBranch", "Text", "Create a &new branch:\r\n(from current commit)");
+    }
+
+    [AvaloniaTest]
+    public void FormManageWorktree_should_enable_actions_only_for_live_noncurrent_worktrees()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"gitextensions-worktrees-{Guid.NewGuid():N}");
+        string mainPath = Path.Combine(root, "main");
+        string linkedPath = Path.Combine(root, "feature");
+        string deletedPath = Path.Combine(root, "deleted");
+        IReadOnlyList<GitWorktree> worktrees =
+        [
+            new(mainPath, GitWorktreeHeadType.Branch, "1111111", "main", IsDeleted: false),
+            new(linkedPath, GitWorktreeHeadType.Branch, "2222222", "feature", IsDeleted: false),
+            new(deletedPath, GitWorktreeHeadType.Branch, "3333333", "old", IsDeleted: true),
+        ];
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(mainPath);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        FormManageWorktree form = new(commands);
+        WorktreeDialogTestSupport.ManageAccessor accessor = form.GetTestAccessor();
+
+        accessor.SetWorktrees(worktrees);
+
+        accessor.Open.IsEnabled.Should().BeFalse();
+        accessor.Delete.IsEnabled.Should().BeFalse();
+        accessor.Prune.IsEnabled.Should().BeTrue();
+
+        accessor.Worktrees.SelectedItem = worktrees[1];
+        accessor.Open.IsEnabled.Should().BeTrue();
+        accessor.Delete.IsEnabled.Should().BeTrue();
+
+        accessor.Worktrees.SelectedItem = worktrees[2];
+        accessor.Open.IsEnabled.Should().BeFalse();
+        accessor.Delete.IsEnabled.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("Dialog")]
+    [TestCase("File tree")]
+    [TestCase("Command")]
+    public void Worktree_actions_should_protect_the_active_linked_checkout_reached_by_another_path(string surface)
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new(nameof(WorktreeDialogTests));
+        string linked = CreateLinkedWorktree(repository);
+        string alias = Path.Combine(repository.TemporaryPath, "alias");
+        if (OperatingSystem.IsWindows())
+        {
+            // The copied gitfile represents the same administration directory without requiring symlink privileges in CI.
+            Directory.CreateDirectory(alias);
+            File.Copy(Path.Combine(linked, ".git"), Path.Combine(alias, ".git"));
+        }
+        else
+        {
+            Directory.CreateSymbolicLink(alias, linked);
+        }
+
+        GitModule current = new(new GitExecutorProvider(new GitDirectoryResolver()), alias);
+        current.IsValidGitWorkingDir().Should().BeTrue();
+        current.WorkingDir.Should().NotBe(linked);
+        GitUICommands commands = new(GitUICommands.EmptyServiceProvider, current);
+        using FormManageWorktree form = new(commands);
+        WorktreeDialogTestSupport.ManageAccessor accessor = form.GetTestAccessor();
+        try
+        {
+            form.Show();
+            accessor.Worktrees.SelectedItem = accessor.Worktrees.Items.Cast<GitWorktree>()
+                .Single(worktree => worktree.Branch == "linked");
+            if (surface == "File tree")
+            {
+                AssertFileTreeProtectsCurrentCheckout(current);
+            }
+            else if (surface == "Command")
+            {
+                using UpstreamTaskDialogObserver dialogs = new(window => UpstreamTaskDialogObserver.Click(window, "No"));
+                commands.WorktreeDelete(form, linked).Should().BeFalse();
+                dialogs.Failure.Should().BeNull();
+                dialogs.Count.Should().Be(0);
+                Directory.Exists(linked).Should().BeTrue();
+            }
+            else
+            {
+                accessor.Delete.IsEnabled.Should().BeFalse();
+                accessor.Open.IsEnabled.Should().BeFalse();
+            }
+        }
+        finally
+        {
+            form.Close();
+            if (!OperatingSystem.IsWindows())
+            {
+                Directory.Delete(alias);
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("confirmed")]
+    [TestCase("replaced")]
+    [TestCase("closed")]
+    public void WorktreeDelete_should_recheck_the_linked_checkout_after_confirmation(string change)
+    {
+        using AppSettingsTestScope settings = new();
+        using TranslationTestScope translation = new("");
+        using GitModuleTestHelper repository = new(nameof(WorktreeDialogTests));
+        string linked = CreateLinkedWorktree(repository);
+        string protectedFile = Path.Combine(linked, "unrelated.txt");
+        GitUICommands commands = new(GitUICommands.EmptyServiceProvider, repository.Module);
+        using FormManageWorktree form = new(commands);
+        List<string?> dialogText = [];
+        using UpstreamTaskDialogObserver dialogs = new(window =>
+        {
+            dialogText.AddRange(window.GetVisualDescendants().OfType<SelectableTextBlock>().Select(control => control.Text));
+            bool isConfirmation = window.GetVisualDescendants().OfType<Button>()
+                .Any(button => button.Content is AccessText { Text: "Yes" });
+            if (!isConfirmation)
+            {
+                window.Close();
+                return;
+            }
+
+            if (change == "replaced")
+            {
+                Directory.Move(linked, Path.Combine(repository.TemporaryPath, "moved-checkout"));
+                Directory.CreateDirectory(linked);
+                File.WriteAllText(protectedFile, "unrelated content");
+            }
+
+            UpstreamTaskDialogObserver.Click(window, "Yes");
+            if (change == "closed")
+            {
+                form.Close();
+            }
+        });
+
+        try
+        {
+            form.Show();
+            bool removed = commands.WorktreeDelete(form, linked);
+            dialogs.Failure.Should().BeNull();
+            if (change == "replaced")
+            {
+                File.ReadAllText(protectedFile).Should().Be("unrelated content");
+            }
+
+            removed.Should().Be(change == "confirmed");
+            if (change == "replaced")
+            {
+                dialogs.Count.Should().Be(2);
+                dialogText.Should().Contain(text => text != null && text.Contains(linked) && text.Contains("failed", StringComparison.OrdinalIgnoreCase));
+            }
+            else
+            {
+                Directory.Exists(linked).Should().Be(change == "closed");
+                dialogs.Count.Should().Be(1);
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void WorktreeSwitch_should_ignore_confirmation_after_the_requesting_window_closes()
+    {
+        using AppSettingsTestScope settings = new();
+        using TranslationTestScope translation = new("");
+        using GitModuleTestHelper repository = new(nameof(WorktreeDialogTests));
+        AppSettings.DontConfirmSwitchWorktree.Value = false;
+        string linked = CreateLinkedWorktree(repository);
+        GitUICommands commands = new(GitUICommands.EmptyServiceProvider, repository.Module);
+        using FormManageWorktree form = new(commands);
+        using UpstreamTaskDialogObserver dialogs = new(window =>
+        {
+            UpstreamTaskDialogObserver.Click(window, "Yes");
+            form.Close();
+        });
+
+        form.Show();
+        try
+        {
+            commands.WorktreeSwitch(form, linked).Should().BeFalse();
+            dialogs.Failure.Should().BeNull();
+            dialogs.Count.Should().Be(1);
+            Directory.Exists(linked).Should().BeTrue();
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    private static void AssertFileTreeProtectsCurrentCheckout(GitModule module)
+    {
+        AppSettings.RepoObjectsTreeShowWorktrees.Value = true;
+        IGitUICommands treeCommands = Substitute.For<IGitUICommands>();
+        treeCommands.Module.Returns(module);
+        IHotkeySettingsLoader hotkeys = Substitute.For<IHotkeySettingsLoader>();
+        treeCommands.GetService(typeof(IHotkeySettingsLoader)).Returns(hotkeys);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(treeCommands);
+        using RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create(source);
+        Window window = new() { Width = 360, Height = 560, Content = control };
+        try
+        {
+            window.Show();
+            control.RefreshFromModule(module.GetRefs);
+            RepoObjectsTree.TestAccessor accessor = control.GetTestAccessor();
+            TreeViewItem root = accessor.TreeView.Items.Cast<TreeViewItem>().Single(item => item.Tag is WorktreeTree);
+            TreeViewItem selected = root.Items.Cast<TreeViewItem>()
+                .Single(item => item.Tag is WorktreeNode node && node.Worktree.Branch == "linked");
+            ((WorktreeNode)selected.Tag!).IsCurrent.Should().BeTrue();
+            accessor.SelectNode<WorktreeNode>([HeaderText(root), HeaderText(selected)]);
+            accessor.OpenContextMenu();
+            control.mnubtnOpenWorktree.IsVisible.Should().BeTrue();
+            control.mnubtnOpenWorktree.IsEnabled.Should().BeFalse();
+            control.mnubtnDeleteWorktree.IsEnabled.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static string HeaderText(TreeViewItem item) => ((TextBlock)((StackPanel)item.Header!).Children[1]).Text!;
+
+    private static string CreateLinkedWorktree(GitModuleTestHelper repository)
+    {
+        repository.Module.GitExecutable.RunCommand("commit --allow-empty --quiet -m initial").Should().BeTrue();
+        string linked = Path.Combine(repository.TemporaryPath, "linked");
+        repository.Module.GitExecutable.RunCommand(new GitArgumentBuilder("worktree") { "add", "--quiet", "-b", "linked", linked.Quote() })
+            .Should().BeTrue();
+        return linked;
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void FormManageWorktree_should_use_the_configured_monospace_font_for_commit_ids()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.MonospaceFont = new WinFormsShims.Font(
+            "Courier New",
+            20,
+            WinFormsShims.FontStyle.Bold | WinFormsShims.FontStyle.Italic);
+        string mainPath = Path.Combine(Path.GetTempPath(), $"gitextensions-worktrees-{Guid.NewGuid():N}");
+        GitWorktree main = new(mainPath, GitWorktreeHeadType.Branch, "1111111", "main", IsDeleted: false);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(mainPath);
+        module.GetWorktrees().Returns([main]);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        FormManageWorktree form = new(commands);
+        form.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            ListBox worktrees = form.FindControl<ListBox>("Worktrees")!;
+            TextBlock id = worktrees.GetVisualDescendants().OfType<TextBlock>()
+                .Single(block => block.Text == main.Sha1);
+
+            id.FontFamily.Name.Should().Be("Courier New");
+            id.FontSize.Should().BeApproximately(20 * 96d / 72d, 0.001d);
+            id.FontStyle.Should().Be(FontStyle.Italic);
+            id.FontWeight.Should().Be(FontWeight.Bold);
+            id.TextWrapping.Should().Be(TextWrapping.Wrap);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormManageWorktree_should_forward_selected_and_create_actions()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"gitextensions-worktrees-{Guid.NewGuid():N}");
+        GitWorktree main = new(Path.Combine(root, "main"), GitWorktreeHeadType.Branch, "1111111", "main", IsDeleted: false);
+        GitWorktree linked = new(Path.Combine(root, "feature"), GitWorktreeHeadType.Branch, "2222222", "feature", IsDeleted: false);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(main.Path);
+        module.GetWorktrees().Returns([main, linked]);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.WorktreeCreate(Arg.Any<GitExtensions.Shims.WinForms.IWin32Window>(), main.Path).Returns(true);
+        FormManageWorktree form = new(commands);
+        WorktreeDialogTestSupport.ManageAccessor accessor = form.GetTestAccessor();
+        accessor.SetWorktrees([main, linked], linked.Path);
+
+        accessor.Open.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        accessor.Delete.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        accessor.Create.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+
+        commands.Received(1).WorktreeSwitch(form, linked.Path);
+        commands.Received(1).WorktreeDelete(form, linked.Path);
+        commands.Received(1).WorktreeCreate(form, main.Path);
+        form.ShouldRefreshRevisionGrid.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    public void FormManageWorktree_should_open_a_worktree_only_on_a_row_double_click()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"gitextensions-worktrees-{Guid.NewGuid():N}");
+        GitWorktree main = new(Path.Combine(root, "main"), GitWorktreeHeadType.Branch, "1111111", "main", IsDeleted: false);
+        GitWorktree linked = new(Path.Combine(root, "feature"), GitWorktreeHeadType.Branch, "2222222", "feature", IsDeleted: false);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(main.Path);
+        module.GetWorktrees().Returns([main, linked]);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        FormManageWorktree form = new(commands);
+        form.Show();
+        try
+        {
+            ListBox worktrees = form.FindControl<ListBox>("Worktrees")!;
+            worktrees.SelectedItem = linked;
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            Point blank = worktrees.TranslatePoint(new Point(16, worktrees.Bounds.Height - 12), form)!.Value;
+            int doubleTaps = 0;
+            worktrees.AddHandler(InputElement.DoubleTappedEvent, (_, _) => doubleTaps++,
+                RoutingStrategies.Bubble, handledEventsToo: true);
+
+            DoubleClick(blank);
+
+            doubleTaps.Should().Be(1, "the blank area is part of the native worktree list");
+            commands.DidNotReceive().WorktreeSwitch(form, linked.Path);
+            ListBoxItem row = worktrees.GetVisualDescendants().OfType<ListBoxItem>()
+                .Single(item => ReferenceEquals(item.Content, linked));
+            Point cell = row.TranslatePoint(new Point(16, row.Bounds.Height / 2), form)!.Value;
+
+            DoubleClick(cell);
+
+            doubleTaps.Should().Be(2);
+            commands.Received(1).WorktreeSwitch(form, linked.Path);
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        void DoubleClick(Point point)
+        {
+            form.MouseMove(point, Avalonia.Input.RawInputModifiers.None);
+            for (int click = 0; click < 2; click++)
+            {
+                form.MouseDown(point, MouseButton.Left, Avalonia.Input.RawInputModifiers.None);
+                form.MouseUp(point, MouseButton.Left, Avalonia.Input.RawInputModifiers.None);
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormManageWorktree_should_compare_paths_with_host_semantics()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "GitExtensions", "Worktree");
+        string pathWithTrailingSeparator = path + Path.DirectorySeparatorChar;
+
+        WorktreePath.AreEqual(path, pathWithTrailingSeparator).Should().BeTrue();
+        WorktreePath.AreEqual(path, path.ToUpperInvariant()).Should().Be(OperatingSystem.IsWindows());
+    }
+
+    [AvaloniaTest]
+    public void WorktreeSwitch_should_accept_an_existing_directory_without_a_browse_owner()
+    {
+        string worktreePath = Path.Combine(Path.GetTempPath(), $"gitextensions-switch-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(worktreePath);
+        bool oldConfirmation = AppSettings.DontConfirmSwitchWorktree.Value;
+        try
+        {
+            AppSettings.DontConfirmSwitchWorktree.Value = true;
+            GitUICommands commands = new(Substitute.For<IServiceProvider>(), Substitute.For<IGitModule>());
+
+            commands.WorktreeSwitch(owner: null, worktreePath).Should().BeTrue();
+            commands.WorktreeSwitch(owner: null, Path.Combine(worktreePath, "missing")).Should().BeFalse();
+        }
+        finally
+        {
+            AppSettings.DontConfirmSwitchWorktree.Value = oldConfirmation;
+            Directory.Delete(worktreePath);
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormManageWorktree_should_use_the_existing_translation_keys_once()
+    {
+        FormManageWorktree form = new();
+        ITranslation translation = Substitute.For<ITranslation>();
+
+        form.AddTranslationItems(translation);
+        form.TranslateItems(translation);
+
+        translation.Received(1).AddTranslationItem(nameof(FormManageWorktree), "$this", "Text", "Existing worktrees");
+        translation.Received(1).AddTranslationItem(nameof(FormManageWorktree), "Path", "HeaderText", "Path");
+        translation.Received(1).AddTranslationItem(nameof(FormManageWorktree), "Type", "HeaderText", "Type");
+        translation.Received(1).AddTranslationItem(nameof(FormManageWorktree), "Branch", "HeaderText", "Branch");
+        translation.Received(1).AddTranslationItem(nameof(FormManageWorktree), "Sha1", "HeaderText", "SHA-1");
+        translation.Received(1).AddTranslationItem(nameof(FormManageWorktree), "buttonCreateNewWorktree", "Text", "&Create...");
+        translation.Received(1).AddTranslationItem(nameof(FormManageWorktree), "buttonDeleteSelectedWorktree", "Text", "&Delete selected");
+        translation.Received(1).AddTranslationItem(nameof(FormManageWorktree), "buttonOpenSelectedWorktree", "Text", "&Open selected");
+        translation.Received(1).AddTranslationItem(nameof(FormManageWorktree), "buttonPruneWorktrees", "Text", "&Prune deleted worktrees");
+    }
+
+    private static IGitRef CreateBranch(string name)
+    {
+        IGitRef branch = Substitute.For<IGitRef>();
+        branch.Name.Returns(name);
+        branch.LocalName.Returns(name);
+        return branch;
+    }
+}
