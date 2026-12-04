@@ -5,7 +5,11 @@ param(
 
     [switch]$OpenViewMenu,
 
-    [switch]$CheckPlugins
+    [switch]$CheckPlugins,
+
+    [switch]$PrivateDesktop,
+
+    [string]$ApplicationOutput
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,7 +34,11 @@ if ([string]::IsNullOrWhiteSpace($EvidenceDirectory))
     $EvidenceDirectory = Join-Path $repositoryRoot "eng/avalonia/parity-evidence/P0.6/windows"
 }
 
-$applicationOutput = Join-Path $repositoryRoot "artifacts/Debug/bin/GitExtensions.Avalonia/net10.0"
+if (-not $ApplicationOutput)
+{
+    $ApplicationOutput = Join-Path $repositoryRoot "artifacts/Debug/bin/GitExtensions.Avalonia/net10.0"
+}
+$applicationOutput = (Resolve-Path -LiteralPath $ApplicationOutput).ProviderPath
 $sourceApplication = Join-Path $applicationOutput "GitExtensions.Avalonia.exe"
 if (-not [IO.File]::Exists($sourceApplication))
 {
@@ -118,6 +126,19 @@ try
 
     $registryScope.ProveAsync((Join-Path $applicationOutput "GitExtensions.Avalonia.runtimeconfig.json")).GetAwaiter().GetResult()
 
+    if ($PrivateDesktop -and $BrowseWindow)
+    {
+        $startupPreferences = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($registryScope.RegistryPath + '\Software\GitExtensions')
+        try
+        {
+            $startupPreferences.SetValue('CheckSettings', 'false')
+        }
+        finally
+        {
+            $startupPreferences.Dispose()
+        }
+    }
+
     $fixtureBuilder = Join-Path $repositoryRoot "eng/avalonia/build-representative-repository.py"
     & python $fixtureBuilder $fixtureRoot > (Join-Path $EvidenceDirectory "repository.json")
     if ($LASTEXITCODE -ne 0)
@@ -157,6 +178,9 @@ try
     $startInfo.CreateNoWindow = $true
     $startInfo.RedirectStandardOutput = $true
     $startInfo.RedirectStandardError = $true
+    $profilePath = Join-Path $settingsRoot "home"
+    [IO.Directory]::CreateDirectory($profilePath) | Out-Null
+    $startInfo.EnvironmentVariables["USERPROFILE"] = $profilePath
     $startInfo.EnvironmentVariables["APPDATA"] = Join-Path $settingsRoot "roaming"
     $startInfo.EnvironmentVariables["LOCALAPPDATA"] = Join-Path $settingsRoot "local"
     $startInfo.EnvironmentVariables["GIT_CONFIG_GLOBAL"] = "NUL"
@@ -193,7 +217,7 @@ try
 
         if ($firstTitle -like '*Settings - Checklist*')
         {
-            & $captureScript -TitlePattern 'Settings - Checklist' -ProcessId $process.Id -OutputPath $prerequisiteScreenshot -TimeoutSeconds 15 | Out-Null
+            & $captureScript -TitlePattern 'Settings - Checklist' -ProcessId $process.Id -OutputPath $prerequisiteScreenshot -TimeoutSeconds 15 -PrivateDesktop:$PrivateDesktop | Out-Null
             if (-not $process.CloseMainWindow())
             {
                 throw 'The startup checklist could not be closed to inspect the browse window.'
@@ -207,6 +231,7 @@ try
         ProcessId = $process.Id
         OutputPath = $screenshot
         TimeoutSeconds = 45
+        PrivateDesktop = $PrivateDesktop
     }
     if ($OpenViewMenu)
     {
