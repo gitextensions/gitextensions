@@ -417,7 +417,7 @@ public class CommitMessageManagerTests
     public void FormatCommitMessage(
     string commitMessageText, bool usingCommitTemplate, bool ensureCommitMessageSecondLineEmpty, string expectedMessage)
     {
-        CommitMessageManager.FormatCommitMessage(commitMessageText, usingCommitTemplate, ensureCommitMessageSecondLineEmpty)
+        CommitMessageManager.TestAccessor.FormatCommitMessage(commitMessageText, usingCommitTemplate, ensureCommitMessageSecondLineEmpty)
             .Should().Be(expectedMessage);
     }
 
@@ -435,11 +435,6 @@ public class CommitMessageManagerTests
     [TestCase(";", "//", "; no comment", true)]
     public void FormatCommitMessage_should_skip_template_comments_per_core_commentChar(string? commentChar, string? commentStringSetting, string line, bool expectedKept)
     {
-        if (commentStringSetting is not null && !_referenceRepository.Module.GitVersion.SupportCommentString)
-        {
-            Assert.Ignore("core.commentString requires Git 2.45");
-        }
-
         if (commentChar is not null)
         {
             _referenceRepository.Module.SetSetting("core.commentchar", commentChar);
@@ -455,18 +450,20 @@ public class CommitMessageManagerTests
             : CommitMessageManager.GetConfiguredCommentString(_referenceRepository.Module);
 
         string nl = Environment.NewLine;
-        CommitMessageManager.FormatCommitMessage($"subject\n{line}", usingCommitTemplate: true, ensureCommitMessageSecondLineEmpty: false, commentString)
+        CommitMessageManager.TestAccessor.FormatCommitMessage($"subject\n{line}", usingCommitTemplate: true, ensureCommitMessageSecondLineEmpty: false, commentString)
             .Should().Be(expectedKept ? $"subject{nl}{line}{nl}" : $"subject{nl}");
     }
 
-    [TestCase(true, "//")]
-    [TestCase(false, ";")]
-    public void GetConfiguredCommentString_should_ignore_core_commentString_if_git_does_not_support_it(bool supportCommentString, string expected)
+    [TestCase("//", ";", "//")]
+    [TestCase("", ";", ";")]
+    [TestCase("", "", null)]
+    [TestCase("", "auto", null)]
+    [TestCase("auto", ";", null)]
+    public void GetConfiguredCommentString_should_prefer_commentString_and_fall_back_to_commentChar(string commentString, string commentChar, string? expected)
     {
         IGitModule module = Substitute.For<IGitModule>();
-        module.GitVersion.SupportCommentString.Returns(supportCommentString);
-        module.GetEffectiveSetting("core.commentstring").Returns("//");
-        module.GetEffectiveSetting("core.commentchar").Returns(";");
+        module.GetEffectiveSetting("core.commentstring").Returns(commentString);
+        module.GetEffectiveSetting("core.commentchar").Returns(commentChar);
 
         CommitMessageManager.GetConfiguredCommentString(module).Should().Be(expected);
     }

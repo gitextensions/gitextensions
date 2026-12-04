@@ -191,13 +191,13 @@ public sealed class CommitMessageManager : ICommitMessageManager
     /// <remarks>
     ///  Both settings are aliases in Git 2.45+ where the last one in the config wins.
     ///  The effective settings do not tell which one comes last, so "core.commentString" takes precedence.
-    ///  Older Git versions ignore "core.commentString", so it is only read if the Git version of the module supports it.
     ///  "auto" lets git pick a character which does not occur in the message, which cannot be reproduced here, so it is treated as not set.
     /// </remarks>
     /// <returns>The configured comment prefix; <see langword="null"/> if not set or "auto".</returns>
     public static string? GetConfiguredCommentString(IGitModule module)
     {
-        string? commentString = module.GitVersion.SupportCommentString ? module.GetEffectiveSetting("core.commentstring") : null;
+        // GetEffectiveSetting returns an empty string (not null) if the setting is not set
+        string commentString = module.GetEffectiveSetting("core.commentstring");
         if (string.IsNullOrEmpty(commentString))
         {
             commentString = module.GetEffectiveSetting("core.commentchar");
@@ -206,7 +206,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
         return string.IsNullOrEmpty(commentString) || commentString == "auto" ? null : commentString;
     }
 
-    internal static string FormatCommitMessage(string commitMessage, bool usingCommitTemplate, bool ensureCommitMessageSecondLineEmpty, string? commentString = null)
+    private static string FormatCommitMessage(string commitMessage, bool usingCommitTemplate, bool ensureCommitMessageSecondLineEmpty, string? commentString = null)
     {
         if (string.IsNullOrEmpty(commitMessage))
         {
@@ -295,5 +295,11 @@ public sealed class CommitMessageManager : ICommitMessageManager
             // No need to cancel the other operations in FormCommit - just let the user know that something went wrong
             MessageBoxes.Show(_owner, string.Format(CannotAccessFile, ex.Message, filePath), errorTitle, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
         }
+    }
+
+    internal readonly struct TestAccessor
+    {
+        public static string FormatCommitMessage(string commitMessage, bool usingCommitTemplate, bool ensureCommitMessageSecondLineEmpty, string? commentString = null)
+            => CommitMessageManager.FormatCommitMessage(commitMessage, usingCommitTemplate, ensureCommitMessageSecondLineEmpty, commentString);
     }
 }
