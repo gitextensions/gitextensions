@@ -200,8 +200,16 @@ unreachable_stderr_log="$evidence_dir/plugin-unreachable-stderr.log"
 launcher_log="$evidence_dir/launcher-entry.log"
 recent_log="$evidence_dir/recently-used.txt"
 actions_log="$evidence_dir/launcher-actions.txt"
-# The app writes the host launcher's recently-used file; the smoke points it at a scratch copy.
+# Flatpak derives HOST_XDG_DATA_HOME from the host XDG_DATA_HOME. Scope that directory to the
+# application launches and keep resolving the runtime and package from the same user installation.
 host_data="$smoke_parent/host-data"
+flatpak_user_dir="${FLATPAK_USER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/flatpak}"
+mkdir -p "$host_data"
+run_confined_app()
+{
+    XDG_DATA_HOME="$host_data" FLATPAK_USER_DIR="$flatpak_user_dir" flatpak run --user "$@"
+}
+
 rm -f -- \
     "$launcher_log" \
     "$recent_log" \
@@ -238,6 +246,10 @@ if [[ -z "$outer_display" ]]; then
 fi
 
 weston_runtime="$smoke_parent/weston-runtime"
+if [[ "${GITEXTENSIONS_SMOKE_PRIVATE_DISPLAY:-}" == 1 ]]; then
+    # Keep the socket under the short, sandbox-visible private session directory.
+    weston_runtime="$XDG_RUNTIME_DIR/weston"
+fi
 weston_socket="wayland-flatpak-p06"
 mkdir -p "$weston_runtime"
 chmod 700 "$weston_runtime"
@@ -318,7 +330,7 @@ reject_failure_signatures()
 }
 
 # First prove that an inaccessible UserPlugins.Avalonia entry does not abort confined startup.
-flatpak run --user \
+run_confined_app \
     --nosocket=x11 \
     --nosocket=fallback-x11 \
     --env=XDG_RUNTIME_DIR="$weston_runtime" \
@@ -327,7 +339,6 @@ flatpak run --user \
     --env=MESA_LOADER_DRIVER_OVERRIDE=llvmpipe \
     --env=GALLIUM_DRIVER=llvmpipe \
     --env=GIT_CONFIG_GLOBAL="$git_config_global" \
-    --env=HOST_XDG_DATA_HOME="$host_data" \
     "$app_id" \
     browse \
     "$smoke_repo" >"$unreachable_stdout_log" 2>"$unreachable_stderr_log" &
@@ -337,14 +348,18 @@ if ! wait_for_flatpak_start "$flatpak_pid"; then
     sed -n '1,160p' "$unreachable_stderr_log" >&2
     exit 1
 fi
-sleep 3
+unreachable_diagnostic="User plugin discovery is disabled because '$unreachable_user_plugins_path' is inaccessible:"
+for _ in {1..60}; do
+    grep -Fq "$unreachable_diagnostic" "$unreachable_stderr_log" && break
+    kill -0 "$flatpak_pid" 2>/dev/null || break
+    sleep 0.5
+done
 if ! kill -0 "$flatpak_pid" 2>/dev/null; then
     echo "error: confined application exited during the inaccessible user-plugin probe" >&2
     sed -n '1,160p' "$unreachable_stderr_log" >&2
     exit 1
 fi
-if ! grep -Fq "User plugin discovery is disabled because '$unreachable_user_plugins_path' is inaccessible:" \
-    "$unreachable_stderr_log"; then
+if ! grep -Fq "$unreachable_diagnostic" "$unreachable_stderr_log"; then
     echo "error: confined application did not report the inaccessible user-plugin directory" >&2
     sed -n '1,160p' "$unreachable_stderr_log" >&2
     exit 1
@@ -368,7 +383,7 @@ rm -f -- "$unreachable_user_plugins_path"
 dbus-monitor --session "type='signal',interface='com.canonical.Unity.LauncherEntry'" >"$launcher_log" 2>&1 &
 monitor_pid=$!
 
-flatpak run --user \
+run_confined_app \
     --nosocket=x11 \
     --nosocket=fallback-x11 \
     --env=XDG_RUNTIME_DIR="$weston_runtime" \
@@ -377,7 +392,6 @@ flatpak run --user \
     --env=MESA_LOADER_DRIVER_OVERRIDE=llvmpipe \
     --env=GALLIUM_DRIVER=llvmpipe \
     --env=GIT_CONFIG_GLOBAL="$git_config_global" \
-    --env=HOST_XDG_DATA_HOME="$host_data" \
     "$app_id" \
     browse \
     "$smoke_repo" >"$stdout_log" 2>"$stderr_log" &
@@ -387,9 +401,10 @@ if ! wait_for_flatpak_start "$flatpak_pid"; then
     sed -n '1,160p' "$stderr_log" >&2
     exit 1
 fi
-for _ in {1..20}; do
+for _ in {1..60}; do
     [[ -d "$user_plugins_directory" ]] && break
-    sleep 0.25
+    kill -0 "$flatpak_pid" 2>/dev/null || break
+    sleep 0.5
 done
 if [[ ! -d "$user_plugins_directory" ]] || [[ ! -r "$user_plugins_directory" ]]; then
     echo "error: confined application did not create a readable XDG user-plugin directory" >&2
@@ -468,8 +483,7 @@ PY
 exported_desktop="$(flatpak info --user --show-location "$app_id")/export/share/applications/$app_id.desktop"
 grep -Fx 'Actions=commit;push;pull;close-all;' "$exported_desktop" >/dev/null
 grep -F -- '--launcher-action close-all' "$exported_desktop" >/dev/null
-flatpak run --user \
-    --env=HOST_XDG_DATA_HOME="$host_data" \
+run_confined_app \
     "$app_id" \
     --launcher-action close-all >>"$actions_log" 2>&1
 closed_by_action=false
