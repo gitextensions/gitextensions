@@ -13,7 +13,7 @@ public class GitRevisionInfoProviderTests
     public void Setup()
     {
         _module = Substitute.For<IGitModule>();
-        _provider = new GitRevisionInfoProvider(() => _module);
+        _provider = new GitRevisionInfoProvider(new PinnedGitModuleProvider(_module));
     }
 
     [Test]
@@ -33,15 +33,14 @@ public class GitRevisionInfoProviderTests
     }
 
     [Test]
-    public void LoadChildren_should_return_if_gitmodule_not_supplied()
+    public void LoadChildren_should_report_a_missing_module_provider()
     {
-        string objectId = ObjectId.Random().ToString();
         IGitItem item = Substitute.For<IGitItem>();
-        item.Guid.Returns(objectId);
+        item.ObjectId.Returns(ObjectId.Random());
 
-        _provider = new GitRevisionInfoProvider(() => null!);
+        _provider = new GitRevisionInfoProvider(Substitute.For<IServiceProvider>());
 
-        ((Action)(() => _provider.LoadChildren(item))).Should().Throw<ArgumentException>();
+        ((Action)(() => _provider.LoadChildren(item))).Should().Throw<InvalidOperationException>().WithMessage($"*{nameof(ICurrentGitModuleProvider)}*");
     }
 
     [Test]

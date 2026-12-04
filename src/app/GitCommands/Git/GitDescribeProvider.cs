@@ -1,4 +1,5 @@
 ﻿using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 
 namespace GitCommands.Git;
 
@@ -15,19 +16,13 @@ public interface IGitDescribeProvider
     (string precedingTag, string commitCount) Get(ObjectId objectId, CancellationToken cancellationToken = default);
 }
 
-public sealed class GitDescribeProvider : IGitDescribeProvider
+public sealed class GitDescribeProvider(IServiceProvider serviceProvider) : IGitDescribeProvider
 {
-    private readonly Func<IGitModule> _getModule;
-
-    public GitDescribeProvider(Func<IGitModule> getModule)
-    {
-        _getModule = getModule;
-    }
-
     /// <inheritdoc />
     public (string precedingTag, string commitCount) Get(ObjectId objectId, CancellationToken cancellationToken = default)
     {
-        string? description = GetModule().GetDescribe(objectId, cancellationToken);
+        IGitModule module = serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
+        string? description = module.GetDescribe(objectId, cancellationToken);
         if (string.IsNullOrEmpty(description))
         {
             return (string.Empty, string.Empty);
@@ -55,8 +50,5 @@ public sealed class GitDescribeProvider : IGitDescribeProvider
         string commitCount = description[(commitCountPos + 1)..];
         description = description[..commitCountPos];
         return (description, commitCount);
-
-        IGitModule GetModule()
-            => _getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
     }
 }

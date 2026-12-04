@@ -1,4 +1,5 @@
-﻿using GitCommands.Git;
+﻿using GitCommands;
+using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
 using NSubstitute;
 
@@ -12,7 +13,7 @@ public class GitDescribeProviderTests
     public void Setup()
     {
         _module = Substitute.For<IGitModule>();
-        _provider = new GitDescribeProvider(() => _module);
+        _provider = new GitDescribeProvider(new PinnedGitModuleProvider(_module));
     }
 
     [Test]
@@ -66,8 +67,8 @@ public class GitDescribeProviderTests
     [Test]
     public void GitDescribeProvider_should_throw_if_module_is_not_provided()
     {
-        _module = null!;
+        _provider = new GitDescribeProvider(Substitute.For<IServiceProvider>());
 
-        ((Action)(() => _provider.Get(ObjectId.Random()))).Should().Throw<ArgumentException>();
+        ((Action)(() => _provider.Get(ObjectId.Random()))).Should().Throw<InvalidOperationException>().WithMessage($"*{nameof(ICurrentGitModuleProvider)}*");
     }
 }

@@ -21,7 +21,7 @@ public class GitGpgControllerTests
         _executable = new MockExecutable();
         _module = Substitute.For<IGitModule>();
         _module.GitExecutable.Returns(_executable);
-        _gpgController = new GitGpgController(() => _module);
+        _gpgController = new GitGpgController(new PinnedGitModuleProvider(_module));
     }
 
     [TestCase(CommitStatus.GoodSignature, "G")]

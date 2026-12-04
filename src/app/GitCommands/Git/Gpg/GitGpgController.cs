@@ -34,7 +34,7 @@ public interface IGitGpgController
 
 public partial class GitGpgController : IGitGpgController
 {
-    private readonly Func<IGitModule> _getModule;
+    private readonly IServiceProvider _serviceProvider;
 
     /* Commit GPG status */
     private const string GoodSign = "G";
@@ -65,9 +65,9 @@ public partial class GitGpgController : IGitGpgController
     /// Obtain the tag verification message for all the tag in current git revision
     /// </summary>
     /// <returns>Full concatenated string coming from GPG analysis on all tags on current git revision.</returns>
-    public GitGpgController(Func<IGitModule> getModule)
+    public GitGpgController(IServiceProvider serviceProvider)
     {
-        _getModule = getModule;
+        _serviceProvider = serviceProvider;
     }
 
     /// <summary>
@@ -134,16 +134,16 @@ public partial class GitGpgController : IGitGpgController
             return TagStatus.NoTag;
         }
 
+        if (usefulTagRefs.Count > 1)
+        {
+            return TagStatus.Many;
+        }
+
+        IGitModule module = GetModule();
         return await Task.Run(() =>
         {
-            /* More than one tag on the revision */
-            if (usefulTagRefs.Count > 1)
-            {
-                return TagStatus.Many;
-            }
-
             /* Raw message to be checked */
-            string? rawGpgMessage = GetTagVerificationMessage(usefulTagRefs[0], true);
+            string? rawGpgMessage = GetTagVerificationMessage(module, usefulTagRefs[0], true);
 
             /* Look for icon to be shown */
             if (GoodSignatureTagRegex.IsMatch(rawGpgMessage!) && ValidSignatureTagRegex.IsMatch(rawGpgMessage!))
@@ -199,7 +199,7 @@ public partial class GitGpgController : IGitGpgController
         return EvaluateTagVerifyMessage(usefulTagRefs);
     }
 
-    private string? GetTagVerificationMessage(IGitRef tagRef, bool raw = true)
+    private static string? GetTagVerificationMessage(IGitModule module, IGitRef tagRef, bool raw)
     {
         string tagName = tagRef.LocalName;
         if (string.IsNullOrWhiteSpace(tagName))
@@ -214,7 +214,7 @@ public partial class GitGpgController : IGitGpgController
         };
 
         // 'verify-tag' returns info in stderr
-        return GetModule().GitExecutable.Execute(args, throwOnErrorExit: false).StandardError;
+        return module.GitExecutable.Execute(args, throwOnErrorExit: false).StandardError;
     }
 
     private string? EvaluateTagVerifyMessage(IReadOnlyList<IGitRef> usefulTagRefs)
@@ -224,9 +224,10 @@ public partial class GitGpgController : IGitGpgController
             return "";
         }
 
+        IGitModule module = GetModule();
         if (usefulTagRefs.Count == 1)
         {
-            return GetTagVerificationMessage(usefulTagRefs[0], false);
+            return GetTagVerificationMessage(module, usefulTagRefs[0], false);
         }
 
         /* When _usefulTagRefs.Count > 1 */
@@ -236,12 +237,12 @@ public partial class GitGpgController : IGitGpgController
         foreach (IGitRef tagRef in usefulTagRefs)
         {
             /* String printed in dialog box */
-            tagVerifyMessage = $"{tagVerifyMessage}{tagRef.LocalName}\r\n{GetTagVerificationMessage(tagRef, false)}\r\n\r\n";
+            tagVerifyMessage = $"{tagVerifyMessage}{tagRef.LocalName}\r\n{GetTagVerificationMessage(module, tagRef, false)}\r\n\r\n";
         }
 
         return tagVerifyMessage;
     }
 
     private IGitModule GetModule()
-        => _getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
+        => _serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
 }

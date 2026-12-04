@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using GitExtensions.Extensibility.Extensions;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using GitUIPluginInterfaces;
 
 namespace ResourceManager.CommitDataRenders;
@@ -21,12 +22,12 @@ public interface ICommitDataBodyRenderer
 /// </summary>
 public sealed class CommitDataBodyRenderer : ICommitDataBodyRenderer
 {
-    private readonly Func<IGitModule> _getModule;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILinkFactory _linkFactory;
 
-    public CommitDataBodyRenderer(Func<IGitModule> getModule, ILinkFactory linkFactory)
+    public CommitDataBodyRenderer(IServiceProvider serviceProvider, ILinkFactory linkFactory)
     {
-        _getModule = getModule;
+        _serviceProvider = serviceProvider;
         _linkFactory = linkFactory;
     }
 
@@ -39,23 +40,16 @@ public sealed class CommitDataBodyRenderer : ICommitDataBodyRenderer
 
         string body = WebUtility.HtmlEncode((UIExtensions.FormatBodyAndNotes(commitData.Body, commitData.Notes) ?? "").Trim());
 
-        if (showRevisionsAsLinks)
+        if (showRevisionsAsLinks && _serviceProvider.GetService<ICurrentGitModuleProvider>()?.Get() is { } module)
         {
-            body = GitRevision.Sha1HashShortRegex.Replace(body, match => ProcessHashCandidate(match.Value));
+            body = GitRevision.Sha1HashShortRegex.Replace(body, match => ProcessHashCandidate(module, match.Value));
         }
 
         return body;
     }
 
-    private string ProcessHashCandidate(string hash)
+    private string ProcessHashCandidate(IGitModule module, string hash)
     {
-        IGitModule module = _getModule();
-
-        if (module is null)
-        {
-            return hash;
-        }
-
         if (!module.TryResolvePartialCommitId(hash, out ObjectId fullHash))
         {
             return hash;
