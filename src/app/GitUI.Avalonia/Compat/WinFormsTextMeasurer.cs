@@ -61,6 +61,23 @@ internal static class WinFormsTextMeasurer
             singleLine: true,
             useTextRendererPadding: true);
 
+    /// <summary>
+    ///  Preserves the source TextRenderer allocation while reserving its overhang space for the actual shaped text.
+    /// </summary>
+    internal static double MeasureTextRendererLayoutWidth(TextBlock owner, string value)
+    {
+        if (value.Length == 0)
+        {
+            return 0;
+        }
+
+        double sourceWidth = MeasureTextRenderer(owner, value).Width;
+        FormattedText text = new(value, CultureInfo.CurrentUICulture, owner.FlowDirection,
+            new Typeface(owner.FontFamily, owner.FontStyle, owner.FontWeight), owner.FontSize, foreground: null);
+        Avalonia.Thickness padding = GetTextRendererPadding(owner);
+        return Math.Max(sourceWidth, Math.Ceiling(text.WidthIncludingTrailingWhitespace) + padding.Left + padding.Right);
+    }
+
     public static AvaloniaSize MeasureTextRenderer(TemplatedControl owner, string value)
         => MeasureSize(
             owner.FontFamily,

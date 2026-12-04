@@ -44,7 +44,8 @@ If the startup settings XML is damaged, an installed copy offers to delete its s
 directory after confirmation and then offers to restart. A portable copy shows the damaged
 file and repair guidance.
 Modal dialogs and file choosers block input to the Git Extensions windows that were visible
-when they opened. A modeless window opened during a modal remains usable and participates
+when they opened. Closing an owner cancels its pending confirmation and dismisses follow-up
+prompts addressed to it. A modeless window opened during a modal remains usable and participates
 in the next modal's input block. On Windows, Browse forwards registered close-all and taskbar
 close requests to the active modal, then requests its own close. Its taskbar thumbnail toolbar
 offers Commit, Push, Pull and Close all

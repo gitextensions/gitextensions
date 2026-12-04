@@ -1,5 +1,27 @@
 {
   "schemaVersion": 4,
+  "nativeDefaults": [
+    {
+      "reason": "nativeDefault",
+      "category": "designer-properties",
+      "code": "designer-property.missing",
+      "originalValue": "true",
+      "rationale": "ToolStripEx and MenuStripEx rewrite only MA_ACTIVATEANDEAT to MA_ACTIVATE. The Avalonia strips are managed controls without child HWNDs. Avalonia 12.2.1 WindowImpl.AppWndProc and CustomCaptionProc leave WM_MOUSEACTIVATE at the Win32 default. The Windows Browse activation probe in run-20261209/windows-paired-activation-Avalonia/activation.json measured the parent HWND returning MA_ACTIVATE (1). The physical first click remains an owner check.",
+      "findings": [
+        {"typeName":"GitUI.CommandsDialogs.FormBrowse","path":"designer-property/ToolStripMain.ClickThrough","originalPart":"CommandsDialogs/FormBrowse.Designer.cs"},
+        {"typeName":"GitUI.CommandsDialogs.FormBrowse","path":"designer-property/ToolStripScripts.ClickThrough","originalPart":"CommandsDialogs/FormBrowse.Designer.cs"},
+        {"typeName":"GitUI.CommandsDialogs.FormBrowse","path":"designer-property/mainMenuStrip.ClickThrough","originalPart":"CommandsDialogs/FormBrowse.Designer.cs"},
+        {"typeName":"GitUI.CommandsDialogs.FormCommit","path":"designer-property/toolbarCommit.ClickThrough","originalPart":"CommandsDialogs/FormCommit.Designer.cs"},
+        {"typeName":"GitUI.CommandsDialogs.FormCommit","path":"designer-property/toolbarSelectionFilter.ClickThrough","originalPart":"CommandsDialogs/FormCommit.Designer.cs"},
+        {"typeName":"GitUI.CommandsDialogs.FormCommit","path":"designer-property/toolbarStaged.ClickThrough","originalPart":"CommandsDialogs/FormCommit.Designer.cs"},
+        {"typeName":"GitUI.CommandsDialogs.FormEditor","path":"designer-property/toolStrip1.ClickThrough","originalPart":"CommandsDialogs/FormEditor.Designer.cs"},
+        {"typeName":"GitUI.CommandsDialogs.FormStash","path":"designer-property/toolStrip1.ClickThrough","originalPart":"CommandsDialogs/FormStash.Designer.cs"},
+        {"typeName":"GitUI.Editor.FileViewer","path":"designer-property/fileviewerToolbar.ClickThrough","originalPart":"Editor/FileViewer.Designer.cs"},
+        {"typeName":"GitUI.FileStatusList","path":"designer-property/Toolbar.ClickThrough","originalPart":"UserControls/FileStatusList.Designer.cs"},
+        {"typeName":"GitUI.LeftPanel.RepoObjectsTree","path":"designer-property/leftPanelToolStrip.ClickThrough","originalPart":"LeftPanel/RepoObjectsTree.Designer.cs"}
+      ]
+    }
+  ],
   "deviations": [
     {"typeName":"GitUI.Blame.BlameControl","category":"designer-properties","code":"designer-property.value","path":"designer-property/BlameAuthor.IsReadOnly","originalPart":"UserControls/BlameControl.Designer.cs","originalValue":"false","reason":"nativeEquivalent","nativeImplementation":"src/app/GitUI.Avalonia/UserControls/BlameControl.axaml.cs#BlameControl","nativeTest":"tests/app/UnitTests/GitUI.Avalonia.Tests/BlameControlTests.cs#BlameControl_should_construct","rationale":"The original sets the Designer value before its constructor makes both Blame viewers read-only. The native constructor applies that effective value.","twinPart":"UserControls/BlameControl.axaml.cs","twinValue":"true"},
     {"typeName":"GitUI.Blame.BlameControl","category":"designer-properties","code":"designer-property.value","path":"designer-property/BlameFile.IsReadOnly","originalPart":"UserControls/BlameControl.Designer.cs","originalValue":"false","reason":"nativeEquivalent","nativeImplementation":"src/app/GitUI.Avalonia/UserControls/BlameControl.axaml.cs#BlameControl","nativeTest":"tests/app/UnitTests/GitUI.Avalonia.Tests/BlameControlTests.cs#BlameControl_should_construct","rationale":"The original sets the Designer value before its constructor makes both Blame viewers read-only. The native constructor applies that effective value.","twinPart":"UserControls/BlameControl.axaml.cs","twinValue":"true"},

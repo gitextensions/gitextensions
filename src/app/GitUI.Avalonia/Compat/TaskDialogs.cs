@@ -280,7 +280,7 @@ public static class TaskDialog
 
             await ModalDialog.ShowAsync<object>(dialog, ownerWindow);
 
-            if (page.Verification is not null && verification is not null)
+            if (page.Verification is not null && verification is not null && ownerWindow is not { PlatformImpl: null })
             {
                 page.Verification.Checked = verification.IsChecked == true;
             }

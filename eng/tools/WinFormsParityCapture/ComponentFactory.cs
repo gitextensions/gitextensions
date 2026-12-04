@@ -532,7 +532,7 @@ internal static class ComponentFactory
                 commitInfoHeader.ShowCommitInfo(CreateRevision(commands), [commands.Module.RevParse("HEAD~1")]);
                 break;
             case RevisionGridControl revisionGrid:
-                revisionGrid.PerformRefreshRevisions(forceRefresh: true);
+                revisionGrid.PerformRefreshRevisions(forceRefreshRefs: true);
                 break;
             case BranchSelector branchSelector:
                 branchSelector.UICommandsSource = source;

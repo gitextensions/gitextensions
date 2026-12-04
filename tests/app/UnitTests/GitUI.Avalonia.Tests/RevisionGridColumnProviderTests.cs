@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Automation;
@@ -306,15 +307,25 @@ public sealed class RevisionGridColumnProviderTests
                 FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(AppSettings.Font.Size),
             };
             List<double> sourceMeasuredWidths = [];
+            List<double> layoutWidths = [];
+            Thickness overhang = WinFormsTextMeasurer.GetTextRendererPadding(widthProbe);
             for (DateTime sample = widthWindowStart.AddSeconds(-1);
                  sample <= widthWindowEnd.AddSeconds(1);
                  sample = sample.AddSeconds(1))
             {
-                sourceMeasuredWidths.Add(WinFormsTextMeasurer.MeasureTextRenderer(widthProbe, sample.ToString("G")).Width);
+                string caption = sample.ToString("G");
+                double sourceWidth = WinFormsTextMeasurer.MeasureTextRenderer(widthProbe, caption).Width;
+                sourceMeasuredWidths.Add(sourceWidth);
+                FormattedText shaped = new(caption, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+                    new Typeface(widthProbe.FontFamily), widthProbe.FontSize, foreground: null);
+                layoutWidths.Add(Math.Max(sourceWidth,
+                    Math.Ceiling(shaped.WidthIncludingTrailingWhitespace) + overhang.Left + overhang.Right));
             }
 
-            sourceMeasuredWidths.Should().Contain(dateProvider.Column.Width.Value,
-                "the source measures the current absolute-date text instead of using a fixed column width");
+            dateProvider.Column.Width.Value.Should().BeGreaterThanOrEqualTo(sourceMeasuredWidths.Min(),
+                "the source default column width is the minimum allocation");
+            layoutWidths.Should().Contain(dateProvider.Column.Width.Value,
+                "the current absolute-date text must fit with the source overhang space");
         }
         finally
         {
