@@ -144,11 +144,9 @@ public class IconSplitButton : NativeToolStripSplitButton
             InvalidateMeasure();
         }
 
-        if (change.Property == FlyoutProperty && Flyout is MenuFlyout { Items.Count: 0, Items.IsReadOnly: false } menu)
+        if (change.Property == FlyoutProperty && Flyout is MenuFlyout menu)
         {
-            // Avalonia 12.1's presenter unwraps ItemCollection to its current backing list.
-            // Initialize that list before Opening populates a dynamic, initially empty menu.
-            menu.Items.Clear();
+            WinFormsMenuFlyout.EnsureWritableItems(menu);
         }
     }
 

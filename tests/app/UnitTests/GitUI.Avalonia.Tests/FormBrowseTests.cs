@@ -25,6 +25,7 @@ using GitCommands.Git;
 using GitCommands.Git.Extensions;
 using GitCommands.Git.Gpg;
 using GitCommands.Logging;
+using GitCommands.Settings;
 using GitCommands.Submodules;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
@@ -39,6 +40,7 @@ using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.CommandsDialogs.BrowseDialog.DashboardControl;
 using GitUI.CommandsDialogs.Menus;
+using GitUI.CommandsDialogs.SettingsDialog.Pages;
 using GitUI.Compat;
 using GitUI.HelperDialogs;
 using GitUI.LeftPanel;
@@ -50,6 +52,7 @@ using GitUI.UserControls;
 using GitUI.UserControls.RevisionGrid;
 using GitUI.UserControls.RevisionGrid.Columns;
 using GitUI.UserControls.RevisionGrid.Graph;
+using GitUI.UserControls.Settings;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -67,6 +70,528 @@ public sealed class FormBrowseTests
     private ServiceContainer _serviceContainer = null!;
     private string _workingDirectory = null!;
     private bool _revisionGraphShowArtificialCommits;
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Revision_diff_input_should_follow_file_selection_wheel_and_the_selected_file_history()
+    {
+        AppSettings.ShowSplitViewLayout.Value = true;
+        AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+        AppSettings.UseBrowseForFileHistory.Value = false;
+        AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        File.WriteAllText(Path.Combine(module.WorkingDir, "a-file.txt"), "first diff fixture\n");
+        File.WriteAllText(Path.Combine(module.WorkingDir, "b-file.txt"), "second diff fixture\n");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "a-file.txt", "b-file.txt" }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "two-files" }).Should().BeTrue();
+        ObjectId head = module.GetCurrentCheckout();
+
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1200, Height = 850 };
+        form.Show();
+        try
+        {
+            await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == head);
+            Click(form, form.DiffTabPage, MouseButton.Left);
+            FileStatusList files = form.revisionDiff.FileStatusList;
+            GitUI.Editor.FileViewer viewer = form.revisionDiff.FileViewer;
+            form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(form.DiffTabPage);
+            await WaitUntilAsync(() => files.GitItemStatuses.Count == 2 && FindRow("a-file.txt") is not null);
+            Click(form, FindRow("a-file.txt")!, MouseButton.Left);
+            await WaitUntilAsync(() => files.SelectedItem?.Item.Name == "a-file.txt" && viewer.GetText().Contains("first diff fixture", StringComparison.Ordinal));
+
+            form.PressKey(Key.Down, PhysicalKey.ArrowDown);
+            await WaitUntilAsync(() => files.SelectedItem?.Item.Name == "b-file.txt" && viewer.GetText().Contains("second diff fixture", StringComparison.Ordinal));
+            form.UpdateLayout();
+            Control editor = viewer.TextEditor.TextArea;
+            Point wheelTarget = editor.TranslatePoint(new Rect(editor.Bounds.Size).Center, form)!.Value;
+            form.MouseWheel(wheelTarget, new Vector(0, 1), RawInputModifiers.Alt);
+            await WaitUntilAsync(() => files.SelectedItem?.Item.Name == "a-file.txt" && viewer.GetText().Contains("first diff fixture", StringComparison.Ordinal));
+
+            Click(form, form.CommitInfoTabPage, MouseButton.Left);
+            Click(form, form.DiffTabPage, MouseButton.Left);
+            await WaitUntilAsync(() => files.IsEffectivelyVisible && files.SelectedItem?.Item.Name == "a-file.txt");
+            viewer.GetText().Should().Contain("first diff fixture");
+            form.RevisionGrid.SelectedRevision?.ObjectId.Should().Be(head);
+
+            TaskCompletionSource observedHistory = new();
+            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<FormFileHistory>((history, _) =>
+                Dispatcher.UIThread.Post(() =>
+                {
+                    try
+                    {
+                        history.UICommands.Module.WorkingDir.Should().Be(form.UICommands.Module.WorkingDir);
+                        history.Title.Should().Contain("a-file.txt");
+                        observedHistory.TrySetResult();
+                    }
+                    catch (Exception ex)
+                    {
+                        observedHistory.TrySetException(ex);
+                    }
+                    finally
+                    {
+                        history.Close();
+                    }
+                }));
+            Control file = FindRow("a-file.txt")!;
+            Point row = file.TranslatePoint(new Rect(file.Bounds.Size).Center, form)!.Value;
+            form.MouseMove(row);
+            form.MouseDown(row, MouseButton.Left);
+            form.MouseUp(row, MouseButton.Left);
+            form.MouseDown(row, MouseButton.Left);
+            form.MouseUp(row, MouseButton.Left);
+            await observedHistory.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            files.SelectedItem?.Item.Name.Should().Be("a-file.txt");
+
+            Control? FindRow(string path) => files.GetTestAccessor().FileStatusListView.GetVisualDescendants().OfType<Control>().FirstOrDefault(control =>
+                control is ListBoxItem or TreeViewItem && control.DataContext switch
+                {
+                    FileStatusItem file => file.Item.Name == path,
+                    DiffTreeNode folderOrFile => folderOrFile.Item?.Item.Name == path,
+                    _ => false,
+                });
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Browse_signature_tab_should_follow_real_revisions_and_reopen_with_the_saved_preference()
+    {
+        AppSettings.ShowGpgInformation.Value = true;
+        AppSettings.ShowSplitViewLayout.Value = true;
+        AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        ObjectId unsigned = module.GetCurrentCheckout();
+        string key = Path.Combine(module.WorkingDirGitDir, "parity-signing-key");
+        string signers = Path.Combine(module.WorkingDirGitDir, "parity-signers");
+        new Executable("ssh-keygen", module.WorkingDir).RunCommand(new ArgumentBuilder
+        {
+            "-q", "-t", "ed25519", "-N", "\"\"", "-f", key.Quote(),
+        }).Should().BeTrue();
+        File.WriteAllText(signers, $"parity@example.test {File.ReadAllText(key + ".pub").Trim()}\n");
+        module.SetSetting("gpg.format", "ssh");
+        module.SetSetting("gpg.ssh.allowedSignersFile", signers);
+        module.SetSetting("user.signingkey", key);
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-S", "-m", "signed-fixture" })
+            .Should().BeTrue();
+        ObjectId signed = module.GetCurrentCheckout();
+        module.GitExecutable.GetOutput(new GitArgumentBuilder("log") { "-1", "--pretty=format:%G?", signed.ToString() })
+            .Should().Be("G", "Git must trust the key from the fixture's allowed signers file");
+        GitUICommands commands = new(_serviceContainer, module);
+
+        using (FormBrowse browse = new(commands, new BrowseArguments()) { Width = 1200, Height = 850 })
+        {
+            browse.Show();
+            try
+            {
+                await WaitUntilAsync(() => browse.RevisionGrid.SelectedRevision?.ObjectId == signed
+                    && browse.CommitInfoTabControl.Items.Contains(browse.GpgInfoTabPage));
+                await browse.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+                await WaitUntilAsync(() =>
+                {
+                    browse.UpdateLayout();
+                    TabItem tab = browse.GpgInfoTabPage;
+                    return tab.IsEffectivelyVisible
+                        && tab.TranslatePoint(new Rect(tab.Bounds.Size).Center, browse) is Point center
+                        && browse.InputHitTest(center) is Visual hit
+                        && (ReferenceEquals(hit, tab) || tab.IsVisualAncestorOf(hit));
+                }, () => "the signed revision's GPG tab should have a pointer hit target");
+                Click(browse, browse.GpgInfoTabPage, MouseButton.Left);
+                browse.CommitInfoTabControl.SelectedItem.Should().BeSameAs(browse.GpgInfoTabPage);
+                Image signature = browse.revisionGpgInfo1.FindControl<Image>("commitSignPicture")!;
+                TextBox detail = browse.revisionGpgInfo1.FindControl<TextBox>("txtCommitGpgInfo")!;
+                await WaitUntilAsync(() => signature.IsVisible && ReferenceEquals(signature.Source, Images.CommitSignatureOk),
+                    () => $"the signed revision should show its valid signature, actual text: {detail.Text}");
+                Click(browse, browse.CommitInfoTabPage, MouseButton.Left);
+                browse.CommitInfoTabControl.SelectedItem.Should().BeSameAs(browse.CommitInfoTabPage);
+                browse.PressKey(Key.D5, PhysicalKey.Digit5, RawInputModifiers.Control);
+                browse.CommitInfoTabControl.SelectedItem.Should().BeSameAs(browse.GpgInfoTabPage);
+                ListBox revisions = browse.RevisionGrid._gridView;
+                GitRevision unsignedRevision = revisions.Items.OfType<GitRevision>().Single(revision => revision.ObjectId == unsigned);
+                Control row = revisions.ContainerFromItem(unsignedRevision)!;
+                Click(browse, row, MouseButton.Left);
+                browse.RevisionGrid.SelectedRevision?.ObjectId.Should().Be(unsigned);
+                await WaitUntilAsync(() => !signature.IsVisible && detail.Text == "Commit is not signed");
+                browse.CommitInfoTabControl.Items.Should().Contain(browse.GpgInfoTabPage);
+
+                using FormSettings settings = new(commands, FormBrowseRepoSettingsPage.GetPageReference());
+                settings.Show(browse);
+                try
+                {
+                    await WaitUntilAsync(() => settings.GetVisualDescendants().OfType<SettingsCheckBox>()
+                        .Any(check => check.Name == "chkShowGpgInformation" && check.IsEffectivelyVisible));
+                    SettingsCheckBox show = settings.GetVisualDescendants().OfType<SettingsCheckBox>().Single(check => check.Name == "chkShowGpgInformation");
+                    show.Checked.Should().BeTrue();
+                    settings.ClickControl(show.FindControl<CheckBox>("checkBox")!);
+                    settings.ClickControl(settings.FindControl<Button>("buttonOk")!);
+                    await WaitUntilAsync(() => !settings.IsVisible && !AppSettings.ShowGpgInformation);
+                }
+                finally
+                {
+                    settings.Close();
+                }
+            }
+            finally
+            {
+                browse.Close();
+            }
+        }
+
+        using FormBrowse reopened = new(commands, new BrowseArguments());
+        reopened.Show();
+        try
+        {
+            await WaitUntilAsync(() => reopened.RevisionGrid.SelectedRevision?.ObjectId == signed);
+            reopened.CommitInfoTabControl.Items.Should().NotContain(reopened.GpgInfoTabPage);
+            reopened.RevisionGrid.SelectedRevision?.ObjectId.Should().Be(signed);
+        }
+        finally
+        {
+            reopened.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Browse_and_diff_splitter_drags_should_restore_both_widths_after_hiding_the_diff_and_reopening()
+    {
+        AppSettings.ShowSplitViewLayout.Value = true;
+        AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        double leftWidth;
+        double fileWidth;
+        using (FormBrowse form = ShowBrowse())
+        {
+            try
+            {
+                await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+                Grid main = form.FindControl<Grid>("MainSplitContainer")!;
+                GridSplitter sidebar = form.FindControl<GridSplitter>("leftPanelSplitter")!;
+                double initialLeftWidth = main.ColumnDefinitions[0].ActualWidth;
+                Drag(form, sidebar, 44);
+                leftWidth = main.ColumnDefinitions[0].ActualWidth;
+                leftWidth.Should().BeApproximately(initialLeftWidth + 44, 2);
+
+                Click(form, form.DiffTabPage, MouseButton.Left);
+                form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(form.DiffTabPage);
+                Grid diff = form.revisionDiff.FindControl<Grid>("DiffSplitContainer")!;
+                GridSplitter divider = form.revisionDiff.FindControl<GridSplitter>("DiffSplitter")!;
+                double initialFileWidth = diff.ColumnDefinitions[0].ActualWidth;
+                Drag(form, divider, 38);
+                fileWidth = diff.ColumnDefinitions[0].ActualWidth;
+                fileWidth.Should().BeApproximately(initialFileWidth + 38, 2);
+
+                Click(form, form.CommitInfoTabPage, MouseButton.Left);
+                await WaitUntilAsync(() => form.CommitInfoTabControl.SelectedItem == form.CommitInfoTabPage
+                    && (TopLevel.GetTopLevel(divider) is null || !divider.IsEffectivelyVisible));
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        using FormBrowse reopened = ShowBrowse();
+        try
+        {
+            await reopened.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            Grid main = reopened.FindControl<Grid>("MainSplitContainer")!;
+            main.ColumnDefinitions[0].ActualWidth.Should().BeApproximately(leftWidth, 2);
+            Click(reopened, reopened.DiffTabPage, MouseButton.Left);
+            Grid diff = reopened.revisionDiff.FindControl<Grid>("DiffSplitContainer")!;
+            diff.ColumnDefinitions[0].ActualWidth.Should().BeApproximately(fileWidth, 2);
+        }
+        finally
+        {
+            reopened.Close();
+        }
+
+        return;
+
+        FormBrowse ShowBrowse()
+        {
+            FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1160, Height = 800 };
+            form.Show();
+            return form;
+        }
+
+        static void Drag(Window owner, GridSplitter splitter, double distance)
+        {
+            owner.UpdateLayout();
+            Point start = splitter.TranslatePoint(new Rect(splitter.Bounds.Size).Center, owner)!.Value;
+            owner.MouseMove(start);
+            owner.MouseDown(start, MouseButton.Left);
+            Point finish = new(start.X + distance, start.Y);
+            owner.MouseMove(finish, RawInputModifiers.LeftMouseButton);
+            owner.MouseUp(finish, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            owner.UpdateLayout();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task GitIgnore_actions_should_apply_defaults_and_the_owned_pattern_then_reopen_saved_rules()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        string path = Path.Combine(module.WorkingDir, ".gitignore");
+        File.WriteAllText(path, "# existing ignore");
+        using FormBrowse browse = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        WinFormsShims.IOsShell originalShell = WinFormsShims.ShimHost.OsShell;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(Arg.Any<string>(), WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        WinFormsShims.ShimHost.OsShell = shell;
+        browse.Show();
+        try
+        {
+            await browse.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            await UseIgnoreAsync(async ignore =>
+            {
+                DialogTestSupport.GitIgnoreAccessor controls = ignore.GetTestAccessor();
+                ignore.ClickControl(ignore.FindControl<HyperlinkButton>("lnkGitIgnoreGenerate")!);
+                ignore.ClickControl(ignore.FindControl<HyperlinkButton>("lnkGitIgnorePatterns")!);
+                shell.Received(1).TryLaunch("https://www.gitignore.io/", WinFormsShims.OsShellLaunchKind.OpenUri);
+                shell.Received(1).TryLaunch("https://github.com/github/gitignore", WinFormsShims.OsShellLaunchKind.OpenUri);
+                ignore.ClickControl(controls.AddDefault);
+                await WaitUntilAsync(() => controls.Editor.GetText().Contains("Thumbs.db", StringComparison.Ordinal));
+
+                Exception? failure = null;
+                using IDisposable pattern = Window.WindowOpenedEvent.AddClassHandler<FormAddToGitIgnore>((child, _) =>
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        try
+                        {
+                            child.Owner.Should().BeSameAs(ignore);
+                            TextBox editor = child.FindControl<TextBox>("FilePattern")!;
+                            child.ClickControl(editor);
+                            child.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                            child.KeyTextInput("parity-*.tmp");
+                            child.ClickControl(child.FindControl<Button>("AddToIgnore")!);
+                            child.IsVisible.Should().BeFalse();
+                        }
+                        catch (Exception ex)
+                        {
+                            failure = ex;
+                            child.Close();
+                        }
+                    }));
+                ignore.ClickControl(controls.AddPattern);
+                failure.Should().BeNull();
+                await WaitUntilAsync(() => controls.Editor.GetText().Contains("parity-*.tmp", StringComparison.Ordinal));
+                ignore.ClickControl(controls.Save);
+            });
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("check-ignore") { "--quiet", "Thumbs.db" }).Should().BeTrue();
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("check-ignore") { "--quiet", "parity-application.tmp" }).Should().BeTrue();
+            await UseIgnoreAsync(ignore =>
+            {
+                DialogTestSupport.GitIgnoreAccessor controls = ignore.GetTestAccessor();
+                controls.Editor.GetText().Should().Contain("# existing ignore").And.Contain("Thumbs.db").And.Contain("parity-*.tmp");
+                ignore.ClickControl(controls.Cancel);
+                return Task.CompletedTask;
+            });
+        }
+        finally
+        {
+            browse.Close();
+            WinFormsShims.ShimHost.OsShell = originalShell;
+        }
+
+        return;
+
+        async Task UseIgnoreAsync(Func<FormGitIgnore, Task> drive)
+        {
+            TaskCompletionSource done = new();
+            using IDisposable window = Window.WindowOpenedEvent.AddClassHandler<FormGitIgnore>((ignore, args) =>
+                _ = Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    try
+                    {
+                        ignore.Owner.Should().BeSameAs(browse);
+                        await WaitUntilAsync(() => ignore.GetTestAccessor().Save.IsEnabled);
+                        await drive(ignore);
+                        ignore.IsVisible.Should().BeFalse();
+                        done.TrySetResult();
+                    }
+                    catch (Exception ex)
+                    {
+                        done.TrySetException(ex);
+                        ignore.Close();
+                    }
+                }));
+            MenuItem menu = GetMainMenuItem(browse, "repositoryToolStripMenuItem");
+            Click(browse, menu, MouseButton.Left);
+            MenuItem edit = menu.Items.OfType<MenuItem>().Single(item => item.Name == "editgitignoreToolStripMenuItem1");
+            Click(TopLevel.GetTopLevel(edit)!, edit, MouseButton.Left);
+            await done.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(".gitignore", "editgitignoreToolStripMenuItem1", "parity-fixture.*")]
+    [TestCase(".gitattributes", "editGitAttributesToolStripMenuItem", "*.txt text")]
+    [TestCase(".mailmap", "editmailmapToolStripMenuItem", "Canonical Name <canonical@example.test> <alias@example.test>")]
+    public async Task Repository_rule_menu_should_reopen_saved_text_and_preserve_it_after_a_cancelled_edit(string fileName, string menuName, string rule)
+    {
+        using IDisposable messageBoxes = DialogTestSupport.UseNativeMessageBoxes();
+        GitModule module = CreateRepositoryWithInitialCommit();
+        string path = Path.Combine(module.WorkingDir, fileName);
+        const string initial = "# fixture";
+        string savedRule = rule + Environment.NewLine;
+        string savedComment = initial + Environment.NewLine;
+        File.WriteAllText(path, initial);
+        using FormBrowse browse = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        browse.Show();
+        try
+        {
+            await browse.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            await DriveEditorAsync(initial, (dialog, viewer, save) =>
+            {
+                EnterRule(dialog, viewer, rule);
+                dialog.ClickControl(save);
+            });
+            File.ReadAllText(path).Should().Be(savedRule);
+            switch (fileName)
+            {
+                case ".gitattributes":
+                    module.GitExecutable.GetOutput(new GitArgumentBuilder("check-attr") { "text", "--", "tracked.txt" })
+                        .Trim().Should().Be("tracked.txt: text: set");
+                    break;
+                case ".mailmap":
+                    module.GitExecutable.GetOutput(new GitArgumentBuilder("check-mailmap") { "Alias <alias@example.test>".Quote() })
+                        .Trim().Should().Be("Canonical Name <canonical@example.test>");
+                    break;
+                default:
+                    module.GitExecutable.RunCommand(new GitArgumentBuilder("check-ignore") { "--quiet", "parity-fixture.log" })
+                        .Should().BeTrue();
+                    break;
+            }
+
+            await DriveEditorAsync(savedRule, (dialog, viewer, _) =>
+            {
+                EnterRule(dialog, viewer, "# discarded");
+                string[] answers = ["Cancel", "No"];
+                int prompts = 0;
+                using IDisposable observer = DialogTestSupport.OnMessageBoxOpened(confirmation =>
+                {
+                    try
+                    {
+                        confirmation.Owner.Should().BeSameAs(dialog);
+                        string answer = answers[prompts++];
+                        ClickAnswer(confirmation, answer);
+                    }
+                    catch
+                    {
+                        confirmation.Close();
+                        throw;
+                    }
+                });
+                dialog.PressKey(Key.Escape, PhysicalKey.Escape, RawInputModifiers.Control);
+                prompts.Should().Be(0);
+                if (dialog is FormGitIgnore ignore)
+                {
+                    dialog.ClickControl(ignore.GetTestAccessor().Cancel);
+                }
+                else
+                {
+                    dialog.PressKey(Key.Escape, PhysicalKey.Escape);
+                }
+
+                dialog.IsVisible.Should().BeTrue();
+                viewer.GetText().Should().Be("# discarded");
+                dialog.Activate();
+                Dispatcher.UIThread.RunJobs();
+                dialog.PressKey(Key.Escape, PhysicalKey.Escape);
+                prompts.Should().Be(2);
+            });
+            File.ReadAllText(path).Should().Be(savedRule);
+
+            await DriveEditorAsync(savedRule, (dialog, viewer, _) =>
+            {
+                EnterRule(dialog, viewer, initial);
+                using IDisposable observer = DialogTestSupport.OnMessageBoxOpened(confirmation => ClickAnswer(confirmation, "Yes"));
+                dialog.PressKey(Key.Escape, PhysicalKey.Escape);
+            });
+            File.ReadAllText(path).Should().Be(savedComment);
+            await DriveEditorAsync(savedComment, (dialog, _, _) => dialog.PressKey(Key.Escape, PhysicalKey.Escape));
+        }
+        finally
+        {
+            browse.Close();
+        }
+
+        return;
+
+        async Task DriveEditorAsync(string expected, Action<Window, GitUI.Editor.FileViewer, Button> drive)
+        {
+            TaskCompletionSource completion = new();
+            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, args) =>
+            {
+                (GitUI.Editor.FileViewer? viewer, Button? save) = dialog switch
+                {
+                    FormGitIgnore ignore => (ignore.GetTestAccessor().Editor, ignore.GetTestAccessor().Save),
+                    FormGitAttributes attributes => (attributes.GetTestAccessor().Editor, attributes.GetTestAccessor().Save),
+                    FormMailMap mailMap => (mailMap.GetTestAccessor().Editor, mailMap.GetTestAccessor().Save),
+                    _ => (null, null),
+                };
+                if (viewer is null || save is null)
+                {
+                    return;
+                }
+
+                _ = Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    try
+                    {
+                        dialog.Owner.Should().BeSameAs(browse);
+                        await WaitUntilAsync(() => viewer.GetText() == expected && save.IsEnabled);
+                        drive(dialog, viewer, save);
+                        dialog.IsVisible.Should().BeFalse();
+                        completion.TrySetResult();
+                    }
+                    catch (Exception ex)
+                    {
+                        completion.TrySetException(ex);
+                        using IDisposable dismissPrompt = DialogTestSupport.OnMessageBoxOpened(confirmation => ClickAnswer(confirmation, "No"));
+                        dialog.Close();
+                    }
+                });
+            });
+            MenuItem repository = GetMainMenuItem(browse, "repositoryToolStripMenuItem");
+            Click(browse, repository, MouseButton.Left);
+            MenuItem edit = repository.Items.OfType<MenuItem>().Single(item => item.Name == menuName);
+            Click(TopLevel.GetTopLevel(edit)!, edit, MouseButton.Left);
+            await completion.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        }
+
+        static void EnterRule(Window dialog, GitUI.Editor.FileViewer viewer, string text)
+        {
+            Click(dialog, viewer.TextEditor.TextArea, MouseButton.Left);
+            dialog.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+            dialog.KeyTextInput(text);
+            viewer.GetText().Should().Be(text);
+        }
+
+        static void ClickAnswer(Window confirmation, string answer)
+        {
+            try
+            {
+                Button button = confirmation.GetVisualDescendants().OfType<Button>().Single(candidate => Equals(candidate.Content, answer));
+                Click(confirmation, button, MouseButton.Left);
+                confirmation.IsVisible.Should().BeFalse();
+            }
+            finally
+            {
+                if (confirmation.IsVisible)
+                {
+                    confirmation.Close();
+                }
+            }
+        }
+    }
 
     [AvaloniaTest]
     [NonParallelizable]
@@ -217,7 +742,7 @@ public sealed class FormBrowseTests
                 item.IsEnabled.Should().BeTrue();
                 TaskCompletionSource<WindowBase?> observedOwner = new();
                 Exception? unexpectedPrompt = null;
-                using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, _) =>
+                using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, args) =>
                 {
                     if (dialog.Classes.Contains("gitextensions-task-dialog"))
                     {
@@ -538,7 +1063,7 @@ public sealed class FormBrowseTests
 
             TaskCompletionSource<WindowBase?> observedOwner = new();
             bool pickedFolder = false;
-            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, _) =>
+            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, args) =>
             {
                 if (dialog.GetType() != dialogType)
                 {
@@ -865,7 +1390,7 @@ public sealed class FormBrowseTests
             DashboardLinkLabel action = dashboard.GetVisualDescendants().OfType<DashboardLinkLabel>().Single(link =>
                 link.GetVisualDescendants().OfType<DashboardTextBlock>().Any(text => text.Text == caption));
             TaskCompletionSource<WindowBase?> observedOwner = new();
-            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, _) =>
+            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, args) =>
             {
                 if (dialog.GetType() != dialogType)
                 {
@@ -1393,7 +1918,7 @@ public sealed class FormBrowseTests
             openedDialog?.Close();
             menu.Hide();
         };
-        using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, _) =>
+        using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, args) =>
         {
             if (configure ? dialog is FormRecentReposSettings : dialog is FormOpenDirectory)
             {
@@ -2145,11 +2670,6 @@ public sealed class FormBrowseTests
     [SetUp]
     public void SetUp()
     {
-        if (Environment.GetEnvironmentVariable("GITEXTENSIONS_WAVE2_TRACE") is string trace)
-        {
-            File.AppendAllText(trace, $"{DateTime.Now:O} START {TestContext.CurrentContext.Test.Name}\n");
-        }
-
         AvaloniaSynchronizationContext.InstallIfNeeded();
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
         _settingsScope = new AppSettingsTestScope();
@@ -2177,11 +2697,6 @@ public sealed class FormBrowseTests
     [TearDown]
     public void TearDown()
     {
-        if (Environment.GetEnvironmentVariable("GITEXTENSIONS_WAVE2_TRACE") is string trace)
-        {
-            File.AppendAllText(trace, $"{DateTime.Now:O} END {TestContext.CurrentContext.Test.Name}\n");
-        }
-
         try
         {
             AppSettings.RevisionGraphShowArtificialCommits.Value = _revisionGraphShowArtificialCommits;
@@ -6463,7 +6978,7 @@ public sealed class FormBrowseTests
             form.Show();
             await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == first.GetCurrentCheckout()
                 && form.RevisionGrid.FindControl<TextBlock>("lblLoadingStatus")!.Text == "1 revisions");
-            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, _) =>
+            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, args) =>
             {
                 if (dialog is not FormOpenDirectory)
                 {
@@ -9044,6 +9559,8 @@ public sealed class FormBrowseTests
     [TestCase("remote", false)]
     [TestCase("typed expression", false)]
     [TestCase("local", true)]
+    [TestCase("local pointer", true)]
+    [TestCase("cancel", true)]
     [TestCase("long local", false)]
     [TestCase("missing expression", false)]
     [TestCase("merge base moves", false)]
@@ -9055,6 +9572,7 @@ public sealed class FormBrowseTests
         bool missing = input == "missing expression";
         bool mergeBaseClears = input == "merge base clears";
         bool chooseCommit = input == "new comparison commit";
+        bool cancelled = input == "cancel";
         bool useMergeBase = mergeBaseClears || chooseCommit || input == "merge base moves";
         GitModule module = CreateRepositoryWithInitialCommit();
         string selectedName = input switch
@@ -9118,11 +9636,30 @@ public sealed class FormBrowseTests
                     try
                     {
                         BranchSelector selector = picker.FindControl<BranchSelector>("branchSelector")!;
-                        selector.FindControl<RadioButton>("LocalBranch")!.IsChecked = input != "remote";
-                        ComboBox branches = selector.FindControl<ComboBox>("Branches")!;
-                        if (input is "typed expression" or "missing expression")
+                        picker.UpdateLayout();
+                        RadioButton targetKind = selector.FindControl<RadioButton>(input == "remote" ? "Remotebranch" : "LocalBranch")!;
+                        if (targetKind.IsChecked != true)
                         {
-                            branches.Text = selectedName;
+                            picker.ClickControl(targetKind);
+                        }
+
+                        ComboBox branches = selector.FindControl<ComboBox>("Branches")!;
+                        if (input == "local pointer")
+                        {
+                            Point arrow = branches.TranslatePoint(new Point(branches.Bounds.Width - 9, branches.Bounds.Height / 2), picker)!.Value;
+                            picker.MouseDown(arrow, MouseButton.Left);
+                            picker.MouseUp(arrow, MouseButton.Left);
+                            branches.IsDropDownOpen.Should().BeTrue();
+                            ComboBoxItem choice = branches.ContainerFromItem(selectedName) as ComboBoxItem
+                                ?? throw new InvalidOperationException("The requested branch did not have a visible row.");
+                            Click(TopLevel.GetTopLevel(choice)!, choice, MouseButton.Left);
+                        }
+                        else if (input is "local" or "typed expression" or "missing expression" or "cancel")
+                        {
+                            TextBox editor = branches.GetVisualDescendants().OfType<TextBox>().Single();
+                            picker.ClickControl(editor);
+                            picker.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                            picker.KeyTextInput(selectedName);
                         }
                         else
                         {
@@ -9130,7 +9667,16 @@ public sealed class FormBrowseTests
                             branches.SelectedItem = selectedName;
                         }
 
-                        picker.FindControl<Button>("btnCompare")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        Button compare = picker.FindControl<Button>("btnCompare")!;
+                        compare.IsDefault.Should().BeTrue();
+                        if (cancelled || input == "local")
+                        {
+                            picker.PressKey(cancelled ? Key.Escape : Key.Enter, cancelled ? PhysicalKey.Escape : PhysicalKey.Enter);
+                        }
+                        else
+                        {
+                            picker.ClickControl(compare);
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -9180,7 +9726,12 @@ public sealed class FormBrowseTests
                 browse.Show();
                 await WaitUntilAsync(() => browse.RevisionGrid.SelectedRevision?.ObjectId == head);
                 deadline.Start();
-                browse.RevisionGrid.ExecuteCommand(RevisionGridControl.Command.CompareToBranch).Should().BeTrue();
+                browse.RevisionGrid._gridView.Focus().Should().BeTrue();
+                browse.PressKey(Key.Apps, PhysicalKey.ContextMenu);
+                MenuItem compareMenu = browse.RevisionGrid.FindControl<MenuItem>("compareToolStripMenuItem")!;
+                Click(TopLevel.GetTopLevel(compareMenu)!, compareMenu, MouseButton.Left);
+                MenuItem compare = compareMenu.Items.OfType<MenuItem>().Single(item => item.Name == "compareToBranchToolStripMenuItem");
+                Click(TopLevel.GetTopLevel(compare)!, compare, MouseButton.Left);
                 deadline.Stop();
             }
             else
@@ -9203,6 +9754,13 @@ public sealed class FormBrowseTests
             pickerFailure.Should().BeNull();
             openedPicker.Should().NotBeNull();
             openedPicker!.GetType().Should().Be(chooseCommit ? typeof(FormChooseCommit) : typeof(FormCompareToBranch));
+            if (cancelled)
+            {
+                openedDiff.Should().BeNull();
+                browse!.RevisionGrid.SelectedRevision?.ObjectId.Should().Be(head);
+                return;
+            }
+
             FormDiff? result = initialDiff ?? openedDiff;
             result.Should().NotBeNull();
             if (missing)
@@ -9393,7 +9951,7 @@ public sealed class FormBrowseTests
         return module;
     }
 
-    private static async Task WaitUntilAsync(Func<bool> condition)
+    private static async Task WaitUntilAsync(Func<bool> condition, Func<string>? timeoutReason = null)
     {
         Stopwatch stopwatch = Stopwatch.StartNew();
         while (!condition() && stopwatch.Elapsed < TimeSpan.FromSeconds(15))
@@ -9402,7 +9960,7 @@ public sealed class FormBrowseTests
             await Task.Delay(10);
         }
 
-        condition().Should().BeTrue("the repository reload should complete before the timeout");
+        condition().Should().BeTrue(timeoutReason?.Invoke() ?? "the repository reload should complete before the timeout");
     }
 
     // The form creates its own GPG provider, as the original does; the test replaces it before the first selection.

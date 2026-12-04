@@ -12,6 +12,7 @@ public sealed class WinFormsMenuFlyout : MenuFlyout
 
     protected override Control CreatePresenter()
     {
+        EnsureWritableItems(this);
         MenuFlyoutPresenter presenter = new(new MenuMnemonicInteractionHandler(true))
         {
             ItemsSource = Items,
@@ -19,5 +20,15 @@ public sealed class WinFormsMenuFlyout : MenuFlyout
         presenter[!ItemsControl.ItemTemplateProperty] = this[!ItemTemplateProperty];
         presenter[!ItemsControl.ItemContainerThemeProperty] = this[!ItemContainerThemeProperty];
         return presenter;
+    }
+
+    internal static void EnsureWritableItems(MenuFlyout menu)
+    {
+        // Avalonia unwraps ItemCollection to its current backing list when the presenter attaches.
+        // Initialize an empty writable list before Opening populates it.
+        if (menu.Items.Count == 0 && !menu.Items.IsReadOnly)
+        {
+            menu.Items.Clear();
+        }
     }
 }
