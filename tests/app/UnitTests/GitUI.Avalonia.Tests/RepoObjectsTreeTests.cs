@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
@@ -23,6 +24,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtensions.ParityCapture;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.LeftPanel;
 using GitUI.LeftPanel.Interfaces;
 using GitUI.UserControls.RevisionGrid;
@@ -63,6 +65,23 @@ public sealed class RepoObjectsTreeTests
             ThreadHelper.JoinableTaskContext = _previousContext!;
             _context.Dispose();
         }
+    }
+
+    [AvaloniaTest]
+    public void Repository_tree_item_accessible_name_should_follow_header_replacement_and_live_caption_changes()
+    {
+        NativeTreeViewItem item = new() { Header = RepoObjectsTree.CreateHeader("Branches", icon: null) };
+        AutomationPeer peer = ControlAutomationPeer.CreatePeerForElement(item)!;
+
+        peer.GetName().Should().Be("Branches");
+
+        item.SetText("Local branches");
+
+        peer.GetName().Should().Be("Local branches");
+
+        item.Header = RepoObjectsTree.CreateHeader("Tags", icon: null);
+
+        peer.GetName().Should().Be("Tags");
     }
 
     [AvaloniaTest]

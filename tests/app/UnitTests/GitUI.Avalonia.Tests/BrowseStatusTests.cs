@@ -62,6 +62,11 @@ public sealed class BrowseStatusTests
             .And.Contain("2 commit(s) should be integrated")
             .And.Contain("Ctrl+Up");
 
+        button.ResetBeforeUpdate();
+
+        button.GetTestAccessor().GetButtonText().Should().BeEmpty();
+        ToolTip.GetTip(button)?.ToString().Should().Be("Push");
+
         button.DisplayAheadBehindInformation(aheadBehindData: null, branchName, shortcut: string.Empty);
 
         button.Classes.Contains("gitextensions-icon-only").Should().BeTrue();

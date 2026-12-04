@@ -62,7 +62,21 @@ internal sealed class TaskbarManager
         => _shell.SetProgressValue(OwnerHandle, Convert.ToUInt64(currentValue), Convert.ToUInt64(maximumValue));
 
     internal void SetOverlayIcon(TaskbarIcon? icon, string accessibilityText)
-        => _shell.SetOverlayIcon(OwnerHandle, icon, accessibilityText);
+        => RunWithTaskbar(() => _shell.SetOverlayIcon(OwnerHandle, icon, accessibilityText));
+
+    internal static void RunWithTaskbar(Action action)
+    {
+        const int TaskbarNotImplemented = unchecked((int)0x80004001);
+
+        try
+        {
+            action();
+        }
+        catch (ShellException ex) when (ex.HResult == TaskbarNotImplemented)
+        {
+            // Windows returns E_NOTIMPL when the desktop has no taskbar.
+        }
+    }
 
     // parity-scaffolding: replaces only the native shell boundary, never the taskbar state above it.
     internal readonly struct TestAccessor
