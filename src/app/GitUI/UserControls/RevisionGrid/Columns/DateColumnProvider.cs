@@ -8,9 +8,10 @@ namespace GitUI.UserControls.RevisionGrid.Columns;
 
 internal sealed class DateColumnProvider : ColumnProvider
 {
-    // Format used when the user opts in to omitting the seconds to keep the commit list compact (issue #11812);
-    // the full timestamp is still available in the cell tooltip.
-    private const string OmittedSecondsDateColumnFormat = "yyyy-MM-dd HH:mm";
+    // Culture-aware general date/time formats: "G" (default) includes seconds, "g" is its seconds-less counterpart.
+    // The user opts in to "g" to keep the commit list compact (issue #11812); the full timestamp stays in the cell tooltip.
+    private const string DefaultDateColumnFormat = "G";
+    private const string OmittedSecondsDateColumnFormat = "g";
 
     private readonly RevisionGridControl _grid;
 
@@ -56,7 +57,7 @@ internal sealed class DateColumnProvider : ColumnProvider
     ///  Formats a date for the commit list. The seconds are omitted only when the user opts in
     ///  (issue #11812); by default the full timestamp is shown.
     /// </summary>
-    internal static string FormatDate(DateTime dt)
+    private static string FormatDate(DateTime dt, IFormatProvider? formatProvider = null)
     {
         if (dt == DateTime.MinValue || dt == DateTime.MaxValue)
         {
@@ -68,12 +69,12 @@ internal sealed class DateColumnProvider : ColumnProvider
             return LocalizationHelpers.GetRelativeDateString(DateTime.Now, dt, displayWeeks: false);
         }
 
-        return dt.ToString(GetDateFormat());
+        return dt.ToString(GetDateFormat(), formatProvider);
     }
 
     private static string GetDateFormat()
     {
-        return AppSettings.OmitSecondsInRevisionGridDate ? OmittedSecondsDateColumnFormat : "G";
+        return AppSettings.OmitSecondsInRevisionGridDate ? OmittedSecondsDateColumnFormat : DefaultDateColumnFormat;
     }
 
     public override bool TryGetToolTip(DataGridViewCellMouseEventArgs e, GitRevision revision, [NotNullWhen(returnValue: true)] out string? toolTip)
@@ -96,5 +97,13 @@ internal sealed class DateColumnProvider : ColumnProvider
         }
 
         return true;
+    }
+
+    internal static TestAccessor GetTestAccessor() => new();
+
+    internal readonly struct TestAccessor
+    {
+        internal string FormatDate(DateTime dt, IFormatProvider? formatProvider = null)
+            => DateColumnProvider.FormatDate(dt, formatProvider);
     }
 }
