@@ -468,29 +468,17 @@ public partial class CommandsTests
     }
 
     [Test]
-    public void Rebase_should_qualify_numeric_branch_name()
+    public void Rebase_should_not_rewrite_numeric_arguments()
     {
+        // From/BranchName may be short commit ids that happen to be all decimal digits
         Commands.RebaseOptions rebaseOptions = new()
         {
-            BranchName = "13435",
-            From = "99999",
-            OnTo = "88888"
+            BranchName = "12345678",
+            From = "87654321",
+            OnTo = "refs/heads/13435"
         };
 
-        Commands.Rebase(rebaseOptions).Arguments.Should().Be("-c rebase.autosquash=false rebase --onto refs/heads/88888 \"refs/heads/99999\" \"refs/heads/13435\"");
-    }
-
-    [Test]
-    public void Rebase_should_not_qualify_non_branch_names()
-    {
-        Commands.RebaseOptions rebaseOptions = new()
-        {
-            BranchName = "branch",
-            From = "from",
-            OnTo = "onto"
-        };
-
-        Commands.Rebase(rebaseOptions).Arguments.Should().Be("-c rebase.autosquash=false rebase --onto onto \"from\" \"branch\"");
+        Commands.Rebase(rebaseOptions).Arguments.Should().Be("-c rebase.autosquash=false rebase --onto refs/heads/13435 \"87654321\" \"12345678\"");
     }
 
     [Test]

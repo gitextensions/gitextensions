@@ -349,15 +349,15 @@ public partial class FormRebase : GitExtensionsDialog
                 UpdateRefs = updateRefChoice,
             };
 
-            // A numeric tag must not be qualified as a local branch
-            string selectedRef = BranchComboBox.GetQualifiedNameIfNumericNonHead(cboBranches.Text, cboBranches.DataSource as IEnumerable<IGitRef>);
+            // Qualify numeric names only when they are known refs; the text may also be a (short) commit id
+            string selectedRef = BranchComboBox.QualifyNumericRefNames(cboBranches.Text, cboBranches.DataSource as IEnumerable<IGitRef>);
 
             if (chkSpecificRange.Checked && !string.IsNullOrWhiteSpace(txtFrom.Text) && !string.IsNullOrWhiteSpace(cboTo.Text))
             {
                 // Rebase onto
                 rebaseOptions.OnTo = selectedRef;
                 rebaseOptions.From = txtFrom.Text;
-                rebaseOptions.BranchName = cboTo.Text;
+                rebaseOptions.BranchName = BranchComboBox.QualifyNumericRefNames(cboTo.Text, cboTo.DataSource as IEnumerable<IGitRef>);
             }
             else
             {
