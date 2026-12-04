@@ -1655,10 +1655,9 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                 _isRefreshingRevisions = false;
                 RevisionsLoaded?.Invoke(this, new RevisionLoadEventArgs(this, UICommands, getUnfilteredRefs, getStashRevs, forceRefreshRefs));
 
-                await TaskScheduler.Default;
-
                 if (ShowBuildServerInfo)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     await _buildServerWatcher.LaunchBuildServerInfoFetchOperationAsync();
                 }
             });

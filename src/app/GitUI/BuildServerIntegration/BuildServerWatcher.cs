@@ -37,7 +37,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     private readonly RevisionDataGridView _revisionGridView;
     private readonly IRevisionGridInfo _revisionGridInfo;
     private readonly IServiceProvider _serviceProvider;
-    private IDisposable? _buildStatusCancellationToken;
+    private SingleAssignmentDisposable? _activeSubscription;
     private IBuildServerAdapter? _buildServerAdapter;
     private readonly Lock _observerLock = new();
 
@@ -55,12 +55,22 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
 
     public async Task LaunchBuildServerInfoFetchOperationAsync()
     {
-        IGitModule module = _serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
-        CancellationToken launchToken = _launchCancellation.Next();
+        IGitModule module;
+        CancellationToken launchToken;
+        SingleAssignmentDisposable subscription = new();
+        SingleAssignmentDisposable? previousSubscription;
+        lock (_observerLock)
+        {
+            module = _serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
+            launchToken = _launchCancellation.Next();
+            previousSubscription = _activeSubscription;
+            _activeSubscription = subscription;
+        }
+
         await TaskScheduler.Default;
 
+        previousSubscription?.Dispose();
         launchToken.ThrowIfCancellationRequested();
-        CancelBuildStatusFetchOperation();
 
         IBuildServerAdapter? buildServerAdapter = await GetBuildServerAdapterAsync(module, launchToken).ConfigureAwait(false);
         try
@@ -119,33 +129,30 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
             buildServerAdapter.GetFinishedBuildsSince(scheduler, nowFrozen)
                         .Finally(() => shouldLookForNewlyFinishedBuilds = false));
 
-        CancelBuildStatusFetchOperation();
-        lock (_observerLock)
+        // If superseded during adapter setup, assigning to the disposed slot tears down only this launch.
+        subscription.Disposable = new CompositeDisposable
         {
-            _buildStatusCancellationToken = new CompositeDisposable
-                {
-                    fullDayObservable.OnErrorResumeNext(fullObservable)
-                                     .OnErrorResumeNext(Observable.Empty<BuildInfo>()
-                                                                  .DelaySubscription(LongPollInterval)
-                                                                  .OnErrorResumeNext(fromNowObservable)
-                                                                  .Retry()
-                                                                  .Repeat())
-                                     .ObserveOn(MainThreadScheduler.Instance)
-                                     .Subscribe(UpdateAndReportExceptions),
+            fullDayObservable.OnErrorResumeNext(fullObservable)
+                             .OnErrorResumeNext(Observable.Empty<BuildInfo>()
+                                                          .DelaySubscription(LongPollInterval)
+                                                          .OnErrorResumeNext(fromNowObservable)
+                                                          .Retry()
+                                                          .Repeat())
+                             .ObserveOn(MainThreadScheduler.Instance)
+                             .Subscribe(UpdateAndReportExceptions),
 
-                    runningBuildsObservable.Do(buildInfo =>
-                                                {
-                                                    anyRunningBuilds = true;
-                                                    shouldLookForNewlyFinishedBuilds = true;
-                                                })
-                                           .OnErrorResumeNext(delayObservable)
-                                           .Retry()
-                                           .Finally(() => anyRunningBuilds = false)
-                                           .Repeat()
-                                           .ObserveOn(MainThreadScheduler.Instance)
-                                           .Subscribe(UpdateAndReportExceptions)
-                };
-        }
+            runningBuildsObservable.Do(buildInfo =>
+                                    {
+                                        anyRunningBuilds = true;
+                                        shouldLookForNewlyFinishedBuilds = true;
+                                    })
+                                   .OnErrorResumeNext(delayObservable)
+                                   .Retry()
+                                   .Finally(() => anyRunningBuilds = false)
+                                   .Repeat()
+                                   .ObserveOn(MainThreadScheduler.Instance)
+                                   .Subscribe(UpdateAndReportExceptions)
+        };
 
         await _revisionGridView.SwitchToMainThreadAsync(launchToken);
 
@@ -162,9 +169,20 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
 
     public void CancelBuildStatusFetchOperation()
     {
-        IDisposable? cancellationToken = Interlocked.Exchange(ref _buildStatusCancellationToken, null);
+        SingleAssignmentDisposable subscription;
+        lock (_observerLock)
+        {
+            if (_activeSubscription is null)
+            {
+                return;
+            }
 
-        cancellationToken?.Dispose();
+            subscription = _activeSubscription;
+            _activeSubscription = null;
+            _launchCancellation.CancelCurrent();
+        }
+
+        subscription.Dispose();
     }
 
     public IBuildServerCredentials? GetBuildServerCredentials(IBuildServerAdapter buildServerAdapter, bool useStoredCredentialsIfExisting)
@@ -315,14 +333,6 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
 
     private void OnBuildInfoUpdate(BuildInfo buildInfo)
     {
-        lock (_observerLock)
-        {
-            if (_buildStatusCancellationToken is null)
-            {
-                return;
-            }
-        }
-
         foreach (ObjectId commitHash in buildInfo.CommitHashList)
         {
             int? index = _revisionGridView.TryGetRevisionIndex(commitHash);
@@ -406,7 +416,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
 
                 IBuildServerAdapter buildServerAdapter = export.Value;
 
-                buildServerAdapter.Initialize(new AdapterWatcher(this, module), BuildServerSettings.GetSettingsSource(effectiveSettings),
+                buildServerAdapter.Initialize(new AdapterWatcher(this, module, launchToken), BuildServerSettings.GetSettingsSource(effectiveSettings),
                     () =>
                     {
                         // To run the `StartSettingsDialog()` in the UI Thread
@@ -540,22 +550,30 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
 
     public void OnRepositoryChanged()
     {
-        _launchCancellation.CancelCurrent();
         CancelBuildStatusFetchOperation();
         _buildServerAdapter?.OnRepositoryChanged();
     }
 
-    // Adapters retain this callback object. Expand variables against their own configuration's repository.
-    private sealed class AdapterWatcher(BuildServerWatcher owner, IGitModule module) : IBuildServerWatcher
+    /// <summary>
+    ///  Adapters retain their callbacks. Keep variable expansion on the original repository and
+    ///  prevent superseded adapters from prompting or controlling the current poll.
+    /// </summary>
+    internal sealed class AdapterWatcher(IBuildServerWatcher owner, IGitModule module, CancellationToken lifetime) : IBuildServerWatcher
     {
         private readonly RepoNameExtractor _repoNameExtractor = new(new PinnedGitModuleProvider(module));
 
         public IBuildServerCredentials? GetBuildServerCredentials(IBuildServerAdapter adapter, bool useStoredCredentialsIfExisting)
-            => owner.GetBuildServerCredentials(adapter, useStoredCredentialsIfExisting);
+            => lifetime.IsCancellationRequested ? null : owner.GetBuildServerCredentials(adapter, useStoredCredentialsIfExisting);
 
-        public Task LaunchBuildServerInfoFetchOperationAsync() => owner.LaunchBuildServerInfoFetchOperationAsync();
+        public Task LaunchBuildServerInfoFetchOperationAsync() => lifetime.IsCancellationRequested ? Task.FromCanceled(lifetime) : owner.LaunchBuildServerInfoFetchOperationAsync();
 
-        public void CancelBuildStatusFetchOperation() => owner.CancelBuildStatusFetchOperation();
+        public void CancelBuildStatusFetchOperation()
+        {
+            if (!lifetime.IsCancellationRequested)
+            {
+                owner.CancelBuildStatusFetchOperation();
+            }
+        }
 
         public string ReplaceVariables(string projectNames) => BuildServerWatcher.ReplaceVariables(projectNames, _repoNameExtractor);
     }
