@@ -8,6 +8,7 @@ internal sealed class ReviewedFrameworkDeviationManifest
     private const int CurrentSchemaVersion = 4;
     private const string WinFormsOnlyReason = "winFormsOnly";
     private const string NativeEquivalentReason = "nativeEquivalent";
+    private const string NativeDefaultReason = "nativeDefault";
     private const string DesignerLifecycleReason = "designerLifecycle";
     private const string OwnerDeferredReason = "ownerDeferred";
 
@@ -37,29 +38,29 @@ internal sealed class ReviewedFrameworkDeviationManifest
         }
 
         List<ReviewedFrameworkDeviationEntry> entries = [];
-        foreach (JsonElement element in root.GetProperty("deviations").EnumerateArray())
+        foreach ((JsonElement element, JsonElement shared) in ReadFindingEntries(root))
         {
             ReviewedFrameworkDeviationEntry entry = new(
                 Require(element, "typeName"),
-                Require(element, "code"),
+                Require(shared, "code"),
                 Require(element, "path"),
-                Optional(element, "category"),
+                Optional(shared, "category"),
                 Optional(element, "originalPart"),
                 Optional(element, "originalAccessibility"),
                 Optional(element, "originalSignature"),
-                Optional(element, "originalValue"),
+                Optional(shared, "originalValue"),
                 Optional(element, "twinPart"),
                 Optional(element, "twinAccessibility"),
                 Optional(element, "twinSignature"),
                 Optional(element, "twinValue"),
-                Optional(element, "reason"),
+                Optional(shared, "reason"),
                 Optional(element, "targetMember"),
                 Optional(element, "targetText"),
                 Optional(element, "targetTypeName"),
                 OptionalInt(element, "targetCommentOrder"),
                 Optional(element, "nativeImplementation"),
                 Optional(element, "nativeTest"),
-                Require(element, "rationale"));
+                Require(shared, "rationale"));
             if (entry.Reason == WinFormsOnlyReason
                 && (entry.Code != "member.missing" || entry.Category is not (null or "members") || entry.IsCommentDeviation))
             {
@@ -114,6 +115,36 @@ internal sealed class ReviewedFrameworkDeviationManifest
         }
 
         return new ReviewedFrameworkDeviationManifest(entries);
+    }
+
+    private static IEnumerable<(JsonElement Entry, JsonElement Shared)> ReadFindingEntries(JsonElement root)
+    {
+        foreach (JsonElement element in root.GetProperty("deviations").EnumerateArray())
+        {
+            yield return (element, element);
+        }
+
+        if (!root.TryGetProperty("nativeDefaults", out JsonElement groups))
+        {
+            yield break;
+        }
+
+        foreach (JsonElement group in groups.EnumerateArray())
+        {
+            JsonElement findings = group.GetProperty("findings");
+            if (Require(group, "reason") != NativeDefaultReason
+                || Require(group, "category") != "designer-properties"
+                || Require(group, "code") != "designer-property.missing"
+                || findings.GetArrayLength() == 0)
+            {
+                throw new InvalidDataException("A group must name a native Designer default and list its exact findings.");
+            }
+
+            foreach (JsonElement finding in findings.EnumerateArray())
+            {
+                yield return (finding, group);
+            }
+        }
     }
 
     public InventoryComparison Apply(
@@ -486,11 +517,12 @@ internal sealed class ReviewedFrameworkDeviationManifest
             && entry.Code == "partial.missing" && entry.Path.StartsWith("part/", StringComparison.Ordinal)
             && entry.OriginalPart is not null && entry.OriginalPart == entry.OriginalValue
             && entry.TwinPart is null && entry.TwinValue is null;
-        bool isDesignerProperty = entry.Reason == NativeEquivalentReason && entry.Category == "designer-properties"
+        bool isDesignerProperty = entry.Reason is NativeEquivalentReason or NativeDefaultReason && entry.Category == "designer-properties"
             && entry.Path.StartsWith("designer-property/", StringComparison.Ordinal)
             && entry.OriginalPart?.EndsWith(".Designer.cs", StringComparison.Ordinal) == true && entry.OriginalValue is not null
             && ((entry.Code == "designer-property.missing" && entry.TwinValue is null && entry.TwinPart is null)
-                || (entry.Code == "designer-property.value" && entry.TwinValue is not null && entry.TwinPart is not null));
+                || (entry.Reason == NativeEquivalentReason && entry.Code == "designer-property.value"
+                    && entry.TwinValue is not null && entry.TwinPart is not null));
         if (!isDesignerComment && !isMissingEventWire && !isNativeMissingEventHandler && !isExtraEventWire && !isExtraEventHandler
             && !isReviewedSetting && !isNativePartial && !isDesignerProperty)
         {
@@ -670,7 +702,7 @@ internal sealed class ReviewedFrameworkDeviationManifest
         };
 
         public bool IsCommentDeviation => (Reason == NativeEquivalentReason && Category == "comments")
-            || Reason is not (null or WinFormsOnlyReason or NativeEquivalentReason or DesignerLifecycleReason or OwnerDeferredReason)
+            || Reason is not (null or WinFormsOnlyReason or NativeEquivalentReason or DesignerLifecycleReason or OwnerDeferredReason or NativeDefaultReason)
             || TargetMember is not null || TargetText is not null
             || TargetTypeName is not null || TargetCommentOrder is not null;
     }

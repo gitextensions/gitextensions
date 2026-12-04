@@ -75,6 +75,72 @@ public sealed class ParityInventoryTests
         }
     }
 
+    [TestCase("true", "Widget.Designer.cs", false)]
+    [TestCase("false", "Widget.Designer.cs", true)]
+    [TestCase("true", "Other.Designer.cs", true)]
+    public void Run_should_apply_only_the_exact_assignments_of_a_grouped_native_default(string value, string part, bool drifted)
+    {
+        using InventoryFixture fixture = new();
+        fixture.WriteOriginal("Widget.cs", """
+            namespace Sample;
+            public partial class Widget
+            {
+            }
+
+            public class Strip
+            {
+                public bool ClickThrough { get; set; }
+            }
+            """);
+        fixture.WriteOriginal("Widget.Designer.cs", $$"""
+            namespace Sample;
+            public partial class Widget
+            {
+                private Strip Included;
+                private Strip Unreviewed;
+
+                private void InitializeComponent()
+                {
+                    Included = new Strip();
+                    Included.ClickThrough = {{value}};
+                    Unreviewed = new Strip();
+                    Unreviewed.ClickThrough = true;
+                }
+            }
+            """);
+        fixture.WriteTwin("Widget.axaml.cs", "namespace Sample; public partial class Widget { }");
+        fixture.WriteFrameworkAdaptations($$"""
+            {
+              "schemaVersion": 4,
+              "deviations": [],
+              "nativeDefaults": [{
+                "reason": "nativeDefault",
+                "category": "designer-properties",
+                "code": "designer-property.missing",
+                "originalValue": "true",
+                "rationale": "The native control delivers the activating click.",
+                "findings": [
+                  {"typeName": "Sample.Widget", "path": "designer-property/Included.ClickThrough", "originalPart": "{{part}}"}
+                ]
+              }]
+            }
+            """);
+
+        if (drifted)
+        {
+            Func<InventoryReport> run = () => fixture.Run(useFrameworkAdaptations: true);
+            run.Should().Throw<InvalidDataException>();
+            return;
+        }
+
+        InventoryReport report = fixture.Run(useFrameworkAdaptations: true);
+
+        report.Findings.Should().ContainSingle(finding => finding.Category == "designer-properties")
+            .Which.Path.Should().Be("designer-property/Unreviewed.ClickThrough");
+        report.AcceptedFrameworkDeviations.Should().ContainSingle(adaptation => adaptation.Reason == "nativeDefault")
+            .Which.Path.Should().Be("designer-property/Included.ClickThrough");
+    }
+
     [Test]
     public void Run_should_retain_comment_and_event_cascades_under_the_missing_handler_root()
     {
