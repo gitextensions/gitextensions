@@ -276,7 +276,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     /// <param name="preferredRemote">The remote the branch tracks, preferred over the other remotes.</param>
     /// <param name="remoteNames">The known remote names; a prefix is only stripped when its first segment is one of them.</param>
     /// <returns>The name to keep in the selection box; the unchanged name when no translation applies.</returns>
-    internal static string TranslateBranchName(string previousBranchName, IReadOnlyCollection<string> branchNamesInNewMode, string preferredRemote = "", IReadOnlyCollection<string>? remoteNames = null)
+    private static string TranslateBranchName(string previousBranchName, IReadOnlyCollection<string> branchNamesInNewMode, string preferredRemote = "", IReadOnlyCollection<string>? remoteNames = null)
     {
         if (string.IsNullOrWhiteSpace(previousBranchName))
         {
@@ -641,5 +641,13 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     private void Branches_TextChanged(object sender, EventArgs e)
     {
         Errors.SetError(Branches, "");
+    }
+
+    internal static TestAccessor GetTestAccessor() => new();
+
+    internal readonly struct TestAccessor
+    {
+        public string TranslateBranchName(string previousBranchName, IReadOnlyCollection<string> branchNamesInNewMode, string preferredRemote = "", IReadOnlyCollection<string>? remoteNames = null)
+            => FormCheckoutBranch.TranslateBranchName(previousBranchName, branchNamesInNewMode, preferredRemote, remoteNames);
     }
 }

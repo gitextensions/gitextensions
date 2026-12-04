@@ -131,5 +131,5 @@ public sealed class FormCheckoutBranchTests
     }
 
     private static string Translate(string previousBranchName, string[] branchNamesInNewMode, string[]? remoteNames = null, string preferredRemote = "")
-        => FormCheckoutBranch.TranslateBranchName(previousBranchName, branchNamesInNewMode, preferredRemote, remoteNames);
+        => FormCheckoutBranch.GetTestAccessor().TranslateBranchName(previousBranchName, branchNamesInNewMode, preferredRemote, remoteNames);
 }
