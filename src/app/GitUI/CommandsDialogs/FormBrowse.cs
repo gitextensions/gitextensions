@@ -209,6 +209,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private readonly IGpgInfoProvider _controller;
     private readonly CancellationTokenSequence _gpgInfoSequence = new();
     private readonly ICommitDataManager _commitDataManager;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
     private readonly IAppTitleGenerator _appTitleGenerator;
     private readonly IAheadBehindDataProvider? _aheadBehindDataProvider;
     private readonly IWindowsJumpListManager _windowsJumpListManager;
@@ -251,6 +252,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         : base(commands)
     {
         _commitDataManager = ServiceProvider.GetRequiredService<ICommitDataManager>();
+        _moduleProvider = ServiceProvider.GetRequiredService<ICurrentGitModuleProvider>();
         _commitDataManager.RevisionDetailsLoaded += (_, _) => RevisionGrid.Invalidate(invalidateChildren: true);
 
         _splitterManager = new(settingsSource);
@@ -290,7 +292,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         RevisionGrid.SuspendRefreshRevisions();
 
-        ToolStripFilters.Bind(ServiceProvider, RevisionGrid);
+        ToolStripFilters.Bind(_moduleProvider, RevisionGrid);
 
         InitRevisionGrid(args.SelectedId, args.FirstId, args.IsFileHistoryMode);
         InitCommitDetails();

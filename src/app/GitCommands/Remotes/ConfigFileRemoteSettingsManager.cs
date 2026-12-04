@@ -85,7 +85,7 @@ public interface IConfigFileRemoteSettingsManager
     IReadOnlyList<string> GetEnabledRemoteNames();
 }
 
-public class ConfigFileRemoteSettingsManager(IServiceProvider serviceProvider) : IConfigFileRemoteSettingsManager
+public class ConfigFileRemoteSettingsManager(ICurrentGitModuleProvider? moduleProvider) : IConfigFileRemoteSettingsManager
 {
     internal static readonly string DisabledSectionPrefix = "-";
     internal static readonly string SectionRemote = "remote";
@@ -185,7 +185,7 @@ public class ConfigFileRemoteSettingsManager(IServiceProvider serviceProvider) :
     public IEnumerable<ConfigFileRemote> LoadRemotes(bool loadDisabled)
     {
         List<ConfigFileRemote> remotes = [];
-        IGitModule? module = serviceProvider.GetService<ICurrentGitModuleProvider>()?.Get();
+        IGitModule? module = moduleProvider?.Get();
         if (module is null)
         {
             return remotes;
@@ -398,7 +398,7 @@ public class ConfigFileRemoteSettingsManager(IServiceProvider serviceProvider) :
     }
 
     private IGitModule GetModule()
-        => serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
+        => moduleProvider?.Get() ?? throw new InvalidOperationException("Remote configuration requires a repository.");
 
     private static string GetSettingKey(string settingKey, string remoteName, bool remoteEnabled)
     {

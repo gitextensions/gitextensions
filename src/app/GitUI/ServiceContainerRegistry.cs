@@ -30,9 +30,9 @@ public static class ServiceContainerRegistry
         ServiceContainer services = new(context);
         services.AddService<ICurrentGitModuleProvider>(context);
         GitCommands.ServiceContainerRegistry.RegisterModuleServices(services);
-        services.AddService(typeof(ICommitDataBodyRenderer), static (scope, _) => new CommitDataBodyRenderer(scope, scope.GetRequiredService<ILinkFactory>()));
-        services.AddService(typeof(IGitBlameParser), static (scope, _) => new GitBlameParser(scope));
-        services.AddService(typeof(IRevisionDiffController), static (scope, _) => new RevisionDiffController(scope));
+        services.AddService(typeof(ICommitDataBodyRenderer), (scope, _) => new CommitDataBodyRenderer(context, scope.GetRequiredService<ILinkFactory>()));
+        services.AddService(typeof(IGitBlameParser), (_, _) => new GitBlameParser(context));
+        services.AddService(typeof(IRevisionDiffController), (_, _) => new RevisionDiffController(context));
         owner.Disposed += (_, _) => services.Dispose();
         return services;
     }

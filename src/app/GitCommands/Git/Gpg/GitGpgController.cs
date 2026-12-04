@@ -34,7 +34,7 @@ public interface IGitGpgController
 
 public partial class GitGpgController : IGitGpgController
 {
-    private readonly IServiceProvider _serviceProvider;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
 
     /* Commit GPG status */
     private const string GoodSign = "G";
@@ -65,9 +65,9 @@ public partial class GitGpgController : IGitGpgController
     /// Obtain the tag verification message for all the tag in current git revision
     /// </summary>
     /// <returns>Full concatenated string coming from GPG analysis on all tags on current git revision.</returns>
-    public GitGpgController(IServiceProvider serviceProvider)
+    public GitGpgController(ICurrentGitModuleProvider moduleProvider)
     {
-        _serviceProvider = serviceProvider;
+        _moduleProvider = moduleProvider;
     }
 
     /// <summary>
@@ -244,5 +244,5 @@ public partial class GitGpgController : IGitGpgController
     }
 
     private IGitModule GetModule()
-        => _serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
+        => _moduleProvider.Get();
 }

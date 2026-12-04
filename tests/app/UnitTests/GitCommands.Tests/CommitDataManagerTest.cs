@@ -12,24 +12,20 @@ public class CommitDataManagerTest
     [Test]
     public void CreateFromRevision_should_not_resolve_a_module()
     {
-        IServiceProvider services = Substitute.For<IServiceProvider>();
-        CommitDataManager manager = new(services);
+        ICurrentGitModuleProvider provider = Substitute.For<ICurrentGitModuleProvider>();
+        CommitDataManager manager = new(provider);
         GitRevision revision = new(ObjectId.Random()) { Body = "Already loaded" };
 
         manager.CreateFromRevision(revision, children: null).Body.Should().Be(revision.Body);
 
-        services.DidNotReceive().GetService(Arg.Any<Type>());
+        provider.DidNotReceive().Get();
     }
 
     [Test]
-    public void GetCommitData_should_report_a_missing_module_provider_when_the_read_starts()
+    public void Constructor_should_require_a_module_provider()
     {
-        IServiceProvider services = Substitute.For<IServiceProvider>();
-        CommitDataManager manager = new(services);
-
-        Action read = () => manager.GetCommitData("HEAD");
-
-        read.Should().Throw<InvalidOperationException>().WithMessage($"*{nameof(ICurrentGitModuleProvider)}*");
+        Action construct = () => _ = new CommitDataManager(null!);
+        construct.Should().Throw<ArgumentNullException>().WithParameterName("moduleProvider");
     }
 
     [Test]
@@ -40,9 +36,9 @@ public class CommitDataManagerTest
         IGitModule a = CreateModule("A", gitA);
         IGitModule b = CreateModule("B", gitB);
         IGitModule current = a;
-        IServiceProvider services = Substitute.For<IServiceProvider>();
-        services.GetService(typeof(ICurrentGitModuleProvider)).Returns(_ => new PinnedGitModuleProvider(current));
-        CommitDataManager manager = new(services);
+        ICurrentGitModuleProvider provider = Substitute.For<ICurrentGitModuleProvider>();
+        provider.Get().Returns(_ => current);
+        CommitDataManager manager = new(provider);
         GitRevision revision = new(ObjectId.Random()) { Body = "Commit body" };
         string args = GetNotesArguments(revision);
 
@@ -72,7 +68,7 @@ public class CommitDataManagerTest
             revision.Notes.Should().Be("A: third");
         }
 
-        services.Received(3).GetService(typeof(ICurrentGitModuleProvider));
+        provider.Received(3).Get();
     }
 
     [Test]
@@ -80,20 +76,20 @@ public class CommitDataManagerTest
     {
         MockExecutable git = new();
         IGitModule current = CreateModule("original", git);
-        IServiceProvider services = Substitute.For<IServiceProvider>();
-        services.GetService(typeof(ICurrentGitModuleProvider)).Returns(_ => new PinnedGitModuleProvider(current));
-        CommitDataManager manager = new(services);
+        ICurrentGitModuleProvider provider = Substitute.For<ICurrentGitModuleProvider>();
+        provider.Get().Returns(_ => current);
+        CommitDataManager manager = new(provider);
         GitRevision revision = new(ObjectId.Random()) { Body = "Already loaded" };
 
         using IDisposable output = git.StageOutput(GetNotesArguments(revision), "notes");
         manager.InitiateDelayedLoadingOfDetails(revision);
-        services.Received(1).GetService(typeof(ICurrentGitModuleProvider));
+        provider.Received(1).Get();
         current = CreateModule("other", new MockExecutable());
 
         await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 
         revision.Notes.Should().Be("original: notes");
-        services.Received(1).GetService(typeof(ICurrentGitModuleProvider));
+        provider.Received(1).Get();
     }
 
     private static IGitModule CreateModule(string name, MockExecutable git)

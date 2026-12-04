@@ -17,18 +17,18 @@ internal sealed class BuildStatusColumnProvider : ColumnProvider
 
     private readonly RevisionGridControl _grid;
     private readonly RevisionDataGridView _gridView;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
 
     // Increase contrast to selected rows (adapted to theme at use)
     private readonly Color _lightBlue = Color.FromArgb(130, 180, 240);
     private Font? _fontWithUnicodeCache = null;
 
-    public BuildStatusColumnProvider(RevisionGridControl grid, RevisionDataGridView gridView, IServiceProvider serviceProvider)
+    public BuildStatusColumnProvider(RevisionGridControl grid, RevisionDataGridView gridView, ICurrentGitModuleProvider moduleProvider)
         : base("Build Status")
     {
         _grid = grid;
         _gridView = gridView;
-        _serviceProvider = serviceProvider;
+        _moduleProvider = moduleProvider;
 
         Column = new DataGridViewTextBoxColumn
         {
@@ -44,7 +44,7 @@ internal sealed class BuildStatusColumnProvider : ColumnProvider
         bool showIcon = AppSettings.ShowBuildStatusIconColumn;
         bool showText = AppSettings.ShowBuildStatusTextColumn;
 
-        IGitModule module = _serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
+        IGitModule module = _moduleProvider.Get();
         bool columnVisible = BuildServerSettings.IntegrationEnabled.ValueOrDefault(module.GetEffectiveSettings()) && (showIcon || showText);
 
         Column.Visible = columnVisible;

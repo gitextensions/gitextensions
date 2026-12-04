@@ -14,7 +14,7 @@ public class BuildReportTabPageExtension
 {
     private readonly TabControl _tabControl;
     private readonly string _caption;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
 
     private TabPage? _buildReportTabPage;
     private WebBrowserControl? _buildReportWebBrowser;
@@ -24,9 +24,9 @@ public class BuildReportTabPageExtension
 
     public Control? Control { get; private set; } // for focusing
 
-    public BuildReportTabPageExtension(IServiceProvider serviceProvider, TabControl tabControl, string caption)
+    public BuildReportTabPageExtension(ICurrentGitModuleProvider moduleProvider, TabControl tabControl, string caption)
     {
-        _serviceProvider = serviceProvider;
+        _moduleProvider = moduleProvider;
         _tabControl = tabControl;
         _caption = caption;
 
@@ -225,7 +225,7 @@ public class BuildReportTabPageExtension
 
     private bool IsBuildResultPageEnabled()
     {
-        IGitModule module = _serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
+        IGitModule module = _moduleProvider.Get();
         return BuildServerSettings.ShowBuildResultPage.ValueOrDefault(module.GetEffectiveSettings());
     }
 

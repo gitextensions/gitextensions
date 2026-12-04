@@ -74,9 +74,9 @@ public class RevisionDiffControllerTests
     {
         IGitModule other = Substitute.For<IGitModule>();
         IGitModule current = _module;
-        IServiceProvider services = Substitute.For<IServiceProvider>();
-        services.GetService(typeof(ICurrentGitModuleProvider)).Returns(_ => new PinnedGitModuleProvider(current));
-        RevisionDiffController controller = new(services);
+        ICurrentGitModuleProvider provider = Substitute.For<ICurrentGitModuleProvider>();
+        provider.Get().Returns(_ => current);
+        RevisionDiffController controller = new(provider);
         FileStatusItem item = new(default, new(ObjectId.Random()), new("file.txt"));
         string fullPath = Path.Combine(_module.WorkingDir, item.Item.Name);
 

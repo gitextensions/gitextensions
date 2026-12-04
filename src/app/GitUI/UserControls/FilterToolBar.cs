@@ -13,7 +13,7 @@ internal partial class FilterToolBar : ToolStripEx
 {
     internal const string ReflogButtonName = nameof(tsbShowReflog);
     private static readonly string[] _noResultsFound = [TranslatedStrings.NoResultsFound];
-    private IServiceProvider? _serviceProvider;
+    private ICurrentGitModuleProvider? _moduleProvider;
     private IRevisionGridFilter? _revisionGridFilter;
     private bool _isApplyingFilter;
     private bool _filterBeingChanged;
@@ -138,9 +138,9 @@ internal partial class FilterToolBar : ToolStripEx
         _isApplyingFilter = false;
     }
 
-    public void Bind(IServiceProvider serviceProvider, IRevisionGridFilter revisionGridFilter)
+    public void Bind(ICurrentGitModuleProvider moduleProvider, IRevisionGridFilter revisionGridFilter)
     {
-        _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
+        _moduleProvider = moduleProvider ?? throw new ArgumentNullException(nameof(moduleProvider));
 
         DebugHelpers.Assert(_revisionGridFilter is null, $"{nameof(Bind)} must be invoked only once.");
         _revisionGridFilter = revisionGridFilter ?? throw new ArgumentNullException(nameof(revisionGridFilter));
@@ -155,12 +155,12 @@ internal partial class FilterToolBar : ToolStripEx
 
     private IGitModule GetModule()
     {
-        if (_serviceProvider is null)
+        if (_moduleProvider is null)
         {
             throw new InvalidOperationException($"{nameof(Bind)} is not called.");
         }
 
-        return _serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
+        return _moduleProvider.Get();
     }
 
     private void InitBranchSelectionFilter(FilterChangedEventArgs e)

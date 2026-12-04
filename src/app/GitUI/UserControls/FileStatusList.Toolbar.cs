@@ -223,7 +223,7 @@ partial class FileStatusList
     private void ShowDiffForAllParents_Click(object sender, EventArgs e)
     {
         AppSettings.ShowDiffForAllParents.Value = tsmiShowDiffForAllParents.Checked;
-        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(ServiceProvider);
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(_moduleProvider);
         CancellationToken cancellationToken = _reloadSequence.Next();
         FileStatusListLoading();
         ThreadHelper.FileAndForget(async () =>

@@ -65,10 +65,9 @@ public class GitDescribeProviderTests
     }
 
     [Test]
-    public void GitDescribeProvider_should_throw_if_module_is_not_provided()
+    public void Constructor_should_require_a_module_provider()
     {
-        _provider = new GitDescribeProvider(Substitute.For<IServiceProvider>());
-
-        ((Action)(() => _provider.Get(ObjectId.Random()))).Should().Throw<InvalidOperationException>().WithMessage($"*{nameof(ICurrentGitModuleProvider)}*");
+        Action construct = () => _ = new GitDescribeProvider(null!);
+        construct.Should().Throw<ArgumentNullException>().WithParameterName("moduleProvider");
     }
 }

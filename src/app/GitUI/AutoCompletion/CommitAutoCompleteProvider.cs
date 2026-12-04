@@ -9,7 +9,7 @@ using Microsoft.VisualStudio.Threading;
 
 namespace GitUI.AutoCompletion;
 
-public class CommitAutoCompleteProvider(IServiceProvider serviceProvider) : IAutoCompleteProvider
+public class CommitAutoCompleteProvider(ICurrentGitModuleProvider moduleProvider) : IAutoCompleteProvider
 {
     private static readonly Lazy<Dictionary<string, Regex>> _regexes = new(ParseRegexes);
 
@@ -19,7 +19,7 @@ public class CommitAutoCompleteProvider(IServiceProvider serviceProvider) : IAut
 
         HashSet<string> autoCompleteWords = [];
 
-        IGitModule module = serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
+        IGitModule module = moduleProvider.Get();
         ArgumentString cmd = Commands.GetAllChangedFiles(true, UntrackedFilesMode.Default, noLocks: true);
         ExecutionResult result = await module.GitExecutable.ExecuteAsync(cmd, throwOnErrorExit: false, cancellationToken: cancellationToken);
         if (!result.ExitedSuccessfully)

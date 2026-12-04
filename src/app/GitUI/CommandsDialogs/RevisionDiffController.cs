@@ -28,7 +28,7 @@ internal interface IRevisionDiffController
     bool ShouldShowDifftoolMenus(ContextMenuSelectionInfo selectionInfo);
 }
 
-internal sealed class RevisionDiffController(IServiceProvider serviceProvider) : IRevisionDiffController
+internal sealed class RevisionDiffController(ICurrentGitModuleProvider moduleProvider) : IRevisionDiffController
 {
     public void SaveFiles(List<FileStatusItem> files, Func<string, string?> userSelection)
     {
@@ -41,7 +41,7 @@ internal sealed class RevisionDiffController(IServiceProvider serviceProvider) :
 
         ArgumentNullException.ThrowIfNull(userSelection);
 
-        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(serviceProvider);
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(moduleProvider);
         IGitModule module = repository.Get();
         FullPathResolver fullPathResolver = new(repository);
         if (files.Count > 1)
