@@ -79,6 +79,20 @@ public sealed class WindowsJumpListManagerTests
         manager.NeedsJumpListCreation.Should().BeTrue();
     }
 
+    [Test]
+    public void Overlay_should_tolerate_a_Windows_desktop_without_a_taskbar()
+    {
+        _shell.HasMainWindow = true;
+        _shell.OverlayFailure = new ShellException("GetTaskbarList", unchecked((int)0x80004001));
+
+        Action clear = () => TaskbarManager.Instance.SetOverlayIcon(null, string.Empty);
+        clear.Should().NotThrow();
+        _shell.Calls.Should().ContainSingle().Which.Should().Be(nameof(ITaskbarShell.SetOverlayIcon));
+
+        _shell.OverlayFailure = new ShellException("GetTaskbarList", unchecked((int)0x80004005));
+        clear.Should().Throw<ShellException>().Which.Should().BeSameAs(_shell.OverlayFailure);
+    }
+
     [AvaloniaTest]
     public void AddToRecent_should_wait_for_the_toolbar_then_record_the_repository()
     {
@@ -361,6 +375,7 @@ public sealed class WindowsJumpListManagerTests
         public nint AddedWindow { get; private set; }
         public Exception? RefreshFailure { get; set; }
         public Exception? ProgressStateFailure { get; set; }
+        public Exception? OverlayFailure { get; set; }
 
         /// <summary>Gets the owner the shell reports while it has a main window.</summary>
         public nint OwnerHandle { get; } = 0x7170;
@@ -452,6 +467,11 @@ public sealed class WindowsJumpListManagerTests
         public void SetOverlayIcon(nint windowHandle, TaskbarIcon? icon, string description)
         {
             Calls.Add(nameof(SetOverlayIcon));
+            if (OverlayFailure is not null)
+            {
+                throw OverlayFailure;
+            }
+
             icon?.GetHandle();
             OverlayIcons.Add((windowHandle, icon, description));
         }

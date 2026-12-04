@@ -10,6 +10,8 @@ namespace GitUI.Compat;
 // Avalonia 12.2 hides these backend input members from the reference assemblies.
 internal sealed class AvaloniaModalInput : IDisposable
 {
+    private const string WaylandWindowBase = "Avalonia.Wayland.WindowBaseImpl, Avalonia.Wayland";
+    private const string WaylandInputSink = "Avalonia.Wayland.WindowBaseImpl+Sink, Avalonia.Wayland";
     private static readonly Action<RawInputEventArgs> RejectInput = BlockInput;
 
     private readonly Window _window;
@@ -21,6 +23,14 @@ internal sealed class AvaloniaModalInput : IDisposable
         _window = window;
         foreach (ITopLevelImpl platform in GetInputPlatforms(window).Distinct())
         {
+            // Wayland can skip key-up and leave cleanup once this modal disables the owner.
+            // Stop the backend's repeat before it can replay the opening shortcut on dismissal.
+            if (platform.GetType().FullName is "Avalonia.Wayland.WindowImpl" or "Avalonia.Wayland.PopupImpl"
+                && GetWaylandInputSink(platform) is { } sink)
+            {
+                StopWaylandKeyRepeat(sink);
+            }
+
             Action<RawInputEventArgs>? input = ReadInput(platform);
             _platforms.Add((platform, input));
             WriteInput(platform, RejectInput);
@@ -103,6 +113,13 @@ internal sealed class AvaloniaModalInput : IDisposable
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_Input")]
     private static extern Action<RawInputEventArgs>? ReadInput(ITopLevelImpl platform);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_CurrentSink")]
+    [return: UnsafeAccessorType(WaylandInputSink)]
+    private static extern object? GetWaylandInputSink([UnsafeAccessorType(WaylandWindowBase)] object platform);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "StopKeyRepeat")]
+    private static extern void StopWaylandKeyRepeat([UnsafeAccessorType(WaylandInputSink)] object sink);
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "set_Input")]
     private static extern void WriteInput(ITopLevelImpl platform, Action<RawInputEventArgs>? input);
