@@ -143,7 +143,7 @@ public partial class FormResolveConflicts : GitModuleForm
         InitializeComponent();
         InitializeComplete();
         _offerCommit = offerCommit;
-        _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
+        _fullPathResolver = ServiceProvider.GetRequiredService<IFullPathResolver>();
 
         HotkeysEnabled = true;
         FileName.DataPropertyName = nameof(ConflictData.Filename);

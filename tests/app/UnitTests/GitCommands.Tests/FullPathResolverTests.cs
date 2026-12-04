@@ -1,4 +1,7 @@
 ﻿using GitCommands;
+using GitExtensions.Extensibility;
+using GitExtensions.Extensibility.Git;
+using NSubstitute;
 
 namespace GitCommandsTests;
 public class FullPathResolverTests
@@ -9,7 +12,7 @@ public class FullPathResolverTests
     [SetUp]
     public void Setup()
     {
-        _resolver = new FullPathResolver(() => _workingDir);
+        _resolver = new FullPathResolver(ProviderForDirectory(_workingDir));
     }
 
     [TestCase(null)]
@@ -54,7 +57,7 @@ public class FullPathResolverTests
     [TestCase(@"C:\dev\c#\repo\")]
     public void Resolve_combines_paths(string? workingDir)
     {
-        FullPathResolver resolver = new(() => workingDir!);
+        FullPathResolver resolver = new(ProviderForDirectory(workingDir));
         resolver.Resolve("file.txt").Should().Be(Path.Combine(workingDir!, "file.txt").Replace("/", "\\"));
     }
 
@@ -63,7 +66,30 @@ public class FullPathResolverTests
     [TestCase(" ")]
     public void Resolve_does_not_throw_on_invalid_workingDir(string? workingDir)
     {
-        FullPathResolver resolver = new(() => workingDir!);
+        FullPathResolver resolver = new(ProviderForDirectory(workingDir));
         resolver.Resolve("file.txt").Should().Be(Path.Combine(Environment.CurrentDirectory, "file.txt").Replace("/", "\\"));
+    }
+
+    [Test]
+    public void Resolve_should_only_require_a_module_for_relative_paths()
+    {
+        ICurrentGitModuleProvider provider = Substitute.For<ICurrentGitModuleProvider>();
+        IFullPathResolver resolver = new FullPathResolver(provider);
+
+        resolver.Resolve(null).Should().BeNull();
+        resolver.Resolve(@"C:\repo\file.txt").Should().Be(@"C:\repo\file.txt");
+        provider.DidNotReceive().Get();
+
+        IGitModule module = ProviderForDirectory(_workingDir).Get();
+        provider.Get().Returns(module);
+        resolver.Resolve("relative.txt").Should().Be(Path.Combine(_workingDir, "relative.txt"));
+        provider.Received(1).Get();
+    }
+
+    private static ICurrentGitModuleProvider ProviderForDirectory(string? workingDir)
+    {
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(workingDir);
+        return new PinnedGitModuleProvider(module);
     }
 }

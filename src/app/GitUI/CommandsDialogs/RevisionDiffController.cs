@@ -2,7 +2,6 @@
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitUI.UserControls;
 
 namespace GitUI.CommandsDialogs;
@@ -42,8 +41,9 @@ internal sealed class RevisionDiffController(IServiceProvider serviceProvider) :
 
         ArgumentNullException.ThrowIfNull(userSelection);
 
-        IGitModule module = serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
-        FullPathResolver fullPathResolver = new(() => module.WorkingDir);
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(serviceProvider);
+        IGitModule module = repository.Get();
+        FullPathResolver fullPathResolver = new(repository);
         if (files.Count > 1)
         {
             SaveMultipleFiles(files);

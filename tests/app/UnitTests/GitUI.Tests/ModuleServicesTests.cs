@@ -54,7 +54,8 @@ public class ModuleServicesTests
         using TestModuleControl second = new();
         IServiceProvider ownerServices = first.Services;
         ICommitDataManager firstManager = ownerServices.GetRequiredService<ICommitDataManager>();
-        Action unbound = () => ownerServices.GetRequiredService<ICurrentGitModuleProvider>();
+        ICurrentGitModuleProvider live = ownerServices.GetRequiredService<ICurrentGitModuleProvider>();
+        Action unbound = () => live.Get();
         unbound.Should().Throw<InvalidOperationException>();
 
         IGitUICommands a = new GitUICommands(root, Substitute.For<IGitModule>());
@@ -62,8 +63,8 @@ public class ModuleServicesTests
         IGitUICommandsSource secondSource = Substitute.For<IGitUICommandsSource>();
         firstSource.UICommands.Returns(a);
         first.UICommandsSource = firstSource;
-        ICurrentGitModuleProvider original = ownerServices.GetRequiredService<ICurrentGitModuleProvider>();
-        original.Get().Should().BeSameAs(a.Module);
+        ICurrentGitModuleProvider pinned = PinnedGitModuleProvider.Capture(ownerServices);
+        live.Get().Should().BeSameAs(a.Module);
 
         IGitUICommands b = a.WithGitModule(Substitute.For<IGitModule>());
         secondSource.UICommands.Returns(b);
@@ -72,10 +73,10 @@ public class ModuleServicesTests
         first.UICommands.GetRequiredService<ICurrentGitModuleProvider>().Get().Should().BeSameAs(a.Module);
 
         firstSource.UICommands.Returns(b);
-        ownerServices.GetRequiredService<ICurrentGitModuleProvider>().Get().Should().BeSameAs(b.Module);
-        original.Get().Should().BeSameAs(a.Module);
+        live.Get().Should().BeSameAs(b.Module);
+        pinned.Get().Should().BeSameAs(a.Module);
         firstSource.UICommands.Returns(a);
-        ownerServices.GetRequiredService<ICurrentGitModuleProvider>().Get().Should().BeSameAs(a.Module);
+        live.Get().Should().BeSameAs(a.Module);
         second.Services.GetRequiredService<ICurrentGitModuleProvider>().Get().Should().BeSameAs(b.Module);
         ownerServices.GetRequiredService<ICommitDataManager>().Should().BeSameAs(firstManager);
         second.Services.GetRequiredService<ICommitDataManager>().Should().NotBeSameAs(firstManager);

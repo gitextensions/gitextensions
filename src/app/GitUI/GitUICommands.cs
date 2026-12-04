@@ -31,7 +31,6 @@ public sealed class GitUICommands : IGitUICommands
 
     private readonly IServiceProvider _serviceProvider;
     private readonly ICommitTemplateManager _commitTemplateManager;
-    private readonly IFullPathResolver _fullPathResolver;
     private readonly IFindFilePredicateProvider _findFilePredicateProvider;
 
     public static IServiceProvider EmptyServiceProvider = new ServiceContainer();
@@ -52,7 +51,6 @@ public sealed class GitUICommands : IGitUICommands
         RepoChangedNotifier = new ActionNotifier(
             () => InvokeEvent(null, PostRepositoryChanged));
 
-        _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
         _findFilePredicateProvider = new FindFilePredicateProvider();
     }
 
@@ -894,10 +892,12 @@ public sealed class GitUICommands : IGitUICommands
     /// <returns><see langword="false"/> if cancelled or if no items match.</returns>
     private bool StartResetChangesDialog(string[] names)
     {
-        ImmutableHashSet<string> relativeFilePaths = [.. names.Select(fileName => Path.GetRelativePath(Module.WorkingDir, fileName).ToPosixPath())];
-        ImmutableHashSet<string> relativeFolderPaths = [.. relativeFilePaths.Where(name => Directory.Exists(Path.Join(Module.WorkingDir, name)))];
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(this);
+        IGitModule module = repository.Get();
+        ImmutableHashSet<string> relativeFilePaths = [.. names.Select(fileName => Path.GetRelativePath(module.WorkingDir, fileName).ToPosixPath())];
+        ImmutableHashSet<string> relativeFolderPaths = [.. relativeFilePaths.Where(name => Directory.Exists(Path.Join(module.WorkingDir, name)))];
         bool allItems = relativeFolderPaths.Contains(".");
-        GitItemStatus[] selectedItems = [.. Module.GetAllChangedFilesWithSubmodulesStatus(cancellationToken: default)
+        GitItemStatus[] selectedItems = [.. module.GetAllChangedFilesWithSubmodulesStatus(cancellationToken: default)
             .Where(item => allItems || relativeFilePaths.Contains(item.Name) || relativeFolderPaths.Any(folder => item.Path.Value.StartsWith(folder)))];
 
         // Show a form asking the user if they want to reset the changes.
@@ -913,7 +913,7 @@ public sealed class GitUICommands : IGitUICommands
             // Reset all changes.
             if (names.Length == 0)
             {
-                return Module.ResetAllChanges(clean: resetType == FormResetChanges.ActionEnum.ResetAndDelete, onlyWorkTree: false);
+                return module.ResetAllChanges(clean: resetType == FormResetChanges.ActionEnum.ResetAndDelete, onlyWorkTree: false);
             }
 
             if (selectedItems.Length == 0)
@@ -921,7 +921,7 @@ public sealed class GitUICommands : IGitUICommands
                 return false;
             }
 
-            Module.ResetChanges(resetId: default, selectedItems, resetAndDelete: resetType == FormResetChanges.ActionEnum.ResetAndDelete, _fullPathResolver, out StringBuilder output, progressAction: null);
+            module.ResetChanges(resetId: default, selectedItems, resetAndDelete: resetType == FormResetChanges.ActionEnum.ResetAndDelete, new FullPathResolver(repository), out StringBuilder output, progressAction: null);
             if (output.Length > 0)
             {
                 MessageBoxes.Show(owner: null, output.ToString(), TranslatedStrings.ResetChangesCaption, MessageBoxButtons.OK, MessageBoxIcon.Error);

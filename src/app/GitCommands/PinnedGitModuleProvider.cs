@@ -1,4 +1,5 @@
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 
 namespace GitCommands;
 
@@ -12,6 +13,15 @@ namespace GitCommands;
 public sealed class PinnedGitModuleProvider(IGitModule module) : ICurrentGitModuleProvider, IServiceProvider
 {
     private readonly IGitModule _module = module ?? throw new ArgumentNullException(nameof(module));
+
+    /// <summary>
+    ///  Captures the owner's current repository for an operation that must survive navigation.
+    /// </summary>
+    public static PinnedGitModuleProvider Capture(IServiceProvider serviceProvider)
+    {
+        ICurrentGitModuleProvider provider = serviceProvider.GetRequiredService<ICurrentGitModuleProvider>();
+        return provider as PinnedGitModuleProvider ?? new PinnedGitModuleProvider(provider.Get());
+    }
 
     public IGitModule Get() => _module;
 

@@ -3,6 +3,7 @@ using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.Submodules;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI;
@@ -116,6 +117,30 @@ public class FormBrowse_LeftPanel_SubmodulesTests
                 repo3Node.Name.Should().StartWith("repo3");
                 repo3Node.Nodes.Count.Should().Be(0);
             });
+    }
+
+    [Test]
+    public void SetWorkingDir_should_retarget_the_existing_file_list_path_resolver_but_not_a_pinned_one()
+    {
+        const string fileName = ".gitmodules";
+        string parentPath = Path.Combine(_repo1Module.WorkingDir, fileName);
+        string childPath = Path.Combine(_repo2Module.WorkingDir, fileName);
+
+        RunFormTest(form =>
+        {
+            FileStatusList files = form.GetTestAccessor().RevisionDiffControl.GetTestAccessor().DiffFiles;
+            IFullPathResolver live = files.GetTestAccessor().FullPathResolver;
+            FullPathResolver pinned = new(PinnedGitModuleProvider.Capture(form.UICommands));
+            live.Resolve(fileName).Should().Be(parentPath);
+
+            form.SetWorkingDir(_repo2Module.WorkingDir);
+            live.Resolve(fileName).Should().Be(childPath);
+            pinned.Resolve(fileName).Should().Be(parentPath);
+
+            form.SetWorkingDir(_repo1Module.WorkingDir);
+            live.Resolve(fileName).Should().Be(parentPath);
+            return Task.CompletedTask;
+        });
     }
 
     [Test]

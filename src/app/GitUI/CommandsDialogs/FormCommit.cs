@@ -268,7 +268,7 @@ public sealed partial class FormCommit : GitModuleForm
                 e.IsInputKey = true;
             }
         };
-        _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
+        _fullPathResolver = ServiceProvider.GetRequiredService<IFullPathResolver>();
 
         /* If not changed, by default show "no sign commit" */
         if (gpgSignCommitToolStripComboBox.SelectedIndex == -1)

@@ -209,7 +209,7 @@ public sealed partial class FormPull : GitExtensionsDialog
             Unshallow.Visible = true;
         }
 
-        _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
+        _fullPathResolver = ServiceProvider.GetRequiredService<IFullPathResolver>();
     }
 
     private void BindRemotesDropDown(string? selectedRemoteName)

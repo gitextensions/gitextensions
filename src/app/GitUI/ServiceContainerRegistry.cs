@@ -26,7 +26,9 @@ public static class ServiceContainerRegistry
     /// </summary>
     internal static IServiceProvider CreateModuleServices(Component owner, Func<IGitUICommands> getCommands)
     {
-        ServiceContainer services = new(new CurrentCommandServices(getCommands));
+        CurrentCommandServices context = new(getCommands);
+        ServiceContainer services = new(context);
+        services.AddService<ICurrentGitModuleProvider>(context);
         GitCommands.ServiceContainerRegistry.RegisterModuleServices(services);
         services.AddService(typeof(ICommitDataBodyRenderer), static (scope, _) => new CommitDataBodyRenderer(scope, scope.GetRequiredService<ILinkFactory>()));
         services.AddService(typeof(IGitBlameParser), static (scope, _) => new GitBlameParser(scope));
@@ -81,8 +83,10 @@ public static class ServiceContainerRegistry
                 consoleFont: () => AppSettings.ConEmuConsoleFont));
     }
 
-    private sealed class CurrentCommandServices(Func<IGitUICommands> getCommands) : IServiceProvider
+    private sealed class CurrentCommandServices(Func<IGitUICommands> getCommands) : IServiceProvider, ICurrentGitModuleProvider
     {
+        public IGitModule Get() => getCommands().Module;
+
         public object? GetService(Type serviceType) => getCommands().GetService(serviceType);
     }
 }
