@@ -20,6 +20,45 @@ public sealed class ExecutableTests
     }
 
     [Test]
+    public async Task Start_should_preserve_output_ownership([Values] bool redirectOutput, [Values] bool waitSynchronously)
+    {
+        const int lineCount = 4096;
+        const string outputLine = "Output exceeding the pipe buffer must be drained without blocking.";
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        IExecutable executable = new Executable("cmd.exe");
+        using IProcess process = executable.Start(
+            $"/d /c for /l %i in (1,1,{lineCount}) do @echo {outputLine}",
+            redirectOutput: redirectOutput,
+            outputEncoding: redirectOutput ? Encoding.Default : null,
+            cancellationToken: cts.Token);
+        Task<string> outputTask = redirectOutput
+            ? process.StandardOutput.ReadToEndAsync(cts.Token)
+            : Task.FromResult(string.Empty);
+        int exitCode = waitSynchronously
+            ? await Task.Run(process.WaitForExit).WithCancellation(cts.Token)
+            : await process.WaitForExitAsync(cts.Token);
+
+        exitCode.Should().Be(0);
+        string output = await outputTask;
+        if (redirectOutput)
+        {
+            output.Should().Be(string.Concat(Enumerable.Repeat(outputLine + Environment.NewLine, lineCount)));
+        }
+    }
+
+    [Test]
+    public async Task WaitForExitAsync_should_observe_output_drain_cancellation()
+    {
+        using CancellationTokenSource cts = new();
+        await cts.CancelAsync();
+        IExecutable executable = new Executable("cmd.exe");
+        using IProcess process = executable.Start("/d /c exit 0", cancellationToken: cts.Token);
+        Func<Task> waitForExit = () => process.WaitForExitAsync();
+
+        await waitForExit.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Test]
     public async Task Process_shall_be_killed_on_cancellation()
     {
         TimeSpan cancelDelay = TimeSpan.FromSeconds(1);

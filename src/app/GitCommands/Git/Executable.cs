@@ -79,6 +79,7 @@ public sealed class Executable : IExecutable
         private readonly Encoding? _errorEncoding;
         private readonly MemoryStream? _errorOutputStream;
         private readonly ProcessOperation _logOperation;
+        private readonly Task _outputDrainTask = Task.CompletedTask;
         private readonly Process _process;
         private readonly bool _redirectInput;
         private readonly bool _redirectOutput;
@@ -101,6 +102,16 @@ public sealed class Executable : IExecutable
                               bool throwOnErrorExit,
                               CancellationToken cancellationToken)
         {
+            // since Git 2.56 the command may fail without output redirection
+            bool forceRedirect = false;
+            if (!redirectOutput && !createWindow && !useShellExecute)
+            {
+                Trace.WriteLine($"ProcessWrapper: Redirecting output to null stream for {fileName} {prefixArguments} {arguments}");
+                forceRedirect = true;
+                redirectOutput = true;
+                outputEncoding ??= Encoding.Default;
+            }
+
             DebugHelpers.Assert(redirectOutput == (outputEncoding is not null), "redirectOutput == (outputEncoding is not null)");
             _redirectInput = redirectInput;
             _redirectOutput = redirectOutput;
@@ -169,6 +180,11 @@ public sealed class Executable : IExecutable
                 {
                     // _process.Start() has succeeded, ignore the failure getting the _process.Id
                     _logOperation.LogProcessEnd(ex);
+                }
+
+                if (forceRedirect)
+                {
+                    _outputDrainTask = _process.StandardOutput.BaseStream.CopyToAsync(Stream.Null, cancellationToken);
                 }
             }
             catch (Exception ex)
@@ -294,7 +310,12 @@ public sealed class Executable : IExecutable
         public void WaitForInputIdle() => _process.WaitForInputIdle();
 
 #pragma warning disable VSTHRD003 // Avoid awaiting foreign Tasks
-        public Task<int> WaitForExitAsync() => _exitTaskCompletionSource.Task;
+        public async Task<int> WaitForExitAsync()
+        {
+            Task<int> exitTask = _exitTaskCompletionSource.Task;
+            await Task.WhenAll(exitTask, _outputDrainTask).ConfigureAwait(false);
+            return await exitTask.ConfigureAwait(false);
+        }
 #pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
 
         public Task<int> WaitForExitAsync(CancellationToken token) => WaitForExitAsync().WithCancellation(token);
