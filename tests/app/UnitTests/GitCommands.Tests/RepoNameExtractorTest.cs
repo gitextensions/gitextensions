@@ -1,4 +1,5 @@
-﻿using GitCommands.Config;
+﻿using GitCommands;
+using GitCommands.Config;
 using GitCommands.Remotes;
 using GitExtensions.Extensibility.Git;
 using NSubstitute;
@@ -13,7 +14,7 @@ public class RepoNameExtractorTest
     public void Setup()
     {
         _module = Substitute.For<IGitModule>();
-        _repoNameExtractor = new RepoNameExtractor(() => _module);
+        _repoNameExtractor = new RepoNameExtractor(new PinnedGitModuleProvider(_module));
     }
 
     // These test cases basically verifies Path.GetFileNameWithoutExtension(remoteUrl) and Path.GetFileNameWithoutExtension()

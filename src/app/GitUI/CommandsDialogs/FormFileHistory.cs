@@ -50,7 +50,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         InitializeComponent();
         ConfigureTabControl();
 
-        ToolStripFilters.Bind(() => Module, RevisionGrid);
+        ToolStripFilters.Bind(ServiceProvider, RevisionGrid);
 
         Color toolForeColor = SystemColors.WindowText;
         Color toolBackColor = Color.Transparent;
@@ -388,7 +388,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
             CommitDiff.SetRevision(revision.ObjectId, fileName);
         }
 
-        _buildReportTabPageExtension ??= new BuildReportTabPageExtension(() => Module, tabControl1, _buildReportTabCaption.Text);
+        _buildReportTabPageExtension ??= new BuildReportTabPageExtension(ServiceProvider, tabControl1, _buildReportTabCaption.Text);
 
         _buildReportTabPageExtension.FillBuildReport(selectedRevisions.Count == 1 ? revision : null);
     }

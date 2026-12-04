@@ -13,6 +13,7 @@ using GitExtensions.Extensibility.BuildServerIntegration;
 using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
+using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;
@@ -35,36 +36,43 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     private readonly RevisionGridControl _revisionGrid;
     private readonly RevisionDataGridView _revisionGridView;
     private readonly IRevisionGridInfo _revisionGridInfo;
-    private readonly Func<IGitModule> _module;
-    private readonly IRepoNameExtractor _repoNameExtractor;
+    private readonly IServiceProvider _serviceProvider;
     private IDisposable? _buildStatusCancellationToken;
     private IBuildServerAdapter? _buildServerAdapter;
     private readonly Lock _observerLock = new();
 
     internal BuildStatusColumnProvider ColumnProvider { get; }
 
-    public BuildServerWatcher(RevisionGridControl revisionGrid, RevisionDataGridView revisionGridView, IRevisionGridInfo revisionGridInfo, Func<IGitModule> module)
+    public BuildServerWatcher(RevisionGridControl revisionGrid, RevisionDataGridView revisionGridView, IRevisionGridInfo revisionGridInfo, IServiceProvider serviceProvider)
     {
         _revisionGrid = revisionGrid;
         _revisionGridView = revisionGridView;
         _revisionGridInfo = revisionGridInfo;
-        _module = module;
+        _serviceProvider = serviceProvider;
 
-        _repoNameExtractor = new RepoNameExtractor(_module);
-        ColumnProvider = new BuildStatusColumnProvider(revisionGrid, revisionGridView, _module);
+        ColumnProvider = new BuildStatusColumnProvider(revisionGrid, revisionGridView, serviceProvider);
     }
 
     public async Task LaunchBuildServerInfoFetchOperationAsync()
     {
+        IGitModule module = _serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
+        CancellationToken launchToken = _launchCancellation.Next();
         await TaskScheduler.Default;
 
+        launchToken.ThrowIfCancellationRequested();
         CancelBuildStatusFetchOperation();
 
-        CancellationToken launchToken = _launchCancellation.Next();
-
-        IBuildServerAdapter? buildServerAdapter = await GetBuildServerAdapterAsync().ConfigureAwait(false);
-
-        await _revisionGridView.SwitchToMainThreadAsync(launchToken);
+        IBuildServerAdapter? buildServerAdapter = await GetBuildServerAdapterAsync(module, launchToken).ConfigureAwait(false);
+        try
+        {
+            await _revisionGridView.SwitchToMainThreadAsync(launchToken);
+            launchToken.ThrowIfCancellationRequested();
+        }
+        catch (OperationCanceledException) when (launchToken.IsCancellationRequested)
+        {
+            buildServerAdapter?.Dispose();
+            return;
+        }
 
         _buildServerAdapter?.Dispose();
         _buildServerAdapter = buildServerAdapter;
@@ -145,7 +153,10 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
 
         void UpdateAndReportExceptions(BuildInfo buildInfo)
         {
-            TaskManager.HandleExceptions(() => OnBuildInfoUpdate(buildInfo), Application.OnThreadException);
+            if (!launchToken.IsCancellationRequested)
+            {
+                TaskManager.HandleExceptions(() => OnBuildInfoUpdate(buildInfo), Application.OnThreadException);
+            }
         }
     }
 
@@ -267,8 +278,11 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     }
 
     public string ReplaceVariables(string projectNames)
+        => ReplaceVariables(projectNames, _serviceProvider.GetRequiredService<IRepoNameExtractor>());
+
+    private static string ReplaceVariables(string projectNames, IRepoNameExtractor repoNameExtractor)
     {
-        (string repoProject, string repoName) = _repoNameExtractor.Get();
+        (string repoProject, string repoName) = repoNameExtractor.Get();
 
         if (!string.IsNullOrWhiteSpace(repoProject))
         {
@@ -340,11 +354,11 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         }
     }
 
-    private async Task<IBuildServerAdapter?> GetBuildServerAdapterAsync()
+    private async Task<IBuildServerAdapter?> GetBuildServerAdapterAsync(IGitModule module, CancellationToken launchToken)
     {
         await TaskScheduler.Default;
 
-        SettingsSource effectiveSettings = _module().GetEffectiveSettings();
+        SettingsSource effectiveSettings = module.GetEffectiveSettings();
 
         string? buildServerName = BuildServerSettings.ServerName[effectiveSettings];
 
@@ -366,7 +380,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
                 return null;
             }
 
-            buildServerName = TryAutoDetectBuildServerType(BuildServerSettings.GetSettingsSource(effectiveSettings));
+            buildServerName = TryAutoDetectBuildServerType(module, BuildServerSettings.GetSettingsSource(effectiveSettings));
             if (string.IsNullOrEmpty(buildServerName))
             {
                 return null;
@@ -374,7 +388,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         }
 
         // When explicitly configured, let the matching detector populate settings from remotes
-        TryPopulateSettingsForBuildServer(buildServerName, BuildServerSettings.GetSettingsSource(effectiveSettings));
+        TryPopulateSettingsForBuildServer(module, buildServerName, BuildServerSettings.GetSettingsSource(effectiveSettings));
 
         IEnumerable<Lazy<IBuildServerAdapter, IBuildServerTypeMetadata>> exports = ManagedExtensibility.GetExports<IBuildServerAdapter, IBuildServerTypeMetadata>();
         Lazy<IBuildServerAdapter, IBuildServerTypeMetadata>? export = exports.SingleOrDefault(x => x.Metadata.BuildServerType == buildServerName);
@@ -392,17 +406,17 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
 
                 IBuildServerAdapter buildServerAdapter = export.Value;
 
-                buildServerAdapter.Initialize(this, BuildServerSettings.GetSettingsSource(effectiveSettings),
+                buildServerAdapter.Initialize(new AdapterWatcher(this, module), BuildServerSettings.GetSettingsSource(effectiveSettings),
                     () =>
                     {
                         // To run the `StartSettingsDialog()` in the UI Thread
                         ThreadHelper.JoinableTaskFactory.Run(async () =>
                             {
-                                await _revisionGrid.SwitchToMainThreadAsync();
+                                await _revisionGrid.SwitchToMainThreadAsync(launchToken);
                                 _revisionGrid.UICommands.StartSettingsDialog(typeof(BuildServerIntegrationSettingsPage));
                             });
                     },
-                    objectId => _revisionGridInfo.GetRevision(objectId) is not null);
+                    objectId => !launchToken.IsCancellationRequested && _revisionGridInfo.GetRevision(objectId) is not null);
                 return buildServerAdapter;
             }
             catch (InvalidOperationException ex)
@@ -424,11 +438,11 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     ///  Respects <see cref="AppSettings.PrioritizedBuildServerRemoteNames"/> for remote ordering,
     ///  so that forks resolve to the upstream project's CI rather than the fork's.
     /// </summary>
-    private string? TryAutoDetectBuildServerType(GitExtensions.Extensibility.Settings.SettingsSource? settingsSource = null)
+    private static string? TryAutoDetectBuildServerType(IGitModule module, GitExtensions.Extensibility.Settings.SettingsSource? settingsSource = null)
     {
         try
         {
-            List<string> remoteUrls = GetOrderedRemoteUrls();
+            List<string> remoteUrls = GetOrderedRemoteUrls(module);
             if (remoteUrls.Count == 0)
             {
                 return null;
@@ -454,11 +468,11 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     ///  For an explicitly configured build server, runs the matching auto-detector
     ///  to populate adapter-specific settings from remote URLs.
     /// </summary>
-    private void TryPopulateSettingsForBuildServer(string buildServerName, GitExtensions.Extensibility.Settings.SettingsSource settingsSource)
+    private static void TryPopulateSettingsForBuildServer(IGitModule module, string buildServerName, GitExtensions.Extensibility.Settings.SettingsSource settingsSource)
     {
         try
         {
-            List<string> remoteUrls = GetOrderedRemoteUrls();
+            List<string> remoteUrls = GetOrderedRemoteUrls(module);
             if (remoteUrls.Count == 0)
             {
                 return;
@@ -483,9 +497,8 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     ///  Collects remote URLs from the current module, ordered by
     ///  <see cref="AppSettings.PrioritizedBuildServerRemoteNames"/>.
     /// </summary>
-    private List<string> GetOrderedRemoteUrls()
+    private static List<string> GetOrderedRemoteUrls(IGitModule module)
     {
-        IGitModule module = _module();
         IReadOnlyList<string> remoteNames = module.GetRemoteNames();
 
         string[] prioritizedNames = AppSettings.PrioritizedBuildServerRemoteNames.Value
@@ -527,6 +540,23 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
 
     public void OnRepositoryChanged()
     {
+        _launchCancellation.CancelCurrent();
+        CancelBuildStatusFetchOperation();
         _buildServerAdapter?.OnRepositoryChanged();
+    }
+
+    // Adapters retain this callback object. Expand variables against their own configuration's repository.
+    private sealed class AdapterWatcher(BuildServerWatcher owner, IGitModule module) : IBuildServerWatcher
+    {
+        private readonly RepoNameExtractor _repoNameExtractor = new(new PinnedGitModuleProvider(module));
+
+        public IBuildServerCredentials? GetBuildServerCredentials(IBuildServerAdapter adapter, bool useStoredCredentialsIfExisting)
+            => owner.GetBuildServerCredentials(adapter, useStoredCredentialsIfExisting);
+
+        public Task LaunchBuildServerInfoFetchOperationAsync() => owner.LaunchBuildServerInfoFetchOperationAsync();
+
+        public void CancelBuildStatusFetchOperation() => owner.CancelBuildStatusFetchOperation();
+
+        public string ReplaceVariables(string projectNames) => BuildServerWatcher.ReplaceVariables(projectNames, _repoNameExtractor);
     }
 }

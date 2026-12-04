@@ -1,5 +1,6 @@
 using GitCommands.Config;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 
 namespace GitCommands.Remotes;
 
@@ -14,15 +15,8 @@ public interface IRepoNameExtractor
     (string repoProject, string repoName) Get();
 }
 
-public sealed class RepoNameExtractor : IRepoNameExtractor
+public sealed class RepoNameExtractor(IServiceProvider serviceProvider) : IRepoNameExtractor
 {
-    private readonly Func<IGitModule> _getModule;
-
-    public RepoNameExtractor(Func<IGitModule> getModule)
-    {
-        _getModule = getModule;
-    }
-
     /// <summary>
     /// Get a "repo shortname" from the current repo URL
     /// There is no official Git repo shortname, this is one possible definition:
@@ -31,7 +25,7 @@ public sealed class RepoNameExtractor : IRepoNameExtractor
     /// </summary>
     public (string repoProject, string repoName) Get()
     {
-        IGitModule module = _getModule();
+        IGitModule module = serviceProvider.GetRequiredService<ICurrentGitModuleProvider>().Get();
 
         // Extract "name of repo" from remote url
         string remoteName = module.GetCurrentRemote();

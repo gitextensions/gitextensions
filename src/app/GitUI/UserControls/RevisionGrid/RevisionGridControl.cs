@@ -335,7 +335,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         _gridView.DragEnter += OnGridViewDragEnter;
         _gridView.DragDrop += OnGridViewDragDrop;
 
-        _buildServerWatcher = new BuildServerWatcher(revisionGrid: this, _gridView, revisionGridInfo: this, () => Module);
+        _buildServerWatcher = new BuildServerWatcher(revisionGrid: this, _gridView, revisionGridInfo: this, ServiceProvider);
 
         GitRevisionSummaryBuilder gitRevisionSummaryBuilder = new();
         _revisionGraphColumnProvider = new RevisionGraphColumnProvider(_gridView._revisionGraph, gitRevisionSummaryBuilder);

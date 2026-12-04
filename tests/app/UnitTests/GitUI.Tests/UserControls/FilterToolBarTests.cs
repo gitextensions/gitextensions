@@ -30,7 +30,7 @@ public class FilterToolBarTests
         _revisionGridFilter = Substitute.For<IRevisionGridFilter>();
 
         _filterToolBar = new();
-        _filterToolBar.Bind(() => _gitModule, _revisionGridFilter);
+        _filterToolBar.Bind(new PinnedGitModuleProvider(_gitModule), _revisionGridFilter);
     }
 
     [TearDown]

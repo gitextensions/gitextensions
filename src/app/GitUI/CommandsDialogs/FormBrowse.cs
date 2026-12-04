@@ -290,7 +290,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         RevisionGrid.SuspendRefreshRevisions();
 
-        ToolStripFilters.Bind(() => Module, RevisionGrid);
+        ToolStripFilters.Bind(ServiceProvider, RevisionGrid);
 
         InitRevisionGrid(args.SelectedId, args.FirstId, args.IsFileHistoryMode);
         InitCommitDetails();
