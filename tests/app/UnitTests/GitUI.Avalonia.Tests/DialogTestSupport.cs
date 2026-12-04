@@ -33,6 +33,8 @@ internal static class DialogTestSupport
             }
         });
 
+    public static IDisposable UseNativeMessageBoxes() => new MessageBoxHostScope();
+
     public static void AnswerMessageBox(this Window dialog, bool accept)
     {
         string caption = accept ? "Yes" : "No";
@@ -65,6 +67,21 @@ internal static class DialogTestSupport
 
     public static IDisposable UseNativeFolderPicker(Window owner, Func<string?, string?> selectPath)
         => new NativeFolderPickerScope(owner, selectPath);
+
+    private sealed class MessageBoxHostScope : IDisposable
+    {
+        private static readonly FieldInfo _hostField = typeof(WinFormsShims.ShimHost)
+            .GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+
+        private readonly object? _previous = _hostField.GetValue(null);
+
+        public MessageBoxHostScope()
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(new ClassicDesktopStyleApplicationLifetime());
+        }
+
+        public void Dispose() => _hostField.SetValue(null, _previous);
+    }
 
     public static FormatPatchAccessor GetTestAccessor(this FormFormatPatch form) => new(form);
 
