@@ -14,18 +14,16 @@ public class FileStatusDiffCalculatorTests
     public void Setup()
     {
         _module = Substitute.For<IGitModule>();
-        _calculator = new FileStatusDiffCalculator(() => _module);
+        _calculator = new FileStatusDiffCalculator();
         _calculator.SetDiff([new GitRevision(ObjectId.Random())], ObjectId.Random(), allowMultiDiff: false);
     }
 
     [Test]
     public void Calculate_must_not_run_git_if_the_repository_was_closed()
     {
-        // The module is resolved when the calculation runs, so it may belong to a repository which
-        // was closed or switched while the calculation was queued
         _module.IsValidGitWorkingDir().Returns(false);
 
-        ((Action)(() => _calculator.Calculate(prevList: [], refreshDiff: true, refreshGrep: false, CancellationToken.None)))
+        ((Action)(() => _calculator.Calculate(_module, prevList: [], refreshDiff: true, refreshGrep: false, CancellationToken.None)))
             .Should().Throw<OperationCanceledException>();
 
         _module.DidNotReceiveWithAnyArgs().GetDiffFilesWithSubmodulesStatus(default, default, default, default, default);
@@ -36,7 +34,7 @@ public class FileStatusDiffCalculatorTests
     {
         _module.IsValidGitWorkingDir().Returns(true);
 
-        ((Action)(() => _calculator.Calculate(prevList: [], refreshDiff: true, refreshGrep: false, CancellationToken.None)))
+        ((Action)(() => _calculator.Calculate(_module, prevList: [], refreshDiff: true, refreshGrep: false, CancellationToken.None)))
             .Should().NotThrow<OperationCanceledException>();
     }
 }

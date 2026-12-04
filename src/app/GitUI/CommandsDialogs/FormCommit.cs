@@ -228,7 +228,7 @@ public sealed partial class FormCommit : GitModuleForm
 
         Message.TextChanged += Message_TextChanged;
         Message.TextAssigned += Message_TextAssigned;
-        Message.AddAutoCompleteProvider(new CommitAutoCompleteProvider(() => Module));
+        Message.AddAutoCompleteProvider(new CommitAutoCompleteProvider(ServiceProvider));
         Message.AddAutoCompleteProvider(new CommitMessageMetadataProvider());
         _commitTemplateManager = ServiceProvider.GetRequiredService<ICommitTemplateManager>();
 
