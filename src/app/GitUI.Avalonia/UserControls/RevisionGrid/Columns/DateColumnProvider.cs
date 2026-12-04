@@ -32,7 +32,7 @@ internal sealed class DateColumnProvider : ColumnProvider
             FontStyle = AppSettings.Font.Italic ? FontStyle.Italic : FontStyle.Normal,
             FontWeight = AppSettings.Font.Bold ? FontWeight.Bold : FontWeight.Normal,
         };
-        return WinFormsTextMeasurer.MeasureTextRenderer(text, DateTime.Now.ToString("G")).Width;
+        return WinFormsTextMeasurer.MeasureTextRendererLayoutWidth(text, DateTime.Now.ToString("G"));
     }
 
     public override void ApplySettings()

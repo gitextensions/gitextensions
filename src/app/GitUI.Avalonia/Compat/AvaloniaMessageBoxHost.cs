@@ -14,7 +14,8 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
 {
     public DialogResult Show(IWin32Window? owner, string? text, string? caption, MessageBoxButtons buttons, MessageBoxIcon icon, MessageBoxDefaultButton defaultButton)
     {
-        return ModalDialog.Show(owner, ShowDialogAsync, DialogResult.Cancel, desktop);
+        DialogResult cancelResult = GetCancelResult(buttons);
+        return ModalDialog.Show(owner, ShowDialogAsync, cancelResult, desktop);
 
         async Task<DialogResult> ShowDialogAsync(Window? ownerWindow)
         {
@@ -30,7 +31,7 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
             };
             dialog.Classes.Add("gitextensions-message-box");
 
-            DialogResult result = GetCancelResult(buttons);
+            DialogResult result = cancelResult;
 
             StackPanel buttonPanel = new()
             {
@@ -48,7 +49,7 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
                     Content = choice.ToString(),
                     MinWidth = 80,
                     IsDefault = index == GetDefaultIndex(defaultButton, choices.Length),
-                    IsCancel = choice is DialogResult.Cancel or DialogResult.No && choices.Length > 0 && choice == GetCancelResult(buttons),
+                    IsCancel = choice is DialogResult.Cancel or DialogResult.No && choices.Length > 0 && choice == cancelResult,
                 };
                 button.Classes.Add("gitextensions-dialog-action");
                 button.Click += (_, _) =>
