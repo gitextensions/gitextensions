@@ -40,6 +40,7 @@ internal sealed class TranslatedStrings : Translate
     private readonly TranslationString _stashesText = new("Stashes");
     private readonly TranslationString _submodulesText = new("Submodules");
     private readonly TranslationString _worktreesText = new("Worktrees");
+    private readonly TranslationString _bisectText = new("Bisect");
     private readonly TranslationString _bodyNotLoaded = new("\n\nFull message text is not present in older commits.\nSelect this commit to populate the full message.");
     private readonly TranslationString _searchingFor = new("Searching for: ");
     private readonly TranslationString _loadingDataText = new("Loading data...");
@@ -154,6 +155,9 @@ the last selected commit.");
     private readonly TranslationString _pruneWorktrees = new("Prune worktrees");
     private readonly TranslationString _manageWorktrees = new("Manage worktrees...");
     private readonly TranslationString _worktreeDirectoryNotFound = new("Worktree directory does not exist: {0}");
+    private readonly TranslationString _worktreeLocked = new("Locked");
+    private readonly TranslationString _worktreeLockedWithReason = new("Locked: {0}");
+    private readonly TranslationString _worktreePrunable = new("Prunable: {0}");
 
     private readonly TranslationString _nonexistingGitRevision = new("Git revision does not exist");
     private readonly TranslationString _ignoringReference = new("\"{0}\" is not a Git revision and will be ignored.");
@@ -248,6 +252,7 @@ Copy error details to clipboard?");
     public static string Stashes => _instance.Value._stashesText.Text;
     public static string Submodules => _instance.Value._submodulesText.Text;
     public static string Worktrees => _instance.Value._worktreesText.Text;
+    public static string Bisect => _instance.Value._bisectText.Text;
 
     public static string BodyNotLoaded => _instance.Value._bodyNotLoaded.Text;
     public static string SearchingFor => _instance.Value._searchingFor.Text;
@@ -380,6 +385,9 @@ Copy error details to clipboard?");
     public static string PruneWorktrees => _instance.Value._pruneWorktrees.Text;
     public static string ManageWorktrees => _instance.Value._manageWorktrees.Text;
     public static string WorktreeDirectoryNotFound => _instance.Value._worktreeDirectoryNotFound.Text;
+    public static string WorktreeLocked => _instance.Value._worktreeLocked.Text;
+    public static string WorktreeLockedWithReason => _instance.Value._worktreeLockedWithReason.Text;
+    public static string WorktreePrunable => _instance.Value._worktreePrunable.Text;
     public static string NonexistingGitRevision => _instance.Value._nonexistingGitRevision.Text;
     public static string IgnoringReference => _instance.Value._ignoringReference.Text;
 

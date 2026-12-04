@@ -153,6 +153,21 @@ public sealed partial class GitModuleTests
         GitModule.UnescapeOctalCodePoints(input).Should().Be(expected);
     }
 
+    [TestCase(null, false)]
+    [TestCase("", false)]
+    [TestCase("git fetch --all", false)]
+    [TestCase("\"C:\\Program Files\\Git\\cmd\\git.exe\" -c log.showsignature=false status", false)]
+    [TestCase("git log -- fsmonitor--daemon", false)]
+    [TestCase("git log -- fsmonitor--daemon.c", false)]
+    [TestCase("git fsmonitor--daemon.c", false)]
+    [TestCase("git fsmonitor--daemon", true)]
+    [TestCase("git fsmonitor--daemon run --detach --ipc-threads=8", true)]
+    [TestCase("\"C:\\Program Files\\Git\\mingw64\\bin\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8", true)]
+    public void IsGitFsMonitorDaemon_should_return_expected(string? commandLine, bool expected)
+    {
+        GitModule.IsGitFsMonitorDaemon(commandLine).Should().Be(expected);
+    }
+
     [Test]
     public void UnescapeOctalCodePoints_returns_same_string_if_nothing_to_escape()
     {
@@ -493,6 +508,26 @@ public sealed partial class GitModuleTests
     }
 
     [Test]
+    public void GetSubmodulesInfo_should_not_throw_but_return_listed_submodules_if_gitmodules_entry_lacks_path()
+    {
+        using GitModuleTestHelper parentHelper = new("parent");
+        using GitModuleTestHelper validSubmoduleHelper = new("valid");
+        using GitModuleTestHelper brokenSubmoduleHelper = new("broken");
+
+        // "a" sorts before "sub", so `git submodule status` lists it before failing.
+        parentHelper.AddSubmodule(validSubmoduleHelper, "a");
+        parentHelper.AddSubmodule(brokenSubmoduleHelper, "sub");
+
+        // Drop the "path" key of "sub", so .gitmodules no longer maps the gitlink recorded in the index.
+        // `git submodule status` then fails with "no submodule mapping found in .gitmodules for path 'sub'".
+        string gitmodulesPath = Path.Combine(parentHelper.Module.WorkingDir, ".gitmodules");
+        File.WriteAllLines(gitmodulesPath, File.ReadAllLines(gitmodulesPath).Where(line => line.Trim() != "path = sub"));
+        File.ReadAllText(gitmodulesPath).Should().Contain("path = a").And.NotContain("path = sub");
+
+        parentHelper.Module.GetSubmodulesInfo().Select(info => info?.LocalPath).Should().Equal(["a"]);
+    }
+
+    [Test]
     public async Task GetSuperprojectCurrentCheckout()
     {
         // Create super and sub repo
@@ -514,6 +549,29 @@ public sealed partial class GitModuleTests
         (char code, ObjectId commitId) = await moduleSub.GetSuperprojectCurrentCheckoutAsync();
         code.Should().Be(' ');
         commitId.ToString().Should().Be(commitRef);
+    }
+
+    [Test]
+    public void StopTrackingFile_should_stage_removal_of_submodule_without_gitmodules_entry()
+    {
+        using GitModuleTestHelper moduleTestHelperSuper = new("super repo"),
+                                                   moduleTestHelperSub = new("sub repo");
+        const string submodulePath = "sub";
+        moduleTestHelperSuper.AddSubmodule(moduleTestHelperSub, submodulePath);
+        GitModule module = moduleTestHelperSuper.Module;
+        module.GitExecutable.GetOutput("rm .gitmodules");
+        module.GitExecutable.GetOutput(@"commit -m ""Remove .gitmodules""");
+
+        // The populated gitlink is clean for git-status, so no list in the UI shows it as changed
+        module.GetAllChangedFiles().Should().BeEmpty();
+
+        module.StopTrackingFile(submodulePath).Should().BeTrue();
+
+        GitItemStatus removed = module.GetAllChangedFiles().Single(item => item.Staged == StagedStatus.Index);
+        removed.Name.Should().Be(submodulePath);
+        removed.IsDeleted.Should().BeTrue();
+        removed.IsSubmodule.Should().BeTrue();
+        Directory.Exists(Path.Combine(module.WorkingDir, submodulePath)).Should().BeTrue("only the index entry is removed");
     }
 
     [TestCase(false, @"stash list")]

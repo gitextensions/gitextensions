@@ -109,8 +109,8 @@ public sealed partial class FormStash : GitModuleForm
 
     private void FormStashFormClosing(object sender, FormClosingEventArgs e)
     {
-        AppSettings.StashKeepIndex = StashKeepIndex.Checked;
-        AppSettings.IncludeUntrackedFilesInManualStash = chkIncludeUntrackedFiles.Checked;
+        AppSettings.StashKeepIndex.Value = StashKeepIndex.Checked;
+        AppSettings.IncludeUntrackedFilesInManualStash.Value = chkIncludeUntrackedFiles.Checked;
     }
 
     private void FormStashLoad(object sender, EventArgs e)
@@ -425,5 +425,16 @@ public sealed partial class FormStash : GitModuleForm
         {
             Close();
         }
+    }
+
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor(FormStash form)
+    {
+        public TableLayoutPanel ButtonsAndOptions => form.tableLayoutPanel1;
+        public Button StashAll => form.Stash;
+        public Button StashSelected => form.StashSelectedFiles;
+        public Button Drop => form.Clear;
+        public Button ApplySelected => form.Apply;
     }
 }

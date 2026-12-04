@@ -68,13 +68,13 @@ public class AppTitleGeneratorTests
         bool original = AppSettings.ShowBranchFirstInAppTitle;
         try
         {
-            AppSettings.ShowBranchFirstInAppTitle = true;
+            AppSettings.ShowBranchFirstInAppTitle.Value = true;
             string title = _appTitleGenerator.Generate("a", true, branchName: branchName, pathName: pathName);
             title.Should().StartWith($@"""file"" {branchName} ({ShortName}) - {AppSettings.ApplicationName}");
         }
         finally
         {
-            AppSettings.ShowBranchFirstInAppTitle = original;
+            AppSettings.ShowBranchFirstInAppTitle.Value = original;
         }
     }
 

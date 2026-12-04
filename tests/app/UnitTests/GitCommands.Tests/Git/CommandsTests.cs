@@ -8,6 +8,9 @@ using GitUIPluginInterfaces;
 namespace GitCommandsTests_Git;
 public partial class CommandsTests
 {
+    private const string FirstSha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    private const string SecondSha = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
     [Test]
     public void AbortMergeCmd()
     {
@@ -196,6 +199,56 @@ public partial class CommandsTests
             extraDiffArguments, noLocks).ToString().Should().Be(expected);
     }
 
+    [Test]
+    public void GetDiffs_should_use_diff_tree_root_for_initial_commit()
+    {
+        GitRevision second = new(ObjectId.Parse(SecondSha));
+
+        Commands.GetDiffs(first: null, second, [new GitItemStatus("file.txt")], contextLines: 3).Arguments
+            .Should().Be($"diff-tree --root -p --no-color {SecondSha} -- \"file.txt\"");
+    }
+
+    [Test]
+    public void GetDiffs_should_use_diff_between_two_revisions()
+    {
+        GitRevision first = new(ObjectId.Parse(FirstSha));
+        GitRevision second = new(ObjectId.Parse(SecondSha));
+
+        const string expectedConfig = "-c color.ui=never -c diff.submodule=short -c diff.noprefix=false -c diff.mnemonicprefix=false -c diff.ignoresubmodules=none -c core.safecrlf=false";
+        Commands.GetDiffs(first, second, [new GitItemStatus("file.txt")], contextLines: 5).Arguments
+            .Should().Be($"{expectedConfig} diff --no-ext-diff --no-color --unified=5 \"{FirstSha}\" \"{SecondSha}\" -- \"file.txt\"");
+    }
+
+    [Test]
+    public void GetDiffs_should_include_old_name_when_renamed()
+    {
+        GitRevision first = new(ObjectId.Parse(FirstSha));
+        GitRevision second = new(ObjectId.Parse(SecondSha));
+
+        Commands.GetDiffs(first, second, [new GitItemStatus("new.txt") { OldName = "old.txt" }], contextLines: 3).Arguments
+            .Should().EndWith($" diff --no-ext-diff --no-color --unified=3 \"{FirstSha}\" \"{SecondSha}\" -- \"new.txt\" \"old.txt\"");
+    }
+
+    [Test]
+    public void GetDiffs_should_not_use_root_when_second_is_artificial()
+    {
+        GitRevision second = new(ObjectId.IndexId);
+
+        Commands.GetDiffs(first: null, second, [new GitItemStatus("file.txt")], contextLines: 3).Arguments
+            .Should().Contain(" diff --no-ext-diff")
+            .And.NotContain("--root");
+    }
+
+    [Test]
+    public void GetDiffs_should_add_all_items()
+    {
+        GitRevision first = new(ObjectId.Parse(FirstSha));
+        GitRevision second = new(ObjectId.Parse(SecondSha));
+
+        Commands.GetDiffs(first, second, [new GitItemStatus("a.txt"), new GitItemStatus("b.txt")], contextLines: 3).Arguments
+            .Should().EndWith("-- \"a.txt\" \"b.txt\"");
+    }
+
     private static IEnumerable<TestCaseData> GetRefsTestData
     {
         get
@@ -356,8 +409,12 @@ public partial class CommandsTests
     [TestCase(false, false, false, false, false, true, true, null, "-c rebase.autosquash=false rebase --committer-date-is-author-date \"branch\"")]
     [TestCase(false, false, false, true, true, false, true, null, "-c rebase.autosquash=false rebase --ignore-date --autostash \"branch\"")]
     [TestCase(false, false, false, true, false, true, true, null, "-c rebase.autosquash=false rebase --committer-date-is-author-date --autostash \"branch\"")]
-    [TestCase(true, true, true, true, true, false, true, null, "-c rebase.autosquash=false rebase --ignore-date --autostash \"branch\"")]
-    [TestCase(true, true, true, true, false, true, true, null, "-c rebase.autosquash=false rebase --committer-date-is-author-date --autostash \"branch\"")]
+    [TestCase(true, false, false, false, true, false, true, null, "-c rebase.autosquash=false rebase --ignore-date -i --no-autosquash \"branch\"")]
+    [TestCase(true, false, true, false, false, true, true, null, "-c rebase.autosquash=false rebase --committer-date-is-author-date -i --autosquash \"branch\"")]
+    [TestCase(false, true, false, false, true, false, true, null, "-c rebase.autosquash=false rebase --ignore-date --rebase-merges \"branch\"")]
+    [TestCase(false, true, false, false, false, true, true, null, "-c rebase.autosquash=false rebase --committer-date-is-author-date --rebase-merges \"branch\"")]
+    [TestCase(true, true, true, true, true, false, true, null, "-c rebase.autosquash=false rebase --ignore-date -i --autosquash --rebase-merges --autostash \"branch\"")]
+    [TestCase(true, true, true, true, false, true, true, null, "-c rebase.autosquash=false rebase --committer-date-is-author-date -i --autosquash --rebase-merges --autostash \"branch\"")]
     [TestCase(true, true, true, true, false, false, true, null, "-c rebase.autosquash=false rebase -i --autosquash --rebase-merges --autostash \"branch\"")]
     [TestCase(false, false, false, false, false, false, true, false, "-c rebase.autosquash=false rebase --no-update-refs \"branch\"")]
     [TestCase(false, false, false, false, false, false, true, true, "-c rebase.autosquash=false rebase --update-refs \"branch\"")]
@@ -381,6 +438,7 @@ public partial class CommandsTests
 
     [TestCase(false, false, false, false, false, false, null, "from", "onto", "-c rebase.autosquash=false rebase --onto onto \"from\" \"branch\"")]
     [TestCase(false, false, false, false, true, false, null, "from", "onto", "-c rebase.autosquash=false rebase --ignore-date --onto onto \"from\" \"branch\"")]
+    [TestCase(true, false, true, false, false, true, null, "from", "onto", "-c rebase.autosquash=false rebase --committer-date-is-author-date -i --autosquash --onto onto \"from\" \"branch\"")]
     public void RebaseCmd_specific_range(bool interactive, bool preserveMerges, bool autoSquash, bool autoStash, bool ignoreDate, bool committerDateIsAuthorDate, bool? updateRefs, string? from, string? onto, string expected)
     {
         Commands.RebaseOptions rebaseOptions = new()

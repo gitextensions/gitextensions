@@ -4,11 +4,14 @@ namespace GitCommands;
 
 public static partial class AppSettings
 {
-    /// <summary>
-    ///  Additional refs filters to be applied when listing refs for the revision grid in dependency on <see cref="ShowSessionRefs"/>.
-    /// </summary>
-    public static TextSetting SessionRefsFilters { get; } = new(AppearanceSettingsPath, nameof(SessionRefsFilters),
-        defaultValue: "--exclude=refs/agents/** --exclude=refs/sessions/** --exclude=refs/*/checkpoints/** --exclude=refs/copilot/** --exclude=refs/jj/keep/**");
+    // Currently not configurable in UI (Set manually in settings file)
+    // Names from here: https://learn.microsoft.com/en-us/dotnet/api/system.windows.media.brushes?view=windowsdesktop-7.0
+    // or #AARRGGBB code
+    public static TextSetting AvatarAuthorInitialsPalette { get; } = new(AppearanceSettingsPath, nameof(AvatarAuthorInitialsPalette), defaultValue: "SlateGray,RoyalBlue,Purple,OrangeRed,Teal,OliveDrab");
+
+    public static IntegerSetting AvatarCacheSize { get; } = new(AppearanceSettingsPath, nameof(AvatarCacheSize), defaultValue: 200);
+
+    public static EnumSetting<AvatarProvider> AvatarProvider { get; } = new(AppearanceSettingsPath, nameof(AvatarProvider), defaultValue: GitCommands.AvatarProvider.None);
 
     /// <summary>
     ///  Gets or sets whether to remember the preference for diff appearance.
@@ -19,6 +22,12 @@ public static partial class AppSettings
     ///  Color the background at changes (invert colors).
     /// </summary>
     public static BooleanSetting ReverseGitColoring { get; } = new(AppearanceSettingsPath, nameof(ReverseGitColoring), defaultValue: true);
+
+    /// <summary>
+    ///  Additional refs filters to be applied when listing refs for the revision grid in dependency on <see cref="ShowSessionRefs"/>.
+    /// </summary>
+    public static TextSetting SessionRefsFilters { get; } = new(AppearanceSettingsPath, nameof(SessionRefsFilters),
+        defaultValue: "--exclude=refs/agents/** --exclude=refs/sessions/** --exclude=refs/*/checkpoints/** --exclude=refs/copilot/** --exclude=refs/jj/keep/**");
 
     /// <summary>
     ///  Controls whether the Find in Commit Files (git grep) box is shown.

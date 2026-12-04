@@ -1,4 +1,4 @@
-using GitCommands;
+﻿using GitCommands;
 using GitCommands.Settings;
 
 namespace GitExtensions.UITests;
@@ -33,22 +33,22 @@ internal sealed class CommitInfoPanelTestSettingsScope : IDisposable
 
         if (disableAsyncCommitInfoData)
         {
-            AppSettings.CommitInfoShowContainedInBranchesLocal = false;
-            AppSettings.CommitInfoShowContainedInBranchesRemote = false;
-            AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal = false;
-            AppSettings.CommitInfoShowContainedInTags = false;
-            AppSettings.CommitInfoShowTagThisCommitDerivesFrom = false;
-            AppSettings.ShowAnnotatedTagsMessages = false;
+            AppSettings.CommitInfoShowContainedInBranchesLocal.Value = false;
+            AppSettings.CommitInfoShowContainedInBranchesRemote.Value = false;
+            AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal.Value = false;
+            AppSettings.CommitInfoShowContainedInTags.Value = false;
+            AppSettings.CommitInfoShowTagThisCommitDerivesFrom.Value = false;
+            AppSettings.ShowAnnotatedTagsMessages.Value = false;
         }
 
         if (commitInfoPosition is not null)
         {
-            AppSettings.CommitInfoPosition = commitInfoPosition.Value;
+            AppSettings.CommitInfoPosition.Value = commitInfoPosition.Value;
         }
 
         if (revisionGraphShowArtificialCommits is not null)
         {
-            AppSettings.RevisionGraphShowArtificialCommits = revisionGraphShowArtificialCommits.Value;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = revisionGraphShowArtificialCommits.Value;
         }
     }
 
@@ -63,13 +63,13 @@ internal sealed class CommitInfoPanelTestSettingsScope : IDisposable
 
     public void Dispose()
     {
-        AppSettings.CommitInfoShowContainedInBranchesLocal = _commitInfoShowContainedInBranchesLocal;
-        AppSettings.CommitInfoShowContainedInBranchesRemote = _commitInfoShowContainedInBranchesRemote;
-        AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal = _commitInfoShowContainedInBranchesRemoteIfNoLocal;
-        AppSettings.CommitInfoShowContainedInTags = _commitInfoShowContainedInTags;
-        AppSettings.CommitInfoShowTagThisCommitDerivesFrom = _commitInfoShowTagThisCommitDerivesFrom;
-        AppSettings.ShowAnnotatedTagsMessages = _showAnnotatedTagsMessages;
-        AppSettings.CommitInfoPosition = _commitInfoPosition;
-        AppSettings.RevisionGraphShowArtificialCommits = _revisionGraphShowArtificialCommits;
+        AppSettings.CommitInfoShowContainedInBranchesLocal.Value = _commitInfoShowContainedInBranchesLocal;
+        AppSettings.CommitInfoShowContainedInBranchesRemote.Value = _commitInfoShowContainedInBranchesRemote;
+        AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal.Value = _commitInfoShowContainedInBranchesRemoteIfNoLocal;
+        AppSettings.CommitInfoShowContainedInTags.Value = _commitInfoShowContainedInTags;
+        AppSettings.CommitInfoShowTagThisCommitDerivesFrom.Value = _commitInfoShowTagThisCommitDerivesFrom;
+        AppSettings.ShowAnnotatedTagsMessages.Value = _showAnnotatedTagsMessages;
+        AppSettings.CommitInfoPosition.Value = _commitInfoPosition;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = _revisionGraphShowArtificialCommits;
     }
 }

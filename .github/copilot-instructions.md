@@ -24,6 +24,20 @@ This repository uses git submodules (under `externals/`). After cloning or creat
 git submodule update --init --recursive
 ```
 
+## Parallel work (git worktrees)
+
+Do issue/PR work in a **dedicated git worktree folder**, not by checking out a branch in the main
+clone. This lets several agents/changes proceed in parallel without clobbering each other's working
+tree.
+
+- The main clone stays on `master` (or the integration branch); never do issue work there.
+- One worktree per issue/PR, in its own folder: `git worktree add ../wt/<issue> -b <branch>` (or
+  `git worktree add ../wt/<issue> <branch>` for an existing branch). The folder name and the branch
+  name may differ (e.g. folder `wt/fix-13456` → branch `fix/13456-...`).
+- Do all edits, builds, and tests inside the worktree folder; push from the worktree.
+- After the PR merges, clean up: `git worktree remove ../wt/<issue>` and `git branch -d <branch>`
+  (local and fork). `git worktree list` shows all active worktrees.
+
 ## General
 
 * Make only high confidence suggestions when reviewing code changes.
@@ -62,6 +76,7 @@ For example:
 * Prefer file-scoped namespace declarations and single-line `using` declarations.
 * Order `using` directives alphabetically by namespace, with `System.*` directives first (StyleCop SA1208/SA1210). When adding a new `using`, insert it at the correct alphabetical position rather than appending it to the end of the list.
 * Insert a newline before the opening curly brace of any code block (e.g., after `if`, `for`, `while`, `foreach`, `using`, `try`, etc.).
+* Alphabetize members (fields, properties, methods, etc.) within their groups, e.g. by property name rather than storage key.
 * Ensure that the final return statement of a method is on its own line.
 * Use pattern matching and switch expressions wherever possible.
 * Use `nameof` instead of string literals when referring to code symbols.
