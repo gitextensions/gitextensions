@@ -3,7 +3,9 @@ using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI;
+using GitUI.ScriptsEngine;
 using NSubstitute;
+using ResourceManager;
 
 namespace GitUITests;
 
@@ -25,6 +27,23 @@ public class ModuleServicesTests
         second.Get().Should().BeSameAs(commands.Module);
         commands.GetRequiredService<IGitExecutorProvider>().Should().BeSameAs(executors);
         root.DidNotReceive().GetService(typeof(ICurrentGitModuleProvider));
+    }
+
+    [Test]
+    public void ServiceProvider_should_let_plain_child_controls_use_their_forms_services()
+    {
+        using ServiceContainer root = new();
+        root.AddService(Substitute.For<IHotkeySettingsLoader>());
+        root.AddService(Substitute.For<IScriptsRunner>());
+        IScriptsManager scripts = Substitute.For<IScriptsManager>();
+        root.AddService(scripts);
+        GitUICommands commands = new(root, Substitute.For<IGitModule>());
+        using TestModuleForm form = new(commands);
+        using TestPlainControl child = new();
+        form.Controls.Add(child);
+
+        child.Services.GetRequiredService<ICommitDataManager>().Should().BeSameAs(form.Services.GetRequiredService<ICommitDataManager>());
+        child.Services.GetRequiredService<IScriptsManager>().Should().BeSameAs(scripts);
     }
 
     [Test]
@@ -64,6 +83,16 @@ public class ModuleServicesTests
     }
 
     private sealed class TestModuleControl : GitModuleControl
+    {
+        public IServiceProvider Services => ServiceProvider;
+    }
+
+    private sealed class TestModuleForm(IGitUICommands commands) : GitModuleForm(commands)
+    {
+        public IServiceProvider Services => ServiceProvider;
+    }
+
+    private sealed class TestPlainControl : GitExtensionsControl
     {
         public IServiceProvider Services => ServiceProvider;
     }

@@ -7,13 +7,20 @@ namespace GitUI.CommandsDialogs.Menus;
 
 internal abstract class ToolStripMenuItemEx : ToolStripMenuItem, ITranslate
 {
+    private const string NotInitialized = "The button is not initialized";
     private Func<IGitUICommands>? _getUICommands;
+    private IServiceProvider? _serviceProvider;
+
+    /// <summary>
+    ///  Gets the services of the view that initialized this menu.
+    /// </summary>
+    protected IServiceProvider ServiceProvider => _serviceProvider ?? throw new InvalidOperationException(NotInitialized);
 
     /// <summary>
     ///  Gets the current instance of the UI commands.
     /// </summary>
     protected IGitUICommands UICommands
-        => (_getUICommands ?? throw new InvalidOperationException("The button is not initialized"))();
+        => (_getUICommands ?? throw new InvalidOperationException(NotInitialized))();
 
     /// <summary>
     ///  Gets the current instance of the git module.
@@ -30,11 +37,13 @@ internal abstract class ToolStripMenuItemEx : ToolStripMenuItem, ITranslate
     ///  Initializes the menu item.
     /// </summary>
     /// <param name="getUICommands">The method that returns the current instance of UI commands.</param>
-    public void Initialize(Func<IGitUICommands> getUICommands)
+    /// <param name="serviceProvider">The owning view's services.</param>
+    public void Initialize(Func<IGitUICommands> getUICommands, IServiceProvider serviceProvider)
     {
         Translator.Translate(this, AppSettings.CurrentTranslation);
 
         _getUICommands = getUICommands;
+        _serviceProvider = serviceProvider;
 
         OnInitialized();
     }

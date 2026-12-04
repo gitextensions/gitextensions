@@ -171,7 +171,7 @@ public partial class CommitInfo : GitModuleControl
         }
         else
         {
-            EnsureRenderersInitialized(source.UICommands);
+            EnsureRenderersInitialized();
 
             if (!_hasSubscribedToUICommandsChanged)
             {
@@ -195,14 +195,14 @@ public partial class CommitInfo : GitModuleControl
         _hasSubscribedToUICommandsChanged = false;
     }
 
-    private void EnsureRenderersInitialized(IServiceProvider serviceProvider)
+    private void EnsureRenderersInitialized()
     {
         if (_linkFactory is not null)
         {
             return;
         }
 
-        _linkFactory = serviceProvider.GetRequiredService<ILinkFactory>();
+        _linkFactory = ServiceProvider.GetRequiredService<ILinkFactory>();
         _commitDataBodyRenderer = new CommitDataBodyRenderer(() => Module, _linkFactory);
         _refsFormatter = new RefsFormatter(_linkFactory);
     }

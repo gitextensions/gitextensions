@@ -20,13 +20,14 @@ public partial class FormStatus : GitExtensionsDialog
     private protected Action<FormStatus>? ProcessCallback;
     private protected Action<FormStatus>? AbortCallback;
 
-    public FormStatus(IGitUICommands commands, IConsoleEmulatorsRegistry consoleEmulatorsRegistry, bool useDialogSettings)
+    public FormStatus(IGitUICommands commands, IConsoleEmulatorsRegistry? consoleEmulatorsRegistry, bool useDialogSettings)
         : base(commands, enablePositionRestore: true)
     {
         ArgumentNullException.ThrowIfNull(commands);
 
         _useDialogSettings = useDialogSettings;
 
+        consoleEmulatorsRegistry ??= ServiceProvider.GetRequiredService<IConsoleEmulatorsRegistry>();
         ConsoleCommandRunner = consoleEmulatorsRegistry.CreateCommandController();
 
         ConsoleCommandRunner.ConsoleHostTerminated += (s, e) =>
@@ -168,7 +169,7 @@ public partial class FormStatus : GitExtensionsDialog
             try
             {
                 RunProcessInfo runProcessInfo = new(ProcessString!, ProcessArguments!, GetOutputString(), DateTime.Now);
-                UICommands.GetRequiredService<IOutputHistoryRecorder>().RecordHistory(runProcessInfo);
+                ServiceProvider.GetRequiredService<IOutputHistoryRecorder>().RecordHistory(runProcessInfo);
             }
             catch (Exception exception)
             {

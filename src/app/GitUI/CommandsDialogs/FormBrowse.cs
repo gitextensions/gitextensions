@@ -260,22 +260,22 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         _isFileHistoryMode = args.IsFileHistoryMode;
         InitializeComponent();
 
-        _repositoryHistoryUIService = commands.GetRequiredService<IRepositoryHistoryUIService>();
+        _repositoryHistoryUIService = ServiceProvider.GetRequiredService<IRepositoryHistoryUIService>();
 
-        _consoleEmulatorsRegistry = commands.GetRequiredService<IConsoleEmulatorsRegistry>();
-        _shellProvider = commands.GetRequiredService<IShellProvider>();
+        _consoleEmulatorsRegistry = ServiceProvider.GetRequiredService<IConsoleEmulatorsRegistry>();
+        _shellProvider = ServiceProvider.GetRequiredService<IShellProvider>();
 
-        fileToolStripMenuItem.Initialize(() => UICommands);
-        helpToolStripMenuItem.Initialize(() => UICommands);
-        toolsToolStripMenuItem.Initialize(() => UICommands);
+        fileToolStripMenuItem.Initialize(() => UICommands, ServiceProvider);
+        helpToolStripMenuItem.Initialize(() => UICommands, ServiceProvider);
+        toolsToolStripMenuItem.Initialize(() => UICommands, ServiceProvider);
 
         BackColor = OtherColors.BackgroundColor;
 
         WorkaroundPaddingIncreaseBug();
 
-        _appTitleGenerator = commands.GetRequiredService<IAppTitleGenerator>();
-        _windowsJumpListManager = commands.GetRequiredService<IWindowsJumpListManager>();
-        _scriptsManager = commands.GetRequiredService<IScriptsManager>();
+        _appTitleGenerator = ServiceProvider.GetRequiredService<IAppTitleGenerator>();
+        _windowsJumpListManager = ServiceProvider.GetRequiredService<IWindowsJumpListManager>();
+        _scriptsManager = ServiceProvider.GetRequiredService<IScriptsManager>();
 
         _formBrowseDiagnosticsReporter = new FormBrowseDiagnosticsReporter(this);
 
@@ -315,7 +315,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         _controller = new GpgInfoProvider(new GitGpgController(() => Module));
 
-        _submoduleStatusProvider = commands.GetRequiredService<ISubmoduleStatusProvider>();
+        _submoduleStatusProvider = ServiceProvider.GetRequiredService<ISubmoduleStatusProvider>();
         _submoduleStatusProvider.StatusUpdating += SubmoduleStatusProvider_StatusUpdating;
         _submoduleStatusProvider.StatusUpdated += SubmoduleStatusProvider_StatusUpdated;
 
@@ -498,14 +498,14 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         _formBrowseDiagnosticsReporter.Report();
 
         // All app init is done, make all repo related similar to switching repos
-        SetGitModule(this, new GitModuleEventArgs(new GitModule(UICommands.GetRequiredService<IGitExecutorProvider>(), Module.WorkingDir)));
+        SetGitModule(this, new GitModuleEventArgs(new GitModule(ServiceProvider.GetRequiredService<IGitExecutorProvider>(), Module.WorkingDir)));
         bool isDashboard = _dashboard?.Visible ?? false;
         _loadOperations.InvokeAndForget(this, async () =>
         {
             _outputHistoryController = AppSettings.ShowOutputHistoryAsTab
-                ? new OutputHistoryTabController(UICommands.GetRequiredService<IOutputHistoryProvider>(), new OutputHistoryControl(), parent: CommitInfoTabControl,
+                ? new OutputHistoryTabController(ServiceProvider.GetRequiredService<IOutputHistoryProvider>(), new OutputHistoryControl(), parent: CommitInfoTabControl,
                     tabCaption: _outputHistoryTabCaption.Text)
-                : new OutputHistoryPanelController(UICommands.GetRequiredService<IOutputHistoryProvider>(), new OutputHistoryControl(), parent: toolPanel.ContentPanel,
+                : new OutputHistoryPanelController(ServiceProvider.GetRequiredService<IOutputHistoryProvider>(), new OutputHistoryControl(), parent: toolPanel.ContentPanel,
                     showVerticalSplitContainer1: toggleLeftPanel.PerformClick,
                     verticalSplitContainer1: LeftSplitContainer, verticalSplitContainer2: revisionDiff.LeftSplitContainer, horizontalSplitContainer: revisionDiff.HorizontalSplitter);
 
@@ -534,7 +534,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             await InitializeAndRegisterAllPluginsAsync();
 
             await Task.Delay(millisecondsDelay: 100);
-            UICommands.GetRequiredService<IRepositoryHistoryUIService>().TriggerBranchNameCacheUpdate(onlyIfEmpty: true);
+            ServiceProvider.GetRequiredService<IRepositoryHistoryUIService>().TriggerBranchNameCacheUpdate(onlyIfEmpty: true);
         });
 
         return;
@@ -1711,7 +1711,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         RevisionGrid.SelectedId = selectedId;
         RevisionGrid.FirstId = firstId;
-        SetGitModule(this, new GitModuleEventArgs(new GitModule(UICommands.GetRequiredService<IGitExecutorProvider>(), path)));
+        SetGitModule(this, new GitModuleEventArgs(new GitModule(ServiceProvider.GetRequiredService<IGitExecutorProvider>(), path)));
     }
 
     private void SetGitModule(object? sender, GitModuleEventArgs e)
@@ -2842,7 +2842,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             Lazy<IReadOnlyCollection<GitRevision>> getStashRevs = new(() =>
                 !AppSettings.ShowStashes
                 ? []
-                : new RevisionReader(new GitModule(UICommands.GetRequiredService<IGitExecutorProvider>(), UICommands.Module.WorkingDir)).GetStashes(CancellationToken.None));
+                : new RevisionReader(new GitModule(ServiceProvider.GetRequiredService<IGitExecutorProvider>(), UICommands.Module.WorkingDir)).GetStashes(CancellationToken.None));
 
             RefreshLeftPanel(new FilteredGitRefsProvider(UICommands.Module).GetRefs, getStashRevs, forceRefresh: true);
             repoObjectsTree.RefreshRevisionsLoaded();

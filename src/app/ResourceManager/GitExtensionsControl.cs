@@ -26,17 +26,21 @@ public class GitExtensionsControl : TranslatedControl
     /// <remark>
     ///  The instance of <see cref="IServiceProvider"/>
     ///  either directly assigned to the control (if the control implements <see cref="IGitModuleControl"/>)
-    ///  or to the parent form (if the form implements <see cref="IGitModuleForm"/>).
+    ///  or supplied by the containing form.
     /// </remark>>
     /// <returns>
     ///  The found instance of <see cref="IServiceProvider"/>.
     /// </returns>
     /// <exception cref="InvalidOperationException">
-    ///  If this control is not a <see cref="IGitModuleControl"/>) and is not placed on a <see cref="IGitModuleForm"/>.
+    ///  If neither the control nor the containing form supplies a service provider.
     /// </exception>
     protected virtual IServiceProvider ServiceProvider
-        => FindForm() is IGitModuleForm form ? form.UICommands
-            : throw new InvalidOperationException($"no chance to get {nameof(ServiceProvider)}");
+        => FindForm() switch
+        {
+            GitExtensionsFormBase { ServiceProvider: { } services } => services,
+            IGitModuleForm form => form.UICommands,
+            _ => throw new InvalidOperationException($"no chance to get {nameof(ServiceProvider)}")
+        };
 
     #region Hotkeys
 

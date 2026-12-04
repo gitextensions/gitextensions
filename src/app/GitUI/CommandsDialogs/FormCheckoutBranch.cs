@@ -46,7 +46,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     public FormCheckoutBranch(IGitUICommands commands, string branch, bool remote, IReadOnlyList<ObjectId>? containObjectIds = null)
         : base(commands, true)
     {
-        _branchNameNormaliser = commands.GetRequiredService<IGitBranchNameNormaliser>();
+        _branchNameNormaliser = ServiceProvider.GetRequiredService<IGitBranchNameNormaliser>();
         InitializeComponent();
         InitializeComplete();
         _rbResetBranchDefaultText = rbResetBranch.Text;

@@ -92,7 +92,7 @@ public sealed partial class FileStatusList : GitModuleControl
             _customDiffToolsSequence.Dispose();
         };
 
-        tsmiCopyPaths.Initialize(getUICommands: () => UICommands,
+        tsmiCopyPaths.Initialize(getUICommands: () => UICommands, ServiceProvider,
             getSelectedFilePaths: () => SelectedFolder is RelativePath relativePath
                 ? [relativePath.Value]
                 : SelectedItems.Select(fsi => fsi.Item.Name));

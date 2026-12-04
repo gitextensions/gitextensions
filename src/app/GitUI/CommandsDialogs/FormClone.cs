@@ -285,7 +285,7 @@ public partial class FormClone : GitExtensionsDialog
 
             if (!string.IsNullOrEmpty(_puttySshKey))
             {
-                GitModule clonedGitModule = new(UICommands.GetRequiredService<IGitExecutorProvider>(), dirTo);
+                GitModule clonedGitModule = new(ServiceProvider.GetRequiredService<IGitExecutorProvider>(), dirTo);
                 clonedGitModule.SetSetting(string.Format(SettingKeyString.RemotePuttySshKey, "origin"), _puttySshKey);
             }
 
@@ -298,7 +298,7 @@ public partial class FormClone : GitExtensionsDialog
             else if (ShowInTaskbar == false && _gitModuleChanged is not null &&
                 AskIfNewRepositoryShouldBeOpened(dirTo))
             {
-                _gitModuleChanged(this, new GitModuleEventArgs(new GitModule(UICommands.GetRequiredService<IGitExecutorProvider>(), dirTo)));
+                _gitModuleChanged(this, new GitModuleEventArgs(new GitModule(ServiceProvider.GetRequiredService<IGitExecutorProvider>(), dirTo)));
             }
 
             Close();

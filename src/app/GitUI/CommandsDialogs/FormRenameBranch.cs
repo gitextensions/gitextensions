@@ -16,7 +16,7 @@ public sealed partial class FormRenameBranch : GitModuleForm
     public FormRenameBranch(IGitUICommands commands, string defaultBranch)
         : base(commands)
     {
-        _branchNameNormaliser = commands.GetRequiredService<IGitBranchNameNormaliser>();
+        _branchNameNormaliser = ServiceProvider.GetRequiredService<IGitBranchNameNormaliser>();
 
         InitializeComponent();
         InitializeComplete();

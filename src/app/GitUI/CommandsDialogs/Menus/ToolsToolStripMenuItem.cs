@@ -28,7 +28,7 @@ internal partial class ToolsToolStripMenuItem : ToolStripMenuItemEx
     {
         base.OnInitialized();
 
-        gitBashToolStripMenuItem.Tag = UICommands.GetRequiredService<IShellProvider>().GetShell(BashShell.ShellName);
+        gitBashToolStripMenuItem.Tag = ServiceProvider.GetRequiredService<IShellProvider>().GetShell(BashShell.ShellName);
     }
 
     public override void RefreshShortcutKeys(IEnumerable<HotkeyCommand>? hotkeys)

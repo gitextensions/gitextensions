@@ -103,7 +103,7 @@ Inactive remote is completely invisible to git.");
         InitializeComponent();
         InitializeComplete();
 
-        _branchNameNormaliser = commands.GetRequiredService<IGitBranchNameNormaliser>();
+        _branchNameNormaliser = ServiceProvider.GetRequiredService<IGitBranchNameNormaliser>();
         GitBranchNameOptions options = new(replacementToken: AppSettings.AutoNormaliseSymbol, allowTrailingSlash: true);
         txtRemotePrefix.Leave += (_, _) => txtRemotePrefix.Text = _branchNameNormaliser.Normalise(txtRemotePrefix.Text, options);
 

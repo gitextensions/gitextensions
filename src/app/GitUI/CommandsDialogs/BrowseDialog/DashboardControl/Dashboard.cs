@@ -217,7 +217,7 @@ public partial class Dashboard : GitModuleControl
 
     private void openItem_Click(object? sender, EventArgs e)
     {
-        IGitModule? module = FormOpenDirectory.OpenModule(this, UICommands.GetRequiredService<IGitExecutorProvider>(), currentModule: null);
+        IGitModule? module = FormOpenDirectory.OpenModule(this, ServiceProvider.GetRequiredService<IGitExecutorProvider>(), currentModule: null);
         if (module is not null)
         {
             OnModuleChanged(this, new GitModuleEventArgs(module));

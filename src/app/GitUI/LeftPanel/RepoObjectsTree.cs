@@ -458,7 +458,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
             SelectedImageKey = nameof(Images.FolderSubmodule)
         };
 
-        _submoduleTree = new SubmoduleTree(rootNode, UICommandsSource);
+        _submoduleTree = new SubmoduleTree(rootNode, UICommandsSource, ServiceProvider);
     }
 
     private void CreateStashes()

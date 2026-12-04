@@ -4,6 +4,7 @@ using GitCommands.DiffMergeTools;
 using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtUtils;
 using GitExtUtils.GitUI.Theming;
 using GitUI.CommandsDialogs.SettingsDialog.ShellExtension;
 using Microsoft;
@@ -424,7 +425,8 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
         }
 
         IGitVersion nativeGitVersion = GitVersion.Current;
-        IGitVersion usedGitVersion = ServiceProvider is IGitUICommands uiCommands && uiCommands.Module.IsValidGitWorkingDir() ? GitVersion.CurrentVersion(uiCommands.Module.GitExecutable) : nativeGitVersion;
+        IGitModule? module = ServiceProvider.GetService<ICurrentGitModuleProvider>()?.Get();
+        IGitVersion usedGitVersion = module?.IsValidGitWorkingDir() is true ? GitVersion.CurrentVersion(module.GitExecutable) : nativeGitVersion;
         string displayedVersion = nativeGitVersion == usedGitVersion ? $"{nativeGitVersion}" : $"{nativeGitVersion} / WSL {usedGitVersion}";
 
         if (usedGitVersion < GitVersion.LastSupportedVersion)

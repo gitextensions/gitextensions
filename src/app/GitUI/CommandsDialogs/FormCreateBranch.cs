@@ -32,7 +32,7 @@ public sealed partial class FormCreateBranch : GitExtensionsDialog
 
         InitializeComplete();
 
-        _branchNameNormaliser = commands.GetRequiredService<IGitBranchNameNormaliser>();
+        _branchNameNormaliser = ServiceProvider.GetRequiredService<IGitBranchNameNormaliser>();
 
         grpOrphan.AutoSize = true;
 

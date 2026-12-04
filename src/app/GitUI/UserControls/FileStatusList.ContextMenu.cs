@@ -722,7 +722,7 @@ partial class FileStatusList
         }
 
         string? title = tsmiMove.Text.RemoveMnemonicMarker();
-        using IUserInputPrompt prompt = UICommands.GetRequiredService<ISimplePromptCreator>().Create(title, label: _newName.Text, defaultValue: oldName);
+        using IUserInputPrompt prompt = ServiceProvider.GetRequiredService<ISimplePromptCreator>().Create(title, label: _newName.Text, defaultValue: oldName);
 
         // Repeat if name not different or if failed, let the user cancel explicitly
         while (prompt.ShowDialog(this) == DialogResult.OK)
@@ -1340,7 +1340,7 @@ partial class FileStatusList
             tsmiBlame.Checked = false;
         }
 
-        sepScripts.Visible = ItemContextMenu.AddUserScripts(tsmiRunScript, ExecuteCommand, script => script.OnEvent == ScriptEvent.ShowInFileList, UICommands);
+        sepScripts.Visible = ItemContextMenu.AddUserScripts(tsmiRunScript, ExecuteCommand, script => script.OnEvent == ScriptEvent.ShowInFileList, ServiceProvider);
 
         tsmiShowFindInCommitFilesGitGrep.Checked = FindInCommitFilesGitGrepVisible;
 
