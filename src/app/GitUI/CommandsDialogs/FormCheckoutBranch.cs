@@ -37,6 +37,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     private string _remoteName = "";
     private string _newLocalBranchName = "";
     private string _localBranchName = "";
+    private string? _expectedBranchName;
     private readonly IGitBranchNameNormaliser _branchNameNormaliser;
     private readonly GitBranchNameOptions _gitBranchNameOptions = new(AppSettings.AutoNormaliseSymbol);
     private readonly Dictionary<Control, int> _controls = [];
@@ -216,17 +217,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         {
             string preferredRemote = LocalBranch.Checked ? "" : GetPreferredRemote(previousBranch);
             string translatedBranch = TranslateBranchName(previousBranch, branchNames, preferredRemote, Module.GetRemoteNames());
-
-            // Assigning Text only sets the edit text without selecting an item, which the validation rejects.
-            int translatedIndex = Branches.Items.IndexOf(translatedBranch);
-            if (translatedIndex >= 0)
-            {
-                Branches.SelectedIndex = translatedIndex;
-            }
-            else
-            {
-                Branches.Text = translatedBranch;
-            }
+            AssignBranchName(translatedBranch);
         }
 
         IReadOnlyList<string> GetContainsObjectIdBranches()
@@ -265,6 +256,73 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             string remote = Module.GetEffectiveSetting(string.Format(SettingKeyString.BranchRemote, branchName));
             return remote == "." ? "" : remote;
         }
+    }
+
+    /// <summary>
+    ///  Assigns the translated branch name to the selection box, preferring the matching item
+    ///  over free text: assigning <see cref="ComboBox.Text"/> only sets the edit text without
+    ///  selecting an item, which the validation rejects.
+    /// </summary>
+    /// <remarks>
+    ///  The native auto-complete extends a programmatically assigned prefix (e.g. <c>origin</c>)
+    ///  to a list item (e.g. <c>origin/feature</c>) when the edit control loses focus, silently
+    ///  replacing the name the user had. Redrawing is suspended while the name is assigned so
+    ///  that the user never sees the intermediate value; a completion that slipped through is
+    ///  undone by <see cref="UndoNativeCompletion"/> once the control settles.
+    /// </remarks>
+    private void AssignBranchName(string branchName)
+    {
+        NativeMethods.SendMessageW(Branches.Handle, NativeMethods.WM_SETREDRAW, NativeMethods.FALSE, IntPtr.Zero);
+
+        int branchIndex = Branches.Items.IndexOf(branchName);
+        if (branchIndex >= 0)
+        {
+            Branches.SelectedIndex = branchIndex;
+        }
+        else
+        {
+            Branches.Text = branchName;
+        }
+
+        _expectedBranchName = branchName;
+
+        void Restore()
+        {
+            if (Branches.IsDisposed)
+            {
+                return;
+            }
+
+            _expectedBranchName = null;
+            NativeMethods.SendMessageW(Branches.Handle, NativeMethods.WM_SETREDRAW, NativeMethods.TRUE, IntPtr.Zero);
+            Branches.Refresh();
+        }
+
+        if (IsHandleCreated)
+        {
+            BeginInvoke(Restore);
+        }
+        else
+        {
+            Restore();
+        }
+    }
+
+    /// <summary>
+    ///  Undoes the native auto-complete applied to the programmatically assigned name
+    ///  (e.g. <c>origin</c> extended to <c>origin/feature</c>) before this handler runs.
+    /// </summary>
+    /// <returns>The name to keep: the restored name when the completion was undone, the given name otherwise.</returns>
+    private string UndoNativeCompletion(string branch)
+    {
+        if (_expectedBranchName is not null && Branches.SelectedIndex < 0
+            && branch != _expectedBranchName && branch.StartsWith(_expectedBranchName, StringComparison.Ordinal))
+        {
+            Branches.Text = _expectedBranchName;
+            return Branches.Text;
+        }
+
+        return branch;
     }
 
     /// <summary>
@@ -520,7 +578,8 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     {
         lbChanges.Text = "";
 
-        string branch = Branches.Text;
+        string branch = UndoNativeCompletion(Branches.Text);
+
         if (string.IsNullOrWhiteSpace(branch) || !Remotebranch.Checked)
         {
             _remoteName = string.Empty;
