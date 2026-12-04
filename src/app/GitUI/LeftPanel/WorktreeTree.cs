@@ -138,7 +138,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
             bool isCurrent = string.Equals(
                 worktree.Path.TrimEnd(Path.DirectorySeparatorChar),
                 currentWorkingDir,
-                StringComparison.OrdinalIgnoreCase);
+                StringComparison.Ordinal);
 
             string relativePath;
             try
@@ -160,7 +160,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
 
         // The remaining directories become folders, like branch folders. Folder paths use '/', the separator of BasePathNode.
         List<string[]> worktreeSegments = [];
-        Dictionary<string, HashSet<string>> folderChildren = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, HashSet<string>> folderChildren = [];
 
         // Read once, and only where a worktree outside the common root is shown with its full path.
         Lazy<IReadOnlyList<(string Name, string Folder)>> folderVariables = new(
@@ -181,7 +181,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
                 folderPath = s == 0 ? segments[s] : $"{folderPath}/{segments[s]}";
                 if (!folderChildren.TryGetValue(folderPath, out HashSet<string>? children))
                 {
-                    folderChildren.Add(folderPath, children = new(StringComparer.OrdinalIgnoreCase));
+                    folderChildren.Add(folderPath, children = []);
                 }
 
                 // Tell folders from worktrees with the same name.
@@ -189,7 +189,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
             }
         }
 
-        Dictionary<string, WorktreeFolderNode> folders = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, WorktreeFolderNode> folders = [];
 
         for (int i = 0; i < worktreeInfos.Count; i++)
         {
@@ -253,7 +253,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         if (!IsOutsideCommonRoot(relativePath))
         {
             ReadOnlySpan<char> displayPath = relativePath;
-            if (commonPrefix.Length > 0 && displayPath.StartsWith(commonPrefix, StringComparison.OrdinalIgnoreCase))
+            if (commonPrefix.Length > 0 && displayPath.StartsWith(commonPrefix, StringComparison.Ordinal))
             {
                 displayPath = displayPath[commonPrefix.Length..];
             }
@@ -317,7 +317,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
             if (folder.Length > bestLength
                 && path.Length > folder.Length
                 && path[folder.Length] == Path.DirectorySeparatorChar
-                && path.StartsWith(folder, StringComparison.OrdinalIgnoreCase))
+                && path.StartsWith(folder, StringComparison.Ordinal))
             {
                 bestVariable = name;
                 bestLength = folder.Length;
@@ -337,7 +337,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
     /// </remarks>
     private static IReadOnlyList<(string Name, string Folder)> GetFolderVariables(IDictionary environment)
     {
-        Dictionary<string, string> nameByFolder = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> nameByFolder = [];
 
         foreach (DictionaryEntry entry in environment)
         {
@@ -347,6 +347,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
             }
 
             // Show a special folder as it was always shown, e.g. %ONEDRIVE% rather than %OneDrive%.
+            // This compares variable names, which Windows matches ignoring case, not paths.
             int knownIndex = Array.FindIndex(KnownFolderVariables, known => string.Equals(known, name, StringComparison.OrdinalIgnoreCase));
             if (knownIndex >= 0)
             {
@@ -437,7 +438,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
             int matchLength = 0;
             for (int i = 0; i < limit; i++)
             {
-                if (char.ToUpperInvariant(prefix[i]) != char.ToUpperInvariant(span[i]))
+                if (prefix[i] != span[i])
                 {
                     break;
                 }

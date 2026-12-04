@@ -108,8 +108,9 @@ public sealed class WorktreeTreeTests
     }
 
     [Test]
-    public void FillTree_should_merge_folders_that_differ_only_in_case()
+    public void FillTree_should_keep_folders_that_differ_only_in_case_apart()
     {
+        // The paths are shown as git lists them, since the file system may be case-sensitive.
         FillTree(
             Main,
             Worktree(Main, "main"),
@@ -121,6 +122,7 @@ public sealed class WorktreeTreeTests
             "project (main)",
             "Team/",
             "  one (one)",
+            "team/",
             "  two (two)",
             "other/",
             "  three (three)");
@@ -543,10 +545,25 @@ public sealed class WorktreeTreeTests
             ["OneDrive"] = @"C:\Users\me\OneDrive",
             ["WORK"] = @"D:\work",
             ["WT"] = @"D:\work",
-            ["W"] = @"d:\Work",
+            ["W"] = @"D:\work",
         });
 
         variables.Select(variable => variable.Name).Should().BeEquivalentTo("USERPROFILE", "ONEDRIVE", "W");
+    }
+
+    [Test]
+    public void AbbreviateFolder_should_not_use_a_folder_which_differs_only_in_case()
+    {
+        // The file system may be case-sensitive, so D:\Work and D:\work can be two folders.
+        IReadOnlyList<(string Name, string Folder)> variables = WorktreeTree.TestAccessor.GetFolderVariables(new Hashtable
+        {
+            ["WORK"] = @"D:\Work",
+            ["W"] = @"D:\work",
+        });
+
+        variables.Select(variable => variable.Name).Should().BeEquivalentTo("WORK", "W");
+        WorktreeTree.TestAccessor.AbbreviateFolder(@"D:\Work\one", variables).Should().Be(@"%WORK%\one");
+        WorktreeTree.TestAccessor.AbbreviateFolder(@"D:\WORK\one", variables).Should().Be(@"D:\WORK\one");
     }
 
     [Test]
@@ -626,7 +643,7 @@ public sealed class WorktreeTreeTests
     }
 
     [Test]
-    public void GetCommonPrefix_should_be_case_insensitive()
+    public void GetCommonPrefix_should_be_case_sensitive()
     {
         string[] paths =
         [
@@ -636,7 +653,7 @@ public sealed class WorktreeTreeTests
 
         string result = WorktreeTree.GetCommonPrefix(paths);
 
-        result.Should().Be($"Worktrees{Sep}");
+        result.Should().BeEmpty();
     }
 
     [Test]
