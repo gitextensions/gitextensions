@@ -1,4 +1,4 @@
-using System.ComponentModel.Design;
+﻿using System.ComponentModel.Design;
 using System.IO.Abstractions;
 using System.Reflection;
 using System.Text;
@@ -828,6 +828,61 @@ public sealed class FileViewerContentTests
         finally
         {
             owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Diff_option_shortcuts_should_reload_the_same_context_and_whitespace_preferences(bool rememberContext)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
+        AppSettings.ShowEntireFile.Value = false;
+        AppSettings.RememberShowEntireFilePreference.Value = true;
+        AppSettings.IgnoreWhitespaceKind.Value = IgnoreWhitespaceKind.None;
+        AppSettings.RememberIgnoreWhiteSpacePreference.Value = true;
+        AppSettings.RememberNumberOfContextLines.Value = rememberContext;
+        AppSettings.NumberOfContextLines = 3;
+        const string patch = "diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-old\n+new\n";
+        string arguments;
+        using (FileViewer viewer = CreateViewer())
+        using (InitializedTestForm owner = new() { Width = 590, Height = 320, Content = viewer })
+        {
+            owner.Show();
+            try
+            {
+                viewer.ViewPatch(patch);
+                viewer.TextEditor.TextArea.Focus().Should().BeTrue();
+                owner.PressKey(Key.OemPlus, PhysicalKey.Equal, RawInputModifiers.Control);
+                viewer.GetExtraDiffArguments().ToString().Should().Contain("--unified=4");
+                owner.PressKey(Key.W, PhysicalKey.W, RawInputModifiers.Control | RawInputModifiers.Shift);
+                viewer.GetExtraDiffArguments().ToString().Should().Contain("--ignore-all-space");
+                owner.PressKey(Key.E, PhysicalKey.E, RawInputModifiers.Control);
+                arguments = viewer.GetExtraDiffArguments().ToString();
+                arguments.Should().Contain("--unified=9000").And.Contain("--ignore-all-space");
+            }
+            finally
+            {
+                owner.Close();
+            }
+        }
+
+        using FileViewer reopened = CreateViewer();
+        using InitializedTestForm secondOwner = new() { Width = 590, Height = 320, Content = reopened };
+        secondOwner.Show();
+        try
+        {
+            reopened.ViewPatch(patch);
+            reopened.GetExtraDiffArguments().ToString().Should().Be(arguments);
+            reopened.TextEditor.TextArea.Focus().Should().BeTrue();
+            secondOwner.PressKey(Key.E, PhysicalKey.E, RawInputModifiers.Control);
+            reopened.GetExtraDiffArguments().ToString().Should()
+                .Contain(rememberContext ? "--unified=4" : "--unified=3").And.Contain("--ignore-all-space");
+        }
+        finally
+        {
+            secondOwner.Close();
         }
     }
 
@@ -3045,27 +3100,47 @@ public sealed class FileViewerContentTests
         FileStatusItem item = new(new GitRevision(first), new GitRevision(second) { ParentIds = [first] },
             new GitItemStatus(name) { IsTracked = true, IsChanged = true, Staged = StagedStatus.None });
         using FileViewer viewer = CreateViewer();
+        using InitializedTestForm owner = new() { Width = 720, Height = 480, Content = viewer };
         int applied = 0;
         viewer.PatchApplied += (_, _) => applied++;
-        await viewer.ViewChangesAsync(item, CancellationToken.None);
-        viewer.SupportLinePatching.Should().BeTrue();
-
-        string text = viewer.GetText();
-        int line = text.IndexOf(contextLine ? "\n kept" : "\n+apply this", StringComparison.Ordinal);
-        line.Should().BeGreaterThanOrEqualTo(0);
-        viewer.TextEditor.Select(line + 4, 0);
-        viewer.GetSelectionPosition().Should().Be(line + 4);
-        viewer.GetSelectionLength().Should().Be(0);
-        MenuItem action = viewer.FindControl<MenuItem>(reverse
-            ? "resetSelectedLinesToolStripMenuItem"
-            : "stageSelectedLinesToolStripMenuItem")!;
-        action.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-
         string expected = contextLine ? original : reverse ? "one\nkept\nother addition\nlast\n" : "one\napply this\nkept\nlast\n";
-        File.ReadAllText(path).Replace("\r\n", "\n", StringComparison.Ordinal).Should().Be(expected);
+        owner.Show();
+        try
+        {
+            await viewer.ViewChangesAsync(item, CancellationToken.None);
+            viewer.SupportLinePatching.Should().BeTrue();
+            int offset = viewer.GetText().IndexOf(contextLine ? "\n kept" : "\n+apply this", StringComparison.Ordinal);
+            offset.Should().BeGreaterThanOrEqualTo(0);
+            TextView view = viewer.TextEditor.TextArea.TextView;
+            owner.UpdateLayout();
+            TextLocation location = viewer.TextEditor.Document.GetLocation(offset + 4);
+            Point position = view.GetVisualPosition(new TextViewPosition(location.Line, location.Column), VisualYPosition.LineMiddle);
+            Point hit = view.TranslatePoint(position - view.ScrollOffset, owner)!.Value;
+            owner.MouseDown(hit, MouseButton.Left);
+            owner.MouseUp(hit, MouseButton.Left);
+            viewer.GetSelectionPosition().Should().Be(offset + 4);
+            viewer.GetSelectionLength().Should().Be(0);
+
+            owner.PressKey(Key.Apps, PhysicalKey.ContextMenu);
+            MenuItem action = viewer.FindControl<MenuItem>(reverse
+                ? "resetSelectedLinesToolStripMenuItem"
+                : "stageSelectedLinesToolStripMenuItem")!;
+            TopLevel popup = TopLevel.GetTopLevel(action)!;
+            Point button = action.TranslatePoint(action.Bounds.Center - action.Bounds.Position, popup)!.Value;
+            popup.MouseDown(button, MouseButton.Left);
+            popup.MouseUp(button, MouseButton.Left);
+            applied.Should().Be(contextLine ? 0 : 1);
+        }
+        finally
+        {
+            owner.Close();
+        }
+
+        using FileViewer reopened = CreateViewer();
+        await reopened.ViewFileAsync(path);
+        reopened.GetText().Replace("\r\n", "\n", StringComparison.Ordinal).Should().Be(expected);
         _module.GitExecutable.GetOutput(new GitArgumentBuilder("show") { $":{name}" })
             .Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n').Should().Be(expected.TrimEnd('\n'));
-        applied.Should().Be(contextLine ? 0 : 1);
     }
 
     [AvaloniaTest]
