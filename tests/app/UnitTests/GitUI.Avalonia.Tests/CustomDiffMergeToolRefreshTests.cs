@@ -240,7 +240,7 @@ public sealed class CustomDiffMergeToolRefreshTests
         ConfigureTools(module, NewDefaultTool, NewOtherTool);
         MethodInfo settingsChanged = typeof(FormBrowse).GetMethod("HandleSettingsChanged", BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new AssertionException("The source-shaped settings handler must exist.");
-        settingsChanged.Invoke(_browse, [AppSettings.Translation, AppSettings.CommitInfoPosition.Value]);
+        settingsChanged.Invoke(_browse, [AppSettings.Translation.Value, AppSettings.CommitInfoPosition.Value]);
         await _browse.JoinLoadOperationsForTestAsync(cancellation.Token);
         cancellation.Token.ThrowIfCancellationRequested();
         ToolsField.GetValue(CustomDiffMergeToolCache.MergeToolCache).Should().BeNull("settings invalidate the independent merge-tool cache too");
