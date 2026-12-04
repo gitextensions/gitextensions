@@ -804,7 +804,7 @@ public sealed class FileViewerSearchTests
         try
         {
             AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
-            AppSettings.AutomaticContinuousScroll = false;
+            AppSettings.AutomaticContinuousScroll.Value = false;
             FileViewer viewer = new();
             int reloadRequests = 0;
             viewer.ExtraDiffArgumentsChanged += (_, _) => reloadRequests++;
@@ -829,7 +829,7 @@ public sealed class FileViewerSearchTests
             viewer.FindControl<MenuItem>("automaticContinuousScrollToolStripMenuItem")!
                 .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
 
-            AppSettings.AutomaticContinuousScroll.Should().BeTrue();
+            AppSettings.AutomaticContinuousScroll.Value.Should().BeTrue();
             reloadRequests.Should().Be(2);
             viewer.FindControl<MenuItem>("showPatchToolStripMenuItem").Should().NotBeNull();
             viewer.FindControl<MenuItem>("showDifftasticToolStripMenuItem").Should().NotBeNull();
@@ -838,7 +838,7 @@ public sealed class FileViewerSearchTests
         finally
         {
             AppSettings.DiffDisplayAppearance.Value = originalAppearance;
-            AppSettings.AutomaticContinuousScroll = originalContinuousScroll;
+            AppSettings.AutomaticContinuousScroll.Value = originalContinuousScroll;
             Environment.SetEnvironmentVariable("DFT_COLOR", originalColor);
             Environment.SetEnvironmentVariable("DFT_BACKGROUND", originalBackground);
             Environment.SetEnvironmentVariable("DFT_SYNTAX_HIGHLIGHT", originalSyntax);

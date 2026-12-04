@@ -75,7 +75,7 @@ public sealed class FormBrowseSettingsRefreshTests
         _previousCurrentTranslation = CurrentTranslationField.GetValue(null);
         _previousDiffTools = ToolsField.GetValue(CustomDiffMergeToolCache.DiffToolCache);
         _previousMergeTools = ToolsField.GetValue(CustomDiffMergeToolCache.MergeToolCache);
-        AppSettings.ShowAheadBehindData = false;
+        AppSettings.ShowAheadBehindData.Value = false;
     }
 
     [TearDown]
@@ -116,14 +116,14 @@ public sealed class FormBrowseSettingsRefreshTests
             RevisionGridControl grid = fixture.Form.RevisionGridControl;
             grid.ReloadHotkeys();
             grid.ProcessHotkey(OldKey).Should().BeTrue();
-            AppSettings.ShowRevisionGridGraphColumn.Should().Be(!showGraph);
+            AppSettings.ShowRevisionGridGraphColumn.Value.Should().Be(!showGraph);
 
             fixture.ApplyChangedSettings();
 
             grid.ProcessHotkey(OldKey).Should().BeFalse("the old cached shortcut must stop executing");
-            AppSettings.ShowRevisionGridGraphColumn.Should().Be(!showGraph);
+            AppSettings.ShowRevisionGridGraphColumn.Value.Should().Be(!showGraph);
             grid.ProcessHotkey(NewKey).Should().BeTrue();
-            AppSettings.ShowRevisionGridGraphColumn.Should().Be(showGraph);
+            AppSettings.ShowRevisionGridGraphColumn.Value.Should().Be(showGraph);
         }
         finally
         {
@@ -179,7 +179,7 @@ public sealed class FormBrowseSettingsRefreshTests
         const string secondCaption = "Second remote &branches";
         const string firstToolTip = "First branch help";
         const string secondToolTip = "Second branch help";
-        AppSettings.ShowAvailableDiffTools = false;
+        AppSettings.ShowAvailableDiffTools.Value = false;
         using BrowseFixture fixture = new();
         RevisionGridControl grid = fixture.Form.RevisionGridControl;
         InstallTranslation(firstLanguage, firstCaption, firstToolTip);
@@ -208,7 +208,7 @@ public sealed class FormBrowseSettingsRefreshTests
     [AvaloniaTest]
     public void Settings_refresh_should_rebuild_existing_dashboard_links_and_layout_for_the_changed_font()
     {
-        AppSettings.ShowAvailableDiffTools = false;
+        AppSettings.ShowAvailableDiffTools.Value = false;
         string fontFamily = AppSettings.Font.Name;
         AppSettings.Font = new WinFormsShims.Font(fontFamily, 9);
         using BrowseFixture fixture = new(validRepository: false);
@@ -258,7 +258,7 @@ public sealed class FormBrowseSettingsRefreshTests
         category.Body.AddTranslationItem(new TranslationItem(TranslationCommandName, "ToolTipText", string.Empty, toolTip));
         TranslationCacheField.SetValue(null, new Dictionary<string, TranslationFile> { [string.Empty] = translation });
         TranslationNameField.SetValue(null, name);
-        AppSettings.Translation = name;
+        AppSettings.Translation.Value = name;
         AppSettings.CurrentTranslation = name;
     }
 

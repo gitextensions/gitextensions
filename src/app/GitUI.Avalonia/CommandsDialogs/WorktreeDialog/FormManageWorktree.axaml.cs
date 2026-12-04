@@ -117,7 +117,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
         Worktrees.ItemsSource = worktrees;
         Worktrees.SelectedItem = worktrees.FirstOrDefault(worktree => WorktreePath.AreEqual(worktree.Path, selectedPath))
             ?? worktrees.FirstOrDefault();
-        buttonPruneWorktrees.IsEnabled = worktrees.Skip(1).Any(worktree => worktree.IsDeleted);
+        buttonPruneWorktrees.IsEnabled = worktrees.Skip(1).Any(worktree => worktree.IsDeleted || worktree.IsPrunable);
         UpdateActionState();
     }
 

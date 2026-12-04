@@ -93,7 +93,7 @@ public sealed class RepoObjectsTreeRefreshStateTests
     {
         WithIsolatedSettings(() =>
         {
-            AppSettings.RepoObjectsTreeShowSubmodules = true;
+            AppSettings.RepoObjectsTreeShowSubmodules.Value = true;
             string topPath = Path.Combine(Path.GetTempPath(), "GitExtensions-submodule-state-model");
             string submodulePath = Path.Combine(topPath, "externals", "foo");
             ISubmoduleStatusProvider provider = Substitute.For<ISubmoduleStatusProvider>();
@@ -161,7 +161,7 @@ public sealed class RepoObjectsTreeRefreshStateTests
     {
         WithIsolatedSettings(() =>
         {
-            AppSettings.RepoObjectsTreeShowSubmodules = !initiallyHidden;
+            AppSettings.RepoObjectsTreeShowSubmodules.Value = !initiallyHidden;
             string topPath = Path.Combine(Path.GetTempPath(), "GitExtensions-submodule-hidden-model");
             string submodulePath = Path.Combine(topPath, "externals", "foo");
             ISubmoduleStatusProvider provider = Substitute.For<ISubmoduleStatusProvider>();

@@ -75,7 +75,7 @@ public sealed class FormBrowseToolbarTests
     public void Filter_toolbar_visibility_should_persist_the_original_group_and_restore_all_its_controls()
     {
         const string key = "formbrowse_toolbar_visibility_ToolBar_group:Branch filter";
-        bool? previous = AppSettings.GetBool(key);
+        bool? previous = AppSettings.SettingsContainer.GetBool(key);
         try
         {
             AppSettings.SetBool(key, null);
@@ -98,7 +98,7 @@ public sealed class FormBrowseToolbarTests
             group.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
             controls.Should().OnlyContain(control => !control.IsVisible);
-            AppSettings.GetBool(key).Should().BeFalse();
+            AppSettings.SettingsContainer.GetBool(key).Should().BeFalse();
             toolbarMenu.Items.OfType<MenuItem>()
                 .Where(item => item.Tag is Control { Name: "tscboBranchFilter" or "tsddbtnBranchFilter" })
                 .Should().BeEmpty();
@@ -110,7 +110,7 @@ public sealed class FormBrowseToolbarTests
 
             group.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             controls.Should().OnlyContain(control => control.IsVisible);
-            AppSettings.GetBool(key).Should().BeNull();
+            AppSettings.SettingsContainer.GetBool(key).Should().BeNull();
         }
         finally
         {
@@ -201,7 +201,7 @@ public sealed class FormBrowseToolbarTests
         Button second = new() { Name = "ParityToolbarSecond" };
         StackPanel toolbar = new() { Children = { leading, first, middle, duplicate, second, trailing } };
         const string key = "formbrowse_toolbar_visibility_ParityToolbarFirst";
-        bool? previous = AppSettings.GetBool(key);
+        bool? previous = AppSettings.SettingsContainer.GetBool(key);
         try
         {
             AppSettings.SetBool(key, null);
@@ -297,7 +297,7 @@ public sealed class FormBrowseToolbarTests
             {
                 fixture.Click(clone);
 
-                AppSettings.DefaultPullAction.Should().Be(action);
+                AppSettings.DefaultPullAction.Value.Should().Be(action);
                 clone.IsChecked.Should().BeTrue();
                 fixture.Parent.Items.OfType<MenuItem>().Where(item => !ReferenceEquals(item, clone))
                     .Should().OnlyContain(item => !item.IsChecked);
@@ -607,7 +607,7 @@ public sealed class FormBrowseToolbarTests
         {
             Flyout.Hide();
             Window.Close();
-            AppSettings.DefaultPullAction = _originalAction;
+            AppSettings.DefaultPullAction.Value = _originalAction;
             ((IDisposable)Form).Dispose();
         }
     }

@@ -621,17 +621,17 @@ public sealed class RevisionGridRowStateTests
             // Preserve absence and raw spelling, not merely each property's effective default.
             _original = keys.ToDictionary(key => key,
                 key => _cache.TryGetValue(key, out string? raw) ? raw : null, StringComparer.Ordinal);
-            AppSettings.RevisionGraphDrawNonRelativesTextGray = gray;
+            AppSettings.RevisionGraphDrawNonRelativesTextGray.Value = gray;
             AppSettings.ShowRevisionGridTooltips.Value = tooltips;
-            AppSettings.ShowAuthorNameColumn = true;
-            AppSettings.ShowDateColumn = true;
-            AppSettings.ShowObjectIdColumn = true;
+            AppSettings.ShowAuthorNameColumn.Value = true;
+            AppSettings.ShowDateColumn.Value = true;
+            AppSettings.ShowObjectIdColumn.Value = true;
             AppSettings.ShowGitNotesColumn.Value = true;
-            AppSettings.ShowAuthorAvatarColumn = false;
-            AppSettings.ShowRevisionGridGraphColumn = true;
-            AppSettings.HighlightAuthoredRevisions = false;
-            AppSettings.RevisionGraphDrawAlternateBackColor = false;
-            AppSettings.RelativeDate = false;
+            AppSettings.ShowAuthorAvatarColumn.Value = false;
+            AppSettings.ShowRevisionGridGraphColumn.Value = true;
+            AppSettings.HighlightAuthoredRevisions.Value = false;
+            AppSettings.RevisionGraphDrawAlternateBackColor.Value = false;
+            AppSettings.RelativeDate.Value = false;
         }
 
         public void Dispose()

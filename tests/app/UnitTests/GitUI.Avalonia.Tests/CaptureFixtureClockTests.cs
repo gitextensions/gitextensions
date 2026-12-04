@@ -107,7 +107,7 @@ public sealed class CaptureFixtureClockTests
         Window? window = null;
         try
         {
-            AppSettings.ShowAuthorAvatarInCommitInfo = false;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = false;
             CommitInfoHeader header = new();
             window = new Window { Width = 800, Height = 240, Content = header };
             verify(header, window);
@@ -115,7 +115,7 @@ public sealed class CaptureFixtureClockTests
         finally
         {
             window?.Close();
-            AppSettings.ShowAuthorAvatarInCommitInfo = originalShowAvatar;
+            AppSettings.ShowAuthorAvatarInCommitInfo.Value = originalShowAvatar;
         }
     }
 }

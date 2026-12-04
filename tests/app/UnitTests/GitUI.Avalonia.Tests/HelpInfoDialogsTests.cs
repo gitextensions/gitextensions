@@ -381,7 +381,7 @@ public sealed class HelpInfoDialogsTests
     public async Task FormOpenDirectory_should_preserve_directory_order_and_remove_duplicates()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.DefaultCloneDestinationPath = string.Empty;
+        AppSettings.DefaultCloneDestinationPath.Value = string.Empty;
         string first = Path.Combine(Path.GetTempPath(), "ge-first");
         string second = Path.Combine(Path.GetTempPath(), "ge-second");
         await RepositoryHistoryManager.Locals.SaveRecentHistoryAsync([new(first), new(first), new(second)]);

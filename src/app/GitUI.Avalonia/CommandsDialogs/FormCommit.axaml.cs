@@ -768,7 +768,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void ShowOnlyMyMessagesToolStripMenuItem_CheckedChanged(object? sender, EventArgs e)
     {
-        AppSettings.CommitDialogShowOnlyMyMessages = ShowOnlyMyMessagesToolStripMenuItem.IsChecked == true;
+        AppSettings.CommitDialogShowOnlyMyMessages.Value = ShowOnlyMyMessagesToolStripMenuItem.IsChecked == true;
     }
 
     protected override bool ExecuteCommand(int cmd)
@@ -2100,7 +2100,7 @@ public sealed partial class FormCommit : GitModuleForm
             if (AppSettings.UseFormCommitMessage)
             {
                 // Save last commit message in settings. This way it can be used in multiple repositories.
-                AppSettings.LastCommitMessage = message;
+                AppSettings.LastCommitMessage.Value = message;
                 await _commitMessageManager.WriteCommitMessageToFileAsync(
                     message,
                     CommitMessageType.Normal,
@@ -2537,7 +2537,7 @@ public sealed partial class FormCommit : GitModuleForm
             return;
         }
 
-        AppSettings.CloseCommitDialogAfterCommit = closeDialogAfterEachCommitToolStripMenuItem.IsChecked == true;
+        AppSettings.CloseCommitDialogAfterCommit.Value = closeDialogAfterEachCommitToolStripMenuItem.IsChecked == true;
     }
 
     private void closeDialogAfterAllFilesCommittedToolStripMenuItem_Click(object? sender, EventArgs e)
@@ -2547,7 +2547,7 @@ public sealed partial class FormCommit : GitModuleForm
             return;
         }
 
-        AppSettings.CloseCommitDialogAfterLastCommit = closeDialogAfterAllFilesCommittedToolStripMenuItem.IsChecked == true;
+        AppSettings.CloseCommitDialogAfterLastCommit.Value = closeDialogAfterAllFilesCommittedToolStripMenuItem.IsChecked == true;
     }
 
     private void refreshDialogOnFormFocusToolStripMenuItem_Click(object? sender, EventArgs e)
@@ -2557,7 +2557,7 @@ public sealed partial class FormCommit : GitModuleForm
             return;
         }
 
-        AppSettings.RefreshArtificialCommitOnApplicationActivated = refreshDialogOnFormFocusToolStripMenuItem.IsChecked == true;
+        AppSettings.RefreshArtificialCommitOnApplicationActivated.Value = refreshDialogOnFormFocusToolStripMenuItem.IsChecked == true;
     }
 
     private void signOffToolStripMenuItem_Click(object? sender, EventArgs e)
@@ -2842,7 +2842,7 @@ public sealed partial class FormCommit : GitModuleForm
     {
         if (StageInSuperproject.IsVisible)
         {
-            AppSettings.StageInSuperprojectAfterCommit = StageInSuperproject.IsChecked == true;
+            AppSettings.StageInSuperprojectAfterCommit.Value = StageInSuperproject.IsChecked == true;
         }
     }
 

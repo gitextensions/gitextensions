@@ -3263,7 +3263,7 @@ public partial class FileStatusList : GitModuleControl
     // Avalonia computes row and viewport bounds during layout instead of owner drawing.
     private void RefreshFileStatusLabels(bool layoutChanged = false)
     {
-        if (layoutChanged && (!IsEffectivelyVisible || AppSettings.TruncatePathMethod is not (TruncatePathMethod.Compact or TruncatePathMethod.TrimStart)))
+        if (layoutChanged && (!IsEffectivelyVisible || AppSettings.TruncatePathMethod.Value is not (TruncatePathMethod.Compact or TruncatePathMethod.TrimStart)))
         {
             return;
         }

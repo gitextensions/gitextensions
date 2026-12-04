@@ -771,19 +771,19 @@ public sealed class FileStatusListTests
             GitItemStatus item = new("directory/match.cs") { IsChanged = true, IsTracked = true };
             control.SetDiffs(null, new GitRevision(ObjectId.IndexId), [item]);
 
-            AppSettings.TruncatePathMethod = TruncatePathMethod.FileNameOnly;
+            AppSettings.TruncatePathMethod.Value = TruncatePathMethod.FileNameOnly;
             control.SetFilter("directory");
             control.GitItemFilteredStatuses.Count.Should().Be(0);
             control.SetFilter("match");
             control.GitItemFilteredStatuses.Count.Should().Be(1);
 
-            AppSettings.TruncatePathMethod = TruncatePathMethod.TrimStart;
+            AppSettings.TruncatePathMethod.Value = TruncatePathMethod.TrimStart;
             control.SetFilter("directory");
             control.GitItemFilteredStatuses.Count.Should().Be(1);
         }
         finally
         {
-            AppSettings.TruncatePathMethod = original;
+            AppSettings.TruncatePathMethod.Value = original;
         }
     }
 
@@ -3101,7 +3101,7 @@ public sealed class FileStatusListTests
         try
         {
             ThreadHelper.JoinableTaskContext = context;
-            AppSettings.TruncatePathMethod = pathMethod;
+            AppSettings.TruncatePathMethod.Value = pathMethod;
             DiffListSortService.Instance.DiffListSorting = DiffListSortType.FilePathFlat;
             GitItemStatus item = new("new-submodule")
             {
@@ -3136,7 +3136,7 @@ public sealed class FileStatusListTests
     public void FileStatusList_should_trim_a_directory_separator_only_from_the_display_label()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.TruncatePathMethod = TruncatePathMethod.None;
+        AppSettings.TruncatePathMethod.Value = TruncatePathMethod.None;
         DiffListSortType previousSort = DiffListSortService.Instance.DiffListSorting;
         using FileStatusList control = new() { GroupByRevision = false };
         Window window = new() { Content = control, Width = 500, Height = 250 };

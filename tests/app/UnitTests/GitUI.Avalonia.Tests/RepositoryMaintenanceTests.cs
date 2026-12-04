@@ -75,7 +75,7 @@ public sealed class RepositoryMaintenanceTests
     public void FormCleanupRepository_should_clean_only_the_approved_paths_while_open(string action)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using GitModuleTestHelper repository = new("cleanup-approved-paths");
         GitModule module = repository.Module;
         string first = Path.Combine(module.WorkingDir, "first.txt");
@@ -415,7 +415,7 @@ public sealed class RepositoryMaintenanceTests
     public void FormBisect_should_keep_the_approved_range_with_its_original_owner(string action)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using GitModuleTestHelper repository = new("bisect-approved-range");
         GitModule module = repository.Module;
         string trackedFile = Path.Combine(module.WorkingDir, "tracked.txt");
@@ -541,7 +541,7 @@ public sealed class RepositoryMaintenanceTests
     public void FormBisect_should_preserve_controls_and_retry_a_rejected_command(string buttonName, string obstructionName)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         using GitModuleTestHelper repository = new("bisect-command-retry");
         GitModule module = repository.Module;
         string trackedFile = Path.Combine(module.WorkingDir, "tracked.txt");

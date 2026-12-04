@@ -247,8 +247,8 @@ public sealed class RepoObjectsTreeSourceActionTests
             DistributedSettings settings = new(lowerPriority: null, cache, SettingLevel.Unknown);
             AppSettings.UsingContainer(settings, () =>
             {
-                AppSettings.RepoObjectsTreeShowBranches = true;
-                AppSettings.RepoObjectsTreeShowRemotes = true;
+                AppSettings.RepoObjectsTreeShowBranches.Value = true;
+                AppSettings.RepoObjectsTreeShowRemotes.Value = true;
                 action();
             });
         }

@@ -166,7 +166,7 @@ public partial class FormMergeBranch : GitModuleForm
 
                 IDetachedSettings detachedSettings = module.GetEffectiveSettings().Detached();
                 detachedSettings.NoFastForwardMerge = noFastForward.IsChecked == true;
-                AppSettings.DontCommitMerge = stopBeforeCommit;
+                AppSettings.DontCommitMerge.Value = stopBeforeCommit;
 
                 bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeMerge, this);
                 if (!success || !IsVisible)

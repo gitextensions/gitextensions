@@ -73,7 +73,7 @@ public sealed class ArchiveTests
     {
         using AppSettingsTestScope settings = new();
         bool closedAfterSuccess = action == "Closed after Git succeeds";
-        AppSettings.CloseProcessDialog = !closedAfterSuccess;
+        AppSettings.CloseProcessDialog.Value = !closedAfterSuccess;
         GitModule module = CreateRepositoryWithTwoCommits();
         ObjectId targetRevision = action == "Missing revision"
             ? ObjectId.Parse("deadbeefdeadbeefdeadbeefdeadbeefdeadbeef")

@@ -59,8 +59,8 @@ public sealed class GraphHistoryRenderingTests
     public async Task Loaded_graph_should_publish_on_the_grid_thread_and_replace_the_old_viewport()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.RevisionGraphShowArtificialCommits = false;
-        AppSettings.ShowRevisionGridGraphColumn = true;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
+        AppSettings.ShowRevisionGridGraphColumn.Value = true;
         using GitModuleTestHelper first = new();
         using GitModuleTestHelper second = new();
         ImportHistory(first.Module);
@@ -256,9 +256,9 @@ public sealed class GraphHistoryRenderingTests
     public async Task ReloadRevisions_should_draw_superproject_refs_after_the_matching_local_ref(int extraRefs)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.RevisionGraphShowArtificialCommits = false;
-        AppSettings.ShowRemoteBranches = false;
-        AppSettings.ShowSuperprojectBranches = true;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
+        AppSettings.ShowRemoteBranches.Value = false;
+        AppSettings.ShowSuperprojectBranches.Value = true;
         using GitModuleTestHelper sourceRepository = new("submodule-source");
         using GitModuleTestHelper superproject = new("superproject");
         sourceRepository.Module.GitExecutable.RunCommand("commit --allow-empty -m submodule").Should().BeTrue();
@@ -357,7 +357,7 @@ public sealed class GraphHistoryRenderingTests
     {
         bool previousArtificial = AppSettings.RevisionGraphShowArtificialCommits;
         bool previousDiagonals = AppSettings.RenderGraphWithDiagonals.Value;
-        AppSettings.RevisionGraphShowArtificialCommits = showArtificial;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = showArtificial;
         AppSettings.RenderGraphWithDiagonals.Value = diagonals;
         using GitModuleTestHelper repository = new(nameof(GraphHistoryRenderingTests));
         using GraphTraceListener trace = new();
@@ -475,7 +475,7 @@ public sealed class GraphHistoryRenderingTests
             await ThreadHelper.JoinPendingOperationsAsync(cancellation.Token);
             Dispatcher.UIThread.RunJobs();
             Trace.Listeners.Remove(trace);
-            AppSettings.RevisionGraphShowArtificialCommits = previousArtificial;
+            AppSettings.RevisionGraphShowArtificialCommits.Value = previousArtificial;
             AppSettings.RenderGraphWithDiagonals.Value = previousDiagonals;
             repository.Dispose();
             TestDirectory.Delete(repository.TemporaryPath);

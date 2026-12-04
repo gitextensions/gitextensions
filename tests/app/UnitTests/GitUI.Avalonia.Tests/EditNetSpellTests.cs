@@ -38,8 +38,8 @@ public sealed class EditNetSpellTests
         _originalMarkIllFormedLines = AppSettings.MarkIllFormedLinesInCommitMsg;
         _originalProvideAutocompletion = AppSettings.ProvideAutocompletion;
         AppSettings.Dictionary = "en-US";
-        AppSettings.MarkIllFormedLinesInCommitMsg = true;
-        AppSettings.ProvideAutocompletion = true;
+        AppSettings.MarkIllFormedLinesInCommitMsg.Value = true;
+        AppSettings.ProvideAutocompletion.Value = true;
     }
 
     [TearDown]
@@ -47,8 +47,8 @@ public sealed class EditNetSpellTests
     {
         AppSettings.GetTestAccessor().ApplicationExecutablePath = _originalApplicationExecutablePath;
         AppSettings.Dictionary = _originalDictionary;
-        AppSettings.MarkIllFormedLinesInCommitMsg = _originalMarkIllFormedLines;
-        AppSettings.ProvideAutocompletion = _originalProvideAutocompletion;
+        AppSettings.MarkIllFormedLinesInCommitMsg.Value = _originalMarkIllFormedLines;
+        AppSettings.ProvideAutocompletion.Value = _originalProvideAutocompletion;
     }
 
     [AvaloniaTest]
@@ -165,7 +165,7 @@ public sealed class EditNetSpellTests
             .Single(item => item.Header?.ToString() == "Mark ill formed lines");
         bool previousMarking = AppSettings.MarkIllFormedLinesInCommitMsg;
         marking.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        AppSettings.MarkIllFormedLinesInCommitMsg.Should().Be(!previousMarking);
+        AppSettings.MarkIllFormedLinesInCommitMsg.Value.Should().Be(!previousMarking);
     }
 
     [AvaloniaTest]

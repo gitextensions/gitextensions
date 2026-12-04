@@ -975,7 +975,7 @@ public sealed class DiffPatchDialogTests
         requests.Should().Be(1);
         string expected = change == "closed" ? previousPath : selectedPath;
         accessor.OutputPath.Text.Should().Be(expected);
-        AppSettings.LastFormatPatchDir.Should().Be(expected);
+        AppSettings.LastFormatPatchDir.Value.Should().Be(expected);
     }
 
     [AvaloniaTest]

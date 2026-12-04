@@ -299,7 +299,7 @@ public sealed class FormPushTests
         try
         {
             WinFormsShims.ShimHost.OsShell = shell;
-            AppSettings.CloseProcessDialog = true;
+            AppSettings.CloseProcessDialog.Value = true;
             AppSettings.DontConfirmPushNewBranch.Value = true;
             AppSettings.DontConfirmAddTrackingRef.Value = true;
             form.Show();
@@ -322,7 +322,7 @@ public sealed class FormPushTests
         finally
         {
             shellField.SetValue(null, previousShell);
-            AppSettings.CloseProcessDialog = closeProcessDialog;
+            AppSettings.CloseProcessDialog.Value = closeProcessDialog;
             AppSettings.DontConfirmPushNewBranch.Value = dontConfirmNewBranch;
             AppSettings.DontConfirmAddTrackingRef.Value = dontConfirmTracking;
         }
@@ -345,7 +345,7 @@ public sealed class FormPushTests
 
         try
         {
-            AppSettings.CloseProcessDialog = true;
+            AppSettings.CloseProcessDialog.Value = true;
             AppSettings.DontConfirmPushNewBranch.Value = true;
             AppSettings.DontConfirmAddTrackingRef.Value = true;
             form.Show();
@@ -365,7 +365,7 @@ public sealed class FormPushTests
         }
         finally
         {
-            AppSettings.CloseProcessDialog = closeProcessDialog;
+            AppSettings.CloseProcessDialog.Value = closeProcessDialog;
             AppSettings.DontConfirmPushNewBranch.Value = dontConfirmNewBranch;
             AppSettings.DontConfirmAddTrackingRef.Value = dontConfirmTracking;
             PluginRegistry.GitHosters.Remove(host);
@@ -382,7 +382,7 @@ public sealed class FormPushTests
         bool closeProcessDialog = AppSettings.CloseProcessDialog;
         bool dontConfirmNewBranch = AppSettings.DontConfirmPushNewBranch.Value;
         bool dontConfirmTracking = AppSettings.DontConfirmAddTrackingRef.Value;
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         AppSettings.DontConfirmPushNewBranch.Value = true;
         AppSettings.DontConfirmAddTrackingRef.Value = true;
         try
@@ -413,7 +413,7 @@ public sealed class FormPushTests
         }
         finally
         {
-            AppSettings.CloseProcessDialog = closeProcessDialog;
+            AppSettings.CloseProcessDialog.Value = closeProcessDialog;
             AppSettings.DontConfirmPushNewBranch.Value = dontConfirmNewBranch;
             AppSettings.DontConfirmAddTrackingRef.Value = dontConfirmTracking;
         }
@@ -423,7 +423,7 @@ public sealed class FormPushTests
     public void FormPush_should_push_only_to_the_selected_case_distinct_remote([Values] bool selectExplicitly)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         AppSettings.DontConfirmPushNewBranch.Value = true;
         AppSettings.DontConfirmAddTrackingRef.Value = true;
         GitModule module = CreateRepositoryAndRemote();
@@ -462,7 +462,7 @@ public sealed class FormPushTests
     public void FormPush_should_keep_the_reviewed_remote_after_a_script_modal(bool closeBeforeGit)
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         AppSettings.DontConfirmPushNewBranch.Value = true;
         AppSettings.DontConfirmAddTrackingRef.Value = true;
         GitModule module = CreateRepositoryAndRemote();
@@ -541,7 +541,7 @@ public sealed class FormPushTests
     public void FormPush_should_keep_the_approved_branch_when_force_confirmation_reenters()
     {
         using AppSettingsTestScope settings = new();
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         AppSettings.DontConfirmPushNewBranch.Value = true;
         AppSettings.DontConfirmAddTrackingRef.Value = true;
         GitModule module = CreateRepositoryAndRemote();
@@ -582,7 +582,7 @@ public sealed class FormPushTests
     public void FormPush_should_push_to_a_portable_local_path_without_a_configured_remote()
     {
         bool closeProcessDialog = AppSettings.CloseProcessDialog;
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         TestScriptEventRecorder scriptEvents = TestScriptEventRecorder.Install(_serviceContainer);
         GitModule module = CreateRepositoryAndRemote();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "remove", "origin" });
@@ -605,7 +605,7 @@ public sealed class FormPushTests
         }
         finally
         {
-            AppSettings.CloseProcessDialog = closeProcessDialog;
+            AppSettings.CloseProcessDialog.Value = closeProcessDialog;
             if (form.IsVisible)
             {
                 form.Close();
@@ -617,7 +617,7 @@ public sealed class FormPushTests
     public void FormPush_should_push_a_selected_tag_to_the_remote()
     {
         bool closeProcessDialog = AppSettings.CloseProcessDialog;
-        AppSettings.CloseProcessDialog = true;
+        AppSettings.CloseProcessDialog.Value = true;
         GitModule module = CreateRepositoryAndRemote();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("tag") { "v1.0" });
         FormPush form = new(new GitUICommands(_serviceContainer, module));
@@ -635,7 +635,7 @@ public sealed class FormPushTests
         }
         finally
         {
-            AppSettings.CloseProcessDialog = closeProcessDialog;
+            AppSettings.CloseProcessDialog.Value = closeProcessDialog;
             if (form.IsVisible)
             {
                 form.Close();
@@ -654,9 +654,9 @@ public sealed class FormPushTests
         bool dontConfirmNewBranch = AppSettings.DontConfirmPushNewBranch.Value;
         bool dontConfirmTracking = AppSettings.DontConfirmAddTrackingRef.Value;
         string updaterDirectory = Path.Combine(Path.GetTempPath(), $"GitExtensions.Avalonia.PushUpdater-{Guid.NewGuid():N}");
-        AppSettings.CloseProcessDialog = true;
-        AppSettings.AutoPullOnPushRejectedAction = GitPullAction.Merge;
-        AppSettings.DefaultPullAction = GitPullAction.Merge;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.AutoPullOnPushRejectedAction.Value = GitPullAction.Merge;
+        AppSettings.DefaultPullAction.Value = GitPullAction.Merge;
         AppSettings.DontConfirmPushNewBranch.Value = true;
         AppSettings.DontConfirmAddTrackingRef.Value = true;
         try
@@ -742,9 +742,9 @@ public sealed class FormPushTests
         }
         finally
         {
-            AppSettings.CloseProcessDialog = closeProcessDialog;
-            AppSettings.AutoPullOnPushRejectedAction = autoPull;
-            AppSettings.DefaultPullAction = defaultPull;
+            AppSettings.CloseProcessDialog.Value = closeProcessDialog;
+            AppSettings.AutoPullOnPushRejectedAction.Value = autoPull;
+            AppSettings.DefaultPullAction.Value = defaultPull;
             AppSettings.DontConfirmPushNewBranch.Value = dontConfirmNewBranch;
             AppSettings.DontConfirmAddTrackingRef.Value = dontConfirmTracking;
             if (Directory.Exists(updaterDirectory))
@@ -843,7 +843,7 @@ public sealed class FormPushTests
         form.Show();
         try
         {
-            AppSettings.CloseProcessDialog = true;
+            AppSettings.CloseProcessDialog.Value = true;
             AppSettings.DontConfirmPushNewBranch.Value = true;
             AppSettings.DontConfirmAddTrackingRef.Value = true;
             ComboBox branches = form.FindControl<ComboBox>("_NO_TRANSLATE_Branch")!;
@@ -892,10 +892,10 @@ public sealed class FormPushTests
         }
         finally
         {
-            AppSettings.CloseProcessDialog = previousCloseProcessDialog;
+            AppSettings.CloseProcessDialog.Value = previousCloseProcessDialog;
             AppSettings.DontConfirmPushNewBranch.Value = previousConfirmNewBranch;
             AppSettings.DontConfirmAddTrackingRef.Value = previousConfirmTracking;
-            AppSettings.RecursiveSubmodules = previousRecursiveSubmodules;
+            AppSettings.RecursiveSubmodules.Value = previousRecursiveSubmodules;
             form.Close();
         }
     }
@@ -1113,7 +1113,7 @@ public sealed class FormPushTests
         form.Show();
         try
         {
-            AppSettings.CloseProcessDialog = true;
+            AppSettings.CloseProcessDialog.Value = true;
             AppSettings.DontConfirmAddTrackingRef.Value = true;
             TabControl tabs = form.FindControl<TabControl>("TabControlTagBranch")!;
             tabs.SelectedItem = form.FindControl<TabItem>("MultipleBranchTab")!;
@@ -1148,9 +1148,9 @@ public sealed class FormPushTests
         }
         finally
         {
-            AppSettings.CloseProcessDialog = previousCloseProcessDialog;
+            AppSettings.CloseProcessDialog.Value = previousCloseProcessDialog;
             AppSettings.DontConfirmAddTrackingRef.Value = previousConfirmTracking;
-            AppSettings.RecursiveSubmodules = previousRecursiveSubmodules;
+            AppSettings.RecursiveSubmodules.Value = previousRecursiveSubmodules;
             form.Close();
         }
     }
