@@ -1,11 +1,13 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitUI.CommandsDialogs;
@@ -109,6 +111,68 @@ public sealed class BrowseTabOutlineTests
     }
 
     private static SKColor ToSkColor(Color color) => new(color.R, color.G, color.B, color.A);
+
+    [AvaloniaTest]
+    [TestCase("#FFE5E5E5", "#FFF9F9F9", false)]
+    [TestCase("#FF424242", "#FF202020", true)]
+    public void Narrow_workspace_tabs_should_scroll_in_one_row_and_expose_the_last_page(string outline, string selected, bool dark)
+    {
+        using TabFixture fixture = new(outline, selected, translated: true);
+        AvaloniaThemeResources.Apply(Application.Current!, GitUI.Theming.ThemeModule.Settings);
+        fixture.Window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        fixture.Window.Width = 155;
+        fixture.Layout();
+        RepeatButton[] buttons = fixture.Tabs.GetVisualDescendants().OfType<RepeatButton>()
+            .Where(button => button.Classes.Contains("gitextensions-tab-scroll-arrow")).ToArray();
+        buttons.Should().HaveCount(2);
+        buttons.Should().OnlyContain(button => button.IsEffectivelyVisible);
+        buttons[0].IsEnabled.Should().BeFalse();
+        buttons[1].IsEnabled.Should().BeTrue();
+        foreach (RepeatButton button in buttons)
+        {
+            button.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Colors.White,
+                "the native tab overflow buttons still use the system light palette in the dark Browse theme");
+        }
+
+        fixture.Pages.Select(fixture.GetOrigin).Select(point => point.Y).Distinct().Should().ContainSingle();
+        Control body = fixture.SelectedBodies[0];
+        double pageTop = fixture.GetOrigin(body).Y;
+
+        using (fixture.Capture())
+        {
+            fixture.Window.ClickControl(buttons[1]);
+            fixture.Layout();
+            if (buttons[1].IsEnabled)
+            {
+                fixture.Window.ClickControl(buttons[1]);
+                fixture.Layout();
+            }
+
+            buttons[0].IsEnabled.Should().BeTrue();
+            buttons[1].IsEnabled.Should().BeFalse();
+            fixture.Window.ClickControl(fixture.Pages[^1]);
+            fixture.Layout();
+        }
+
+        fixture.Tabs.SelectedItem.Should().BeSameAs(fixture.Pages[^1]);
+        fixture.GetOrigin(fixture.SelectedBodies[^1]).Y.Should().Be(pageTop);
+        fixture.Window.PressKey(Key.Left, PhysicalKey.ArrowLeft);
+        fixture.Layout();
+        fixture.Tabs.SelectedItem.Should().BeSameAs(fixture.Pages[^2]);
+        fixture.Window.ClickControl(buttons[0]);
+        fixture.Layout();
+        if (buttons[0].IsEnabled)
+        {
+            fixture.Window.ClickControl(buttons[0]);
+            fixture.Layout();
+        }
+
+        buttons[0].IsEnabled.Should().BeFalse();
+        fixture.Window.Width = 640;
+        fixture.Layout();
+        buttons.Should().OnlyContain(button => !button.IsEffectivelyVisible);
+        fixture.GetOrigin(fixture.SelectedBodies[^2]).Y.Should().Be(pageTop);
+    }
 
     private sealed class TabFixture : IDisposable
     {

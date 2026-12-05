@@ -1841,7 +1841,9 @@ public sealed class FormBrowseTests
     {
         AppSettings.ShowSplitViewLayout.Value = true;
         AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
         GitModule module = CreateRepositoryWithInitialCommit();
+        ObjectId revision = module.GetCurrentCheckout();
         double leftWidth;
         double fileWidth;
         using (FormBrowse form = ShowBrowse())
@@ -1883,6 +1885,16 @@ public sealed class FormBrowseTests
             main.ColumnDefinitions[0].ActualWidth.Should().BeApproximately(leftWidth, 2);
             Click(reopened, reopened.DiffTabPage, MouseButton.Left);
             Grid diff = reopened.revisionDiff.FindControl<Grid>("DiffSplitContainer")!;
+            diff.ColumnDefinitions[0].ActualWidth.Should().BeApproximately(fileWidth, 2);
+            await WaitUntilAsync(() => reopened.revisionDiff.DisplayedRevision?.ObjectId == revision);
+            reopened.PressKey(Key.D2, PhysicalKey.Digit2, RawInputModifiers.Control);
+            await WaitUntilAsync(() => reopened.CommitInfoTabControl.SelectedItem == reopened.CommitInfoTabPage
+                && !reopened.revisionDiff.IsKeyboardFocusWithin);
+            reopened.PressKey(Key.D3, PhysicalKey.Digit3, RawInputModifiers.Control);
+            await WaitUntilAsync(() => reopened.CommitInfoTabControl.SelectedItem == reopened.DiffTabPage
+                && reopened.revisionDiff.FileStatusList.IsKeyboardFocusWithin);
+            reopened.PressKey(Key.D3, PhysicalKey.Digit3, RawInputModifiers.Control);
+            await WaitUntilAsync(() => reopened.revisionDiff.FileViewer.IsKeyboardFocusWithin);
             diff.ColumnDefinitions[0].ActualWidth.Should().BeApproximately(fileWidth, 2);
         }
         finally
@@ -3479,6 +3491,105 @@ public sealed class FormBrowseTests
         ITranslation translation = Substitute.For<ITranslation>();
         form.AddTranslationItems(translation);
         translation.DidNotReceive().AddTranslationItem(nameof(FormBrowse), selector.Name!, "Text", Arg.Any<string>());
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Dashboard_group_input_should_remove_missing_history_and_restore_the_original_group_default_on_reopen()
+    {
+        using GitModuleTestHelper favourite = new("dashboard-kept-favourite");
+        using GitModuleTestHelper recent = new("dashboard-kept-recent");
+        foreach (GitModule repository in new[] { recent.Module, favourite.Module })
+        {
+            repository.GitExecutable.RunCommand("commit --quiet --allow-empty -m fixture").Should().BeTrue();
+        }
+
+        const string category = "Reviewed repositories";
+        string stale = Path.Combine(_workingDirectory, "missing-repository").EnsureTrailingPathSeparator();
+        AppSettings.ShowRepoCurrentBranch.Value = false;
+        await LocalRepositoryHistory.Manager.SaveRecentHistoryAsync([new Repository(stale), new Repository(recent.Module.WorkingDir)]);
+        await LocalRepositoryHistory.Manager.SaveFavouriteHistoryAsync([new Repository(favourite.Module.WorkingDir) { Category = category }]);
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
+
+        using (FormBrowse form = Open())
+        {
+            try
+            {
+                UserRepositoriesList list = await GetListAsync(form);
+                await WaitUntilAsync(() => Repositories(list).Count() == 3);
+                ListBoxItem recentTile = await VisibleTileAsync(form, list, recent.Module.WorkingDir);
+                Click(form, recentTile, MouseButton.Right);
+                list.contextMenuStripRepository.IsOpen.Should().BeTrue();
+                MenuItem removeMissing = list.contextMenuStripRepository.Items.OfType<MenuItem>()
+                    .Single(item => item.Name == "tsmiRemoveMissingReposFromList");
+                Click(TopLevel.GetTopLevel(removeMissing)!, removeMissing, MouseButton.Left);
+                await WaitUntilAsync(() => Repositories(list).Count() == 2);
+                Repositories(list).Select(item => item.Repository.Repo.Path).Should().BeEquivalentTo(
+                    recent.Module.WorkingDir, favourite.Module.WorkingDir);
+
+                ListBoxItem kept = await VisibleTileAsync(form, list, favourite.Module.WorkingDir);
+                ToggleButton group = Group(list);
+                group.IsChecked.Should().BeTrue();
+                Click(form, group, MouseButton.Left);
+                await WaitUntilAsync(() => group.IsChecked == false && !kept.IsEffectivelyVisible);
+                form.PressKey(Key.Space, PhysicalKey.Space);
+                await WaitUntilAsync(() => group.IsChecked == true && kept.IsEffectivelyVisible);
+                Click(form, group, MouseButton.Left);
+                await WaitUntilAsync(() => group.IsChecked == false && !kept.IsEffectivelyVisible);
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        using FormBrowse reopened = Open();
+        try
+        {
+            UserRepositoriesList list = await GetListAsync(reopened);
+            await WaitUntilAsync(() => Repositories(list).Count() == 2);
+            (await VisibleTileAsync(reopened, list, favourite.Module.WorkingDir)).IsEffectivelyVisible.Should().BeTrue();
+            Group(list).IsChecked.Should().BeTrue("the original rebuilds each group expanded");
+            Repositories(list).Where(item => item.IsFavourite).Should().ContainSingle().Which.Repository.Repo.Category.Should().Be(category);
+            Repositories(list).Where(item => !item.IsFavourite).Should().ContainSingle().Which.Repository.Repo.Path.Should().Be(recent.Module.WorkingDir);
+        }
+        finally
+        {
+            reopened.Close();
+        }
+
+        FormBrowse Open()
+        {
+            FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1000, Height = 750 };
+            form.Show();
+            return form;
+        }
+
+        async Task<UserRepositoriesList> GetListAsync(FormBrowse form)
+        {
+            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            await WaitUntilAsync(() => form.GetLogicalDescendants().OfType<Dashboard>().Any(dashboard => dashboard.IsVisible));
+            return form.GetLogicalDescendants().OfType<Dashboard>().Single(dashboard => dashboard.IsVisible).userRepositoriesList;
+        }
+
+        async Task<ListBoxItem> VisibleTileAsync(FormBrowse form, UserRepositoriesList list, string path)
+        {
+            UserRepositoriesList.RepositoryListItem item = Repositories(list).Single(repository => repository.Repository.Repo.Path == path);
+            list.listView1.ScrollIntoView(item);
+            await WaitUntilAsync(() =>
+            {
+                using IDisposable? frame = form.CaptureRenderedFrame();
+                return list.listView1.ContainerFromItem(item) is { IsEffectivelyVisible: true };
+            });
+            return (ListBoxItem)list.listView1.ContainerFromItem(item)!;
+        }
+
+        static IEnumerable<UserRepositoriesList.RepositoryListItem> Repositories(UserRepositoriesList list)
+            => list.listView1.Items.OfType<UserRepositoriesList.RepositoryListItem>();
+
+        static ToggleButton Group(UserRepositoriesList list) => list.listView1
+            .GetVisualDescendants().OfType<ToggleButton>().Single(toggle =>
+                toggle.Tag is UserRepositoriesList.RepositoryGroupItem group && group.Name == category);
     }
 
     [AvaloniaTest]
@@ -7895,6 +8006,98 @@ public sealed class FormBrowseTests
         translation.Received(1).AddTranslationItem(nameof(FormBrowse), "formatPatchToolStripMenuItem", "Text", "&Format patch...");
         translation.Received(1).AddTranslationItem(nameof(FormBrowse), "applyPatchToolStripMenuItem", "Text", "&Apply patch...");
         translation.Received(1).AddTranslationItem(nameof(FormBrowse), "fetchAllToolStripMenuItem", "Text", "Fetch &all");
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task WorkspaceTab_signature_should_return_to_the_commit_page_when_an_artificial_revision_hides_it()
+    {
+        AppSettings.ShowGpgInformation.Value = true;
+        AppSettings.ShowSplitViewLayout.Value = true;
+        AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = true;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        ObjectId head = module.GetCurrentCheckout();
+        File.AppendAllText(Path.Combine(module.WorkingDir, "tracked.txt"), "working tree change\n");
+        GitUICommands commands = new(_serviceContainer, module);
+
+        using (FormBrowse form = Open())
+        {
+            try
+            {
+                await SelectRevisionAsync(form, head);
+                form.CommitInfoTabControl.Items.Should().Contain(form.GpgInfoTabPage);
+                await SelectGpgWithKeyboardAsync(form);
+
+                await SelectRevisionAsync(form, ObjectId.WorkTreeId);
+                await WaitUntilAsync(() => !form.CommitInfoTabControl.Items.Contains(form.GpgInfoTabPage));
+                form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(form.CommitInfoTabPage);
+                form.RevisionGrid._gridView.IsKeyboardFocusWithin.Should().BeTrue();
+                form.revisionGpgInfo1.IsKeyboardFocusWithin.Should().BeFalse();
+                form.PressKey(Key.D5, PhysicalKey.Digit5, RawInputModifiers.Control);
+                form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(form.CommitInfoTabPage);
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        using FormBrowse reopened = Open();
+        try
+        {
+            await SelectRevisionAsync(reopened, head);
+            reopened.CommitInfoTabControl.Items.Should().Contain(reopened.GpgInfoTabPage);
+            reopened.RevisionGrid.SelectedRevision?.ObjectId.Should().Be(head);
+            await SelectGpgWithKeyboardAsync(reopened);
+        }
+        finally
+        {
+            reopened.Close();
+        }
+
+        FormBrowse Open()
+        {
+            FormBrowse form = new(commands, new BrowseArguments()) { Width = 850, Height = 720 };
+            form.Show();
+            return form;
+        }
+
+        async Task SelectGpgWithKeyboardAsync(FormBrowse form)
+        {
+            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            await WaitUntilAsync(() =>
+            {
+                using IDisposable? frame = form.CaptureRenderedFrame();
+                return form.RevisionGrid.SelectedRevision?.ObjectId == head
+                    && form.GpgInfoTabPage.IsEffectivelyVisible
+                    && form.RevisionGrid._gridView.IsKeyboardFocusWithin;
+            }, () => "the loaded Browse should show the signature tab and focus the selected revision");
+            form.PressKey(Key.D5, PhysicalKey.Digit5, RawInputModifiers.Control);
+            await WaitUntilAsync(
+                () => form.CommitInfoTabControl.SelectedItem == form.GpgInfoTabPage && form.revisionGpgInfo1.IsKeyboardFocusWithin,
+                () => $"Ctrl+5 should select and focus the GPG page. Selected tab {((Control?)form.CommitInfoTabControl.SelectedItem)?.Name}, focused control {(form.FocusManager?.GetFocusedElement() as Control)?.Name}, GPG visible {form.revisionGpgInfo1.IsEffectivelyVisible}");
+        }
+
+        async Task SelectRevisionAsync(FormBrowse form, ObjectId id)
+        {
+            ListBox grid = form.RevisionGrid._gridView;
+            await WaitUntilAsync(() => grid.Items.OfType<GitRevision>().Any(revision => revision.ObjectId == id));
+            GitRevision revision = grid.Items.OfType<GitRevision>().Single(revision => revision.ObjectId == id);
+            grid.ScrollIntoView(revision);
+            Point hit = default;
+            await WaitUntilAsync(() =>
+            {
+                using IDisposable? frame = form.CaptureRenderedFrame();
+                return grid.ContainerFromItem(revision) is { IsEffectivelyVisible: true } row
+                    && row.TranslatePoint(new Point(20, row.Bounds.Height / 2), form) is Point point
+                    && form.InputHitTest(hit = point) is Visual target
+                    && (ReferenceEquals(target, row) || row.IsVisualAncestorOf(target));
+            });
+            form.MouseDown(hit, MouseButton.Left);
+            form.MouseUp(hit, MouseButton.Left);
+            await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == id && grid.IsKeyboardFocusWithin);
+        }
     }
 
     [AvaloniaTest]

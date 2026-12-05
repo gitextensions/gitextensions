@@ -169,13 +169,13 @@ public sealed partial class FormPull : GitExtensionsDialog
 
         BindRemotesDropDown(defaultRemote);
 
-        // The portable constructor also serves the immediate-pull route, which can omit its branch.
-        string? mergeRef = string.IsNullOrWhiteSpace(_branch) ? null : Module.GetSetting($"branch.{_branch}.merge");
-        Branches.Text = defaultRemoteBranch
-            ?? (mergeRef?.StartsWith("refs/heads/", StringComparison.Ordinal) == true ? mergeRef["refs/heads/".Length..] : mergeRef)
-            ?? string.Empty;
         SetPullAction(pullAction, defaultRemote);
         AutoStash.IsChecked = AppSettings.AutoStash;
+
+        if (!string.IsNullOrEmpty(defaultRemoteBranch))
+        {
+            Branches.Text = defaultRemoteBranch;
+        }
 
         // If this repo is shallow, show an option to Unshallow
         // Detect by presence of the shallow file, not 100% sure it's the best way, but it's created upon shallow cloning and removed upon unshallowing

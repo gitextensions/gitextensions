@@ -87,6 +87,7 @@
     </Grid>
 
     <Canvas x:Name="flowLayoutPanel1"
+            Classes="gitextensions-native-tab-scope"
             Grid.Row="1"
             Height="33"
             TabIndex="1">
