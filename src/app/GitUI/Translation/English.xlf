@@ -9197,6 +9197,22 @@ Reset the filter via View &gt; Show all branches.</source>
         <source>Reset selected submodule</source>
         <target />
       </trans-unit>
+      <trans-unit id="mnubtnShowBranchWorktree.Text">
+        <source>Show &amp;worktree</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="mnubtnShowBranchWorktree.ToolTipText">
+        <source>Select the worktree in which this branch is checked out</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="mnubtnShowWorktreeBranch.Text">
+        <source>Show &amp;branch</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="mnubtnShowWorktreeBranch.ToolTipText">
+        <source>Select the branch checked out in this worktree</source>
+        <target />
+      </trans-unit>
       <trans-unit id="mnubtnShowWorktreeInFolder.Text">
         <source>Show &amp;in folder</source>
         <target />
@@ -10256,6 +10272,10 @@ When OpenSSH is used, command line dialogs are shown!
 
 Full message text is not present in older commits.
 Select this commit to populate the full message.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_branchCheckedOutInWorktree.Text">
+        <source>Checked out in worktree {0}</source>
         <target />
       </trans-unit>
       <trans-unit id="_branchText.Text">
