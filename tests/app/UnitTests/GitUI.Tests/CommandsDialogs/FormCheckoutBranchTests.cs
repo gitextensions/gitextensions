@@ -77,6 +77,18 @@ public sealed class FormCheckoutBranchTests
     }
 
     [Test]
+    public void A_dot_tracked_remote_should_not_be_used_as_a_remote_prefix()
+    {
+        Translate(previousBranchName: "feature", branchNamesInNewMode: ["origin/feature"], preferredRemote: ".").Should().Be("origin/feature");
+    }
+
+    [Test]
+    public void A_dot_tracked_remote_should_fall_back_to_the_first_match()
+    {
+        Translate(previousBranchName: "feature", branchNamesInNewMode: ["origin/feature", "upstream/feature"], preferredRemote: ".").Should().Be("origin/feature");
+    }
+
+    [Test]
     public void Unknown_name_should_be_kept_as_free_text()
     {
         Translate(previousBranchName: "demo/2026-11-11", branchNamesInNewMode: ["main", "dev"]).Should().Be("demo/2026-11-11");

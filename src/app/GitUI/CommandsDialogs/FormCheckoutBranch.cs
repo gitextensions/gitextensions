@@ -252,9 +252,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
         string GetPreferredRemote(string branchName)
         {
-            // "." means the upstream is another local branch, which is irrelevant for the remote branch list.
-            string remote = Module.GetEffectiveSetting(string.Format(SettingKeyString.BranchRemote, branchName));
-            return remote == "." ? "" : remote;
+            return Module.GetEffectiveSetting(string.Format(SettingKeyString.BranchRemote, branchName));
         }
     }
 
@@ -331,7 +329,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     /// </summary>
     /// <param name="previousBranchName">The branch name typed before the list was repopulated.</param>
     /// <param name="branchNamesInNewMode">The branch names available in the new mode.</param>
-    /// <param name="preferredRemote">The remote the branch tracks, preferred over the other remotes.</param>
+    /// <param name="preferredRemote">The remote the branch tracks, preferred over the other remotes; <c>.</c> (tracking a local branch) is ignored.</param>
     /// <param name="remoteNames">The known remote names; a prefix is only stripped when its first segment is one of them.</param>
     /// <returns>The name to keep in the selection box; the unchanged name when no translation applies.</returns>
     private static string TranslateBranchName(string previousBranchName, IReadOnlyCollection<string> branchNamesInNewMode, string preferredRemote = "", IReadOnlyCollection<string>? remoteNames = null)
@@ -361,7 +359,8 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         }
 
         // Local name -> remote-prefixed name: the tracked remote wins over the other remotes.
-        if (!string.IsNullOrEmpty(preferredRemote))
+        // "." means the upstream is another local branch, which is irrelevant for the remote branch list.
+        if (!string.IsNullOrEmpty(preferredRemote) && preferredRemote != ".")
         {
             string preferredName = string.Concat(preferredRemote, "/", previousBranchName);
             if (branchNames.Contains(preferredName))
