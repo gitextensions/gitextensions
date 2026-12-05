@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
@@ -173,7 +173,7 @@ internal partial class ControlHotkeys : GitExtensionsControl
         cmbSettings.ItemTemplate = new FuncDataTemplate<HotkeySettings>(
             (setting, _) => new TextBlock
             {
-                Margin = new Thickness(6, 2),
+                Margin = new Thickness(3, 0),
                 Text = setting?.Name ?? string.Empty,
                 VerticalAlignment = VerticalAlignment.Center,
             },
@@ -191,14 +191,14 @@ internal partial class ControlHotkeys : GitExtensionsControl
         };
         TextBlock commandText = new()
         {
-            Margin = new Thickness(6, 2),
+            Margin = new Thickness(3, 0),
             Text = command?.Name ?? string.Empty,
             TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
         };
         TextBlock keyText = new()
         {
-            Margin = new Thickness(6, 2),
+            Margin = new Thickness(3, 0),
             Text = command?.KeyData.ToText() ?? string.Empty,
             TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,

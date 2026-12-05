@@ -30,7 +30,7 @@
                Width="281"
                Height="23" />
       <Button x:Name="BrowsePatch"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-native-dialog-action"
               Canvas.Left="450"
               Canvas.Top="7"
               Width="100"
@@ -45,13 +45,14 @@
                    GroupName="PatchSource"
                    Content="Patch _directory" />
       <TextBox x:Name="PatchDir"
+               Classes="gitextensions-native-disabled-text"
                Canvas.Left="163"
                Canvas.Top="35"
                Width="281"
                Height="23"
                IsEnabled="False" />
       <Button x:Name="BrowseDir"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-native-dialog-action"
               Canvas.Left="450"
               Canvas.Top="33"
               Width="100"
@@ -64,7 +65,7 @@
             Grid.Column="1"
             Margin="3">
       <Button x:Name="Apply"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-native-dialog-action"
               Canvas.Left="3"
               Canvas.Top="3"
               Width="125"
@@ -101,7 +102,7 @@
               Height="31"
               Background="{DynamicResource GitExtensionsKnownColorActiveCaptionBrush}">
         <Button x:Name="Mergetool"
-                Classes="gitextensions-dialog-action"
+                Classes="gitextensions-native-dialog-action"
                 Margin="3"
                 Width="119"
                 Height="25"
@@ -116,7 +117,7 @@
                 Focusable="False"
                 TabIndex="16" />
       <Button x:Name="AddFiles"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-native-dialog-action"
               Canvas.Left="3"
               Canvas.Top="61"
               Width="125"
@@ -136,7 +137,7 @@
               Height="32"
               Background="{DynamicResource GitExtensionsKnownColorActiveCaptionBrush}">
         <Button x:Name="Resolved"
-                Classes="gitextensions-dialog-action"
+                Classes="gitextensions-native-dialog-action"
                 Margin="3"
                 Width="119"
                 Height="25"
@@ -144,21 +145,21 @@
                 Content="Conflicts resolved" />
       </Border>
       <Button x:Name="Skip"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-native-dialog-action"
               Canvas.Left="3"
               Canvas.Top="151"
               Width="125"
               Height="25"
               Content="S_kip patch" />
       <Button x:Name="Abort"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-native-dialog-action"
               Canvas.Left="3"
               Canvas.Top="182"
               Width="125"
               Height="25"
               Content="A_bort patch" />
       <Button x:Name="SolveMergeConflicts"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-native-dialog-action"
               Canvas.Left="3"
               Canvas.Top="213"
               Width="125"

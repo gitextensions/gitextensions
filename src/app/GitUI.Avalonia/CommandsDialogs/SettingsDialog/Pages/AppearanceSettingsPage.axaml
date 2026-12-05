@@ -6,7 +6,8 @@
                                  xmlns:layout="using:GitUI.Compat.WinFormsControls"
                                  x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.AppearanceSettingsPage"
                                  Text="Appearance">
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+  <ScrollViewer Classes="gitextensions-compact-checkboxes"
+                HorizontalScrollBarVisibility="Disabled"
                 VerticalScrollBarVisibility="Auto">
     <StackPanel x:Name="tlpnlMain"
                 Margin="8"
@@ -17,23 +18,19 @@
               ColumnDefinitions="Auto,Auto,*"
               RowDefinitions="Auto,Auto,Auto,Auto,Auto">
           <CheckBox x:Name="chkShowRelativeDate"
-                    Grid.ColumnSpan="3"
-                    Height="28"
+                    Grid.ColumnSpan="2"
                     Content="Show relative date instead of full date" />
           <CheckBox x:Name="chkShowRepoCurrentBranch"
                     Grid.Row="1"
-                    Grid.ColumnSpan="3"
-                    Height="28"
+                    Grid.ColumnSpan="2"
                     Content="Show current branch names in the dashboard and the recent repositories dropdown menu" />
           <CheckBox x:Name="chkShowCurrentBranchInVisualStudio"
                     Grid.Row="2"
-                    Grid.ColumnSpan="3"
-                    Height="28"
+                    Grid.ColumnSpan="2"
                     Content="Show current branch in Visual Studio" />
           <CheckBox x:Name="chkEnableAutoScale"
                     Grid.Row="3"
-                    Grid.ColumnSpan="3"
-                    Height="28"
+                    Grid.ColumnSpan="2"
                     Content="Auto scale user interface when high DPI is used" />
           <TextBlock x:Name="truncateLongFilenames"
                      Grid.Row="4"
@@ -69,7 +66,7 @@
           <NumericUpDown x:Name="_NO_TRANSLATE_DaysToCacheImages"
                          Grid.Row="2"
                          Grid.Column="1"
-                         Width="96"
+                         Width="38"
                          HorizontalAlignment="Left"
                          Maximum="400" />
           <TextBlock x:Name="lblAvatarProvider"
@@ -119,8 +116,14 @@
                    Grid.Row="5"
                    Grid.Column="1" />
           <Button x:Name="ClearImageCache"
+                  Classes="gitextensions-native-dialog-action"
                   Grid.Row="6"
                   Grid.Column="1"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Height="23"
+                  MinHeight="23"
+                  Padding="4,1"
                   Content="Clear image cache" />
         </layout:TableLayoutPanel>
       </GroupBox>

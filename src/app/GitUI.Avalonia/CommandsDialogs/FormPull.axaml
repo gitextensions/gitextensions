@@ -55,7 +55,7 @@
                         VerticalAlignment="Top"
                         IsEditable="True" />
               <compat:IconButton x:Name="AddRemote"
-                                 Classes="gitextensions-native-dialog-action"
+                                 Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                                  Width="150"
                                  Height="25"
                                  Margin="442,14,0,0"
@@ -226,7 +226,7 @@
       <Grid Background="{DynamicResource GitExtensionsDialogControlsBackgroundBrush}"
             ColumnDefinitions="325,141,6,132,6,82,6,100,6,124,13">
       <compat:IconButton x:Name="Pull"
-                         Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+                         Classes="gitextensions-dialog-action gitextensions-native-dialog-action gitextensions-native-image-left"
                          Grid.Column="9"
                          Width="124"
                          Height="25"

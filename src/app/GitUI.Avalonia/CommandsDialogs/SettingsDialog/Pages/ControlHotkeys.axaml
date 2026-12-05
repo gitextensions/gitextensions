@@ -5,34 +5,44 @@
                                x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.ControlHotkeys"
                                MinWidth="670"
                                MinHeight="330">
+  <resource:GitExtensionsControl.Styles>
+    <Style Selector="ListBox.gitextensions-hotkey-list ListBoxItem">
+      <Setter Property="MinHeight" Value="15" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+  </resource:GitExtensionsControl.Styles>
   <Grid Margin="3"
         RowDefinitions="Auto,*,Auto,Auto"
         RowSpacing="6">
-    <Grid ColumnDefinitions="232,6,222,*">
-      <TextBlock x:Name="lHotkeyableItems"
-                 Text="Hotkeyable Items" />
-      <Border Classes="gitextensions-list-header-cell" Grid.Column="2"
-              BorderThickness="1,1,1,0">
-        <TextBlock x:Name="columnCommand"
-                   FontWeight="SemiBold"
-                   Text="Command" />
-      </Border>
-      <Border Classes="gitextensions-list-header-cell" Grid.Column="3"
-              BorderThickness="0,1,1,0">
-        <TextBlock x:Name="columnKey"
-                   FontWeight="SemiBold"
-                   Text="Key" />
-      </Border>
-    </Grid>
+    <TextBlock x:Name="lHotkeyableItems"
+               Margin="0,0,0,3"
+               Text="Hotkeyable Items" />
 
     <Grid Grid.Row="1"
           ColumnDefinitions="232,6,*">
       <ListBox x:Name="cmbSettings"
-               Classes="gitextensions-stretch-items" />
-      <ListBox x:Name="listMappings"
-               Classes="gitextensions-stretch-items"
-               Grid.Column="2"
-               SelectionMode="Single" />
+               Classes="gitextensions-native-list-items gitextensions-hotkey-list"
+               BorderThickness="1" />
+      <Border Grid.Column="2"
+              BorderBrush="{DynamicResource GitExtensionsControlBorderBrush}"
+              BorderThickness="1"
+              Background="{DynamicResource GitExtensionsWindowBackgroundBrush}">
+        <Grid RowDefinitions="23,*">
+          <Grid ColumnDefinitions="222,*">
+            <Border Classes="gitextensions-list-header-cell" BorderThickness="0,0,1,1">
+              <TextBlock x:Name="columnCommand" Text="Command" />
+            </Border>
+            <Border Classes="gitextensions-list-header-cell" Grid.Column="1" BorderThickness="0,0,0,1">
+              <TextBlock x:Name="columnKey" Text="Key" />
+            </Border>
+          </Grid>
+          <ListBox x:Name="listMappings"
+                   Grid.Row="1"
+                   Classes="gitextensions-native-list-items gitextensions-hotkey-list"
+                   BorderThickness="0"
+                   SelectionMode="Single" />
+        </Grid>
+      </Border>
     </Grid>
 
     <Grid Grid.Row="2"
@@ -43,19 +53,23 @@
                  Text="Hotkey" />
       <pages:TextboxHotkey x:Name="txtHotkey"
                            Grid.Column="1"
+                           Foreground="{DynamicResource GitExtensionsHotkeyAssignedForegroundBrush}"
                            Text="None" />
       <Button x:Name="bApply"
               Grid.Column="2"
               Classes="gitextensions-dialog-action"
+              HorizontalAlignment="Stretch"
               Content="Apply" />
       <Button x:Name="bClear"
               Grid.Column="3"
               Classes="gitextensions-dialog-action"
+              HorizontalAlignment="Stretch"
               Content="Clear" />
     </Grid>
 
     <Button x:Name="bResetToDefaults"
             Grid.Row="3"
+            Classes="gitextensions-dialog-action"
             Width="209"
             Height="26"
             HorizontalAlignment="Left"
