@@ -78,7 +78,7 @@ public partial class GitGpgController : IGitGpgController
     {
         ArgumentNullException.ThrowIfNull(revision);
 
-        IGitModule module = GetModule();
+        IGitModule module = _moduleProvider.Get();
 
         return await Task.Run(() =>
         {
@@ -139,7 +139,7 @@ public partial class GitGpgController : IGitGpgController
             return TagStatus.Many;
         }
 
-        IGitModule module = GetModule();
+        IGitModule module = _moduleProvider.Get();
         return await Task.Run(() =>
         {
             /* Raw message to be checked */
@@ -177,7 +177,7 @@ public partial class GitGpgController : IGitGpgController
     {
         ArgumentNullException.ThrowIfNull(revision);
 
-        IGitModule module = GetModule();
+        IGitModule module = _moduleProvider.Get();
         GitArgumentBuilder args = new("log")
         {
             "--pretty=\"format:%GG\"",
@@ -224,7 +224,7 @@ public partial class GitGpgController : IGitGpgController
             return "";
         }
 
-        IGitModule module = GetModule();
+        IGitModule module = _moduleProvider.Get();
         if (usefulTagRefs.Count == 1)
         {
             return GetTagVerificationMessage(module, usefulTagRefs[0], false);
@@ -242,7 +242,4 @@ public partial class GitGpgController : IGitGpgController
 
         return tagVerifyMessage;
     }
-
-    private IGitModule GetModule()
-        => _moduleProvider.Get();
 }

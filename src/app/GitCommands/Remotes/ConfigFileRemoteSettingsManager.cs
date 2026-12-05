@@ -85,11 +85,12 @@ public interface IConfigFileRemoteSettingsManager
     IReadOnlyList<string> GetEnabledRemoteNames();
 }
 
-public class ConfigFileRemoteSettingsManager(ICurrentGitModuleProvider? moduleProvider) : IConfigFileRemoteSettingsManager
+public class ConfigFileRemoteSettingsManager(ICurrentGitModuleProvider moduleProvider) : IConfigFileRemoteSettingsManager
 {
     internal static readonly string DisabledSectionPrefix = "-";
     internal static readonly string SectionRemote = "remote";
     internal static readonly string SectionRemoteDisabled = $"{DisabledSectionPrefix}{SectionRemote}";
+    private readonly ICurrentGitModuleProvider _moduleProvider = moduleProvider ?? throw new ArgumentNullException(nameof(moduleProvider));
 
     /// <summary>
     /// Returns the default remote for push operation.
@@ -100,7 +101,7 @@ public class ConfigFileRemoteSettingsManager(ICurrentGitModuleProvider? modulePr
     {
         ArgumentNullException.ThrowIfNull(remote);
 
-        IGitModule module = GetModule();
+        IGitModule module = _moduleProvider.Get();
 
         GitRef? remoteHead = remote.Push?
                                .Select(s => s.Split(Delimiters.Colon))
@@ -141,7 +142,7 @@ public class ConfigFileRemoteSettingsManager(ICurrentGitModuleProvider? modulePr
     /// </summary>
     public IReadOnlyList<Remote> GetDisabledRemotes()
     {
-        IGitModule module = GetModule();
+        IGitModule module = _moduleProvider.Get();
 
         return GetDisabledRemoteNames(module)
             .Select(remoteName =>
@@ -154,7 +155,7 @@ public class ConfigFileRemoteSettingsManager(ICurrentGitModuleProvider? modulePr
             .ToList();
     }
 
-    public IReadOnlyList<string> GetDisabledRemoteNames() => GetDisabledRemoteNames(GetModule());
+    public IReadOnlyList<string> GetDisabledRemoteNames() => GetDisabledRemoteNames(_moduleProvider.Get());
 
     private static IReadOnlyList<string> GetDisabledRemoteNames(IGitModule module)
     {
@@ -178,19 +179,14 @@ public class ConfigFileRemoteSettingsManager(ICurrentGitModuleProvider? modulePr
 
     public IReadOnlyList<string> GetEnabledRemoteNames()
     {
-        return GetModule().GetRemoteNames();
+        return _moduleProvider.Get().GetRemoteNames();
     }
 
     // TODO: candidate for Async implementations
     public IEnumerable<ConfigFileRemote> LoadRemotes(bool loadDisabled)
     {
+        IGitModule module = _moduleProvider.Get();
         List<ConfigFileRemote> remotes = [];
-        IGitModule? module = moduleProvider?.Get();
-        if (module is null)
-        {
-            return remotes;
-        }
-
         PopulateRemotes(module, remotes, true);
         if (loadDisabled)
         {
@@ -234,7 +230,7 @@ public class ConfigFileRemoteSettingsManager(ICurrentGitModuleProvider? modulePr
     {
         ArgumentNullException.ThrowIfNull(remote);
 
-        IGitModule module = GetModule();
+        IGitModule module = _moduleProvider.Get();
         if (!remote.Disabled)
         {
             Validates.NotNull(remote.Name);
@@ -269,7 +265,7 @@ public class ConfigFileRemoteSettingsManager(ICurrentGitModuleProvider? modulePr
         // if operation return anything back, relay that to the user
         string output = string.Empty;
 
-        IGitModule module = GetModule();
+        IGitModule module = _moduleProvider.Get();
         bool remoteDisabled = false;
         if (remote is null)
         {
@@ -337,7 +333,7 @@ public class ConfigFileRemoteSettingsManager(ICurrentGitModuleProvider? modulePr
         string sectionName = disabled ? SectionRemote : SectionRemoteDisabled;
         string newSectionName = disabled ? SectionRemoteDisabled : SectionRemote;
 
-        IGitModule module = GetModule();
+        IGitModule module = _moduleProvider.Get();
 
         List<(string, string)> newSectionValues = [];
         bool newSectionAlreadyExists = false;
@@ -396,9 +392,6 @@ public class ConfigFileRemoteSettingsManager(ICurrentGitModuleProvider? modulePr
             module.SetSetting(setting, value, append: true);
         }
     }
-
-    private IGitModule GetModule()
-        => moduleProvider?.Get() ?? throw new InvalidOperationException("Remote configuration requires a repository.");
 
     private static string GetSettingKey(string settingKey, string remoteName, bool remoteEnabled)
     {
