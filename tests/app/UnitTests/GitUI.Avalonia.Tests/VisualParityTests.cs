@@ -438,7 +438,9 @@ public sealed class VisualParityTests
                 ItemsPresenter headerItems = form.CommitInfoTabControl.GetVisualDescendants()
                     .OfType<ItemsPresenter>()
                     .Single(presenter => presenter.Name == "PART_ItemsPresenter");
-                GetColor(((Border)headerItems.Parent!).Background).Should().Be(header);
+                NativeTabStrip headerStrip = headerItems.GetVisualAncestors().OfType<NativeTabStrip>().Single();
+                Border headerBackground = headerStrip.GetVisualAncestors().OfType<Border>().First();
+                GetColor(headerBackground.Background).Should().Be(header);
                 ContentPresenter contentHost = form.CommitInfoTabControl.GetVisualDescendants()
                     .OfType<ContentPresenter>()
                     .Single(presenter => presenter.Name == "PART_SelectedContentHost");
