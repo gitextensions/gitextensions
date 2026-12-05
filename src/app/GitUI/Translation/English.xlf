@@ -9025,6 +9025,14 @@ Reset the filter via View &gt; Show all branches.</source>
         <source>Delete all child branches, which must all be fully merged in its upstream branch or in HEAD</source>
         <target />
       </trans-unit>
+      <trans-unit id="mnubtnDeleteFolderWorktrees.Text">
+        <source>&amp;Delete worktrees...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="mnubtnDeleteFolderWorktrees.ToolTipText">
+        <source>Delete the worktrees in this folder, except the current, missing and locked ones</source>
+        <target />
+      </trans-unit>
       <trans-unit id="mnubtnDeleteWorktree.Text">
         <source>&amp;Delete worktree...</source>
         <target />
@@ -10400,6 +10408,22 @@ Deleting it would delete the repository itself, with all of its branches and sta
         <source>Failed to delete worktree: {0}</source>
         <target />
       </trans-unit>
+      <trans-unit id="_deleteWorktreesCaption.Text">
+        <source>Delete worktrees</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_deleteWorktreesConfirmation.Text">
+        <source>Are you sure you want to delete these {0} worktrees?
+
+{1}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_deleteWorktreesKept.Text">
+        <source>These worktrees are kept:
+
+{0}</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_diffBaseWith.Text">
         <source>Diff BASE with</source>
         <target />
@@ -10951,6 +10975,26 @@ Yes, I allow telemetry!</source>
         <source>Worktree directory does not exist: {0}</source>
         <target />
       </trans-unit>
+      <trans-unit id="_worktreeKeptCurrent.Text">
+        <source>{0} (current worktree)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_worktreeKeptLocked.Text">
+        <source>{0} (locked)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_worktreeKeptLockedWithReason.Text">
+        <source>{0} (locked: {1})</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_worktreeKeptMain.Text">
+        <source>{0} (main worktree)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_worktreeKeptMissing.Text">
+        <source>{0} (missing, use Prune worktrees)</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_worktreeLocked.Text">
         <source>Locked</source>
         <target />
@@ -10961,6 +11005,10 @@ Yes, I allow telemetry!</source>
       </trans-unit>
       <trans-unit id="_worktreePrunable.Text">
         <source>Prunable: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_worktreesMore.Text">
+        <source>...and {0} more</source>
         <target />
       </trans-unit>
       <trans-unit id="_worktreesText.Text">

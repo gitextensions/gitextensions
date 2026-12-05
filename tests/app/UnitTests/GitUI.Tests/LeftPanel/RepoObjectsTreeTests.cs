@@ -122,7 +122,7 @@ public sealed class RepoObjectsTreeTests
     }
 
     [Test]
-    public void context_menu_should_offer_worktree_actions_on_worktrees_but_not_on_their_folders()
+    public void context_menu_should_offer_worktree_actions_on_worktrees_and_folder_actions_on_their_folders()
     {
         _testAccessor.WorktreeTree.GetTestAccessor().FillTree(
             [
@@ -139,13 +139,16 @@ public sealed class RepoObjectsTreeTests
 
         _testAccessor.ContextMenu.Items["mnubtnOpenWorktree"]!.Enabled.Should().BeFalse();
         _testAccessor.ContextMenu.Items["mnubtnDeleteWorktree"]!.Enabled.Should().BeFalse();
-        _testAccessor.ContextMenu.Items["mnubtnCopyWorktreePath"]!.Enabled.Should().BeFalse();
+        _testAccessor.ContextMenu.Items["mnubtnDeleteFolderWorktrees"]!.Enabled.Should().BeTrue();
+        _testAccessor.ContextMenu.Items["mnubtnCopyWorktreePath"]!.Enabled.Should().BeTrue();
+        _testAccessor.ContextMenu.Items["mnubtnExpand"]!.Enabled.Should().BeTrue();
 
         _testAccessor.SelectNode<WorktreeNode>([worktrees, "agent", "one (one)"]);
         _testAccessor.OpenContextMenu();
 
         _testAccessor.ContextMenu.Items["mnubtnOpenWorktree"]!.Enabled.Should().BeTrue();
         _testAccessor.ContextMenu.Items["mnubtnDeleteWorktree"]!.Enabled.Should().BeTrue();
+        _testAccessor.ContextMenu.Items["mnubtnDeleteFolderWorktrees"]!.Enabled.Should().BeFalse();
         _testAccessor.ContextMenu.Items["mnubtnCopyWorktreePath"]!.Enabled.Should().BeTrue();
     }
 
@@ -169,6 +172,25 @@ public sealed class RepoObjectsTreeTests
 
         _testAccessor.TreeView.SelectedNode.Should().NotBeNull();
         _testAccessor.TreeView.SelectedNode!.Tag.Should().BeOfType<TagNode>().Which.FullPath.Should().Be("release");
+    }
+
+    [Test]
+    public void context_menu_should_disable_deleting_the_worktrees_of_a_folder_when_all_are_locked()
+    {
+        _testAccessor.WorktreeTree.GetTestAccessor().FillTree(
+            [
+                new(@"C:\repos\project", GitWorktreeHeadType.Branch, Sha1: null, "main", IsDeleted: false) { IsMain = true },
+                new(@"C:\repos\project.worktrees\agent\one", GitWorktreeHeadType.Branch, Sha1: null, "one", IsDeleted: false) { IsLocked = true },
+                new(@"C:\repos\project.worktrees\agent\two", GitWorktreeHeadType.Branch, Sha1: null, "two", IsDeleted: false) { IsLocked = true },
+                new(@"C:\repos\project.worktrees\release\three", GitWorktreeHeadType.Branch, Sha1: null, "three", IsDeleted: false),
+            ],
+            @"C:\repos\project");
+        string worktrees = _testAccessor.WorktreeTree.TreeViewNode.Text;
+
+        _testAccessor.SelectNode<WorktreeFolderNode>([worktrees, "agent"]);
+        _testAccessor.OpenContextMenu();
+
+        _testAccessor.ContextMenu.Items["mnubtnDeleteFolderWorktrees"]!.Enabled.Should().BeFalse();
     }
 
     private string[] GetNodeTexts()
