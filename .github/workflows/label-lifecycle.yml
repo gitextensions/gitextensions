@@ -40,6 +40,7 @@ jobs:
     if: ${{ github.repository_owner == 'gitextensions' && github.event_name == 'pull_request_review' && github.event.review.state != 'approved' && github.event.review.state != 'dismissed' }}
     runs-on: ubuntu-latest
     permissions:
+      issues: write
       pull-requests: write
     steps:
       - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
