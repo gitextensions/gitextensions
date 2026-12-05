@@ -61,6 +61,12 @@ and to perform additional work on the changes in response to review feedback.
 
 [Learn how we deal with translations](https://github.com/gitextensions/gitextensions/wiki/Translations).
 
+## Running tests
+
+Build the solution in Visual Studio 2026 and use Test Explorer, or run `dotnet test` from the
+repository root with the .NET 10 SDK. Both use NUnit on Microsoft.Testing.Platform.
+See the [testing guide](.github/copilot-docs/L2-core-platform/testing-guide.md) for filtering and reporting options.
+
 ## Git Blame
 
 This repository includes a `.git-blame-ignore-revs` file that lists commits with

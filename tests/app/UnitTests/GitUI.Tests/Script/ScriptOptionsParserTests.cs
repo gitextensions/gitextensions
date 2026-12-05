@@ -91,8 +91,8 @@ public class ScriptOptionsParserTests
     [TestCase("a ", true, "{{a}}")]
     [TestCase(" a ", false, "{a}")]
     [TestCase(" a ", true, "{{a}}")]
-    [TestCase(" a\ta ", false, "{a\ta}")]
-    [TestCase(" a\ta ", true, "{{a\ta}}")]
+    [TestCase(" a a ", false, "{a a}")]
+    [TestCase(" a a ", true, "{{a a}}")]
     [TestCase(" a\ta ", false, "{a\ta}")]
     [TestCase(" a\ta ", true, "{{a\ta}}")]
     public void CreateOption_returns_expected(string option, bool quoted, string expected)

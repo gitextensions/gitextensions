@@ -365,7 +365,7 @@ public class FilterInfoTests
 
     [TestCase(0, false)]
     [TestCase(100, false)]
-    [TestCase(-100, true)]
+    [TestCase(-100, false)]
     [TestCase(0, true)]
     [TestCase(100, true)]
     [TestCase(-100, true)]

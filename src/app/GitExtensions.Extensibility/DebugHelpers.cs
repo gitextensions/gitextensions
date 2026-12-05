@@ -9,6 +9,13 @@ namespace GitExtensions.Extensibility;
 /// </summary>
 public static class DebugHelpers
 {
+    /// <summary>
+    ///  Identifies test hosts even when the test assembly is itself the executable.
+    /// </summary>
+    internal static bool IsTestRunning =>
+        (AppContext.TryGetSwitch("GitExtensions.TestHost", out bool isTestHost) && isTestHost)
+        || string.Equals(Path.GetFileName(Application.ExecutablePath), "testhost.exe", StringComparison.OrdinalIgnoreCase);
+
     [Conditional("DEBUG")]
     public static void Assert([DoesNotReturnIf(false)] bool condition, string message)
     {
@@ -52,7 +59,4 @@ public static class DebugHelpers
             Trace(message, caller);
         }
     }
-
-    private static bool IsTestRunning
-        => Application.ExecutablePath.EndsWith("testhost.exe");
 }

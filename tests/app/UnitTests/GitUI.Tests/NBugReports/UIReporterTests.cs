@@ -50,7 +50,7 @@ public sealed class UIReporterTests
                 "System.Data.Common");
             yield return new TestCaseData(
                 new FileNotFoundException("Could not load file or assembly", fileName: null),
-                "");
+                "").SetName("{m}(FileName=null)");
             yield return new TestCaseData(
                 new FileNotFoundException("Could not load file or assembly MyLib", "MyLib"),
                 "MyLib");
@@ -59,7 +59,7 @@ public sealed class UIReporterTests
                 "SomeAssembly");
             yield return new TestCaseData(
                 new FileNotFoundException("Could not load file or assembly", fileName: ""),
-                "");
+                "").SetName("{m}(FileName=empty)");
             yield return new TestCaseData(
                 new FileNotFoundException("Assembly not found", fileName: ", version=1.0.0.0"),
                 ", version=1.0.0.0");
