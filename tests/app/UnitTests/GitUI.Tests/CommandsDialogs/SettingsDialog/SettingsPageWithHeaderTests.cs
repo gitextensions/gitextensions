@@ -2,7 +2,9 @@ using System.ComponentModel.Design;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
+using GitUI;
 using GitUI.CommandsDialogs.SettingsDialog;
+using GitUI.CommandsDialogs.SettingsDialog.Pages;
 using NSubstitute;
 
 namespace GitUITests.CommandsDialogs.SettingsDialog;
@@ -10,6 +12,18 @@ namespace GitUITests.CommandsDialogs.SettingsDialog;
 [Apartment(ApartmentState.STA)]
 public class SettingsPageWithHeaderTests
 {
+    [Test]
+    public void ChecklistSettingsPage_should_require_a_module_provider()
+    {
+        using ServiceContainer services = new();
+        Action construct = () =>
+        {
+            using ChecklistSettingsPage page = new(services);
+        };
+
+        construct.Should().Throw<InvalidOperationException>().WithMessage($"*{nameof(ICurrentGitModuleProvider)}*");
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     [TestCase(null)]
@@ -31,6 +45,12 @@ public class SettingsPageWithHeaderTests
 
     private sealed class LocalPage(IServiceProvider serviceProvider) : SettingsPageWithHeader(serviceProvider), ILocalSettingsPage
     {
+        // The translation harness also constructs test controls, without an owning form.
+        private LocalPage()
+            : this(GitUICommands.EmptyServiceProvider)
+        {
+        }
+
         public void SetEffectiveSettings()
         {
         }
