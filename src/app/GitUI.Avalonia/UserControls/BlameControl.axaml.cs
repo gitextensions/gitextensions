@@ -84,14 +84,14 @@ public sealed partial class BlameControl : GitModuleControl
         ToolTip.SetPlacement(BlameAuthor, PlacementMode.RightEdgeAlignedTop);
         BlameAuthor.SelectedLineChanged += SelectedLineChanged;
         BlameAuthor.RequestDiffView += ActiveTextAreaControlDoubleClick;
-        BlameAuthor.EscapePressed += () => EscapePressed?.Invoke();
+        BlameAuthor.EscapePressed += () => BlameAuthor.ForwardEscapePressed(EscapePressed);
         BlameAuthor.DontMarkGutterSelectedLine();
 
         BlameFile.IsReadOnly = true;
         BlameFile.VScrollPositionChanged += BlameFile_VScrollPositionChanged;
         BlameFile.PointerMoved += BlameFile_MouseMove;
         BlameFile.SelectedLineChanged += SelectedLineChanged;
-        BlameFile.EscapePressed += () => EscapePressed?.Invoke();
+        BlameFile.EscapePressed += () => BlameFile.ForwardEscapePressed(EscapePressed);
         BlameFile.EnableAutomaticContinuousScroll = false;
 
         CommitInfo.CommandClicked += commitInfo_CommandClicked;

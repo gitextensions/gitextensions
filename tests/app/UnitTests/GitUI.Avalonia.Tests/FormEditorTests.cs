@@ -7,6 +7,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
 using GitCommands;
+using GitCommands.Config;
 using GitCommands.Git;
 using GitCommands.Settings;
 using GitCommands.UserRepositoryHistory;
@@ -71,6 +72,66 @@ public sealed class FormEditorTests
         WinFormsShims.ShimHost.MessageBoxHost = new StubMessageBoxHost { Result = WinFormsShims.DialogResult.OK };
         _serviceContainer.Dispose();
         TestDirectory.Delete(_workingDirectory);
+    }
+
+    [AvaloniaTest]
+    [TestCase("utf-8", false)]
+    [TestCase("utf-8", true)]
+    [TestCase("utf-16", true)]
+    [TestCase("utf-16BE", true)]
+    public async Task Editor_input_should_save_and_reopen_the_original_bom_and_line_format(string format, bool bom)
+    {
+        Encoding encoding = format == "utf-8" ? new UTF8Encoding(bom) : Encoding.GetEncoding(format);
+        if (encoding.CodePage != Encoding.UTF8.CodePage)
+        {
+            _commands.Module.SetSetting(SettingKeyString.FilesEncoding, encoding.WebName);
+        }
+
+        _commands.Module.FilesEncoding.CodePage.Should().Be(encoding.CodePage);
+        string filePath = Path.Combine(_workingDirectory, "format-fixture.txt");
+        const string initial = "first line\r\nsecond line\r\n";
+        const string addition = "café";
+        File.WriteAllBytes(filePath, [.. encoding.GetPreamble(), .. encoding.GetBytes(initial)]);
+
+        using (FormEditor form = new(_commands, filePath, showWarning: false, lineNumber: 2))
+        {
+            form.Show();
+            try
+            {
+                WorkflowViewTestSupport.EditorAccessor controls = form.GetEditorTestAccessor();
+                await WaitUntilAsync(() => controls.FileViewer.GetText() == initial);
+                controls.FileViewer.CurrentFileLine.Should().Be(2);
+                form.UpdateLayout();
+                form.ClickControl(controls.FileViewer.TextEditor.TextArea);
+                form.PressKey(Key.End, PhysicalKey.End, RawInputModifiers.Control);
+                form.KeyTextInput(addition);
+                controls.HasChanges.Should().BeTrue();
+                form.PressKey(Key.S, PhysicalKey.S, RawInputModifiers.Control);
+                controls.HasChanges.Should().BeFalse();
+                File.ReadAllBytes(filePath).Should().Equal([.. encoding.GetPreamble(), .. encoding.GetBytes(initial + addition)]);
+                form.PressKey(Key.Escape, PhysicalKey.Escape);
+                form.IsVisible.Should().BeFalse();
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        using FormEditor reopened = new(_commands, filePath, showWarning: false, lineNumber: 2);
+        reopened.Show();
+        try
+        {
+            WorkflowViewTestSupport.EditorAccessor controls = reopened.GetEditorTestAccessor();
+            await WaitUntilAsync(() => controls.FileViewer.GetText() == initial + addition);
+            controls.FileViewer.CurrentFileLine.Should().Be(2);
+            controls.FileViewer.FilePreamble.Should().Equal(encoding.GetPreamble());
+            controls.IsSaveEnabled.Should().BeFalse();
+        }
+        finally
+        {
+            reopened.Close();
+        }
     }
 
     [AvaloniaTest]

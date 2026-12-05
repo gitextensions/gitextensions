@@ -5819,7 +5819,7 @@
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Observed in the disposable Linux sessions. Right-clicking the representative file and invoking Blame opened standalone Blame for portal.txt. Open. Open standalone Blame for a committed file and wait for Load to populate the editor. Move focus to the blame editor and navigate lines by pointer and keyboard. Open. Close with the owner visible, reopen the same path and verify the selected revision context and saved splitters. Covered by named headless tests. Standalone window constructs and hosts its blame control."
+          "note": "Observed in the disposable Linux sessions. Right-clicking the representative file and invoking Blame opened standalone Blame for portal.txt. Open. Open standalone Blame for a committed file and wait for Load to populate the editor. Move focus to the blame editor and navigate lines by pointer and keyboard. Open. Close with the owner visible, reopen the same path and verify the selected revision context and saved splitters. Covered by named headless tests. Standalone window constructs and hosts its blame control. Run 20261211 covers real pointer and key line navigation, attribution and reopen in FileHistoryTests.Standalone_blame_should_navigate_attributed_lines_and_reopen_the_requested_revision, with the splitter persistence test."
         },
         "visual": {
           "status": "unverified",
@@ -5886,7 +5886,7 @@
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Observed in the disposable Linux sessions. Opened standalone Blame for portal.txt from the selected file's context menu. Open. Open standalone Blame for a selected revision/file. Check initial focus and the author/content selection and keyboard/pointer navigation. Open. Close the window and reopen to verify loading and saved splitter state. Confirm old work cannot update a closed Blame."
+          "note": "Observed in the disposable Linux sessions. Opened standalone Blame for portal.txt from the selected file's context menu. Open. Open standalone Blame for a selected revision/file. Check initial focus and the author/content selection and keyboard/pointer navigation. Open. Close the window and reopen to verify loading and saved splitter state. Confirm old work cannot update a closed Blame. Run 20261211 uses FileHistoryTests.Standalone_blame_should_navigate_attributed_lines_and_reopen_the_requested_revision for pointer and key navigation, and the splitter test for restoration. Closing while a request is pending cancels the request without publishing it."
         },
         "visual": {
           "status": "unverified",
@@ -9728,7 +9728,7 @@
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Open. Open Log for the selected history range. Tab between revision grid, changed files and diff viewer. Change revision and file by keyboard and pointer and check the preview follows. Open. Close the owned Log and return to the originating selection. Reopen and check splitters and selection initialization against WinForms."
+          "note": "Open. Open Log for the selected history range. Tab between revision grid, changed files and diff viewer. Change revision and file by keyboard and pointer and check the preview follows. Open. Close the owned Log and return to the originating selection. Reopen and check splitters and selection initialization against WinForms. Run 20261211 uses FileHistoryTests.Log_input_should_follow_revisions_and_files_and_restore_the_authored_defaults_on_reopen to traverse revisions, files and the viewer and read the original defaults after reopening."
         },
         "visual": {
           "status": "unverified",
@@ -24443,7 +24443,7 @@
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Observed in the disposable Linux sessions. Clicked portal.txt in File tree and reached the native file editor on both backends. Open. Focus the actual editor on a file or diff. Navigate text by keyboard and pointer, verify selection/copy, scroll and editor context-menu routing. Open. Close or switch documents and check the retained editor position or intentional reset. Confirm input stays with the visible editor."
+          "note": "Observed in the disposable Linux sessions. Clicked portal.txt in File tree and reached the native file editor on both backends. Open. Focus the actual editor on a file or diff. Navigate text by keyboard and pointer, verify selection/copy, scroll and editor context-menu routing. Open. Close or switch documents and check the retained editor position or intentional reset. Confirm input stays with the visible editor. Run 20261211 uses FileViewerContentTests.File_viewer_input_should_copy_selected_text_scroll_and_reset_for_a_different_document for selection, Clipboard, context menu, scrolling, and switching documents."
         },
         "visual": {
           "status": "unverified",
@@ -24629,7 +24629,7 @@
           ],
           "platforms": [],
           "findingCount": 3,
-          "note": "Observed in the disposable Linux sessions. Ctrl+F from the editor opened Find for portal.txt on X11 and Sway. Open. Open Find and Replace from the editor and inspect initial selection/focus. Tab through both text boxes, search options and actions. Use Enter and pointer to find, highlight and replace. Open. Cancel or close the owned modeless find window. Return focus to the editor and check its search state after reopening. Open. Verify the authored focus and dialog actions. AcceptButton is"
+          "note": "Observed in the disposable Linux sessions. Ctrl+F from the editor opened Find for portal.txt on X11 and Sway. Open. Open Find and Replace from the editor and inspect initial selection/focus. Tab through both text boxes, search options and actions. Use Enter and pointer to find, highlight and replace. Open. Cancel or close the owned modeless find window. Return focus to the editor and check its search state after reopening. Open. Verify the authored focus and dialog actions. AcceptButton is Run 20261211 uses FileViewerSearchTests.Find_and_replace_input_should_keep_search_options_after_reopening_and_edit_the_selected_word to exercise the default and cancel controls, match options, highlight, replace and reopening."
         },
         "visual": {
           "status": "unverified",
@@ -24771,7 +24771,7 @@
           ],
           "platforms": [],
           "findingCount": 3,
-          "note": "Observed in the disposable Linux sessions. The editor context route opened Find in Commit Files on X11. The initial Sway route stayed at Go to Line. Open. Open Find in Commit Files from Browse. Focus the query, change options and activate Search by Enter or pointer. Click and navigate real result rows and view the correct commit file. Open. Close with Escape and through the close box. Reopen and check the expanded search area and scope settings. Open. Verify the authored focus and dialog actions. AcceptButton is"
+          "note": "Observed in the disposable Linux sessions. The editor context route opened Find in Commit Files on X11. The initial Sway route stayed at Go to Line. Open. Open Find in Commit Files from Browse. Focus the query, change options and activate Search by Enter or pointer. Click and navigate real result rows and view the correct commit file. Open. Close with Escape and through the close box. Reopen and check the expanded search area and scope settings. Open. Verify the authored focus and dialog actions. AcceptButton is Run 20261211 uses FormBrowseTests.Git_grep_dialog_input_should_reopen_options_and_publish_the_matching_file_in_the_selected_commit to verify the default and pointer Search actions, result contents and retained options."
         },
         "visual": {
           "status": "unverified",
@@ -24906,7 +24906,7 @@
           ],
           "platforms": [],
           "findingCount": 3,
-          "note": "Observed in the disposable Linux sessions. Ctrl+G from the editor opened Go to Line on both backends. Open. Open Go to Line from the attached editor. Check selected input and Tab order. Use Enter or OK to move to a valid line. Open. Use Escape, Cancel and close to leave the caret unchanged. Check the actual editor is the owner and receives focus afterward. Open. Verify the authored focus and dialog actions. AcceptButton is"
+          "note": "Observed in the disposable Linux sessions. Ctrl+G from the editor opened Go to Line on both backends. Open. Open Go to Line from the attached editor. Check selected input and Tab order. Use Enter or OK to move to a valid line. Open. Use Escape, Cancel and close to leave the caret unchanged. Check the actual editor is the owner and receives focus afterward. Open. Verify the authored focus and dialog actions. AcceptButton is Run 20261211 uses FileViewerContentTests.Go_to_line_input_should_move_only_on_confirmation_and_reopen_at_the_effective_line for Enter, OK, Escape and Cancel with editor focus restoration."
         },
         "visual": {
           "status": "unverified",
@@ -26275,7 +26275,7 @@
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Open. In Verify, open an actual lost object in FormEdit. Check the viewer contains the selected object bytes as text and remains read-only for this caller. Tab to the viewer and use keyboard and pointer to select and copy text. Open. Close the owned viewer and verify selection and focus return to Verify. Check that dismissal has no write or restore side effect."
+          "note": "Open. In Verify, open an actual lost object in FormEdit. Check the viewer contains the selected object bytes as text and remains read-only for this caller. Tab to the viewer and use keyboard and pointer to select and copy text. Open. Close the owned viewer and verify selection and focus return to Verify. Check that dismissal has no write or restore side effect. Run 20261211 exercises the actual lost object in VerifyTests.FormVerify_should_view_objects_only_when_double_clicking_a_data_column, including read-only contents, clipboard copy, focus return and unchanged repository."
         },
         "visual": {
           "status": "unverified",

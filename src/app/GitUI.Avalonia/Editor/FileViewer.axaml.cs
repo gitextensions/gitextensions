@@ -158,18 +158,7 @@ public partial class FileViewer : GitModuleControl
         TextEditor.TextArea.TextView.LineTransformers.Insert(0, _diffTextColorizer);
         internalFileViewer.AddHandler(InputElement.KeyDownEvent, TextEditor_KeyDown, RoutingStrategies.Tunnel);
         internalFileViewer.MouseEnter += (_, e) => MouseEnter?.Invoke(this, e);
-        internalFileViewer.EscapePressed += () =>
-        {
-            // AvaloniaEdit consumes Escape before it can bubble to the owning form.
-            if (EscapePressed is Action escapePressed)
-            {
-                escapePressed();
-            }
-            else if (TopLevel.GetTopLevel(this) is GitExtensionsFormBase owner)
-            {
-                owner.ProcessEditorEscape();
-            }
-        };
+        internalFileViewer.EscapePressed += () => ForwardEscapePressed(EscapePressed);
         internalFileViewer.MouseMove += (_, _) =>
         {
             if (!fileviewerToolbar.IsVisible)
@@ -2760,6 +2749,19 @@ public partial class FileViewer : GitModuleControl
     public void Find(bool replace)
     {
         internalFileViewer.Find(replace);
+    }
+
+    // AvaloniaEdit consumes Escape before it can bubble to the owning form.
+    internal void ForwardEscapePressed(Action? handler)
+    {
+        if (handler is not null)
+        {
+            handler();
+        }
+        else if (TopLevel.GetTopLevel(this) is GitExtensionsFormBase owner)
+        {
+            owner.ProcessEditorEscape();
+        }
     }
 
     /// <summary>Finds the next or previous occurrence using the current Find settings.</summary>
