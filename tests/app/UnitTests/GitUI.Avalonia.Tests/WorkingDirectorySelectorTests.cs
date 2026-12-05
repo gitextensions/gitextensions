@@ -21,6 +21,7 @@ using GitUI.Hotkey;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 using ResourceManager;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -781,12 +782,19 @@ public sealed class WorkingDirectorySelectorTests
 
             form._NO_TRANSLATE_maxRecentRepositories.Value = 2;
             form._NO_TRANSLATE_RecentRepositoriesHistorySize.Value = 30;
-            form.comboMinWidthEdit.Value = 140;
+            TextBox width = form.comboMinWidthEdit.GetVisualDescendants().OfType<TextBox>().Single();
+            Click(form, width, MouseButton.Left);
+            form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+            form.KeyTextInput("140");
+            form.PressKey(Key.Tab, PhysicalKey.Tab);
+            form.comboMinWidthEdit.Value.Should().Be(140);
             form.hideTopRepositoriesFromRecentList.IsChecked = false;
             form.sortTopRepos.IsChecked = true;
             form.sortRecentRepos.IsChecked = true;
             form.middleDotRB.IsChecked = true;
-            form.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Click(form, form.Ok, MouseButton.Left);
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+            form.Close();
 
             AppSettings.MaxTopRepositories.Value.Should().Be(2);
             AppSettings.RecentRepositoriesHistorySize.Value.Should().Be(30);
@@ -797,6 +805,12 @@ public sealed class WorkingDirectorySelectorTests
             AppSettings.ShorteningRecentRepoPathStrategy.Value.Should().Be(ShorteningRecentRepoPathStrategy.MiddleDots);
             IList<Repository> saved = ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Locals.LoadRecentHistoryAsync);
             saved.Should().ContainSingle().Which.Path.Should().Be(first.Path);
+            using FormRecentReposSettings reopened = new();
+            reopened.Show();
+            Dispatcher.UIThread.RunJobs();
+            reopened.comboMinWidthEdit.Value.Should().Be(140);
+            reopened.TopLB.Items.OfType<RecentRepoInfo>().Should().ContainSingle().Which.Repo.Path.Should().Be(first.Path);
+            Click(reopened, reopened.FindControl<Button>("Abort")!, MouseButton.Left);
         }
         finally
         {
