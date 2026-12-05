@@ -549,15 +549,18 @@ public sealed class BlameAndLogTests
                 await Task.Delay(20, timeout.Token);
             }
 
-            File.ReadAllText(path).Should().Contain("first-command").And.Contain("selected-command");
-            form.PressKey(Key.L, PhysicalKey.L, RawInputModifiers.Control);
             await ThreadHelper.JoinPendingOperationsAsync(timeout.Token);
-            form.LogItems.ItemCount.Should().Be(0);
+            File.ReadAllText(path).Should().Contain("first-command").And.Contain("selected-command");
+            form.ClickControl(form.LogItems.ContainerFromIndex(0)!);
+            form.PressKey(Key.L, PhysicalKey.L, RawInputModifiers.Control);
+            CommandLog.Commands.Should().BeEmpty("Ctrl+L should clear the underlying log");
+            await WaitForEmptyListAsync(form.LogItems);
             form.LogOutput.Text.Should().BeEmpty();
             form.ClickControl(cache);
             form.CommandCacheItems.ItemCount.Should().Be(1);
             form.PressKey(Key.L, PhysicalKey.L, RawInputModifiers.Control);
-            form.CommandCacheItems.ItemCount.Should().Be(0);
+            await WaitForEmptyListAsync(form.CommandCacheItems);
+
             form.ClickControl(form.chkAlwaysOnTop);
             form.Topmost.Should().BeTrue();
             form.Close();
@@ -571,6 +574,15 @@ public sealed class BlameAndLogTests
             owner.IsVisible.Should().BeFalse();
             reopened.IsVisible.Should().BeFalse();
             File.ReadAllText(path).Should().Contain("first-command");
+
+            async Task WaitForEmptyListAsync(ListBox list)
+            {
+                while (list.ItemCount != 0)
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    await Task.Delay(10, timeout.Token);
+                }
+            }
         }
         finally
         {
