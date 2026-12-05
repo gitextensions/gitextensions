@@ -11389,7 +11389,14 @@ public sealed class FormBrowseTests
                 files.GitItemStatuses.Count(item => item.Name == "match.txt").Should().Be(1);
                 reopened.PressKey(Key.Escape, PhysicalKey.Escape);
                 reopened.IsVisible.Should().BeFalse();
-                await WaitUntilAsync(() => FindVisibleRow("match.txt") is not null);
+                TreeView tree = files.FindControl<TreeView>("tvDiffFiles")!;
+                await WaitUntilAsync(() => tree.ContainerFromIndex(0) is TreeViewItem { IsEffectivelyVisible: true });
+                TreeViewItem diffGroup = (TreeViewItem)tree.ContainerFromIndex(0)!;
+                diffGroup.IsExpanded.Should().BeFalse("the previous match now appears only in the ordinary diff group");
+                diffGroup.Focus().Should().BeTrue();
+                form.PressKey(Key.Right, PhysicalKey.ArrowRight);
+                await WaitUntilAsync(() => diffGroup.IsExpanded && FindVisibleRow("match.txt") is not null,
+                    () => "Right should expand the ordinary diff group and reveal its matching file");
                 Click(form, FindVisibleRow("match.txt")!, MouseButton.Left);
                 files.SelectedItem?.Item.Name.Should().Be("match.txt");
                 for (int step = 0; step < 12 && files.SelectedItem?.Item.Name != "longer.txt"; step++)
