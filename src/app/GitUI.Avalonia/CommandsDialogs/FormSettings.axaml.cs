@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Interactivity;
 using GitCommands;
 using GitCommands.Settings;
@@ -96,6 +96,9 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
         {
             result = form.ShowDialog(owner);
         });
+
+        // Modal callers refresh commands as soon as the dialog returns.
+        ModalSettings.RefreshAfterSave(result);
         FlatpakHostGit.InitializeEnvironment();
         return result;
     }
