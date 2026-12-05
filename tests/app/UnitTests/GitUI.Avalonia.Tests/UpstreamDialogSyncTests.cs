@@ -71,13 +71,24 @@ public sealed class UpstreamDialogSyncTests
     [AvaloniaTest]
     [TestCase(true)]
     [TestCase(false)]
-    public void TaskDialog_should_preserve_explicit_Cancel_and_the_nonopted_No_escape_route(bool explicitCancel)
+    public void TaskDialog_Escape_should_close_only_with_an_explicit_Cancel_when_AllowCancel_is_false(bool explicitCancel)
     {
         TaskDialogPage page = new() { Caption = "Existing source confirmation", AllowCancel = false };
         page.Buttons.Add(TaskDialogButton.Yes);
         page.Buttons.Add(explicitCancel ? TaskDialogButton.Cancel : TaskDialogButton.No);
         using UpstreamTaskDialogObserver observer = new(window =>
-            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null));
+        {
+            window.PressKey(Key.Escape, PhysicalKey.Escape);
+            if (!explicitCancel)
+            {
+                window.IsVisible.Should().BeTrue();
+                Button no = window.GetVisualDescendants().OfType<Button>()
+                    .Single(button => button.Content is AccessText accessText && accessText.Text == "No");
+                window.ClickControl(no);
+            }
+
+            window.IsVisible.Should().BeFalse();
+        });
 
         TaskDialog.ShowDialog(owner: null, page).Should().BeSameAs(explicitCancel ? TaskDialogButton.Cancel : TaskDialogButton.No);
         observer.Count.Should().Be(1);
