@@ -24,10 +24,11 @@ internal class ConfigFileRemoteSettingsManagerTests
     }
 
     [Test]
-    public void LoadRemotes_should_not_throw_if_module_is_null()
+    public void Constructor_should_require_a_module_provider()
     {
-        _remotesManager = new ConfigFileRemoteSettingsManager(null);
-        _remotesManager.LoadRemotes(true).Should().BeEmpty();
+        Action construct = () => _ = new ConfigFileRemoteSettingsManager(null!);
+
+        construct.Should().Throw<ArgumentNullException>().WithParameterName("moduleProvider");
     }
 
     [Test]
@@ -51,12 +52,13 @@ internal class ConfigFileRemoteSettingsManagerTests
         manager.LoadRemotes(true).Select(r => r.Name).Should().Equal("second");
     }
 
-    [Test]
-    public void LoadRemotes_should_not_populate_remotes_if_none()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void LoadRemotes_should_not_populate_remotes_if_none(bool loadDisabled)
     {
         _module.GetRemoteNames().Returns(x => []);
 
-        IEnumerable<ConfigFileRemote> remotes = _remotesManager.LoadRemotes(true);
+        IEnumerable<ConfigFileRemote> remotes = _remotesManager.LoadRemotes(loadDisabled);
 
         remotes.Should().BeEmpty();
         _module.Received(1).GetRemoteNames();
