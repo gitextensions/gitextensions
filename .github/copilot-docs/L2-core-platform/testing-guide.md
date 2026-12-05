@@ -4,7 +4,7 @@
 **TL;DR:** Tests use **NUnit** with **NSubstitute** (mocking) and **AwesomeAssertions**
 (assertions). Unit tests live under `tests/app/UnitTests/` (mirroring the source projects); UI
 integration tests under `tests/app/IntegrationTests/`. Test names use a **snake_case suffix**
-while keeping the method-under-test name intact. Run with `dotnet test`.
+while keeping the method-under-test name intact. `dotnet test` uses Microsoft.Testing.Platform (MTP).
 
 **Related:** [build-and-installer](build-and-installer.md) · [ci-workflows](ci-workflows.md) · [git-command-execution](git-command-execution.md) · [L0 primer](../L0-foundations/gitextensions-primer.md)
 
@@ -39,7 +39,13 @@ the large suite consistent and readable.
 
 ```
 dotnet test        # runs the suite (default VS Code "test" task)
+dotnet test --project tests\app\IntegrationTests\BugReporter.IntegrationTests --filter "FullyQualifiedName~BugReportFormTests"
 ```
+
+For a TRX report, add `--report-trx --results-directory <directory>`. CI runs one test module at a
+time with `--max-parallel-test-modules 1`. Before discovery, each host selects its own temporary
+settings directory and registry key, so separate runs can overlap without sharing a profile.
+See [running integration tests in worktrees](../../../CONTRIBUTING.md#running-integration-tests-in-worktrees).
 
 ## Hard rules
 

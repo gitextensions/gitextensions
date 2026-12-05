@@ -61,6 +61,33 @@ and to perform additional work on the changes in response to review feedback.
 
 [Learn how we deal with translations](https://github.com/gitextensions/gitextensions/wiki/Translations).
 
+## Running tests
+
+Build the solution in Visual Studio 2026 and use Test Explorer, or run `dotnet test` from the
+repository root with the .NET 10 SDK. Both use NUnit on Microsoft.Testing.Platform.
+See the [testing guide](.github/copilot-docs/L2-core-platform/testing-guide.md) for filtering and reporting options.
+
+### Running integration tests in worktrees
+
+From each worktree's root, initialize its submodules and build its own test binaries:
+
+```powershell
+git submodule update --init --recursive
+dotnet build -c Release
+```
+
+Run the fixture you're changing, or omit `--filter` to run the whole UI integration project:
+
+```powershell
+$uiTests = '.\tests\app\IntegrationTests\UI.IntegrationTests\UI.IntegrationTests.csproj'
+dotnet test --project $uiTests -c Release --no-build --filter 'FullyQualifiedName~RunCommandTests'
+```
+
+Each test process has private Git Extensions settings files and registry storage. The UI integration
+host also has its own temporary directory and global Git config. You can run the same command in two
+worktrees at once. Keep WinForms cases sequential **within** each host: they share the UI thread,
+open forms, and static settings.
+
 ## Git Blame
 
 This repository includes a `.git-blame-ignore-revs` file that lists commits with
