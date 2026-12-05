@@ -6,7 +6,6 @@ using System.Text.RegularExpressions;
 using GitCommands;
 using GitCommands.ExternalLinks;
 using GitCommands.Git;
-using GitCommands.Remotes;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -55,11 +54,7 @@ public partial class CommitInfo : GitModuleControl
     private RefsFormatter? _refsFormatter;
 
     private readonly ICommitDataManager _commitDataManager;
-    private readonly IExternalLinksStorage _externalLinksStorage;
-    private readonly IConfiguredLinkDefinitionsProvider _effectiveLinkDefinitionsProvider;
     private readonly IGitRevisionExternalLinksParser _gitRevisionExternalLinksParser;
-    private readonly IExternalLinkRevisionParser _externalLinkRevisionParser;
-    private readonly IConfigFileRemoteSettingsManager _remotesManager;
     private readonly IGitDescribeProvider _gitDescribeProvider;
     private readonly CancellationTokenSequence _asyncLoadCancellation = new();
     private bool _hasSubscribedToUICommandsChanged;
@@ -97,12 +92,7 @@ public partial class CommitInfo : GitModuleControl
         InitializeComplete();
 
         _commitDataManager = commitDataManager ?? ServiceProvider.GetRequiredService<ICommitDataManager>();
-
-        _externalLinksStorage = new ExternalLinksStorage();
-        _effectiveLinkDefinitionsProvider = new ConfiguredLinkDefinitionsProvider(_externalLinksStorage);
-        _remotesManager = ServiceProvider.GetRequiredService<IConfigFileRemoteSettingsManager>();
-        _externalLinkRevisionParser = new ExternalLinkRevisionParser(_remotesManager);
-        _gitRevisionExternalLinksParser = new GitRevisionExternalLinksParser(_effectiveLinkDefinitionsProvider, _externalLinkRevisionParser);
+        _gitRevisionExternalLinksParser = ServiceProvider.GetRequiredService<IGitRevisionExternalLinksParser>();
         _gitDescribeProvider = ServiceProvider.GetRequiredService<IGitDescribeProvider>();
 
         Color messageBackground = SystemColors.Window.MakeDarkerBy(0.04);
