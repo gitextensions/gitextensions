@@ -7,6 +7,9 @@ using GitExtensions.Extensibility;
 namespace GitCommandsTests.Git;
 public sealed class ExecutableExtensionsTests
 {
+    // The Windows Git launcher forwards to git.exe, even when invoked as the shorter "git".
+    private const string GitFileName = "git.exe";
+
     private MockExecutable _executable = null!;
 
     [SetUp]
@@ -72,7 +75,7 @@ public sealed class ExecutableExtensionsTests
         int maxLength, int argCount, int[] expectedProcessedCounts)
     {
         using ReferenceRepository repository = new();
-        IExecutable gitExecutable = repository.Module.GitExecutable;
+        Executable gitExecutable = new(GitFileName, repository.Module.WorkingDir);
 
         // 3: double quotes + ' '
         // 9: 'reset -- '
@@ -103,7 +106,7 @@ public sealed class ExecutableExtensionsTests
         int maxLength)
     {
         using ReferenceRepository repository = new();
-        IExecutable gitExecutable = repository.Module.GitExecutable;
+        Executable gitExecutable = new(GitFileName, repository.Module.WorkingDir);
         int pathLength = gitExecutable.Command.Length;
         List<BatchArgumentItem> args = new ArgumentBuilder() { "reset --" }
             .BuildBatchArguments(new string[]

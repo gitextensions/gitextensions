@@ -206,7 +206,8 @@ jobs:
       with:
         # Suffixed with the runner architecture so parallel matrix legs do not collide on a shared artifact name.
         name: test-results-${{ runner.arch }}
-        path: 'artifacts\Release\TestsResults\**\*.trx'
+        # Only upload per-module reports. Newer SDKs also write a merged copy in a subdirectory.
+        path: 'artifacts\Release\TestsResults\*.trx'
         retention-days: 7
         if-no-files-found: ignore
 
