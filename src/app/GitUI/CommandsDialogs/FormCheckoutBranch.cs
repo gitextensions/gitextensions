@@ -707,11 +707,9 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         Errors.SetError(Branches, "");
     }
 
-    internal static TestAccessor GetTestAccessor() => new();
-
     internal readonly struct TestAccessor
     {
-        public string TranslateBranchName(string previousBranchName, IReadOnlyCollection<string> branchNamesInNewMode, string preferredRemote = "", IReadOnlyCollection<string>? remoteNames = null)
+        public static string TranslateBranchName(string previousBranchName, IReadOnlyCollection<string> branchNamesInNewMode, string preferredRemote = "", IReadOnlyCollection<string>? remoteNames = null)
             => FormCheckoutBranch.TranslateBranchName(previousBranchName, branchNamesInNewMode, preferredRemote, remoteNames);
     }
 }
