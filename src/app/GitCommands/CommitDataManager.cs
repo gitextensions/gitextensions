@@ -65,7 +65,7 @@ public sealed class CommitDataManager : ICommitDataManager
     public void InitiateDelayedLoadingOfDetails(GitRevision revision)
     {
         CancellationToken cancellationToken = _cancellationTokenSequence.Next();
-        IGitModule module = GetCurrentModule();
+        IGitModule module = _moduleProvider.Get();
         ThreadHelper.FileAndForget(async () =>
         {
             const int millisecondsDelayBetweenSubsequentDetailLoading = 100;
@@ -77,7 +77,7 @@ public sealed class CommitDataManager : ICommitDataManager
         });
     }
 
-    public void UpdateBodyAndNotes(GitRevision revision) => UpdateBodyAndNotes(GetCurrentModule(), revision);
+    public void UpdateBodyAndNotes(GitRevision revision) => UpdateBodyAndNotes(_moduleProvider.Get(), revision);
 
     private void UpdateBodyAndNotes(IGitModule module, GitRevision revision)
     {
@@ -115,7 +115,7 @@ public sealed class CommitDataManager : ICommitDataManager
 
     public CommitData? GetCommitData(string commitId, bool includeNotes = false)
     {
-        IGitModule module = GetCurrentModule();
+        IGitModule module = _moduleProvider.Get();
         if (string.IsNullOrEmpty(module.WorkingDir))
         {
             // On the dashboard there is no repository. Do not let git inherit the process working directory.
@@ -153,8 +153,6 @@ public sealed class CommitDataManager : ICommitDataManager
             return string.IsNullOrWhiteSpace(email) ? user : $"{user} <{email}>";
         }
     }
-
-    private IGitModule GetCurrentModule() => _moduleProvider.Get();
 
     private static bool TryGetCommitLog(IGitModule module, string commitId, string format, [NotNullWhen(returnValue: false)] out string? error, [NotNullWhen(returnValue: true)] out string? data, bool cache)
     {
