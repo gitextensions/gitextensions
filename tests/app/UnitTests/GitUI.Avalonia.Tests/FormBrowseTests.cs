@@ -351,8 +351,12 @@ public sealed class FormBrowseTests
             await UseIgnoreAsync(async ignore =>
             {
                 DialogTestSupport.GitIgnoreAccessor controls = ignore.GetTestAccessor();
-                ignore.ClickControl(ignore.FindControl<HyperlinkButton>("lnkGitIgnoreGenerate")!);
-                ignore.ClickControl(ignore.FindControl<HyperlinkButton>("lnkGitIgnorePatterns")!);
+                HyperlinkButton patterns = ignore.FindControl<HyperlinkButton>("lnkGitIgnorePatterns")!;
+                HyperlinkButton generate = ignore.FindControl<HyperlinkButton>("lnkGitIgnoreGenerate")!;
+                ignore.ClickControl(patterns);
+                ignore.PressKey(Key.Tab, PhysicalKey.Tab);
+                generate.IsFocused.Should().BeTrue();
+                ignore.PressKey(Key.Enter, PhysicalKey.Enter);
                 shell.Received(1).TryLaunch("https://www.gitignore.io/", WinFormsShims.OsShellLaunchKind.OpenUri);
                 shell.Received(1).TryLaunch("https://github.com/github/gitignore", WinFormsShims.OsShellLaunchKind.OpenUri);
                 ignore.ClickControl(controls.AddDefault);
@@ -389,7 +393,7 @@ public sealed class FormBrowseTests
             {
                 DialogTestSupport.GitIgnoreAccessor controls = ignore.GetTestAccessor();
                 controls.Editor.GetText().Should().Contain("# existing ignore").And.Contain("Thumbs.db").And.Contain("parity-*.tmp");
-                ignore.ClickControl(controls.Cancel);
+                ignore.PressKey(Key.Escape, PhysicalKey.Escape);
                 return Task.CompletedTask;
             });
         }
@@ -9426,6 +9430,118 @@ public sealed class FormBrowseTests
                     files.DataSourceChanged -= record;
                 }
             }
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Git_grep_dialog_input_should_reopen_options_and_publish_the_matching_file_in_the_selected_commit()
+    {
+        AppSettings.ShowSplitViewLayout.Value = true;
+        AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+        AppSettings.ShowFindInCommitFilesGitGrep.Value = false;
+        AppSettings.GitGrepIgnoreCase.Value = true;
+        AppSettings.GitGrepMatchWholeWord.Value = false;
+        AppSettings.GitGrepUserArguments.Value = string.Empty;
+        AppSettings.FileStatusMergeSingleItemWithFolder.Value = false;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        File.WriteAllText(Path.Combine(_workingDirectory, "match.txt"), "Needle in target file\n");
+        File.WriteAllText(Path.Combine(_workingDirectory, "longer.txt"), "NeedleWord\n");
+        File.WriteAllText(Path.Combine(_workingDirectory, "lower.txt"), "needle\n");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "match.txt", "longer.txt", "lower.txt" }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "grep input".Quote() }).Should().BeTrue();
+        ObjectId head = module.GetCurrentCheckout();
+
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1200, Height = 850 };
+        form.Show();
+        try
+        {
+            await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == head);
+            Click(form, form.DiffTabPage, MouseButton.Left);
+            FileStatusList files = form.revisionDiff.FileStatusList;
+            await WaitUntilAsync(() => form.revisionDiff.DisplayedRevision?.ObjectId == head
+                && files.GetTestAccessor().FileStatusListView.IsEffectivelyVisible);
+
+            FormFindInCommitFilesGitGrep dialog = await OpenSearchAsync();
+            ComboBox query = dialog.FindControl<ComboBox>("cboFindInCommitFilesGitGrep")!;
+            CheckBox matchCase = dialog.FindControl<CheckBox>("chkMatchCase")!;
+            CheckBox wholeWord = dialog.FindControl<CheckBox>("chkMatchWholeWord")!;
+            CheckBox expanded = dialog.FindControl<CheckBox>("chkShowSearchBox")!;
+            query.IsKeyboardFocusWithin.Should().BeTrue();
+            Click(dialog, matchCase, MouseButton.Left);
+            Click(dialog, wholeWord, MouseButton.Left);
+            if (expanded.IsChecked != true)
+            {
+                Click(dialog, expanded, MouseButton.Left);
+            }
+
+            TextBox input = query.GetVisualDescendants().OfType<TextBox>().Single(box => box.IsEffectivelyVisible);
+            dialog.TypeText(input, "Needle");
+            dialog.PressKey(Key.Enter, PhysicalKey.Enter);
+            await WaitUntilAsync(() => files.GitItemStatuses.Count(item => item.Name == "match.txt") == 2);
+            files.GitItemStatuses.Count(item => item.Name == "longer.txt").Should().Be(1);
+            files.GitItemStatuses.Count(item => item.Name == "lower.txt").Should().Be(1);
+            dialog.PressKey(Key.Escape, PhysicalKey.Escape);
+            dialog.IsVisible.Should().BeFalse();
+            await WaitUntilAsync(() => files.GetTestAccessor().FileStatusListView.GetVisualDescendants().OfType<TreeViewItem>()
+                .Any(row => row.DataContext is DiffTreeNode { Item.Item.Name: "match.txt" } && row.IsEffectivelyVisible));
+            TreeViewItem match = files.GetTestAccessor().FileStatusListView.GetVisualDescendants().OfType<TreeViewItem>()
+                .Last(row => row.DataContext is DiffTreeNode { Item.Item.Name: "match.txt" } && row.IsEffectivelyVisible);
+            Click(form, match, MouseButton.Left);
+            await WaitUntilAsync(() => files.SelectedItem?.Item.Name == "match.txt"
+                && form.revisionDiff.FileViewer.GetText().Contains("Needle in target file", StringComparison.Ordinal));
+            form.RevisionGrid.SelectedRevision?.ObjectId.Should().Be(head);
+
+            FormFindInCommitFilesGitGrep reopened = await OpenSearchAsync();
+            try
+            {
+                reopened.FindControl<CheckBox>("chkMatchCase")!.IsChecked.Should().BeTrue();
+                reopened.FindControl<CheckBox>("chkMatchWholeWord")!.IsChecked.Should().BeTrue();
+                reopened.FindControl<CheckBox>("chkShowSearchBox")!.IsChecked.Should().BeTrue();
+                ComboBox history = reopened.FindControl<ComboBox>("cboFindInCommitFilesGitGrep")!;
+                history.Items.Cast<string>().Should().Contain("Needle");
+                TextBox queryEditor = history.GetVisualDescendants().OfType<TextBox>().Single(box => box.IsEffectivelyVisible);
+                reopened.ClickControl(queryEditor);
+                reopened.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                reopened.KeyTextInput("NeedleWord");
+                Click(reopened, reopened.FindControl<Button>("btnSearch")!, MouseButton.Left);
+                await WaitUntilAsync(() => files.GitItemStatuses.Count(item => item.Name == "longer.txt") == 2);
+                files.GitItemStatuses.Count(item => item.Name == "match.txt").Should().Be(1);
+                reopened.PressKey(Key.Escape, PhysicalKey.Escape);
+                reopened.IsVisible.Should().BeFalse();
+                await WaitUntilAsync(() => FindVisibleRow("match.txt") is not null);
+                Click(form, FindVisibleRow("match.txt")!, MouseButton.Left);
+                files.SelectedItem?.Item.Name.Should().Be("match.txt");
+                for (int step = 0; step < 12 && files.SelectedItem?.Item.Name != "longer.txt"; step++)
+                {
+                    form.PressKey(Key.Up, PhysicalKey.ArrowUp);
+                }
+
+                await WaitUntilAsync(() => files.SelectedItem?.Item.Name == "longer.txt"
+                    && form.revisionDiff.FileViewer.GetText().Contains("NeedleWord", StringComparison.Ordinal));
+                form.RevisionGrid.SelectedRevision?.ObjectId.Should().Be(head);
+            }
+            finally
+            {
+                reopened.Close();
+            }
+
+            async Task<FormFindInCommitFilesGitGrep> OpenSearchAsync()
+            {
+                Control list = files.GetTestAccessor().FileStatusListView;
+                Click(form, list, MouseButton.Left);
+                form.PressKey(Key.F, PhysicalKey.F, RawInputModifiers.Control | RawInputModifiers.Shift);
+                await WaitUntilAsync(() => form.OwnedWindows.OfType<FormFindInCommitFilesGitGrep>().Any(window => window.IsVisible));
+                return form.OwnedWindows.OfType<FormFindInCommitFilesGitGrep>().Single(window => window.IsVisible);
+            }
+
+            TreeViewItem? FindVisibleRow(string path)
+                => files.GetTestAccessor().FileStatusListView.GetVisualDescendants().OfType<TreeViewItem>()
+                    .FirstOrDefault(row => row.IsEffectivelyVisible && row.DataContext is DiffTreeNode node && node.Item?.Item.Name == path);
         }
         finally
         {

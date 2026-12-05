@@ -8,6 +8,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
@@ -631,6 +632,146 @@ public sealed class FileViewerContentTests
                 viewer.GetAvaloniaTestAccessor().FindAndReplaceForm.Close();
             }
 
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("enter")]
+    [TestCase("ok")]
+    [TestCase("escape")]
+    [TestCase("cancel")]
+    public async Task Go_to_line_input_should_move_only_on_confirmation_and_reopen_at_the_effective_line(string route)
+    {
+        using FileViewer viewer = CreateViewer();
+        using InitializedTestForm owner = new() { Width = 560, Height = 320, Content = viewer };
+        owner.Show();
+        try
+        {
+            await viewer.ViewTextAsync("lines.txt", "first\nsecond\nthird\nfourth");
+            bool confirm = route is "enter" or "ok";
+            int opening = 0;
+            Exception? failure = null;
+            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<FormGoToLine>((dialog, _) =>
+                Dispatcher.UIThread.Post(() =>
+                {
+                    try
+                    {
+                        dialog.Owner.Should().BeSameAs(owner);
+                        NumericUpDown number = dialog.FindControl<NumericUpDown>("_NO_TRANSLATE_LineNumberUpDown")!;
+                        Button accept = dialog.FindControl<Button>("okBtn")!;
+                        TextBox editor = number.GetVisualDescendants().OfType<TextBox>().Single();
+                        Button cancel = dialog.FindControl<Button>("cancelBtn")!;
+                        accept.IsDefault.Should().BeTrue();
+                        number.Value.Should().Be(1, "the original chooser starts at line one each time");
+                        if (opening++ == 0)
+                        {
+                            number.IsKeyboardFocusWithin.Should().BeTrue();
+                            editor.SelectedText.Should().Be("1");
+                            dialog.KeyTextInput("3");
+                            dialog.PressKey(Key.Tab, PhysicalKey.Tab);
+                            cancel.IsFocused.Should().BeTrue("focus after the number was {0}", (dialog.FocusManager?.GetFocusedElement() as Control)?.Name);
+                            dialog.PressKey(Key.Tab, PhysicalKey.Tab);
+                            accept.IsFocused.Should().BeTrue();
+                            dialog.ClickControl(editor);
+                            if (route is "ok" or "cancel")
+                            {
+                                dialog.ClickControl(confirm ? accept : cancel);
+                            }
+                            else
+                            {
+                                dialog.PressKey(confirm ? Key.Enter : Key.Escape, confirm ? PhysicalKey.Enter : PhysicalKey.Escape);
+                            }
+                        }
+                        else
+                        {
+                            dialog.PressKey(Key.Escape, PhysicalKey.Escape);
+                        }
+
+                        dialog.IsVisible.Should().BeFalse();
+                    }
+                    catch (Exception ex)
+                    {
+                        failure = ex;
+                        dialog.Close();
+                    }
+                }));
+            viewer.TextEditor.TextArea.Focus().Should().BeTrue();
+            owner.PressKey(Key.G, PhysicalKey.G, RawInputModifiers.Control);
+            failure.Should().BeNull();
+            viewer.CurrentFileLine.Should().Be(confirm ? 3 : 1);
+            viewer.TextEditor.TextArea.IsKeyboardFocusWithin.Should().BeTrue();
+            owner.PressKey(Key.G, PhysicalKey.G, RawInputModifiers.Control);
+            failure.Should().BeNull();
+            opening.Should().Be(2);
+            viewer.CurrentFileLine.Should().Be(confirm ? 3 : 1);
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task File_viewer_input_should_copy_selected_text_scroll_and_reset_for_a_different_document()
+    {
+        string first = Path.Combine(_workingDirectory, "many-lines.txt");
+        string second = Path.Combine(_workingDirectory, "short-file.txt");
+        const string lastLine = "final chosen line";
+        File.WriteAllText(first, string.Join('\n', Enumerable.Range(1, 80).Select(line => $"line {line}")) + "\n" + lastLine);
+        File.WriteAllText(second, "other file");
+        using FileViewer viewer = CreateViewer();
+        using InitializedTestForm owner = new() { Width = 565, Height = 320, Content = viewer };
+        using IDisposable clipboard = DialogTestSupport.UseNativeClipboard(owner);
+        owner.Show();
+        try
+        {
+            await viewer.ViewFileAsync(first);
+            owner.UpdateLayout();
+            owner.ClickControl(viewer.TextEditor.TextArea);
+            owner.PressKey(Key.End, PhysicalKey.End, RawInputModifiers.Control);
+            owner.PressKey(Key.Home, PhysicalKey.Home, RawInputModifiers.Shift);
+            viewer.TextEditor.SelectedText.Should().Be(lastLine);
+            owner.PressKey(Key.C, PhysicalKey.C, RawInputModifiers.Control);
+            (await owner.Clipboard!.TryGetTextAsync()).Should().Be(lastLine);
+
+            owner.PressKey(Key.Apps, PhysicalKey.ContextMenu);
+            MenuItem copy = viewer.FindControl<MenuItem>("copyToolStripMenuItem")!;
+            TopLevel popup = TopLevel.GetTopLevel(copy)!;
+            Point menuHit = copy.TranslatePoint(new Rect(copy.Bounds.Size).Center, popup)!.Value;
+            popup.MouseDown(menuHit, MouseButton.Left);
+            popup.MouseUp(menuHit, MouseButton.Left);
+            (await owner.Clipboard!.TryGetTextAsync()).Should().Be(lastLine);
+
+            TextView text = viewer.TextEditor.TextArea.TextView;
+            owner.PressKey(Key.Home, PhysicalKey.Home);
+            viewer.TextEditor.SelectedText.Should().BeEmpty();
+            Point start = AtColumn(1);
+            Point stop = AtColumn(6);
+            owner.MouseMove(start);
+            owner.MouseDown(start, MouseButton.Left);
+            owner.MouseMove(stop, RawInputModifiers.LeftMouseButton);
+            owner.MouseUp(stop, MouseButton.Left);
+            viewer.TextEditor.SelectedText.Should().Be("final");
+            double offset = text.ScrollOffset.Y;
+            offset.Should().BeGreaterThan(0);
+            Point wheel = text.TranslatePoint(new Rect(text.Bounds.Size).Center, owner)!.Value;
+            owner.MouseWheel(wheel, new Vector(0, 2));
+            Dispatcher.UIThread.RunJobs();
+            text.ScrollOffset.Y.Should().BeLessThan(offset);
+            await viewer.ViewFileAsync(second);
+            viewer.GetText().Should().Be("other file");
+            viewer.CurrentFileLine.Should().Be(1);
+            viewer.TextEditor.SelectedText.Should().BeEmpty();
+
+            Point AtColumn(int column)
+            {
+                Point document = text.GetVisualPosition(new TextViewPosition(81, column), VisualYPosition.LineMiddle);
+                return text.TranslatePoint(document - text.ScrollOffset, owner)!.Value;
+            }
+        }
+        finally
+        {
             owner.Close();
         }
     }

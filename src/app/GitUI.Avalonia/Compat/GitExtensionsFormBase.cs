@@ -42,6 +42,14 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
         Icon = Images.ApplicationIcon;
         Activated += GitExtensionsFormBase_Activated;
         Deactivated += (_, e) => OnDeactivate(e);
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            // Avalonia activates a focused CheckBox on Enter before the form can invoke its default button.
+            if (e.Source is CheckBox && e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && AcceptButton is { IsEnabled: true })
+            {
+                e.Handled = ProcessCmdKey(e.Key, e.KeyModifiers);
+            }
+        }, RoutingStrategies.Tunnel);
     }
 
     /// <summary>The window title, under its WinForms name so ported code compiles unchanged.</summary>

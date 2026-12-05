@@ -71,6 +71,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
 
         ShowInTaskbar = false;
         AcceptButton = btnFindNext;
+        CancelButton = btnCancel;
     }
 
     public bool ReplaceMode

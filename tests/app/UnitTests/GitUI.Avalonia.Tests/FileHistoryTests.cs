@@ -5,12 +5,16 @@ using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
+using AvaloniaEdit;
+using AvaloniaEdit.Rendering;
 using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
@@ -28,6 +32,7 @@ using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.Compat;
 using GitUI.Editor;
 using GitUI.HelperDialogs;
+using GitUI.UserControls;
 using GitUI.UserControls.RevisionGrid;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
@@ -390,6 +395,279 @@ public sealed class FileHistoryTests
             Dispatcher.UIThread.RunJobs();
             using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Standalone_blame_should_navigate_attributed_lines_and_reopen_the_requested_revision()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.BlameShowAuthorAvatar.Value = false;
+        GitModule module = CreateRepositoryWithFileHistory();
+        IGitUICommands commands = CreateCommands(module);
+        GitRevision latest = module.GetRevision(module.GetCurrentCheckout());
+        GitRevision earlier = module.GetRevision(module.RevParse("HEAD~2"));
+        using InitializedTestForm owner = new() { Width = 400, Height = 300 };
+        owner.Show();
+        try
+        {
+            using (FormBlame form = new(commands, "tracked.txt", latest, initialLine: 2) { Width = 930, Height = 650 })
+            {
+                form.Show(owner);
+                try
+                {
+                    BlameControl blame = form.FindControl<BlameControl>("blameControl1")!;
+                    GitUI.CommitInfo.CommitInfo commit = blame.FindControl<GitUI.CommitInfo.CommitInfo>("CommitInfo")!;
+                    await WaitUntilAsync(() => blame.BlameFile.GetText().Contains("second line", StringComparison.Ordinal)
+                        && commit.Revision?.ObjectId == latest.ObjectId);
+                    form.Title.Should().Be("Blame (tracked.txt)");
+                    blame.BlameFile.CurrentFileLine.Should().Be(2);
+                    ClickLine(2);
+                    blame.BlameFile.TextEditor.TextArea.IsKeyboardFocusWithin.Should().BeTrue();
+                    form.PressKey(Key.Up, PhysicalKey.ArrowUp);
+                    blame.BlameFile.CurrentFileLine.Should().Be(1);
+                    commit.Revision?.ObjectId.Should().Be(latest.ObjectId);
+                    ClickLine(1);
+                    await WaitUntilAsync(() => commit.Revision?.ObjectId == earlier.ObjectId);
+                    blame.BlameAuthor.CurrentFileLine.Should().Be(1);
+
+                    ClickLine(2);
+                    await WaitUntilAsync(() => commit.Revision?.ObjectId == latest.ObjectId);
+                    blame.BlameFile.CurrentFileLine.Should().Be(2);
+                    blame.BlameAuthor.GetText().Should().Contain("Avalonia Test");
+                    form.PressKey(Key.Escape, PhysicalKey.Escape);
+                    form.IsVisible.Should().BeFalse();
+                    owner.IsVisible.Should().BeTrue();
+
+                    void ClickLine(int line)
+                    {
+                        form.UpdateLayout();
+                        TextView text = blame.BlameFile.TextEditor.TextArea.TextView;
+                        Point linePosition = text.GetVisualPosition(new TextViewPosition(line, 2), VisualYPosition.LineMiddle);
+                        Point hit = text.TranslatePoint(linePosition - text.ScrollOffset, form)!.Value;
+                        form.MouseDown(hit, MouseButton.Left);
+                        form.MouseUp(hit, MouseButton.Left);
+                    }
+                }
+                finally
+                {
+                    form.Close();
+                }
+            }
+
+            using FormBlame reopened = new(commands, "tracked.txt", earlier);
+            reopened.Show(owner);
+            try
+            {
+                BlameControl blame = reopened.FindControl<BlameControl>("blameControl1")!;
+                GitUI.CommitInfo.CommitInfo commit = blame.FindControl<GitUI.CommitInfo.CommitInfo>("CommitInfo")!;
+                await WaitUntilAsync(() => commit.Revision?.ObjectId == earlier.ObjectId
+                    && blame.BlameFile.GetText().Contains("initial line", StringComparison.Ordinal));
+                blame.BlameFile.GetText().Should().NotContain("second line");
+                blame.BlameFile.CurrentFileLine.Should().Be(1);
+                reopened.Owner.Should().BeSameAs(owner);
+            }
+            finally
+            {
+                reopened.Close();
+            }
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Standalone_blame_should_cancel_a_pending_load_when_the_user_closes_the_window()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.BlameShowAuthorAvatar.Value = false;
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+        using ManualResetEventSlim release = new();
+        TaskCompletionSource<CancellationToken> started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        GitRevision revision = new(ObjectId.Random());
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(_workingDirectory);
+        module.FilesEncoding.Returns(Encoding.UTF8);
+        module.GetEffectiveSettings().Returns(AppSettings.SettingsContainer);
+        module.Blame("tracked.txt", revision.Guid, Encoding.UTF8, null, Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                CancellationToken token = call.Arg<CancellationToken>();
+                using CancellationTokenRegistration stop = token.Register(release.Set);
+                started.TrySetResult(token);
+                try
+                {
+                    release.Wait(timeout.Token);
+                    token.ThrowIfCancellationRequested();
+                    return new GitBlame([]);
+                }
+                finally
+                {
+                    finished.TrySetResult();
+                }
+            });
+        Button opener = new() { Content = "Blame" };
+        using InitializedTestForm owner = new() { Content = opener };
+        FormBlame? opened = null;
+        opener.Click += (_, _) =>
+        {
+            opened = new FormBlame(CreateCommands(module), "tracked.txt", revision);
+            opened.Show(owner);
+        };
+        owner.Show();
+        try
+        {
+            owner.ClickControl(opener);
+            using FormBlame form = opened!;
+            BlameControl surface = form.FindControl<BlameControl>("blameControl1")!;
+            CancellationToken request = await started.Task.WaitAsync(timeout.Token);
+            form.Owner.Should().BeSameAs(owner);
+            form.PressKey(Key.Escape, PhysicalKey.Escape);
+            form.IsVisible.Should().BeFalse();
+            owner.IsVisible.Should().BeTrue();
+            ((IDisposable)form).Dispose();
+            await finished.Task.WaitAsync(timeout.Token);
+            request.IsCancellationRequested.Should().BeTrue();
+            surface.BlameFile.GetText().Should().BeEmpty();
+        }
+        finally
+        {
+            release.Set();
+            opened?.Close();
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Log_input_should_follow_revisions_and_files_and_restore_the_authored_defaults_on_reopen()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
+        AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
+        GitModule module = CreateRepositoryWithFileHistory();
+        ObjectId other = module.RevParse("HEAD~1");
+        ObjectId first = module.RevParse("HEAD~2");
+        File.AppendAllText(Path.Combine(_workingDirectory, "other.txt"), "other update\n");
+        File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), "tracked update\n");
+        module.GitExecutable.RunCommand("commit --quiet -am both").Should().BeTrue();
+        ObjectId head = module.GetCurrentCheckout();
+        IGitUICommands commands = CreateCommands(module);
+        Button opener = new() { Content = "Compare revisions" };
+        using InitializedTestForm owner = new() { Width = 400, Height = 300, Content = opener };
+        FormLog? activeLog = null;
+        opener.Click += (_, _) =>
+        {
+            activeLog = new FormLog(commands);
+            activeLog.Show(owner);
+        };
+        owner.Show();
+        try
+        {
+            owner.ClickControl(opener);
+            using (FormLog form = activeLog!)
+            {
+                try
+                {
+                    DialogTestSupport.LogAccessor controls = form.GetTestAccessor();
+                    await WaitUntilAsync(() => controls.RevisionGrid.SelectedRevision?.ObjectId == head);
+                    await SelectFileAsync("tracked.txt", "+tracked update");
+                    form.PressKey(Key.Up, PhysicalKey.ArrowUp);
+                    await WaitUntilAsync(() => controls.DiffFiles.SelectedItem?.Item.Name == "other.txt"
+                        && controls.DiffViewer.GetText().Contains("+other update", StringComparison.Ordinal));
+                    ListBox revisions = controls.RevisionGrid._gridView;
+                    GitRevision target = revisions.Items.OfType<GitRevision>().Single(revision => revision.ObjectId == other);
+                    form.UpdateLayout();
+                    await ClickRevisionAsync(other, target);
+                    await SelectFileAsync("other.txt", "other");
+                    await ClickRevisionAsync(other, target);
+                    form.PressKey(Key.Down, PhysicalKey.ArrowDown);
+                    await WaitUntilAsync(() => controls.RevisionGrid.SelectedRevision?.ObjectId == first);
+                    for (int i = 0; i < 16 && !controls.DiffFiles.IsKeyboardFocusWithin; i++)
+                    {
+                        form.PressKey(Key.Tab, PhysicalKey.Tab);
+                    }
+
+                    controls.DiffFiles.IsKeyboardFocusWithin.Should().BeTrue();
+                    await SelectFileAsync("tracked.txt", "initial line");
+                    for (int i = 0; i < 16 && !controls.DiffViewer.TextEditor.TextArea.IsKeyboardFocusWithin; i++)
+                    {
+                        form.PressKey(Key.Tab, PhysicalKey.Tab);
+                    }
+
+                    controls.DiffViewer.TextEditor.TextArea.IsKeyboardFocusWithin.Should().BeTrue();
+                    Grid root = (Grid)form.Content!;
+                    GridSplitter splitter = root.Children.OfType<GridSplitter>().Single();
+                    Point start = splitter.TranslatePoint(new Rect(splitter.Bounds.Size).Center, form)!.Value;
+                    Point end = start + new Vector(0, 32);
+                    form.MouseDown(start, MouseButton.Left);
+                    form.MouseMove(end, RawInputModifiers.LeftMouseButton);
+                    form.MouseUp(end, MouseButton.Left);
+                    root.RowDefinitions[0].Height.Should().Be(new GridLength(237));
+                    form.PressKey(Key.Escape, PhysicalKey.Escape);
+                    form.IsVisible.Should().BeFalse();
+                    owner.IsVisible.Should().BeTrue();
+
+                    async Task ClickRevisionAsync(ObjectId expected, GitRevision revision)
+                    {
+                        await WaitUntilAsync(() => revisions.ContainerFromItem(revision) is { IsEffectivelyVisible: true });
+                        Control row = revisions.ContainerFromItem(revision)!;
+                        using IDisposable? frame = form.CaptureRenderedFrame();
+                        form.ClickControl(row);
+                        await WaitUntilAsync(() => controls.RevisionGrid.SelectedRevision?.ObjectId == expected);
+                    }
+
+                    async Task SelectFileAsync(string path, string effect)
+                    {
+                        Point hit = default;
+                        await WaitUntilAsync(() =>
+                        {
+                            using IDisposable? frame = form.CaptureRenderedFrame();
+                            Control? row = FindFile();
+                            return row is not null
+                                && row.TranslatePoint(new Point(12, row.Bounds.Height / 2), form) is Point point
+                                && form.InputHitTest(hit = point) is Visual input
+                                && (ReferenceEquals(row, input) || row.IsVisualAncestorOf(input));
+                        });
+                        form.MouseDown(hit, MouseButton.Left);
+                        form.MouseUp(hit, MouseButton.Left);
+                        controls.DiffFiles.SelectedItem?.Item.Name.Should().Be(path);
+                        await WaitUntilAsync(() => controls.DiffFiles.SelectedItem?.Item.Name == path
+                            && controls.DiffViewer.GetText().Contains(effect, StringComparison.Ordinal),
+                            () => $"the preview for '{path}' should contain '{effect}', actual: {controls.DiffViewer.GetText()}");
+
+                        Control? FindFile() => controls.DiffFiles.GetTestAccessor().FileStatusListView.GetVisualDescendants()
+                            .OfType<Control>().FirstOrDefault(row => row is ListBoxItem or TreeViewItem
+                                && ((row.DataContext is FileStatusItem file && file.Item.Name == path)
+                                    || (row.DataContext is DiffTreeNode node && node.Item?.Item.Name == path)));
+                    }
+                }
+                finally
+                {
+                    form.Close();
+                }
+            }
+
+            owner.ClickControl(opener);
+            using FormLog reopened = activeLog!;
+            try
+            {
+                DialogTestSupport.LogAccessor controls = reopened.GetTestAccessor();
+                await WaitUntilAsync(() => controls.RevisionGrid.SelectedRevision?.ObjectId == head
+                    && controls.DiffViewer.GetText().Contains("+other update", StringComparison.Ordinal));
+                ((Grid)reopened.Content!).RowDefinitions[0].Height.Should().Be(new GridLength(205));
+                ((Grid)controls.DiffFiles.Parent!).ColumnDefinitions[0].Width.Should().Be(new GridLength(188));
+            }
+            finally
+            {
+                reopened.Close();
+            }
+        }
+        finally
+        {
+            owner.Close();
         }
     }
 
@@ -1425,7 +1703,7 @@ public sealed class FileHistoryTests
         return module;
     }
 
-    private static async Task WaitUntilAsync(Func<bool> condition)
+    private static async Task WaitUntilAsync(Func<bool> condition, Func<string>? timeoutReason = null)
     {
         Stopwatch stopwatch = Stopwatch.StartNew();
         while (!condition() && stopwatch.Elapsed < TimeSpan.FromSeconds(15))
@@ -1434,7 +1712,7 @@ public sealed class FileHistoryTests
             await Task.Delay(10);
         }
 
-        condition().Should().BeTrue("the condition should be met within the timeout");
+        condition().Should().BeTrue(timeoutReason?.Invoke() ?? "the condition should be met within the timeout");
     }
 
     // parity-scaffolding: Inspect the original single-instance field without adding a product accessor.
