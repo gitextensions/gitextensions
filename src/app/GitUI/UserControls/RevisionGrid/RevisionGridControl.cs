@@ -3757,6 +3757,8 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
         public int VisibleRevisionCount => _revisionGridControl._gridView.RowCount;
 
+        public BuildServerWatcher BuildServerWatcher => _revisionGridControl._buildServerWatcher;
+
         public bool IsDataLoadComplete =>
             _revisionGridControl._gridView.IsDataLoadComplete;
 
