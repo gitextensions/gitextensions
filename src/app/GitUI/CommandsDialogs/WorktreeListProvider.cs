@@ -16,10 +16,12 @@ namespace GitUI.CommandsDialogs;
 ///  Fetches are serialized: a new fetch starts only after the previous one completed, and a
 ///  fetch superseded while still queued is skipped, so repeated refreshes cannot pile up
 ///  concurrent <c>git worktree list</c> calls behind a slow (e.g. disconnected UNC) path.
-///  A successful fetch is published only while it is still the newest fetch for the same
-///  repository (so an older, slower fetch can't overwrite a newer list out of order); the
-///  check and the publication are atomic with <see cref="Reset"/> and <see cref="StartFetch"/>,
-///  so an old fetch cannot repopulate the list after a reset or overwrite a newer fetch.
+///  A successful fetch is published as long as no <see cref="Reset"/> happened since it started
+///  and the repository is unchanged, even while a newer refresh is still queued, so repeated
+///  refreshes faster than a scan cannot keep the list empty or stale. Because the fetches are
+///  serialized, a completed fetch cannot overwrite a newer one's list. The check and the
+///  publication are atomic with <see cref="Reset"/>, so an old fetch cannot repopulate the list
+///  after a reset.
 ///  The fetch task completes on a thread-pool thread without the UI thread (the publication
 ///  is a plain reference write), so a synchronous join of pending tree operations cannot
 ///  stall on a UI continuation.
@@ -33,10 +35,13 @@ internal sealed class WorktreeListProvider : IDisposable
     private readonly CancellationTokenSequence _fetchSequence = new();
     private readonly Func<IGitModule> _moduleAccessor;
 
-    // Guards the generation, the fetch chain and the published list, so the publication check
+    // Guards the reset epoch, the fetch chain and the published list, so the publication check
     // and assignment cannot interleave with Reset or a newer StartFetch.
     private readonly Lock _sync = new();
-    private int _generation;
+
+    // Bumped only by Reset (not by a queued refresh), so a completed same-repository fetch can
+    // still publish while a newer refresh is pending.
+    private int _resetEpoch;
     private Task<IReadOnlyList<GitWorktree>>? _fetchTask;
     private IGitModule? _fetchModule;
 
@@ -106,10 +111,10 @@ internal sealed class WorktreeListProvider : IDisposable
             Worktrees = [];
 
             // Invalidate the old fetch chain: the in-flight fetch can no longer publish
-            // (generation bumped), a fetch still queued is cancelled and will be skipped, and
+            // (reset epoch bumped), a fetch still queued is cancelled and will be skipped, and
             // the next fetch no longer chains behind it, so a repository switch does not wait
             // for the previous repository's in-flight fetch to finish.
-            _generation++;
+            _resetEpoch++;
             _fetchSequence.CancelCurrent();
             _fetchTask = null;
         }
@@ -126,7 +131,7 @@ internal sealed class WorktreeListProvider : IDisposable
         CancellationToken cancellationToken = _fetchSequence.Next();
         Task previousTask = _fetchTask ?? Task.CompletedTask;
         _fetchModule = module;
-        int generation = ++_generation;
+        int resetEpoch = _resetEpoch;
 
         // The fetch runs on a thread-pool thread, so the returned task completes without the
         // UI thread: the git call is synchronous, the publication is a plain reference write,
@@ -135,13 +140,13 @@ internal sealed class WorktreeListProvider : IDisposable
         // Task.Run), so the returned task cannot deadlock.
 #pragma warning disable VSTHRD003 // Avoid awaiting foreign Tasks
         Task<IReadOnlyList<GitWorktree>> fetchTask = Task.Run(
-            () => FetchAndPublishAsync(previousTask, module, cancellationToken, generation));
+            () => FetchAndPublishAsync(previousTask, module, cancellationToken, resetEpoch));
 #pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
         _fetchTask = fetchTask;
         return fetchTask;
     }
 
-    private async Task<IReadOnlyList<GitWorktree>> FetchAndPublishAsync(Task previousTask, IGitModule module, CancellationToken cancellationToken, int generation)
+    private async Task<IReadOnlyList<GitWorktree>> FetchAndPublishAsync(Task previousTask, IGitModule module, CancellationToken cancellationToken, int resetEpoch)
     {
         try
         {
@@ -163,15 +168,16 @@ internal sealed class WorktreeListProvider : IDisposable
         // UI.
         IReadOnlyList<GitWorktree> worktrees = module.GetWorktrees();
 
-        // Publish only while this is still the newest fetch for the same repository, so an
-        // older, slower fetch can't overwrite a newer list out of order (or a different
-        // repository's list after a switch).
-        // The check and the assignment are done under the same lock as Reset/StartFetch, so a
-        // reset or a newer fetch cannot slip in between them.
+        // Publish unless the provider was reset or the repository changed since this fetch
+        // started, so a previous repository's list never reappears after a switch. A newer
+        // refresh still queued does not prevent publication: the fetches are serialized, so it
+        // will publish after this one, and until then the dropdown shows this completed list.
+        // The check and the assignment are done under the same lock as Reset, so a reset
+        // cannot slip in between them.
         IGitModule currentModule = _moduleAccessor();
         lock (_sync)
         {
-            if (_generation == generation && ReferenceEquals(currentModule, module))
+            if (_resetEpoch == resetEpoch && ReferenceEquals(currentModule, module))
             {
                 Worktrees = worktrees;
             }

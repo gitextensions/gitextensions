@@ -131,6 +131,58 @@ public sealed class WorktreeListProviderTests
         provider.Worktrees.Should().BeEmpty();
     }
 
+    [Test]
+    public async Task StartFetch_should_publish_a_completed_list_while_a_same_repo_refresh_is_pending()
+    {
+        using ManualResetEventSlim firstStarted = new(false);
+        using ManualResetEventSlim firstGate = new(false);
+        using ManualResetEventSlim secondGate = new(false);
+        int callCount = 0;
+        IGitModule module = Substitute.For<IGitModule>();
+        module.GetWorktrees().Returns(_ =>
+        {
+            int n = Interlocked.Increment(ref callCount);
+            if (n == 1)
+            {
+                firstStarted.Set();
+                firstGate.Wait();
+            }
+            else
+            {
+                secondGate.Wait();
+            }
+
+            return new[] { Worktree($"worktree-{n}") };
+        });
+
+        using WorktreeListProvider provider = new(() => module);
+        Task<IReadOnlyList<GitWorktree>> first = provider.StartFetch();
+        Task<IReadOnlyList<GitWorktree>>? second = null;
+
+        try
+        {
+            await WaitForSignal(firstStarted);
+            second = provider.StartFetch();
+            firstGate.Set();
+            await first.WaitAsync(TimeSpan.FromSeconds(5));
+
+            // The first fetch's list is published even though the second one is still pending.
+            provider.Worktrees.Should().ContainSingle(w => w.Path == "worktree-1");
+        }
+        finally
+        {
+            firstGate.Set();
+            secondGate.Set();
+            await first;
+            if (second is not null)
+            {
+                await second;
+            }
+        }
+
+        provider.Worktrees.Should().ContainSingle(w => w.Path == "worktree-2");
+    }
+
     // A module whose first `GetWorktrees()` call blocks on `gate` until it is set, so a
     // started fetch can be held back while a newer fetch queues behind it; `firstFetchStarted`
     // is set when the first call enters (before it blocks), and `callCount` reports how many
