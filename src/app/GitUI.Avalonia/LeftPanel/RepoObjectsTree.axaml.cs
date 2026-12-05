@@ -1221,6 +1221,14 @@ internal sealed class TreeConnectorControl : Control
     public static readonly StyledProperty<double> IndentProperty =
         AvaloniaProperty.Register<TreeConnectorControl, double>(nameof(Indent), 19);
 
+    public static readonly StyledProperty<bool> ShowRootLinesProperty =
+        AvaloniaProperty.Register<TreeConnectorControl, bool>(nameof(ShowRootLines), true);
+
+    static TreeConnectorControl()
+    {
+        AffectsRender<TreeConnectorControl>(IndentProperty, ShowRootLinesProperty);
+    }
+
     public TreeConnectorControl()
     {
         RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
@@ -1230,6 +1238,12 @@ internal sealed class TreeConnectorControl : Control
     {
         get => GetValue(IndentProperty);
         set => SetValue(IndentProperty, value);
+    }
+
+    public bool ShowRootLines
+    {
+        get => GetValue(ShowRootLinesProperty);
+        set => SetValue(ShowRootLinesProperty, value);
     }
 
     internal TreeViewItem? Item => this.FindAncestorOfType<TreeViewItem>();
@@ -1253,7 +1267,7 @@ internal sealed class TreeConnectorControl : Control
         base.Render(context);
 
         TreeViewItem? item = Item;
-        if (item is null || Bounds.Height <= 0)
+        if (item is null || Bounds.Height <= 0 || (!ShowRootLines && item.Level == 0))
         {
             return;
         }
@@ -1262,7 +1276,8 @@ internal sealed class TreeConnectorControl : Control
         Pen pen = new(brush, 1, DottedLine, PenLineCap.Flat, PenLineJoin.Miter, 10);
         double middle = Bounds.Height / 2;
         (int index, int count) = GetSiblingPosition(item);
-        double x = ChevronCenter + (item.Level * Indent);
+        double origin = ShowRootLines ? ChevronCenter : ChevronCenter - Indent;
+        double x = origin + (item.Level * Indent);
         double top = item.Level == 0 && index == 0 ? middle : 0;
         double bottom = index == count - 1 ? middle : Bounds.Height;
         bool hasChevron = item.Items.Count > 0;
@@ -1273,13 +1288,13 @@ internal sealed class TreeConnectorControl : Control
         }
 
         for (TreeViewItem? ancestor = GetParentItem(item);
-             ancestor is not null;
+             ancestor is not null && (ShowRootLines || ancestor.Level > 0);
              ancestor = GetParentItem(ancestor))
         {
             (int ancestorIndex, int ancestorCount) = GetSiblingPosition(ancestor);
             if (ancestorIndex < ancestorCount - 1)
             {
-                double ancestorX = ChevronCenter + (ancestor.Level * Indent);
+                double ancestorX = origin + (ancestor.Level * Indent);
                 context.DrawLine(
                     pen,
                     new Avalonia.Point(ancestorX, 0),

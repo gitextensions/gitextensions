@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.ComponentModel;
 using System.Reactive.Linq;
 using System.Text;
@@ -205,6 +205,12 @@ public partial class FileStatusList : GitModuleControl
         ItemsControl[] fileStatusListViews = [lstFiles, tvDiffFiles, tvFiles];
         foreach (ItemsControl fileStatusListView in fileStatusListViews)
         {
+            // Avalonia's data-bound tree needs native arrow expansion even without a root expander.
+            if (fileStatusListView is TreeView tree)
+            {
+                NativeTreeKeyboardAdapter.AttachExpansionKeys(tree);
+            }
+
             FileRangeSelection rangeSelection = new(fileStatusListView);
             fileStatusListView.AddHandler(PointerPressedEvent, (_, e) =>
             {

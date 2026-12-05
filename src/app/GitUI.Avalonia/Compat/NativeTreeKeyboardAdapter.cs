@@ -42,6 +42,24 @@ internal sealed class NativeTreeKeyboardAdapter
         }
     }
 
+    public static void AttachExpansionKeys(TreeView tree)
+        => tree.AddHandler(InputElement.KeyDownEvent, OnExpansionKeyDown, RoutingStrategies.Tunnel);
+
+    private static void OnExpansionKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyModifiers != KeyModifiers.None || e.Key is not (Key.Left or Key.Right) || sender is not TreeView tree)
+        {
+            return;
+        }
+
+        TreeViewItem? row = (e.Source as Control)?.FindAncestorOfType<TreeViewItem>(includeSelf: true)
+            ?? (tree.SelectedItem is { } item ? tree.TreeContainerFromItem(item) as TreeViewItem : null);
+        if (row is not null && TrySetExpansion(row, expanded: e.Key == Key.Right))
+        {
+            e.Handled = true;
+        }
+    }
+
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled || e.KeyModifiers.HasFlag(KeyModifiers.Alt) || e.KeyModifiers.HasFlag(KeyModifiers.Meta))
@@ -343,13 +361,7 @@ internal sealed class NativeTreeKeyboardAdapter
 
     private static TreeViewItem? GetLeftTarget(VisibleNode node)
     {
-        if (node.Item.IsExpanded && node.Item.Items.Count > 0)
-        {
-            node.Item.IsExpanded = false;
-            return null;
-        }
-
-        return node.Parent;
+        return TrySetExpansion(node.Item, expanded: false) ? null : node.Parent;
     }
 
     private static TreeViewItem? GetRightTarget(TreeViewItem item)
@@ -360,13 +372,18 @@ internal sealed class NativeTreeKeyboardAdapter
             return null;
         }
 
-        if (!item.IsExpanded)
+        return TrySetExpansion(item, expanded: true) ? null : child;
+    }
+
+    private static bool TrySetExpansion(TreeViewItem item, bool expanded)
+    {
+        if (item.Items.Count == 0 || item.IsExpanded == expanded)
         {
-            item.IsExpanded = true;
-            return null;
+            return false;
         }
 
-        return child;
+        item.SetCurrentValue(TreeViewItem.IsExpandedProperty, expanded);
+        return true;
     }
 
     private void ScrollWithoutMovingCaret(Key key)
