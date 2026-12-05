@@ -36,6 +36,7 @@
       <SolidColorBrush x:Key="GitExtensionsTransparentBrush" Color="Transparent" />
       <SolidColorBrush x:Key="GitExtensionsErrorForegroundBrush" Color="Red" />
       <SolidColorBrush x:Key="GitExtensionsSettingReadOnlyBackgroundBrush" Color="#F0F0F0" />
+      <SolidColorBrush x:Key="GitExtensionsHotkeyAssignedForegroundBrush" Color="#FF0000" />
       <compat:WinFormsFocusAdornerTemplate x:Key="GitExtensionsFocusAdorner" />
       <converters:PlatformKeyGestureConverter x:Key="GitExtensionsMenuKeyGestureConverter" />
 
@@ -429,8 +430,11 @@
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarThumbBrush" Color="#858585" />
           <SolidColorBrush x:Key="GitExtensionsToolStripOverflowBackgroundBrush" Color="#FFFFFF" />
-          <SolidColorBrush x:Key="GitExtensionsNativeTabPageBackgroundBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTabPageBackgroundBrush" Color="#F6F6F6" />
           <SolidColorBrush x:Key="GitExtensionsControlBackgroundBrush" Color="#F0F0F0" />
+          <SolidColorBrush x:Key="GitExtensionsKnownColorControlDarkBrush" Color="#A0A0A0" />
+          <SolidColorBrush x:Key="GitExtensionsKnownColorInfoBrush" Color="#FFFFE1" />
+          <SolidColorBrush x:Key="GitExtensionsKnownColorInfoTextBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsMenuBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsMenuRenderedBackgroundBrush" Color="#FDFDFD" />
           <SolidColorBrush x:Key="GitExtensionsMenuRenderedBorderBrush" Color="#808080" />
@@ -463,6 +467,9 @@
           <SolidColorBrush x:Key="GitExtensionsDisabledForegroundBrush" Color="#6D6D6D" />
           <SolidColorBrush x:Key="GitExtensionsHighlightBackgroundBrush" Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsHighlightForegroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleSelectedBrush" Color="#005FB8" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledFillBrush" Color="#C3C3C3" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledGlyphBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsFileStatusSelectionForegroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsFileStatusSelectionDecorationBrush" Color="#C0C0C0" />
           <SolidColorBrush x:Key="GitExtensionsInactiveSelectionForegroundBrush" Color="#000000" />
@@ -648,6 +655,9 @@
           <SolidColorBrush x:Key="GitExtensionsToolStripOverflowBackgroundBrush" Color="#232323" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabPageBackgroundBrush" Color="#202020" />
           <SolidColorBrush x:Key="GitExtensionsControlBackgroundBrush" Color="#202020" />
+          <SolidColorBrush x:Key="GitExtensionsKnownColorControlDarkBrush" Color="#4A4A4A" />
+          <SolidColorBrush x:Key="GitExtensionsKnownColorInfoBrush" Color="#50503C" />
+          <SolidColorBrush x:Key="GitExtensionsKnownColorInfoTextBrush" Color="#BEBEBE" />
           <SolidColorBrush x:Key="GitExtensionsMenuBackgroundBrush" Color="#373737" />
           <SolidColorBrush x:Key="GitExtensionsMenuRenderedBackgroundBrush" Color="#2F2F2F" />
           <SolidColorBrush x:Key="GitExtensionsMenuRenderedBorderBrush" Color="#6B6B6B" />
@@ -680,6 +690,9 @@
           <SolidColorBrush x:Key="GitExtensionsDisabledForegroundBrush" Color="#969696" />
           <SolidColorBrush x:Key="GitExtensionsHighlightBackgroundBrush" Color="#2864B4" />
           <SolidColorBrush x:Key="GitExtensionsHighlightForegroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleSelectedBrush" Color="#60CDFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledFillBrush" Color="#4A4A4A" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledGlyphBrush" Color="#969696" />
           <SolidColorBrush x:Key="GitExtensionsFileStatusSelectionForegroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsFileStatusSelectionDecorationBrush" Color="#969696" />
           <SolidColorBrush x:Key="GitExtensionsInactiveSelectionForegroundBrush" Color="#BEBEBE" />
@@ -828,6 +841,12 @@
     <Setter Property="Background" Value="{StaticResource GitExtensionsTransparentBrush}" />
     <Setter Property="BorderThickness" Value="0" />
   </Style>
+  <Style Selector="TextBox[AcceptsReturn=True]">
+    <Setter Property="VerticalContentAlignment" Value="Top" />
+  </Style>
+  <Style Selector="TextBox.gitextensions-stash-message">
+    <Setter Property="Padding" Value="0" />
+  </Style>
   <Style Selector="TextBox.gitextensions-stash-message /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorInfoBrush}" />
     <Setter Property="BorderThickness" Value="0" />
@@ -865,7 +884,20 @@
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
   </Style>
+  <Style Selector="ContentControl.gitextensions-settings-scope:disabled TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
+  </Style>
+  <Style Selector="ContentControl.gitextensions-settings-scope:disabled Label">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
+  </Style>
+  <Style Selector="ContentControl.gitextensions-settings-scope:disabled TextBox /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsDialogControlsBackgroundBrush}" />
+  </Style>
+  <Style Selector="ContentControl.gitextensions-settings-scope:disabled TextBox#PART_EditableTextBox /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
+  </Style>
   <Style Selector="ComboBox.gitextensions-native-disabled-combo:disabled /template/ Border#Background,
+                   ContentControl.gitextensions-settings-scope:disabled ComboBox /template/ Border#Background,
                    TextBox.gitextensions-native-disabled-text:disabled /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonDisabledBackgroundBrush}" />
   </Style>
@@ -951,6 +983,7 @@
     <Setter Property="MinWidth" Value="75" />
     <Setter Property="MinHeight" Value="25" />
     <Setter Property="Padding" Value="4,1" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="CheckBox">
@@ -1003,22 +1036,25 @@
       </ControlTemplate>
     </Setter>
   </Style>
+  <Style Selector="CheckBox.gitextensions-check-align-top">
+    <Setter Property="Height" Value="NaN" />
+  </Style>
+  <Style Selector="CheckBox.gitextensions-check-align-top /template/ Border#PART_Indicator">
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Margin" Value="0,2,0,0" />
+  </Style>
   <Style Selector="CheckBox:pointerover">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlPointerOverBackgroundBrush}" />
   </Style>
   <Style Selector="CheckBox:pressed">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlPressedBackgroundBrush}" />
   </Style>
-  <Style Selector="CheckBox:checked">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
+  <Style Selector="CheckBox:checked, CheckBox:indeterminate">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleSelectedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleSelectedBrush}" />
   </Style>
   <Style Selector="CheckBox:checked /template/ Path#PART_CheckGlyph">
     <Setter Property="IsVisible" Value="True" />
-  </Style>
-  <Style Selector="CheckBox:indeterminate">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
   </Style>
   <Style Selector="CheckBox:indeterminate /template/ Border#PART_IndeterminateGlyph">
     <Setter Property="IsVisible" Value="True" />
@@ -1028,8 +1064,18 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
   </Style>
+  <Style Selector="CheckBox:checked:disabled, CheckBox:indeterminate:disabled">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
+  </Style>
+  <Style Selector="CheckBox:checked:disabled /template/ Path#PART_CheckGlyph">
+    <Setter Property="Stroke" Value="{DynamicResource GitExtensionsNativeToggleDisabledGlyphBrush}" />
+  </Style>
+  <Style Selector="CheckBox:indeterminate:disabled /template/ Border#PART_IndeterminateGlyph">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleDisabledGlyphBrush}" />
+  </Style>
   <Style Selector="ScrollViewer.gitextensions-compact-checkboxes CheckBox">
-    <Setter Property="Margin" Value="0,-4" />
+    <Setter Property="Margin" Value="0,3" />
   </Style>
   <Style Selector="RadioButton">
     <Setter Property="Height" Value="19" />
@@ -1076,8 +1122,8 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlPressedBackgroundBrush}" />
   </Style>
   <Style Selector="RadioButton:checked">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleSelectedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleSelectedBrush}" />
   </Style>
   <Style Selector="RadioButton:checked /template/ Ellipse#PART_CheckedGlyph">
     <Setter Property="IsVisible" Value="True" />
@@ -1122,6 +1168,7 @@
         <StackPanel Orientation="Horizontal" Spacing="4">
           <Image Width="16"
                  Height="16"
+                 Classes="gitextensions-button-image"
                  Stretch="Uniform"
                  Source="{Binding $parent[compat:IconButton].Icon}" />
           <AccessText VerticalAlignment="Center" Text="{Binding}" />
@@ -1138,6 +1185,7 @@
       <DataTemplate>
         <Image Width="16"
                Height="16"
+               Classes="gitextensions-button-image"
                Stretch="Uniform"
                Source="{Binding $parent[compat:IconButton].Icon}" />
       </DataTemplate>
@@ -1672,11 +1720,11 @@
     </Setter>
   </Style>
 
-  <Style Selector="GroupBox.gitextensions-native-group-box">
+  <Style Selector="GroupBox.gitextensions-native-group-box, .gitextensions-settings-page GroupBox">
     <Setter Property="Padding" Value="3" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorControlBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlTextBrush}" />
-    <Setter Property="BorderBrush" Value="#FFDCDCDC" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeGroupBoxBorderBrush}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Grid>
@@ -1689,6 +1737,7 @@
                             HorizontalAlignment="Left"
                             VerticalAlignment="Top"
                             Background="{TemplateBinding Background}"
+                            RecognizesAccessKey="True"
                             Content="{TemplateBinding Header}"
                             ContentTemplate="{TemplateBinding HeaderTemplate}" />
           <ContentPresenter Margin="3,19,3,3"
@@ -2196,6 +2245,23 @@
       </ControlTemplate>
     </Setter>
   </Style>
+  <Style Selector="Button.gitextensions-icon-button.gitextensions-native-image-left">
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="ContentTemplate">
+      <DataTemplate>
+        <Grid>
+          <Image Width="16"
+                 Height="16"
+                 HorizontalAlignment="Left"
+                 VerticalAlignment="Center"
+                 Classes="gitextensions-button-image"
+                 Stretch="Uniform"
+                 Source="{Binding $parent[compat:IconButton].Icon}" />
+          <AccessText HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding}" />
+        </Grid>
+      </DataTemplate>
+    </Setter>
+  </Style>
   <Style Selector="Button.gitextensions-native-dialog-action:pointerover /template/ Border#PART_NativeButtonChrome">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonPointerOverBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeButtonPointerOverBorderBrush}" />
@@ -2516,8 +2582,9 @@
       <TranslateTransform X="5" />
     </Setter>
   </Style>
-  <!-- ToolStrip icons are logical children of their command controls. -->
-  <Style Selector="MenuItem > Image,
+  <!-- The disabled image adapter also applies to icons produced by the button template. -->
+  <Style Selector="Image.gitextensions-button-image,
+                   MenuItem > Image,
                    Button.gitextensions-toolbar-button:not(.gitextensions-native-flat-button) > Image,
                    ToggleButton.gitextensions-toolbar-button > Image">
     <Setter Property="compat:NativeMenuImage.UseDisabledRendering" Value="True" />

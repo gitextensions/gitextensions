@@ -29,10 +29,10 @@ public partial class AdvancedSettingsPage : SettingsPageWithHeader
         chkDontSHowHelpImages.IsChecked = AppSettings.DontShowHelpImages;
         chkAlwaysShowAdvOpt.IsChecked = AppSettings.AlwaysShowAdvOpt;
         chkCheckForUpdates.IsChecked = AppSettings.CheckForUpdates;
-        chkCheckForRCVersions.IsChecked = AppSettings.CheckForReleaseCandidates;
-        chkConsoleEmulator.IsChecked = AppSettings.UseConsoleEmulatorForCommands;
-        chkAutoNormaliseBranchName.IsChecked = AppSettings.AutoNormaliseBranchName;
-        cboAutoNormaliseSymbol.IsEnabled = chkAutoNormaliseBranchName.IsChecked == true;
+        chkCheckForRCVersions.Checked = AppSettings.CheckForReleaseCandidates;
+        chkConsoleEmulator.Checked = AppSettings.UseConsoleEmulatorForCommands;
+        chkAutoNormaliseBranchName.Checked = AppSettings.AutoNormaliseBranchName;
+        cboAutoNormaliseSymbol.IsEnabled = chkAutoNormaliseBranchName.Checked;
         cboAutoNormaliseSymbol.SelectedItem = AppSettings.AutoNormaliseSymbol switch
         {
             "-" => "-",
@@ -51,9 +51,9 @@ public partial class AdvancedSettingsPage : SettingsPageWithHeader
         AppSettings.DontShowHelpImages.Value = chkDontSHowHelpImages.IsChecked == true;
         AppSettings.AlwaysShowAdvOpt.Value = chkAlwaysShowAdvOpt.IsChecked == true;
         AppSettings.CheckForUpdates.Value = chkCheckForUpdates.IsChecked == true;
-        AppSettings.CheckForReleaseCandidates.Value = chkCheckForRCVersions.IsChecked == true;
-        AppSettings.UseConsoleEmulatorForCommands.Value = chkConsoleEmulator.IsChecked == true;
-        AppSettings.AutoNormaliseBranchName.Value = chkAutoNormaliseBranchName.IsChecked == true;
+        AppSettings.CheckForReleaseCandidates.Value = chkCheckForRCVersions.Checked;
+        AppSettings.UseConsoleEmulatorForCommands.Value = chkConsoleEmulator.Checked;
+        AppSettings.AutoNormaliseBranchName.Value = chkAutoNormaliseBranchName.Checked;
         string symbol = cboAutoNormaliseSymbol.SelectedItem as string ?? "_";
         AppSettings.AutoNormaliseSymbol = symbol == "(none)" ? string.Empty : symbol;
         AppSettings.CommitAndPushForcedWhenAmend.Value = chkCommitAndPushForcedWhenAmend.IsChecked == true;
@@ -70,5 +70,5 @@ public partial class AdvancedSettingsPage : SettingsPageWithHeader
     }
 
     private void chkAutoNormaliseBranchName_CheckedChanged(object? sender, EventArgs e)
-        => cboAutoNormaliseSymbol.IsEnabled = chkAutoNormaliseBranchName.IsChecked == true;
+        => cboAutoNormaliseSymbol.IsEnabled = chkAutoNormaliseBranchName.Checked;
 }

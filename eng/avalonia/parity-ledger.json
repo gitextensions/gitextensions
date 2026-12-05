@@ -5687,22 +5687,30 @@
           "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native runtime load invokes the original two named load handlers. The storage provider completes the same-named picker asynchronously, preserving existing text on cancellation. When git am completes or aborts, the native owner initializes a new inactive patch list. Active mailbox refreshes still use the original count diagnostic. This preserves the resulting Git state and control behavior without the upstream Debug assertion on an expected count change. The Browse action uses the process working directory for the source picker start and retains the entered patch path on cancellation. Bounded picker evidence: eng/avalonia/parity-evidence/run-20261129/report.md#current-folder-file-pickers. Routed Apply regressions verify the original missing-patch message for both selected modes when only the other field carries a value, before a Git operand is resolved or a directory is applied. Applying a rejected patch file keeps the native dialog and its selected source available for retry. The ordinary process window supplies the Git error. The existing repository notification and active-mailbox state are refreshed after the process completes. The native directory application reports Git's mailbox rejection, keeps the chosen directory, and refreshes Abort, Skip, and Apply while Git is paused. Native file and folder selection adopt the accepted path only for the visible form and active input. Headless fixtures exercise a successful return, later typing, a mode round trip and closing."
         },
         "visual": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
-          "platforms": [],
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
+          ],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "visual layout has not been captured for this mapped view"
+          "note": "Bounded visual coverage for this mapped view. Native Windows 100% comparisons used light, dark, and custom profiles. The shared native disabled edit surface and action button template preserve the source Apply Patch controls."
         },
         "themingAndColor": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
-          "platforms": [],
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
+          ],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "theme/color behavior has not been captured for this mapped view"
+          "note": "Bounded theme and color coverage for this mapped view. Native Windows 100% comparisons used light, dark, and custom profiles. The shared native disabled edit surface and action button template preserve the source Apply Patch controls."
         },
         "behavioralState": {
           "status": "unverified",
@@ -10106,26 +10114,32 @@
           "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Runtime load invokes the original FormMergeBranchLoad handler. The native asynchronous process route remains local to OkClick with the original squash-commit comments.  Real headless Git cases verify the upstream ref, chooser round trip, missing upstream with a colliding tag, the preserved draft after index-lock rejection, the committed new message on retry, and staged-file cleanup. Native dialogs and installed Flatpak remain unreviewed. A real native merge snapshot survives a repeat click and changes to the draft branch and message inside the BeforeMerge boundary. Closing there leaves the repository and staged message untouched."
         },
         "visual": {
-          "status": "unverified",
-          "verifiedOn": "2026-10-04",
-          "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
+            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "visual layout has not been captured for this mapped view 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "Bounded visual coverage for this mapped view. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Native Windows 100% comparisons used light, dark, and custom profiles. The shared native GroupBox frame restores the source heading and spacing on the merge options."
         },
         "themingAndColor": {
-          "status": "unverified",
-          "verifiedOn": "2026-10-04",
-          "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
+            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "theme/color behavior has not been captured for this mapped view 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "Bounded theme and color coverage for this mapped view. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Native Windows 100% comparisons used light, dark, and custom profiles. The shared native GroupBox frame restores the source heading and spacing on the merge options."
         },
         "behavioralState": {
           "status": "unverified",
@@ -10256,34 +10270,36 @@
         },
         "visual": {
           "status": "gap",
-          "verifiedOn": "2026-10-04",
-          "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/capture-plan.json",
             "eng/avalonia/parity-evidence/P8.6i/remote-dpi-message-84/winforms-authoritative/manifest.json",
             "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/avalonia-final/manifest.json",
             "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/diff-final/findings.json",
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
+            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 3936,
-          "note": "Progress 85 retains 3,936 strict findings across the 36 light/dark/custom pairs. Native 100% retains only 27 image thresholds and no tree diagnostic; all geometry is isolated to higher-scale dpiChangeMessage references. Genuine native-monitor 125/150/200 provenance, popups, exhaustive states, and renderer differences stay open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The run-20261211 native 100 percent light and dark pairs check the remote group caption and merge and tag flow-panel insets."
+          "note": "Progress 85 retains 3,936 strict findings across the 36 light/dark/custom pairs. Native 100% retains only 27 image thresholds and no tree diagnostic; all geometry is isolated to higher-scale dpiChangeMessage references. Genuine native-monitor 125/150/200 provenance, popups, exhaustive states, and renderer differences stay open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The run-20261211 native 100 percent light and dark pairs check the remote group caption and merge and tag flow-panel insets. Native Windows 100% comparisons used light, dark, and custom profiles. The shared native button template projects the source middle-left image with its independently centered caption."
         },
         "themingAndColor": {
           "status": "gap",
-          "verifiedOn": "2026-10-04",
-          "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/remote-renderer-scales-82",
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
+            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 0,
-          "note": "Progress 83 records zero color diagnostics across all 36 measured light/dark/custom pairs. Exhaustive theme settings and interaction states remain unverified, so the axis stays open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "Progress 83 records zero color diagnostics across all 36 measured light/dark/custom pairs. Exhaustive theme settings and interaction states remain unverified, so the axis stays open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Native Windows 100% comparisons used light, dark, and custom profiles. The shared native button template projects the source middle-left image with its independently centered caption."
         },
         "behavioralState": {
           "status": "partial",
@@ -10363,28 +10379,34 @@
         },
         "visual": {
           "status": "gap",
-          "verifiedOn": "2026-08-30",
-          "commit": "0100a288ab5df6632fc7ee1bed573ae3f8cedb6b",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/capture-plan.json",
             "eng/avalonia/parity-evidence/P8.6i/remote-dpi-message-84/winforms-authoritative/manifest.json",
             "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/avalonia-final/manifest.json",
-            "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/diff-final/findings.json"
+            "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/diff-final/findings.json",
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
           ],
-          "platforms": ["windows"],
-      "findingCount": 1917,
-      "note": "Progress 85 retains 1,917 strict findings across the 36 light/dark/custom pairs after selected remote and branch text is captured exactly. Native 100% retains only 27 image thresholds and no tree diagnostic; all geometry is isolated to higher-scale dpiChangeMessage references. Genuine native-monitor 125/150/200 provenance, popups, advanced multi-branch states, and renderer differences stay open."
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 1917,
+          "note": "Progress 85 retains 1,917 strict findings across the 36 light/dark/custom pairs after selected remote and branch text is captured exactly. Native 100% retains only 27 image thresholds and no tree diagnostic; all geometry is isolated to higher-scale dpiChangeMessage references. Genuine native-monitor 125/150/200 provenance, popups, advanced multi-branch states, and renderer differences stay open. Native Windows 100% comparisons used light, dark, and custom profiles. The shared native tab body, disabled file-picker image, and middle-left button image restore the source dialog appearance."
         },
         "themingAndColor": {
           "status": "gap",
-          "verifiedOn": "2026-08-29",
-          "commit": "84edb9fc0e075e19da1104c16b91627e3d9d0e86",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/remote-renderer-scales-82"
+            "eng/avalonia/parity-evidence/P8.6i/remote-renderer-scales-82",
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
           ],
-          "platforms": ["windows"],
-      "findingCount": 0,
-      "note": "Progress 83 records zero color diagnostics across all 36 measured light/dark/custom pairs. Exhaustive theme settings and interaction states remain unverified, so the axis stays open."
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 0,
+          "note": "Progress 83 records zero color diagnostics across all 36 measured light/dark/custom pairs. Exhaustive theme settings and interaction states remain unverified, so the axis stays open. Native Windows 100% comparisons used light, dark, and custom profiles. The shared native tab body, disabled file-picker image, and middle-left button image restore the source dialog appearance."
         },
         "behavioralState": {
           "status": "partial",
@@ -10449,26 +10471,32 @@
           "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The runtime constructor reads AlwaysShowAdvOpt at the source initialization boundary. The original toolTip1 and checkbox accessor expose the live native controls.  Real Git tests cover branch and tag targets with the same name, a selected range branch that remains checked out after rewriting, and a successful retry after a rejected upstream. Real Rebase Skip covers a locked index, a completed retry and an advanced retry stopped at the next conflict. A real rebase keeps one process and its original target during a reentrant Start. The live commit chooser restores settings and ignores replies superseded by editing, changing range mode or closing."
         },
         "visual": {
-          "status": "unverified",
-          "verifiedOn": "2026-10-04",
-          "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
+            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "visual layout has not been captured for this mapped view 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "Bounded visual coverage for this mapped view. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Native Windows 100% comparisons used light, dark, and custom profiles. The shared disabled input style preserves the original read-only appearance for the unavailable Rebase From and Onto fields."
         },
         "themingAndColor": {
-          "status": "unverified",
-          "verifiedOn": "2026-10-04",
-          "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
+            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "theme/color behavior has not been captured for this mapped view 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "Bounded theme and color coverage for this mapped view. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Native Windows 100% comparisons used light, dark, and custom profiles. The shared disabled input style preserves the original read-only appearance for the unavailable Rebase From and Onto fields."
         },
         "behavioralState": {
           "status": "unverified",
@@ -10600,28 +10628,34 @@
         },
         "visual": {
           "status": "gap",
-          "verifiedOn": "2026-08-30",
-          "commit": "0100a288ab5df6632fc7ee1bed573ae3f8cedb6b",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/capture-plan.json",
             "eng/avalonia/parity-evidence/P8.6i/remote-dpi-message-84/winforms-authoritative/manifest.json",
             "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/avalonia-final/manifest.json",
-            "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/diff-final/findings.json"
+            "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/diff-final/findings.json",
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
           ],
-          "platforms": ["windows"],
-      "findingCount": 2304,
-      "note": "Progress 85 retains 2,304 strict findings across the 36 light/dark/custom pairs. Native 100% retains only 27 image thresholds and no tree diagnostic after reusable child identities are scoped to their named composite owners; all geometry is isolated to higher-scale dpiChangeMessage references. Genuine native-monitor 125/150/200 provenance, popups, live PuTTY, exhaustive interactions, and renderer differences stay open."
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 2304,
+          "note": "Progress 85 retains 2,304 strict findings across the 36 light/dark/custom pairs. Native 100% retains only 27 image thresholds and no tree diagnostic after reusable child identities are scoped to their named composite owners; all geometry is isolated to higher-scale dpiChangeMessage references. Genuine native-monitor 125/150/200 provenance, popups, live PuTTY, exhaustive interactions, and renderer differences stay open. Native Windows 100% comparisons used light, dark, and custom profiles. The shared native image button template preserves the original left image and centered caption on remote actions."
         },
         "themingAndColor": {
           "status": "gap",
-          "verifiedOn": "2026-08-29",
-          "commit": "84edb9fc0e075e19da1104c16b91627e3d9d0e86",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/remote-renderer-scales-82"
+            "eng/avalonia/parity-evidence/P8.6i/remote-renderer-scales-82",
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
           ],
-          "platforms": ["windows"],
-      "findingCount": 0,
-      "note": "Progress 83 records zero color diagnostics across all 36 measured light/dark/custom pairs. Exhaustive theme settings and interaction states remain unverified, so the axis stays open."
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 0,
+          "note": "Progress 83 records zero color diagnostics across all 36 measured light/dark/custom pairs. Exhaustive theme settings and interaction states remain unverified, so the axis stays open. Native Windows 100% comparisons used light, dark, and custom profiles. The shared native image button template preserves the original left image and centered caption on remote actions."
         },
         "behavioralState": {
           "status": "partial",
@@ -11437,26 +11471,32 @@
           "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The native toolbar width and splitter events restore the source selector width. The native popup uses source min and max bounds and measures the displayed Summary. The original tooltip component and closing handlers are active. A real Stash selected files case leaves a wildcard-matching neighbor's worktree changes in place and saves only the selected file. A native Stash test opens both an existing ordinal and two missing ordinal references. Existing rows resolve with their Git IDs, and missing rows leave an actionable worktree selector. 2026-12-02 native tree reload and stash ownership: Hiding the manager during confirmation preserves the displayed stash. The selected live stash still drops after approval."
         },
         "visual": {
-          "status": "unverified",
-          "verifiedOn": "2026-10-04",
-          "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
+            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "visual layout has not been captured for this mapped view 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "Bounded visual coverage for this mapped view. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Native Windows 100% comparisons used light, dark, and custom profiles. The shared multiline editor style anchors the read-only stash description at the top."
         },
         "themingAndColor": {
-          "status": "unverified",
-          "verifiedOn": "2026-10-04",
-          "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
+            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "theme/color behavior has not been captured for this mapped view 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "Bounded theme and color coverage for this mapped view. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Native Windows 100% comparisons used light, dark, and custom profiles. The shared multiline editor style anchors the read-only stash description at the top."
         },
         "behavioralState": {
           "status": "unverified",
@@ -15797,22 +15837,30 @@
           "note": "Actual settings controls round-trip the source fields, retain their translation keys and update dependencies as choices change."
         },
         "visual": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
-          "platforms": [],
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
+          ],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "visual layout has not been captured for this mapped view"
+          "note": "Bounded visual coverage for this mapped view. Native Windows 100% comparisons used light, dark, and custom profiles. The source SettingsCheckBox control keeps the original help icon, anchors, tooltips, and translation keys. The checkout warning uses the original multiline top-aligned glyph."
         },
         "themingAndColor": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
-          "platforms": [],
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
+          ],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "theme/color behavior has not been captured for this mapped view"
+          "note": "Bounded theme and color coverage for this mapped view. Native Windows 100% comparisons used light, dark, and custom profiles. The source SettingsCheckBox control keeps the original help icon, anchors, tooltips, and translation keys. The checkout warning uses the original multiline top-aligned glyph."
         },
         "behavioralState": {
           "status": "unverified",
@@ -15937,22 +15985,30 @@
           "note": "The native page preserves all four font settings, the line-ending marker setting, fixed-pitch filtering, the font-dialog preview and original translation keys."
         },
         "visual": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
-          "platforms": [],
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
+          ],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "visual layout has not been captured for this mapped view"
+          "note": "Bounded visual coverage for this mapped view. Native Windows 100% comparisons used light, dark, and custom profiles. The native buttons align in the original content-sized font column and leave room for the end-of-line option."
         },
         "themingAndColor": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
-          "platforms": [],
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
+          ],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "theme/color behavior has not been captured for this mapped view"
+          "note": "Bounded theme and color coverage for this mapped view. Native Windows 100% comparisons used light, dark, and custom profiles. The native buttons align in the original content-sized font column and leave room for the end-of-line option."
         },
         "behavioralState": {
           "status": "unverified",
@@ -16074,22 +16130,30 @@
           "note": "Observed on Windows. Selected Appearance in the owned Settings tree. Open. Open Appearance inside Settings. Tab to language, dictionary, avatar provider/style and Clear Image Cache. Open the dictionary list and switch providers to check dependent controls. Open. Cancel preferences, then apply them and reopen. Open help links only through the disposable service harness."
         },
         "visual": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
-          "platforms": [],
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
+          ],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "visual layout has not been captured for this mapped view"
+          "note": "Bounded visual coverage for this mapped view. Native Windows 100% comparisons used light, dark, and custom profiles. The shared table-width calculation follows the original spanning checkbox so the theme, language, and avatar controls align."
         },
         "themingAndColor": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
-          "platforms": [],
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
+          ],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "theme/color behavior has not been captured for this mapped view"
+          "note": "Bounded theme and color coverage for this mapped view. Native Windows 100% comparisons used light, dark, and custom profiles. The shared table-width calculation follows the original spanning checkbox so the theme, language, and avatar controls align."
         },
         "behavioralState": {
           "status": "unverified",
@@ -17145,22 +17209,30 @@
           "note": "Observed on Windows. Selected Hotkeys in the owned Settings tree. Open. Open the Hotkeys control. Select a command scope and row, move to the shortcut editor with Tab and enter a shortcut. Apply, clear, and reset to defaults. Open. Cancel Settings and check the original shortcut. Save and reopen, then invoke the resulting hotkey on its owning command surface. Covered by named headless tests. Capturing, applying, clearing and resetting shortcuts, plus saved values."
         },
         "visual": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
-          "platforms": [],
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
+          ],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "visual layout has not been captured for this mapped view"
+          "note": "Bounded visual coverage for this mapped view. Native Windows 100% comparisons used light, dark, and custom profiles. The native lists use the original regular row height and outer border. The authored blank key caption retains the original red foreground."
         },
         "themingAndColor": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
-          "platforms": [],
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
+          ],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "theme/color behavior has not been captured for this mapped view"
+          "note": "Bounded theme and color coverage for this mapped view. Native Windows 100% comparisons used light, dark, and custom profiles. The native lists use the original regular row height and outer border. The authored blank key caption retains the original red foreground."
         },
         "behavioralState": {
           "status": "unverified",
@@ -19223,21 +19295,29 @@
         },
         "visual": {
           "status": "notApplicable",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
-          "platforms": [],
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
+          ],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "This source mapping does not declare UI chrome."
+          "note": "This source mapping does not declare UI chrome. Native Windows 100% comparisons used light, dark, and custom profiles. The original assigned-key color is resolved through the shared theme resources."
         },
         "themingAndColor": {
           "status": "notApplicable",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
-          "platforms": [],
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
+          ],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "This source mapping does not declare UI chrome."
+          "note": "This source mapping does not declare UI chrome. Native Windows 100% comparisons used light, dark, and custom profiles. The original assigned-key color is resolved through the shared theme resources."
         },
         "behavioralState": {
           "status": "unverified",
@@ -20127,8 +20207,32 @@
           "note": "P8.6i progress 67 classifies exact generated lifecycle omissions, framework-only member seams, and approved framework signature substitutions while restoring original handler identities. The byte-identical Windows/Linux schema-v4 inventory records 6 ordinary findings for this mapping; every remaining structural difference stays open. Code-behind owns the original nonvisual tooltip field. The abstract native base has no visual AXAML partial. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md."
         },
         "functional": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "3b16982e3e35c999c9000a9f1b6b0d207665de0f", "evidence": ["eng/avalonia/parity-evidence/P8.6i/settings-core-29/final/inventory/SettingsPageBase.functional-findings.json", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 10, "note": "Focused coverage verifies WinForms-equivalent breadth-first search/pruning and StringComboBoxAdapter round trips; remaining findings are required native helpers and empty Designer members." },
-        "visual": { "status": "unverified", "verifiedOn": "2026-08-24", "commit": "012f9c1592ed8cf38c98e5a9709d172bca4e1013", "evidence": [], "platforms": [], "findingCount": 0, "note": "This nonvisual layout/base type has no standalone capture surface; concrete consumers remain separately recorded." },
-        "themingAndColor": { "status": "unverified", "verifiedOn": "2026-08-24", "commit": "012f9c1592ed8cf38c98e5a9709d172bca4e1013", "evidence": [], "platforms": [], "findingCount": 0, "note": "This nonvisual layout/base type has no standalone color surface; concrete consumers remain separately recorded." },
+        "visual": {
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
+          ],
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 0,
+          "note": "This nonvisual layout/base type has no standalone capture surface; concrete consumers remain separately recorded. Native Windows 100% comparisons used light, dark, and custom profiles. The header and group layout apply the shared native settings frame."
+        },
+        "themingAndColor": {
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
+          ],
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 0,
+          "note": "This nonvisual layout/base type has no standalone color surface; concrete consumers remain separately recorded. Native Windows 100% comparisons used light, dark, and custom profiles. The header and group layout apply the shared native settings frame."
+        },
         "behavioralState": { "status": "unverified", "verifiedOn": "2026-08-24", "commit": "012f9c1592ed8cf38c98e5a9709d172bca4e1013", "evidence": [], "platforms": [], "findingCount": 0, "note": "Concrete binding and settings-shell states remain owned by P6.2/P6.3." },
         "platform": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "3b16982e3e35c999c9000a9f1b6b0d207665de0f", "evidence": ["eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/linux/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/runtime/windows/smoke.json", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/runtime/wayland/smoke.json", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/runtime/x11/smoke.json", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/runtime/flatpak/smoke.json"], "platforms": ["windows", "linux-wayland", "linux-x11", "flatpak"], "findingCount": 0, "note": "Focused coverage and fresh shipping-app smokes cover Windows, Wayland, X11, and Wayland-only Flatpak with --filesystem=host; Apple Silicon macOS remains open." }
       }
@@ -20496,8 +20600,8 @@
         },
         "visual": {
           "status": "gap",
-          "verifiedOn": "2026-10-03",
-          "commit": "9f6afc8ca06cb4ff507b06d0a048712c247bbca3",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/diff/findings.json",
             "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/winforms/manifest.json",
@@ -20521,18 +20625,19 @@
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/diff-native100-final/findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/capture-composition.json"
+            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/capture-composition.json",
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 6690,
-          "note": "Twelve native-100 light/dark/custom pairs are available with no unsupported cells. The 6,690 findings are a shared settings-shell aggregate, not a per-component count; exact pixel/layout/font/image closure and native 125/150/200 remain open. 2026-10-02 batch69: Shared native tree selection paints only the icon/label presenter, excluding the expander and dotted hierarchy. Focused/unfocused tests and representative Browse/tree/Settings renders cover the changed template; these are not exhaustive consumer state audits. Native palette, connector/font and residual image findings remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch70: Native-drawn tree selection is separated from owner-drawn file trees, with measured Explorer roles and real focus-transfer coverage. PictureBox Zoom applies source integer client destination sizing. CommitInfoHeader uses the original RichEdit tab/contents path rather than incompatible text-width compensations. Browse Commands/Plugins follow original AutoSize for font and translation changes. Stale generated Designer metadata is refreshed; that is measurement repair, not evidence of pixel closure. Paired native100 three-theme captures, focused tests and actual runtime gates are recorded; full-state and higher-DPI coverage remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch71: Menu AutoSize uses the original preferred-text sizing inputs rather than Fluent desired width; commit-header native formatting origin moves painted text, links and hit testing together, and contents sizing includes the final paragraph rather than counting newline separators. Dashboard client clipping and source minimum-size behavior retain source runtime geometry. Actual gate counts, source inventory, paired native100 captures and remaining debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch72: Windows96-DPI supported ASCII header HFONT character advances and SelectedRtf font conversion govern measured widths, painting and selection foreground; removed the port-only letter-spacing fudge. Unsupported/native-unavailable paths use the framework fallback, not claimed raster-identical. Browse tab captions use native advances, source image gap and fixed sibling allocations. Dashboard retains source hover timing, caption active/cursor/focus regions and integer image placement; headings and captions share source font quantization/baseline paint. RepoObjectsTree Explorer selection-part fill/edge compose over the live PanelBackground; labels use ambient-control HFONT advances plus source text-slot padding, with a portable measurement fallback. Settings trees and ownerdrawn FileStatusList are corroborating consumers, not newly repaired by this tree change. Actual gate counts, native100 images and unresolved raster/state/selection debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-03 batch73: Native-width commit-header anchors are real selectable decorated text with actual URI identity; partial keyboard/context Copy, source press activation, forward/reverse smart-word/link drag and X-button routing are exercised. Generic XHTML keeps its existing control route; complex shaping, punctuation/backtracking and exact glyph raster remain debt. Image-free/empty Browse tabs retain source font-based minimum and height without sibling reflow. Dashboard client-clipped descenders, viewport-anchored tile and source caption non-left-button state routes are exercised; heading advance and raster remain open. Explorer tree corners composite measured native image-part samples over live PanelBackground; regular NodeFont inherits ambient tree font and styled nodes retain source settings fonts. Search Button uses source flat light/dark fill/edge and inset3 solid/dotted keyboard focus, live theme/state styles, unchanged26x26/2px/16px layout; rounded raster/full physical-state coverage remains open. Settings trees/FileStatusList are corroborating consumers, not complete components. Actual tests/captures and unresolved platform/coverage debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed."
+          "note": "Twelve native-100 light/dark/custom pairs are available with no unsupported cells. The 6,690 findings are a shared settings-shell aggregate, not a per-component count; exact pixel/layout/font/image closure and native 125/150/200 remain open. 2026-10-02 batch69: Shared native tree selection paints only the icon/label presenter, excluding the expander and dotted hierarchy. Focused/unfocused tests and representative Browse/tree/Settings renders cover the changed template; these are not exhaustive consumer state audits. Native palette, connector/font and residual image findings remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch70: Native-drawn tree selection is separated from owner-drawn file trees, with measured Explorer roles and real focus-transfer coverage. PictureBox Zoom applies source integer client destination sizing. CommitInfoHeader uses the original RichEdit tab/contents path rather than incompatible text-width compensations. Browse Commands/Plugins follow original AutoSize for font and translation changes. Stale generated Designer metadata is refreshed; that is measurement repair, not evidence of pixel closure. Paired native100 three-theme captures, focused tests and actual runtime gates are recorded; full-state and higher-DPI coverage remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch71: Menu AutoSize uses the original preferred-text sizing inputs rather than Fluent desired width; commit-header native formatting origin moves painted text, links and hit testing together, and contents sizing includes the final paragraph rather than counting newline separators. Dashboard client clipping and source minimum-size behavior retain source runtime geometry. Actual gate counts, source inventory, paired native100 captures and remaining debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch72: Windows96-DPI supported ASCII header HFONT character advances and SelectedRtf font conversion govern measured widths, painting and selection foreground; removed the port-only letter-spacing fudge. Unsupported/native-unavailable paths use the framework fallback, not claimed raster-identical. Browse tab captions use native advances, source image gap and fixed sibling allocations. Dashboard retains source hover timing, caption active/cursor/focus regions and integer image placement; headings and captions share source font quantization/baseline paint. RepoObjectsTree Explorer selection-part fill/edge compose over the live PanelBackground; labels use ambient-control HFONT advances plus source text-slot padding, with a portable measurement fallback. Settings trees and ownerdrawn FileStatusList are corroborating consumers, not newly repaired by this tree change. Actual gate counts, native100 images and unresolved raster/state/selection debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-03 batch73: Native-width commit-header anchors are real selectable decorated text with actual URI identity; partial keyboard/context Copy, source press activation, forward/reverse smart-word/link drag and X-button routing are exercised. Generic XHTML keeps its existing control route; complex shaping, punctuation/backtracking and exact glyph raster remain debt. Image-free/empty Browse tabs retain source font-based minimum and height without sibling reflow. Dashboard client-clipped descenders, viewport-anchored tile and source caption non-left-button state routes are exercised; heading advance and raster remain open. Explorer tree corners composite measured native image-part samples over live PanelBackground; regular NodeFont inherits ambient tree font and styled nodes retain source settings fonts. Search Button uses source flat light/dark fill/edge and inset3 solid/dotted keyboard focus, live theme/state styles, unchanged26x26/2px/16px layout; rounded raster/full physical-state coverage remains open. Settings trees/FileStatusList are corroborating consumers, not complete components. Actual tests/captures and unresolved platform/coverage debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. Native Windows 100% comparisons used light, dark, and custom profiles. The settings tree retains the native window surface and border around the original navigation control."
         },
         "themingAndColor": {
           "status": "gap",
-          "verifiedOn": "2026-10-03",
-          "commit": "9f6afc8ca06cb4ff507b06d0a048712c247bbca3",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/diff/findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-69/verification.json",
@@ -20554,13 +20659,14 @@
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/diff-native100-final/findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/capture-composition.json"
+            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/capture-composition.json",
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 849,
-          "note": "The shared light/dark/custom matrix reports 849 resolved-color diagnostics. Checklist status colors now follow the original formulas, but exact whole-shell color closure remains open. 2026-10-02 batch69: Shared native tree selection paints only the icon/label presenter, excluding the expander and dotted hierarchy. Focused/unfocused tests and representative Browse/tree/Settings renders cover the changed template; these are not exhaustive consumer state audits. Native palette, connector/font and residual image findings remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch70: Native-drawn tree selection is separated from owner-drawn file trees, with measured Explorer roles and real focus-transfer coverage. PictureBox Zoom applies source integer client destination sizing. CommitInfoHeader uses the original RichEdit tab/contents path rather than incompatible text-width compensations. Browse Commands/Plugins follow original AutoSize for font and translation changes. Stale generated Designer metadata is refreshed; that is measurement repair, not evidence of pixel closure. Paired native100 three-theme captures, focused tests and actual runtime gates are recorded; full-state and higher-DPI coverage remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch71: Menu AutoSize uses the original preferred-text sizing inputs rather than Fluent desired width; commit-header native formatting origin moves painted text, links and hit testing together, and contents sizing includes the final paragraph rather than counting newline separators. Dashboard client clipping and source minimum-size behavior retain source runtime geometry. Actual gate counts, source inventory, paired native100 captures and remaining debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch72: Windows96-DPI supported ASCII header HFONT character advances and SelectedRtf font conversion govern measured widths, painting and selection foreground; removed the port-only letter-spacing fudge. Unsupported/native-unavailable paths use the framework fallback, not claimed raster-identical. Browse tab captions use native advances, source image gap and fixed sibling allocations. Dashboard retains source hover timing, caption active/cursor/focus regions and integer image placement; headings and captions share source font quantization/baseline paint. RepoObjectsTree Explorer selection-part fill/edge compose over the live PanelBackground; labels use ambient-control HFONT advances plus source text-slot padding, with a portable measurement fallback. Settings trees and ownerdrawn FileStatusList are corroborating consumers, not newly repaired by this tree change. Actual gate counts, native100 images and unresolved raster/state/selection debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-03 batch73: Native-width commit-header anchors are real selectable decorated text with actual URI identity; partial keyboard/context Copy, source press activation, forward/reverse smart-word/link drag and X-button routing are exercised. Generic XHTML keeps its existing control route; complex shaping, punctuation/backtracking and exact glyph raster remain debt. Image-free/empty Browse tabs retain source font-based minimum and height without sibling reflow. Dashboard client-clipped descenders, viewport-anchored tile and source caption non-left-button state routes are exercised; heading advance and raster remain open. Explorer tree corners composite measured native image-part samples over live PanelBackground; regular NodeFont inherits ambient tree font and styled nodes retain source settings fonts. Search Button uses source flat light/dark fill/edge and inset3 solid/dotted keyboard focus, live theme/state styles, unchanged26x26/2px/16px layout; rounded raster/full physical-state coverage remains open. Settings trees/FileStatusList are corroborating consumers, not complete components. Actual tests/captures and unresolved platform/coverage debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed."
+          "note": "The shared light/dark/custom matrix reports 849 resolved-color diagnostics. Checklist status colors now follow the original formulas, but exact whole-shell color closure remains open. 2026-10-02 batch69: Shared native tree selection paints only the icon/label presenter, excluding the expander and dotted hierarchy. Focused/unfocused tests and representative Browse/tree/Settings renders cover the changed template; these are not exhaustive consumer state audits. Native palette, connector/font and residual image findings remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch70: Native-drawn tree selection is separated from owner-drawn file trees, with measured Explorer roles and real focus-transfer coverage. PictureBox Zoom applies source integer client destination sizing. CommitInfoHeader uses the original RichEdit tab/contents path rather than incompatible text-width compensations. Browse Commands/Plugins follow original AutoSize for font and translation changes. Stale generated Designer metadata is refreshed; that is measurement repair, not evidence of pixel closure. Paired native100 three-theme captures, focused tests and actual runtime gates are recorded; full-state and higher-DPI coverage remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch71: Menu AutoSize uses the original preferred-text sizing inputs rather than Fluent desired width; commit-header native formatting origin moves painted text, links and hit testing together, and contents sizing includes the final paragraph rather than counting newline separators. Dashboard client clipping and source minimum-size behavior retain source runtime geometry. Actual gate counts, source inventory, paired native100 captures and remaining debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch72: Windows96-DPI supported ASCII header HFONT character advances and SelectedRtf font conversion govern measured widths, painting and selection foreground; removed the port-only letter-spacing fudge. Unsupported/native-unavailable paths use the framework fallback, not claimed raster-identical. Browse tab captions use native advances, source image gap and fixed sibling allocations. Dashboard retains source hover timing, caption active/cursor/focus regions and integer image placement; headings and captions share source font quantization/baseline paint. RepoObjectsTree Explorer selection-part fill/edge compose over the live PanelBackground; labels use ambient-control HFONT advances plus source text-slot padding, with a portable measurement fallback. Settings trees and ownerdrawn FileStatusList are corroborating consumers, not newly repaired by this tree change. Actual gate counts, native100 images and unresolved raster/state/selection debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-03 batch73: Native-width commit-header anchors are real selectable decorated text with actual URI identity; partial keyboard/context Copy, source press activation, forward/reverse smart-word/link drag and X-button routing are exercised. Generic XHTML keeps its existing control route; complex shaping, punctuation/backtracking and exact glyph raster remain debt. Image-free/empty Browse tabs retain source font-based minimum and height without sibling reflow. Dashboard client-clipped descenders, viewport-anchored tile and source caption non-left-button state routes are exercised; heading advance and raster remain open. Explorer tree corners composite measured native image-part samples over live PanelBackground; regular NodeFont inherits ambient tree font and styled nodes retain source settings fonts. Search Button uses source flat light/dark fill/edge and inset3 solid/dotted keyboard focus, live theme/state styles, unchanged26x26/2px/16px layout; rounded raster/full physical-state coverage remains open. Settings trees/FileStatusList are corroborating consumers, not complete components. Actual tests/captures and unresolved platform/coverage debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. Native Windows 100% comparisons used light, dark, and custom profiles. The settings tree retains the native window surface and border around the original navigation control."
         },
         "behavioralState": {
           "status": "gap",
@@ -50540,8 +50646,32 @@
           "note": "P8.6i progress 67 classifies exact generated lifecycle omissions, framework-only member seams, and approved framework signature substitutions while restoring original handler identities. The byte-identical Windows/Linux schema-v4 inventory records 10 ordinary findings for this mapping; every remaining structural difference stays open."
         },
         "functional": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "3b16982e3e35c999c9000a9f1b6b0d207665de0f", "evidence": ["eng/avalonia/parity-evidence/P8.6i/settings-core-29/final/inventory/AutoLayoutSettingsPage.functional-findings.json", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 15, "note": "Focused coverage verifies AutoScroll, source-default margins/spacing, native binding load, and the original throwing root GetControl contract; concrete consumer closure remains open." },
-        "visual": { "status": "unverified", "verifiedOn": "2026-08-24", "commit": "012f9c1592ed8cf38c98e5a9709d172bca4e1013", "evidence": [], "platforms": [], "findingCount": 0, "note": "This nonvisual layout/base type has no standalone capture surface; concrete consumers remain separately recorded." },
-        "themingAndColor": { "status": "unverified", "verifiedOn": "2026-08-24", "commit": "012f9c1592ed8cf38c98e5a9709d172bca4e1013", "evidence": [], "platforms": [], "findingCount": 0, "note": "This nonvisual layout/base type has no standalone color surface; concrete consumers remain separately recorded." },
+        "visual": {
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
+          ],
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 0,
+          "note": "This nonvisual layout/base type has no standalone capture surface; concrete consumers remain separately recorded. Native Windows 100% comparisons used light, dark, and custom profiles. The shared automatic settings table renders disabled captions and editor backgrounds in Effective scope."
+        },
+        "themingAndColor": {
+          "status": "partial",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100"
+          ],
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 0,
+          "note": "This nonvisual layout/base type has no standalone color surface; concrete consumers remain separately recorded. Native Windows 100% comparisons used light, dark, and custom profiles. The shared automatic settings table renders disabled captions and editor backgrounds in Effective scope."
+        },
         "behavioralState": { "status": "unverified", "verifiedOn": "2026-08-24", "commit": "012f9c1592ed8cf38c98e5a9709d172bca4e1013", "evidence": [], "platforms": [], "findingCount": 0, "note": "Concrete binding and settings-shell states remain owned by P6.2/P6.3." },
         "platform": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "3b16982e3e35c999c9000a9f1b6b0d207665de0f", "evidence": ["eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/linux/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/runtime/windows/smoke.json", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/runtime/wayland/smoke.json", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/runtime/x11/smoke.json", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/runtime/flatpak/smoke.json"], "platforms": ["windows", "linux-wayland", "linux-x11", "flatpak"], "findingCount": 0, "note": "Focused coverage and fresh shipping-app smokes cover Windows, Wayland, X11, and Wayland-only Flatpak with --filesystem=host; Apple Silicon macOS remains open." }
       }

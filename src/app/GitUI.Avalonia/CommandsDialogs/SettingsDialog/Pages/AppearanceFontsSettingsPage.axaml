@@ -9,20 +9,23 @@
       <GroupBox x:Name="gbFonts" Header="Fonts (restart required)">
         <Grid x:Name="tableLayoutPanel1"
               Margin="8,4,8,8"
-              ColumnDefinitions="Auto,220,*"
-              RowDefinitions="Auto,Auto,Auto,Auto"
-              RowSpacing="5">
+              ColumnDefinitions="Auto,Auto,*"
+              RowDefinitions="Auto,Auto,Auto,Auto">
           <TextBlock x:Name="label56"
                      Margin="3,0,12,0"
                      VerticalAlignment="Center"
                      Text="Code font" />
           <Button x:Name="diffFontChangeButton"
                   Grid.Column="1"
+                  Classes="gitextensions-native-dialog-action"
+                  Margin="3"
+                  MinWidth="66" MinHeight="23"
+                  Padding="8,2"
                   HorizontalAlignment="Stretch"
                   Content="font name" />
           <CheckBox x:Name="ShowEolMarkerAsGlyph"
                     Grid.Column="2"
-                    Margin="8,0,0,0"
+                    Margin="11,0,0,0"
                     VerticalAlignment="Center"
                     Content="Show end-of-line markers as glyph instead of &quot;\r\n&quot; etc." />
 
@@ -34,6 +37,10 @@
           <Button x:Name="applicationFontChangeButton"
                   Grid.Row="1"
                   Grid.Column="1"
+                  Classes="gitextensions-native-dialog-action"
+                  Margin="3"
+                  MinWidth="66" MinHeight="23"
+                  Padding="8,2"
                   HorizontalAlignment="Stretch"
                   Content="font name" />
 
@@ -45,6 +52,10 @@
           <Button x:Name="commitFontChangeButton"
                   Grid.Row="2"
                   Grid.Column="1"
+                  Classes="gitextensions-native-dialog-action"
+                  Margin="3"
+                  MinWidth="66" MinHeight="23"
+                  Padding="8,2"
                   HorizontalAlignment="Stretch"
                   Content="font name" />
 
@@ -56,6 +67,10 @@
           <Button x:Name="monospaceFontChangeButton"
                   Grid.Row="3"
                   Grid.Column="1"
+                  Classes="gitextensions-native-dialog-action"
+                  Margin="3"
+                  MinWidth="66" MinHeight="23"
+                  Padding="8,2"
                   HorizontalAlignment="Stretch"
                   Content="font name" />
         </Grid>

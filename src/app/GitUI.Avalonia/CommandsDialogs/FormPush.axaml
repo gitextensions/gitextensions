@@ -244,7 +244,7 @@
                   HorizontalAlignment="Stretch"
                   VerticalAlignment="Top" />
         <compat:IconButton x:Name="AddRemote"
-                           Classes="gitextensions-native-dialog-action"
+                           Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                            Width="150"
                            Height="25"
                            Margin="0,17,10,0"
@@ -290,7 +290,7 @@
                          Margin="-1,0,0,0"
                          Content="P_ull" />
       <compat:IconButton x:Name="LoadSSHKey"
-                         Classes="gitextensions-native-dialog-action"
+                         Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                          Grid.Column="2"
                          Width="137"
                          Height="25"
@@ -300,7 +300,7 @@
                          Content="_Load SSH key" />
       <compat:IconButton x:Name="Push"
                          compat:TranslationCompat.TranslateText="False"
-                         Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+                         Classes="gitextensions-dialog-action gitextensions-native-dialog-action gitextensions-native-image-left"
                          Grid.Column="3"
                          Width="101"
                          Height="25"

@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using GitExtensions.Extensibility.Translations;
+using GitUI.UserControls.Settings;
 
 namespace GitUI.Compat;
 
@@ -225,7 +226,11 @@ internal static class AvaloniaTranslationUtils
                 if (!string.IsNullOrEmpty(translatedToolTip))
                 {
                     Control target = (Control)item;
-                    if (ToolTip.GetTip(target) is ToolTip namedToolTip)
+                    if (target is SettingsCheckBox settingsCheckBox)
+                    {
+                        settingsCheckBox.ToolTipText = translatedToolTip;
+                    }
+                    else if (ToolTip.GetTip(target) is ToolTip namedToolTip)
                     {
                         namedToolTip.Content = translatedToolTip;
                     }
@@ -241,7 +246,7 @@ internal static class AvaloniaTranslationUtils
     }
 
     private static string? GetToolTipText(Control control)
-        => ToolTip.GetTip(control) switch
+        => control is SettingsCheckBox settingsCheckBox ? settingsCheckBox.ToolTipText : ToolTip.GetTip(control) switch
         {
             string text => text,
             ToolTip { Content: string text } => text,
@@ -277,6 +282,9 @@ internal static class AvaloniaTranslationUtils
             case HeaderedItemsControl headeredItemsControl:
                 text = headeredItemsControl.Header as string;
                 return true;
+            case SettingsCheckBox settingsCheckBox:
+                text = settingsCheckBox.Text;
+                return true;
             case ContentControl { Content: TextBlock contentTextBlock }:
                 text = GetTextBlockSource(contentTextBlock);
                 return true;
@@ -310,6 +318,9 @@ internal static class AvaloniaTranslationUtils
                 break;
             case HeaderedItemsControl headeredItemsControl:
                 headeredItemsControl.Header = text;
+                break;
+            case SettingsCheckBox settingsCheckBox:
+                settingsCheckBox.Text = text;
                 break;
             case ContentControl { Content: AccessText accessText }:
                 accessText.Text = text;
@@ -383,7 +394,7 @@ internal static class AvaloniaTranslationUtils
 
     private static string GetToolTipPropertyName(Control control)
         => TranslationCompat.GetToolTipPropertyName(control)
-            ?? (TranslationCompat.GetUseToolTipText(control) ? "ToolTipText" : "toolTip");
+            ?? (control is SettingsCheckBox || TranslationCompat.GetUseToolTipText(control) ? "ToolTipText" : "toolTip");
 }
 
 /// <summary>

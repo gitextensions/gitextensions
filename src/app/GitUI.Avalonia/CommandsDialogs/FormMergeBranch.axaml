@@ -26,6 +26,7 @@
                                       IsOnHoverShowImage2="True"
                                       UniqueIsExpandedSettingsId="MergeBranches" />
     <wf:GroupBox x:Name="groupBox1"
+                 Classes="gitextensions-group-box gitextensions-native-group-border"
                  Grid.Column="1"
                  Margin="3"
                  Width="482"

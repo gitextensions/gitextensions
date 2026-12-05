@@ -60,14 +60,14 @@
             <Canvas Height="30">
               <CheckBox x:Name="chkSpecificRange" Canvas.Left="3" Canvas.Top="5" Width="100" Height="19" Content="Specific ra_nge" />
               <Label x:Name="lblRangeFrom" Canvas.Left="109" Canvas.Top="7" Width="66" Height="15" Padding="0" Content="_From (exc.)" Target="{Binding #txtFrom}" />
-              <TextBox x:Name="txtFrom" Canvas.Left="181" Canvas.Top="3" Width="80" Height="23" IsEnabled="False" />
+              <TextBox x:Name="txtFrom" Classes="gitextensions-native-disabled-text" Canvas.Left="181" Canvas.Top="3" Width="80" Height="23" IsEnabled="False" />
               <compat:IconButton x:Name="btnChooseFromRevision"
                                  Classes="gitextensions-icon-only"
                                  Canvas.Left="267" Canvas.Top="3" Width="25" Height="24"
                                  Icon="{x:Static properties:Images.SelectRevision}"
                                  IsEnabled="False" />
               <Label x:Name="lblRangeTo" Canvas.Left="298" Canvas.Top="7" Width="20" Height="15" Padding="0" Content="_To" Target="{Binding #cboTo}" />
-              <ComboBox x:Name="cboTo" Canvas.Left="324" Canvas.Top="3" Width="184" Height="23" IsEditable="True" IsEnabled="False" />
+              <ComboBox x:Name="cboTo" Classes="gitextensions-native-disabled-combo" Canvas.Left="324" Canvas.Top="3" Width="184" Height="23" IsEditable="True" IsEnabled="False" />
             </Canvas>
           </wf:FlowLayoutPanel>
           <TextBlock x:Name="lblCommitsToReapply" Grid.Row="6" Margin="3,0" Height="15" Text="Commits to re-apply:" />
