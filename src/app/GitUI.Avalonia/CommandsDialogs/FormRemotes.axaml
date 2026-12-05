@@ -174,7 +174,7 @@
                          Grid.Column="1"
                          compat:TranslationCompat.TranslateText="False" />
                 <compat:IconButton x:Name="SshBrowse"
-                                   Classes="gitextensions-native-dialog-action"
+                                   Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                                    Grid.Column="2"
                                    MinWidth="104"
                                    Icon="{x:Static properties:Images.FileNew}"
@@ -186,12 +186,12 @@
                               Orientation="Horizontal"
                               Spacing="6">
                     <compat:IconButton x:Name="TestConnection"
-                                       Classes="gitextensions-native-dialog-action"
+                                       Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                                        MinWidth="160"
                                        Icon="{x:Static properties:Images.Putty}"
                                        Content="_Test connection" />
                     <compat:IconButton x:Name="LoadSSHKey"
-                                       Classes="gitextensions-native-dialog-action"
+                                       Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                                        MinWidth="160"
                                        Icon="{x:Static properties:Images.Putty}"
                                        Content="_Load SSH key" />
@@ -207,7 +207,7 @@
                           Padding="0,0,23,0"
                           Height="31">
                 <compat:IconButton x:Name="Save"
-                                   Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+                                   Classes="gitextensions-dialog-action gitextensions-native-dialog-action gitextensions-native-image-left"
                                    Width="130"
                                    Height="25"
                                    Margin="0,3,0,3"

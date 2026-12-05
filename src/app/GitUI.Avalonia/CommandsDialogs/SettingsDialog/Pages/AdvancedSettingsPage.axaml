@@ -1,9 +1,7 @@
 <settings:SettingsPageWithHeader xmlns="https://github.com/avaloniaui"
                                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                                 xmlns:compat="using:GitUI.Compat"
                                  xmlns:settings="using:GitUI.CommandsDialogs.SettingsDialog"
-                                 xmlns:usercontrols="using:GitUI.UserControls"
-                                 xmlns:winFormsEvents="using:GitUI.Compat.WinFormsEvents"
+                                 xmlns:settingsControls="using:GitUI.UserControls.Settings"
                                  x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.AdvancedSettingsPage"
                                  MinWidth="650"
                                  MinHeight="360"
@@ -22,6 +20,7 @@
           <CheckBox x:Name="chkAlwaysShowCheckoutDlg"
                     Content="Always show checkout dialog" />
           <CheckBox x:Name="chkUseLocalChangesAction"
+                    Classes="gitextensions-check-align-top"
                     Content="Use last chosen &quot;local changes&quot; action as default action.&#xA;This action will be performed without warning while checking out branch." />
         </StackPanel>
       </GroupBox>
@@ -31,46 +30,33 @@
         <StackPanel x:Name="tableLayoutPanel1"
                     Margin="8,4,8,8"
                     Spacing="1">
-          <CheckBox x:Name="chkAlwaysShowAdvOpt"
-                    Content="Always show advanced options" />
           <CheckBox x:Name="chkDontSHowHelpImages"
                     Content="Don't show help images" />
+          <CheckBox x:Name="chkAlwaysShowAdvOpt"
+                    Content="Always show advanced options" />
 
-          <Grid x:Name="_NO_TRANSLATE_ConsoleEmulatorRow"
-                ColumnDefinitions="Auto,Auto,*">
-            <CheckBox x:Name="chkConsoleEmulator"
-                      compat:TranslationCompat.ToolTipPropertyName="ToolTipText"
-                      Content="Use Console Emulator for console output in command dialogs"
-                      ToolTip.Tip="Controls how console programs output is displayed in command progress dialogs, like Clone or Pull.&#xA;&#xA;If yes, embeds the fully functional console emulator. This is experimental and might have side-effects.&#xA;If no, redirects select strings from stdout/stderr into an edit box. This is the classic mode.&#xA;&#xA;Turn off if you experience problems with the console emulator." />
-            <usercontrols:GotoUserManualControl x:Name="_NO_TRANSLATE_ConsoleEmulatorHelp"
-                                                Grid.Column="1"
-                                                Margin="4,0,0,0"
-                                                ManualSectionAnchorName="general-use-console-emulator-for-console-output-in-command-dialogs"
-                                                ManualSectionSubfolder="settings" />
-          </Grid>
+          <settingsControls:SettingsCheckBox x:Name="chkConsoleEmulator"
+                                             Text="Use Console Emulator for console output in command dialogs"
+                                             ManualSectionAnchorName="general-use-console-emulator-for-console-output-in-command-dialogs"
+                                             ToolTipText="Controls how console programs output is displayed in command progress dialogs, like Clone or Pull.&#xA;&#xA;If yes, embeds the fully functional console emulator. This is experimental and might have side-effects.&#xA;If no, redirects select strings from stdout/stderr into an edit box. This is the classic mode.&#xA;&#xA;Turn off if you experience problems with the console emulator." />
 
           <Grid x:Name="tableLayoutPanel4"
                 ColumnDefinitions="Auto,Auto,*"
                 RowDefinitions="Auto,Auto">
-            <winFormsEvents:CheckBox x:Name="chkAutoNormaliseBranchName"
-                      Grid.ColumnSpan="2"
-                      compat:TranslationCompat.ToolTipPropertyName="ToolTipText"
-                      Content="Auto normalise branch name"
-                      ToolTip.Tip="Controls whether branch name should be automatically normalised as per git branch naming rules.&#xA;If enabled, any illegal symbols will be replaced with the replacement symbol of your choice." />
-            <usercontrols:GotoUserManualControl x:Name="_NO_TRANSLATE_AutoNormaliseBranchNameHelp"
-                                                Grid.Column="2"
-                                                Margin="4,0,0,0"
-                                                ManualSectionAnchorName="general-auto-normalise-branch-name"
-                                                ManualSectionSubfolder="settings" />
+            <settingsControls:SettingsCheckBox x:Name="chkAutoNormaliseBranchName"
+                                               Grid.ColumnSpan="3"
+                                               Text="Auto normalise branch name"
+                                               ManualSectionAnchorName="general-auto-normalise-branch-name"
+                                               ToolTipText="Controls whether branch name should be automatically normalised as per git branch naming rules.&#xA;If enabled, any illegal symbols will be replaced with the replacement symbol of your choice." />
             <TextBlock x:Name="label1"
                        Grid.Row="1"
-                       Margin="24,4,8,4"
+                       Margin="3,4,8,4"
                        VerticalAlignment="Center"
                        Text="Symbol to use:" />
             <ComboBox x:Name="cboAutoNormaliseSymbol"
                       Grid.Row="1"
                       Grid.Column="1"
-                      Width="110"
+                      MinWidth="42"
                       HorizontalAlignment="Left" />
           </Grid>
         </StackPanel>
@@ -93,8 +79,9 @@
           <CheckBox x:Name="chkCheckForUpdates"
                     IsChecked="True"
                     Content="Check for updates weekly" />
-          <CheckBox x:Name="chkCheckForRCVersions"
-                    Content="Check for release candidate versions" />
+          <settingsControls:SettingsCheckBox x:Name="chkCheckForRCVersions"
+                                             Text="Check for release candidate versions"
+                                             ManualSectionAnchorName="updates-check-for-release-candidate-versions" />
         </StackPanel>
       </GroupBox>
     </StackPanel>

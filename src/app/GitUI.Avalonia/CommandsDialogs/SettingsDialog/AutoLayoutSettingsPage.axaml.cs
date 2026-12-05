@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using GitExtensions.Extensibility.Settings;
 using GitUI.Compat;
 

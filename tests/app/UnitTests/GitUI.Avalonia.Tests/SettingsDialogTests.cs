@@ -212,6 +212,9 @@ public sealed class SettingsDialogTests
             TreeView pages = tree.FindControl<TreeView>("treeView1")!;
             search.Bounds.Should().Be(new Avalonia.Rect(0, 8, 200, 23));
             pages.Bounds.Should().Be(new Avalonia.Rect(0, 39, 200, 181));
+            pages.BorderThickness.Should().Be(new Thickness(1));
+            pages.TryFindResource("GitExtensionsWindowBackgroundBrush", pages.ActualThemeVariant, out object? background).Should().BeTrue();
+            pages.Background.Should().BeSameAs(background);
         }
         finally
         {
@@ -576,6 +579,31 @@ public sealed class SettingsDialogTests
         SettingsPageHeader header = accessor.CurrentPage.Should().BeOfType<SettingsPageHeader>().Subject;
         header.GetTestAccessor().Page.Should().BeSameAs(page);
         page.GetTitle().Should().Be("Colors");
+    }
+
+    [AvaloniaTest]
+    public void Colors_settings_should_keep_the_native_checkbox_spacing_and_theme_controls()
+    {
+        using FormSettings form = new();
+        form.Show();
+        try
+        {
+            form.GotoPage(ColorsSettingsPage.GetPageReference());
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+
+            SettingsPageHeader header = form.GetTestAccessor().CurrentPage.Should().BeOfType<SettingsPageHeader>().Which;
+            ColorsSettingsPage page = header.GetTestAccessor().Page.Should().BeOfType<ColorsSettingsPage>().Which;
+            StackPanel options = page.FindControl<StackPanel>("tlpnlRevisionGraph")!;
+            options.Children.OfType<CheckBox>().Select(check => check.Bounds.Top).Should().Equal(3, 28, 53, 78, 103, 128);
+            GroupBox group = page.FindControl<GroupBox>("gbRevisionGraph")!;
+            group.GetVisualDescendants().OfType<Border>().First().CornerRadius.Should().Be(default(CornerRadius));
+            page.FindControl<ComboBox>("_NO_TRANSLATE_cbSelectTheme")!.Bounds.Width.Should().Be(213);
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
@@ -1359,6 +1387,41 @@ public sealed class SettingsDialogTests
         header.GetTestAccessor().Page.Should().BeSameAs(appearance);
         accessor.SettingsTreeView.SettingsPages.OfType<ColorsSettingsPage>().Should().ContainSingle();
         appearance.GetTitle().Should().Be("Appearance");
+    }
+
+    [AvaloniaTest]
+    public void Appearance_settings_should_align_fields_with_the_widest_spanning_caption()
+    {
+        using FormSettings form = new();
+        form.Show();
+        try
+        {
+            form.GotoPage(AppearanceSettingsPage.GetPageReference());
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+
+            SettingsPageHeader header = form.GetTestAccessor().CurrentPage.Should().BeOfType<SettingsPageHeader>().Which;
+            AppearanceSettingsPage page = header.GetTestAccessor().Page.Should().BeOfType<AppearanceSettingsPage>().Which;
+            ComboBox truncate = page.FindControl<ComboBox>("truncatePathMethod")!;
+            ComboBox avatar = page.FindControl<ComboBox>("AvatarProvider")!;
+            ComboBox language = page.FindControl<ComboBox>("Language")!;
+            double valueLeft = truncate.TranslatePoint(default, page)!.Value.X;
+            avatar.TranslatePoint(default, page)!.Value.X.Should().Be(valueLeft);
+            language.TranslatePoint(default, page)!.Value.X.Should().Be(valueLeft);
+            avatar.Bounds.Width.Should().Be(truncate.Bounds.Width);
+            language.Bounds.Width.Should().Be(truncate.Bounds.Width);
+
+            CheckBox showBranchName = page.FindControl<CheckBox>("chkShowRepoCurrentBranch")!;
+            Grid.GetColumnSpan(showBranchName).Should().Be(2);
+            showBranchName.Measure(Size.Infinity);
+            Grid general = page.FindControl<Grid>("tlpnlGeneral")!;
+            (general.ColumnDefinitions[0].ActualWidth + general.ColumnDefinitions[1].ActualWidth)
+                .Should().BeGreaterThanOrEqualTo(showBranchName.DesiredSize.Width);
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
@@ -3198,6 +3261,19 @@ public sealed class SettingsDialogTests
             try
             {
                 page.LoadSettings();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                settings.BorderThickness.Should().Be(new Thickness(1));
+                Color initialForeground = hotkey.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color;
+                initialForeground.R.Should().BeGreaterThan(initialForeground.G);
+                initialForeground.R.Should().BeGreaterThan(initialForeground.B);
+                settings.Items.Cast<HotkeySettings>().Select(item => item.Name).Should().ContainInOrder(
+                    GitUI.Editor.FileViewer.HotkeySettingsName,
+                    FormResolveConflicts.HotkeySettingsName,
+                    RevisionDiffControl.HotkeySettingsName,
+                    FormStash.HotkeySettingsName);
+                settings.ContainerFromIndex(0)!.Bounds.Height.Should().BeInRange(15, 16);
+
                 int browseIndex = settings.Items.Cast<HotkeySettings>()
                     .Select((setting, index) => (setting, index))
                     .Single(item => item.setting.Name == FormBrowse.HotkeySettingsName)
@@ -3363,26 +3439,24 @@ public sealed class SettingsDialogTests
             CheckBox useLocalChangesAction = page.FindControl<CheckBox>("chkUseLocalChangesAction")!;
             CheckBox dontShowHelpImages = page.FindControl<CheckBox>("chkDontSHowHelpImages")!;
             CheckBox alwaysShowAdvancedOptions = page.FindControl<CheckBox>("chkAlwaysShowAdvOpt")!;
-            CheckBox autoNormaliseBranchName = page.FindControl<CheckBox>("chkAutoNormaliseBranchName")!;
+            SettingsCheckBox autoNormaliseBranchName = page.FindControl<SettingsCheckBox>("chkAutoNormaliseBranchName")!;
             ComboBox autoNormaliseSymbol = page.FindControl<ComboBox>("cboAutoNormaliseSymbol")!;
             Control updatesGroup = page.FindControl<Control>("grpUpdates")!;
-            Control consoleEmulatorRow = page.FindControl<Control>("_NO_TRANSLATE_ConsoleEmulatorRow")!;
-            CheckBox consoleEmulator = page.FindControl<CheckBox>("chkConsoleEmulator")!;
+            SettingsCheckBox consoleEmulator = page.FindControl<SettingsCheckBox>("chkConsoleEmulator")!;
             CheckBox checkForUpdates = page.FindControl<CheckBox>("chkCheckForUpdates")!;
-            CheckBox checkForReleaseCandidates = page.FindControl<CheckBox>("chkCheckForRCVersions")!;
+            SettingsCheckBox checkForReleaseCandidates = page.FindControl<SettingsCheckBox>("chkCheckForRCVersions")!;
             CheckBox commitAndPushForcedWhenAmend = page.FindControl<CheckBox>("chkCommitAndPushForcedWhenAmend")!;
 
             alwaysShowCheckoutDialog.IsChecked.Should().BeTrue();
             useLocalChangesAction.IsChecked.Should().BeFalse();
             dontShowHelpImages.IsChecked.Should().BeTrue();
             alwaysShowAdvancedOptions.IsChecked.Should().BeFalse();
-            autoNormaliseBranchName.IsChecked.Should().BeFalse();
+            autoNormaliseBranchName.Checked.Should().BeFalse();
             autoNormaliseSymbol.IsEnabled.Should().BeFalse();
             autoNormaliseSymbol.SelectedItem!.ToString().Should().Be("-");
             updatesGroup.IsVisible.Should().BeTrue();
-            consoleEmulatorRow.IsVisible.Should().BeTrue();
             consoleEmulator.IsVisible.Should().BeTrue();
-            consoleEmulator.IsChecked.Should().BeTrue();
+            consoleEmulator.Checked.Should().BeTrue();
             checkForUpdates.IsVisible.Should().BeTrue();
             checkForReleaseCandidates.IsVisible.Should().BeTrue();
 
@@ -3390,12 +3464,12 @@ public sealed class SettingsDialogTests
             useLocalChangesAction.IsChecked = true;
             dontShowHelpImages.IsChecked = false;
             alwaysShowAdvancedOptions.IsChecked = true;
-            autoNormaliseBranchName.IsChecked = true;
+            autoNormaliseBranchName.Checked = true;
             autoNormaliseSymbol.IsEnabled.Should().BeTrue();
             autoNormaliseSymbol.SelectedItem = autoNormaliseSymbol.Items
                 .Cast<object>()
                 .Single(item => item.ToString() == "(none)");
-            consoleEmulator.IsChecked = false;
+            consoleEmulator.Checked = false;
             commitAndPushForcedWhenAmend.IsChecked = true;
             page.SaveSettings();
 

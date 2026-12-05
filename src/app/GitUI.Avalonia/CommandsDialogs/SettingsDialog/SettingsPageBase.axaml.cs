@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.LogicalTree;
@@ -32,6 +32,8 @@ public abstract partial class SettingsPageBase : TranslatedControl, ISettingsPag
 
     protected SettingsPageBase(IServiceProvider serviceProvider)
     {
+        // Keep the source settings GroupBox presentation across the built-in and plugin pages.
+        Classes.Add("gitextensions-settings-page");
         ServiceProvider = serviceProvider;
     }
 

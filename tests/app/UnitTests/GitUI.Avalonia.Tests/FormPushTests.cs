@@ -1,8 +1,9 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -191,7 +192,13 @@ public sealed class FormPushTests
             form.CheckForceWithLease();
 
             forceWithLease.IsChecked.Should().BeTrue();
-            form.CaptureRenderedFrame().Should().NotBeNull("the reduced push dialog should render headlessly");
+            using IDisposable? initialFrame = form.CaptureRenderedFrame();
+            initialFrame.Should().NotBeNull();
+            Image pushImage = push.GetVisualDescendants().OfType<Image>().Single();
+            AccessText pushCaption = push.GetVisualDescendants().OfType<AccessText>().Single();
+            pushImage.TranslatePoint(default, push)!.Value.X.Should().BeLessThan(8);
+            (pushCaption.TranslatePoint(default, push)!.Value.X + (pushCaption.Bounds.Width / 2))
+                .Should().BeApproximately(push.Bounds.Width / 2, 1);
 
             Control groupBox2 = form.FindControl<Control>("groupBox2")!;
             TabControl tabs = form.FindControl<TabControl>("TabControlTagBranch")!;
@@ -249,12 +256,20 @@ public sealed class FormPushTests
         {
             ComboBox remotes = form.FindControl<ComboBox>("_NO_TRANSLATE_Remotes")!;
             RadioButton pushToUrl = form.FindControl<RadioButton>("PushToUrl")!;
-            remotes.Focus(Avalonia.Input.NavigationMethod.Tab).Should().BeTrue();
+            GitUI.UserControls.FolderBrowserButton browser = form.FindControl<GitUI.UserControls.FolderBrowserButton>("folderBrowserButton1")!;
+            IconButton browse = browser.FindControl<IconButton>("buttonBrowse")!;
+            Dispatcher.UIThread.RunJobs();
+            Image image = browse.GetVisualDescendants().OfType<Image>().Single();
+            browse.IsEffectivelyEnabled.Should().BeFalse();
+            image.Source.Should().NotBeSameAs(browse.Icon);
+            remotes.Focus(NavigationMethod.Tab).Should().BeTrue();
 
             pushToUrl.IsChecked = true;
-            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Dispatcher.UIThread.RunJobs();
 
             pushToUrl.IsKeyboardFocusWithin.Should().BeTrue();
+            browse.IsEffectivelyEnabled.Should().BeTrue();
+            image.Source.Should().BeSameAs(browse.Icon);
         }
         finally
         {
