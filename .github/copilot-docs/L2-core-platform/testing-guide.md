@@ -43,8 +43,9 @@ dotnet test --project tests\app\IntegrationTests\BugReporter.IntegrationTests --
 ```
 
 For a TRX report, add `--report-trx --results-directory <directory>`. CI runs one test module at a
-time with `--max-parallel-test-modules 1`. Each test executable keeps its Git Extensions settings
-in `TestAppData` under its own output directory, including during discovery in Visual Studio.
+time with `--max-parallel-test-modules 1`. Before discovery, each host selects its own temporary
+settings directory and registry key, so separate runs can overlap without sharing a profile.
+See [running integration tests in worktrees](../../../CONTRIBUTING.md#running-integration-tests-in-worktrees).
 
 ## Hard rules
 

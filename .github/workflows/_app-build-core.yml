@@ -192,7 +192,8 @@ jobs:
 
     - name: Run tests
       if: ${{ !inputs.release }}
-      # Keep the CI run sequential. Capture a minidump if a test host stops reporting progress.
+      # Run one module at a time on CI; separate local test hosts have private profiles and need no shared lock.
+      # Capture a minidump if a test host stops reporting progress.
       run: >-
         dotnet test -c Release --no-build --max-parallel-test-modules 1
         --results-directory artifacts\Release\TestsResults --report-trx

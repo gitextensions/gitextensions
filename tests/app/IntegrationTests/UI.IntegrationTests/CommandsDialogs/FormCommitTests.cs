@@ -75,7 +75,6 @@ public class FormCommitTests
         {
             ToolStripStatusLabel commitAuthorStatus = form.GetTestAccessor().CommitAuthorStatusToolStripStatusLabel;
 
-            await Task.Delay(1000);
             await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 
             commitAuthorStatus.Text.Should().Be("Committer author <author@mail.com>");
