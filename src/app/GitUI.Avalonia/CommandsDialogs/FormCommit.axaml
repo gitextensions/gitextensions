@@ -93,7 +93,7 @@
                                Grid.Column="1"
                                Width="23"
                                Height="23"
-                               Classes="gitextensions-icon-only"
+                               Classes="gitextensions-toolbar-button gitextensions-icon-only"
                                Icon="{x:Static properties:Images.UnstageAll}"
                                IsEnabled="False" />
             <Separator x:Name="toolStripSeparator11"
@@ -105,12 +105,14 @@
                                Grid.Column="3"
                                Width="70"
                                Height="23"
+                               Classes="gitextensions-toolbar-button"
                                Icon="{x:Static properties:Images.Unstage}"
                                Content="_Unstage" />
             <compat:IconButton x:Name="toolStageItem"
                                Grid.Column="5"
                                Width="56"
                                Height="23"
+                               Classes="gitextensions-toolbar-button"
                                Icon="{x:Static properties:Images.Stage}"
                                Content="_Stage"
                                IsEnabled="False" />
@@ -124,7 +126,7 @@
                                Grid.Column="7"
                                Width="23"
                                Height="23"
-                               Classes="gitextensions-icon-only"
+                               Classes="gitextensions-toolbar-button gitextensions-icon-only"
                                Icon="{x:Static properties:Images.StageAll}"
                                IsEnabled="False" />
           </Grid>
@@ -261,14 +263,14 @@
                 Grid.Row="0"
                 Grid.Column="1"
                 Height="28"
-                ColumnDefinitions="130,*,62,16"
+                ColumnDefinitions="Auto,*,Auto,16"
                 ClipToBounds="True">
             <compat:IconDropDownButton x:Name="commitMessageToolStripMenuItem"
                                        Grid.Column="0"
-                                       Width="129"
+                                       MinWidth="129"
                                        Height="23"
                                        Margin="1,0,0,0"
-                                       Classes="gitextensions-toolbar-button"
+                                       Classes="gitextensions-toolbar-button gitextensions-icon-and-text"
                                        Icon="{x:Static properties:Images.WorkingDirChanges}"
                                        Content="Commit _message">
               <compat:IconDropDownButton.Flyout>
@@ -285,10 +287,9 @@
 
             <compat:IconDropDownButton x:Name="tsmiOptions"
                                        Grid.Column="2"
-                                       Width="62"
+                                       MinWidth="62"
                                        Height="23"
                                        Classes="gitextensions-toolbar-button"
-                                       Icon="{x:Static properties:Images.Settings}"
                                        Content="_Options">
               <compat:IconDropDownButton.Flyout>
                 <Flyout Placement="BottomEdgeAlignedRight"
@@ -371,9 +372,9 @@
                         ClipToBounds="True">
               <compat:IconDropDownButton x:Name="commitTemplatesToolStripMenuItem"
                                          compat:TranslationCompat.UseToolTipText="True"
-                                         Width="135"
+                                         MinWidth="135"
                                          Height="23"
-                                         Classes="gitextensions-toolbar-button"
+                                         Classes="gitextensions-toolbar-button gitextensions-icon-and-text"
                                          Icon="{x:Static properties:Images.CommitTemplates}"
                                          Content="Commit _templates"
                                          ToolTip.Tip="Commit templates">
@@ -395,9 +396,10 @@
             <DropDownButton x:Name="toolbarCommitOverflow"
                             compat:TranslationCompat.TranslateText="False"
                             Grid.Column="3"
-                            Width="18"
+                            Width="16"
                             Height="23"
-                            Padding="0"
+                            Classes="gitextensions-toolbar-button gitextensions-native-toolstrip-drop-down-button"
+                            HorizontalContentAlignment="Center"
                             Content="»">
               <DropDownButton.Flyout>
                 <compat:WinFormsMenuFlyout>
