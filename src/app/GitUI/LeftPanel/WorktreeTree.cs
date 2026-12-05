@@ -500,8 +500,30 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         "SYSTEMROOT",
     ];
 
+    private static readonly IReadOnlyDictionary<string, GitWorktree> NoWorktrees = new Dictionary<string, GitWorktree>();
+
+    /// <summary>
+    ///  Gets the worktrees by the branch checked out in them.
+    /// </summary>
+    private static IReadOnlyDictionary<string, GitWorktree> GetWorktreeByBranch(IEnumerable<WorktreeNode> worktreeNodes)
+    {
+        Dictionary<string, GitWorktree> worktreeByBranch = new(StringComparer.Ordinal);
+        foreach (WorktreeNode node in worktreeNodes)
+        {
+            if (node.Worktree is { HeadType: GitWorktreeHeadType.Branch, Branch: string branch })
+            {
+                // Git checks out a branch in one worktree only, unless forced to.
+                worktreeByBranch.TryAdd(branch, node.Worktree);
+            }
+        }
+
+        return worktreeByBranch;
+    }
+
     protected override void PostFillTreeViewNode(bool firstTime)
     {
+        BranchWorktreesChanged?.Invoke(GetWorktreeByBranch(DepthEnumerator<WorktreeNode>()));
+
         if (!firstTime)
         {
             RestoreFolders();
@@ -524,6 +546,41 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
             folder.Expand();
         }
     }
+
+    /// <summary>
+    ///  Raised on the UI thread with the worktrees by the branch checked out in them, each time the worktrees are loaded,
+    ///  and with none when the tree is hidden.
+    /// </summary>
+    internal event Action<IReadOnlyDictionary<string, GitWorktree>>? BranchWorktreesChanged;
+
+    public override void Dispose()
+    {
+        // Disposing detaches the tree, which must not restyle the branches of a panel being disposed.
+        BranchWorktreesChanged = null;
+        base.Dispose();
+    }
+
+    protected override void OnAttached()
+    {
+        base.OnAttached();
+
+        // The tree is shown again with the worktrees loaded before it was hidden, without a reload.
+        BranchWorktreesChanged?.Invoke(GetWorktreeByBranch(DepthEnumerator<WorktreeNode>()));
+    }
+
+    protected override void OnDetached()
+    {
+        base.OnDetached();
+
+        // No worktrees are loaded while the tree is hidden.
+        BranchWorktreesChanged?.Invoke(NoWorktrees);
+    }
+
+    /// <summary>
+    ///  Finds the node of the worktree at <paramref name="path"/>.
+    /// </summary>
+    internal WorktreeNode? FindWorktree(string path)
+        => DepthEnumerator<WorktreeNode>().FirstOrDefault(node => node.Worktree.Path == path);
 
     public void CreateWorktree(IWin32Window owner)
     {
