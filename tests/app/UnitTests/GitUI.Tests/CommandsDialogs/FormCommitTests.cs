@@ -15,8 +15,10 @@ public class FormCommitTests
     public void Setup()
     {
         ServiceContainer serviceContainer = new();
+        serviceContainer.AddService(Substitute.For<IGitExecutorProvider>());
         serviceContainer.AddService(Substitute.For<GitUI.Hotkey.IHotkeySettingsManager>());
         serviceContainer.AddService(Substitute.For<ResourceManager.IHotkeySettingsLoader>());
+        serviceContainer.AddService(Substitute.For<GitUI.ScriptsEngine.IScriptsManager>());
         serviceContainer.AddService(Substitute.For<GitUI.ScriptsEngine.IScriptsRunner>());
         GitUICommands commands = new(serviceContainer, _gitModule);
         _formCommit = new FormCommit(commands);

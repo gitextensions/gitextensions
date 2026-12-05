@@ -17,15 +17,15 @@ internal sealed class SubmoduleTree : Tree
     private Nodes? _currentNodes = null;
 
     /// <summary>
-    ///  Gets the owning repository tree control's services.
+    ///  Gets the executor provider for this tree's submodules.
     /// </summary>
-    internal IServiceProvider ServiceProvider { get; }
+    internal IGitExecutorProvider ExecutorProvider { get; }
 
     public SubmoduleTree(TreeNode treeNode, IGitUICommandsSource commandsSource, IServiceProvider serviceProvider)
         : base(treeNode, commandsSource)
     {
-        ServiceProvider = serviceProvider;
-        _submoduleStatusProvider = ServiceProvider.GetRequiredService<ISubmoduleStatusProvider>();
+        ExecutorProvider = serviceProvider.GetRequiredService<IGitExecutorProvider>();
+        _submoduleStatusProvider = serviceProvider.GetRequiredService<ISubmoduleStatusProvider>();
         _submoduleStatusProvider.StatusUpdating += Provider_StatusUpdating;
         _submoduleStatusProvider.StatusUpdated += Provider_StatusUpdated;
     }
@@ -410,7 +410,7 @@ internal sealed class SubmoduleTree : Tree
             return;
         }
 
-        GitModule module = new(ServiceProvider.GetRequiredService<IGitExecutorProvider>(), node.Info.Path);
+        GitModule module = new(ExecutorProvider, node.Info.Path);
         module.ResetAllChanges(clean: resetType == FormResetChanges.ActionEnum.ResetAndDelete);
     }
 

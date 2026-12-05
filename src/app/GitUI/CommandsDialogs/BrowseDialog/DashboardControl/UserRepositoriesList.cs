@@ -64,11 +64,20 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     public event EventHandler<GitModuleEventArgs>? GitModuleChanged;
 
-    private IUserRepositoriesListController Controller
-        => field ??= new UserRepositoriesListController(
-            RepositoryHistoryManager.Locals,
-            new InvalidRepositoryRemover(),
-            ServiceProvider.GetRequiredService<IRepositoryCurrentBranchNameCache>());
+    private const string NotBound = "The repository list is not bound to a dashboard.";
+    private IUserRepositoriesListController? _controller;
+    private IGitExecutorProvider? _executorProvider;
+    private IUserRepositoriesListController Controller => _controller ?? throw new InvalidOperationException(NotBound);
+    private IGitExecutorProvider ExecutorProvider => _executorProvider ?? throw new InvalidOperationException(NotBound);
+
+    /// <summary>
+    ///  Supplies the owner-dependent services after the designer creates the list.
+    /// </summary>
+    internal void Bind(IUserRepositoriesListController controller, IGitExecutorProvider executorProvider)
+    {
+        _controller = controller;
+        _executorProvider = executorProvider;
+    }
 
     public UserRepositoriesList()
     {
@@ -908,7 +917,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
             string dir = fileNameArray[0];
             if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
             {
-                GitModule module = new(ServiceProvider.GetRequiredService<IGitExecutorProvider>(), dir);
+                GitModule module = new(ExecutorProvider, dir);
 
                 if (!module.IsValidGitWorkingDir())
                 {
@@ -954,7 +963,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
         if (Controller.IsValidGitWorkingDir(repository.Path))
         {
-            OnModuleChanged(new GitModuleEventArgs(new GitModule(ServiceProvider.GetRequiredService<IGitExecutorProvider>(), repository.Path)));
+            OnModuleChanged(new GitModuleEventArgs(new GitModule(ExecutorProvider, repository.Path)));
             return true;
         }
 

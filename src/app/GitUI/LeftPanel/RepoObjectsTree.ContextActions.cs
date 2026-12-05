@@ -282,7 +282,7 @@ partial class RepoObjectsTree : IMenuItemFactory
 
         if (hasSingleSelection && selectedLocalBranch?.Visible == true)
         {
-            contextMenu.AddUserScripts(runScriptToolStripMenuItem, ExecuteCommand, script => script.AddToRevisionGridContextMenu, ServiceProvider);
+            contextMenu.AddUserScripts(runScriptToolStripMenuItem, ExecuteCommand, script => script.AddToRevisionGridContextMenu, ScriptsManager, BoundHotkeys);
         }
         else
         {

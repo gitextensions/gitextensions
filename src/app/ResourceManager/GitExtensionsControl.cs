@@ -14,9 +14,25 @@ public class GitExtensionsControl : TranslatedControl
 
     private bool _serviceProviderLoaded = false;
 
+    /// <summary>
+    ///  Gets or sets the hotkey loader bound when an owner becomes available.
+    /// </summary>
+    protected IHotkeySettingsLoader? HotkeySettingsLoader { get; set; }
+
+    /// <summary>
+    ///  Gets the loader for operations that require configured hotkeys.
+    /// </summary>
+    protected IHotkeySettingsLoader BoundHotkeys => HotkeySettingsLoader ?? throw new InvalidOperationException($"{GetType().Name} has no hotkey settings loader.");
+
     protected override void OnRuntimeLoad()
     {
         base.OnRuntimeLoad();
+        if (HotkeysEnabled)
+        {
+            // A standalone designer-created control has no containing form in its constructor.
+            HotkeySettingsLoader ??= ServiceProvider.GetRequiredService<IHotkeySettingsLoader>();
+        }
+
         _serviceProviderLoaded = true;
     }
 
@@ -87,7 +103,7 @@ public class GitExtensionsControl : TranslatedControl
             return [];
         }
 
-        return ServiceProvider.GetRequiredService<IHotkeySettingsLoader>().LoadHotkeys(hotkeySettingsName);
+        return BoundHotkeys.LoadHotkeys(hotkeySettingsName);
     }
 
     /// <summary>Checks if a hotkey wants to handle the key before letting the message propagate.</summary>

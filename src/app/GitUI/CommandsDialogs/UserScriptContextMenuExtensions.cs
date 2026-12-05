@@ -17,23 +17,23 @@ public static class UserScriptContextMenuExtensions
     /// <param name="contextMenu">The context menu to add user scripts to.</param>
     /// <param name="hostMenuItem">The menu item user scripts not marked as <see cref="ScriptInfo.AddToRevisionGridContextMenu"/> are added to.</param>
     /// <param name="scriptInvoker">The handler that handles user script invocation.</param>
-    /// <param name="serviceProvider">The DI service provider.</param>
+    /// <param name="scriptsManager">The scripts available to the owning view.</param>
+    /// <param name="hotkeySettingsLoader">The hotkey settings of the owning view.</param>
     /// <returns><see langword="true"/> if any scripts were added to menus; otherwise <see langword="false"/>.</returns>
-    public static bool AddUserScripts(this ContextMenuStrip contextMenu, ToolStripMenuItem hostMenuItem, Func<int, bool> scriptInvoker, Func<ScriptInfo, bool> scriptFilterAddDirect, IServiceProvider serviceProvider)
+    public static bool AddUserScripts(this ContextMenuStrip contextMenu, ToolStripMenuItem hostMenuItem, Func<int, bool> scriptInvoker, Func<ScriptInfo, bool> scriptFilterAddDirect, IScriptsManager scriptsManager, IHotkeySettingsLoader hotkeySettingsLoader)
     {
         ArgumentNullException.ThrowIfNull(contextMenu);
         ArgumentNullException.ThrowIfNull(hostMenuItem);
         ArgumentNullException.ThrowIfNull(scriptInvoker);
-        ArgumentNullException.ThrowIfNull(serviceProvider);
+        ArgumentNullException.ThrowIfNull(scriptsManager);
+        ArgumentNullException.ThrowIfNull(hotkeySettingsLoader);
 
         RemoveOwnScripts(contextMenu, hostMenuItem);
         int hostItemIndex = contextMenu.Items.IndexOf(hostMenuItem);
         int lastScriptItemIndex = hostItemIndex;
 
-        IScriptsManager scriptsManager = serviceProvider.GetRequiredService<IScriptsManager>();
         IEnumerable<ScriptInfo> scripts = scriptsManager.GetScripts().Where(x => x.Enabled);
 
-        IHotkeySettingsLoader hotkeySettingsLoader = serviceProvider.GetRequiredService<IHotkeySettingsLoader>();
         IReadOnlyList<HotkeyCommand> hotkeys = hotkeySettingsLoader.LoadHotkeys(FormSettings.HotkeySettingsName);
         bool itemsAdded = false;
 

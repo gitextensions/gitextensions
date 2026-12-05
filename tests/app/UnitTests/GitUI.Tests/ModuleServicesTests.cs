@@ -30,6 +30,57 @@ public class ModuleServicesTests
     }
 
     [Test]
+    public void ExecuteCommand_should_reuse_bound_scripts_but_run_against_the_current_commands()
+    {
+        const int command = 42;
+        IServiceProvider root = Substitute.For<IServiceProvider>();
+        IScriptsManager scripts = Substitute.For<IScriptsManager>();
+        IScriptsRunner runner = Substitute.For<IScriptsRunner>();
+        ScriptInfo script = new() { HotkeyCommandIdentifier = command };
+        scripts.GetScript(command).Returns(script);
+        root.GetService(typeof(IScriptsManager)).Returns(scripts);
+        root.GetService(typeof(IScriptsRunner)).Returns(runner);
+        IGitUICommands first = new GitUICommands(root, Substitute.For<IGitModule>());
+        IGitUICommands second = first.WithGitModule(Substitute.For<IGitModule>());
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(first);
+        using TestModuleControl view = new() { UICommandsSource = source };
+        root.ClearReceivedCalls();
+
+        view.RunCommand(command).Should().BeTrue();
+        source.UICommands.Returns(second);
+        view.RunCommand(command).Should().BeTrue();
+
+        runner.Received(1).RunScript(script, view, first, Arg.Any<IScriptOptionsProvider>());
+        runner.Received(1).RunScript(script, view, second, Arg.Any<IScriptOptionsProvider>());
+        root.DidNotReceive().GetService(Arg.Any<Type>());
+    }
+
+    [Test]
+    public void UICommands_should_bind_form_services_on_first_assignment_only()
+    {
+        IServiceProvider root = Substitute.For<IServiceProvider>();
+        IHotkeySettingsLoader hotkeys = Substitute.For<IHotkeySettingsLoader>();
+        IScriptsRunner runner = Substitute.For<IScriptsRunner>();
+        IScriptsManager scripts = Substitute.For<IScriptsManager>();
+        root.GetService(typeof(IHotkeySettingsLoader)).Returns(hotkeys);
+        root.GetService(typeof(IScriptsRunner)).Returns(runner);
+        root.GetService(typeof(IScriptsManager)).Returns(scripts);
+        IGitUICommands first = new GitUICommands(root, Substitute.For<IGitModule>());
+        IGitUICommands second = first.WithGitModule(Substitute.For<IGitModule>());
+        using TestModuleForm form = new(null);
+
+        form.AssignCommands(first);
+        root.ClearReceivedCalls();
+        form.AssignCommands(second);
+
+        form.HotkeySettingsReader.Should().BeSameAs(hotkeys);
+        form.ScriptsRunner.Should().BeSameAs(runner);
+        form.Module.Should().BeSameAs(second.Module);
+        root.DidNotReceive().GetService(Arg.Any<Type>());
+    }
+
+    [Test]
     public void ServiceProvider_should_let_plain_child_controls_use_their_forms_services()
     {
         using ServiceContainer root = new();
@@ -86,11 +137,15 @@ public class ModuleServicesTests
     private sealed class TestModuleControl : GitModuleControl
     {
         public IServiceProvider Services => ServiceProvider;
+
+        public bool RunCommand(int command) => ExecuteCommand(command);
     }
 
-    private sealed class TestModuleForm(IGitUICommands commands) : GitModuleForm(commands)
+    private sealed class TestModuleForm(IGitUICommands? commands) : GitModuleForm(commands, enablePositionRestore: false)
     {
         public IServiceProvider Services => ServiceProvider;
+
+        public void AssignCommands(IGitUICommands commands) => UICommands = commands;
     }
 
     private sealed class TestPlainControl : GitExtensionsControl

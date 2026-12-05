@@ -131,6 +131,7 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
 
     private const string _putty = "PuTTY";
     private DiffMergeToolConfigurationManager? _diffMergeToolConfigurationManager;
+    private readonly ICurrentGitModuleProvider? _moduleProvider;
 
     /// <summary>
     /// TODO: remove this direct dependency to another SettingsPage later when possible.
@@ -140,6 +141,7 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
     public ChecklistSettingsPage(IServiceProvider serviceProvider)
         : base(serviceProvider)
     {
+        _moduleProvider = serviceProvider.GetService<ICurrentGitModuleProvider>();
         InitializeComponent();
         GcmDetected.FlatAppearance.MouseOverBackColor.AdaptBackColor();
         GitFound.FlatAppearance.MouseOverBackColor.AdaptBackColor();
@@ -425,7 +427,7 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
         }
 
         IGitVersion nativeGitVersion = GitVersion.Current;
-        IGitModule? module = ServiceProvider.GetService<ICurrentGitModuleProvider>()?.Get();
+        IGitModule? module = _moduleProvider?.Get();
         IGitVersion usedGitVersion = module?.IsValidGitWorkingDir() is true ? GitVersion.CurrentVersion(module.GitExecutable) : nativeGitVersion;
         string displayedVersion = nativeGitVersion == usedGitVersion ? $"{nativeGitVersion}" : $"{nativeGitVersion} / WSL {usedGitVersion}";
 

@@ -2550,7 +2550,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
         SetEnabled(openPullRequestPageStripMenuItem, !string.IsNullOrWhiteSpace(revision.BuildStatus?.PullRequestUrl));
 
-        mainContextMenu.AddUserScripts(runScriptToolStripMenuItem, ExecuteCommand, script => script.AddToRevisionGridContextMenu, ServiceProvider);
+        mainContextMenu.AddUserScripts(runScriptToolStripMenuItem, ExecuteCommand, script => script.AddToRevisionGridContextMenu, ScriptsManager, BoundHotkeys);
 
         UpdateSeparators();
 

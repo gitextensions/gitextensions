@@ -43,7 +43,7 @@ public class GitStatisticsPlugin : GitPluginBase, IGitPluginForRepository
 
         bool countSubmodule = !_ignoreSubmodules.ValueOrDefault(Settings);
 
-        FormGitStatistics formStatistics = new(args.GitUICommands.GetRequiredService<IGitExecutorProvider>(), args.GitModule, _codeFiles.ValueOrDefault(Settings), countSubmodule)
+        FormGitStatistics formStatistics = new(args.GitUICommands, _codeFiles.ValueOrDefault(Settings), countSubmodule)
         {
             DirectoriesToIgnore = _ignoreDirectories.ValueOrDefault(Settings).Replace("/", "\\")
         };

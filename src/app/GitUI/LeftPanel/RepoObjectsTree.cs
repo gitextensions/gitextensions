@@ -44,10 +44,12 @@ public sealed partial class RepoObjectsTree : GitModuleControl
     private IAheadBehindDataProvider? _aheadBehindDataProvider;
     private bool _searchCriteriaChanged;
     private ICheckRefs _refsSource = null!;
+    private readonly IConfigFileRemoteSettingsManager _remotesManager;
     private IRevisionGridInfo _revisionGridInfo = null!;
 
     public RepoObjectsTree()
     {
+        _remotesManager = ServiceProvider.GetRequiredService<IConfigFileRemoteSettingsManager>();
         Disposed += (s, e) =>
         {
             _selectionCancellationTokenSequence.Dispose();
@@ -424,7 +426,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
             SelectedImageKey = nameof(Images.BranchRemoteRoot)
         };
 
-        _remotesTree = new RemoteBranchTree(rootNode, UICommandsSource, _aheadBehindDataProvider, _refsSource, ServiceProvider.GetRequiredService<IConfigFileRemoteSettingsManager>());
+        _remotesTree = new RemoteBranchTree(rootNode, UICommandsSource, _aheadBehindDataProvider, _refsSource, _remotesManager);
     }
 
     private void CreateWorktrees()
