@@ -1598,9 +1598,25 @@ public sealed class FileHistoryTests
                     .OfType<GitUI.UserControls.RevisionGrid.LoadingControl>().Any(mask => mask.IsVisible && mask.IsAnimating);
             }
 
-            revisionGrid.SelectRevision(firstRevision);
+            ListBox revisions = revisionGrid._gridView;
+            Point hit = default;
+            await WaitUntilAsync(() =>
+            {
+                using IDisposable? frame = form.CaptureRenderedFrame();
+                GitRevision? revision = revisions.Items.OfType<GitRevision>().FirstOrDefault(item => item.ObjectId == firstRevision);
+                return revision is not null
+                    && revisions.ContainerFromItem(revision) is Control row
+                    && row.TranslatePoint(new Point(20, row.Bounds.Height / 2), form) is Point point
+                    && form.InputHitTest(hit = point) is Visual input
+                    && (ReferenceEquals(input, row) || row.IsVisualAncestorOf(input));
+            }, () => $"the history row for {firstRevision} should be rendered and accept input");
+            form.MouseDown(hit, MouseButton.Left);
+            form.MouseUp(hit, MouseButton.Left);
+            await WaitUntilAsync(() => revisionGrid.SelectedRevision?.ObjectId == firstRevision,
+                () => $"the selected history revision should be {firstRevision}");
             await WaitUntilAsync(() => commitInfo.Revision?.ObjectId == firstRevision
-                && header.GetPlainText().Contains(firstRevision.ToShortString(), StringComparison.Ordinal));
+                && header.GetPlainText().Contains(firstRevision.ToShortString(), StringComparison.Ordinal),
+                () => $"the Blame header should show {firstRevision}, actual revision: {commitInfo.Revision?.ObjectId}, header: {header.GetPlainText()}");
             blame.BlameFile.GetText().Should().Contain("initial line").And.NotContain("second line");
             using AwesomeAssertions.Execution.AssertionScope assertions = new();
             maskShown.Should().BeTrue("the Blame tab covers stale content while the source request runs");

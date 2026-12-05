@@ -251,8 +251,9 @@ public static class TaskDialog
                 button.IsDefault = page.DefaultButton is null
                     ? isFirst
                     : ReferenceEquals(pageButton, page.DefaultButton);
-                button.IsCancel = pageButton == TaskDialogButton.Cancel
-                    || (!page.AllowCancel && pageButton == TaskDialogButton.No);
+
+                // WinForms only enables Escape for a Cancel action or an explicitly cancelable page.
+                button.IsCancel = pageButton == TaskDialogButton.Cancel;
                 isFirst = false;
                 buttonPanel.Children.Add(button);
             }

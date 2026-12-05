@@ -1,8 +1,9 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
@@ -147,9 +148,11 @@ public sealed class ReleaseNotesGeneratorPluginTests
         module.GitExecutable.RunCommand("commit --allow-empty -m Release").Should().BeTrue();
         const string release = "release&next";
         module.GitExecutable.RunCommand(new GitArgumentBuilder("tag") { release }).Should().BeTrue();
+        ObjectId head = module.GetCurrentCheckout();
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         using ReleaseNotesGeneratorForm form = new(new GitUIEventArgs(ownerForm: null, commands));
+        using IDisposable clipboardHost = DialogTestSupport.UseNativeClipboard(form);
         form.Show();
         try
         {
@@ -159,33 +162,63 @@ public sealed class ReleaseNotesGeneratorPluginTests
             TextBlock count = form.FindControl<TextBlock>("labelRevCount")!;
             Control copyGroup = form.FindControl<Control>("groupBoxCopy")!;
             Button generate = form.FindControl<Button>("buttonGenerate")!;
-            Button copyHtml = form.FindControl<Button>("buttonCopyAsHtml")!;
-            from.Text = fromRevision;
-            to.Text = release;
-            generate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, generate));
+            Enter(from, fromRevision);
+            Enter(to, release);
+            form.ClickControl(generate);
             count.Text.Should().Be("1");
             output.Text.Should().Contain("Release");
             copyGroup.IsEnabled.Should().BeTrue();
 
-            from.Text = "HEAD";
-            to.Text = "HEAD";
+            Enter(from, "HEAD");
+            Enter(to, "HEAD");
             CreateTextTable(form, new GitLogLineParser().Parse(output.Text!.Split('\n')), suppressEmptyLines: true, separateColumnWithTabInsteadOfSpaces: true)
                 .Should().Contain($"from '{fromRevision}' to '{release}'");
-            copyHtml.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, copyHtml));
-            await ClipboardOperations(form).JoinPendingOperationsAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
             IClipboard clipboard = form.Clipboard!;
-            string? html = await clipboard.TryGetTextAsync();
+            (await CopyAsync("buttonCopyOrigOutput")).Should().Be(output.Text);
+            (await CopyAsync("buttonCopyAsTextTableTab")).Should().Contain("\tRelease");
+            (await CopyAsync("buttonCopyAsTextTableSpace")).Should().Contain(" Release").And.NotContain("\tRelease");
+            string? html = await CopyAsync("buttonCopyAsHtml");
             html.Should().Contain($"from '{fromRevision}' to 'release&amp;next'").And.Contain("Release");
 
-            generate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, generate));
-
+            form.ClickControl(to);
+            form.PressKey(Key.Enter, PhysicalKey.Enter);
             count.Text.Should().Be("0");
             output.Text.Should().BeEmpty();
             copyGroup.IsEnabled.Should().BeFalse();
+
+            async Task<string?> CopyAsync(string field)
+            {
+                form.ClickControl(form.FindControl<Button>(field)!);
+                await ClipboardOperations(form).JoinPendingOperationsAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+                return await clipboard.TryGetTextAsync();
+            }
+
+            void Enter(TextBox target, string text)
+            {
+                form.ClickControl(target);
+                form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                form.KeyTextInput(text);
+            }
         }
         finally
         {
             form.Close();
+        }
+
+        using ReleaseNotesGeneratorForm reopened = new(new GitUIEventArgs(ownerForm: null, commands));
+        reopened.Show();
+        try
+        {
+            reopened.FindControl<TextBox>("textBoxRevFrom")!.Text.Should().BeNullOrEmpty();
+            reopened.FindControl<TextBox>("textBoxResult")!.Text.Should().BeNullOrEmpty();
+            reopened.FindControl<Control>("groupBoxCopy")!.IsEnabled.Should().BeFalse();
+            reopened.FindControl<Button>("buttonGenerate")!.IsDefault.Should().BeTrue();
+            module.GetCurrentCheckout().Should().Be(head);
+            module.GetRefs(RefsFilter.Tags).Select(reference => reference.LocalName).Should().Equal(release);
+        }
+        finally
+        {
+            reopened.Close();
         }
     }
 

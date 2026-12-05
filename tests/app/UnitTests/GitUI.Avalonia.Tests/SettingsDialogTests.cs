@@ -7,9 +7,11 @@ using Avalonia.Controls.Platform;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -2875,6 +2877,127 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Script_icon_input_should_replace_both_sources_and_reopen_the_escaped_script_name()
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new("script icon");
+        string iconPath = Path.Combine(repository.TemporaryPath, "custom icon.png");
+        using (RenderTargetBitmap icon = new(new PixelSize(9, 11)))
+        {
+            icon.Save(iconPath, PngBitmapEncoderOptions.Default);
+        }
+
+        ScriptsManager manager = new();
+        manager.GetScripts().Clear();
+        ScriptInfo script = new() { Name = "Initial", Icon = "EditFile", Command = "git", Arguments = "version" };
+        manager.GetScripts().Add(script);
+        IImage original = script.GetIcon()!;
+        string? selectedName = null;
+        await EditAsync(manager, (window, page) =>
+        {
+            TextBox name = page.FindControl<TextBox>("txtName")!;
+            Enter(window, name, "&Build && Test");
+            ComboBox picker = page.FindControl<ComboBox>("cbxIcon")!;
+            object embedded = picker.Items[picker.SelectedIndex + 1]!;
+            selectedName = (((string? Name, IImage? Image))embedded).Name;
+            selectedName.Should().NotBeNullOrEmpty().And.NotBe("EditFile");
+            picker.BringIntoView();
+            picker.Focus().Should().BeTrue();
+            window.PressKey(Key.Down, PhysicalKey.ArrowDown);
+            picker.SelectedItem.Should().Be(embedded);
+            ListBox rowList = page.FindControl<ListBox>("lvScripts")!;
+            IImage? namedIcon = GetPreview();
+            namedIcon.Should().NotBeSameAs(original).And.NotBeNull();
+            TextBox iconFile = page.FindControl<TextBox>("txtIconFilePath")!;
+            if (OperatingSystem.IsWindows())
+            {
+                string associatedFile = Path.Combine(repository.TemporaryPath, "associated.txt");
+                File.WriteAllText(associatedFile, "local association fixture");
+                WinFormsShims.IIconExtractor? previous = WinFormsShims.ShimHost.IconExtractor;
+                WinFormsShims.ShimHost.IconExtractor = new AssociatedFileIconExtractor();
+                try
+                {
+                    Enter(window, iconFile, associatedFile);
+                    GetPreview().Should().NotBeSameAs(namedIcon).And.BeAssignableTo<Bitmap>()
+                        .Which.PixelSize.Should().Be(new PixelSize(16, 16));
+                }
+                finally
+                {
+                    WinFormsShims.ShimHost.IconExtractor = previous;
+                }
+            }
+
+            Enter(window, iconFile, iconPath);
+            GetPreview()!.Size.Should().Be(new Size(9, 11));
+            return Task.CompletedTask;
+
+            IImage? GetPreview()
+            {
+                using IDisposable? current = window.CaptureRenderedFrame();
+                return rowList.ContainerFromIndex(0)!.GetVisualDescendants().OfType<Image>().Single().Source;
+            }
+        });
+
+        new ScriptsManager().GetScripts().Should().ContainSingle().Which.GetIcon()!.Size.Should().Be(new Size(9, 11));
+        ScriptsManager reopened = new();
+        ScriptInfo persisted = reopened.GetScripts().Single();
+        persisted.Icon.Should().Be(selectedName);
+        persisted.IconFilePath.Should().Be(iconPath);
+        persisted.GetDisplayName().Should().Be("Build & Test");
+        await EditAsync(reopened, (window, page) =>
+        {
+            TextBox path = page.FindControl<TextBox>("txtIconFilePath")!;
+            path.Text.Should().Be(iconPath);
+            window.ClickControl(path);
+            window.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+            window.PressKey(Key.Back, PhysicalKey.Backspace);
+            return Task.CompletedTask;
+        });
+        ScriptInfo restored = new ScriptsManager().GetScripts().Single();
+        restored.IconFilePath.Should().BeNullOrEmpty();
+        restored.GetIcon()!.Size.Should().NotBe(new Size(9, 11));
+
+        static void Enter(Window window, TextBox input, string text)
+        {
+            window.ClickControl(input);
+            window.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+            window.KeyTextInput(text);
+        }
+
+        static async Task EditAsync(ScriptsManager scripts, Func<Window, ScriptsSettingsPage, Task> change)
+        {
+            IServiceProvider services = Substitute.For<IServiceProvider>();
+            services.GetService(typeof(IScriptsManager)).Returns(scripts);
+            ScriptsSettingsPage page = new(services);
+            page.LoadSettings();
+            Button save = new() { Content = "OK" };
+            DockPanel layout = new();
+            DockPanel.SetDock(save, Dock.Bottom);
+            layout.Children.Add(save);
+            layout.Children.Add(page);
+            using InitializedTestForm window = new() { Width = 1000, Height = 830, Content = layout, AcceptButton = save };
+            save.Click += (_, _) =>
+            {
+                page.SaveSettings();
+                window.Close();
+            };
+            window.Show();
+            try
+            {
+                using IDisposable? frame = window.CaptureRenderedFrame();
+                await change(window, page);
+                window.ClickControl(save);
+                window.IsVisible.Should().BeFalse();
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
     public void Scripts_settings_should_roundtrip_every_serialized_field()
     {
         ScriptInfo original = new()
@@ -3400,7 +3523,7 @@ public sealed class SettingsDialogTests
             page.SaveSettings();
 
             AppSettings.DontConfirmAmend.Value.Should().BeTrue();
-            AppSettings.DontConfirmUndoLastCommit.Value.Should().BeTrue();
+            AppSettings.DontConfirmUndoLastCommit.Value.Should().BeFalse("the original Checked getter treats Indeterminate as checked");
             AppSettings.DontConfirmCommitIfNoBranch.Value.Should().BeTrue();
             AppSettings.DontConfirmRebase.Value.Should().BeFalse();
             AppSettings.DontConfirmFetchAndPruneAll.Value.Should().BeTrue();

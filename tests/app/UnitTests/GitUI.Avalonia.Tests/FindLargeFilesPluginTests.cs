@@ -1,12 +1,15 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -20,7 +23,11 @@ using GitExtensions.Extensibility.Translations;
 using GitExtensions.Plugins.FindLargeFiles;
 using GitExtUtils;
 using GitUI;
+using GitUI.CommandsDialogs;
+using GitUI.CommandsDialogs.SettingsDialog;
+using GitUI.CommandsDialogs.SettingsDialog.Plugins;
 using GitUI.Compat;
+using GitUI.HelperDialogs;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -33,6 +40,17 @@ public sealed class FindLargeFilesPluginTests
 {
     private ServiceContainer _serviceContainer = null!;
     private string _workingDirectory = null!;
+    private bool _previousDesktopLifetime;
+
+    [OneTimeSetUp]
+    public void SetUpDesktopLifetime()
+    {
+        _previousDesktopLifetime = TestAppBuilder.UseDesktopLifetime;
+        TestAppBuilder.UseDesktopLifetime = true;
+    }
+
+    [OneTimeTearDown]
+    public void RestoreDesktopLifetime() => TestAppBuilder.UseDesktopLifetime = _previousDesktopLifetime;
 
     [SetUp]
     public void SetUp()
@@ -132,7 +150,9 @@ public sealed class FindLargeFilesPluginTests
     }
 
     [AvaloniaTest]
-    public async Task Find_large_files_form_should_publish_rows_while_a_later_revision_is_still_scanning()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Find_large_files_form_should_publish_rows_while_a_later_revision_is_still_scanning(bool cancel)
     {
         const string first = "1111111111111111111111111111111111111111";
         const string second = "2222222222222222222222222222222222222222";
@@ -177,6 +197,51 @@ public sealed class FindLargeFilesPluginTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         using FindLargeFilesForm form = new(threshold: 0.001f, commands);
+        if (cancel)
+        {
+            using InitializedTestForm owner = new();
+            owner.Show();
+            ListBox grid = form.FindControl<ListBox>("BranchesGrid")!;
+            Exception? failure = null;
+            using CancellationTokenSource watchdog = new(TimeSpan.FromSeconds(10));
+            using IDisposable dismiss = DispatcherTimer.Run(() =>
+            {
+                if (watchdog.IsCancellationRequested)
+                {
+                    failure = new TimeoutException("A second revision never reached the scan.");
+                    secondProcessMayExit.TrySetResult(0);
+                    form.Close();
+                    return false;
+                }
+
+                if (!secondProcessStarted.Task.IsCompleted)
+                {
+                    return true;
+                }
+
+                try
+                {
+                    form.Owner.Should().BeSameAs(owner);
+                    grid.Items.Cast<GitObject>().Should().ContainSingle().Which.Path.Should().Be("first.bin");
+                    form.ClickControl(form.FindControl<Button>("Cancel")!);
+                }
+                catch (Exception ex)
+                {
+                    failure = ex;
+                    secondProcessMayExit.TrySetResult(0);
+                    form.Close();
+                }
+
+                return false;
+            }, TimeSpan.FromMilliseconds(20));
+            form.ShowDialog(owner).Should().Be(WinFormsShims.DialogResult.Cancel);
+            failure.Should().BeNull();
+            form.IsVisible.Should().BeFalse();
+            secondProcessMayExit.TrySetResult(0);
+            grid.Items.Cast<GitObject>().Should().ContainSingle().Which.Path.Should().Be("first.bin");
+            return;
+        }
+
         form.Show();
         try
         {
@@ -189,7 +254,7 @@ public sealed class FindLargeFilesPluginTests
             Control firstRow = grid.ContainerFromItem(firstItem) ?? throw new AssertionException("The first scan row was not realized.");
             firstRow.GetVisualDescendants().OfType<CheckBox>().Single().IsEffectivelyEnabled.Should().BeFalse();
             grid.IsEffectivelyEnabled.Should().BeTrue();
-            grid.SelectedItem = firstItem;
+            form.ClickControl(firstRow);
             grid.SelectedItem.Should().BeSameAs(firstItem);
 
             Button delete = form.FindControl<Button>("Delete")!;
@@ -232,9 +297,10 @@ public sealed class FindLargeFilesPluginTests
     }
 
     [AvaloniaTest]
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task Find_large_files_form_should_keep_the_approved_paths_and_window(bool close)
+    [TestCase("approve")]
+    [TestCase("decline")]
+    [TestCase("close")]
+    public async Task Find_large_files_form_should_keep_the_approved_paths_and_window(string action)
     {
         GitModule module = CreateRepository();
         File.WriteAllBytes(Path.Combine(_workingDirectory, "later.bin"), Enumerable.Repeat((byte)1, 4096).ToArray());
@@ -242,14 +308,17 @@ public sealed class FindLargeFilesPluginTests
         module.GitExecutable.RunCommand("commit --quiet -m later").Should().BeTrue();
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
+        ObjectId original = module.GetCurrentCheckout();
         using FindLargeFilesForm form = new(threshold: 0.001f, commands);
+        using InitializedTestForm owner = new();
         FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
         object? previousHost = hostField.GetValue(null);
         int prompts = 0;
         try
         {
             WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
-            form.Show();
+            owner.Show();
+            form.Show(owner);
             Button delete = form.FindControl<Button>("Delete")!;
             using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
             while (!delete.IsEnabled)
@@ -259,17 +328,24 @@ public sealed class FindLargeFilesPluginTests
 
             ListBox grid = form.FindControl<ListBox>("BranchesGrid")!;
             GitObject first = grid.Items.Cast<GitObject>().Single(item => item.Path == "large.bin");
-            first.Delete = true;
+            grid.ScrollIntoView(first);
+            using IDisposable? frame = form.CaptureRenderedFrame();
+            Control row = grid.ContainerFromItem(first)!;
+            CheckBox select = row.GetVisualDescendants().OfType<CheckBox>().Single();
+            form.ClickControl(select);
+            first.Delete.Should().BeTrue();
+            WindowBase? confirmationOwner = null;
             using IDisposable modal = DialogTestSupport.OnMessageBoxOpened(dialog =>
             {
                 prompts++;
-                if (!close)
+                confirmationOwner = dialog.Owner;
+                if (action == "approve")
                 {
                     form.ClickControl(delete);
                 }
 
-                dialog.AnswerMessageBox(accept: true);
-                if (close)
+                dialog.AnswerMessageBox(accept: action != "decline");
+                if (action == "close")
                 {
                     form.Close();
                 }
@@ -278,8 +354,9 @@ public sealed class FindLargeFilesPluginTests
             form.ClickControl(delete);
 
             prompts.Should().Be(1);
-            commands.Received(close ? 0 : 1).StartBatchFileProcessDialog(Arg.Any<string>());
-            if (!close)
+            confirmationOwner.Should().BeSameAs(form);
+            commands.Received(action == "approve" ? 1 : 0).StartBatchFileProcessDialog(Arg.Any<string>());
+            if (action == "approve")
             {
                 commands.Received(1).StartBatchFileProcessDialog(Arg.Is<string>(command =>
                     command.Contains("large.bin", StringComparison.Ordinal)
@@ -287,11 +364,226 @@ public sealed class FindLargeFilesPluginTests
             }
 
             form.IsVisible.Should().BeFalse();
+            module.GetCurrentCheckout().Should().Be(original);
+            using FindLargeFilesForm reopened = new(threshold: 0.001f, commands);
+            ListBox result = reopened.FindControl<ListBox>("BranchesGrid")!;
+            reopened.CancelButton.Should().BeSameAs(reopened.FindControl<Button>("Cancel"));
+            using IDisposable dismiss = DispatcherTimer.Run(() =>
+            {
+                if (deadline.IsCancellationRequested)
+                {
+                    reopened.Close();
+                    return false;
+                }
+
+                if (!reopened.IsVisible || result.ItemCount != 2)
+                {
+                    return true;
+                }
+
+                reopened.PressKey(Key.Escape, PhysicalKey.Escape);
+                return reopened.IsVisible;
+            }, TimeSpan.FromMilliseconds(20));
+            reopened.ShowDialog(owner).Should().Be(WinFormsShims.DialogResult.Cancel);
+            result.Items.Cast<GitObject>().Should().HaveCount(2).And.OnlyContain(item => !item.Delete);
         }
         finally
         {
             form.Close();
+            owner.Close();
             hostField.SetValue(null, previousHost);
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Large_file_threshold_input_should_keep_the_repository_setting_and_limit_the_next_scan()
+    {
+        using AppSettingsTestScope settings = new();
+        GitModule module = CreateRepository();
+        File.WriteAllText(Path.Combine(_workingDirectory, "small.txt"), "small");
+        module.GitExecutable.RunCommand("add -- small.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m small").Should().BeTrue();
+        GitUICommands commands = new(_serviceContainer, module);
+        using InitializedTestForm owner = new();
+        owner.Show();
+        FindLargeFilesPlugin plugin = new();
+        plugin.SettingsContainer = new GitPluginSettingsContainer(plugin.Id, plugin.Description!);
+        SettingsPageReferenceByPlugin pageReference = new(plugin);
+        lock (PluginRegistry.Plugins)
+        {
+            PluginRegistry.Plugins.Add(plugin);
+        }
+
+        try
+        {
+            await OpenSettingsAsync(change: true);
+            await OpenSettingsAsync(change: false);
+            plugin.Register(commands);
+            ListBox? completedResults = null;
+            FindLargeFilesForm? scan = null;
+            using IDisposable observed = Window.WindowOpenedEvent.AddClassHandler<FindLargeFilesForm>((form, _) => scan = form);
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            using IDisposable dismiss = DispatcherTimer.Run(() =>
+            {
+                if (deadline.IsCancellationRequested)
+                {
+                    scan?.Close();
+                    return false;
+                }
+
+                if (scan is not { IsVisible: true } || !scan.FindControl<Button>("Delete")!.IsEnabled)
+                {
+                    return true;
+                }
+
+                completedResults = scan.FindControl<ListBox>("BranchesGrid")!;
+                scan.ClickControl(scan.FindControl<Button>("Cancel")!);
+                return false;
+            }, TimeSpan.FromMilliseconds(20));
+            plugin.Execute(new GitUIEventArgs(owner, commands)).Should().BeTrue();
+            scan.Should().NotBeNull();
+            completedResults.Should().NotBeNull();
+            completedResults!.Items.OfType<GitObject>().Select(item => item.Path).Should().Equal("large.bin");
+        }
+        finally
+        {
+            lock (PluginRegistry.Plugins)
+            {
+                PluginRegistry.Plugins.Remove(plugin);
+            }
+
+            plugin.Unregister(commands);
+            owner.Close();
+        }
+
+        async Task OpenSettingsAsync(bool change)
+        {
+            using FormSettings form = new(commands, pageReference) { Width = 1140, Height = 850 };
+            form.Show();
+            try
+            {
+                PluginSettingsPage page = form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<PluginSettingsPage>()
+                    .Single(setting => setting.GetTitle() == plugin.Name);
+                using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+                while (TopLevel.GetTopLevel(page) != form)
+                {
+                    await Task.Delay(20, timeout.Token);
+                }
+
+                SettingsPageHeader header = (SettingsPageHeader)page.GuiControl;
+                form.ClickControl(header.FindControl<RadioButton>("LocalRB")!);
+                page.ReadOnly.Should().BeFalse();
+                TextBox threshold = page.GetVisualDescendants().OfType<TextBox>().Single();
+                string value = 0.001f.ToString(CultureInfo.CurrentCulture);
+                if (change)
+                {
+                    form.ClickControl(threshold);
+                    form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                    form.KeyTextInput(value);
+                    form.ClickControl(form.FindControl<Button>("buttonOk")!);
+                    form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+                }
+                else
+                {
+                    threshold.Text.Should().Be(value);
+                    form.ClickControl(form.FindControl<Button>("buttonCancel")!);
+                }
+
+                form.IsVisible.Should().BeFalse();
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Approved_large_file_cleanup_should_remove_only_the_selected_path_from_the_disposable_history()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.UseConsoleEmulatorForCommands.Value = false;
+        AppSettings.CloseProcessDialog.Value = true;
+        GitModule module = CreateRepository();
+        File.WriteAllBytes(Path.Combine(_workingDirectory, "retained.bin"), new byte[4096]);
+        module.GitExecutable.RunCommand("add -- retained.bin").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m retained").Should().BeTrue();
+        ObjectId before = module.GetCurrentCheckout();
+        GitUICommands commands = new(_serviceContainer, module);
+        using InitializedTestForm owner = new();
+        using FindLargeFilesForm form = new(threshold: 0.001f, commands);
+        using IDisposable host = DialogTestSupport.UseNativeMessageBoxes();
+        using IDisposable decision = DialogTestSupport.OnMessageBoxOpened(dialog => dialog.AnswerMessageBox(accept: true));
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(35));
+        FormProcess? command = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormProcess>((process, _) => command = process);
+        using IDisposable complete = DispatcherTimer.Run(() =>
+        {
+            if (command is { IsVisible: true })
+            {
+                if (command.GetOkButton().IsEnabled)
+                {
+                    command.ClickControl(command.GetOkButton());
+                }
+                else if (deadline.IsCancellationRequested)
+                {
+                    command.Close();
+                }
+            }
+
+            return !deadline.IsCancellationRequested;
+        }, TimeSpan.FromMilliseconds(20));
+        string? previousWarning = Environment.GetEnvironmentVariable("FILTER_BRANCH_SQUELCH_WARNING");
+        Environment.SetEnvironmentVariable("FILTER_BRANCH_SQUELCH_WARNING", "1");
+        IClassicDesktopStyleApplicationLifetime desktop = TestAppBuilder.DesktopLifetime;
+        Window? previousMain = desktop.MainWindow;
+        desktop.MainWindow = owner;
+        owner.Show();
+        form.Show(owner);
+        try
+        {
+            ListBox list = await WaitForScanAsync(form);
+            GitObject selected = list.Items.OfType<GitObject>().Single(item => item.Path == "large.bin");
+            list.ScrollIntoView(selected);
+            using IDisposable? frame = form.CaptureRenderedFrame();
+            form.ClickControl(list.ContainerFromItem(selected)!.GetVisualDescendants().OfType<CheckBox>().Single());
+            selected.Delete.Should().BeTrue();
+            form.ClickControl(form.FindControl<Button>("Delete")!);
+            command.Should().NotBeNull();
+            command!.ErrorOccurred().Should().BeFalse("the fixture cleanup must run to completion");
+            form.IsVisible.Should().BeFalse();
+            module.GetCurrentCheckout().Should().NotBe(before);
+            module.GitExecutable.GetOutput("log --all --format=%H -- large.bin").Should().BeNullOrWhiteSpace();
+            module.GitExecutable.GetOutput("ls-tree --name-only HEAD -- retained.bin").Trim().Should().Be("retained.bin");
+
+            using FindLargeFilesForm reopened = new(threshold: 0.001f, commands);
+            reopened.Show(owner);
+            try
+            {
+                ListBox refreshed = await WaitForScanAsync(reopened);
+                refreshed.Items.OfType<GitObject>().Select(item => item.Path).Should().Equal("retained.bin");
+            }
+            finally
+            {
+                reopened.Close();
+            }
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("FILTER_BRANCH_SQUELCH_WARNING", previousWarning);
+            desktop.MainWindow = previousMain;
+            form.Close();
+            owner.Close();
+        }
+
+        async Task<ListBox> WaitForScanAsync(FindLargeFilesForm dialog)
+        {
+            while (!dialog.FindControl<Button>("Delete")!.IsEnabled)
+            {
+                await Task.Delay(20, deadline.Token);
+            }
+
+            return dialog.FindControl<ListBox>("BranchesGrid")!;
         }
     }
 

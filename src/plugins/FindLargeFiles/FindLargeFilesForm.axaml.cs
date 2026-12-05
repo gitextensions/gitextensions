@@ -75,6 +75,7 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
         lastCommitDateDataGridViewTextBoxColumn.PointerReleased += Header_PointerReleased;
         Delete.Click += Delete_Click;
         Cancel.Click += Cancel_Click;
+        CancelButton = Cancel;
     }
 
     protected override void OnClosed(EventArgs e)

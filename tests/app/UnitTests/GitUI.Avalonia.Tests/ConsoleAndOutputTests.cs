@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
@@ -1116,6 +1117,92 @@ public sealed class ConsoleAndOutputTests
         history.History.Should().Contain("error entry").And.Contain("---").And.Contain("command output");
         history.History.Should().NotContain("\u001b[").And.EndWith($"###{Environment.NewLine}");
         notifications.Should().Be(3);
+    }
+
+    [AvaloniaTest]
+    public async Task Output_history_input_should_copy_scroll_clear_and_keep_the_configured_capacity_across_reopens()
+    {
+        OutputHistoryModel history = new(AppSettings.OutputHistoryDepth.Value);
+        history.RecordHistory("evicted record");
+        history.RecordHistory("second record");
+        history.RecordHistory("third record");
+        history.RecordHistory(string.Join('\n', Enumerable.Range(1, 90).Select(index => $"record line {index}")));
+        TabControl tabs = new();
+        TabItem commit = new() { Header = "Commit", Content = new Button { Content = "Commit information" } };
+        tabs.Items.Add(commit);
+        OutputHistoryControl output = new();
+        using OutputHistoryTabController controller = new(history, output, tabs, "Output");
+        using InitializedTestForm owner = new() { Width = 540, Height = 290, Content = tabs };
+        using IDisposable clipboard = DialogTestSupport.UseNativeClipboard(owner);
+        owner.Show();
+        try
+        {
+            TabItem outputTab = tabs.Items.OfType<TabItem>().Single(tab => tab.Name == "OutputHistoryTab");
+            owner.ClickControl(outputTab);
+            using IDisposable? frame = owner.CaptureRenderedFrame();
+            TextEditor editor = output.TextBox;
+            editor.IsReadOnly.Should().BeTrue();
+            editor.Text.Should().Contain("second record").And.Contain("third record").And.NotContain("evicted record");
+            owner.ClickControl(editor.TextArea);
+            owner.PressKey(Key.Home, PhysicalKey.Home, RawInputModifiers.Control);
+            owner.PressKey(Key.End, PhysicalKey.End, RawInputModifiers.Shift);
+            string selected = editor.SelectedText;
+            selected.Should().NotBeEmpty();
+            owner.PressKey(Key.C, PhysicalKey.C, RawInputModifiers.Control);
+            (await owner.Clipboard!.TryGetTextAsync()).Should().Be(selected);
+            owner.PressKey(Key.Apps, PhysicalKey.ContextMenu);
+            ContextMenu menu = editor.ContextMenu!;
+            menu.IsOpen.Should().BeTrue();
+            ClickMenuItem(output.tsmiCopy);
+            (await owner.Clipboard!.TryGetTextAsync()).Should().Be(selected);
+            owner.ClickControl(editor.TextArea);
+            owner.PressKey(Key.Apps, PhysicalKey.ContextMenu);
+            TopLevel popup = TopLevel.GetTopLevel(output.tsmiCopy)!;
+            popup.PressKey(Key.Escape, PhysicalKey.Escape);
+            menu.IsOpen.Should().BeFalse();
+            editor.TextArea.IsKeyboardFocusWithin.Should().BeTrue();
+            double start = editor.TextArea.TextView.ScrollOffset.Y;
+            Point wheel = editor.TextArea.TranslatePoint(new Rect(editor.TextArea.Bounds.Size).Center, owner)!.Value;
+            owner.MouseWheel(wheel, new Vector(0, -3));
+            Dispatcher.UIThread.RunJobs();
+            editor.TextArea.TextView.ScrollOffset.Y.Should().BeGreaterThan(start);
+            owner.ClickControl(commit);
+            owner.ClickControl(outputTab);
+            editor.Text.Should().Contain("record line 90");
+            owner.ClickControl(editor.TextArea);
+            owner.PressKey(Key.Apps, PhysicalKey.ContextMenu);
+            ClickMenuItem(output.tsmiClear);
+            history.History.Should().Be($"###{Environment.NewLine}");
+            editor.Text.Should().Be(history.History);
+            owner.Close();
+
+            TabControl newTabs = new();
+            OutputHistoryControl newOutput = new();
+            using OutputHistoryTabController reattached = new(history, newOutput, newTabs, "Output");
+            using InitializedTestForm reopened = new() { Content = newTabs };
+            reopened.Show();
+            try
+            {
+                newOutput.TextBox.Text.Should().Be(history.History);
+                AppSettings.OutputHistoryDepth.Value.Should().Be(3);
+            }
+            finally
+            {
+                reopened.Close();
+            }
+
+            static void ClickMenuItem(MenuItem item)
+            {
+                TopLevel menuRoot = TopLevel.GetTopLevel(item)!;
+                Point hit = item.TranslatePoint(new Rect(item.Bounds.Size).Center, menuRoot)!.Value;
+                menuRoot.MouseDown(hit, MouseButton.Left);
+                menuRoot.MouseUp(hit, MouseButton.Left);
+            }
+        }
+        finally
+        {
+            owner.Close();
+        }
     }
 
     [AvaloniaTest]
