@@ -42,7 +42,22 @@ Each layer owns a `ServiceContainerRegistry`:
 2. Register application-wide implementations in that layer's `RegisterServices`. Register services
    that follow a repository in [GitCommands.RegisterModuleServices](../../../src/app/GitCommands/ServiceContainerRegistry.cs)
    or [GitUI.CreateModuleServices](../../../src/app/GitUI/ServiceContainerRegistry.cs), **not** at startup.
-3. Resolve it via `GetRequiredService<T>()`; in tests, register a substitute instead.
+3. Give consumers typed constructor parameters. If a form receives a container, resolve its
+   dependencies **in the constructor** and keep the typed instances. Event handlers, getters and
+   background operations use those instances, not `GetRequiredService` or `GetService`.
+
+### When a constructor cannot bind a dependency
+
+- The WinForms designer creates some controls before attaching them to a form. Prefer passing typed
+  dependencies from the parent's constructor, as in the [hotkey settings page](../../../src/app/GitUI/CommandsDialogs/SettingsDialog/Pages/HotkeysSettingsPage.cs).
+  Otherwise bind once when the owner is assigned, **before** raising callbacks. See
+  [GitModuleControl.UICommandsSource](../../../src/app/GitUI/GitModuleControl.cs). An optional
+  capability may be absent in a standalone control; report it if an action actually requires it.
+- Startup, container registration and forwarding implement DI rather than consuming it. Static script
+  entry points that receive a host only for that invocation are a narrow exception
+  ([ScriptRunner](../../../src/app/GitUI/ScriptsEngine/ScriptsManager.ScriptRunner.cs),
+  [ScriptOptionsParser](../../../src/app/GitUI/ScriptsEngine/ScriptOptionsParser.cs)). Do not move
+  a lookup into a static helper, property or lazy delegate to bypass the constructor rule.
 
 ### Services that need the current repository
 
@@ -50,16 +65,15 @@ On navigation, [FormBrowse](../../../src/app/GitUI/CommandsDialogs/FormBrowse.cs
 commands object. Registering a module at startup, or resolving a transient around the old commands,
 cannot update a service the window already holds.
 
-- **In repository forms and controls, use `ServiceProvider` to resolve dependencies and `UICommands`
-  to perform Git actions.** This applies to both view-owned services (commit data) and shared services
-  (scripts, history, shells). Helpers that resolve services for a view should receive its `ServiceProvider`.
+- **In repository forms and controls, use `ServiceProvider` at construction and `UICommands` for Git actions.**
+  This applies to view-owned services (commit data) and shared services (scripts, history, shells).
+  Pass helpers the dependency they need rather than the container.
 - A service that needs only the repository can take [ICurrentGitModuleProvider](../../../src/app/GitExtensions.Extensibility/Git/ICurrentGitModuleProvider.cs)
   directly. For example, [FullPathResolver](../../../src/app/GitCommands/FullPathResolver.cs) calls `Get()` only for a relative path.
   The view's provider follows its current commands even if the resolver was constructed before the control was attached.
-- For a long-lived service such as [CommitDataManager](../../../src/app/GitCommands/CommitDataManager.cs),
-  inject the owning form/control's `ServiceProvider`, **not** the `UICommands` instance it opened with.
-  The [owner's container](../../../src/app/GitUI/ServiceContainerRegistry.cs) supplies the live provider and
-  forwards inherited services to the current commands. Constructing a service need not read a repository.
+- A long-lived service such as [CommitDataManager](../../../src/app/GitCommands/CommitDataManager.cs)
+  keeps the **live provider**, not the module or the initial commands. Constructing a service does not
+  have to read a repository; calling the provider's `Get()` starts a repository-dependent operation.
 - Resolve the module once per repository operation, **before** queuing background work. Keep it through
   completion, including output decoding. The next operation gets the new module. The dashboard is not a
   fallback to the last repository or the process working directory.
