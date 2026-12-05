@@ -129,6 +129,7 @@ public sealed class Executable : IExecutable
                 _errorOutputStream = new MemoryStream();
             }
 
+            bool redirectError = _errorOutputStream is not null || (!useShellExecute && !createWindow);
             _process = new Process
             {
                 EnableRaisingEvents = true,
@@ -140,7 +141,7 @@ public sealed class Executable : IExecutable
                     CreateNoWindow = !createWindow,
                     RedirectStandardInput = redirectInput,
                     RedirectStandardOutput = redirectOutput,
-                    RedirectStandardError = _errorOutputStream is not null,
+                    RedirectStandardError = redirectError,
                     StandardOutputEncoding = outputEncoding,
                     StandardErrorEncoding = _errorEncoding,
                     FileName = fileName,
@@ -165,11 +166,6 @@ public sealed class Executable : IExecutable
                     throw;
                 }
 
-                if (_errorOutputStream is not null)
-                {
-                    _outputErrDrainTask = _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream, cancellationToken);
-                }
-
                 try
                 {
                     _logOperation.SetProcessId(_process.Id);
@@ -178,6 +174,11 @@ public sealed class Executable : IExecutable
                 {
                     // _process.Start() has succeeded, ignore the failure getting the _process.Id
                     _logOperation.LogProcessEnd(ex);
+                }
+
+                if (redirectError)
+                {
+                    _outputErrDrainTask = _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream ?? Stream.Null, cancellationToken);
                 }
 
                 if (forceRedirect)
@@ -206,7 +207,7 @@ public sealed class Executable : IExecutable
             try
             {
                 int exitCode = _process.ExitCode;
-                await _outputErrDrainTask.ConfigureAwait(false);
+                await _outputErrDrainTask.ConfigureAwait(continueOnCapturedContext: false);
                 string? errorOutput = ReadErrorOutput();
                 _logOperation.LogProcessEnd(exitCode, errorOutput);
 
@@ -319,8 +320,8 @@ public sealed class Executable : IExecutable
         public async Task<int> WaitForExitAsync()
         {
             Task<int> exitTask = _exitTaskCompletionSource.Task;
-            await Task.WhenAll(exitTask, _outputStdDrainTask, _outputErrDrainTask).ConfigureAwait(false);
-            return await exitTask.ConfigureAwait(false);
+            await Task.WhenAll(exitTask, _outputStdDrainTask, _outputErrDrainTask).ConfigureAwait(continueOnCapturedContext: false);
+            return await exitTask;
         }
 #pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
 

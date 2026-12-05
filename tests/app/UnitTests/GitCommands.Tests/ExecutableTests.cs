@@ -20,6 +20,32 @@ public sealed class ExecutableTests
     }
 
     [Test]
+    public async Task Start_should_leave_console_standard_error_unredirected()
+    {
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        IExecutable executable = new Executable("cmd.exe");
+        using IProcess process = executable.Start(
+            "/d /c exit 0",
+            createWindow: true,
+            throwOnErrorExit: false,
+            cancellationToken: cts.Token);
+
+        (await process.WaitForExitAsync(cts.Token)).Should().Be(0);
+        CommandLog.Commands.Last().Error.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Start_should_leave_shell_standard_error_unredirected()
+    {
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        IExecutable executable = new Executable("cmd.exe");
+        using IProcess process = executable.Start("/d /c exit 0", useShellExecute: true, throwOnErrorExit: false);
+
+        (await process.WaitForExitAsync(cts.Token)).Should().Be(0);
+        CommandLog.Commands.Last().Error.Should().BeNull();
+    }
+
+    [Test]
     public async Task Start_should_preserve_output_ownership([Values] bool redirectOutput, [Values] bool waitSynchronously)
     {
         const int lineCount = 4096;
