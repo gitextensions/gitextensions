@@ -13,5 +13,12 @@ public sealed class CheckBox : Avalonia.Controls.CheckBox
         remove => IsCheckedChanged -= value;
     }
 
+    // WinForms Checked is true for both Checked and Indeterminate.
+    public bool Checked
+    {
+        get => IsChecked != false;
+        set => IsChecked = value;
+    }
+
     protected override Type StyleKeyOverride => typeof(Avalonia.Controls.CheckBox);
 }

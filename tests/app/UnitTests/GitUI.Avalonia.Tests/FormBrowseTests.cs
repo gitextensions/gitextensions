@@ -1,11 +1,13 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -34,15 +36,20 @@ using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.ParityCapture;
 using GitExtUtils;
+using GitExtUtils.GitUI.Theming;
 using GitUI;
+using GitUI.Avatars;
 using GitUI.Blame;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.CommandsDialogs.BrowseDialog.DashboardControl;
 using GitUI.CommandsDialogs.Menus;
+using GitUI.CommandsDialogs.SettingsDialog;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;
 using GitUI.Compat;
+using GitUI.ConsoleEmulation;
 using GitUI.HelperDialogs;
+using GitUI.Hotkey;
 using GitUI.LeftPanel;
 using GitUI.Properties;
 using GitUI.ScriptsEngine;
@@ -57,6 +64,7 @@ using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 using ResourceManager;
+using ResourceManager.Hotkey;
 using SkiaSharp;
 using SourceControls = GitUI.Compat.WinFormsControls;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -153,6 +161,1572 @@ public sealed class FormBrowseTests
         finally
         {
             form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(typeof(BlameViewerSettingsPage))]
+    [TestCase(typeof(DiffViewerSettingsPage))]
+    [TestCase(typeof(FormBrowseRepoSettingsPage))]
+    [TestCase(typeof(ConfirmationsSettingsPage))]
+    [TestCase(typeof(CommitDialogSettingsPage))]
+    [TestCase(typeof(AppearanceFontsSettingsPage))]
+    [TestCase(typeof(AdvancedSettingsPage))]
+    public async Task Settings_page_checkboxes_should_reopen_with_the_applied_input(Type pageType)
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        SettingsPageReferenceByType reference = new(pageType);
+        Dictionary<string, bool?> edited = [];
+        using (FormSettings form = await OpenAsync())
+        {
+            try
+            {
+                Control page = FindPage(form);
+                CheckBox[] checkboxes = [.. page.GetVisualDescendants().OfType<CheckBox>().Where(IsSetting)];
+                checkboxes.Should().NotBeEmpty();
+                foreach (CheckBox check in checkboxes)
+                {
+                    if (!check.IsEffectivelyEnabled)
+                    {
+                        continue;
+                    }
+
+                    check.BringIntoView();
+                    Point hit = default;
+                    await WaitUntilAsync(() =>
+                    {
+                        using WriteableBitmap? frame = form.CaptureRenderedFrame();
+                        return check.TranslatePoint(new Point(10, check.Bounds.Height / 2), form) is Point point
+                            && form.InputHitTest(hit = point) is Visual part
+                            && (ReferenceEquals(check, part) || check.IsVisualAncestorOf(part));
+                    }, () => $"the settings checkbox '{NameOf(check)}' should have a pointer target");
+                    bool? previous = check.IsChecked;
+                    form.MouseDown(hit, MouseButton.Left);
+                    form.MouseUp(hit, MouseButton.Left);
+                    check.IsChecked.Should().NotBe(previous, NameOf(check));
+                    edited.Add(NameOf(check), check is GitUI.Compat.WinFormsEvents.CheckBox legacy ? legacy.Checked : check.IsChecked);
+                }
+
+                edited.Should().NotBeEmpty();
+                Click(form, form.FindControl<Button>("buttonOk")!, MouseButton.Left);
+                await WaitUntilAsync(() => !form.IsVisible);
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        using FormSettings reopened = await OpenAsync();
+        try
+        {
+            Dictionary<string, CheckBox> checks = FindPage(reopened).GetVisualDescendants().OfType<CheckBox>()
+                .Where(IsSetting).ToDictionary(NameOf);
+            foreach ((string name, bool? value) in edited)
+            {
+                checks[name].IsChecked.Should().Be(value, name);
+            }
+        }
+        finally
+        {
+            reopened.Close();
+        }
+
+        async Task<FormSettings> OpenAsync()
+        {
+            FormSettings form = new(commands, reference) { Width = 1100, Height = 930 };
+            form.Show();
+            await WaitUntilAsync(() => TopLevel.GetTopLevel(FindPage(form)) == form && FindPage(form).IsEffectivelyVisible);
+            return form;
+        }
+
+        Control FindPage(FormSettings form)
+            => form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<Control>().Single(page => page.GetType() == pageType);
+
+        static bool IsSetting(CheckBox control)
+            => control.IsEffectivelyVisible && (control.FindAncestorOfType<SettingsCheckBox>() is not null
+                || (control.Name is string name && (name.StartsWith("chk", StringComparison.Ordinal)
+                    || name.StartsWith("cb", StringComparison.Ordinal) || name == "ShowEolMarkerAsGlyph")));
+
+        static string NameOf(CheckBox control) => control.FindAncestorOfType<SettingsCheckBox>()?.Name ?? control.Name!;
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task General_settings_input_should_round_trip_each_preference_and_discard_a_second_edit()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        const int maximumCommits = 1234;
+        const int quickSearchTimeout = 425;
+        string clonePath = Path.Combine(module.WorkingDir, "clone destination");
+        Directory.CreateDirectory(clonePath);
+        AppSettings.MaxRevisionGraphCommits.Value = 0;
+        AppSettings.ShowGitStatusInBrowseToolbar.Value = false;
+        AppSettings.ShowGitStatusForArtificialCommits.Value = false;
+        AppSettings.ShowSubmoduleStatus.Value = false;
+        AppSettings.DefaultPullAction.Value = GitPullAction.None;
+        AppSettings.UpdateSubmodulesOnCheckout.Value = null;
+        string[] independentChecks =
+        [
+            "chkShowStashCountInBrowseWindow", "chkShowAheadBehindDataInBrowseWindow",
+            "chkCheckForUncommittedChangesInCheckoutBranch", "chkCloseProcessDialog", "chkShowGitCommandLine",
+            "chkUseHistogramDiffAlgorithm", "chkStashUntrackedFiles", "chkFollowRenamesInFileHistory",
+            "chkFollowRenamesInFileHistoryExact", "chkStartWithRecentWorkingDir", "chkTelemetry",
+        ];
+        Dictionary<string, bool?> preferenceValues = [];
+
+        using (FormSettings form = await OpenAsync())
+        {
+            try
+            {
+                GeneralSettingsPage page = GetPage(form);
+                GeneralSettingsPageTestSupport.Accessor controls = page.GetTestAccessor();
+                controls.ShowSubmoduleStatusInBrowse.IsEnabled.Should().BeFalse();
+                Click(form, controls.ShowGitStatusInToolbar, MouseButton.Left);
+                controls.ShowSubmoduleStatusInBrowse.IsEnabled.Should().BeTrue();
+                Click(form, controls.ShowGitStatusForArtificialCommits, MouseButton.Left);
+                Click(form, controls.ShowSubmoduleStatusInBrowse, MouseButton.Left);
+                Click(form, controls.LimitCommits, MouseButton.Left);
+                controls.MaxCommits.IsEnabled.Should().BeTrue();
+                SetNumber(form, controls.MaxCommits, maximumCommits);
+                SetNumber(form, page.FindControl<NumericUpDown>("RevisionGridQuickSearchTimeout")!, quickSearchTimeout);
+
+                foreach (string field in independentChecks)
+                {
+                    CheckBox check = page.FindControl<CheckBox>(field)!;
+                    bool? original = check.IsChecked;
+                    Click(form, check, MouseButton.Left);
+                    check.IsChecked.Should().Be(!original.GetValueOrDefault());
+                    preferenceValues.Add(field, check.IsChecked);
+                }
+
+                Click(form, controls.UpdateModules, MouseButton.Left);
+                controls.UpdateModules.IsChecked.Should().BeFalse();
+                string?[] picked = [null, clonePath];
+                int requests = 0;
+                using IDisposable picker = DialogTestSupport.UseNativeFolderPicker(form, _ => picked[requests++]);
+                Button chooseFolder = page.FindControl<Button>("btnDefaultDestinationBrowse")!;
+                string? previousPath = controls.DefaultCloneDestination.Text;
+                Click(form, chooseFolder, MouseButton.Left);
+                controls.DefaultCloneDestination.Text.Should().Be(previousPath);
+                Click(form, chooseFolder, MouseButton.Left);
+                controls.DefaultCloneDestination.Text.Should().Be(clonePath);
+                requests.Should().Be(2);
+                Click(form, controls.DefaultPullAction, MouseButton.Left);
+                await WaitUntilAsync(() => controls.DefaultPullAction.IsDropDownOpen);
+                ComboBoxItem rebase = controls.DefaultPullAction.Items.OfType<ComboBoxItem>()
+                    .Single(item => item.Tag is GitPullAction.Rebase);
+                Click(TopLevel.GetTopLevel(rebase)!, rebase, MouseButton.Left);
+                Click(form, form.FindControl<Button>("buttonOk")!, MouseButton.Left);
+                await WaitUntilAsync(() => !form.IsVisible);
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        AppSettings.DefaultCloneDestinationPath.Value.Should().Be(clonePath);
+        AppSettings.DefaultPullAction.Value.Should().Be(GitPullAction.Rebase);
+        AppSettings.MaxRevisionGraphCommits.Value.Should().Be(maximumCommits);
+        AppSettings.RevisionGridQuickSearchTimeout.Value.Should().Be(quickSearchTimeout);
+        using (FormSettings reopened = await OpenAsync())
+        {
+            try
+            {
+                GeneralSettingsPage page = GetPage(reopened);
+                GeneralSettingsPageTestSupport.Accessor controls = page.GetTestAccessor();
+                controls.ShowGitStatusInToolbar.IsChecked.Should().BeTrue();
+                controls.ShowGitStatusForArtificialCommits.IsChecked.Should().BeTrue();
+                controls.ShowSubmoduleStatusInBrowse.IsChecked.Should().BeTrue();
+                controls.UpdateModules.IsChecked.Should().BeFalse();
+                controls.MaxCommits.Value.Should().Be(maximumCommits);
+                controls.DefaultCloneDestination.Text.Should().Be(clonePath);
+                ((ComboBoxItem)controls.DefaultPullAction.SelectedItem!).Tag.Should().Be(GitPullAction.Rebase);
+                foreach ((string field, bool? value) in preferenceValues)
+                {
+                    page.FindControl<CheckBox>(field)!.IsChecked.Should().Be(value);
+                }
+
+                Click(reopened, controls.LimitCommits, MouseButton.Left);
+                controls.MaxCommits.IsEnabled.Should().BeFalse();
+                Click(reopened, reopened.GetTestAccessor().CancelButton, MouseButton.Left);
+                await WaitUntilAsync(() => !reopened.IsVisible);
+            }
+            finally
+            {
+                reopened.Close();
+            }
+        }
+
+        using FormSettings afterCancel = await OpenAsync();
+        try
+        {
+            GetPage(afterCancel).GetTestAccessor().MaxCommits.Value.Should().Be(maximumCommits);
+        }
+        finally
+        {
+            afterCancel.Close();
+        }
+
+        async Task<FormSettings> OpenAsync()
+        {
+            FormSettings dialog = new(commands, GeneralSettingsPage.GetPageReference()) { Width = 1150, Height = 930 };
+            dialog.Show();
+            await WaitUntilAsync(() => GetPage(dialog).IsEffectivelyVisible);
+            return dialog;
+        }
+
+        static GeneralSettingsPage GetPage(FormSettings form)
+            => form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<GeneralSettingsPage>().Single();
+
+        static void SetNumber(Window window, NumericUpDown number, int value)
+        {
+            TextBox field = number.GetVisualDescendants().OfType<TextBox>().Single();
+            window.ClickControl(field);
+            window.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+            window.KeyTextInput(value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            window.PressKey(Key.Tab, PhysicalKey.Tab);
+            number.Value.Should().Be(value);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Ssh_settings_input_should_restore_the_client_paths_and_apply_git_ssh_immediately()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        string path = Path.Combine(module.WorkingDir, OperatingSystem.IsWindows() ? "ssh-fixture.exe" : "ssh-fixture");
+        File.WriteAllText(path, "unused picker fixture");
+        string? previousSsh = Environment.GetEnvironmentVariable("GIT_SSH");
+        AppSettings.SshPath = string.Empty;
+        IStorageProvider provider = Substitute.For<IStorageProvider>();
+        IStorageFile selected = Substitute.For<IStorageFile>();
+        selected.Path.Returns(new Uri(path));
+        int requests = 0;
+        provider.OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>()).Returns(_ =>
+            Task.FromResult<IReadOnlyList<IStorageFile>>(++requests == 1 ? [] : [selected]));
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(provider);
+        using IDisposable picker = FileRevealTests.InstallStorageFactory(factory);
+
+        try
+        {
+            using (FormSettings form = await OpenAsync())
+            {
+                try
+                {
+                    SshSettingsPage page = Page(form);
+                    RadioButton openSsh = page.FindControl<RadioButton>("OpenSSH")!;
+                    RadioButton putty = page.FindControl<RadioButton>("Putty")!;
+                    RadioButton other = page.FindControl<RadioButton>("Other")!;
+                    TextBox otherPath = page.FindControl<TextBox>("OtherSsh")!;
+                    Button browse = page.FindControl<Button>("OtherSshBrowse")!;
+                    openSsh.IsChecked.Should().BeTrue();
+                    otherPath.IsEnabled.Should().BeFalse();
+                    putty.IsVisible.Should().Be(OperatingSystem.IsWindows());
+                    if (OperatingSystem.IsWindows())
+                    {
+                        Click(form, putty, MouseButton.Left);
+                        foreach (string name in new[] { "PlinkPath", "PuttygenPath", "PageantPath" })
+                        {
+                            TextBox field = page.FindControl<TextBox>(name)!;
+                            field.IsEnabled.Should().BeTrue();
+                            Click(form, field, MouseButton.Left);
+                            form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                            form.KeyTextInput(path);
+                        }
+
+                        CheckBox autostart = page.FindControl<CheckBox>("AutostartPageant")!;
+                        if (autostart.IsChecked != true)
+                        {
+                            Click(form, autostart, MouseButton.Left);
+                        }
+                    }
+
+                    Click(form, other, MouseButton.Left);
+                    otherPath.IsEnabled.Should().BeTrue();
+                    string? initial = otherPath.Text;
+                    Click(form, browse, MouseButton.Left);
+                    await WaitUntilAsync(() => requests == 1);
+                    otherPath.Text.Should().Be(initial);
+                    Click(form, browse, MouseButton.Left);
+                    await WaitUntilAsync(() => requests == 2 && otherPath.Text == path);
+                    Click(form, form.FindControl<Button>("buttonOk")!, MouseButton.Left);
+                    await WaitUntilAsync(() => !form.IsVisible);
+                }
+                finally
+                {
+                    form.Close();
+                }
+            }
+
+            AppSettings.SshPath.Should().Be(path);
+            Environment.GetEnvironmentVariable("GIT_SSH").Should().Be(path);
+            using FormSettings reopened = await OpenAsync();
+            try
+            {
+                SshSettingsPage page = Page(reopened);
+                page.FindControl<RadioButton>("Other")!.IsChecked.Should().BeTrue();
+                page.FindControl<TextBox>("OtherSsh")!.Text.Should().Be(path);
+                if (OperatingSystem.IsWindows())
+                {
+                    Click(reopened, page.FindControl<RadioButton>("Putty")!, MouseButton.Left);
+                    foreach (string name in new[] { "PlinkPath", "PuttygenPath", "PageantPath" })
+                    {
+                        page.FindControl<TextBox>(name)!.Text.Should().Be(path);
+                    }
+
+                    page.FindControl<CheckBox>("AutostartPageant")!.IsChecked.Should().BeTrue();
+                }
+
+                Click(reopened, page.FindControl<RadioButton>("OpenSSH")!, MouseButton.Left);
+                page.FindControl<TextBox>("OtherSsh")!.IsEnabled.Should().BeFalse();
+                Click(reopened, reopened.GetTestAccessor().CancelButton, MouseButton.Left);
+                await WaitUntilAsync(() => !reopened.IsVisible);
+            }
+            finally
+            {
+                reopened.Close();
+            }
+
+            AppSettings.SshPath.Should().Be(path);
+            Environment.GetEnvironmentVariable("GIT_SSH").Should().Be(path);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("GIT_SSH", previousSsh);
+        }
+
+        async Task<FormSettings> OpenAsync()
+        {
+            FormSettings form = new(commands, SshSettingsPage.GetPageReference()) { Width = 1120, Height = 880 };
+            form.Show();
+            await WaitUntilAsync(() => Page(form).IsEffectivelyVisible);
+            return form;
+        }
+
+        static SshSettingsPage Page(FormSettings form)
+            => form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<SshSettingsPage>().Single();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Git_config_input_should_apply_only_the_selected_scope_and_reopen_after_a_cancelled_edit()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        string globalConfig = Path.Combine(module.WorkingDirGitDir, "parity-global.gitconfig");
+        string template = Path.Combine(module.WorkingDirGitDir, "message-template.txt");
+        string tools = Directory.CreateDirectory(Path.Combine(_workingDirectory, "fixture-tool-paths")).FullName;
+        string diffPath = Path.Combine(tools, "fixture-diff");
+        string mergePath = Path.Combine(tools, "fixture-merge");
+        File.WriteAllText(diffPath, "diff fixture");
+        File.WriteAllText(mergePath, "merge fixture");
+        File.WriteAllText(template, "Local template\n");
+        File.WriteAllText(globalConfig, "[user]\n\tname = Existing Global\n\temail = global@example.test\n");
+        string? priorGlobal = Environment.GetEnvironmentVariable("GIT_CONFIG_GLOBAL");
+        Environment.SetEnvironmentVariable("GIT_CONFIG_GLOBAL", globalConfig);
+        KeyValuePair<string, Encoding>[] originalEncodings = [.. AppSettings.AvailableEncodings];
+        AppSettings.AvailableEncodings.Clear();
+        AppSettings.AvailableEncodings.Add(Encoding.UTF8.WebName, Encoding.UTF8);
+
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        int requests = 0;
+        Encoding? encodingChoice = null;
+        List<Uri?> startingLocations = [];
+        IStorageFolder toolsLocation = Substitute.For<IStorageFolder>();
+        toolsLocation.Path.Returns(new Uri(tools));
+        List<Uri> initialQueries = [];
+        storage.TryGetFolderFromPathAsync(Arg.Do<Uri>(initialQueries.Add)).Returns(toolsLocation);
+        storage.OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>()).Returns(call =>
+        {
+            startingLocations.Add(call.Arg<FilePickerOpenOptions>().SuggestedStartLocation?.Path);
+            string? answer = ++requests switch
+            {
+                2 => diffPath,
+                3 => mergePath,
+                5 => template,
+                _ => null,
+            };
+            if (answer is null)
+            {
+                return Task.FromResult<IReadOnlyList<IStorageFile>>([]);
+            }
+
+            IStorageFile result = Substitute.For<IStorageFile>();
+            result.Path.Returns(new Uri(answer));
+            return Task.FromResult<IReadOnlyList<IStorageFile>>([result]);
+        });
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable picker = FileRevealTests.InstallStorageFactory(factory);
+
+        try
+        {
+            using (FormSettings form = await OpenAsync())
+            {
+                try
+                {
+                    GitConfigSettingsPage page = Page(form);
+                    SettingsPageHeader header = (SettingsPageHeader)page.GuiControl;
+                    TextBox name = page.FindControl<TextBox>("GlobalUserName")!;
+                    TextBox email = page.FindControl<TextBox>("GlobalUserEmail")!;
+                    TextBox commitTemplate = page.FindControl<TextBox>("txtCommitTemplatePath")!;
+                    Click(form, header.FindControl<RadioButton>("EffectiveRB")!, MouseButton.Left);
+                    page.ReadOnly.Should().BeTrue();
+                    Click(form, header.FindControl<RadioButton>("LocalRB")!, MouseButton.Left);
+                    page.ReadOnly.Should().BeFalse();
+                    Replace(form, name, "Local Name");
+                    Replace(form, email, "local@example.test");
+                    ComboBox editor = page.FindControl<ComboBox>("GlobalEditor")!;
+                    Replace(form, editor.GetVisualDescendants().OfType<TextBox>().Single(part => part.Name == "PART_EditableTextBox"),
+                        "parity-editor --wait");
+                    ComboBox credentials = page.FindControl<ComboBox>("cbxCredentialHelper")!;
+                    Replace(form, EditablePart(credentials), "parity-credential-helper");
+                    ComboBox merge = page.FindControl<ComboBox>("_NO_TRANSLATE_cboMergeTool")!;
+                    ComboBox diff = page.FindControl<ComboBox>("_NO_TRANSLATE_cboDiffTool")!;
+                    Replace(form, EditablePart(merge), "kdiff3");
+                    Replace(form, EditablePart(diff), "kdiff3");
+                    await WaitUntilAsync(() => page.FindControl<Button>("btnDiffToolCommandSuggest")!.IsEffectivelyEnabled
+                        && page.FindControl<Button>("btnMergeToolCommandSuggest")!.IsEffectivelyEnabled);
+                    Click(form, page.FindControl<Button>("btnDiffToolCommandSuggest")!, MouseButton.Left);
+                    Click(form, page.FindControl<Button>("btnMergeToolCommandSuggest")!, MouseButton.Left);
+                    TextBox diffCommand = page.FindControl<TextBox>("txtDiffToolCommand")!;
+                    TextBox mergeCommand = page.FindControl<TextBox>("txtMergeToolCommand")!;
+                    diffCommand.Text.Should().Contain("$LOCAL").And.Contain("$REMOTE");
+                    mergeCommand.Text.Should().Contain("$LOCAL").And.Contain("$REMOTE").And.Contain("$MERGED");
+                    TextBox diffToolPath = page.FindControl<TextBox>("txtDiffToolPath")!;
+                    TextBox mergeToolPath = page.FindControl<TextBox>("txtMergeToolPath")!;
+                    string earlier = Path.Combine(tools, "earlier").ToPosixPath();
+                    Replace(form, diffToolPath, earlier);
+                    form.PressKey(Key.Tab, PhysicalKey.Tab);
+                    Button browseDiff = page.FindControl<Button>("btnDiffToolBrowse")!;
+                    Click(form, browseDiff, MouseButton.Left);
+                    await WaitUntilAsync(() => requests == 1);
+                    diffToolPath.Text.Should().Be(earlier);
+                    Click(form, browseDiff, MouseButton.Left);
+                    await WaitUntilAsync(() => requests == 2 && diffToolPath.Text == diffPath.ToPosixPath());
+                    Click(form, page.FindControl<Button>("btnMergeToolBrowse")!, MouseButton.Left);
+                    await WaitUntilAsync(() => requests == 3 && mergeToolPath.Text == mergePath.ToPosixPath());
+                    initialQueries[0].Should().NotBeNull();
+                    initialQueries[0].LocalPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Should().Be(tools);
+                    startingLocations[0].Should().NotBeNull();
+                    Path.TrimEndingDirectorySeparator(startingLocations[0]!.LocalPath).Should().Be(tools);
+                    Replace(form, diffCommand, "fixture-diff");
+                    Replace(form, mergeCommand, "fixture-merge");
+
+                    int encodingPrompts = 0;
+                    Exception? encodingFailure = null;
+                    using IDisposable encodingOpened = Window.WindowOpenedEvent.AddClassHandler<FormAvailableEncodings>((dialog, _) =>
+                        Dispatcher.UIThread.Post(() =>
+                        {
+                            try
+                            {
+                                dialog.Owner.Should().BeSameAs(form);
+                                if (++encodingPrompts == 1)
+                                {
+                                    dialog.PressKey(Key.Escape, PhysicalKey.Escape);
+                                    return;
+                                }
+
+                                ListBox available = dialog.FindControl<ListBox>("ListAvailableEncodings")!;
+                                Encoding utf16 = available.Items.OfType<Encoding>().Single(item => item.CodePage == Encoding.Unicode.CodePage);
+                                available.ScrollIntoView(utf16);
+                                DispatcherPump.Wait(async () =>
+                                {
+                                    await WaitUntilAsync(() => available.ContainerFromItem(utf16) is { IsEffectivelyVisible: true });
+                                    return true;
+                                });
+                                dialog.ClickControl(available.ContainerFromItem(utf16)!);
+                                dialog.ClickControl(dialog.FindControl<Button>("ToLeft")!);
+                                dialog.PressKey(Key.Enter, PhysicalKey.Enter);
+                            }
+                            catch (Exception exception)
+                            {
+                                encodingFailure = exception;
+                            }
+                            finally
+                            {
+                                if (dialog.IsVisible)
+                                {
+                                    dialog.Close();
+                                }
+                            }
+                        }));
+                    Button configureEncoding = page.FindControl<Button>("ConfigureEncoding")!;
+                    Click(form, configureEncoding, MouseButton.Left);
+                    AppSettings.AvailableEncodings.Keys.Should().Equal(Encoding.UTF8.WebName);
+                    Click(form, configureEncoding, MouseButton.Left);
+                    encodingFailure.Should().BeNull();
+                    AppSettings.AvailableEncodings.Keys.Should().Contain(Encoding.Unicode.WebName);
+                    ComboBox encodings = page.FindControl<ComboBox>("Global_FilesEncoding")!;
+                    encodingChoice = encodings.Items.OfType<Encoding>()
+                        .Single(candidate => candidate.CodePage == Encoding.Unicode.CodePage);
+                    Point toggle = encodings.TranslatePoint(
+                        new Point(encodings.Bounds.Width - 9, encodings.Bounds.Height / 2), form)!.Value;
+                    form.MouseDown(toggle, MouseButton.Left);
+                    form.MouseUp(toggle, MouseButton.Left);
+                    await WaitUntilAsync(() => encodings.IsDropDownOpen
+                        && encodings.ContainerFromItem(encodingChoice) is { IsEffectivelyVisible: true });
+                    Control choice = encodings.ContainerFromItem(encodingChoice)!;
+                    TopLevel menu = TopLevel.GetTopLevel(choice)!;
+                    Point pick = choice.TranslatePoint(new Rect(choice.Bounds.Size).Center, menu)!.Value;
+                    menu.MouseDown(pick, MouseButton.Left);
+                    menu.MouseUp(pick, MouseButton.Left);
+                    encodings.SelectedItem.Should().Be(encodingChoice);
+                    Button browse = page.FindControl<Button>("btnCommitTemplateBrowse")!;
+                    string? initial = commitTemplate.Text;
+                    Click(form, browse, MouseButton.Left);
+                    await WaitUntilAsync(() => requests == 4);
+                    commitTemplate.Text.Should().Be(initial);
+                    Click(form, browse, MouseButton.Left);
+                    await WaitUntilAsync(() => requests == 5 && commitTemplate.Text == template);
+                    Click(form, page.FindControl<RadioButton>("globalAutoCrlfInput")!, MouseButton.Left);
+                    Click(form, header.FindControl<RadioButton>("GlobalRB")!, MouseButton.Left);
+                    name.Text.Should().Be("Existing Global");
+                    email.Text.Should().Be("global@example.test");
+                    Click(form, form.FindControl<Button>("buttonOk")!, MouseButton.Left);
+                    await WaitUntilAsync(() => !form.IsVisible);
+                }
+                finally
+                {
+                    form.Close();
+                }
+            }
+
+            ReadLocal("user.name").Should().Be("Local Name");
+            ReadLocal("user.email").Should().Be("local@example.test");
+            ReadLocal("core.editor").Should().Be("parity-editor --wait");
+            ReadLocal("credential.helper").Should().Be("parity-credential-helper");
+            ReadLocal("i18n.filesencoding").Should().Be(encodingChoice!.WebName);
+            ReadLocal("difftool.kdiff3.cmd").Should().Be("fixture-diff");
+            ReadLocal("mergetool.kdiff3.cmd").Should().Be("fixture-merge");
+            ReadLocal("difftool.kdiff3.path").Should().Be(diffPath.ToPosixPath());
+            ReadLocal("mergetool.kdiff3.path").Should().Be(mergePath.ToPosixPath());
+            ReadLocal("commit.template").Should().Be(template);
+            ReadLocal("core.autocrlf").Should().Be("input");
+            File.ReadAllText(globalConfig).Should().Contain("Existing Global").And.NotContain("Local Name");
+
+            using FormSettings reopened = await OpenAsync();
+            try
+            {
+                GitConfigSettingsPage page = Page(reopened);
+                SettingsPageHeader header = (SettingsPageHeader)page.GuiControl;
+                Click(reopened, header.FindControl<RadioButton>("LocalRB")!, MouseButton.Left);
+                TextBox name = page.FindControl<TextBox>("GlobalUserName")!;
+                name.Text.Should().Be("Local Name");
+                page.FindControl<TextBox>("txtCommitTemplatePath")!.Text.Should().Be(template);
+                (page.FindControl<ComboBox>("Global_FilesEncoding")!.SelectedItem as Encoding).Should().Be(encodingChoice);
+                page.FindControl<TextBox>("txtDiffToolCommand")!.Text.Should().Be("fixture-diff");
+                page.FindControl<TextBox>("txtMergeToolCommand")!.Text.Should().Be("fixture-merge");
+                Replace(reopened, name, "Unapproved");
+                Click(reopened, reopened.GetTestAccessor().CancelButton, MouseButton.Left);
+                await WaitUntilAsync(() => !reopened.IsVisible);
+            }
+            finally
+            {
+                reopened.Close();
+            }
+
+            ReadLocal("user.name").Should().Be("Local Name");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("GIT_CONFIG_GLOBAL", priorGlobal);
+            AppSettings.AvailableEncodings.Clear();
+            foreach ((string key, Encoding encoding) in originalEncodings)
+            {
+                AppSettings.AvailableEncodings.Add(key, encoding);
+            }
+        }
+
+        string ReadLocal(string name)
+            => module.GitExecutable.GetOutput(new GitArgumentBuilder("config") { "--local", "--get", name }).Trim();
+
+        async Task<FormSettings> OpenAsync()
+        {
+            FormSettings form = new(commands, GitConfigSettingsPage.GetPageReference()) { Width = 1120, Height = 920 };
+            form.Show();
+            await WaitUntilAsync(() => Page(form).IsEffectivelyVisible);
+            return form;
+        }
+
+        static GitConfigSettingsPage Page(FormSettings form)
+            => form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<GitConfigSettingsPage>().Single();
+
+        static TextBox EditablePart(ComboBox box)
+            => box.GetVisualDescendants().OfType<TextBox>().Single(part => part.Name == "PART_EditableTextBox");
+
+        static void Replace(Window form, TextBox field, string value)
+        {
+            form.ClickControl(field);
+            form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+            form.KeyTextInput(value);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Advanced_git_config_input_should_save_every_visible_option_to_the_selected_scope()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        (string Key, string Value)[] settings =
+        [
+            ("pull.ff", "only"),
+            ("pull.rebase", "merges"),
+            ("fetch.prune", "true"),
+            ("merge.autostash", "true"),
+            ("rebase.autostash", "true"),
+            ("rebase.autosquash", "true"),
+            ("rebase.updaterefs", "true"),
+            ("rerere.enabled", "true"),
+            ("rerere.autoupdate", "true"),
+            ("status.showuntrackedfiles", "all"),
+            ("core.untrackedcache", "false"),
+            ("core.fsmonitor", "false"),
+        ];
+        List<(string Key, string Value)> changed = [];
+        using (FormSettings form = await OpenLocalAsync())
+        {
+            try
+            {
+                foreach ((string key, string value) in settings)
+                {
+                    ComboBox box = FindBox(form, key);
+                    if (!box.IsEffectivelyVisible)
+                    {
+                        key.Should().Be("rebase.updaterefs");
+                        continue;
+                    }
+
+                    box.BringIntoView();
+                    await WaitUntilAsync(() => box.GetVisualDescendants().OfType<TextBox>().Any(part => part.IsEffectivelyVisible));
+                    TextBox editor = box.GetVisualDescendants().OfType<TextBox>().Single(part => part.Name == "PART_EditableTextBox");
+                    form.ClickControl(editor);
+                    form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                    form.KeyTextInput(value);
+                    form.PressKey(Key.Tab, PhysicalKey.Tab);
+                    box.Text.Should().Be(value, key);
+                    changed.Add((key, value));
+                }
+
+                form.ClickControl(form.FindControl<Button>("buttonOk")!);
+                await WaitUntilAsync(() => !form.IsVisible);
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        using FormSettings reopened = await OpenLocalAsync();
+        try
+        {
+            foreach ((string key, string value) in changed)
+            {
+                module.GitExecutable.GetOutput(new GitArgumentBuilder("config") { "--local", "--get", key }).Trim().Should().Be(value, key);
+                FindBox(reopened, key).Text.Should().Be(value, key);
+            }
+        }
+        finally
+        {
+            reopened.Close();
+        }
+
+        static GitConfigAdvancedSettingsPage Page(FormSettings form)
+            => form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<GitConfigAdvancedSettingsPage>().Single();
+
+        static ComboBox FindBox(FormSettings form, string key)
+        {
+            string id = "_NO_TRANSLATE_cbx" + key.Replace(".", string.Empty, StringComparison.Ordinal);
+            return Page(form).GetLogicalDescendants().OfType<ComboBox>().Single(box => box.Name == id);
+        }
+
+        async Task<FormSettings> OpenLocalAsync()
+        {
+            FormSettings form = new(commands, new SettingsPageReferenceByType(typeof(GitConfigAdvancedSettingsPage))) { Width = 1100, Height = 900 };
+            form.Show();
+            await WaitUntilAsync(() => TopLevel.GetTopLevel(Page(form)) == form);
+            SettingsPageHeader header = (SettingsPageHeader)Page(form).GuiControl;
+            form.ClickControl(header.FindControl<RadioButton>("LocalRB")!);
+            Page(form).ReadOnly.Should().BeFalse();
+            return form;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Colors_settings_input_should_reopen_the_theme_and_use_the_two_distinct_theme_folders()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        ThemeId originalTheme = AppSettings.ThemeId;
+        string[] originalVariations = AppSettings.ThemeVariations;
+        AppSettings.ThemeId = ThemeId.DefaultLight;
+        AppSettings.ThemeVariations = [];
+        AvaloniaThemeSettings.ApplyAppSettings();
+        WinFormsShims.IOsShell previousShell = WinFormsShims.ShimHost.OsShell;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(Arg.Any<string>(), Arg.Any<WinFormsShims.OsShellLaunchKind>()).Returns(true);
+        WinFormsShims.ShimHost.OsShell = shell;
+        string[] names =
+        [
+            "MulticolorBranches", "chkDrawAlternateBackColor", "DrawNonRelativesGray",
+            "DrawNonRelativesTextGray", "chkHighlightAuthored", "chkFillRefLabels",
+        ];
+        Dictionary<string, bool?> picks = [];
+        try
+        {
+            using (FormSettings form = await OpenAsync())
+            {
+                try
+                {
+                    ColorsSettingsPage page = Page(form);
+                    ComboBox themes = page.FindControl<ComboBox>("_NO_TRANSLATE_cbSelectTheme")!;
+                    page.SelectedThemeId.Should().Be(ThemeId.DefaultLight);
+                    Click(form, themes, MouseButton.Left);
+                    await WaitUntilAsync(() => themes.IsDropDownOpen);
+                    object dark = themes.Items.Single(item => string.Equals(item?.ToString(), ThemeId.DefaultDark.Name, StringComparison.OrdinalIgnoreCase))!;
+                    await WaitUntilAsync(() => themes.ContainerFromItem(dark) is ComboBoxItem row && TopLevel.GetTopLevel(row) is not null);
+                    ComboBoxItem choice = (ComboBoxItem)themes.ContainerFromItem(dark)!;
+                    Click(TopLevel.GetTopLevel(choice)!, choice, MouseButton.Left);
+                    page.SelectedThemeId.Should().Be(ThemeId.DefaultDark);
+                    page.FindControl<Control>("_NO_TRANSLATE_restartNeededPanel")!.IsVisible.Should().BeTrue();
+                    CheckBox colorblind = page.FindControl<CheckBox>("chkColorblind")!;
+                    Click(form, colorblind, MouseButton.Left);
+                    colorblind.IsChecked.Should().BeTrue();
+                    CheckBox style = page.FindControl<CheckBox>("chkUseSystemVisualStyle")!;
+                    Click(form, style, MouseButton.Left);
+                    bool? styleChoice = style.IsChecked;
+                    foreach (string name in names)
+                    {
+                        CheckBox check = page.FindControl<CheckBox>(name)!;
+                        bool? initial = check.IsChecked;
+                        Click(form, check, MouseButton.Left);
+                        check.IsChecked.Should().Be(!initial.GetValueOrDefault());
+                        picks.Add(name, check.IsChecked);
+                    }
+
+                    SplitButton folders = page.FindControl<SplitButton>("sbOpenThemeFolder")!;
+                    MenuFlyout popup = (MenuFlyout)folders.Flyout!;
+                    await ClickFolderAsync("tsmiApplicationFolder");
+                    await ClickFolderAsync("tsmiUserFolder");
+                    ThemePathProvider paths = new();
+                    shell.Received(1).TryLaunch(paths.AppThemesDirectory, Arg.Any<WinFormsShims.OsShellLaunchKind>());
+                    paths.UserThemesDirectory.Should().NotBeNull();
+                    shell.Received(1).TryLaunch(paths.UserThemesDirectory!, Arg.Any<WinFormsShims.OsShellLaunchKind>());
+                    paths.AppThemesDirectory.Should().NotBe(paths.UserThemesDirectory);
+                    Click(form, form.FindControl<Button>("buttonOk")!, MouseButton.Left);
+                    await WaitUntilAsync(() => !form.IsVisible);
+                    AppSettings.UseSystemVisualStyle.Value.Should().Be(styleChoice.GetValueOrDefault());
+
+                    async Task ClickFolderAsync(string name)
+                    {
+                        Click(form, folders, MouseButton.Left);
+                        await WaitUntilAsync(() => popup.IsOpen);
+                        MenuItem target = popup.Items.OfType<MenuItem>().Single(menu => menu.Name == name);
+                        Click(TopLevel.GetTopLevel(target)!, target, MouseButton.Left);
+                        await WaitUntilAsync(() => !popup.IsOpen);
+                    }
+                }
+                finally
+                {
+                    form.Close();
+                }
+            }
+
+            AppSettings.ThemeId.Should().Be(ThemeId.DefaultDark);
+            AppSettings.ThemeVariations.Should().Equal(ThemeVariations.Colorblind);
+            using FormSettings reopened = await OpenAsync();
+            try
+            {
+                ColorsSettingsPage page = Page(reopened);
+                page.SelectedThemeId.Should().Be(ThemeId.DefaultDark);
+                page.FindControl<CheckBox>("chkColorblind")!.IsChecked.Should().BeTrue();
+                foreach ((string name, bool? value) in picks)
+                {
+                    page.FindControl<CheckBox>(name)!.IsChecked.Should().Be(value);
+                }
+            }
+            finally
+            {
+                reopened.Close();
+            }
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.OsShell = previousShell;
+            AppSettings.ThemeId = originalTheme;
+            AppSettings.ThemeVariations = originalVariations;
+            AvaloniaThemeSettings.ApplyAppSettings();
+        }
+
+        async Task<FormSettings> OpenAsync()
+        {
+            FormSettings form = new(commands, ColorsSettingsPage.GetPageReference()) { Width = 1100, Height = 900 };
+            form.Show();
+            await WaitUntilAsync(() => Page(form).IsEffectivelyVisible);
+            return form;
+        }
+
+        static ColorsSettingsPage Page(FormSettings form)
+            => form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<ColorsSettingsPage>().Single();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Appearance_settings_input_should_reopen_avatar_dictionary_and_language_choices()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        AppSettings.AvatarProvider.Value = AvatarProvider.Default;
+        AppSettings.AvatarFallbackType.Value = AvatarFallbackType.AuthorInitials;
+        AppSettings.Translation.Value = "English";
+        AppSettings.Dictionary = "none";
+        string canary = Path.Combine(module.WorkingDirGitDir, "parity-avatar-cache");
+        File.WriteAllText(canary, "cached fixture");
+        IAvatarCacheCleaner cleaner = Substitute.For<IAvatarCacheCleaner>();
+        cleaner.ClearCacheAsync().Returns(_ =>
+        {
+            File.Delete(canary);
+            return Task.CompletedTask;
+        });
+        _serviceContainer.AddService<IAvatarCacheCleaner>(cleaner);
+        WinFormsShims.IOsShell previousShell = WinFormsShims.ShimHost.OsShell;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(Arg.Any<string>(), WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        WinFormsShims.ShimHost.OsShell = shell;
+        const string avatarTemplate = "https://avatar.example.test/{email}";
+        string language = string.Empty;
+        try
+        {
+            using (FormSettings form = await OpenAsync())
+            {
+                try
+                {
+                    AppearanceSettingsPage page = Page(form);
+                    ComboBox provider = page.FindControl<ComboBox>("AvatarProvider")!;
+                    ComboBox fallback = page.FindControl<ComboBox>("_NO_TRANSLATE_NoImageService")!;
+                    ComboBox dictionary = page.FindControl<ComboBox>("Dictionary")!;
+                    ComboBox languages = page.FindControl<ComboBox>("Language")!;
+                    TextBox custom = page.FindControl<TextBox>("txtCustomAvatarTemplate")!;
+                    custom.IsVisible.Should().BeFalse();
+                    await ChooseAsync(form, provider, Array.IndexOf(Enum.GetValues<AvatarProvider>(), AvatarProvider.Custom));
+                    custom.IsVisible.Should().BeTrue();
+                    form.ClickControl(custom);
+                    form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                    form.KeyTextInput(avatarTemplate);
+                    await ChooseAsync(form, fallback, Array.IndexOf(Enum.GetValues<AvatarFallbackType>(), AvatarFallbackType.Retro));
+                    Click(form, dictionary, MouseButton.Left);
+                    await WaitUntilAsync(() => dictionary.IsDropDownOpen && dictionary.Items.Contains("en-US"));
+                    await ChoosePopupItemAsync(dictionary, dictionary.Items.IndexOf("en-US"));
+                    language = languages.Items.OfType<string>().First(name => name != "English");
+                    await ChooseAsync(form, languages, languages.Items.IndexOf(language));
+                    foreach (string name in new[] { "helpTranslate", "downloadDictionary" })
+                    {
+                        Click(form, page.FindControl<HyperlinkButton>(name)!, MouseButton.Left);
+                    }
+
+                    shell.Received(2).TryLaunch(Arg.Any<string>(), WinFormsShims.OsShellLaunchKind.OpenUri);
+                    Click(form, page.FindControl<Button>("ClearImageCache")!, MouseButton.Left);
+                    await WaitUntilAsync(() => !File.Exists(canary));
+                    Click(form, form.FindControl<Button>("buttonOk")!, MouseButton.Left);
+                    await WaitUntilAsync(() => !form.IsVisible);
+                }
+                finally
+                {
+                    form.Close();
+                }
+            }
+
+            AppSettings.AvatarProvider.Value.Should().Be(AvatarProvider.Custom);
+            AppSettings.AvatarFallbackType.Value.Should().Be(AvatarFallbackType.Retro);
+            AppSettings.CustomAvatarTemplate.Value.Should().Be(avatarTemplate);
+            AppSettings.Dictionary.Should().Be("en-US");
+            AppSettings.Translation.Value.Should().Be(language);
+            using FormSettings reopened = await OpenAsync();
+            try
+            {
+                AppearanceSettingsPage page = Page(reopened);
+                page.FindControl<TextBox>("txtCustomAvatarTemplate")!.Text.Should().Be(avatarTemplate);
+                page.FindControl<ComboBox>("Dictionary")!.SelectedItem.Should().Be("en-US");
+                page.FindControl<ComboBox>("Language")!.SelectedItem.Should().Be(language);
+                await ChooseAsync(reopened, page.FindControl<ComboBox>("AvatarProvider")!,
+                    Array.IndexOf(Enum.GetValues<AvatarProvider>(), AvatarProvider.None));
+                Click(reopened, reopened.GetTestAccessor().CancelButton, MouseButton.Left);
+                await WaitUntilAsync(() => !reopened.IsVisible);
+            }
+            finally
+            {
+                reopened.Close();
+            }
+
+            AppSettings.AvatarProvider.Value.Should().Be(AvatarProvider.Custom);
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.OsShell = previousShell;
+            AppSettings.Translation.Value = "English";
+            ResourceManager.TranslatedStrings.Reinitialize();
+            GitUI.TranslatedStrings.Reinitialize();
+        }
+
+        async Task<FormSettings> OpenAsync()
+        {
+            FormSettings form = new(commands, AppearanceSettingsPage.GetPageReference()) { Width = 1150, Height = 930 };
+            form.Show();
+            await WaitUntilAsync(() => TopLevel.GetTopLevel(Page(form)) == form);
+            return form;
+        }
+
+        static AppearanceSettingsPage Page(FormSettings form)
+            => form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<AppearanceSettingsPage>().Single();
+
+        static async Task ChooseAsync(Window form, ComboBox combo, int index)
+        {
+            Click(form, combo, MouseButton.Left);
+            await WaitUntilAsync(() => combo.IsDropDownOpen);
+            await ChoosePopupItemAsync(combo, index);
+        }
+
+        static async Task ChoosePopupItemAsync(ComboBox combo, int index)
+        {
+            await WaitUntilAsync(() => combo.ContainerFromIndex(index) is ComboBoxItem row && TopLevel.GetTopLevel(row) is not null);
+            ComboBoxItem item = (ComboBoxItem)combo.ContainerFromIndex(index)!;
+            Click(TopLevel.GetTopLevel(item)!, item, MouseButton.Left);
+            await WaitUntilAsync(() => combo.SelectedIndex == index && !combo.IsDropDownOpen);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Hotkey_settings_input_should_discard_then_persist_a_binding_and_execute_its_browse_action()
+    {
+        AppSettings.SerializedHotkeys.Value = string.Empty;
+        CreateRepositoryWithInitialCommit();
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
+        GitUICommands commands = new(_serviceContainer, module);
+        foreach (bool accept in new[] { false, true })
+        {
+            using FormSettings form = new(commands, HotkeysSettingsPage.GetPageReference()) { Width = 1120, Height = 860 };
+            form.Show();
+            try
+            {
+                ControlHotkeys editor = await PickCommitAsync(form);
+                TextboxHotkey input = editor.FindControl<TextboxHotkey>("txtHotkey")!;
+                Button apply = editor.FindControl<Button>("bApply")!;
+                Button clear = editor.FindControl<Button>("bClear")!;
+                Button reset = editor.FindControl<Button>("bResetToDefaults")!;
+                Click(form, input, MouseButton.Left);
+                form.PressKey(Key.F6, PhysicalKey.F6, RawInputModifiers.Control);
+                input.KeyData.Should().Be(WinFormsShims.Keys.Control | WinFormsShims.Keys.F6);
+                Click(form, apply, MouseButton.Left);
+                SelectedCommit(editor).KeyData.Should().Be(WinFormsShims.Keys.Control | WinFormsShims.Keys.F6);
+                if (accept)
+                {
+                    await PickCommitAsync(form);
+                    Click(form, clear, MouseButton.Left);
+                    SelectedCommit(editor).KeyData.Should().Be(WinFormsShims.Keys.None);
+                    Click(form, reset, MouseButton.Left);
+                    editor = await PickCommitAsync(form);
+                    SelectedCommit(editor).KeyData.Should().Be(WinFormsShims.Keys.Control | WinFormsShims.Keys.Space);
+                    Click(form, input, MouseButton.Left);
+                    form.PressKey(Key.F6, PhysicalKey.F6, RawInputModifiers.Control);
+                    Click(form, apply, MouseButton.Left);
+                }
+
+                Click(form, accept ? form.FindControl<Button>("buttonOk")! : form.GetTestAccessor().CancelButton, MouseButton.Left);
+                await WaitUntilAsync(() => !form.IsVisible);
+                IHotkeySettingsLoader loader = _serviceContainer.GetRequiredService<IHotkeySettingsLoader>();
+                loader.LoadHotkeys(FormBrowse.HotkeySettingsName)
+                    .Single(command => command.CommandCode == (int)FormBrowse.Command.Commit).KeyData
+                    .Should().Be(WinFormsShims.Keys.Control | (accept ? WinFormsShims.Keys.F6 : WinFormsShims.Keys.Space));
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        using (FormSettings reopened = new(commands, HotkeysSettingsPage.GetPageReference()) { Width = 1120, Height = 860 })
+        {
+            reopened.Show();
+            try
+            {
+                ControlHotkeys editor = await PickCommitAsync(reopened);
+                SelectedCommit(editor).KeyData.Should().Be(WinFormsShims.Keys.Control | WinFormsShims.Keys.F6);
+            }
+            finally
+            {
+                reopened.Close();
+            }
+        }
+
+        using FormBrowse browse = new(commands, new BrowseArguments());
+        int commits = 0;
+        WindowBase? commitOwner = null;
+        using IDisposable observed = Window.WindowOpenedEvent.AddClassHandler<FormCommit>((commit, _) =>
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                commitOwner = commit.Owner;
+                commits++;
+                commit.Close();
+            });
+        });
+        browse.Show();
+        try
+        {
+            await browse.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            browse.PressKey(Key.F6, PhysicalKey.F6, RawInputModifiers.Control);
+            commits.Should().Be(1);
+            commitOwner.Should().BeSameAs(browse);
+            module.GitExecutable.GetOutput("status --porcelain").Should().BeNullOrWhiteSpace();
+        }
+        finally
+        {
+            browse.Close();
+        }
+
+        static HotkeyCommand SelectedCommit(ControlHotkeys editor)
+            => editor.FindControl<ListBox>("listMappings")!.Items.Cast<HotkeyCommand>()
+                .Single(command => command.CommandCode == (int)FormBrowse.Command.Commit);
+
+        static async Task<ControlHotkeys> PickCommitAsync(FormSettings form)
+        {
+            HotkeysSettingsPage page = form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<HotkeysSettingsPage>().Single();
+            await WaitUntilAsync(() => TopLevel.GetTopLevel(page) == form);
+            ControlHotkeys editor = page.FindControl<ControlHotkeys>("controlHotkeys")!;
+            ListBox scopes = editor.FindControl<ListBox>("cmbSettings")!;
+            HotkeySettings browseScope = scopes.Items.Cast<HotkeySettings>().Single(scope => scope.Name == FormBrowse.HotkeySettingsName);
+            scopes.ScrollIntoView(browseScope);
+            await WaitUntilAsync(() => scopes.ContainerFromItem(browseScope) is { IsEffectivelyVisible: true });
+            form.ClickControl(scopes.ContainerFromItem(browseScope)!);
+            ListBox mappings = editor.FindControl<ListBox>("listMappings")!;
+            HotkeyCommand commit = SelectedCommit(editor);
+            mappings.ScrollIntoView(commit);
+            await WaitUntilAsync(() => mappings.ContainerFromItem(commit) is { IsEffectivelyVisible: true });
+            form.ClickControl(mappings.ContainerFromItem(commit)!);
+            mappings.SelectedItem.Should().BeSameAs(commit);
+            return editor;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Git_paths_and_home_input_should_keep_the_approved_locations_after_reopening()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        string commandName = OperatingSystem.IsWindows() ? "git.exe" : "git";
+        PathUtil.TryFindFullPath(commandName, out string? gitPath).Should().BeTrue();
+        string customHome = Directory.CreateDirectory(Path.Combine(module.WorkingDirGitDir, "fixture home")).FullName;
+        File.WriteAllText(Path.Combine(customHome, ".gitconfig"), "[user]\n\tname = Fixture Home\n");
+        string previousGit = AppSettings.GitCommandValue;
+        string previousTools = AppSettings.LinuxToolsDir;
+        string originalHome = AppSettings.CustomHomeDir;
+        bool originalUserProfileHome = AppSettings.UserProfileHomeDir;
+        string[] names = ["PATH", "HOME", "DISPLAY", "SSH_ASKPASS", "SSH_ASKPASS_REQUIRE"];
+        Dictionary<string, string?> previousEnvironment = names.ToDictionary(name => name, Environment.GetEnvironmentVariable);
+        int requests = 0;
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        IStorageFile chosen = Substitute.For<IStorageFile>();
+        chosen.Path.Returns(new Uri(gitPath!));
+        storage.OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>()).Returns(_ =>
+            Task.FromResult<IReadOnlyList<IStorageFile>>(++requests == 1 ? [] : [chosen]));
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable picker = FileRevealTests.InstallStorageFactory(factory);
+        try
+        {
+            using (FormSettings form = await OpenAsync())
+            {
+                try
+                {
+                    GitSettingsPage page = Page(form);
+                    TextBox path = page.FindControl<TextBox>("GitPath")!;
+                    Button browse = page.FindControl<Button>("BrowseGitPath")!;
+                    string? initial = path.Text;
+                    Click(form, browse, MouseButton.Left);
+                    await WaitUntilAsync(() => requests == 1);
+                    path.Text.Should().Be(initial);
+                    Click(form, browse, MouseButton.Left);
+                    await WaitUntilAsync(() => requests == 2 && path.Text == gitPath);
+                    await ChangeHomeAsync(form, approve: false);
+                    AppSettings.CustomHomeDir.Value.Should().Be(originalHome);
+                    await ChangeHomeAsync(form, approve: true);
+                    AppSettings.CustomHomeDir.Value.Should().Be(customHome);
+                    EnvironmentConfiguration.GetHomeDir().Should().Be(customHome);
+                    Click(form, form.FindControl<Button>("buttonOk")!, MouseButton.Left);
+                    await WaitUntilAsync(() => !form.IsVisible);
+                }
+                finally
+                {
+                    form.Close();
+                }
+            }
+
+            AppSettings.GitCommandValue.Should().Be(gitPath);
+            module.GitExecutable.GetOutput("--version").Should().Contain("git version");
+            using FormSettings reopened = await OpenAsync();
+            try
+            {
+                Page(reopened).FindControl<TextBox>("GitPath")!.Text.Should().Be(gitPath);
+                await ChangeHomeAsync(reopened, approve: false, verifyLoaded: true);
+                AppSettings.CustomHomeDir.Value.Should().Be(customHome);
+            }
+            finally
+            {
+                reopened.Close();
+            }
+        }
+        finally
+        {
+            AppSettings.GitCommandValue = previousGit;
+            AppSettings.LinuxToolsDir = previousTools;
+            AppSettings.CustomHomeDir.Value = originalHome;
+            AppSettings.UserProfileHomeDir.Value = originalUserProfileHome;
+            foreach ((string name, string? value) in previousEnvironment)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+        }
+
+        async Task<FormSettings> OpenAsync()
+        {
+            FormSettings form = new(commands, GitSettingsPage.GetPageReference()) { Width = 1120, Height = 880 };
+            form.Show();
+            await WaitUntilAsync(() => TopLevel.GetTopLevel(Page(form)) == form);
+            return form;
+        }
+
+        async Task ChangeHomeAsync(FormSettings form, bool approve, bool verifyLoaded = false)
+        {
+            TaskCompletionSource completion = new();
+            using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormFixHome>((dialog, _) =>
+                Dispatcher.UIThread.Post(() =>
+                {
+                    try
+                    {
+                        dialog.Owner.Should().BeSameAs(form);
+                        RadioButton other = dialog.FindControl<RadioButton>("otherHome")!;
+                        TextBox folder = dialog.FindControl<TextBox>("otherHomeDir")!;
+                        if (verifyLoaded)
+                        {
+                            other.IsChecked.Should().BeTrue();
+                            folder.Text.Should().Be(customHome);
+                        }
+                        else
+                        {
+                            Click(dialog, other, MouseButton.Left);
+                            Click(dialog, folder, MouseButton.Left);
+                            dialog.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                            dialog.KeyTextInput(customHome);
+                        }
+
+                        if (approve)
+                        {
+                            dialog.PressKey(Key.Enter, PhysicalKey.Enter);
+                        }
+                        else
+                        {
+                            dialog.PressKey(Key.Escape, PhysicalKey.Escape);
+                        }
+
+                        dialog.IsVisible.Should().BeFalse();
+                        completion.TrySetResult();
+                    }
+                    catch (Exception ex)
+                    {
+                        dialog.Close();
+                        completion.TrySetException(ex);
+                    }
+                }));
+            Click(form, Page(form).FindControl<Button>("ChangeHomeButton")!, MouseButton.Left);
+            await completion.Task.WaitAsync(TimeSpan.FromSeconds(15));
+        }
+
+        static GitSettingsPage Page(FormSettings form)
+            => form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<GitSettingsPage>().Single();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(typeof(DiffViewerSettingsPage), "VerticalRulerPosition", 87)]
+    [TestCase(typeof(DiffViewerSettingsPage), "MaxDiffFileSize", 77)]
+    [TestCase(typeof(FormBrowseRepoSettingsPage), "_NO_TRANSLATE_OutputHistoryDepth", 51)]
+    [TestCase(typeof(CommitDialogSettingsPage), "_NO_TRANSLATE_CommitDialogNumberOfPreviousMessages", 27)]
+    public async Task Settings_numeric_input_should_round_trip_the_page_value(Type pageType, string name, int value)
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        SettingsPageReferenceByType reference = new(pageType);
+        using (FormSettings form = await OpenAsync())
+        {
+            try
+            {
+                NumericUpDown control = FindPage(form).FindControl<NumericUpDown>(name)!;
+                control.BringIntoView();
+                await WaitUntilAsync(() => control.GetVisualDescendants().OfType<TextBox>().Any(text => text.IsEffectivelyVisible));
+                TextBox input = control.GetVisualDescendants().OfType<TextBox>().Single();
+                Click(form, input, MouseButton.Left);
+                form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                form.KeyTextInput(value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                form.PressKey(Key.Tab, PhysicalKey.Tab);
+                control.Value.Should().Be(value);
+                Click(form, form.FindControl<Button>("buttonOk")!, MouseButton.Left);
+                await WaitUntilAsync(() => !form.IsVisible);
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        using FormSettings reopened = await OpenAsync();
+        try
+        {
+            FindPage(reopened).FindControl<NumericUpDown>(name)!.Value.Should().Be(value);
+        }
+        finally
+        {
+            reopened.Close();
+        }
+
+        Control FindPage(FormSettings window)
+            => window.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<Control>().Single(page => page.GetType() == pageType);
+
+        async Task<FormSettings> OpenAsync()
+        {
+            FormSettings form = new(commands, reference) { Width = 1100, Height = 900 };
+            form.Show();
+            await WaitUntilAsync(() => TopLevel.GetTopLevel(FindPage(form)) == form);
+            return form;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Sorting_settings_input_should_apply_and_restore_every_order_and_priority()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        string[] choices = ["_NO_TRANSLATE_cmbRevisionsSortBy", "_NO_TRANSLATE_cmbBranchesSortBy", "_NO_TRANSLATE_cmbBranchesOrder"];
+        List<int> selected = [];
+        const string branches = "^topics/;^main$";
+        const string remotes = "^review$;^origin$";
+        using (FormSettings form = await OpenAsync())
+        {
+            try
+            {
+                Control page = FindPage(form);
+                foreach (string name in choices)
+                {
+                    ComboBox box = page.FindControl<ComboBox>(name)!;
+                    int next = (box.SelectedIndex + 1) % box.ItemCount;
+                    object item = box.Items[next]!;
+                    Point toggle = box.TranslatePoint(new Point(box.Bounds.Width - 9, box.Bounds.Height / 2), form)!.Value;
+                    form.MouseDown(toggle, MouseButton.Left);
+                    form.MouseUp(toggle, MouseButton.Left);
+                    await WaitUntilAsync(() => box.IsDropDownOpen && box.ContainerFromItem(item) is { IsEffectivelyVisible: true });
+                    Control choice = box.ContainerFromItem(item)!;
+                    TopLevel popup = TopLevel.GetTopLevel(choice)!;
+                    Point hit = choice.TranslatePoint(new Rect(choice.Bounds.Size).Center, popup)!.Value;
+                    popup.MouseDown(hit, MouseButton.Left);
+                    popup.MouseUp(hit, MouseButton.Left);
+                    box.SelectedIndex.Should().Be(next);
+                    selected.Add(next);
+                }
+
+                Enter(page.FindControl<TextBox>("txtPrioBranchNames")!, branches);
+                Enter(page.FindControl<TextBox>("txtPrioRemoteNames")!, remotes);
+                form.ClickControl(form.FindControl<Button>("buttonOk")!);
+                await WaitUntilAsync(() => !form.IsVisible);
+
+                void Enter(TextBox field, string value)
+                {
+                    form.ClickControl(field);
+                    form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                    form.KeyTextInput(value);
+                }
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        ((int)AppSettings.RevisionSortOrder.Value).Should().Be(selected[0]);
+        ((int)AppSettings.RefsSortBy.Value).Should().Be(selected[1]);
+        ((int)AppSettings.RefsSortOrder.Value).Should().Be(selected[2]);
+        ((string)AppSettings.PrioritizedBranchNames).Should().Be(branches);
+        ((string)AppSettings.PrioritizedRemoteNames).Should().Be(remotes);
+        using FormSettings reopened = await OpenAsync();
+        try
+        {
+            Control page = FindPage(reopened);
+            choices.Select(name => page.FindControl<ComboBox>(name)!.SelectedIndex).Should().Equal(selected);
+            page.FindControl<TextBox>("txtPrioBranchNames")!.Text.Should().Be(branches);
+            page.FindControl<TextBox>("txtPrioRemoteNames")!.Text.Should().Be(remotes);
+        }
+        finally
+        {
+            reopened.Close();
+        }
+
+        static SortingSettingsPage FindPage(FormSettings form)
+            => form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<SortingSettingsPage>().Single();
+
+        async Task<FormSettings> OpenAsync()
+        {
+            FormSettings form = new(commands, SortingSettingsPage.GetPageReference()) { Width = 1100, Height = 900 };
+            form.Show();
+            await WaitUntilAsync(() => TopLevel.GetTopLevel(FindPage(form)) == form);
+            return form;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Detailed_settings_input_should_restore_the_global_graph_and_each_scoped_value()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        using InitializedTestForm owner = new() { Width = 1170, Height = 970 };
+        owner.Show();
+        SettingsPageReferenceByType reference = new(typeof(DetailedSettingsPage));
+        string[] toggles =
+        [
+            "chkMergeGraphLanesHavingCommonParent", "chkRenderGraphWithDiagonals",
+            "chkStraightenGraphDiagonals", "chkRemotesFromServer", "addLogMessages",
+        ];
+        List<bool?> updated = [];
+        (string Field, string Text)[] inputs =
+        [
+            ("nbMessages", "17"),
+            ("txtAiDiffPromptPrefix", "fixture prefix"),
+            ("txtAiDiffPromptSuffix", "fixture suffix"),
+        ];
+
+        (await OpenAsync(async (form, page) =>
+        {
+            foreach (string name in toggles)
+            {
+                CheckBox box = page.FindControl<CheckBox>(name)!;
+                box.IsEffectivelyEnabled.Should().BeTrue(name);
+                bool? previous = box.IsChecked;
+                form.ClickControl(box);
+                box.IsChecked.Should().NotBe(previous, name);
+                updated.Add(box.IsChecked);
+            }
+
+            foreach ((string field, string text) in inputs)
+            {
+                TextBox box = page.FindControl<TextBox>(field)!;
+                box.BringIntoView();
+                await WaitUntilAsync(() =>
+                {
+                    using WriteableBitmap? frame = form.CaptureRenderedFrame();
+                    return box.TranslatePoint(new Rect(box.Bounds.Size).Center, form) is Point hit
+                        && form.InputHitTest(hit) is Visual visual
+                        && (ReferenceEquals(visual, box) || box.IsVisualAncestorOf(visual));
+                }, () => $"the text input '{field}' should be visible");
+                form.ClickControl(box);
+                form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                form.KeyTextInput(text);
+            }
+
+            form.ClickControl(form.FindControl<Button>("buttonApply")!);
+            form.IsVisible.Should().BeTrue();
+            AppSettings.MergeGraphLanesHavingCommonParent.Value.Should().Be(updated[0] == true);
+            AppSettings.RenderGraphWithDiagonals.Value.Should().Be(updated[1] == true);
+            AppSettings.StraightenGraphDiagonals.Value.Should().Be(updated[2] == true);
+            form.ClickControl(form.FindControl<Button>("buttonOk")!);
+        })).Should().Be(WinFormsShims.DialogResult.OK);
+
+        (await OpenAsync((form, page) =>
+        {
+            toggles.Select(name => page.FindControl<CheckBox>(name)!.IsChecked).Should().Equal(updated);
+            foreach ((string field, string text) in inputs)
+            {
+                page.FindControl<TextBox>(field)!.Text.Should().Be(text, field);
+            }
+
+            form.ClickControl(form.FindControl<Button>("buttonCancel")!);
+            return Task.CompletedTask;
+        })).Should().NotBe(WinFormsShims.DialogResult.OK);
+
+        async Task<WinFormsShims.DialogResult> OpenAsync(Func<FormSettings, DetailedSettingsPage, Task> input)
+        {
+            TaskCompletionSource completion = new();
+            using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormSettings>((form, args) =>
+                _ = Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    try
+                    {
+                        form.Owner.Should().BeSameAs(owner);
+                        form.Width = 1170;
+                        form.Height = 970;
+                        DetailedSettingsPage page = form.GetTestAccessor().SettingsTreeView.SettingsPages
+                            .OfType<DetailedSettingsPage>().Single();
+                        await WaitUntilAsync(() => TopLevel.GetTopLevel(page) == form);
+                        SettingsPageHeader header = (SettingsPageHeader)page.GuiControl;
+                        RadioButton global = header.FindControl<RadioButton>("GlobalRB")!;
+                        if (global.IsChecked != true)
+                        {
+                            await WaitUntilAsync(() =>
+                            {
+                                using WriteableBitmap? frame = form.CaptureRenderedFrame();
+                                return global.TranslatePoint(new Rect(global.Bounds.Size).Center, form) is Point hit
+                                    && form.InputHitTest(hit) is Visual visual
+                                    && (ReferenceEquals(visual, global) || global.IsVisualAncestorOf(visual));
+                            }, () => "the global settings selector should be visible");
+                            form.ClickControl(global);
+                        }
+
+                        global.IsChecked.Should().BeTrue();
+                        page.ReadOnly.Should().BeFalse();
+                        await input(form, page);
+                        completion.TrySetResult();
+                    }
+                    catch (Exception ex)
+                    {
+                        completion.TrySetException(ex);
+                        form.Close();
+                    }
+                }));
+
+            using IDisposable watchdog = DispatcherTimer.Run(() =>
+            {
+                if (completion.TrySetException(new TimeoutException("The Settings input did not close its dialog.")))
+                {
+                    owner.Close();
+                }
+
+                return false;
+            }, TimeSpan.FromSeconds(20));
+            WinFormsShims.DialogResult result = FormSettings.ShowSettingsDialog(commands, owner, reference);
+            await completion.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            return result;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Console_style_input_should_restore_an_approved_emulator_theme_and_font_then_reset_the_font()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        IConsoleEmulator plain = Substitute.For<IConsoleEmulator>();
+        plain.Name.Returns("plain-fixture");
+        plain.DisplayName.Returns("Plain fixture");
+        plain.AvailableThemes.Returns(Array.Empty<string>());
+        IConsoleEmulator themed = Substitute.For<IConsoleEmulator>();
+        themed.Name.Returns("themed-fixture");
+        themed.DisplayName.Returns("Themed fixture");
+        themed.AvailableThemes.Returns(new[] { "Dark", "Light" });
+        IConsoleEmulatorsRegistry registry = Substitute.For<IConsoleEmulatorsRegistry>();
+        registry.AvailableConsoleEmulators.Returns([plain, themed]);
+        _serviceContainer.RemoveService(typeof(IConsoleEmulatorsRegistry));
+        _serviceContainer.AddService<IConsoleEmulatorsRegistry>(registry);
+        AppSettings.ConsoleEmulatorName.Value = plain.Name;
+        AppSettings.ConEmuStyle.Value = "Default";
+        AppSettings.ConEmuConsoleFont = null;
+        using (FormSettings form = await OpenAsync())
+        {
+            try
+            {
+                ConsoleStyleSettingsPage page = Page(form);
+                ComboBox emulator = page.FindControl<ComboBox>("cboConsoleEmulator")!;
+                ComboBox theme = page.FindControl<ComboBox>("_NO_TRANSLATE_cboStyle")!;
+                theme.IsEnabled.Should().BeFalse();
+                await PickAsync(form, emulator, themed);
+                theme.IsEnabled.Should().BeTrue();
+                await PickAsync(form, theme, "Dark");
+                Exception? failure = null;
+                using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FontDialogWindow>((dialog, _) =>
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        try
+                        {
+                            dialog.Owner.Should().BeSameAs(form);
+                            NumericUpDown number = dialog.FindControl<NumericUpDown>("nudFontSize")!;
+                            TextBox field = number.GetVisualDescendants().OfType<TextBox>().Single();
+                            dialog.ClickControl(field);
+                            dialog.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                            dialog.KeyTextInput("15");
+                            dialog.PressKey(Key.Tab, PhysicalKey.Tab);
+                            number.Value.Should().Be(15);
+                            dialog.ClickControl(dialog.FindControl<Button>("btnOk")!);
+                        }
+                        catch (Exception exception)
+                        {
+                            failure = exception;
+                            dialog.Close();
+                        }
+                    }));
+                form.ClickControl(page.FindControl<Button>("consoleFontChangeButton")!);
+                failure.Should().BeNull();
+                await SaveAsync(form);
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        AppSettings.ConsoleEmulatorName.Value.Should().Be(themed.Name);
+        AppSettings.ConEmuStyle.Value.Should().Be("Dark");
+        AppSettings.ConEmuConsoleFont!.Size.Should().Be(15);
+        using FormSettings reopened = await OpenAsync();
+        try
+        {
+            ConsoleStyleSettingsPage page = Page(reopened);
+            page.FindControl<ComboBox>("cboConsoleEmulator")!.SelectedItem.Should().BeSameAs(themed);
+            page.FindControl<ComboBox>("_NO_TRANSLATE_cboStyle")!.SelectedItem.Should().Be("Dark");
+            page.FindControl<Button>("consoleFontChangeButton")!.Content.Should().BeOfType<string>().Which.Should().EndWith(", 15");
+            reopened.ClickControl(page.FindControl<Button>("consoleFontResetButton")!);
+            await SaveAsync(reopened);
+            AppSettings.ConEmuConsoleFont.Should().BeNull();
+        }
+        finally
+        {
+            reopened.Close();
+        }
+
+        static ConsoleStyleSettingsPage Page(FormSettings form)
+            => form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<ConsoleStyleSettingsPage>().Single();
+
+        async Task<FormSettings> OpenAsync()
+        {
+            FormSettings form = new(commands, ConsoleStyleSettingsPage.GetPageReference()) { Width = 1050, Height = 860 };
+            form.Show();
+            await WaitUntilAsync(() => TopLevel.GetTopLevel(Page(form)) == form);
+            return form;
+        }
+
+        static async Task SaveAsync(FormSettings form)
+        {
+            form.ClickControl(form.FindControl<Button>("buttonOk")!);
+            await WaitUntilAsync(() => !form.IsVisible);
+        }
+
+        static async Task PickAsync(Window form, ComboBox box, object item)
+        {
+            form.ClickControl(box);
+            await WaitUntilAsync(() => box.IsDropDownOpen && box.ContainerFromItem(item) is { IsEffectivelyVisible: true });
+            Control row = box.ContainerFromItem(item)!;
+            TopLevel popup = TopLevel.GetTopLevel(row)!;
+            Point hit = row.TranslatePoint(new Rect(row.Bounds.Size).Center, popup)!.Value;
+            popup.MouseDown(hit, MouseButton.Left);
+            popup.MouseUp(hit, MouseButton.Left);
+            box.SelectedItem.Should().Be(item);
         }
     }
 
