@@ -293,10 +293,11 @@ public sealed class DiffPatchDialogTests
             options.Bounds.Height.Should().Be(25);
             split.Bounds.X.Should().Be(3, "the split panel keeps the original left margin");
             split.Bounds.Y.Should().Be(115);
-            split.Bounds.Height.Should().Be(602);
+            split.Bounds.Bottom.Should().Be(form.ClientSize.Height - split.Margin.Bottom,
+                "the original split container docks to the remaining client area");
             split.Margin.Top.Should().Be(3, "the split panel records the original table-layout margin");
             files.Bounds.Width.Should().Be(345);
-            files.Bounds.Height.Should().Be(602);
+            files.Bounds.Height.Should().Be(split.Bounds.Height);
             files.TabIndex.Should().Be(0);
             form.FindControl<Button>("btnAnotherFirstBranch")!.TabIndex.Should().Be(7);
             form.FindControl<Button>("btnAnotherFirstCommit")!.TabIndex.Should().Be(10);
@@ -587,6 +588,52 @@ public sealed class DiffPatchDialogTests
             release.Set();
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
             form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormDiff_should_keep_both_panes_docked_as_the_window_and_splitter_move()
+    {
+        using FormDiff form = new() { Width = 1400, Height = 900 };
+        Grid split = form.FindControl<Grid>("splitContainer1")!;
+        FileStatusList files = form.GetDiffTestAccessor().DiffFiles;
+        FileViewer diff = form.GetDiffTestAccessor().DiffText;
+        GridSplitter divider = split.Children.OfType<GridSplitter>().Single();
+        form.Show();
+        try
+        {
+            AssertDocked();
+            double wideList = files.Bounds.Width;
+            form.Width = 1000;
+            form.Height = 585;
+            AssertDocked();
+            files.Bounds.Width.Should().BeLessThan(wideList);
+            files.Bounds.Width.Should().BeApproximately((split.Bounds.Width - divider.Bounds.Width) * 345 / 1032, 1);
+
+            double narrowList = files.Bounds.Width;
+            Point start = divider.TranslatePoint(new Rect(divider.Bounds.Size).Center, form)!.Value;
+            Point end = start + new Vector(55, 0);
+            form.MouseMove(start);
+            form.MouseDown(start, MouseButton.Left);
+            form.MouseMove(end, Avalonia.Input.RawInputModifiers.LeftMouseButton);
+            form.MouseUp(end, MouseButton.Left);
+            AssertDocked();
+            files.Bounds.Width.Should().BeApproximately(narrowList + 55, 1);
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        void AssertDocked()
+        {
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            Point top = split.TranslatePoint(default, form)!.Value;
+            (top.Y + split.Bounds.Height).Should().Be(form.ClientSize.Height - 3);
+            files.Bounds.Height.Should().Be(split.Bounds.Height);
+            diff.Bounds.Height.Should().Be(split.Bounds.Height);
+            (files.Bounds.Width + divider.Bounds.Width + diff.Bounds.Width).Should().Be(split.Bounds.Width);
         }
     }
 

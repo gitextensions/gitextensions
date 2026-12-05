@@ -1176,6 +1176,18 @@
       </DataTemplate>
     </Setter>
   </Style>
+  <Style Selector="DropDownButton.gitextensions-icon-drop-down-button.gitextensions-icon-and-text">
+    <Setter Property="ContentTemplate">
+      <DataTemplate>
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Image Classes="gitextensions-icon-16"
+                 Stretch="Uniform"
+                 Source="{Binding $parent[compat:IconDropDownButton].Icon}" />
+          <AccessText VerticalAlignment="Center" Text="{Binding}" />
+        </StackPanel>
+      </DataTemplate>
+    </Setter>
+  </Style>
   <Style Selector="DropDownButton.gitextensions-icon-drop-down-button.gitextensions-icon-only">
     <Setter Property="ContentTemplate">
       <DataTemplate>
@@ -1211,7 +1223,7 @@
           <ContentPresenter x:Name="PART_ContentPresenter"
                             Content="{TemplateBinding Content}"
                             ContentTemplate="{TemplateBinding ContentTemplate}"
-                            HorizontalContentAlignment="Stretch"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                             VerticalContentAlignment="Stretch" />
         </Grid>
       </ControlTemplate>
