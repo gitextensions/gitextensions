@@ -103,7 +103,9 @@ internal static class AvaloniaThemeResources
 
     public static void Apply(Application application, ThemeSettings settings)
     {
-        ColorHelper.ThemeSettings = settings;
+        // Portable colors use the same themed system pairs as the WinForms color calculations.
+        ThemeSettings adaptationSettings = CreatePortableAdaptationSettings(settings);
+        ColorHelper.ThemeSettings = adaptationSettings;
         bool isDark = settings.Theme.SystemColorMode == GitExtensions.Shims.WinForms.SystemColorMode.Dark;
         ResourceDictionary resources = GetThemeResources(application, isDark ? ThemeVariant.Dark : ThemeVariant.Light);
 
@@ -185,7 +187,6 @@ internal static class AvaloniaThemeResources
             ((separatorShadow.R * 70) + (separatorWindow.R * 30) + 50) / 100,
             ((separatorShadow.G * 70) + (separatorWindow.G * 30) + 50) / 100,
             ((separatorShadow.B * 70) + (separatorWindow.B * 30) + 50) / 100);
-        ThemeSettings adaptationSettings = CreatePortableAdaptationSettings(settings);
 
         // OtherColors uses AdaptBackColor for these invariant values. The resolved results
         // are published explicitly because Avalonia resources are produced per theme rather

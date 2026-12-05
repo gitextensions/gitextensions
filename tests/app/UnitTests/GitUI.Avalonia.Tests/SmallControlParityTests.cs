@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -334,6 +334,7 @@ public sealed class SmallControlParityTests
         {
             Watermark = "Search paths",
             Foreground = Brushes.OrangeRed,
+            FontWeight = FontWeight.Bold,
         };
         Button other = new() { Content = "Other" };
         StackPanel panel = new() { Children = { control, other } };
@@ -365,6 +366,7 @@ public sealed class SmallControlParityTests
             placeholder.FontFamily.Name.Should().Be("Courier New");
             placeholder.FontSize.Should().Be(18);
             placeholder.FontStyle.Should().Be(FontStyle.Italic);
+            placeholder.FontWeight.Should().Be(FontWeight.Normal);
             textChanges.Should().BeEmpty();
 
             editor.Focus();
@@ -372,6 +374,7 @@ public sealed class SmallControlParityTests
             Dispatcher.UIThread.RunJobs();
             editor.FontFamily.Name.Should().Be("Courier New");
             editor.FontSize.Should().Be(18);
+            editor.FontWeight.Should().Be(FontWeight.Bold);
             editor.Foreground.Should().BeAssignableTo<ISolidColorBrush>()
                 .Which.Color.Should().Be(Colors.Crimson);
             control.IsWatermarkVisible.Should().BeFalse();

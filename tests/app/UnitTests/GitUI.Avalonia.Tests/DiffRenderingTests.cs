@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -13,6 +13,7 @@ using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils.GitUI.Theming;
+using GitUI.Compat;
 using GitUI.Editor;
 using GitUI.Editor.Diff;
 using GitUI.Theming;
@@ -286,6 +287,63 @@ public sealed class DiffRenderingTests
         finally
         {
             AppSettings.ReverseGitColoring.Value = reverseGitColoring;
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Reverse_Git_diff_should_colour_hunk_text_and_keep_the_background_within_the_changed_text(bool dark)
+    {
+        using AppSettingsTestScope settings = new();
+        FileViewer viewer = new();
+        Window window = new() { Width = 500, Height = 240, Content = viewer };
+        try
+        {
+            AppSettings.ThemeId = dark ? ThemeId.DefaultDark : ThemeId.DefaultLight;
+            AppSettings.ReverseGitColoring.Value = true;
+            AvaloniaThemeSettings.ApplyAppSettings();
+            viewer.ViewPatch("\x1b[36m@@ -1 +1 @@\x1b[0m\n\x1b[7;31m-removed words\x1b[0m\n\x1b[7;32m+added words\x1b[0m\n", useGitColoring: true);
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            using WriteableBitmap frame = window.CaptureRenderedFrame()
+                ?? throw new AssertionException("The diff editor did not render.");
+            TextView textView = viewer.TextEditor.TextArea.TextView;
+            System.Drawing.Color cyan = AppColor.AnsiTerminalCyanForeNormal.GetThemeColor();
+            AssertTextColor(1, AvaloniaThemeResources.ToMediaColor(cyan));
+            Color foreground = dark ? Color.Parse("#F0F0F0") : Colors.Black;
+            AssertTextColor(2, foreground);
+            AssertTextColor(3, foreground);
+
+            void AssertTextColor(int lineNumber, Color expected)
+            {
+                VisualLine line = textView.VisualLines.Single(line => line.FirstDocumentLine.LineNumber == lineNumber);
+                line.Elements.Select(element => element.TextRunProperties.ForegroundBrush).OfType<ISolidColorBrush>()
+                    .Should().Contain(brush => brush.Color == expected);
+            }
+
+            using MemoryStream encoded = new();
+            frame.Save(encoded, PngBitmapEncoderOptions.Default);
+            encoded.Position = 0;
+            using SKBitmap pixels = SKBitmap.Decode(encoded);
+            SKColor background = SamplePixel(1, textView.Bounds.Width - 20);
+            SamplePixel(2, textView.Bounds.Width - 20).Should().Be(background);
+            SamplePixel(3, textView.Bounds.Width - 20).Should().Be(background);
+            SamplePixel(2, 4).Should().NotBe(background);
+            SamplePixel(3, 4).Should().NotBe(background);
+
+            SKColor SamplePixel(int lineNumber, double x)
+            {
+                VisualLine line = textView.VisualLines.Single(candidate => candidate.FirstDocumentLine.LineNumber == lineNumber);
+                Point sample = textView.TranslatePoint(new Point(x, line.VisualTop - textView.ScrollOffset.Y + (line.Height / 2)), window)!.Value;
+                return pixels.GetPixel((int)sample.X, (int)sample.Y);
+            }
+        }
+        finally
+        {
+            window.Close();
+            settings.Dispose();
+            AvaloniaThemeSettings.ApplyAppSettings();
         }
     }
 

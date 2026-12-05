@@ -855,6 +855,7 @@
                    TextBox.gitextensions-combo-watermark /template/ TextBlock#PART_FloatingPlaceholder">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeGrayTextBrush}" />
     <Setter Property="FontStyle" Value="Italic" />
+    <Setter Property="FontWeight" Value="Normal" />
     <Setter Property="Opacity" Value="1" />
   </Style>
   <Style Selector=":is(Panel).gitextensions-native-tab-scope">
@@ -1904,8 +1905,19 @@
       </ControlTemplate>
     </Setter>
   </Style>
-  <!-- Native TreeView reserves the complete expander slot for every item. Hide only the
-       glyph for leaves/group headers; collapsing its host shifts their icon and line left. -->
+  <!-- File Status uses a 14-DIP indent. Disabling root lines removes one indent from its native row layout. -->
+  <Style Selector="TreeView.gitextensions-native-tree-no-root-lines TreeViewItem /template/ Panel#PART_ExpandCollapseChevronContainer">
+    <Setter Property="Margin" Value="-10,0,4,0" />
+  </Style>
+  <Style Selector="TreeView.gitextensions-native-tree-no-root-lines TreeViewItem /template/ leftpanel|TreeConnectorControl">
+    <Setter Property="ShowRootLines" Value="False" />
+  </Style>
+  <Style Selector="TreeView.gitextensions-native-tree-no-root-lines TreeViewItem[Level=0] /template/ ToggleButton#PART_ExpandCollapseChevron">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <!-- Native TreeView reserves the expander slot for leaves and group headers.
+       Hide the glyph without moving their image or label. -->
   <Style Selector="TreeView.gitextensions-native-tree TreeViewItem.leaf-node /template/ ToggleButton#PART_ExpandCollapseChevron,
                    TreeView.gitextensions-native-tree TreeViewItem.diff-group-header /template/ ToggleButton#PART_ExpandCollapseChevron">
     <Setter Property="IsVisible" Value="False" />
@@ -2492,8 +2504,10 @@
       <TranslateTransform X="5" />
     </Setter>
   </Style>
-  <!-- Icon content is a logical child of MenuItem, not its template's presenter. -->
-  <Style Selector="MenuItem > Image">
+  <!-- ToolStrip icons are logical children of their command controls. -->
+  <Style Selector="MenuItem > Image,
+                   Button.gitextensions-toolbar-button:not(.gitextensions-native-flat-button) > Image,
+                   ToggleButton.gitextensions-toolbar-button > Image">
     <Setter Property="compat:NativeMenuImage.UseDisabledRendering" Value="True" />
     <Setter Property="compat:NativeMenuImage.IsDarkMode" Value="{DynamicResource GitExtensionsNativeFlatButtonDarkMode}" />
   </Style>

@@ -136,6 +136,9 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
             SearchTextBox.BorderThickness = value == WinFormsBorderStyle.Fixed3D ? new Thickness(2) : default;
             SearchTextBoxBorder.BorderThickness = value == WinFormsBorderStyle.FixedSingle ? new Thickness(1) : default;
             SearchTextBox.Margin = value == WinFormsBorderStyle.FixedSingle ? new Thickness(-1) : default;
+
+            // Avalonia draws the editor over its parent's border when their bounds match.
+            SearchTextBox.Classes.Set("gitextensions-search-fixed-single", value == WinFormsBorderStyle.FixedSingle);
             ApplySearchBoxBorderColor();
         }
     }

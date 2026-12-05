@@ -15,9 +15,11 @@ using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.ParityCapture;
+using GitExtUtils.GitUI.Theming;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
+using GitUI.Compat;
 using GitUI.ConsoleEmulation;
 using GitUI.ConsoleEmulation.PlainText;
 using GitUI.HelperDialogs;
@@ -595,6 +597,36 @@ public sealed class NavigationDialogTests
     }
 
     [AvaloniaTest]
+    public void SearchControl_should_use_the_original_branch_search_outline_in_light_and_dark_themes()
+    {
+        ThemeId originalTheme = AppSettings.ThemeId;
+        string[] originalVariations = AppSettings.ThemeVariations;
+        bool originalVisualStyle = AppSettings.UseSystemVisualStyle;
+        try
+        {
+            AppSettings.ThemeVariations = ThemeVariations.None;
+            AssertBranchSearchColor(ThemeId.DefaultLight, DrawingColor.LightGray);
+            AssertBranchSearchColor(ThemeId.DefaultDark, DrawingColor.FromArgb(59, 59, 59));
+        }
+        finally
+        {
+            AppSettings.ThemeVariations = originalVariations;
+            AppSettings.ThemeId = originalTheme;
+            AppSettings.UseSystemVisualStyle.Value = originalVisualStyle;
+            AvaloniaThemeSettings.ApplyAppSettings();
+        }
+
+        static void AssertBranchSearchColor(ThemeId theme, DrawingColor expected)
+        {
+            AppSettings.ThemeId = theme;
+            AvaloniaThemeSettings.ApplyAppSettings();
+            using GitUI.LeftPanel.RepoObjectsTree tree = new();
+            SearchControl<string> search = tree.GetLogicalDescendants().OfType<SearchControl<string>>().Single();
+            search.SearchBoxBorderDefaultColor.ToArgb().Should().Be(expected.ToArgb(), "the native branch search uses the theme's invariant color adaptation");
+        }
+    }
+
+    [AvaloniaTest]
     public void SearchControl_should_apply_the_original_default_and_focused_border_colors()
     {
         SearchControl<string> search = new(_ => [], _ => { })
@@ -619,16 +651,30 @@ public sealed class NavigationDialogTests
             Dispatcher.UIThread.RunJobs();
             border.BorderBrush.Should().BeOfType<Avalonia.Media.SolidColorBrush>()
                 .Which.Color.Should().Be(Avalonia.Media.Colors.Blue);
+            AssertPaintedOutline(host, border, SkiaSharp.SKColors.Blue);
             border.BorderThickness.Should().Be(new Thickness(1));
 
             outside.Focus();
             Dispatcher.UIThread.RunJobs();
             border.BorderBrush.Should().BeOfType<Avalonia.Media.SolidColorBrush>()
                 .Which.Color.Should().Be(Avalonia.Media.Colors.Red);
+            AssertPaintedOutline(host, border, SkiaSharp.SKColors.Red);
         }
         finally
         {
             host.Close();
+        }
+
+        static void AssertPaintedOutline(Window window, Border outline, SkiaSharp.SKColor expected)
+        {
+            using Avalonia.Media.Imaging.WriteableBitmap frame = window.CaptureRenderedFrame()
+                ?? throw new AssertionException("The search field did not render.");
+            Point sample = outline.TranslatePoint(new Point(0, (int)(outline.Bounds.Height / 2)), window)!.Value;
+            using MemoryStream encoded = new();
+            frame.Save(encoded, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            encoded.Position = 0;
+            using SkiaSharp.SKBitmap pixels = SkiaSharp.SKBitmap.Decode(encoded);
+            pixels.GetPixel((int)sample.X, (int)sample.Y).Should().Be(expected);
         }
     }
 
