@@ -10,7 +10,10 @@ using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
+using CommonTestUtils;
 using GitCommands;
+using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
@@ -18,6 +21,7 @@ using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;
 using GitUI.ConsoleEmulation;
+using GitUI.ConsoleEmulation.PlainText;
 using GitUI.Hotkey;
 using GitUI.ScriptsEngine;
 using GitUI.UserControls.RevisionGrid;
@@ -192,6 +196,88 @@ public sealed class ScriptsEngineTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("enter", "chosen value", true)]
+    [TestCase("enter", "", true)]
+    [TestCase("click", "second value", true)]
+    [TestCase("escape", "do not write", false)]
+    public void Script_prompt_input_should_pass_only_confirmed_text_to_the_local_git_command(string action, string value, bool accepted)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog.Value = true;
+        using GitModuleTestHelper repository = new("script-prompt-input");
+        GitModule module = repository.Module;
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(ISimplePromptCreator)).Returns(new SimplePromptCreator());
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(PlainTextConsoleEmulatorsRegistry.Instance);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        TestGitModuleControl control = new(ScriptOptionsProviderBase.Default) { UICommandsSource = source };
+        using InitializedTestForm owner = new() { Content = control };
+        using IDisposable nativeBoxes = DialogTestSupport.UseNativeMessageBoxes();
+        using IDisposable acknowledgeCancel = DialogTestSupport.OnMessageBoxOpened(box =>
+        {
+            Button ok = box.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "OK"));
+            box.ClickControl(ok);
+        });
+        Exception? failure = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<SimplePrompt>((prompt, _) =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                try
+                {
+                    prompt.Owner.Should().BeSameAs(owner);
+                    TextBox input = prompt.FindControl<TextBox>("txtUserInput")!;
+                    input.IsFocused.Should().BeTrue();
+                    input.Text.Should().Be("initial");
+                    prompt.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                    if (value.Length == 0)
+                    {
+                        prompt.PressKey(Key.Back, PhysicalKey.Backspace);
+                    }
+                    else
+                    {
+                        prompt.KeyTextInput(value);
+                    }
+
+                    if (action is "enter" or "escape")
+                    {
+                        prompt.PressKey(accepted ? Key.Enter : Key.Escape, accepted ? PhysicalKey.Enter : PhysicalKey.Escape);
+                    }
+                    else
+                    {
+                        prompt.ClickControl(prompt.FindControl<Button>("btnOk")!);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    failure = ex;
+                    prompt.Close();
+                }
+            }));
+        owner.Show();
+        try
+        {
+            ScriptInfo script = new() { Name = "Save &test input", Command = "{git}", Arguments = "config --local parity.input \"{UserInput:Text=initial}\"" };
+            ScriptsManager.ScriptRunner.RunScript(script, control, commands, ScriptOptionsProviderBase.Default).Should().Be(accepted);
+            failure.Should().BeNull();
+            if (accepted)
+            {
+                module.GitExecutable.GetOutput("config --local --get parity.input").TrimEnd().Should().Be(value);
+            }
+            else
+            {
+                module.GitExecutable.RunCommand("config --local --get parity.input", throwOnErrorExit: false).Should().BeFalse();
+            }
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Simple_prompt_should_keep_the_default_and_return_edited_input()
     {
         SimplePrompt prompt = new("Script input", "Branch", "main");
@@ -204,6 +290,99 @@ public sealed class ScriptsEngineTests
 
         prompt.UserInput.Should().Be("feature");
         prompt.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("escape")]
+    [TestCase("keyboard")]
+    [TestCase("pointer")]
+    public void File_prompt_input_should_stage_only_the_approved_literal_path(string route)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog.Value = true;
+        using GitModuleTestHelper repository = new("script file input");
+        GitModule module = repository.Module;
+        const string relative = "selected file.txt";
+        string selected = repository.CreateRepoFile(relative, "fixture");
+        repository.CreateRepoFile("other file.txt", "keep");
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IFilePromptCreator)).Returns(new FilePromptCreator());
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(PlainTextConsoleEmulatorsRegistry.Instance);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        TestGitModuleControl control = new(ScriptOptionsProviderBase.Default) { UICommandsSource = source };
+        using InitializedTestForm owner = new() { Content = control };
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        IStorageFile file = Substitute.For<IStorageFile>();
+        file.Path.Returns(new Uri(selected));
+        int requests = 0;
+        storage.OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>()).Returns(_ =>
+            Task.FromResult<IReadOnlyList<IStorageFile>>(++requests == 1 ? [] : [file]));
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable picker = FileRevealTests.InstallStorageFactory(factory);
+        using IDisposable boxes = DialogTestSupport.UseNativeMessageBoxes();
+        using IDisposable acknowledge = DialogTestSupport.OnMessageBoxOpened(box =>
+            box.ClickControl(box.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "OK"))));
+        Exception? failure = null;
+        bool approve = route != "escape";
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormFilePrompt>((prompt, _) =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                try
+                {
+                    prompt.Owner.Should().BeSameAs(owner);
+                    TextBox input = prompt.FindControl<TextBox>("txtFilePath")!;
+                    Button browse = prompt.FindControl<Button>("btnBrowse")!;
+                    Button okay = prompt.FindControl<Button>("btnOk")!;
+                    input.IsFocused.Should().BeTrue();
+                    okay.IsDefault.Should().BeTrue();
+                    prompt.PressKey(Key.Tab, PhysicalKey.Tab);
+                    browse.IsFocused.Should().BeTrue();
+                    prompt.PressKey(Key.Enter, PhysicalKey.Enter);
+                    input.Text.Should().BeNullOrEmpty();
+                    if (approve)
+                    {
+                        prompt.ClickControl(browse);
+                        input.Text.Should().Contain(selected);
+                        prompt.ClickControl(input);
+                        if (route == "keyboard")
+                        {
+                            prompt.PressKey(Key.Enter, PhysicalKey.Enter);
+                        }
+                        else
+                        {
+                            prompt.ClickControl(okay);
+                        }
+                    }
+                    else
+                    {
+                        prompt.PressKey(Key.Escape, PhysicalKey.Escape);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    failure = ex;
+                    prompt.Close();
+                }
+            }));
+        owner.Show();
+        try
+        {
+            ScriptInfo script = new() { Name = "Stage selected path", Command = "{git}", Arguments = "add -- {UserFiles}" };
+            ScriptsManager.ScriptRunner.RunScript(script, control, commands, ScriptOptionsProviderBase.Default).Should().Be(approve);
+            failure.Should().BeNull();
+            requests.Should().Be(approve ? 2 : 1);
+            string[] staged = module.GitExecutable.GetOutput("diff --cached --name-only --no-ext-diff")
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            staged.Should().Equal(approve ? [relative] : []);
+        }
+        finally
+        {
+            owner.Close();
+        }
     }
 
     [AvaloniaTest]
@@ -466,6 +645,91 @@ public sealed class ScriptsEngineTests
     public void PowerShell_launcher_should_select_the_native_executable_name()
     {
         PowerShellHelper.GetExecutableName().Should().Be(OperatingSystem.IsWindows() ? "powershell.exe" : "pwsh");
+    }
+
+    [AvaloniaTest]
+    [Platform(Include = "Win")]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task PowerShell_launcher_should_run_in_the_fixture_with_the_requested_window_mode(bool background)
+    {
+        using GitModuleTestHelper repository = new("powershell-test");
+        string directory = Path.TrimEndingDirectorySeparator(repository.Module.WorkingDir);
+        const string marker = "GITEXTENSIONS_PARITY_POWERSHELL";
+        string[] variableNames = [marker, "PATH", "HOME", "DISPLAY", "SSH_ASKPASS", "SSH_ASKPASS_REQUIRE"];
+        Dictionary<string, string?> previous = variableNames.ToDictionary(name => name, Environment.GetEnvironmentVariable);
+        string output = Path.Combine(directory, "script-result.txt");
+        try
+        {
+            Environment.SetEnvironmentVariable(marker, "fixture argument");
+            IGitUICommands commands = Substitute.For<IGitUICommands>();
+            commands.Module.Returns(repository.Module);
+            commands.GetService(typeof(ISimplePromptCreator)).Returns(new SimplePromptCreator());
+            using InitializedTestForm owner = new();
+            owner.Show();
+            Exception? promptFailure = null;
+            using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<SimplePrompt>((prompt, _) =>
+                Dispatcher.UIThread.Post(() =>
+                {
+                    try
+                    {
+                        prompt.Owner.Should().BeSameAs(owner);
+                        TextBox input = prompt.FindControl<TextBox>("txtUserInput")!;
+                        input.IsFocused.Should().BeTrue();
+                        prompt.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                        prompt.KeyTextInput("approved");
+                        if (background)
+                        {
+                            prompt.ClickControl(prompt.FindControl<Button>("btnOk")!);
+                        }
+                        else
+                        {
+                            prompt.PressKey(Key.Enter, PhysicalKey.Enter);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        promptFailure = ex;
+                        prompt.Close();
+                    }
+                }));
+            ScriptInfo script = new()
+            {
+                Name = "Record PowerShell invocation",
+                Command = "Set-Content",
+                Arguments = "-LiteralPath 'script-result.tmp' -Value @((Get-Location).Path, $env:GITEXTENSIONS_PARITY_POWERSHELL, [Environment]::CommandLine, '{UserInput:Value=initial}'); Move-Item -LiteralPath 'script-result.tmp' -Destination 'script-result.txt'; exit 0",
+                IsPowerShell = true,
+                RunInBackground = background
+            };
+
+            ScriptsManager.ScriptRunner.RunScript(script, owner, commands, ScriptOptionsProviderBase.Default).Should().BeTrue();
+            promptFailure.Should().BeNull();
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(20));
+            string[] lines = [];
+            while (lines.Length != 4)
+            {
+                await Task.Delay(20, deadline.Token);
+                if (File.Exists(output))
+                {
+                    lines = await File.ReadAllLinesAsync(output, deadline.Token);
+                }
+            }
+
+            Path.TrimEndingDirectorySeparator(lines[0]).Should().Be(directory);
+            lines[1].Should().Be("fixture argument");
+            lines[2].Should().Contain("-Command").And.Contain("Set-Content");
+            lines[2].Contains("-NoExit", StringComparison.OrdinalIgnoreCase).Should().Be(!background);
+            lines[3].Should().Be("approved");
+            owner.Close();
+        }
+        finally
+        {
+            foreach ((string name, string? value) in previous)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+        }
     }
 
     [Test]

@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -200,6 +201,176 @@ public sealed class DeleteUnusedBranchesPluginTests
         finally
         {
             WinFormsShims.ShimHost.MessageBoxHost = originalMessageBoxHost ?? new StubMessageBoxHost();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Delete_unused_branches_input_should_invalidate_filters_and_remove_only_the_approved_local_ref()
+    {
+        GitModule module = CreateRepository();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IGitPlugin plugin = Substitute.For<IGitPlugin>();
+        DeleteUnusedBranchesFormSettings defaults = new(
+            daysOlderThan: 0,
+            mergedInBranch: "HEAD",
+            removeDeleteRemoteBranchesFromFlag: false,
+            remoteName: "origin",
+            userRegexToFilterBranchesFlag: true,
+            regexFilter: "^(zeta|alpha)$",
+            regexCaseInsensitiveFlag: false,
+            regexInvertedFlag: false,
+            includeUnmergedBranchesFlag: false,
+            includeSessionRefsFlag: false);
+
+        using InitializedTestForm owner = new();
+        using IDisposable messageBoxes = DialogTestSupport.UseNativeMessageBoxes();
+        owner.Show();
+        ObjectId checkout = module.GetCurrentCheckout();
+        List<bool> decisions = [false, true];
+        List<WindowBase?> parents = [];
+        using IDisposable confirmations = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            if (dialog.GetVisualDescendants().OfType<Button>().SingleOrDefault(button => Equals(button.Content, "OK")) is { } warning)
+            {
+                dialog.ClickControl(warning);
+                return;
+            }
+
+            parents.Add(dialog.Owner);
+            dialog.AnswerMessageBox(decisions[parents.Count - 1]);
+        });
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(20));
+        using DeleteUnusedBranchesForm form = new(defaults, module, commands, plugin);
+        form.Show(owner);
+        try
+        {
+            ListBox list = form.FindControl<ListBox>("BranchesGrid")!;
+            TextBox regex = form.FindControl<TextBox>("regexFilter")!;
+            Button refresh = form.FindControl<Button>("RefreshBtn")!;
+            Button delete = form.FindControl<Button>("Delete")!;
+            Button cancel = form.FindControl<Button>("Cancel")!;
+            await WaitForRowsAsync(list, 2);
+            foreach (string name in new[]
+            {
+                "useRegexFilter", "useRegexCaseInsensitive", "regexDoesNotMatch",
+                "includeUnmergedBranches", "includeSessionRefs",
+            })
+            {
+                CheckBox option = form.FindControl<CheckBox>(name)!;
+                bool? initial = option.IsChecked;
+                form.ClickControl(option);
+                option.IsChecked.Should().NotBe(initial, name);
+                list.ItemCount.Should().Be(0, name);
+                form.ClickControl(option);
+                await RefreshAsync();
+            }
+
+            TextBox mergedInto = form.FindControl<TextBox>("mergedIntoBranch")!;
+            ReplaceText(mergedInto, "zeta");
+            list.ItemCount.Should().Be(0);
+            ReplaceText(mergedInto, "HEAD");
+            await RefreshAsync();
+
+            CheckBox includeRemote = form.FindControl<CheckBox>("IncludeRemoteBranches")!;
+            form.ClickControl(includeRemote);
+            includeRemote.IsChecked.Should().BeTrue();
+            list.ItemCount.Should().Be(0);
+            TextBox remote = form.FindControl<TextBox>("_NO_TRANSLATE_Remote")!;
+            remote.IsEffectivelyEnabled.Should().BeTrue();
+            ReplaceText(remote, "fixture-remote");
+            remote.Text.Should().Be("fixture-remote");
+            ReplaceText(remote, "origin");
+            form.ClickControl(includeRemote);
+            await RefreshAsync();
+
+            NumericUpDown days = form.FindControl<NumericUpDown>("olderThanDays")!;
+            TextBox daysInput = days.GetVisualDescendants().OfType<TextBox>().Single();
+            form.ClickControl(daysInput);
+            form.PressKey(Key.Up, PhysicalKey.ArrowUp);
+            days.Value.Should().Be(1);
+            list.ItemCount.Should().Be(0);
+            form.PressKey(Key.Down, PhysicalKey.ArrowDown);
+            days.Value.Should().Be(0);
+            await RefreshAsync();
+            form.ClickControl(regex);
+            form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+            form.KeyTextInput("^alpha$");
+            list.ItemCount.Should().Be(0);
+            form.ClickControl(refresh);
+            await WaitForRowsAsync(list, 1);
+            Branch target = list.Items.OfType<Branch>().Single();
+            target.Name.Should().Be("alpha");
+            using IDisposable? frame = form.CaptureRenderedFrame();
+            CheckBox check = list.ContainerFromItem(target)!.GetVisualDescendants().OfType<CheckBox>().Single();
+            form.ClickControl(check);
+            target.Delete.Should().BeFalse();
+            form.PressKey(Key.Space, PhysicalKey.Space);
+            target.Delete.Should().BeTrue();
+            form.ClickControl(delete);
+            await DeleteOperations(form).JoinPendingOperationsAsync(timeout.Token);
+            LocalBranches().Should().Contain("alpha").And.Contain("zeta");
+            form.IsVisible.Should().BeTrue();
+            form.ClickControl(delete);
+            await DeleteOperations(form).JoinPendingOperationsAsync(timeout.Token);
+            LocalBranches().Should().NotContain("alpha").And.Contain("zeta");
+            parents.Should().Equal(form, form);
+            form.HasDeletedBranch.Should().BeTrue();
+            form.CancelButton.Should().BeSameAs(cancel);
+            form.PressKey(Key.Escape, PhysicalKey.Escape);
+            form.DialogResult.Should().Be(WinFormsShims.DialogResult.Cancel);
+            form.Close();
+
+            using DeleteUnusedBranchesForm reopened = new(defaults, module, commands, plugin);
+            ListBox restored = reopened.FindControl<ListBox>("BranchesGrid")!;
+            using IDisposable dismiss = DispatcherTimer.Run(() =>
+            {
+                if (timeout.IsCancellationRequested)
+                {
+                    reopened.Close();
+                    return false;
+                }
+
+                if (!reopened.IsVisible || restored.ItemCount != 1)
+                {
+                    return true;
+                }
+
+                reopened.PressKey(Key.Escape, PhysicalKey.Escape);
+                return reopened.IsVisible;
+            }, TimeSpan.FromMilliseconds(20));
+            reopened.ShowDialog(owner).Should().Be(WinFormsShims.DialogResult.Cancel);
+            restored.Items.OfType<Branch>().Select(branch => branch.Name).Should().Equal("zeta");
+            reopened.FindControl<TextBox>("regexFilter")!.Text.Should().Be(defaults.RegexFilter);
+            module.GetCurrentCheckout().Should().Be(checkout);
+        }
+        finally
+        {
+            form.Close();
+            owner.Close();
+        }
+
+        void ReplaceText(TextBox box, string text)
+        {
+            form.ClickControl(box);
+            form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+            form.KeyTextInput(text);
+        }
+
+        async Task RefreshAsync()
+        {
+            form.ClickControl(form.FindControl<Button>("RefreshBtn")!);
+            await WaitForRowsAsync(form.FindControl<ListBox>("BranchesGrid")!, 2);
+        }
+
+        string LocalBranches() => module.GitExecutable.GetOutput(new GitArgumentBuilder("branch") { "--list", "alpha", "zeta" });
+
+        async Task WaitForRowsAsync(ListBox list, int count)
+        {
+            while (list.ItemCount != count)
+            {
+                await Task.Delay(20, timeout.Token);
+            }
         }
     }
 
