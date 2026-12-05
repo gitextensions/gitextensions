@@ -1,5 +1,6 @@
 using System.ComponentModel.Design;
 using GitCommands;
+using GitCommands.ExternalLinks;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI;
@@ -78,6 +79,18 @@ public class ModuleServicesTests
         form.ScriptsRunner.Should().BeSameAs(runner);
         form.Module.Should().BeSameAs(second.Module);
         root.DidNotReceive().GetService(Arg.Any<Type>());
+    }
+
+    [Test]
+    public void ServiceProvider_should_resolve_revision_links_per_view_before_binding_to_a_repository()
+    {
+        using TestModuleControl first = new();
+        using TestModuleControl second = new();
+
+        IGitRevisionExternalLinksParser parser = first.Services.GetRequiredService<IGitRevisionExternalLinksParser>();
+
+        first.Services.GetRequiredService<IGitRevisionExternalLinksParser>().Should().BeSameAs(parser);
+        second.Services.GetRequiredService<IGitRevisionExternalLinksParser>().Should().NotBeSameAs(parser);
     }
 
     [Test]
