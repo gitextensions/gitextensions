@@ -20,6 +20,100 @@ public sealed class ExecutableTests
     }
 
     [Test]
+    public async Task Start_should_leave_console_standard_error_unredirected()
+    {
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        IExecutable executable = new Executable("cmd.exe");
+        using IProcess process = executable.Start(
+            "/d /c exit 0",
+            createWindow: true,
+            throwOnErrorExit: false,
+            cancellationToken: cts.Token);
+
+        (await process.WaitForExitAsync(cts.Token)).Should().Be(0);
+        CommandLog.Commands.Last().Error.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Start_should_leave_shell_standard_error_unredirected()
+    {
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        IExecutable executable = new Executable("cmd.exe");
+        using IProcess process = executable.Start("/d /c exit 0", useShellExecute: true, throwOnErrorExit: false);
+
+        (await process.WaitForExitAsync(cts.Token)).Should().Be(0);
+        CommandLog.Commands.Last().Error.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Start_should_preserve_output_ownership([Values] bool redirectOutput, [Values] bool waitSynchronously)
+    {
+        const int lineCount = 4096;
+        const string outputLine = "Output exceeding the pipe buffer must be drained without blocking.";
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        IExecutable executable = new Executable("cmd.exe");
+        using IProcess process = executable.Start(
+            $"/d /c for /l %i in (1,1,{lineCount}) do @echo {outputLine}",
+            redirectOutput: redirectOutput,
+            outputEncoding: redirectOutput ? Encoding.Default : null,
+            cancellationToken: cts.Token);
+        Task<string> outputTask = redirectOutput
+            ? process.StandardOutput.ReadToEndAsync(cts.Token)
+            : Task.FromResult(string.Empty);
+        int exitCode = waitSynchronously
+            ? await Task.Run(process.WaitForExit).WithCancellation(cts.Token)
+            : await process.WaitForExitAsync(cts.Token);
+
+        exitCode.Should().Be(0);
+        string output = await outputTask;
+        if (redirectOutput)
+        {
+            output.Should().Be(string.Concat(Enumerable.Repeat(outputLine + Environment.NewLine, lineCount)));
+        }
+    }
+
+    [Test]
+    public async Task WaitForExitAsync_should_preserve_standard_error([Values] bool throwOnErrorExit)
+    {
+        const int lineCount = 4096;
+        const int exitCode = 7;
+        const string errorLine = "Complete standard error must be preserved for diagnostics.";
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        IExecutable executable = new Executable("cmd.exe");
+        using IProcess process = executable.Start(
+            $"/d /c \"(for /l %i in (1,1,{lineCount}) do @echo {errorLine}) 1>&2 & exit /b {exitCode}\"",
+            throwOnErrorExit: throwOnErrorExit,
+            cancellationToken: cts.Token);
+        string expectedStandardError = string.Concat(Enumerable.Repeat(errorLine + Environment.NewLine, lineCount));
+        string expectedError = expectedStandardError.Trim();
+        if (throwOnErrorExit)
+        {
+            Func<Task> waitForExit = () => process.WaitForExitAsync(cts.Token);
+            (await waitForExit.Should().ThrowAsync<ExternalOperationException>())
+                .Which.InnerException?.Message.Should().Be(expectedError);
+        }
+        else
+        {
+            (await process.WaitForExitAsync(cts.Token)).Should().Be(exitCode);
+        }
+
+        process.StandardError.Should().Be(expectedStandardError);
+        CommandLog.Commands.Last().Error.Should().Be(expectedError);
+    }
+
+    [Test]
+    public async Task WaitForExitAsync_should_observe_output_drain_cancellation()
+    {
+        using CancellationTokenSource cts = new();
+        await cts.CancelAsync();
+        IExecutable executable = new Executable("cmd.exe");
+        using IProcess process = executable.Start("/d /c exit 0", cancellationToken: cts.Token);
+        Func<Task> waitForExit = () => process.WaitForExitAsync();
+
+        await waitForExit.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Test]
     public async Task Process_shall_be_killed_on_cancellation()
     {
         TimeSpan cancelDelay = TimeSpan.FromSeconds(1);

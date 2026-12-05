@@ -79,6 +79,8 @@ public sealed class Executable : IExecutable
         private readonly Encoding? _errorEncoding;
         private readonly MemoryStream? _errorOutputStream;
         private readonly ProcessOperation _logOperation;
+        private readonly Task _outputErrDrainTask = Task.CompletedTask;
+        private readonly Task _outputStdDrainTask = Task.CompletedTask;
         private readonly Process _process;
         private readonly bool _redirectInput;
         private readonly bool _redirectOutput;
@@ -101,6 +103,15 @@ public sealed class Executable : IExecutable
                               bool throwOnErrorExit,
                               CancellationToken cancellationToken)
         {
+            // since Git 2.56 the command may fail without output redirection
+            bool forceRedirect = !redirectOutput && !createWindow && !useShellExecute;
+            if (forceRedirect)
+            {
+                Trace.WriteLine($"ProcessWrapper: Redirecting output to null stream for {fileName} {prefixArguments} {arguments}");
+                redirectOutput = true;
+                outputEncoding ??= Encoding.Default;
+            }
+
             DebugHelpers.Assert(redirectOutput == (outputEncoding is not null), "redirectOutput == (outputEncoding is not null)");
             _redirectInput = redirectInput;
             _redirectOutput = redirectOutput;
@@ -118,6 +129,7 @@ public sealed class Executable : IExecutable
                 _errorOutputStream = new MemoryStream();
             }
 
+            bool redirectError = _errorOutputStream is not null || (!useShellExecute && !createWindow);
             _process = new Process
             {
                 EnableRaisingEvents = true,
@@ -129,7 +141,7 @@ public sealed class Executable : IExecutable
                     CreateNoWindow = !createWindow,
                     RedirectStandardInput = redirectInput,
                     RedirectStandardOutput = redirectOutput,
-                    RedirectStandardError = _errorOutputStream is not null,
+                    RedirectStandardError = redirectError,
                     StandardOutputEncoding = outputEncoding,
                     StandardErrorEncoding = _errorEncoding,
                     FileName = fileName,
@@ -139,8 +151,6 @@ public sealed class Executable : IExecutable
             };
 
             _logOperation = CommandLog.LogProcessStart($"{fileName} {prefixArguments}".Trim(), arguments, workDir);
-
-            _process.Exited += OnProcessExit;
 
             try
             {
@@ -156,11 +166,6 @@ public sealed class Executable : IExecutable
                     throw;
                 }
 
-                if (_errorOutputStream is not null)
-                {
-                    _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream, cancellationToken);
-                }
-
                 try
                 {
                     _logOperation.SetProcessId(_process.Id);
@@ -169,6 +174,23 @@ public sealed class Executable : IExecutable
                 {
                     // _process.Start() has succeeded, ignore the failure getting the _process.Id
                     _logOperation.LogProcessEnd(ex);
+                }
+
+                if (redirectError)
+                {
+                    _outputErrDrainTask = _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream ?? Stream.Null, cancellationToken);
+                }
+
+                if (forceRedirect)
+                {
+                    _outputStdDrainTask = _process.StandardOutput.BaseStream.CopyToAsync(Stream.Null, cancellationToken);
+                }
+
+                // Exit handling must not observe the drain tasks before they are initialized.
+                _process.Exited += OnProcessExit;
+                if (_process.HasExited)
+                {
+                    OnProcessExit(_process, EventArgs.Empty);
                 }
             }
             catch (Exception ex)
@@ -180,11 +202,12 @@ public sealed class Executable : IExecutable
             }
         }
 
-        private void HandleProcessExit()
+        private async Task HandleProcessExitAsync()
         {
             try
             {
                 int exitCode = _process.ExitCode;
+                await _outputErrDrainTask.ConfigureAwait(continueOnCapturedContext: false);
                 string? errorOutput = ReadErrorOutput();
                 _logOperation.LogProcessEnd(exitCode, errorOutput);
 
@@ -245,7 +268,7 @@ public sealed class Executable : IExecutable
                 {
                     _process.Exited -= OnProcessExit;
                     _exitHandlerRemoved = true;
-                    HandleProcessExit();
+                    _ = HandleProcessExitAsync();
                 }
             }
         }
@@ -294,7 +317,12 @@ public sealed class Executable : IExecutable
         public void WaitForInputIdle() => _process.WaitForInputIdle();
 
 #pragma warning disable VSTHRD003 // Avoid awaiting foreign Tasks
-        public Task<int> WaitForExitAsync() => _exitTaskCompletionSource.Task;
+        public async Task<int> WaitForExitAsync()
+        {
+            Task<int> exitTask = _exitTaskCompletionSource.Task;
+            await Task.WhenAll(exitTask, _outputStdDrainTask, _outputErrDrainTask).ConfigureAwait(continueOnCapturedContext: false);
+            return await exitTask;
+        }
 #pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
 
         public Task<int> WaitForExitAsync(CancellationToken token) => WaitForExitAsync().WithCancellation(token);
@@ -314,7 +342,7 @@ public sealed class Executable : IExecutable
 
                 if (!_exitHandlerRemoved)
                 {
-                    // HandleProcessExit directly, do not rely on event execution
+                    // HandleProcessExitAsync directly, do not rely on event execution
                     _process.Exited -= OnProcessExit;
                     _exitHandlerRemoved = true;
 
@@ -322,7 +350,7 @@ public sealed class Executable : IExecutable
                     {
                         if (_process.HasExited)
                         {
-                            HandleProcessExit();
+                            _ = HandleProcessExitAsync();
                         }
                         else if (_cancellationToken.IsCancellationRequested)
                         {
