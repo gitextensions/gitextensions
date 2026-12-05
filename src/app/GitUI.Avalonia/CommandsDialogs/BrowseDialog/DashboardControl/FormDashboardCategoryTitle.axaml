@@ -1,4 +1,4 @@
-﻿<gitui:GitExtensionsForm xmlns="https://github.com/avaloniaui"
+<gitui:GitExtensionsForm xmlns="https://github.com/avaloniaui"
                          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                          xmlns:gitui="using:GitUI"
                          x:Class="GitUI.CommandsDialogs.BrowseDialog.DashboardControl.FormDashboardCategoryTitle"
@@ -25,8 +25,7 @@
     <!-- WinForms compares the buttons' tab indices within the footer's own scope. -->
     <StackPanel x:Name="flpnlControls"
                 Grid.Row="1"
-                KeyboardNavigation.TabNavigation="Local"
-                Classes="gitextensions-dialog-controls"
+                Classes="gitextensions-dialog-controls gitextensions-native-tab-scope"
                 Orientation="Horizontal">
       <Button x:Name="btnCancel"
               Classes="gitextensions-dialog-action"
