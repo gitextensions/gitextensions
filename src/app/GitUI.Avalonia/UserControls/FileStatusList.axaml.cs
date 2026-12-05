@@ -1463,8 +1463,11 @@ public partial class FileStatusList : GitModuleControl
                 : [.. selectedItems.Cast<object>().Select(GetGitItemStatus).OfType<GitItemStatus>()];
         }
 
-        FileStatusItem? selectedFileStatus = SelectedFileStatusItem;
-        RelativePath? selectedPath = SelectedRelativePath;
+        // Selecting an Avalonia tree node expands its ancestors. WinForms selects the first visible item when publishing grep groups.
+        bool restoreSelection = updateCausedByFilter || gitGrepState is GitGrepState.None or GitGrepState.Unknown;
+        (FileStatusItem? selectedFileStatus, RelativePath? selectedPath) = restoreSelection
+            ? (SelectedFileStatusItem, SelectedRelativePath)
+            : default;
 
         DiffListSortType sortType = DiffListSortService.Instance.DiffListSorting;
         _groupBy = sortType switch

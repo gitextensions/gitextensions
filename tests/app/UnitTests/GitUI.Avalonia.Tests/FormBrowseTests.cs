@@ -11218,7 +11218,15 @@ public sealed class FormBrowseTests
                 "the original publishes both the ordinary diff and the git-grep group");
 
             List<int> published = [];
-            files.DataSourceChanged += (_, _) => published.Add(files.GitItemStatuses.Count(item => item.Name == laterPath));
+            files.DataSourceChanged += (_, _) =>
+            {
+                int matchingPaths = files.GitItemStatuses.Count(item => item.Name == laterPath);
+                published.Add(matchingPaths);
+                if (matchingPaths == 1)
+                {
+                    files.SelectFileOrFolder(RelativePath.From(laterPath), firstGroupOnly: true, notify: false).Should().BeTrue();
+                }
+            };
             grid.SetSelectedRevision(second).Should().BeTrue();
             await WaitUntilAsync(() => form.revisionDiff.DisplayedRevision?.ObjectId == second);
             published.Where(count => count > 0).Should().Equal(1, 2);
