@@ -72,6 +72,22 @@ public class CommitDataManagerTest
     }
 
     [Test]
+    public void UpdateBodyAndNotes_should_not_run_git_or_publish_details_on_the_dashboard()
+    {
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(string.Empty);
+        CommitDataManager manager = new(new PinnedGitModuleProvider(module));
+        GitRevision revision = new(ObjectId.Random()) { Body = "Already loaded" };
+        using var monitor = manager.Monitor();
+
+        manager.UpdateBodyAndNotes(revision);
+
+        revision.Notes.Should().BeNull();
+        monitor.Should().NotRaise(nameof(manager.RevisionDetailsLoaded));
+        _ = module.DidNotReceive().GitExecutable;
+    }
+
+    [Test]
     public async Task InitiateDelayedLoadingOfDetails_should_keep_the_requesting_repository()
     {
         MockExecutable git = new();
