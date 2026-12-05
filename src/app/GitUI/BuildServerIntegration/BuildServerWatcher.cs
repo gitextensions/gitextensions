@@ -55,7 +55,12 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         ColumnProvider = new BuildStatusColumnProvider(revisionGrid, revisionGridView, _moduleProvider);
     }
 
-    public async Task LaunchBuildServerInfoFetchOperationAsync()
+    public Task LaunchBuildServerInfoFetchOperationAsync() => LaunchBuildServerInfoFetchOperationAsync(GetBuildServerAdapterAsync);
+
+    /// <summary>
+    ///  Starts a poll for the current repository. Adapter discovery may finish after another poll has started.
+    /// </summary>
+    internal async Task LaunchBuildServerInfoFetchOperationAsync(Func<IGitModule, CancellationToken, Task<IBuildServerAdapter?>> getAdapterAsync)
     {
         IGitModule module;
         CancellationToken launchToken;
@@ -74,7 +79,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         previousSubscription?.Dispose();
         launchToken.ThrowIfCancellationRequested();
 
-        IBuildServerAdapter? buildServerAdapter = await GetBuildServerAdapterAsync(module, launchToken).ConfigureAwait(false);
+        IBuildServerAdapter? buildServerAdapter = await getAdapterAsync(module, launchToken).ConfigureAwait(false);
         try
         {
             await _revisionGridView.SwitchToMainThreadAsync(launchToken);
