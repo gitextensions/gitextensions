@@ -131,7 +131,7 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
 
     private const string _putty = "PuTTY";
     private DiffMergeToolConfigurationManager? _diffMergeToolConfigurationManager;
-    private readonly ICurrentGitModuleProvider? _moduleProvider;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
 
     /// <summary>
     /// TODO: remove this direct dependency to another SettingsPage later when possible.
@@ -141,7 +141,7 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
     public ChecklistSettingsPage(IServiceProvider serviceProvider)
         : base(serviceProvider)
     {
-        _moduleProvider = serviceProvider.GetService<ICurrentGitModuleProvider>();
+        _moduleProvider = serviceProvider.GetRequiredService<ICurrentGitModuleProvider>();
         InitializeComponent();
         GcmDetected.FlatAppearance.MouseOverBackColor.AdaptBackColor();
         GitFound.FlatAppearance.MouseOverBackColor.AdaptBackColor();
@@ -427,8 +427,8 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
         }
 
         IGitVersion nativeGitVersion = GitVersion.Current;
-        IGitModule? module = _moduleProvider?.Get();
-        IGitVersion usedGitVersion = module?.IsValidGitWorkingDir() is true ? GitVersion.CurrentVersion(module.GitExecutable) : nativeGitVersion;
+        IGitModule module = _moduleProvider.Get();
+        IGitVersion usedGitVersion = module.IsValidGitWorkingDir() ? module.GitVersion : nativeGitVersion;
         string displayedVersion = nativeGitVersion == usedGitVersion ? $"{nativeGitVersion}" : $"{nativeGitVersion} / WSL {usedGitVersion}";
 
         if (usedGitVersion < GitVersion.LastSupportedVersion)
@@ -622,5 +622,13 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
     private void GcmDetectedFix_Click(object sender, EventArgs e)
     {
         OsShellUtil.OpenUrlInDefaultBrowser(@"https://github.com/gitextensions/gitextensions/wiki/Fix-GitCredentialWinStore-missing");
+    }
+
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor(ChecklistSettingsPage page)
+    {
+        public bool CheckGitCmdValid() => page.CheckGitCmdValid();
+        public string GitVersionText => page.GitFound.Text;
     }
 }
