@@ -27,12 +27,13 @@ internal sealed class DiffTextColorizer : DocumentColorizingTransformer
     protected override void ColorizeLine(DocumentLine line)
     {
         DiffHighlightService? service = _highlightService;
-        if (service is null || service.UseBackgroundColoring)
+        if (service is null)
         {
             return;
         }
 
-        if (service.LinesInfo.DiffLines.TryGetValue(line.LineNumber, out DiffLineInfo? info))
+        bool useBackground = service.UseBackgroundColoring;
+        if (!useBackground && service.LinesInfo.DiffLines.TryGetValue(line.LineNumber, out DiffLineInfo? info))
         {
             IBrush? lineBrush = info.LineType switch
             {
@@ -52,6 +53,12 @@ internal sealed class DiffTextColorizer : DocumentColorizingTransformer
 
         foreach (DiffTextMarker marker in service.TextMarkers.Where(marker => marker.Offset < line.EndOffset && marker.EndOffset > line.Offset))
         {
+            // Reverse Git coloring still carries explicit text colors, including hunk headers.
+            if (useBackground && marker.ForeColor is null)
+            {
+                continue;
+            }
+
             int start = Math.Max(marker.Offset, line.Offset);
             int end = Math.Min(marker.EndOffset, line.EndOffset);
             IBrush markerBrush = marker.ForeColor is System.Drawing.Color foreColor
@@ -65,6 +72,11 @@ internal sealed class DiffTextColorizer : DocumentColorizingTransformer
                 _ => new SolidColorBrush(GetSystemColor(System.Drawing.KnownColor.WindowText)),
             };
             ChangeLinePart(start, end, element => element.TextRunProperties.SetForegroundBrush(markerBrush));
+        }
+
+        if (useBackground)
+        {
+            return;
         }
 
         foreach (DiffInlineMarker marker in service.InlineMarkers.Where(marker => marker.Offset < line.EndOffset && marker.Offset + marker.Length > line.Offset))
