@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <!-- Cross-platform Avalonia tests; part of GitExtensions.Avalonia.slnx only, so the
@@ -95,6 +95,8 @@
     <ProjectReference Include="..\..\..\..\eng\tools\ImagesResxToAvalonia\ImagesResxToAvalonia.csproj" />
     <ProjectReference Include="..\..\..\CommonTestUtils\CommonTestUtils.csproj" />
     <ProjectReference Include="..\..\..\..\src\app\GitExtensions.Avalonia\GitExtensions.Avalonia.csproj" />
+    <ProjectReference Include="..\..\..\..\src\plugins\AutoCompileSubmodules\GitExtensions.Plugins.AutoCompileSubmodules.csproj" />
+    <ProjectReference Include="..\..\..\..\src\plugins\BackgroundFetch\GitExtensions.Plugins.BackgroundFetch.csproj" />
     <ProjectReference Include="..\..\..\..\src\plugins\BuildServerIntegration\AppVeyorIntegration\GitExtensions.Plugins.AppVeyorIntegration.csproj" />
     <ProjectReference Include="..\..\..\..\src\plugins\BuildServerIntegration\AzureDevOpsIntegration\GitExtensions.Plugins.AzureDevOpsIntegration.csproj" />
     <ProjectReference Include="..\..\..\..\src\plugins\BuildServerIntegration\GitHubActionsIntegration\GitExtensions.Plugins.GitHubActionsIntegration.csproj" />
