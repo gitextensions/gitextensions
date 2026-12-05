@@ -36247,7 +36247,7 @@
             "linux"
           ],
           "findingCount": 2,
-          "note": "Open. Open the branch dropdown and editable selector. Navigate with keys and pointer; select a single branch or use the owned multiple-branch chooser. Open. Cancel multiple selection and verify effective filter. Reopen or reload and check available refs and stored branch text."
+          "note": "Open. Open the branch dropdown and editable selector. Navigate with keys and pointer; select a single branch or use the owned multiple-branch chooser. Open. Cancel multiple selection and verify effective filter. Reopen or reload and check available refs and stored branch text. BranchOperationsTests.FormDeleteRemoteBranch_should_delete_only_the_tip_displayed_by_the_selector verifies a typed exact branch and pointer selection, tracking action enablement and the reopened ref set. BranchOperationsTests.Branch_picker_input_should_round_trip_checked_refs_through_the_owned_chooser verifies two checked refs, the unchanged close, how closing with edited checks applies the same filter as the original, and the refs and text after reopening."
         },
         "visual": {
           "status": "gap",

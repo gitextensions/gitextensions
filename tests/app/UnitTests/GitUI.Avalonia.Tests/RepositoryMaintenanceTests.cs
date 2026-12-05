@@ -7,6 +7,7 @@ using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
@@ -64,6 +65,139 @@ public sealed class RepositoryMaintenanceTests
 
         // RemoveAll is checked by default, mirroring the original.
         accessor.RemoveAll.IsChecked.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void Cleanup_input_should_preview_the_filtered_paths_and_delete_only_after_confirmation()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog.Value = true;
+        using GitModuleTestHelper repository = new("cleanup-input");
+        GitModule module = repository.Module;
+        string directory = Directory.CreateDirectory(Path.Combine(module.WorkingDir, "target")).FullName;
+        string removable = Path.Combine(directory, "remove.txt");
+        string excluded = Path.Combine(directory, "keep.txt");
+        string outside = Path.Combine(module.WorkingDir, "outside.txt");
+        File.WriteAllText(removable, "remove");
+        File.WriteAllText(excluded, "keep");
+        File.WriteAllText(outside, "outside");
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(PlainTextConsoleEmulatorsRegistry.Instance);
+        using FormCleanupRepository form = new(commands);
+        using IDisposable boxes = DialogTestSupport.UseNativeMessageBoxes();
+        int prompts = 0;
+        using IDisposable confirmations = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            try
+            {
+                dialog.Owner.Should().BeSameAs(form);
+                dialog.AnswerMessageBox(accept: ++prompts == 2);
+            }
+            finally
+            {
+                if (dialog.IsVisible)
+                {
+                    dialog.Close();
+                }
+            }
+        });
+        List<FormProcess> processes = [];
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormProcess>((process, _) => processes.Add(process));
+        DateTime deadline = DateTime.UtcNow.AddSeconds(30);
+        using IDisposable closeProcess = DispatcherTimer.Run(() =>
+        {
+            if (processes.LastOrDefault() is { IsVisible: true } process)
+            {
+                if (process.GetOkButton().IsEnabled)
+                {
+                    process.ClickControl(process.GetOkButton());
+                }
+                else if (DateTime.UtcNow >= deadline)
+                {
+                    process.Close();
+                }
+            }
+
+            return true;
+        }, TimeSpan.FromMilliseconds(20));
+        form.Show();
+        try
+        {
+            CheckBox include = form.FindControl<CheckBox>("checkBoxIncludePathFilter")!;
+            CheckBox exclude = form.FindControl<CheckBox>("checkBoxExcludePathFilter")!;
+            TextBox includePaths = form.FindControl<TextBox>("textBoxIncludePaths")!;
+            TextBox excludePaths = form.FindControl<TextBox>("textBoxExcludePaths")!;
+            Button preview = form.FindControl<Button>("Preview")!;
+            Button cleanup = form.FindControl<Button>("Cleanup")!;
+            Button close = form.FindControl<Button>("_NO_TRANSLATE_Close")!;
+            TextBox output = form.FindControl<TextBox>("PreviewOutput")!;
+
+            includePaths.IsEnabled.Should().BeFalse();
+            excludePaths.IsEnabled.Should().BeFalse();
+            form.ClickControl(include);
+            form.PressKey(Key.Tab, PhysicalKey.Tab);
+            form.FindControl<Button>("AddInclusivePath")!.IsFocused.Should().BeTrue();
+            form.PressKey(Key.Tab, PhysicalKey.Tab);
+            includePaths.IsFocused.Should().BeTrue();
+            form.KeyTextInput("target");
+            form.PressKey(Key.Tab, PhysicalKey.Tab);
+            exclude.IsFocused.Should().BeTrue();
+            form.PressKey(Key.Space, PhysicalKey.Space);
+            form.PressKey(Key.Tab, PhysicalKey.Tab);
+            form.FindControl<Button>("AddExclusivePath")!.IsFocused.Should().BeTrue();
+            for (int step = 0; step < 3 && !excludePaths.IsFocused; step++)
+            {
+                form.PressKey(Key.Tab, PhysicalKey.Tab);
+            }
+
+            excludePaths.IsFocused.Should().BeTrue();
+            form.KeyTextInput("keep.txt");
+            form.PressKey(Key.Tab, PhysicalKey.Tab);
+            preview.IsFocused.Should().BeTrue();
+            form.PressKey(Key.Tab, PhysicalKey.Tab);
+            cleanup.IsFocused.Should().BeTrue();
+            form.PressKey(Key.Tab, PhysicalKey.Tab);
+            close.IsFocused.Should().BeTrue();
+            close.IsCancel.Should().BeTrue();
+            form.ClickControl(preview);
+            output.Text.Should().Contain("remove.txt").And.NotContain("keep.txt").And.NotContain("outside.txt");
+            File.Exists(removable).Should().BeTrue();
+
+            form.ClickControl(exclude);
+            form.ClickControl(preview);
+            output.Text.Should().Contain("target");
+            form.ClickControl(exclude);
+            form.ClickControl(cleanup);
+            File.Exists(removable).Should().BeTrue();
+            form.ClickControl(cleanup);
+            File.Exists(removable).Should().BeFalse();
+            prompts.Should().Be(2);
+            processes.Should().HaveCount(3).And.OnlyContain(process => !process.ErrorOccurred());
+            form.ClickControl(close);
+            form.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        using FormCleanupRepository reopened = new(commands);
+        reopened.Show();
+        try
+        {
+            reopened.FindControl<CheckBox>("checkBoxIncludePathFilter")!.IsChecked.Should().BeFalse();
+            reopened.FindControl<CheckBox>("checkBoxExcludePathFilter")!.IsChecked.Should().BeFalse();
+            File.ReadAllText(excluded).Should().Be("keep");
+            File.ReadAllText(outside).Should().Be("outside");
+            reopened.PressKey(Key.Escape, PhysicalKey.Escape);
+            reopened.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            reopened.Close();
+        }
     }
 
     [AvaloniaTest]
@@ -405,6 +539,148 @@ public sealed class RepositoryMaintenanceTests
         translation.Received(1).AddTranslationItem(nameof(FormBisect), "Good", "Text", "Mark current revision &good");
         translation.Received(1).AddTranslationItem(nameof(FormBisect), "Stop", "Text", "Stop bisect");
         translation.Received(1).AddTranslationItem(nameof(FormBisect), "btnSkip", "Text", "&Skip current revision");
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void Bisect_input_should_keep_only_an_approved_range_then_mark_skip_and_stop_across_reopens()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog.Value = true;
+        using GitModuleTestHelper repository = new("bisect-input");
+        GitModule module = repository.Module;
+        for (int version = 1; version <= 9; version++)
+        {
+            repository.CreateRepoFile("tracked.txt", $"version {version}");
+            module.GitExecutable.RunCommand("add -- tracked.txt").Should().BeTrue();
+            module.GitExecutable.RunCommand($"commit --quiet -m version-{version}").Should().BeTrue();
+        }
+
+        ObjectId first = module.RevParse("HEAD~8");
+        ObjectId last = module.GetCurrentCheckout();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(PlainTextConsoleEmulatorsRegistry.Instance);
+        commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        RevisionGridControl grid = new() { UICommandsSource = source };
+        GitRevision good = new(first);
+        GitRevision bad = new(last);
+        grid._gridView.ItemsSource = new[] { bad, good };
+        grid._gridView.SelectedItems!.Add(bad);
+        grid._gridView.SelectedItems.Add(good);
+
+        List<FormProcess> processes = [];
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormProcess>((process, _) => processes.Add(process));
+        DateTime deadline = DateTime.UtcNow.AddSeconds(40);
+        using IDisposable complete = DispatcherTimer.Run(() =>
+        {
+            if (processes.LastOrDefault() is { IsVisible: true } process)
+            {
+                if (process.GetOkButton().IsEnabled)
+                {
+                    process.ClickControl(process.GetOkButton());
+                }
+                else if (DateTime.UtcNow >= deadline)
+                {
+                    process.Close();
+                }
+            }
+
+            return true;
+        }, TimeSpan.FromMilliseconds(20));
+        using IDisposable messages = DialogTestSupport.UseNativeMessageBoxes();
+
+        using (FormBisect form = new(grid))
+        {
+            int questions = 0;
+            using IDisposable decline = DialogTestSupport.OnMessageBoxOpened(dialog =>
+            {
+                try
+                {
+                    questions++;
+                    dialog.Owner.Should().BeSameAs(form);
+                    dialog.AnswerMessageBox(accept: false);
+                }
+                finally
+                {
+                    if (dialog.IsVisible)
+                    {
+                        dialog.Close();
+                    }
+                }
+            });
+            form.Show();
+            try
+            {
+                AssertButtons(form, running: false);
+                form.ClickControl(form.FindControl<Button>("Start")!);
+                questions.Should().Be(1);
+                module.InTheMiddleOfBisect().Should().BeTrue("the original starts bisect before asking to mark the range");
+                RefExists("refs/bisect/bad").Should().BeFalse();
+                RefExists($"refs/bisect/good-{first}").Should().BeFalse();
+                AssertButtons(form, running: true);
+                form.ClickControl(form.FindControl<Button>("Bad")!);
+                form.IsVisible.Should().BeFalse();
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        module.RevParse("refs/bisect/bad").Should().Be(last);
+        module.GitExecutable.RunCommand($"switch --quiet --detach {first}").Should().BeTrue();
+        ClickInReopened("Good");
+        RefExists($"refs/bisect/good-{first}").Should().BeTrue();
+        ObjectId candidate = module.GetCurrentCheckout();
+        candidate.Should().NotBe(first).And.NotBe(last);
+        ClickInReopened("btnSkip");
+        RefExists($"refs/bisect/skip-{candidate}").Should().BeTrue();
+        ClickInReopened("Stop");
+        module.InTheMiddleOfBisect().Should().BeFalse();
+        module.GetCurrentCheckout().Should().Be(last);
+        processes.Should().HaveCount(5).And.OnlyContain(process => !process.ErrorOccurred());
+
+        using FormBisect stopped = new(grid);
+        stopped.Show();
+        try
+        {
+            AssertButtons(stopped, running: false);
+        }
+        finally
+        {
+            stopped.Close();
+        }
+
+        bool RefExists(string reference)
+            => module.GitExecutable.RunCommand($"show-ref --verify --quiet {reference}", throwOnErrorExit: false);
+
+        void ClickInReopened(string button)
+        {
+            using FormBisect reopened = new(grid);
+            reopened.Show();
+            try
+            {
+                AssertButtons(reopened, running: true);
+                reopened.ClickControl(reopened.FindControl<Button>(button)!);
+                reopened.IsVisible.Should().BeFalse();
+            }
+            finally
+            {
+                reopened.Close();
+            }
+        }
+
+        static void AssertButtons(FormBisect form, bool running)
+        {
+            form.FindControl<Button>("Start")!.IsEnabled.Should().Be(!running);
+            foreach (string button in new[] { "Good", "Bad", "Stop", "btnSkip" })
+            {
+                form.FindControl<Button>(button)!.IsEnabled.Should().Be(running);
+            }
+        }
     }
 
     [AvaloniaTest]

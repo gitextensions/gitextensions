@@ -516,6 +516,8 @@ public sealed class BranchOperationsTests
         module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "origin", remoteDirectory.Quote() }).Should().BeTrue();
         module.GitExecutable.RunCommand("push --quiet origin HEAD:refs/heads/topic").Should().BeTrue();
         ObjectId reviewedTip = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand($"--git-dir {remoteDirectory.Quote()} update-ref refs/heads/other {reviewedTip}").Should().BeTrue();
+        module.GitExecutable.RunCommand("fetch --quiet origin").Should().BeTrue();
         module.GitExecutable.RunCommand("branch local-topic").Should().BeTrue();
         module.SetSetting("branch.local-topic.remote", "origin");
         module.SetSetting("branch.local-topic.merge", "refs/heads/topic");
@@ -526,7 +528,7 @@ public sealed class BranchOperationsTests
         IScriptsRunner scripts = Substitute.For<IScriptsRunner>();
         scripts.RunEventScripts(Arg.Any<ScriptEvent>(), Arg.Any<FormDeleteRemoteBranch>()).Returns(true);
         commands.GetService(typeof(IScriptsRunner)).Returns(scripts);
-        using FormDeleteRemoteBranch form = new(commands, "origin/topic");
+        using FormDeleteRemoteBranch form = new(commands, "origin/other");
         FormRemoteProcess? process = null;
         using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
         {
@@ -557,7 +559,37 @@ public sealed class BranchOperationsTests
         {
             form.Show();
             BranchWorkflowTestSupport.DeleteRemoteAccessor accessor = form.GetTestAccessor();
+            accessor.Branches.GetSelectedBranches().Should().ContainSingle().Which.Name.Should().Be("origin/other");
+            accessor.DeleteLocalTrackingBranch.IsEnabled.Should().BeFalse();
+            ComboBox branches = accessor.Branches.FindControl<ComboBox>("branches")!;
+            form.UpdateLayout();
+            if (remoteAdvanced)
+            {
+                Point arrow = branches.TranslatePoint(new Point(branches.Bounds.Width - 9, branches.Bounds.Height / 2), form)!.Value;
+                form.MouseDown(arrow, MouseButton.Left);
+                form.MouseUp(arrow, MouseButton.Left);
+                branches.IsDropDownOpen.Should().BeTrue();
+                IGitRef topic = branches.Items.OfType<IGitRef>().Single(reference => reference.Name == "origin/topic");
+                Control item = branches.ContainerFromItem(topic)!;
+                TopLevel menu = TopLevel.GetTopLevel(item)!;
+                Point hit = item.TranslatePoint(new Rect(item.Bounds.Size).Center, menu)!.Value;
+                menu.MouseDown(hit, MouseButton.Left);
+                menu.MouseUp(hit, MouseButton.Left);
+            }
+            else
+            {
+                TextBox editor = branches.GetVisualDescendants().OfType<TextBox>().Single(box => box.IsEffectivelyVisible);
+                form.ClickControl(editor);
+                editor.IsKeyboardFocusWithin.Should().BeTrue();
+                form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                form.KeyTextInput("origin/topic");
+                form.PressKey(Key.Tab, PhysicalKey.Tab);
+            }
+
             accessor.Branches.GetSelectedBranches().Should().ContainSingle().Which.ObjectId.Should().Be(reviewedTip);
+            accessor.Branches.GetSelectedBranches().Should().ContainSingle().Which.Name.Should().Be("origin/topic");
+            accessor.Delete.IsEnabled.Should().BeFalse();
+            accessor.Delete.IsDefault.Should().BeTrue();
             if (remoteAdvanced)
             {
                 module.GitExecutable.RunCommand("commit --quiet --allow-empty -m advanced").Should().BeTrue();
@@ -565,10 +597,12 @@ public sealed class BranchOperationsTests
                 module.RevParse("refs/remotes/origin/topic").Should().Be(module.GetCurrentCheckout());
             }
 
-            accessor.DeleteRemote.IsChecked = true;
+            form.ClickControl(accessor.DeleteRemote);
+            accessor.Delete.IsEnabled.Should().BeTrue();
             accessor.DeleteLocalTrackingBranch.IsEnabled.Should().BeTrue();
-            accessor.DeleteLocalTrackingBranch.IsChecked = true;
-            accessor.Delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            form.ClickControl(accessor.DeleteLocalTrackingBranch);
+            accessor.DeleteLocalTrackingBranch.IsChecked.Should().BeTrue();
+            form.ClickControl(accessor.Delete);
 
             process.Should().NotBeNull();
             string remoteBranch = module.GitExecutable.GetOutput("ls-remote --refs origin refs/heads/topic");
@@ -586,11 +620,179 @@ public sealed class BranchOperationsTests
                 scripts.Received(1).RunEventScripts(ScriptEvent.AfterPush, form);
                 commands.Received(1).StartDeleteBranchDialog(form, Arg.Is<IEnumerable<string>>(names => names.SequenceEqual(new[] { "local-topic" })));
             }
+
+            using FormDeleteRemoteBranch reopened = new(commands, string.Empty);
+            reopened.Show();
+            try
+            {
+                BranchWorkflowTestSupport.DeleteRemoteAccessor restored = reopened.GetTestAccessor();
+                restored.Branches.BranchesToSelect!.Any(reference => reference.Name == "origin/topic").Should().Be(remoteAdvanced);
+                restored.Branches.BranchesToSelect.Should().Contain(reference => reference.Name == "origin/other");
+                restored.Delete.IsEnabled.Should().BeFalse();
+            }
+            finally
+            {
+                reopened.Close();
+            }
         }
         finally
         {
             process?.Close();
             form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Branch_picker_input_should_round_trip_checked_refs_through_the_owned_chooser()
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new("branch multi-select");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();
+        module.GitExecutable.RunCommand("branch topic").Should().BeTrue();
+        module.GitExecutable.RunCommand("branch other").Should().BeTrue();
+        IGitRef[] available = [.. module.GetRefs(RefsFilter.Heads).Where(reference => reference.Name is "topic" or "other")];
+        BranchComboBox selector = new() { BranchesToSelect = available };
+        using InitializedTestForm owner = new() { Width = 460, Height = 180, Content = selector };
+        selector.SetSelectedText("topic");
+        owner.Show();
+        try
+        {
+            Button open = selector.FindControl<Button>("selectMultipleBranchesButton")!;
+            VisitChooser((chooser, list) =>
+            {
+                chooser.GetSelectedBranches().Select(reference => reference.Name).Should().Equal("topic");
+                chooser.PressKey(Key.Escape, PhysicalKey.Escape);
+                chooser.IsVisible.Should().BeFalse();
+            });
+            selector.GetSelectedBranches().Select(reference => reference.Name).Should().Equal("topic");
+
+            VisitChooser((chooser, list) =>
+            {
+                int other = Array.FindIndex(available, reference => reference.Name == "other");
+                using IDisposable? frame = chooser.CaptureRenderedFrame();
+                CheckBox row = list.ContainerFromIndex(other)!.GetVisualDescendants().OfType<CheckBox>().Single();
+                chooser.ClickControl(row);
+                chooser.GetSelectedBranches().Select(reference => reference.Name).Should().BeEquivalentTo("topic", "other");
+                chooser.ClickControl(chooser.FindControl<Button>("okButton")!);
+            });
+            selector.GetSelectedBranches().Select(reference => reference.Name).Should().BeEquivalentTo("topic", "other");
+
+            VisitChooser((chooser, list) =>
+            {
+                chooser.GetSelectedBranches().Select(reference => reference.Name).Should().BeEquivalentTo("topic", "other");
+                int topic = Array.FindIndex(available, reference => reference.Name == "topic");
+                using IDisposable? frame = chooser.CaptureRenderedFrame();
+                CheckBox row = list.ContainerFromIndex(topic)!.GetVisualDescendants().OfType<CheckBox>().Single();
+                chooser.ClickControl(row);
+                chooser.PressKey(Key.Escape, PhysicalKey.Escape);
+                chooser.IsVisible.Should().BeFalse();
+            });
+            selector.GetSelectedText().Should().Be("other");
+            VisitChooser((chooser, _) =>
+            {
+                chooser.GetSelectedBranches().Select(reference => reference.Name).Should().Equal("other");
+                chooser.PressKey(Key.Escape, PhysicalKey.Escape);
+                chooser.IsVisible.Should().BeFalse();
+            });
+            module.GetRefs(RefsFilter.Heads).Should().Contain(reference => reference.Name == "topic")
+                .And.Contain(reference => reference.Name == "other");
+
+            void VisitChooser(Action<FormSelectMultipleBranches, ListBox> input)
+            {
+                Exception? failure = null;
+                int opened = 0;
+                using IDisposable observe = Window.WindowOpenedEvent.AddClassHandler<FormSelectMultipleBranches>((chooser, _) =>
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        try
+                        {
+                            opened++;
+                            chooser.Owner.Should().BeSameAs(owner);
+                            input(chooser, chooser.FindControl<ListBox>("Branches")!);
+                        }
+                        catch (Exception exception)
+                        {
+                            failure = exception;
+                        }
+                        finally
+                        {
+                            if (chooser.IsVisible)
+                            {
+                                chooser.Close();
+                            }
+                        }
+                    }));
+                owner.ClickControl(open);
+                failure.Should().BeNull();
+                opened.Should().Be(1);
+            }
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Unmerged_remote_branch_input_should_keep_the_remote_ref_when_the_owned_question_is_declined()
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new("retain-remote-unmerged");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();
+        ObjectId initial = module.GetCurrentCheckout();
+        string remote = Path.Combine(repository.TemporaryPath, "remote.git");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "--bare", remote.Quote() }).Should().BeTrue();
+        ObjectId tip = ObjectId.Parse(module.GitExecutable.GetOutput($"commit-tree HEAD^{{tree}} -p {initial} -m unmerged").Trim());
+        module.GitExecutable.RunCommand($"update-ref refs/heads/seed {tip}").Should().BeTrue();
+        string localSource = new Uri(module.WorkingDir).AbsoluteUri;
+        module.GitExecutable.RunCommand($"--git-dir {remote.Quote()} fetch --quiet {localSource.Quote()} refs/heads/seed:refs/heads/unmerged").Should().BeTrue();
+        module.GitExecutable.RunCommand($"remote add origin {new Uri(remote).AbsoluteUri.Quote()}").Should().BeTrue();
+        module.GitExecutable.RunCommand("fetch --quiet origin").Should().BeTrue();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using InitializedTestForm owner = new() { Width = 600, Height = 480 };
+        using FormDeleteRemoteBranch form = new(commands, "origin/unmerged");
+        using IDisposable boxes = DialogTestSupport.UseNativeMessageBoxes();
+        int questions = 0;
+        WindowBase? promptOwner = null;
+        using IDisposable observed = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            questions++;
+            promptOwner = dialog.Owner;
+            dialog.PressKey(Key.Enter, PhysicalKey.Enter);
+        });
+        owner.Show();
+        form.Show(owner);
+        try
+        {
+            BranchWorkflowTestSupport.DeleteRemoteAccessor controls = form.GetTestAccessor();
+            form.ClickControl(controls.DeleteRemote);
+            form.ClickControl(controls.Delete);
+            questions.Should().Be(1);
+            promptOwner.Should().BeSameAs(form);
+            form.IsVisible.Should().BeTrue();
+            module.GitExecutable.GetOutput("ls-remote --refs origin refs/heads/unmerged").Should().Contain(tip.ToString());
+            form.PressKey(Key.Escape, PhysicalKey.Escape);
+            form.IsVisible.Should().BeFalse();
+
+            using FormDeleteRemoteBranch reopened = new(commands, "origin/unmerged");
+            reopened.Show(owner);
+            try
+            {
+                reopened.GetTestAccessor().Branches.GetSelectedBranches().Should().ContainSingle().Which.ObjectId.Should().Be(tip);
+                reopened.GetTestAccessor().Delete.IsEnabled.Should().BeFalse();
+            }
+            finally
+            {
+                reopened.Close();
+            }
+        }
+        finally
+        {
+            form.Close();
+            owner.Close();
         }
     }
 
