@@ -58,6 +58,7 @@ using GitUI.CommandsDialogs.Menus;
 using GitUI.CommandsDialogs.SettingsDialog;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;
 using GitUI.CommandsDialogs.SettingsDialog.Plugins;
+using GitUI.CommitInfo;
 using GitUI.Compat;
 using GitUI.ConsoleEmulation;
 using GitUI.HelperDialogs;
@@ -91,6 +92,128 @@ public sealed class FormBrowseTests
     private ServiceContainer _serviceContainer = null!;
     private string _workingDirectory = null!;
     private bool _revisionGraphShowArtificialCommits;
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Filter_toolbar_input_should_apply_and_reset_an_owned_filter_and_keep_its_history()
+    {
+        const string approved = "filter target";
+        const string discarded = "discarded criterion";
+        const string tracked = "tracked.txt";
+        GitModule module = CreateRepositoryWithInitialCommit();
+        File.AppendAllText(Path.Combine(module.WorkingDir, tracked), "\nfilter target content\n");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", approved.Quote() }).Should().BeTrue();
+        ObjectId head = module.GetCurrentCheckout();
+        GitUICommands commands = new(_serviceContainer, module);
+        AppSettings.RevisionFilterDropdowns = [];
+        using (FormBrowse browse = await OpenAsync())
+        {
+            FilterToolBar toolbar = browse.FindControl<FilterToolBar>("ToolStripFilters")!;
+            IconSplitButton advanced = toolbar.FindControl<IconSplitButton>("tsbtnAdvancedFilter")!;
+            TextBlock status = browse.RevisionGrid.FindControl<TextBlock>("lblLoadingStatus")!;
+            MenuFlyout menu = (MenuFlyout)advanced.Flyout!;
+            Button primary = advanced.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
+            Button arrow = advanced.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_SecondaryButton");
+
+            await EditAdvancedAsync(() => Click(browse, primary, MouseButton.Left), expected: string.Empty, text: discarded, approve: false);
+            status.Text.Should().Be("2 revisions");
+            AppSettings.RevisionFilterDropdowns.Should().NotContain(discarded);
+
+            Click(browse, arrow, MouseButton.Left);
+            MenuItem editorCommand = menu.Items.OfType<MenuItem>().Single(item => item.Name == "tsmiAdvancedFilter");
+            await WaitUntilAsync(() => TopLevel.GetTopLevel(editorCommand) is not null && editorCommand.Bounds.Width > 0);
+            await EditAdvancedAsync(() => Click(TopLevel.GetTopLevel(editorCommand)!, editorCommand, MouseButton.Left),
+                expected: string.Empty, text: approved, approve: true);
+            await WaitUntilAsync(() => status.Text == "1 revisions" && browse.RevisionGrid.SelectedRevision?.ObjectId == head);
+
+            await EditAdvancedAsync(() => browse.PressKey(Key.I, PhysicalKey.I, RawInputModifiers.Control),
+                expected: approved, text: null, approve: false);
+            Click(browse, primary, MouseButton.Left);
+            MenuItem resetPath = menu.Items.OfType<MenuItem>().Single(item => item.Name == "tsmiResetPathFilters");
+            await WaitUntilAsync(() => TopLevel.GetTopLevel(resetPath) is not null && resetPath.IsEffectivelyEnabled);
+            Click(TopLevel.GetTopLevel(resetPath)!, resetPath, MouseButton.Left);
+            await WaitUntilAsync(() => !resetPath.IsEnabled);
+
+            browse.PressKey(Key.I, PhysicalKey.I, RawInputModifiers.Control | RawInputModifiers.Shift);
+            await WaitUntilAsync(() => status.Text == "2 revisions");
+            ComboBox quick = toolbar.FindControl<ComboBox>("tstxtRevisionFilter")!;
+            TextBox? input = null;
+            await WaitUntilAsync(() =>
+            {
+                browse.UpdateLayout();
+                input = quick.GetVisualDescendants().OfType<TextBox>().SingleOrDefault();
+                return input is not null && TopLevel.GetTopLevel(input) == browse && input.Bounds.Width > 0;
+            }, () => "the quick filter editor should be attached to the visible toolbar");
+            Click(browse, input!, MouseButton.Left);
+            browse.KeyTextInput(approved);
+            browse.PressKey(Key.Enter, PhysicalKey.Enter);
+            await WaitUntilAsync(() => status.Text == "1 revisions" && browse.RevisionGrid.SelectedRevision?.ObjectId == head);
+            AppSettings.RevisionFilterDropdowns.Should().Contain(approved).And.NotContain(discarded);
+
+            async Task EditAdvancedAsync(Action open, string expected, string? text, bool approve)
+            {
+                TaskCompletionSource complete = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormRevisionFilter>((dialog, _) =>
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        try
+                        {
+                            dialog.Owner.Should().BeSameAs(browse);
+                            TextBox message = dialog.FindControl<TextBox>("Message")!;
+                            (message.Text ?? string.Empty).Should().Be(expected);
+                            if (text is not null)
+                            {
+                                Click(dialog, dialog.FindControl<CheckBox>("MessageCheck")!, MouseButton.Left);
+                                Click(dialog, message, MouseButton.Left);
+                                dialog.KeyTextInput(text);
+                                message.Text.Should().Be(text);
+                                Click(dialog, dialog.FindControl<CheckBox>("PathFilterCheck")!, MouseButton.Left);
+                                TextBox path = dialog.FindControl<TextBox>("PathFilter")!;
+                                Click(dialog, path, MouseButton.Left);
+                                dialog.KeyTextInput(tracked);
+                                path.Text.Should().Be(tracked);
+                            }
+
+                            if (approve)
+                            {
+                                Click(dialog, dialog.FindControl<Button>("Ok")!, MouseButton.Left);
+                            }
+                            else
+                            {
+                                dialog.PressKey(Key.Escape, PhysicalKey.Escape);
+                            }
+
+                            dialog.IsVisible.Should().BeFalse();
+                            complete.TrySetResult();
+                        }
+                        catch (Exception exception)
+                        {
+                            complete.TrySetException(exception);
+                            dialog.Close();
+                        }
+                    }));
+                open();
+                await complete.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            }
+        }
+
+        using FormBrowse reopened = await OpenAsync();
+        ComboBox filters = reopened.FindControl<FilterToolBar>("ToolStripFilters")!.FindControl<ComboBox>("tstxtRevisionFilter")!;
+        Click(reopened, filters, MouseButton.Left);
+        await WaitUntilAsync(() => filters.Items.OfType<string>().Contains(approved));
+        filters.Items.OfType<string>().Should().NotContain(discarded);
+        return;
+
+        async Task<FormBrowse> OpenAsync()
+        {
+            FormBrowse form = new(commands, new BrowseArguments()) { Width = 1650, Height = 880 };
+            form.Show();
+            await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == head
+                && form.RevisionGrid.FindControl<TextBlock>("lblLoadingStatus")!.Text == "2 revisions");
+            form.UpdateLayout();
+            return form;
+        }
+    }
 
     [AvaloniaTest]
     [NonParallelizable]
@@ -175,6 +298,75 @@ public sealed class FormBrowseTests
         {
             form.Close();
         }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Revision_diff_patch_input_should_stage_only_the_selected_historical_line_and_refresh_browse()
+    {
+        const string tracked = "tracked.txt";
+        const string selected = "selected-line";
+        const string omitted = "omitted-line";
+        AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
+        AppSettings.ShowSplitViewLayout.Value = true;
+        AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = true;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        string currentBranch = module.GetSelectedBranch();
+        string path = Path.Combine(module.WorkingDir, tracked);
+        File.WriteAllText(path, "content\n");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "newline" }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "-b", "patch-source" }).Should().BeTrue();
+        File.AppendAllText(path, $"{selected}\n{omitted}\n");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "patch-source" }).Should().BeTrue();
+        ObjectId sourceCommit = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { currentBranch }).Should().BeTrue();
+
+        using FormBrowse browse = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1280, Height = 890 };
+        browse.Show();
+        ListBox grid = browse.RevisionGrid._gridView;
+        await WaitUntilAsync(() => grid.Items.OfType<GitRevision>().Any(revision => revision.ObjectId == sourceCommit));
+        GitRevision historical = grid.Items.OfType<GitRevision>().Single(revision => revision.ObjectId == sourceCommit);
+        grid.ScrollIntoView(historical);
+        await WaitUntilAsync(() => grid.ContainerFromItem(historical) is { IsEffectivelyVisible: true });
+        Click(browse, grid.ContainerFromItem(historical)!, MouseButton.Left);
+        await WaitUntilAsync(() => browse.RevisionGrid.SelectedRevision?.ObjectId == sourceCommit);
+        Click(browse, browse.DiffTabPage, MouseButton.Left);
+        GitUI.Editor.FileViewer viewer = browse.revisionDiff.FileViewer;
+        await WaitUntilAsync(() => viewer.IsEffectivelyVisible
+            && viewer.GetText().Contains($"+{selected}", StringComparison.Ordinal));
+        browse.revisionDiff.FileStatusList.SelectedItem?.Item.Name.Should().Be(tracked);
+
+        Click(browse, viewer.TextEditor.TextArea, MouseButton.Left);
+        browse.PressKey(Key.Home, PhysicalKey.Home, RawInputModifiers.Control);
+        int offset = viewer.GetText().IndexOf($"+{selected}", StringComparison.Ordinal);
+        int targetLine = viewer.TextEditor.Document!.GetLineByOffset(offset).LineNumber;
+        for (int line = 1; line < targetLine; line++)
+        {
+            browse.PressKey(Key.Down, PhysicalKey.ArrowDown);
+        }
+
+        browse.PressKey(Key.Home, PhysicalKey.Home);
+        browse.PressKey(Key.End, PhysicalKey.End, RawInputModifiers.Shift);
+        viewer.GetSelectedText().Should().Be($"+{selected}");
+        browse.PressKey(Key.S, PhysicalKey.S);
+        module.GitExecutable.GetOutput(new GitArgumentBuilder("diff") { "--cached", "--", tracked })
+            .Should().Contain($"+{selected}").And.NotContain($"+{omitted}");
+        File.ReadAllText(path).Should().Contain(selected).And.NotContain(omitted);
+
+        await WaitUntilAsync(() => grid.Items.OfType<GitRevision>().Any(revision => revision.ObjectId == ObjectId.IndexId));
+        GitRevision index = grid.Items.OfType<GitRevision>().Single(revision => revision.ObjectId == ObjectId.IndexId);
+        grid.ScrollIntoView(index);
+        await WaitUntilAsync(() => grid.ContainerFromItem(index) is { IsEffectivelyVisible: true });
+        Click(browse, grid.ContainerFromItem(index)!, MouseButton.Left);
+        await WaitUntilAsync(() => browse.RevisionGrid.SelectedRevision?.ObjectId == ObjectId.IndexId
+            && viewer.GetText().Contains($"+{selected}", StringComparison.Ordinal)
+            && !viewer.GetText().Contains($"+{omitted}", StringComparison.Ordinal));
+        browse.revisionDiff.FileStatusList.SelectedItem?.Item.Name.Should().Be(tracked);
+        Click(browse, browse.CommitInfoTabPage, MouseButton.Left);
+        Click(browse, browse.DiffTabPage, MouseButton.Left);
+        await WaitUntilAsync(() => browse.CommitInfoTabControl.SelectedItem == browse.DiffTabPage
+            && browse.revisionDiff.FileStatusList.SelectedItem?.Item.Name == tracked);
     }
 
     [AvaloniaTest]
@@ -1267,20 +1459,6 @@ public sealed class FormBrowseTests
             browse.Close();
         }
 
-        static async Task ClickSettingsTreeItemAsync(FormSettings form, TreeViewItem item)
-        {
-            item.BringIntoView();
-            Control? header = null;
-            await WaitUntilAsync(() =>
-            {
-                using WriteableBitmap? frame = form.CaptureRenderedFrame();
-                header = item.GetVisualDescendants().OfType<ContentPresenter>()
-                    .SingleOrDefault(control => control.Name == "PART_HeaderPresenter" && control.TemplatedParent == item);
-                return header?.TranslatePoint(new Rect(header.Bounds.Size).Center, form) is not null;
-            });
-            form.ClickControl(header!);
-        }
-
         static async Task NavigateFromScriptsToHotkeysAsync(FormSettings form)
         {
             SettingsTreeViewUserControl settingsTree = form.GetTestAccessor().SettingsTreeView;
@@ -1297,23 +1475,40 @@ public sealed class FormBrowseTests
                 .Single(command => command.CommandCode == (int)FormBrowse.Command.Commit);
 
         static async Task<ControlHotkeys> PickCommitAsync(FormSettings form)
+            => (await PickBrowseHotkeyAsync(form, FormBrowse.Command.Commit)).Editor;
+    }
+
+    private static async Task ClickSettingsTreeItemAsync(FormSettings form, TreeViewItem item)
+    {
+        item.BringIntoView();
+        Control? header = null;
+        await WaitUntilAsync(() =>
         {
-            HotkeysSettingsPage page = form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<HotkeysSettingsPage>().Single();
-            await WaitUntilAsync(() => TopLevel.GetTopLevel(page) == form);
-            ControlHotkeys editor = page.FindControl<ControlHotkeys>("controlHotkeys")!;
-            ListBox scopes = editor.FindControl<ListBox>("cmbSettings")!;
-            HotkeySettings browseScope = scopes.Items.Cast<HotkeySettings>().Single(scope => scope.Name == FormBrowse.HotkeySettingsName);
-            scopes.ScrollIntoView(browseScope);
-            await WaitUntilAsync(() => scopes.ContainerFromItem(browseScope) is { IsEffectivelyVisible: true });
-            form.ClickControl(scopes.ContainerFromItem(browseScope)!);
-            ListBox mappings = editor.FindControl<ListBox>("listMappings")!;
-            HotkeyCommand commit = SelectedCommit(editor);
-            mappings.ScrollIntoView(commit);
-            await WaitUntilAsync(() => mappings.ContainerFromItem(commit) is { IsEffectivelyVisible: true });
-            form.ClickControl(mappings.ContainerFromItem(commit)!);
-            mappings.SelectedItem.Should().BeSameAs(commit);
-            return editor;
-        }
+            using WriteableBitmap? frame = form.CaptureRenderedFrame();
+            header = item.GetVisualDescendants().OfType<ContentPresenter>()
+                .SingleOrDefault(control => control.Name == "PART_HeaderPresenter" && control.TemplatedParent == item);
+            return header?.TranslatePoint(new Rect(header.Bounds.Size).Center, form) is not null;
+        });
+        form.ClickControl(header!);
+    }
+
+    private static async Task<(ControlHotkeys Editor, HotkeyCommand Command)> PickBrowseHotkeyAsync(FormSettings form, FormBrowse.Command command)
+    {
+        HotkeysSettingsPage page = form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<HotkeysSettingsPage>().Single();
+        await WaitUntilAsync(() => TopLevel.GetTopLevel(page) == form);
+        ControlHotkeys editor = page.FindControl<ControlHotkeys>("controlHotkeys")!;
+        ListBox scopes = editor.FindControl<ListBox>("cmbSettings")!;
+        HotkeySettings browseScope = scopes.Items.Cast<HotkeySettings>().Single(scope => scope.Name == FormBrowse.HotkeySettingsName);
+        scopes.ScrollIntoView(browseScope);
+        await WaitUntilAsync(() => scopes.ContainerFromItem(browseScope) is { IsEffectivelyVisible: true });
+        form.ClickControl(scopes.ContainerFromItem(browseScope)!);
+        ListBox mappings = editor.FindControl<ListBox>("listMappings")!;
+        HotkeyCommand mapping = mappings.Items.Cast<HotkeyCommand>().Single(candidate => candidate.CommandCode == (int)command);
+        mappings.ScrollIntoView(mapping);
+        await WaitUntilAsync(() => mappings.ContainerFromItem(mapping) is { IsEffectivelyVisible: true });
+        form.ClickControl(mappings.ContainerFromItem(mapping)!);
+        mappings.SelectedItem.Should().BeSameAs(mapping);
+        return (editor, mapping);
     }
 
     [AvaloniaTest]
@@ -1609,6 +1804,65 @@ public sealed class FormBrowseTests
 
         static GitSettingsPage Page(FormSettings form)
             => form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<GitSettingsPage>().Single();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Checklist_git_discovery_input_should_reopen_with_a_working_command()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        string initial = AppSettings.GitCommandValue;
+        string missing = Path.Combine(module.WorkingDirGitDir, "missing-git");
+        using IDisposable nativeMessages = DialogTestSupport.UseNativeMessageBoxes();
+        try
+        {
+            string discovered;
+            using (FormSettings form = new(commands, ChecklistSettingsPage.GetPageReference()) { Width = 1120, Height = 880 })
+            {
+                form.Show();
+                ChecklistSettingsPage checklist = form.GetLogicalDescendants().OfType<ChecklistSettingsPage>().Single();
+                await WaitUntilAsync(() => checklist.IsEffectivelyVisible);
+                TaskCompletionSource acknowledged = new();
+                using IDisposable message = DialogTestSupport.OnMessageBoxOpened(dialog =>
+                {
+                    try
+                    {
+                        dialog.Owner.Should().BeSameAs(form);
+                        AppSettings.GitCommandValue.Should().NotBe(missing);
+                        Button ok = dialog.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "OK"));
+                        Click(dialog, ok, MouseButton.Left);
+                        acknowledged.SetResult();
+                    }
+                    catch (Exception exception)
+                    {
+                        dialog.Close();
+                        acknowledged.TrySetException(exception);
+                    }
+                });
+                AppSettings.GitCommandValue = missing;
+                Click(form, checklist.FindControl<Button>("GitFound")!, MouseButton.Left);
+                await acknowledged.Task.WaitAsync(TimeSpan.FromSeconds(20));
+                GitSettingsPage git = form.GetLogicalDescendants().OfType<GitSettingsPage>().Single();
+                await WaitUntilAsync(() => git.IsEffectivelyVisible);
+                discovered = git.FindControl<TextBox>("GitPath")!.Text!;
+                discovered.Should().Be(AppSettings.GitCommandValue).And.NotBe(missing);
+                Click(form, form.FindControl<Button>("buttonOk")!, MouseButton.Left);
+                await WaitUntilAsync(() => !form.IsVisible);
+            }
+
+            using FormSettings reopened = new(commands, GitSettingsPage.GetPageReference()) { Width = 1120, Height = 880 };
+            reopened.Show();
+            GitSettingsPage page = reopened.GetLogicalDescendants().OfType<GitSettingsPage>().Single();
+            await WaitUntilAsync(() => page.IsEffectivelyVisible);
+            page.FindControl<TextBox>("GitPath")!.Text.Should().Be(discovered);
+            new Executable(AppSettings.GitCommandValue, module.WorkingDir).GetOutput("--version").Should().Contain("git version");
+            Click(reopened, reopened.FindControl<Button>("buttonCancel")!, MouseButton.Left);
+        }
+        finally
+        {
+            AppSettings.GitCommandValue = initial;
+        }
     }
 
     [AvaloniaTest]
@@ -2552,6 +2806,81 @@ public sealed class FormBrowseTests
             form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
             form.KeyTextInput(value);
             editor.Text.Should().Be(value);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Browse_avatar_menu_input_should_keep_the_selected_revision_and_reject_the_late_image_after_switching()
+    {
+        const string firstEmail = "avalonia@example.com";
+        const string secondEmail = "pending@example.test";
+        AppSettings.AvatarProvider.Value = AvatarProvider.None;
+        AppSettings.ShowAuthorAvatarColumn.Value = false;
+        AppSettings.ShowAuthorAvatarInCommitInfo.Value = true;
+        AppSettings.ShowSplitViewLayout.Value = true;
+        AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        ObjectId parent = module.GetCurrentCheckout();
+        module.SetSetting("user.email", secondEmail);
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "pending-avatar" }).Should().BeTrue();
+        ObjectId head = module.GetCurrentCheckout();
+        byte[] parentImage = Encode(new PixelSize(19, 13));
+        byte[] obsoleteImage = Encode(new PixelSize(13, 19));
+        TaskCompletionSource<byte[]?> pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IAvatarProvider provider = Substitute.For<IAvatarProvider>();
+        provider.GetAvatarAsync(firstEmail, Arg.Any<string?>(), Arg.Any<int>()).Returns(Task.FromResult<byte[]?>(parentImage));
+        provider.GetAvatarAsync(secondEmail, Arg.Any<string?>(), Arg.Any<int>()).Returns(pending.Task);
+        List<Task> loads = [];
+        Action<Func<Task>> schedule = work => loads.Add(work());
+        using FormBrowse browse = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1290, Height = 880 };
+        AvatarControl avatar = browse.CommitInfoTabPage.GetLogicalDescendants().OfType<CommitInfoHeader>().Single().FindControl<AvatarControl>("avatarControl")!;
+        typeof(AvatarControl).GetField("_avatarProvider", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(avatar, provider);
+        typeof(AvatarControl).GetField("_scheduleUpdate", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(avatar, schedule);
+        browse.Show();
+        try
+        {
+            await WaitUntilAsync(() => browse.RevisionGrid.SelectedRevision?.ObjectId == head
+                && provider.ReceivedCalls().Any(call => Equals(call.GetArguments()[0], secondEmail)));
+            Image image = avatar.FindControl<Image>("_avatarImage")!;
+            await WaitUntilAsync(() => image.IsEffectivelyVisible && image.Bounds.Width > 0);
+            ContextMenu menu = image.ContextMenu!;
+            Click(browse, image, MouseButton.Right);
+            await WaitUntilAsync(() => menu.IsOpen);
+            MenuItem providerMenu = menu.Items.OfType<MenuItem>().Single(item => item.Name == "avatarProviderToolStripMenuItem");
+            Click(TopLevel.GetTopLevel(providerMenu)!, providerMenu, MouseButton.Left);
+            await WaitUntilAsync(() => providerMenu.IsSubMenuOpen);
+            providerMenu.Items.OfType<MenuItem>().Single(item => Equals(item.Tag, AvatarProvider.None)).IsChecked.Should().BeTrue();
+            browse.PressKey(Key.Escape, PhysicalKey.Escape);
+            browse.PressKey(Key.Escape, PhysicalKey.Escape);
+            await WaitUntilAsync(() => !menu.IsOpen);
+            browse.RevisionGrid.SelectedRevision?.ObjectId.Should().Be(head);
+
+            ListBox grid = browse.RevisionGrid._gridView;
+            GitRevision revision = grid.Items.OfType<GitRevision>().Single(item => item.ObjectId == parent);
+            await WaitUntilAsync(() => grid.ContainerFromItem(revision) is { IsEffectivelyVisible: true });
+            Click(browse, grid.ContainerFromItem(revision)!, MouseButton.Left);
+            await WaitUntilAsync(() => avatar.Email == firstEmail && image.Source is Bitmap bitmap && bitmap.PixelSize == new PixelSize(19, 13));
+            Bitmap current = (Bitmap)image.Source!;
+            pending.SetResult(obsoleteImage);
+            await Task.WhenAll(loads.Where(load => !load.IsCanceled)).WaitAsync(TimeSpan.FromSeconds(10));
+            browse.RevisionGrid.SelectedRevision?.ObjectId.Should().Be(parent);
+            image.Source.Should().BeSameAs(current);
+        }
+        finally
+        {
+            pending.TrySetResult(null);
+            browse.Close();
+        }
+
+        return;
+
+        static byte[] Encode(PixelSize size)
+        {
+            using RenderTargetBitmap image = new(size);
+            using MemoryStream stream = new();
+            image.Save(stream, PngBitmapEncoderOptions.Default);
+            return stream.ToArray();
         }
     }
 
@@ -3681,6 +4010,87 @@ public sealed class FormBrowseTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public async Task Tools_menu_input_should_refresh_the_saved_settings_hotkey_on_the_same_browse_window()
+    {
+        AppSettings.SerializedHotkeys.Value = string.Empty;
+        // Exercise immediate settings refresh even when the file watcher has yet to deliver the save.
+        AppSettings.SettingsContainer.SettingsCache.GetTestAccessor().FileSystemWatcher.EnableRaisingEvents = false;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        using FormBrowse browse = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1290, Height = 880 };
+        browse.Show();
+        try
+        {
+            await browse.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            ListBox grid = browse.RevisionGrid._gridView;
+            grid.Focus().Should().BeTrue();
+            MenuItem tools = GetMainMenuItem(browse, "toolsToolStripMenuItem");
+            MenuItem settings = GetTaggedMenuItem(tools, "settingsToolStripMenuItem");
+            settings.InputGesture!.Key.Should().Be(Key.OemComma);
+            Click(browse, tools, MouseButton.Left);
+            await WaitUntilAsync(() => tools.IsSubMenuOpen);
+            await DriveSettingsAsync(() => Click(TopLevel.GetTopLevel(settings)!, settings, MouseButton.Left), save: true);
+            browse.FocusManager!.GetFocusedElement().Should().BeSameAs(grid);
+
+            browse.PressKey(Key.T, PhysicalKey.T, RawInputModifiers.Alt, symbol: "t");
+            await WaitUntilAsync(() => tools.IsSubMenuOpen);
+            settings.InputGesture!.Key.Should().Be(Key.F10);
+            settings.InputGesture.KeyModifiers.Should().Be(KeyModifiers.Control);
+            browse.PressKey(Key.Escape, PhysicalKey.Escape);
+            await WaitUntilAsync(() => !tools.IsSubMenuOpen);
+            await DriveSettingsAsync(() => browse.PressKey(Key.F10, PhysicalKey.F10, RawInputModifiers.Control), save: false);
+            browse.FocusManager!.GetFocusedElement().Should().BeSameAs(grid);
+        }
+        finally
+        {
+            browse.Close();
+        }
+
+        return;
+
+        async Task DriveSettingsAsync(Action open, bool save)
+        {
+            TaskCompletionSource completion = new();
+            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<FormSettings>((form, _) =>
+                Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    try
+                    {
+                        form.Owner.Should().BeSameAs(browse);
+                        SettingsTreeViewUserControl settingsTree = form.GetTestAccessor().SettingsTreeView;
+                        TreeView tree = settingsTree.FindControl<TreeView>("treeView1")!;
+                        TextBox search = settingsTree.FindControl<TextBox>("textBoxFind")!;
+                        await WaitUntilAsync(() => tree.SelectedItem is TreeViewItem && search.IsEffectivelyVisible && search.Bounds.Width > 0);
+                        Click(form, search, MouseButton.Left);
+                        form.KeyTextInput("Hotkeys");
+                        TreeViewItem item = tree.AllNodes().Single(node => node.Tag is HotkeysSettingsPage);
+                        await WaitUntilAsync(() => item.Classes.Contains("settings-search-match"));
+                        await ClickSettingsTreeItemAsync(form, item);
+                        await WaitUntilAsync(() => ((HotkeysSettingsPage)item.Tag!).IsEffectivelyVisible);
+                        (ControlHotkeys editor, HotkeyCommand command) = await PickBrowseHotkeyAsync(form, FormBrowse.Command.OpenSettings);
+                        if (save)
+                        {
+                            Click(form, editor.FindControl<TextboxHotkey>("txtHotkey")!, MouseButton.Left);
+                            form.PressKey(Key.F10, PhysicalKey.F10, RawInputModifiers.Control);
+                            Click(form, editor.FindControl<Button>("bApply")!, MouseButton.Left);
+                        }
+
+                        command.KeyData.Should().Be(WinFormsShims.Keys.Control | WinFormsShims.Keys.F10);
+                        Click(form, form.FindControl<Button>(save ? "buttonOk" : "buttonCancel")!, MouseButton.Left);
+                        completion.TrySetResult();
+                    }
+                    catch (Exception exception)
+                    {
+                        form.Close();
+                        completion.TrySetException(exception);
+                    }
+                }));
+            open();
+            await completion.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     [TestCase(false)]
     [TestCase(true)]
     public async Task Dashboard_search_should_open_the_selected_repository_and_keep_history_after_return_and_reopen(bool keyboard)
@@ -4298,6 +4708,322 @@ public sealed class FormBrowseTests
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "OnChanged")]
     private static extern void DeliverIndexChange(FileSystemWatcher watcher, FileSystemEventArgs notification);
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Browse_branch_double_click_should_offer_the_selected_ref_and_keep_the_checkout_when_declined()
+    {
+        const string branch = "review-fixture";
+        GitModule module = CreateRepositoryWithInitialCommit();
+        ObjectId target = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { branch }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "later" }).Should().BeTrue();
+        ObjectId checkout = module.GetCurrentCheckout();
+        AppSettings.RepoObjectsTreeShowBranches.Value = true;
+        AppSettings.ConfirmBranchCheckout.Value = true;
+        GitUICommands commands = new(_serviceContainer, module);
+
+        using (FormBrowse browse = new(commands, new BrowseArguments()) { Width = 1260, Height = 880 })
+        {
+            browse.Show();
+            RepoObjectsTree tree = browse.GetLogicalDescendants().OfType<RepoObjectsTree>().Single();
+            TreeView treeView = tree.GetTestAccessor().TreeView;
+            await browse.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            await WaitUntilAsync(() => treeView.Items.OfType<TreeViewItem>()
+                .Where(item => item.Tag is LocalBranchTree)
+                .SelectMany(item => item.Items.OfType<TreeViewItem>())
+                .Any(item => item.Tag is LocalBranchNode node && node.FullPath == branch));
+            TreeViewItem root = treeView.Items.OfType<TreeViewItem>().Single(item => item.Tag is LocalBranchTree);
+            TreeViewItem leaf = root.Items.OfType<TreeViewItem>().Single(item => item.Tag is LocalBranchNode node && node.FullPath == branch);
+            if (!root.IsExpanded)
+            {
+                Click(browse, (Control)root.Header!, MouseButton.Left);
+                browse.PressKey(Key.Right, PhysicalKey.ArrowRight);
+            }
+
+            TextBlock caption = (TextBlock)((StackPanel)leaf.Header!).Children[1];
+            Point targetPoint = default;
+            await WaitUntilAsync(() =>
+            {
+                using WriteableBitmap? frame = browse.CaptureRenderedFrame();
+                return caption.TranslatePoint(new Point(5, caption.Bounds.Height / 2), browse) is Point hit
+                    && ReferenceEquals(browse.InputHitTest(targetPoint = hit), caption);
+            });
+            browse.MouseDown(targetPoint, MouseButton.Left);
+            browse.MouseUp(targetPoint, MouseButton.Left);
+            await WaitUntilAsync(() => browse.RevisionGrid.SelectedRevision?.ObjectId == target);
+            treeView.SelectedItem.Should().BeSameAs(leaf);
+
+            await Task.Delay(600);
+            TaskCompletionSource confirmed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            using IDisposable messages = DialogTestSupport.UseNativeMessageBoxes();
+            using IDisposable opened = DialogTestSupport.OnMessageBoxOpened(dialog =>
+            {
+                try
+                {
+                    dialog.Owner.Should().BeSameAs(browse);
+                    dialog.GetVisualDescendants().OfType<TextBlock>().Should()
+                        .Contain(text => text.Text != null && text.Text.Contains(branch, StringComparison.Ordinal));
+                    dialog.AnswerMessageBox(accept: false);
+                    confirmed.TrySetResult();
+                }
+                catch (Exception exception)
+                {
+                    confirmed.TrySetException(exception);
+                    dialog.Close();
+                }
+            });
+            browse.MouseDown(targetPoint, MouseButton.Left);
+            browse.MouseUp(targetPoint, MouseButton.Left);
+            browse.MouseDown(targetPoint, MouseButton.Left);
+            browse.MouseUp(targetPoint, MouseButton.Left);
+            await confirmed.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            module.GetCurrentCheckout().Should().Be(checkout);
+            browse.RevisionGrid.SelectedRevision?.ObjectId.Should().Be(target);
+        }
+
+        using FormBrowse reopened = new(commands, new BrowseArguments());
+        reopened.Show();
+        await WaitUntilAsync(() => reopened.RevisionGrid.SelectedRevision?.ObjectId == checkout);
+        module.RevParse($"refs/heads/{branch}").Should().Be(target);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Browse_stash_context_input_should_keep_the_stash_on_decline_and_remove_it_on_confirmation()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        File.AppendAllText(Path.Combine(module.WorkingDir, "tracked.txt"), "\nparked content\n");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("stash") { "push", "-m", "fixture-stash" }).Should().BeTrue();
+        ObjectId saved = module.RevParse("refs/stash");
+        saved.IsZero.Should().BeFalse();
+        AppSettings.RepoObjectsTreeShowStashes.Value = true;
+        AppSettings.DontConfirmStashDrop.Value = false;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.UseConsoleEmulatorForCommands.Value = false;
+        GitUICommands commands = new(_serviceContainer, module);
+        using (FormBrowse browse = new(commands, new BrowseArguments()) { Width = 1250, Height = 870 })
+        {
+            browse.Show();
+            RepoObjectsTree tree = browse.GetLogicalDescendants().OfType<RepoObjectsTree>().Single();
+            RepoObjectsTree.TestAccessor accessor = tree.GetTestAccessor();
+            await browse.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            await WaitUntilAsync(() => FindStash(accessor) is not null);
+            TreeViewItem stash = FindStash(accessor)!;
+            TreeViewItem root = accessor.TreeView.Items.OfType<TreeViewItem>().Single(item => item.Tag is StashTree);
+            if (!root.IsExpanded)
+            {
+                Click(browse, (Control)root.Header!, MouseButton.Left);
+                browse.PressKey(Key.Right, PhysicalKey.ArrowRight);
+            }
+
+            TextBlock caption = (TextBlock)((StackPanel)stash.Header!).Children[1];
+            await WaitUntilAsync(() => TopLevel.GetTopLevel(caption) == browse && caption.Bounds.Width > 0);
+            Click(browse, caption, MouseButton.Right);
+            await AnswerDropAsync(accept: false);
+            module.RevParse("refs/stash").Should().Be(saved);
+            accessor.TreeView.SelectedItem.Should().BeSameAs(stash);
+
+            Click(browse, caption, MouseButton.Left);
+            browse.PressKey(Key.Apps, PhysicalKey.ContextMenu);
+            await AnswerDropAsync(accept: true);
+            await WaitUntilAsync(() => module.RevParse("refs/stash").IsZero);
+            await WaitUntilAsync(() => FindStash(accessor) is null);
+
+            async Task AnswerDropAsync(bool accept)
+            {
+                await WaitUntilAsync(() => accessor.ContextMenu.IsOpen);
+                MenuItem drop = tree.mnubtnDropStash;
+                drop.IsEffectivelyEnabled.Should().BeTrue();
+                TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                using IDisposable dialogOpened = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, _) =>
+                {
+                    if (!dialog.Classes.Contains("gitextensions-task-dialog"))
+                    {
+                        return;
+                    }
+
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        try
+                        {
+                            dialog.Owner.Should().BeSameAs(browse);
+                            string answer = accept ? "Yes" : "No";
+                            Button button = dialog.GetVisualDescendants().OfType<Button>()
+                                .Single(candidate => candidate.Content is AccessText label
+                                    && AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(label.Text ?? string.Empty) == answer);
+                            Click(dialog, button, MouseButton.Left);
+                            dialog.IsVisible.Should().BeFalse();
+                            answered.TrySetResult();
+                        }
+                        catch (Exception exception)
+                        {
+                            dialog.Close();
+                            answered.TrySetException(exception);
+                        }
+                    });
+                });
+                Click(TopLevel.GetTopLevel(drop)!, drop, MouseButton.Left);
+                await answered.Task.WaitAsync(TimeSpan.FromSeconds(15));
+                await WaitUntilAsync(() => !accessor.ContextMenu.IsOpen);
+            }
+        }
+
+        using FormBrowse reopened = new(commands, new BrowseArguments());
+        reopened.Show();
+        await reopened.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+        FindStash(reopened.GetLogicalDescendants().OfType<RepoObjectsTree>().Single().GetTestAccessor()).Should().BeNull();
+        return;
+
+        static TreeViewItem? FindStash(RepoObjectsTree.TestAccessor accessor)
+            => accessor.TreeView.Items.OfType<TreeViewItem>().Where(item => item.Tag is StashTree)
+                .SelectMany(item => item.Items.OfType<TreeViewItem>()).SingleOrDefault(item => item.Tag is StashNode);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Browse_local_fetch_input_should_keep_the_remote_process_owned_and_publish_the_fetched_ref()
+    {
+        const string fetchedBranch = "fetched-fixture";
+        GitModule module = CreateRepositoryWithInitialCommit();
+        using GitModuleTestHelper upstream = new("local-fetch");
+        upstream.Module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", fetchedBranch }).Should().BeTrue();
+        ObjectId remoteHead = upstream.Module.GetCurrentCheckout();
+        upstream.Module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { fetchedBranch }).Should().BeTrue();
+        string remotePath = upstream.Module.WorkingDir.ToPosixPath().Quote();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "origin", remotePath }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "backup", remotePath }).Should().BeTrue();
+        AppSettings.CloseProcessDialog.Value = false;
+        AppSettings.UseConsoleEmulatorForCommands.Value = false;
+        using FormBrowse browse = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1200, Height = 850 };
+        browse.Show();
+        await browse.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+        IconSplitButton pull = browse.FindControl<IconSplitButton>("toolStripButtonPull")!;
+        Button arrow = pull.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_SecondaryButton");
+        Click(browse, arrow, MouseButton.Left);
+        MenuItem fetch = ((MenuFlyout)pull.Flyout!).Items.OfType<MenuItem>().Single(item => item.Name == "fetchAllToolStripMenuItem");
+        await WaitUntilAsync(() => TopLevel.GetTopLevel(fetch) is not null && fetch.IsEffectivelyVisible);
+
+        TaskCompletionSource completed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormRemoteProcess>((process, _) =>
+            Dispatcher.UIThread.Post(() => ThreadHelper.FileAndForget(() => InspectAsync(process))));
+        Click(TopLevel.GetTopLevel(fetch)!, fetch, MouseButton.Left);
+        await completed.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        GitModule reloaded = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), module.WorkingDir);
+        reloaded.RevParse($"refs/remotes/origin/{fetchedBranch}").Should().Be(remoteHead);
+        return;
+
+        async Task InspectAsync(FormRemoteProcess process)
+        {
+            try
+            {
+                process.Owner.Should().BeSameAs(browse);
+                await WaitUntilAsync(() => process.GetOkButton().IsEnabled
+                    && process.GetOutputString().Contains(fetchedBranch, StringComparison.Ordinal));
+                process.GetOutputString().Should().Contain("origin/" + fetchedBranch);
+                Click(process, process.GetOkButton(), MouseButton.Left);
+                completed.TrySetResult();
+            }
+            catch (Exception exception)
+            {
+                process.Close();
+                completed.TrySetException(exception);
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Browse_repository_switch_input_should_rebind_the_tree_and_dispatch_hotkeys_to_the_new_repository()
+    {
+        const string oldBranch = "old-repository-only";
+        const string configKey = "parityroute.visit";
+        const string configValue = "from-script";
+        GitModule first = CreateRepositoryWithInitialCommit();
+        first.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { oldBranch }).Should().BeTrue();
+        using GitModuleTestHelper picked = new("hotkey-picked-repository");
+        GitModule second = picked.Module;
+        second.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "second-repository" }).Should().BeTrue();
+        ObjectId secondHead = second.GetCurrentCheckout();
+        AppSettings.RepoObjectsTreeShowBranches.Value = true;
+
+        IScriptsManager scripts = _serviceContainer.GetRequiredService<IScriptsManager>();
+        scripts.GetScripts().Clear();
+        ScriptInfo script = new()
+        {
+            Name = "Record repository",
+            Command = AppSettings.GitCommand,
+            Arguments = $"config --local {configKey} {configValue}",
+            Enabled = true,
+            RunInBackground = true,
+            HotkeyCommandIdentifier = ScriptsManager.MinimumUserScriptID + 1,
+        };
+        scripts.GetScripts().Add(script);
+        IHotkeySettingsManager hotkeys = _serviceContainer.GetRequiredService<IHotkeySettingsManager>();
+        const WinFormsShims.Keys scriptKey = WinFormsShims.Keys.Control | WinFormsShims.Keys.Alt | WinFormsShims.Keys.F9;
+        hotkeys.SaveSettings([new HotkeySettings(
+            FormSettings.HotkeySettingsName,
+            new HotkeyCommand(script.HotkeyCommandIdentifier, script.Name) { KeyData = scriptKey })]);
+        _serviceContainer.GetRequiredService<IHotkeySettingsLoader>().LoadHotkeys(FormSettings.HotkeySettingsName)
+            .Should().ContainSingle(command => command.CommandCode == script.HotkeyCommandIdentifier && command.KeyData == scriptKey);
+
+        using FormBrowse browse = new(new GitUICommands(_serviceContainer, first), new BrowseArguments()) { Width = 1260, Height = 880 };
+        browse.Show();
+        await browse.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+        TreeView tree = browse.GetLogicalDescendants().OfType<RepoObjectsTree>().Single().GetTestAccessor().TreeView;
+        await WaitUntilAsync(() => LocalBranches().Any(item => item.Tag is LocalBranchNode node && node.FullPath == oldBranch));
+        TreeViewItem old = LocalBranches().Single(item => item.Tag is LocalBranchNode node && node.FullPath == oldBranch);
+        TextBlock header = (TextBlock)((StackPanel)old.Header!).Children[1];
+        Click(browse, header, MouseButton.Left);
+        tree.SelectedItem.Should().BeSameAs(old);
+        browse.PressKey(Key.F9, PhysicalKey.F9, RawInputModifiers.Control | RawInputModifiers.Alt);
+        await WaitUntilAsync(() => ReadRecordedValue(first) == configValue);
+        ReadRecordedValue(second).Should().BeEmpty();
+        first.GitExecutable.RunCommand(new GitArgumentBuilder("config") { "--local", "--unset", configKey }).Should().BeTrue();
+
+        TaskCompletionSource opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using IDisposable observed = Window.WindowOpenedEvent.AddClassHandler<FormOpenDirectory>((dialog, _) =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                try
+                {
+                    dialog.Owner.Should().BeSameAs(browse);
+                    using IDisposable picker = DialogTestSupport.UseNativeFolderPicker(dialog, _ => second.WorkingDir);
+                    dialog.ClickControl(dialog.FindControl<Button>("folderBrowserButton")!);
+                    dialog.IsVisible.Should().BeFalse();
+                    opened.TrySetResult();
+                }
+                catch (Exception exception)
+                {
+                    dialog.Close();
+                    opened.TrySetException(exception);
+                }
+            }));
+        browse.PressKey(Key.O, PhysicalKey.O, RawInputModifiers.Control);
+        await opened.Task.WaitAsync(TimeSpan.FromSeconds(15));
+        await WaitUntilAsync(() => browse.Module.WorkingDir == second.WorkingDir
+            && browse.RevisionGrid.SelectedRevision?.ObjectId == secondHead
+            && LocalBranches().Any(item => item.Tag is LocalBranchNode { IsCurrent: true }));
+        LocalBranches().Where(item => item.Tag is LocalBranchNode node && node.FullPath == oldBranch).Should().BeEmpty();
+        tree.SelectedItem.Should().NotBeSameAs(old);
+
+        var selectedRow = browse.RevisionGrid._gridView.ContainerFromItem(browse.RevisionGrid.SelectedRevision!);
+        selectedRow.Should().NotBeNull();
+        Click(browse, selectedRow!, MouseButton.Left);
+        browse.PressKey(Key.F9, PhysicalKey.F9, RawInputModifiers.Control | RawInputModifiers.Alt);
+        await WaitUntilAsync(() => ReadRecordedValue(second) == configValue);
+        ReadRecordedValue(first).Should().BeEmpty();
+        return;
+
+        IEnumerable<TreeViewItem> LocalBranches()
+            => tree.Items.OfType<TreeViewItem>().Where(item => item.Tag is LocalBranchTree)
+                .SelectMany(item => item.Items.OfType<TreeViewItem>());
+
+        static string ReadRecordedValue(IGitModule module)
+            => module.GitExecutable.Execute(
+                new GitArgumentBuilder("config") { "--local", "--get", configKey },
+                throwOnErrorExit: false).StandardOutput.TrimEnd();
+    }
 
     [AvaloniaTest]
     public void Browse_working_directory_should_display_the_original_initial_caption_without_translating_it()
@@ -6506,6 +7232,81 @@ public sealed class FormBrowseTests
         TextBlock loadingStatus = form.RevisionGrid.FindControl<TextBlock>("lblLoadingStatus")!;
         await WaitUntilAsync(() => loadingStatus.Text == "0 revisions");
         form.RevisionGrid.revisionPage.Content.Should().BeOfType<EmptyRepoControl>();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Empty_repository_input_should_open_both_owned_actions_and_show_the_first_commit_after_refresh()
+    {
+        IGitExecutorProvider executors = _serviceContainer.GetRequiredService<IGitExecutorProvider>();
+        GitModule uninitialised = new(executors, _workingDirectory);
+        uninitialised.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" }).Should().BeTrue();
+        GitModule module = new(executors, _workingDirectory);
+        module.SetSetting("user.name", "Avalonia Test");
+        module.SetSetting("user.email", "avalonia@example.com");
+        AppSettings.ShowAuthorAvatarColumn.Value = false;
+
+        using FormBrowse browse = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1180, Height = 850 };
+        browse.Show();
+        await WaitUntilAsync(() => browse.RevisionGrid.revisionPage.Content is EmptyRepoControl { IsEffectivelyVisible: true });
+        EmptyRepoControl empty = (EmptyRepoControl)browse.RevisionGrid.revisionPage.Content!;
+        Button editIgnore = empty.FindControl<Button>("btnEditGitIgnore")!;
+        Button commit = empty.FindControl<Button>("btnOpenCommitForm")!;
+        await VerifyDialogAsync<FormGitIgnore>(() => Click(browse, editIgnore, MouseButton.Left), "btnCancel");
+        browse.PressKey(Key.Tab, PhysicalKey.Tab);
+        commit.IsFocused.Should().BeTrue();
+        await VerifyDialogAsync<FormCommit>(() => browse.PressKey(Key.Space, PhysicalKey.Space), cancelName: null);
+
+        await VerifyDialogAsync<FormCommit>(() => Click(browse, commit, MouseButton.Left), cancelName: null);
+        browse.PressKey(Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+        editIgnore.IsFocused.Should().BeTrue();
+        await VerifyDialogAsync<FormGitIgnore>(() => browse.PressKey(Key.Space, PhysicalKey.Space), "btnCancel");
+
+        File.Exists(Path.Combine(module.WorkingDir, ".gitignore")).Should().BeFalse();
+        module.GetCurrentCheckout().IsZero.Should().BeTrue();
+        File.WriteAllText(Path.Combine(module.WorkingDir, "first.txt"), "first");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "first.txt" }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "first commit".Quote() }).Should().BeTrue();
+        ObjectId head = module.GetCurrentCheckout();
+        head.IsZero.Should().BeFalse();
+
+        Click(browse, browse.FindControl<Button>("RefreshButton")!, MouseButton.Left);
+        await WaitUntilAsync(() => browse.RevisionGrid.SelectedRevision?.ObjectId == head);
+        browse.RevisionGrid.revisionPage.Content.Should().NotBeOfType<EmptyRepoControl>();
+        return;
+
+        async Task VerifyDialogAsync<T>(Action open, string? cancelName)
+            where T : GitModuleForm
+        {
+            TaskCompletionSource completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            using IDisposable observed = Window.WindowOpenedEvent.AddClassHandler<T>((dialog, _) =>
+                Dispatcher.UIThread.Post(() =>
+                {
+                    try
+                    {
+                        dialog.Owner.Should().BeSameAs(browse);
+                        dialog.Module.WorkingDir.Should().Be(module.WorkingDir);
+                        if (cancelName is null)
+                        {
+                            dialog.Close();
+                        }
+                        else
+                        {
+                            Click(dialog, dialog.FindControl<Button>(cancelName)!, MouseButton.Left);
+                        }
+
+                        dialog.IsVisible.Should().BeFalse();
+                        completion.TrySetResult();
+                    }
+                    catch (Exception exception)
+                    {
+                        completion.TrySetException(exception);
+                        dialog.Close();
+                    }
+                }));
+            open();
+            await completion.Task.WaitAsync(TimeSpan.FromSeconds(15));
+        }
     }
 
     [AvaloniaTest]
@@ -9938,8 +10739,8 @@ public sealed class FormBrowseTests
                 form.revisionDiff.FileViewer.TextEditor.Text.Should().BeEmpty(
                     "the source does not load the hidden Diff tab while Commit is selected");
 
-                form.CommitInfoTabControl.SelectedItem = form.DiffTabPage;
-                Dispatcher.UIThread.RunJobs();
+                Click(form, form.DiffTabPage, MouseButton.Left);
+                form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(form.DiffTabPage);
                 await WaitUntilAsync(() => form.fileStatusList.GitItemStatuses.Count == 1
                     && form.fileViewer.TextEditor.Text.Contains("+second", StringComparison.Ordinal));
                 form.fileStatusList.Bounds.Height.Should().BeGreaterThan(0);
@@ -10665,14 +11466,18 @@ public sealed class FormBrowseTests
                 form.revisionGpgInfo1.Margin.Should().Be(new Thickness(1, 0, 1, 1));
                 _ = provider.DidNotReceive().LoadGpgInfoAsync(Arg.Any<GitRevision?>(), Arg.Any<CancellationToken>());
 
-                form.CommitInfoTabControl.SelectedItem = form.GpgInfoTabPage;
-                Dispatcher.UIThread.RunJobs();
+                Click(form, form.GpgInfoTabPage, MouseButton.Left);
+                form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(form.GpgInfoTabPage);
                 await WaitUntilAsync(() => completions.ContainsKey(headRevision.ObjectId));
                 form.revisionGpgInfo1.IsKeyboardFocusWithin.Should().BeTrue();
                 form.revisionGpgInfo1.FindControl<TextBox>("txtCommitGpgInfo")!.Text.Should().Be(GitUI.TranslatedStrings.LoadingData);
                 cancellationTokens[headRevision.ObjectId].CanBeCanceled.Should().BeTrue();
 
-                form.RevisionGrid.SetSelectedRevision(parentId).Should().BeTrue();
+                ListBox revisions = form.RevisionGrid._gridView;
+                GitRevision parent = revisions.Items.OfType<GitRevision>().Single(revision => revision.ObjectId == parentId);
+                await WaitUntilAsync(() => revisions.ContainerFromItem(parent) is { IsEffectivelyVisible: true });
+                Click(form, revisions.ContainerFromItem(parent)!, MouseButton.Left);
+                form.RevisionGrid.SelectedRevision?.ObjectId.Should().Be(parentId);
                 await WaitUntilAsync(() => completions.ContainsKey(parentId));
                 cancellationTokens[headRevision.ObjectId].IsCancellationRequested.Should().BeTrue();
                 form.revisionGpgInfo1.FindControl<TextBox>("txtCommitGpgInfo")!.Text.Should().Be(GitUI.TranslatedStrings.LoadingData);

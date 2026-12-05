@@ -11243,6 +11243,7 @@
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-72/types/GitUI.CommandsDialogs.FormSettings.functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/types/GitUI.CommandsDialogs.FormSettings.functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/SettingsDialogTests.cs"
           ],
           "platforms": [
@@ -36085,11 +36086,12 @@
             "tests/app/UnitTests/GitUI.Avalonia.Tests/AvatarTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
+            "eng/avalonia/parity-evidence/run-20261212/report.md"
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Open. Open Avatar menu on a selected revision; change provider/fallback and clear the isolated cache. Switch revisions while loading and check the new selection owns the published image. Open. Dismiss the popup, reopen and confirm persisted provider/style. Use a real avatar service separately. Covered by named headless tests. Recycled avatar cells discard late author images and cache clear retains the displayed image during refresh."
+          "note": "The named Avatar menu input test drives both submenus and Clear Image Cache, then verifies the provider and fallback on reopen. The original throws when each submenu casts an enum tag to a typed setting. The port compares stored enum values. Switching revisions during a pending image load through the Browse menu flow and the live provider check remain open. Existing tests cover stale image cancellation and cache refresh without blanking."
         },
         "visual": {
           "status": "unverified",

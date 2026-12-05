@@ -226,16 +226,17 @@ public sealed partial class AvatarControl : GitExtensionsControl
 
     private void OnDefaultImageDropDownOpening(object sender, EventArgs e)
     {
-        UpdateMenuItemSelection(fallbackAvatarStyleToolStripMenuItem.Items, AppSettings.AvatarFallbackType);
+        UpdateMenuItemSelection(fallbackAvatarStyleToolStripMenuItem.Items, AppSettings.AvatarFallbackType.Value);
     }
 
     private void avatarProviderToolStripMenuItem_DropDownOpening(object? sender, EventArgs e)
     {
-        UpdateMenuItemSelection(avatarProviderToolStripMenuItem.Items, AppSettings.AvatarProvider);
+        UpdateMenuItemSelection(avatarProviderToolStripMenuItem.Items, AppSettings.AvatarProvider.Value);
     }
 
     private static void UpdateMenuItemSelection<T>(IEnumerable<object?> menuItems, T currentValue)
     {
+        // Menu tags contain enum values, so the opening handlers pass the stored value from each typed setting.
         foreach (MenuItem item in menuItems.OfType<MenuItem>())
         {
             item.IsChecked = Equals((T?)item.Tag, currentValue);
