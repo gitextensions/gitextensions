@@ -20,6 +20,8 @@ namespace GitUI;
 
 partial class FileStatusList
 {
+    private ISimplePromptCreator? _movePromptCreator;
+
     /* Mnemonics
         A Save as
         B Blame
@@ -722,7 +724,8 @@ partial class FileStatusList
         }
 
         string? title = tsmiMove.Text.RemoveMnemonicMarker();
-        using IUserInputPrompt prompt = UICommands.GetRequiredService<ISimplePromptCreator>().Create(title, label: _newName.Text, defaultValue: oldName);
+        ISimplePromptCreator promptCreator = _movePromptCreator ?? throw new InvalidOperationException("Moving a file requires a prompt creator.");
+        using IUserInputPrompt prompt = promptCreator.Create(title, label: _newName.Text, defaultValue: oldName);
 
         // Repeat if name not different or if failed, let the user cancel explicitly
         while (prompt.ShowDialog(this) == DialogResult.OK)
@@ -892,7 +895,6 @@ partial class FileStatusList
 
     public void ReloadHotkeys()
     {
-        HotkeysEnabled = true;
         LoadHotkeys(RevisionDiffControl.HotkeySettingsName);
         tsmiDeleteFile.ShortcutKeyDisplayString = GetShortcutKeyDisplayString(RevisionDiffControl.Command.DeleteSelectedFiles);
         tsmiFileHistory.ShortcutKeyDisplayString = GetShortcutKeyDisplayString(RevisionDiffControl.Command.ShowHistory);
@@ -1340,7 +1342,7 @@ partial class FileStatusList
             tsmiBlame.Checked = false;
         }
 
-        sepScripts.Visible = ItemContextMenu.AddUserScripts(tsmiRunScript, ExecuteCommand, script => script.OnEvent == ScriptEvent.ShowInFileList, UICommands);
+        sepScripts.Visible = ItemContextMenu.AddUserScripts(tsmiRunScript, ExecuteCommand, script => script.OnEvent == ScriptEvent.ShowInFileList, ScriptsManager, BoundHotkeys);
 
         tsmiShowFindInCommitFilesGitGrep.Checked = FindInCommitFilesGitGrepVisible;
 

@@ -3,22 +3,15 @@ using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using Microsoft;
 using Microsoft.VisualStudio.Threading;
 
 namespace GitUI.AutoCompletion;
 
-public class CommitAutoCompleteProvider : IAutoCompleteProvider
+public class CommitAutoCompleteProvider(ICurrentGitModuleProvider moduleProvider) : IAutoCompleteProvider
 {
     private static readonly Lazy<Dictionary<string, Regex>> _regexes = new(ParseRegexes);
-    private readonly Func<IGitModule> _getModule;
-    private readonly GetAllChangedFilesOutputParser _getAllChangedFilesOutputParser;
-
-    public CommitAutoCompleteProvider(Func<IGitModule> getModule)
-    {
-        _getModule = getModule;
-        _getAllChangedFilesOutputParser = new GetAllChangedFilesOutputParser(getModule);
-    }
 
     public async Task<IEnumerable<AutoCompleteWord>> GetAutoCompleteWordsAsync(CancellationToken cancellationToken)
     {
@@ -26,7 +19,7 @@ public class CommitAutoCompleteProvider : IAutoCompleteProvider
 
         HashSet<string> autoCompleteWords = [];
 
-        IGitModule module = GetModule();
+        IGitModule module = moduleProvider.Get();
         ArgumentString cmd = Commands.GetAllChangedFiles(true, UntrackedFilesMode.Default, noLocks: true);
         ExecutionResult result = await module.GitExecutable.ExecuteAsync(cmd, throwOnErrorExit: false, cancellationToken: cancellationToken);
         if (!result.ExitedSuccessfully)
@@ -42,7 +35,7 @@ public class CommitAutoCompleteProvider : IAutoCompleteProvider
         }
 
         string output = result.StandardOutput;
-        IReadOnlyList<GitItemStatus> changedFiles = _getAllChangedFilesOutputParser.Parse(output);
+        IReadOnlyList<GitItemStatus> changedFiles = GetAllChangedFilesOutputParser.Parse(output);
         foreach (GitItemStatus file in changedFiles)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -58,8 +51,7 @@ public class CommitAutoCompleteProvider : IAutoCompleteProvider
 
             if (regex is not null)
             {
-                // HACK: need to expose require methods at IGitModule level
-                string? text = await GetChangedFileTextAsync((GitModule)module, file);
+                string? text = await GetChangedFileTextAsync(module, file);
                 MatchCollection matches = regex.Matches(text!);
                 foreach (Match match in matches)
                 {
@@ -84,9 +76,6 @@ public class CommitAutoCompleteProvider : IAutoCompleteProvider
 
         return autoCompleteWords.Select(w => new AutoCompleteWord(w));
     }
-
-    private IGitModule GetModule()
-        => _getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
 
     private static Regex? GetRegexForExtension(string extension)
     {

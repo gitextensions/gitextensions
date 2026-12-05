@@ -45,7 +45,6 @@ public sealed partial class GitModule : IGitModule
     private readonly IIndexLockManager _indexLockManager;
     private static readonly GitTreeParser _gitTreeParser = new();
     private readonly IRevisionDiffProvider _revisionDiffProvider = new RevisionDiffProvider();
-    private readonly GetAllChangedFilesOutputParser _getAllChangedFilesOutputParser;
     private FrozenDictionary<string, Color>? _remoteColors;
     private int _remoteColorsVersion;
 
@@ -88,7 +87,6 @@ public sealed partial class GitModule : IGitModule
         _executor = executorProvider.GetExecutor(workingDir ?? "");
         WorkingDirGitDir = _executor.GetGitDirectory();
         _indexLockManager = new IndexLockManager(this);
-        _getAllChangedFilesOutputParser = new GetAllChangedFilesOutputParser(() => this);
 
         // If this is a submodule, populate relevant properties.
         // If this is not a submodule, these will all be null.
@@ -2185,7 +2183,7 @@ public sealed partial class GitModule : IGitModule
         // Do not hold the lock while git commands are run, other threads need it to initialize the settings.
         // Concurrent callers may load the colors twice, the result is the same.
         int version = Volatile.Read(ref _remoteColorsVersion);
-        remoteColors = new ConfigFileRemoteSettingsManager(getModule: () => this)
+        remoteColors = new ConfigFileRemoteSettingsManager(new PinnedGitModuleProvider(this))
             .LoadRemotes(loadDisabled: false)
             .Where(r => !string.IsNullOrEmpty(r.Color) && !string.IsNullOrEmpty(r.Name))
             .ToFrozenDictionary(r => r.Name!, r => ColorTranslator.FromHtml(r.Color!), StringComparer.Ordinal);
@@ -2785,7 +2783,7 @@ public sealed partial class GitModule : IGitModule
         UntrackedFilesMode untrackedFiles = UntrackedFilesMode.Default, CancellationToken cancellationToken = default)
     {
         ExecutionResult exec = GitExecutable.Execute(Commands.GetAllChangedFiles(excludeIgnoredFiles, untrackedFiles), throwOnErrorExit: false, cancellationToken: cancellationToken);
-        List<GitItemStatus> result = [.. _getAllChangedFilesOutputParser.Parse(exec.StandardOutput)];
+        List<GitItemStatus> result = [.. GetAllChangedFilesOutputParser.Parse(exec.StandardOutput)];
         if (!exec.ExitedSuccessfully)
         {
             // No simple way to pass the error message, create fake file
@@ -2921,7 +2919,7 @@ public sealed partial class GitModule : IGitModule
         // This command is a little more expensive because it will return both staged and unstaged files
         ArgumentString command = Commands.GetAllChangedFiles(excludeIgnoredFiles: true, UntrackedFilesMode.No);
         exec = GitExecutable.Execute(command, throwOnErrorExit: false);
-        List<GitItemStatus> res = [.. _getAllChangedFilesOutputParser.Parse(exec.StandardOutput).Where(item => (item.Staged == StagedStatus.Index || item.IsStatusOnly))];
+        List<GitItemStatus> res = [.. GetAllChangedFilesOutputParser.Parse(exec.StandardOutput).Where(item => (item.Staged == StagedStatus.Index || item.IsStatusOnly))];
         if (!exec.ExitedSuccessfully)
         {
             // No simple way to pass the error message, create fake file
@@ -2939,7 +2937,7 @@ public sealed partial class GitModule : IGitModule
     /// <returns>list with the parsed GitItemStatus.</returns>
     /// <seealso href="https://git-scm.com/docs/git-diff"/>
     private List<GitItemStatus> GetDiffChangedFilesFromString(string statusString, StagedStatus staged)
-        => _getAllChangedFilesOutputParser.GetDiffChangedFilesFromString(statusString, staged);
+        => GetAllChangedFilesOutputParser.GetDiffChangedFilesFromString(statusString, staged);
 
     public IReadOnlyList<GitItemStatus> GetIndexFilesWithSubmodulesStatus()
     {
@@ -2957,7 +2955,7 @@ public sealed partial class GitModule : IGitModule
     {
         ArgumentString args = Commands.GetAllChangedFiles(true, untrackedFilesMode, ignoreSubmodulesMode);
         ExecutionResult exec = GitExecutable.Execute(args, throwOnErrorExit: false);
-        List<GitItemStatus> result = [.. _getAllChangedFilesOutputParser.Parse(exec.StandardOutput)];
+        List<GitItemStatus> result = [.. GetAllChangedFilesOutputParser.Parse(exec.StandardOutput)];
         if (!exec.ExitedSuccessfully)
         {
             // No simple way to pass the error message, create fake file

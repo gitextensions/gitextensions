@@ -60,17 +60,16 @@ internal partial class ControlHotkeys : GitExtensionsControl
         cmbSettings.DisplayMember = nameof(HotkeySettings.Name);
     }
 
-    private IHotkeySettingsManager HotkeySettingsManager
-    {
-        get
-        {
-            if (this.FindAncestors().OfType<SettingsPageBase>().FirstOrDefault() is not SettingsPageBase settingsPage)
-            {
-                throw new InvalidOperationException($"{GetType().Name} must be sited on a {typeof(SettingsPageBase)} control");
-            }
+    private IHotkeySettingsManager? _hotkeySettingsManager;
+    private IHotkeySettingsManager HotkeySettingsManager => _hotkeySettingsManager ?? throw new InvalidOperationException("The hotkey editor is not bound.");
 
-            return settingsPage.ServiceProvider.GetRequiredService<IHotkeySettingsManager>();
-        }
+    /// <summary>
+    ///  Binds the designer-created editors to their settings page.
+    /// </summary>
+    internal void Bind(IHotkeySettingsManager manager)
+    {
+        _hotkeySettingsManager = manager;
+        txtHotkey.Bind(manager);
     }
 
     public void SaveSettings()

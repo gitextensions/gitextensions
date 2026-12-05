@@ -64,6 +64,16 @@ public class GitExtensionsFormBase : Form, ITranslate
 
     protected bool IsDesignMode => _initialiser.IsDesignMode;
 
+    /// <summary>
+    ///  Gets this form's services, or <see langword="null"/> for a form without a service context.
+    /// </summary>
+    protected internal virtual IServiceProvider? ServiceProvider => TryGetUICommands(out IGitUICommands? commands) ? commands : null;
+
+    /// <summary>
+    ///  Gets the hotkey loader supplied by a form that supports configurable shortcuts.
+    /// </summary>
+    protected virtual IHotkeySettingsLoader? HotkeySettingsLoader => null;
+
     #region Hotkeys
 
     /// <summary>
@@ -96,13 +106,13 @@ public class GitExtensionsFormBase : Form, ITranslate
             return [];
         }
 
-        if (!TryGetUICommands(out IGitUICommands? commands))
+        if (HotkeySettingsLoader is not { } loader)
         {
-            DebugHelpers.Fail($"{GetType().FullName}: service provider is unavailable.");
+            DebugHelpers.Fail($"{GetType().FullName}: hotkey settings loader is unavailable.");
             return [];
         }
 
-        return commands.GetRequiredService<IHotkeySettingsLoader>().LoadHotkeys(hotkeySettingsName);
+        return loader.LoadHotkeys(hotkeySettingsName);
     }
 
     /// <summary>Overridden: Checks if a hotkey wants to handle the key before letting the message propagate</summary>

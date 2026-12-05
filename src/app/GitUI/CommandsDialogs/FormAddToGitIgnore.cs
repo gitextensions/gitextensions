@@ -2,6 +2,7 @@
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using Microsoft;
 using ResourceManager;
 
@@ -35,7 +36,7 @@ public sealed partial class FormAddToGitIgnore : GitModuleForm
             FilePattern.Text = string.Join(Environment.NewLine, filePatterns);
         }
 
-        _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
+        _fullPathResolver = ServiceProvider.GetRequiredService<IFullPathResolver>();
     }
 
     private string? ExcludeFile

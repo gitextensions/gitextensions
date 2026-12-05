@@ -13,7 +13,7 @@ internal partial class FilterToolBar : ToolStripEx
 {
     internal const string ReflogButtonName = nameof(tsbShowReflog);
     private static readonly string[] _noResultsFound = [TranslatedStrings.NoResultsFound];
-    private Func<IGitModule>? _getModule;
+    private ICurrentGitModuleProvider? _moduleProvider;
     private IRevisionGridFilter? _revisionGridFilter;
     private bool _isApplyingFilter;
     private bool _filterBeingChanged;
@@ -75,6 +75,7 @@ internal partial class FilterToolBar : ToolStripEx
         if (checkBranch && !string.IsNullOrWhiteSpace(filter))
         {
             List<string> newFilter = [];
+            IGitModule module = GetModule();
             IReadOnlyList<IGitRef> refs = _getRefs(RefsFilter.NoFilter);
 
             // Split at whitespace (char[])null is default) but with split options.
@@ -93,7 +94,7 @@ internal partial class FilterToolBar : ToolStripEx
                 else
                 {
                     string gitref = branch.StartsWith('^') ? branch[1..] : branch;
-                    ObjectId oid = GetModule().RevParse(gitref);
+                    ObjectId oid = module.RevParse(gitref);
                     if (oid.IsZero)
                     {
                         TaskDialogPage page = new()
@@ -137,9 +138,9 @@ internal partial class FilterToolBar : ToolStripEx
         _isApplyingFilter = false;
     }
 
-    public void Bind(Func<IGitModule> getModule, IRevisionGridFilter revisionGridFilter)
+    public void Bind(ICurrentGitModuleProvider moduleProvider, IRevisionGridFilter revisionGridFilter)
     {
-        _getModule = getModule ?? throw new ArgumentNullException(nameof(getModule));
+        _moduleProvider = moduleProvider ?? throw new ArgumentNullException(nameof(moduleProvider));
 
         DebugHelpers.Assert(_revisionGridFilter is null, $"{nameof(Bind)} must be invoked only once.");
         _revisionGridFilter = revisionGridFilter ?? throw new ArgumentNullException(nameof(revisionGridFilter));
@@ -154,12 +155,12 @@ internal partial class FilterToolBar : ToolStripEx
 
     private IGitModule GetModule()
     {
-        if (_getModule is null)
+        if (_moduleProvider is null)
         {
             throw new InvalidOperationException($"{nameof(Bind)} is not called.");
         }
 
-        return _getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
+        return _moduleProvider.Get();
     }
 
     private void InitBranchSelectionFilter(FilterChangedEventArgs e)
@@ -283,20 +284,24 @@ internal partial class FilterToolBar : ToolStripEx
         }
 
         Enabled = true;
+        Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs = _getRefs;
+        if (getRefs is null)
+        {
+            DebugHelpers.Fail("getRefs is unexpectedly null");
+            return;
+        }
+
+        RefsFilter branchesFilter = BranchesFilter();
         ThreadHelper.FileAndForget(async () =>
         {
-            if (_getRefs is null)
-            {
-                DebugHelpers.Fail("getRefs is unexpectedly null");
-                return;
-            }
-
-            RefsFilter branchesFilter = BranchesFilter();
-            IReadOnlyList<IGitRef> refs = _getRefs(branchesFilter);
+            IReadOnlyList<IGitRef> refs = getRefs(branchesFilter);
             string[] branches = [.. refs.Select(branch => branch.Name)];
 
             await this.SwitchToMainThreadAsync();
-            BindBranches(branches);
+            if (ReferenceEquals(module, GetModule()) && ReferenceEquals(getRefs, _getRefs))
+            {
+                BindBranches(branches);
+            }
         });
 
         return;

@@ -5,6 +5,7 @@ using GitCommands.Logging;
 using GitExtensions.Extensibility.Git;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUIPluginInterfaces;
 
 namespace GitExtensions.UITests.CommandsDialogs;
 
@@ -398,6 +399,43 @@ public class FormBrowseTests
                 }
             },
             commands);
+    }
+
+    [Test]
+    public void SetWorkingDir_should_retarget_the_existing_commit_data_manager()
+    {
+        const string messageA = "Head in repository A";
+        const string messageB = "Head in repository B";
+        using ReferenceRepository other = new();
+        ObjectId headA = ObjectId.Parse(_referenceRepository.CreateCommit(messageA));
+        ObjectId headB = ObjectId.Parse(other.CreateCommit(messageB));
+
+        RunFormTest(form =>
+        {
+            ICommitDataManager manager = form.GetTestAccessor().CommitDataManager;
+            VerifyHead(manager, headA, messageA);
+            (manager.GetCommitData(headA.ToString())?.ObjectId).Should().Be(headA);
+
+            form.SetWorkingDir(other.Module.WorkingDir);
+            VerifyHead(manager, headB, messageB);
+            manager.GetCommitData(headA.ToString()).Should().BeNull();
+            form.SetWorkingDir(_referenceRepository.Module.WorkingDir);
+            VerifyHead(manager, headA, messageA);
+            (manager.GetCommitData(headA.ToString())?.ObjectId).Should().Be(headA);
+
+            form.SetWorkingDir("");
+            manager.GetCommitData("HEAD").Should().BeNull();
+        });
+
+        return;
+
+        static void VerifyHead(ICommitDataManager manager, ObjectId expectedId, string expectedMessage)
+        {
+            CommitData? head = manager.GetCommitData("HEAD");
+            head.Should().NotBeNull();
+            head.ObjectId.Should().Be(expectedId);
+            head.Body.TrimEnd().Should().Be(expectedMessage);
+        }
     }
 
     [Test]

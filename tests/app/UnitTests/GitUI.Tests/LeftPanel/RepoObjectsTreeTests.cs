@@ -21,6 +21,7 @@ public sealed class RepoObjectsTreeTests
         IGitModule module = Substitute.For<IGitModule>();
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
+        commands.GetService(typeof(IGitExecutorProvider)).Returns(Substitute.For<IGitExecutorProvider>());
         commands.GetService(typeof(ISubmoduleStatusProvider)).Returns(Substitute.For<ISubmoduleStatusProvider>());
         IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
         source.UICommands.Returns(commands);

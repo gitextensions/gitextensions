@@ -48,11 +48,16 @@ public interface ICommitDataManager
 public sealed class CommitDataManager : ICommitDataManager
 {
     private readonly CancellationTokenSequence _cancellationTokenSequence = new();
-    private readonly Func<IGitModule> _getModule;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
 
-    public CommitDataManager(Func<IGitModule> getModule)
+    /// <summary>
+    ///  Creates a manager that reads commit data from the repository selected when each request starts.
+    /// </summary>
+    /// <param name="moduleProvider">The repository context of the owner.</param>
+    public CommitDataManager(ICurrentGitModuleProvider moduleProvider)
     {
-        _getModule = getModule;
+        ArgumentNullException.ThrowIfNull(moduleProvider);
+        _moduleProvider = moduleProvider;
     }
 
     public event EventHandler<GitRevision>? RevisionDetailsLoaded;
@@ -60,31 +65,34 @@ public sealed class CommitDataManager : ICommitDataManager
     public void InitiateDelayedLoadingOfDetails(GitRevision revision)
     {
         CancellationToken cancellationToken = _cancellationTokenSequence.Next();
+        IGitModule module = _moduleProvider.Get();
         ThreadHelper.FileAndForget(async () =>
         {
             const int millisecondsDelayBetweenSubsequentDetailLoading = 100;
             await Task.Delay(millisecondsDelayBetweenSubsequentDetailLoading, cancellationToken);
             if (revision.Notes is null || revision.Body is null)
             {
-                UpdateBodyAndNotes(revision);
+                UpdateBodyAndNotes(module, revision);
             }
         });
     }
 
-    public void UpdateBodyAndNotes(GitRevision revision)
+    public void UpdateBodyAndNotes(GitRevision revision) => UpdateBodyAndNotes(_moduleProvider.Get(), revision);
+
+    private void UpdateBodyAndNotes(IGitModule module, GitRevision revision)
     {
         bool appendNotesOnly = revision.Body is not null;
         const string BodyAndNotesFormat = $"%B{RevisionReader.NotesFormat}";
         const string NotesFormat = "%N";
 
-        if (!TryGetCommitLog(revision.ObjectId.ToString(), appendNotesOnly ? NotesFormat : BodyAndNotesFormat, out string? error, out string? data, cache: false))
+        if (!TryGetCommitLog(module, revision.ObjectId.ToString(), appendNotesOnly ? NotesFormat : BodyAndNotesFormat, out string? error, out string? data, cache: false))
         {
             Trace.WriteLine($"Exception in {nameof(UpdateBodyAndNotes)}: {error}", category: "git");
             return;
         }
 
         // Commit message is not re-encoded by Git when format is given
-        data = GetModule().ReEncodeCommitMessage(data.Replace('\v', '\n'));
+        data = module.ReEncodeCommitMessage(data.Replace('\v', '\n'));
 
         try
         {
@@ -107,7 +115,14 @@ public sealed class CommitDataManager : ICommitDataManager
 
     public CommitData? GetCommitData(string commitId, bool includeNotes = false)
     {
-        GitRevision? revision = new RevisionReader(GetModule(), allBodies: true).GetRevision(commitId, hasNotes: includeNotes, throwOnError: false, cancellationToken: default);
+        IGitModule module = _moduleProvider.Get();
+        if (string.IsNullOrEmpty(module.WorkingDir))
+        {
+            // On the dashboard there is no repository. Do not let git inherit the process working directory.
+            return null;
+        }
+
+        GitRevision? revision = new RevisionReader(module, allBodies: true).GetRevision(commitId, hasNotes: includeNotes, throwOnError: false, cancellationToken: default);
         return revision is not null
             ? CreateFromRevision(revision, null)
             : null;
@@ -139,11 +154,15 @@ public sealed class CommitDataManager : ICommitDataManager
         }
     }
 
-    private IGitModule GetModule()
-        => _getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
-
-    private bool TryGetCommitLog(string commitId, string format, [NotNullWhen(returnValue: false)] out string? error, [NotNullWhen(returnValue: true)] out string? data, bool cache)
+    private static bool TryGetCommitLog(IGitModule module, string commitId, string format, [NotNullWhen(returnValue: false)] out string? error, [NotNullWhen(returnValue: true)] out string? data, bool cache)
     {
+        if (string.IsNullOrEmpty(module.WorkingDir))
+        {
+            data = null;
+            error = "No repository selected";
+            return false;
+        }
+
         if (commitId.IsArtificial())
         {
             data = null;
@@ -161,7 +180,7 @@ public sealed class CommitDataManager : ICommitDataManager
         // This command can be cached if commitId is a git sha and Notes are ignored
         DebugHelpers.Assert(!cache || ObjectId.TryParse(commitId, out _), $"git-log cache should be used only for sha ({commitId})");
 
-        ExecutionResult exec = GetModule().GitExecutable.Execute(arguments,
+        ExecutionResult exec = module.GitExecutable.Execute(arguments,
             outputEncoding: GitModule.LosslessEncoding,
             cache: cache ? GitModule.GitCommandCache : null, throwOnErrorExit: false);
 

@@ -1,7 +1,9 @@
-﻿using GitCommands.Remotes;
+﻿using GitCommands;
+using GitCommands.Remotes;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Extensions;
+using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
 using GitUIPluginInterfaces;
 using GitUIPluginInterfaces.BuildServerIntegration;
@@ -15,7 +17,6 @@ public partial class BuildServerIntegrationSettingsPage : DistributedSettingsPag
 {
     private readonly TranslationString _noneItem =
         new("None");
-    private IConfigFileRemoteSettingsManager? _remotesManager;
     private JoinableTask<object>? _populateBuildServerTypeTask;
 
     public BuildServerIntegrationSettingsPage(IServiceProvider serviceProvider)
@@ -29,7 +30,6 @@ public partial class BuildServerIntegrationSettingsPage : DistributedSettingsPag
     {
         base.Init(pageHost);
 
-        _remotesManager = new ConfigFileRemoteSettingsManager(() => Module);
         _populateBuildServerTypeTask = ThreadHelper.JoinableTaskFactory.RunAsync(
             async () =>
             {
@@ -116,22 +116,23 @@ public partial class BuildServerIntegrationSettingsPage : DistributedSettingsPag
 
     private IBuildServerSettingsUserControl? CreateBuildServerSettingsUserControl()
     {
-        Validates.NotNull(Module);
+        IGitModule? module = Module;
+        Validates.NotNull(module);
 
-        if (BuildServerType.SelectedIndex == 0 || string.IsNullOrEmpty(Module.WorkingDir))
+        if (BuildServerType.SelectedIndex == 0 || string.IsNullOrEmpty(module.WorkingDir))
         {
             return null;
         }
 
-        string defaultProjectName = Module.WorkingDir.Split(Delimiters.PathSeparators, StringSplitOptions.RemoveEmptyEntries)[^1];
+        string defaultProjectName = module.WorkingDir.Split(Delimiters.PathSeparators, StringSplitOptions.RemoveEmptyEntries)[^1];
 
         IEnumerable<Lazy<IBuildServerSettingsUserControl, IBuildServerTypeMetadata>> exports = ManagedExtensibility.GetExports<IBuildServerSettingsUserControl, IBuildServerTypeMetadata>();
         Lazy<IBuildServerSettingsUserControl, IBuildServerTypeMetadata>? selectedExport = exports.SingleOrDefault(export => export.Metadata.BuildServerType == GetSelectedBuildServerType());
         if (selectedExport is not null)
         {
             IBuildServerSettingsUserControl buildServerSettingsUserControl = selectedExport.Value;
-            Validates.NotNull(_remotesManager);
-            IEnumerable<string> remoteUrls = _remotesManager.LoadRemotes(false).Select(r => string.IsNullOrEmpty(r.PushUrl) ? r.Url! : r.PushUrl!);
+            ConfigFileRemoteSettingsManager remotesManager = new(new PinnedGitModuleProvider(module));
+            IEnumerable<string> remoteUrls = remotesManager.LoadRemotes(false).Select(r => string.IsNullOrEmpty(r.PushUrl) ? r.Url! : r.PushUrl!);
 
             buildServerSettingsUserControl.Initialize(defaultProjectName, remoteUrls);
             return buildServerSettingsUserControl;

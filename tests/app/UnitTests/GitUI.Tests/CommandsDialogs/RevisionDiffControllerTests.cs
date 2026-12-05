@@ -1,4 +1,5 @@
-﻿using GitExtensions.Extensibility;
+﻿using GitCommands;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI.CommandsDialogs;
 using GitUI.UserControls;
@@ -12,15 +13,14 @@ namespace GitUITests.CommandsDialogs;
 public class RevisionDiffControllerTests
 {
     private IGitModule _module = null!;
-    private IFullPathResolver _fullPathResolver = null!;
     private RevisionDiffController _controller = null!;
 
     [SetUp]
     public void Setup()
     {
         _module = Substitute.For<IGitModule>();
-        _fullPathResolver = Substitute.For<IFullPathResolver>();
-        _controller = new(() => _module, _fullPathResolver);
+        _module.WorkingDir.Returns(Path.GetTempPath());
+        _controller = new(new PinnedGitModuleProvider(_module));
     }
 
     [Test]
@@ -66,25 +66,29 @@ public class RevisionDiffControllerTests
 
         _controller.SaveFiles(files, userSelection);
 
-        _fullPathResolver.Received(1).Resolve(item.Item.Name);
         _module.Received(0).SaveBlobAs(Arg.Any<string>(), Arg.Any<string>());
     }
 
     [Test]
-    public void SaveFiles_should_save_single_file()
+    public void SaveFiles_should_keep_the_original_repository_when_selection_switches_repos()
     {
-        FileStatusItem item = new(default, new(ObjectId.Random()), new(""));
-        List<FileStatusItem> files =
-        [
-            item
-        ];
+        IGitModule other = Substitute.For<IGitModule>();
+        IGitModule current = _module;
+        ICurrentGitModuleProvider provider = Substitute.For<ICurrentGitModuleProvider>();
+        provider.Get().Returns(_ => current);
+        RevisionDiffController controller = new(provider);
+        FileStatusItem item = new(default, new(ObjectId.Random()), new("file.txt"));
+        string fullPath = Path.Combine(_module.WorkingDir, item.Item.Name);
 
-        Func<string, string?> userSelection = (_) => "c:\\temp\\file.txt";
+        controller.SaveFiles([item], path =>
+        {
+            path.Should().Be(fullPath);
+            current = other;
+            return path;
+        });
 
-        _controller.SaveFiles(files, userSelection);
-
-        _fullPathResolver.Received(1).Resolve(item.Item.Name);
-        _module.Received(1).SaveBlobAs("c:\\temp\\file.txt", Arg.Any<string>());
+        _module.Received(1).SaveBlobAs(fullPath, Arg.Any<string>());
+        other.DidNotReceiveWithAnyArgs().SaveBlobAs(default!, default!);
     }
 
     [Test]
@@ -103,76 +107,39 @@ public class RevisionDiffControllerTests
 
         _controller.SaveFiles(files, userSelection);
 
-        _fullPathResolver.Received(1).Resolve(".");
-        _fullPathResolver.Received(0).Resolve(item1.Item.Name);
-        _fullPathResolver.Received(0).Resolve(item2.Item.Name);
         _module.Received(0).SaveBlobAs(Arg.Any<string>(), Arg.Any<string>());
     }
 
-    [TestCase("c:\\temp")]
-    [TestCase("c:\\temp\\")]
-    public void SaveFiles_should_save_multi_files_same_folder(string targetFolder)
+    [TestCase(true, true)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    [TestCase(false, false)]
+    public void SaveFiles_should_preserve_relative_paths(bool saveInsideSource, bool trailingSeparator)
     {
-        FileStatusItem item1 = new(default, new(ObjectId.Random()), new("item1"));
-        FileStatusItem item2 = new(default, new(ObjectId.Random()), new("item2"));
-        FileStatusItem item3 = new(default, new(ObjectId.Random()), new("item3"));
-        List<FileStatusItem> files =
-        [
-            item3,
-            item1,
-            item2,
-        ];
+        DirectoryInfo temp = Directory.CreateTempSubdirectory();
+        try
+        {
+            string source = temp.CreateSubdirectory("repo").FullName;
+            string target = saveInsideSource ? source : Path.Combine(temp.FullName, "destination");
+            _module.WorkingDir.Returns(source);
+            List<FileStatusItem> files = [.. new[] { "a.txt", "folder/b.txt", "folder/nested/c.txt" }
+                .Select(name => new FileStatusItem(default, new(ObjectId.Random()), new(name)))];
 
-        _fullPathResolver.Resolve(".").Returns(x => "c:\\temp\\");
-        _fullPathResolver.Resolve(item1.Item.Name).Returns(x => "c:\\temp\\item1.txt");
-        _fullPathResolver.Resolve(item2.Item.Name).Returns(x => "c:\\temp\\folder1\\item2.txt");
-        _fullPathResolver.Resolve(item3.Item.Name).Returns(x => "c:\\temp\\folder1\\folder2\\item3.txt");
+            _controller.SaveFiles(files, path =>
+            {
+                Path.TrimEndingDirectorySeparator(path).Should().Be(source);
+                return trailingSeparator ? target + Path.DirectorySeparatorChar : target;
+            });
 
-        Func<string, string?> userSelection = (_) => targetFolder;
-
-        _controller.SaveFiles(files, userSelection);
-
-        _fullPathResolver.Received(1).Resolve(".");
-        _fullPathResolver.Received(1).Resolve(item1.Item.Name);
-        _fullPathResolver.Received(1).Resolve(item2.Item.Name);
-        _fullPathResolver.Received(1).Resolve(item3.Item.Name);
-        _module.ReceivedWithAnyArgs(3).SaveBlobAs(default!, default!);
-        _module.Received(1).SaveBlobAs("c:\\temp\\item1.txt", Arg.Any<string>());
-        _module.Received(1).SaveBlobAs("c:\\temp\\folder1\\item2.txt", Arg.Any<string>());
-        _module.Received(1).SaveBlobAs("c:\\temp\\folder1\\folder2\\item3.txt", Arg.Any<string>());
-    }
-
-    [TestCase("c:\\myproject\\src")]
-    [TestCase("c:\\myproject\\src\\")]
-    public void SaveFiles_should_save_multi_files_different_folder(string targetFolder)
-    {
-        FileStatusItem item1 = new(default, new(ObjectId.Random()), new("item1"));
-        FileStatusItem item2 = new(default, new(ObjectId.Random()), new("item2"));
-        FileStatusItem item3 = new(default, new(ObjectId.Random()), new("item3"));
-        List<FileStatusItem> files =
-        [
-            item1,
-            item2,
-            item3,
-        ];
-
-        _fullPathResolver.Resolve(".").Returns(x => "c:\\temp\\");
-        _fullPathResolver.Resolve(item1.Item.Name).Returns(x => "c:\\temp\\item1.txt");
-        _fullPathResolver.Resolve(item2.Item.Name).Returns(x => "c:\\temp\\folder1\\item2.txt");
-        _fullPathResolver.Resolve(item3.Item.Name).Returns(x => "c:\\temp\\folder1\\folder2\\item3.txt");
-
-        Func<string, string?> userSelection = (_) => targetFolder;
-
-        _controller.SaveFiles(files, userSelection);
-
-        _fullPathResolver.Received(1).Resolve(".");
-        _fullPathResolver.Received(1).Resolve(item1.Item.Name);
-        _fullPathResolver.Received(1).Resolve(item2.Item.Name);
-        _fullPathResolver.Received(1).Resolve(item3.Item.Name);
-        _module.ReceivedWithAnyArgs(3).SaveBlobAs(default!, default!);
-        _module.Received(1).SaveBlobAs("c:\\myproject\\src\\item1.txt", Arg.Any<string>());
-        _module.Received(1).SaveBlobAs("c:\\myproject\\src\\folder1\\item2.txt", Arg.Any<string>());
-        _module.Received(1).SaveBlobAs("c:\\myproject\\src\\folder1\\folder2\\item3.txt", Arg.Any<string>());
+            foreach (FileStatusItem item in files)
+            {
+                _module.Received(1).SaveBlobAs(Path.Combine(target, item.Item.Name.ToNativePath()), Arg.Any<string>());
+            }
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
     }
 
     private static ContextMenuSelectionInfo CreateContextMenuSelectionInfo(

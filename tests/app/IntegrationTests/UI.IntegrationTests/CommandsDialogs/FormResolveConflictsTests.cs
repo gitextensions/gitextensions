@@ -109,12 +109,14 @@ public class FormResolveConflictsTests
     {
         // The form insists on a mergetool with an existing executable, which is not run by the test.
         string cmdPath = (Environment.GetEnvironmentVariable("COMSPEC") ?? "C:/WINDOWS/system32/cmd.exe").ToPosixPath();
+        // Publish the last file by rename: its name must not become visible while cp still holds it open.
+        string completedCopy = remoteCopy.ToPosixPath();
         File.AppendAllText(Path.Combine(gitDir, "config"),
             $"""
             [diff]
             guitool = copy
             [difftool "copy"]
-            cmd = cp "\"$LOCAL\"" "\"{localCopy.ToPosixPath()}\"" && cp "\"$REMOTE\"" "\"{remoteCopy.ToPosixPath()}\""
+            cmd = cp "\"$LOCAL\"" "\"{localCopy.ToPosixPath()}\"" && cp "\"$REMOTE\"" "\"{completedCopy}.tmp\"" && mv "\"{completedCopy}.tmp\"" "\"{completedCopy}\""
             [merge]
             tool = cmd
             guitool = cmd

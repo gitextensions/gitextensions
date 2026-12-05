@@ -8,19 +8,12 @@ namespace GitUI.CommandsDialogs.SettingsDialog.Pages;
 public class TextboxHotkey : TextBox
 {
     private Keys _keyData;
+    private IHotkeySettingsManager? _hotkeySettingsManager;
 
-    private IHotkeySettingsManager HotkeySettingsManager
-    {
-        get
-        {
-            if (this.FindAncestors().OfType<SettingsPageBase>().FirstOrDefault() is not SettingsPageBase settingsPage)
-            {
-                throw new InvalidOperationException($"{GetType().Name} must be sited on a {typeof(SettingsPageBase)} control");
-            }
-
-            return settingsPage.ServiceProvider.GetRequiredService<IHotkeySettingsManager>();
-        }
-    }
+    /// <summary>
+    ///  Binds the textbox to the same manager as the enclosing hotkey editor.
+    /// </summary>
+    public void Bind(IHotkeySettingsManager manager) => _hotkeySettingsManager = manager;
 
     /// <summary>Gets or sets the KeyData.</summary>
     public Keys KeyData
@@ -38,7 +31,8 @@ public class TextboxHotkey : TextBox
             if (_keyData != Keys.None)
             {
                 // TODO: do not change text color on already assigned keys, which occur only once
-                ForeColor = HotkeySettingsManager.IsUniqueKey(_keyData) ? Color.Red.AdaptForeColor(BackColor) : SystemColors.WindowText;
+                IHotkeySettingsManager manager = _hotkeySettingsManager ?? throw new InvalidOperationException("The hotkey textbox is not bound.");
+                ForeColor = manager.IsUniqueKey(_keyData) ? Color.Red.AdaptForeColor(BackColor) : SystemColors.WindowText;
             }
 
             Text = _keyData.ToText();
