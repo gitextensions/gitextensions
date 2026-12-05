@@ -26343,7 +26343,7 @@
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Covered by named headless tests. Real local Git command success and failure, collected output and abort lifecycle. Open. Launch a successful and a failing local Git process in the owned dialog. Follow output, activate Abort by keyboard and pointer and verify result/exit behavior. Open. Enable keep-open and verify saved behavior. Exercise the original configured terminal separately where the desktop backend and terminal are installed."
+          "note": "Covered by named headless tests. Real local Git command success and failure, collected output and abort lifecycle. Open. Launch a successful and a failing local Git process in the owned dialog. Follow output, activate Abort by keyboard and pointer and verify result/exit behavior. Open. Enable keep-open and verify saved behavior. Exercise the original configured terminal separately where the desktop backend and terminal are installed. ProcessDialogTests.Process_input_should_persist_keep_open_and_auto_close_the_reopened_successful_command verifies the authored close preference and result. Pointer abort and completed command output have independent input-driven tests."
         },
         "visual": {
           "status": "notApplicable",
@@ -26418,7 +26418,7 @@
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Open. Open a remote process window owned by the initiating dialog. Tab through the process actions and password field when present. Exercise Cancel during a process and OK on completion. Open. Use the close box during cancellation and confirm the original status is returned without accepting a pending host-key question."
+          "note": "Open. Open a remote process window owned by the initiating dialog. Tab through the process actions and password field when present. Exercise Cancel during a process and OK on completion. Open. Use the close box during cancellation and confirm the original status is returned without accepting a pending host-key question. ProcessDialogTests.Remote_process_input_should_reject_the_host_key_and_finish_without_restarting drives No in a locally supplied host-key prompt and preserves the completed result. Keyboard and pointer cancellation use only a disposable local child."
         },
         "visual": {
           "status": "notApplicable",
@@ -26691,7 +26691,7 @@
           ],
           "platforms": [],
           "findingCount": 3,
-          "note": "Covered by named headless tests. Enter sends active password input. Title-bar close and owner shutdown follow the original status lifecycle. Open. Open a status process and inspect initial focus/Tab. Use Abort, OK, password show/hide and interaction with output. Verify returned error/status and close behavior. Open. Check keep-open persistence and disposal. Verify a real credential prompt separately. Open. Verify the authored focus and dialog actions. AcceptButton is"
+          "note": "Covered by named headless tests. Enter sends active password input. Title-bar close and owner shutdown follow the original status lifecycle. Open. Open a status process and inspect initial focus/Tab. Use Abort, OK, password show/hide and interaction with output. Verify returned error/status and close behavior. Open. Check keep-open persistence and disposal. Verify a real credential prompt separately. Open. Verify the authored focus and dialog actions. AcceptButton is ProcessDialogTests.Status_input_should_send_password_text_to_a_local_process_and_keep_the_control_on_reopen verifies input reaches a local command without launching an external service. The title-close tests verify the disabled source route in both running and completed states."
         },
         "visual": {
           "status": "unverified",
@@ -31300,7 +31300,7 @@
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Open. Open a Yes/No or suppressible prompt from an attached owner. Press default, refusal and Escape, then close the owner while the prompt is open. Open. Check returned result, that confirmation cannot resume or open another prompt on owner closure, and that only a valid verification decision changes saved suppression. Covered by named headless tests. Yes/No owner-close refusal, no follow-up prompt, and TaskDialog verification discard."
+          "note": "Open. Open a Yes/No or suppressible prompt from an attached owner. Press default, refusal and Escape, then close the owner while the prompt is open. Open. Check returned result, that confirmation cannot resume or open another prompt on owner closure, and that only a valid verification decision changes saved suppression. Covered by named headless tests. Yes/No owner-close refusal, no follow-up prompt, and TaskDialog verification discard. MessageBoxesTests.Confirmation_input_should_only_keep_verification_after_a_button_decision exercises default, refusal and Escape. Closing the owner cancels the pending reply, and only an explicit decision updates suppression."
         },
         "visual": {
           "status": "notApplicable",
@@ -32615,7 +32615,7 @@
           ],
           "platforms": [],
           "findingCount": 3,
-          "note": "Open. Open a script file prompt, tab from the file field to Browse and OK, and use the owned chooser by keys and pointer. Confirm a fixture path with Enter and click. Open. Cancel the picker, cancel the prompt and check the script did not run. Verify the approved path becomes the literal argument. Open. Verify the authored focus and dialog actions. AcceptButton is Covered by named headless tests. Picker blocks input, discards late replies and rejects an empty file prompt."
+          "note": "Open. Open a script file prompt, tab from the file field to Browse and OK, and use the owned chooser by keys and pointer. Confirm a fixture path with Enter and click. Open. Cancel the picker, cancel the prompt and check the script did not run. Verify the approved path becomes the literal argument. Open. Verify the authored focus and dialog actions. AcceptButton is Covered by named headless tests. Picker blocks input, discards late replies and rejects an empty file prompt. ScriptsEngineTests.File_prompt_input_should_stage_only_the_approved_literal_path verifies keyboard and pointer prompt results through the Git index."
         },
         "visual": {
           "status": "unverified",
@@ -33074,7 +33074,7 @@
           ],
           "platforms": [],
           "findingCount": 1,
-          "note": "Covered by a named headless test. Platform host selection. Open. Launch a harmless script from an isolated working directory. Verify command and arguments, the environment, and foreground (`-NoExit` and a window) or background launch."
+          "note": "Covered by a named headless test. Platform host selection. Open. Launch a harmless script from an isolated working directory. Verify command and arguments, the environment, and foreground (`-NoExit` and a window) or background launch. ScriptsEngineTests.PowerShell_launcher_should_run_in_the_fixture_with_the_requested_window_mode verifies foreground and background startup, arguments, working directory and environment through the script output."
         },
         "visual": {
           "status": "notApplicable",
@@ -33206,7 +33206,7 @@
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Covered by named headless tests. Script XML contract, shipped icons, and clearing an invalid resource name. Open. Check mnemonic removal including escaped ampersands and verify changing either icon setting invalidates the cached image. External. Confirm icon lookup against a registered native file association."
+          "note": "Covered by named headless tests. Script XML contract, shipped icons, and clearing an invalid resource name. Open. Check mnemonic removal including escaped ampersands and verify changing either icon setting invalidates the cached image. External. Confirm icon lookup against a registered native file association. SettingsDialogTests.Script_icon_input_should_replace_both_sources_and_reopen_the_escaped_script_name checks the saved icon and name, with actual file associations on Windows."
         },
         "visual": {
           "status": "notApplicable",
@@ -33537,7 +33537,7 @@
           ],
           "platforms": [],
           "findingCount": 3,
-          "note": "Open. Open a script text prompt with a default value. Check initial selection and use Enter and OK to pass typed input, including an empty value when allowed. Open. Cancel or dismiss the owned prompt and verify that no subsequent script stage runs. Open. Verify the authored focus and dialog actions. AcceptButton is Covered by named headless tests. Script input is scoped to the attached prompt owner."
+          "note": "Open. Open a script text prompt with a default value. Check initial selection and use Enter and OK to pass typed input, including an empty value when allowed. Open. Cancel or dismiss the owned prompt and verify that no subsequent script stage runs. Open. Verify the authored focus and dialog actions. AcceptButton is Covered by named headless tests. Script input is scoped to the attached prompt owner. ScriptsEngineTests.Script_prompt_input_should_pass_only_confirmed_text_to_the_local_git_command checks the approved and canceled routes through a local Git process."
         },
         "visual": {
           "status": "unverified",
@@ -47350,7 +47350,7 @@
           ],
           "platforms": [],
           "findingCount": 2,
-          "note": "Observed on Windows. Opened the Browse-owned Create local tracking branches dialog from Plugins. Open. Open Create Local Branches from Plugins. Focus the branch selection and navigate to the action by Tab. Select a remote ref by keys and pointer and create its local branch. Open. Cancel before creating another branch. Check the resulting local tracking ref, the plugin dialog owner and return to Browse. Covered by named headless tests. Creates tracking branches only for the selected remote."
+          "note": "Observed on Windows. Opened the Browse-owned Create local tracking branches dialog from Plugins. Open. Open Create Local Branches from Plugins. Focus the branch selection and navigate to the action by Tab. Select a remote ref by keys and pointer and create its local branch. Open. Cancel before creating another branch. Check the resulting local tracking ref, the plugin dialog owner and return to Browse. Covered by named headless tests. Creates tracking branches only for the selected remote. CreateLocalBranchesPluginTests.Create_local_branches_form_should_create_tracking_branches_for_the_selected_remote verifies the selected remote and configured tracking refs after reopening."
         },
         "visual": {
           "status": "unverified",
@@ -47615,7 +47615,7 @@
           ],
           "platforms": [],
           "findingCount": 3,
-          "note": "Observed on Windows. Opened the Browse-owned Delete obsolete branches dialog from Plugins. Open. Open Delete Unused Branches. Use Tab through criteria, Refresh and Delete; select recovered rows by keyboard and pointer. Change each filter and verify results invalidate. Open. Cancel deletion and check refs; then confirm deletion in the fixture and reopen to verify saved criteria and focus. Open. Verify the authored focus and dialog actions. CancelButton is Covered by named headless tests. Real branch search, sort, filter invalidation and confirmation ownership."
+          "note": "Observed on Windows. Opened the Browse-owned Delete obsolete branches dialog from Plugins. Open. Open Delete Unused Branches. Use Tab through criteria, Refresh and Delete; select recovered rows by keyboard and pointer. Change each filter and verify results invalidate. Open. Cancel deletion and check refs; then confirm deletion in the fixture and reopen to verify saved criteria and focus. Open. Verify the authored focus and dialog actions. CancelButton is Covered by named headless tests. Real branch search, sort, filter invalidation and confirmation ownership. DeleteUnusedBranchesPluginTests.Delete_unused_branches_input_should_invalidate_filters_and_remove_only_the_approved_local_ref checks filter input, cancellation, removal and the reopened refs."
         },
         "visual": {
           "status": "unverified",
@@ -47819,7 +47819,7 @@
           ],
           "platforms": [],
           "findingCount": 3,
-          "note": "Observed on Windows. Opened the Browse-owned Find large files dialog from Plugins. Open. Open Find Large Files. Tab through scan constraints and results, select the target and inspect the Delete route. Decline cleanup once and confirm only on a disposable copy. Open. Cancel or close the owned plugin during scanning and verify it stops publishing rows. Reopen and check the persisted scan options. Open. Verify the authored focus and dialog actions. CancelButton is Covered by named headless tests. Operation stays with the approved paths and originating window."
+          "note": "Observed on Windows. Opened the Browse-owned Find large files dialog from Plugins. Open. Open Find Large Files. Tab through scan constraints and results, select the target and inspect the Delete route. Decline cleanup once and confirm only on a disposable copy. Open. Cancel or close the owned plugin during scanning and verify it stops publishing rows. Reopen and check the persisted scan options. Open. Verify the authored focus and dialog actions. CancelButton is Covered by named headless tests. Operation stays with the approved paths and originating window. FindLargeFilesPluginTests.Large_file_threshold_input_should_keep_the_repository_setting_and_limit_the_next_scan verifies the persisted filter. The suite checks selected-path cleanup in a disposable history and publishes rows while a later scan is pending."
         },
         "visual": {
           "status": "unverified",
@@ -48170,7 +48170,7 @@
           ],
           "platforms": [],
           "findingCount": 3,
-          "note": "Observed on Windows. Opened the Browse-owned Release Notes Generator dialog from Plugins. Open. Open Release Notes Generator. Navigate the range or filter fields and Generate. Select/copy output using text, tab-separated, space-separated and HTML actions. Open. Close and reopen with the same repository. Check the saved options and that generation/copy did not mutate Git history. Open. Verify the authored focus and dialog actions. AcceptButton is Covered by named headless tests. Real Git-log generation and clipboard retention through input changes."
+          "note": "Observed on Windows. Opened the Browse-owned Release Notes Generator dialog from Plugins. Open. Open Release Notes Generator. Navigate the range or filter fields and Generate. Select/copy output using text, tab-separated, space-separated and HTML actions. Open. Close and reopen with the same repository. Check the saved options and that generation/copy did not mutate Git history. Open. Verify the authored focus and dialog actions. AcceptButton is Covered by named headless tests. Real Git-log generation and clipboard retention through input changes. ReleaseNotesGeneratorPluginTests.Release_notes_copy_should_keep_the_generated_range_after_the_inputs_change checks the generated range and copied output formats through routed input."
         },
         "visual": {
           "status": "unverified",

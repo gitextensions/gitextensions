@@ -51,6 +51,7 @@ using GitUI.ConsoleEmulation;
 using GitUI.HelperDialogs;
 using GitUI.Hotkey;
 using GitUI.LeftPanel;
+using GitUI.Models;
 using GitUI.Properties;
 using GitUI.ScriptsEngine;
 using GitUI.Shells;
@@ -1243,6 +1244,11 @@ public sealed class FormBrowseTests
         IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
         factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
         using IDisposable picker = FileRevealTests.InstallStorageFactory(factory);
+        IEnvironmentAbstraction previousDiscovery = FormFixHomeTestSupport.EnvironmentAbstraction;
+        IEnvironmentAbstraction discovery = Substitute.For<IEnvironmentAbstraction>();
+        discovery.GetEnvironmentVariable("HOME").Returns(_ => Environment.GetEnvironmentVariable("HOME"));
+        discovery.GetFolderPath(Environment.SpecialFolder.Personal).Returns(string.Empty);
+        FormFixHomeTestSupport.EnvironmentAbstraction = discovery;
         try
         {
             using (FormSettings form = await OpenAsync())
@@ -1288,6 +1294,7 @@ public sealed class FormBrowseTests
         }
         finally
         {
+            FormFixHomeTestSupport.EnvironmentAbstraction = previousDiscovery;
             AppSettings.GitCommandValue = previousGit;
             AppSettings.LinuxToolsDir = previousTools;
             AppSettings.CustomHomeDir.Value = originalHome;
@@ -9148,6 +9155,90 @@ public sealed class FormBrowseTests
         {
             form.Close();
             TestDirectory.Delete(siblingDirectory);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Output_history_input_should_ignore_a_closed_repository_during_a_pending_history_read()
+    {
+        AppSettings.ShowOutputHistoryAsTab.Value = true;
+        const string before = "output before closing";
+        const string stale = "late output from the closed repository";
+        const string after = "output from the reopened repository";
+        string history = before;
+        IOutputHistoryProvider provider = Substitute.For<IOutputHistoryProvider>();
+        provider.Enabled.Returns(true);
+        TaskCompletionSource pendingRead = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using ManualResetEventSlim release = new();
+        int holdRead = 0;
+        provider.History.Returns(_ =>
+        {
+            string snapshot = Volatile.Read(ref history);
+            if (Interlocked.Exchange(ref holdRead, 0) == 1)
+            {
+                pendingRead.TrySetResult();
+                if (!release.Wait(TimeSpan.FromSeconds(20)))
+                {
+                    throw new TimeoutException("The test did not release the queued output.");
+                }
+            }
+
+            return snapshot;
+        });
+        _serviceContainer.RemoveService(typeof(IOutputHistoryProvider));
+        _serviceContainer.AddService(typeof(IOutputHistoryProvider), provider);
+        GitModule firstModule = CreateRepositoryWithInitialCommit();
+        using GitModuleTestHelper fixture = new("reopened output");
+        GitModule secondModule = fixture.Module;
+        secondModule.GitExecutable.RunCommand("commit --quiet --allow-empty -m second").Should().BeTrue();
+        using FormBrowse first = CreateBrowse(firstModule);
+        OutputHistoryControl initial = await OpenOutputAsync(first);
+        initial.TextBox.Text.Should().Be(before);
+
+        Volatile.Write(ref history, stale);
+        Volatile.Write(ref holdRead, 1);
+        Task notification = Task.Run(() => provider.HistoryChanged += Raise.Event<EventHandler>());
+        try
+        {
+            await pendingRead.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            MenuItem start = GetMainMenuItem(first, "fileToolStripMenuItem");
+            Click(first, start, MouseButton.Left);
+            MenuItem exit = start.Items.OfType<MenuItem>().Single(item => item.Name == "exitToolStripMenuItem");
+            Click(TopLevel.GetTopLevel(exit)!, exit, MouseButton.Left);
+            first.IsVisible.Should().BeFalse();
+
+            Volatile.Write(ref history, after);
+            using FormBrowse reopened = CreateBrowse(secondModule);
+            OutputHistoryControl current = await OpenOutputAsync(reopened);
+            current.TextBox.Text.Should().Be(after);
+            release.Set();
+            await notification.WaitAsync(TimeSpan.FromSeconds(10));
+            Dispatcher.UIThread.RunJobs();
+            initial.TextBox.Text.Should().Be(before);
+            current.TextBox.Text.Should().Be(after);
+            reopened.Module.WorkingDir.Should().Be(secondModule.WorkingDir);
+        }
+        finally
+        {
+            release.Set();
+            await notification.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+
+        FormBrowse CreateBrowse(GitModule module)
+        {
+            FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1200, Height = 850 };
+            form.Show();
+            return form;
+        }
+
+        async Task<OutputHistoryControl> OpenOutputAsync(FormBrowse form)
+        {
+            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            TabItem outputTab = form.CommitInfoTabControl.Items.OfType<TabItem>().Single(tab => tab.Name == "OutputHistoryTab");
+            Click(form, outputTab, MouseButton.Left);
+            form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(outputTab);
+            return outputTab.Content.Should().BeOfType<OutputHistoryControl>().Which;
         }
     }
 

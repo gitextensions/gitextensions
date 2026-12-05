@@ -5,11 +5,13 @@ using Avalonia.Controls.Templates;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CommonTestUtils;
 using GitCommands;
 using GitCommands.Logging;
@@ -489,6 +491,92 @@ public sealed class BlameAndLogTests
             chooserCalls++;
             opened.TrySetResult();
             await reply.Task.WaitAsync(deadline.Token);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Command_log_input_should_copy_export_clear_and_reopen_with_its_original_default()
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new("command log interaction");
+        string path = Path.Combine(repository.TemporaryPath, "commands.txt");
+        IStorageFile file = Substitute.For<IStorageFile>();
+        file.Path.Returns(new Uri(path));
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        storage.SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>()).Returns(file);
+        storage.TryGetFileFromPathAsync(file.Path).Returns(file);
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable picker = FileRevealTests.InstallStorageFactory(factory);
+        Button open = new() { Content = "Git Command Log" };
+        using InitializedTestForm owner = new() { Content = open };
+        open.Click += (_, _) => FormGitCommandLog.ShowOrActivate(owner);
+        owner.Show();
+        CommandLog.Clear();
+        GitModule.GitCommandCache.Clear();
+        try
+        {
+            CommandLog.LogProcessStart("git", "first-command").LogProcessEnd(0);
+            CommandLog.LogProcessStart("git", "selected-command").LogProcessEnd(0);
+            GitModule.GitCommandCache.Add("rev-parse HEAD", "cached revision", string.Empty);
+            owner.ClickControl(open);
+            FormGitCommandLog form = owner.OwnedWindows.OfType<FormGitCommandLog>().Single();
+            using IDisposable clipboard = DialogTestSupport.UseNativeClipboard(form);
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(12));
+            TabItem log = (TabItem)form.TabControl.Items[0]!;
+            TabItem cache = (TabItem)form.TabControl.Items[1]!;
+            using IDisposable? frame = form.CaptureRenderedFrame();
+            form.ClickControl(form.LogItems.ContainerFromIndex(1)!);
+            form.LogOutput.Text.Should().Contain("selected-command");
+            form.PressKey(Key.Up, PhysicalKey.ArrowUp);
+            form.LogOutput.Text.Should().Contain("first-command");
+            Point header = log.TranslatePoint(new Rect(log.Bounds.Size).Center, form)!.Value;
+            form.MouseDown(header, MouseButton.Right);
+            form.MouseUp(header, MouseButton.Right);
+            ContextMenu menu = log.ContextMenu!;
+            menu.IsOpen.Should().BeTrue();
+            MenuItem copy = menu.Items.OfType<MenuItem>().Single(item => item.Name == "mnuCopyCommandLine");
+            TopLevel popup = TopLevel.GetTopLevel(copy)!;
+            Point hit = copy.TranslatePoint(new Rect(copy.Bounds.Size).Center, popup)!.Value;
+            popup.MouseDown(hit, MouseButton.Left);
+            popup.MouseUp(hit, MouseButton.Left);
+            (await form.Clipboard!.TryGetTextAsync()).Should().Be("git first-command");
+            form.ClickControl(log);
+            form.PressKey(Key.S, PhysicalKey.S, RawInputModifiers.Control);
+            while (!File.Exists(path))
+            {
+                await Task.Delay(20, timeout.Token);
+            }
+
+            File.ReadAllText(path).Should().Contain("first-command").And.Contain("selected-command");
+            form.PressKey(Key.L, PhysicalKey.L, RawInputModifiers.Control);
+            await ThreadHelper.JoinPendingOperationsAsync(timeout.Token);
+            form.LogItems.ItemCount.Should().Be(0);
+            form.LogOutput.Text.Should().BeEmpty();
+            form.ClickControl(cache);
+            form.CommandCacheItems.ItemCount.Should().Be(1);
+            form.PressKey(Key.L, PhysicalKey.L, RawInputModifiers.Control);
+            form.CommandCacheItems.ItemCount.Should().Be(0);
+            form.ClickControl(form.chkAlwaysOnTop);
+            form.Topmost.Should().BeTrue();
+            form.Close();
+
+            owner.ClickControl(open);
+            FormGitCommandLog reopened = owner.OwnedWindows.OfType<FormGitCommandLog>().Single();
+            reopened.LogItems.ItemCount.Should().Be(0);
+            reopened.Topmost.Should().BeFalse();
+            owner.Activate();
+            owner.PressKey(Key.Escape, PhysicalKey.Escape);
+            owner.IsVisible.Should().BeFalse();
+            reopened.IsVisible.Should().BeFalse();
+            File.ReadAllText(path).Should().Contain("first-command");
+        }
+        finally
+        {
+            owner.Close();
+            CommandLog.Clear();
+            GitModule.GitCommandCache.Clear();
         }
     }
 
