@@ -79,7 +79,8 @@ public sealed class Executable : IExecutable
         private readonly Encoding? _errorEncoding;
         private readonly MemoryStream? _errorOutputStream;
         private readonly ProcessOperation _logOperation;
-        private readonly Task _outputDrainTask = Task.CompletedTask;
+        private readonly Task _outputErrDrainTask = Task.CompletedTask;
+        private readonly Task _outputStdDrainTask = Task.CompletedTask;
         private readonly Process _process;
         private readonly bool _redirectInput;
         private readonly bool _redirectOutput;
@@ -103,11 +104,10 @@ public sealed class Executable : IExecutable
                               CancellationToken cancellationToken)
         {
             // since Git 2.56 the command may fail without output redirection
-            bool forceRedirect = false;
-            if (!redirectOutput && !createWindow && !useShellExecute)
+            bool forceRedirect = !redirectOutput && !createWindow && !useShellExecute;
+            if (forceRedirect)
             {
                 Trace.WriteLine($"ProcessWrapper: Redirecting output to null stream for {fileName} {prefixArguments} {arguments}");
-                forceRedirect = true;
                 redirectOutput = true;
                 outputEncoding ??= Encoding.Default;
             }
@@ -184,7 +184,8 @@ public sealed class Executable : IExecutable
 
                 if (forceRedirect)
                 {
-                    _outputDrainTask = _process.StandardOutput.BaseStream.CopyToAsync(Stream.Null, cancellationToken);
+                    _outputStdDrainTask = _process.StandardOutput.BaseStream.CopyToAsync(Stream.Null, cancellationToken);
+                    _outputErrDrainTask = _process.StandardError.BaseStream.CopyToAsync(Stream.Null, cancellationToken);
                 }
             }
             catch (Exception ex)
@@ -313,8 +314,9 @@ public sealed class Executable : IExecutable
         public async Task<int> WaitForExitAsync()
         {
             Task<int> exitTask = _exitTaskCompletionSource.Task;
-            await Task.WhenAll(exitTask, _outputDrainTask).ConfigureAwait(false);
-            return await exitTask.ConfigureAwait(false);
+            await TaskScheduler.Default;
+            await Task.WhenAll(exitTask, _outputStdDrainTask, _outputErrDrainTask);
+            return await exitTask;
         }
 #pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
 
