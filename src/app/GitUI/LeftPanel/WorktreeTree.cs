@@ -565,7 +565,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         base.OnAttached();
 
         // The tree is shown again with the worktrees loaded before it was hidden, without a reload.
-        BranchWorktreesChanged?.Invoke(GetWorktreeByBranch(DepthEnumerator<WorktreeNode>()));
+        BranchWorktreesChanged?.Invoke(GetWorktreeByBranch(ShownWorktrees()));
     }
 
     protected override void OnDetached()
@@ -580,7 +580,11 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
     ///  Finds the node of the worktree at <paramref name="path"/>.
     /// </summary>
     internal WorktreeNode? FindWorktree(string path)
-        => DepthEnumerator<WorktreeNode>().FirstOrDefault(node => node.Worktree.Path == path);
+        => ShownWorktrees().FirstOrDefault(node => node.Worktree.Path == path);
+
+    // Switching to another repository clears the tree view, but keeps the nodes of the previous one until the next load.
+    private IEnumerable<WorktreeNode> ShownWorktrees()
+        => DepthEnumerator<WorktreeNode>().Where(node => node.TreeViewNode.TreeView is not null);
 
     public void CreateWorktree(IWin32Window owner)
     {
