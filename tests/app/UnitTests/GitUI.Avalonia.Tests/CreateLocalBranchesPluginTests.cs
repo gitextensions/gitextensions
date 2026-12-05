@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using GitCommands;
@@ -110,20 +111,50 @@ public sealed class CreateLocalBranchesPluginTests
         GitModule module = CreateRepositoryAndRemote();
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
-        GitUIEventArgs eventArgs = new(ownerForm: null, commands);
+        using InitializedTestForm owner = new();
+        GitUIEventArgs eventArgs = new(owner, commands);
         StubMessageBoxHost messageBoxHost = new();
         WinFormsShims.IMessageBoxHost? originalMessageBoxHost = TryGetMessageBoxHost();
         WinFormsShims.ShimHost.MessageBoxHost = messageBoxHost;
 
         try
         {
-            using CreateLocalBranchesForm form = new(eventArgs);
-            form.FindControl<TextBox>("_NO_TRANSLATE_Remote")!.Text = "origin";
-            form.Show();
-            Dispatcher.UIThread.RunJobs();
+            owner.Show();
+            int opens = 0;
+            Exception? failure = null;
+            using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<CreateLocalBranchesForm>((form, _) =>
+                Dispatcher.UIThread.Post(() =>
+                {
+                    try
+                    {
+                        form.Owner.Should().BeSameAs(owner);
+                        TextBox remote = form.FindControl<TextBox>("_NO_TRANSLATE_Remote")!;
+                        form.ClickControl(remote);
+                        form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                        form.KeyTextInput(++opens == 1 ? "origin" : "other");
+                        if (opens == 1)
+                        {
+                            form.ClickControl(form.FindControl<Button>("button1")!);
+                        }
+                        else
+                        {
+                            form.PressKey(Key.Escape, PhysicalKey.Escape);
+                        }
 
-            form.FindControl<Button>("button1")!
-                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        form.IsVisible.Should().BeFalse();
+                    }
+                    catch (Exception ex)
+                    {
+                        failure = ex;
+                        form.Close();
+                    }
+                }));
+            CreateLocalBranchesPlugin plugin = new();
+            plugin.Execute(eventArgs).Should().BeTrue();
+            plugin.Execute(eventArgs).Should().BeTrue();
+            failure.Should().BeNull();
+            opens.Should().Be(2);
+            owner.IsVisible.Should().BeTrue();
 
             string branches = module.GitExecutable.GetOutput(new GitArgumentBuilder("for-each-ref")
             {
@@ -139,6 +170,7 @@ public sealed class CreateLocalBranchesPluginTests
         }
         finally
         {
+            owner.Close();
             WinFormsShims.ShimHost.MessageBoxHost = originalMessageBoxHost ?? new StubMessageBoxHost();
         }
     }

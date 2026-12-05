@@ -103,6 +103,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         Delete.Click += Delete_Click;
         Cancel.Click += Cancel_Click;
         buttonSettings.Click += buttonSettings_Click;
+        CancelButton = Cancel;
         RefreshBtn.Click += Refresh_Click;
         IncludeRemoteBranches.IsCheckedChanged += ClearResults;
         _NO_TRANSLATE_Remote.PropertyChanged += ClearResults;

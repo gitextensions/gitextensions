@@ -11,6 +11,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.Logging;
 using GitCommands.Settings;
@@ -180,6 +181,166 @@ public sealed class ProcessDialogTests
         using FormStatus form = new(CreateCommands(Path.GetTempPath()), GitUI.ConsoleEmulation.PlainText.PlainTextConsoleEmulatorsRegistry.Instance, useDialogSettings: false);
         form.ErrorOccurred().Should().BeFalse();
         form.GetKeepDialogOpen().IsVisible.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void Status_input_should_submit_only_the_revealed_fixture_text_and_restore_the_password_option()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.ShowProcessDialogPasswordInput.Value = false;
+        IConsoleCommandRunner runner = Substitute.For<IConsoleCommandRunner, IDisposable>();
+        runner.Control.Returns(_ => new TextBox { Text = "command output", IsReadOnly = true });
+        IConsoleEmulatorsRegistry registry = Substitute.For<IConsoleEmulatorsRegistry>();
+        registry.CreateCommandController().Returns(runner);
+        using InitializedTestForm owner = new();
+        owner.Show();
+
+        int aborts = 0;
+        GitUICommands commands = CreateCommands(Path.GetTempPath());
+        using (FormStatus status = Open())
+        {
+            status.Owner.Should().BeSameAs(owner);
+            CheckBox showPassword = status.FindControl<CheckBox>("ShowPassword")!;
+            PasswordInput input = status.FindControl<PasswordInput>("PasswordInput")!;
+            showPassword.IsChecked.Should().BeFalse();
+            input.IsEffectivelyVisible.Should().BeFalse();
+            status.ClickControl(showPassword);
+            input.IsEffectivelyVisible.Should().BeTrue();
+            TextBox password = input.Password;
+            status.ClickControl(password);
+            status.KeyTextInput("fixture text");
+            status.ClickControl(input.FindControl<Button>("ShowPassword")!);
+            password.PasswordChar.Should().Be(default);
+            status.PressKey(Key.Enter, PhysicalKey.Enter);
+            runner.Received(1).WriteCommandProcessInput("fixture text\n");
+            password.Text.Should().BeEmpty();
+
+            status.ClickControl(status.GetAbortButton());
+            aborts.Should().Be(1);
+            status.ErrorOccurred().Should().BeTrue();
+            status.GetOutputString().Should().Contain("Aborted");
+            status.AcceptButton.Should().BeSameAs(status.GetOkButton());
+            status.DialogResult.Should().Be(GitExtensions.Shims.WinForms.DialogResult.Abort);
+            status.PressKey(Key.Enter, PhysicalKey.Enter);
+            status.IsVisible.Should().BeFalse();
+            status.DialogResult.Should().Be(GitExtensions.Shims.WinForms.DialogResult.OK);
+        }
+
+        using FormStatus reopened = Open();
+        PasswordInput reopenedInput = reopened.FindControl<PasswordInput>("PasswordInput")!;
+        reopenedInput.IsEffectivelyVisible.Should().BeTrue();
+        reopenedInput.Password.PasswordChar.Should().NotBe(default);
+        reopenedInput.Password.Text.Should().BeNullOrEmpty();
+        ((IDisposable)runner).Received(1).Dispose();
+        reopened.ClickControl(reopened.FindControl<CheckBox>("ShowPassword")!);
+        reopenedInput.IsEffectivelyVisible.Should().BeFalse();
+        AppSettings.ShowProcessDialogPasswordInput.Value.Should().BeFalse();
+        reopened.Close();
+        ((IDisposable)runner).Received(2).Dispose();
+
+        FormStatus Open()
+        {
+            FormStatus status = new(commands, registry, useDialogSettings: true);
+            SetFormStatusCallback(status, "ProcessCallback", _ => { });
+            SetFormStatusCallback(status, "AbortCallback", _ => aborts++);
+            status.Show(owner);
+            Dispatcher.UIThread.RunJobs();
+            return status;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void Status_input_should_send_password_text_to_a_local_process_and_keep_the_control_on_reopen()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.UseConsoleEmulatorForCommands.Value = false;
+        AppSettings.CloseProcessDialog.Value = false;
+        AppSettings.ShowProcessDialogPasswordInput.Value = false;
+        using GitModuleTestHelper repository = new("process password input");
+        string directory = repository.Module.WorkingDir;
+        const string script = "printf 'waiting for fixture input\\n'\nIFS= read -r line\ntest \"$line\" = 'fixture reply' || exit 7\nprintf 'received fixture input\\n'\n";
+        File.WriteAllText(Path.Combine(directory, "read-input.sh"), script);
+        ArgumentString arguments = $"-c {"alias.ge-read-input=!sh read-input.sh".Quote()} ge-read-input";
+        GitUICommands commands = CreateCommands(directory);
+        using InitializedTestForm owner = new();
+        owner.Show();
+
+        RunInput(expectedVisible: false);
+        AppSettings.ShowProcessDialogPasswordInput.Value.Should().BeTrue();
+        RunInput(expectedVisible: true);
+
+        void RunInput(bool expectedVisible)
+        {
+            FormProcess? opened = null;
+            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<FormProcess>((form, _) => opened = form);
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(12));
+            bool submitted = false;
+            Exception? failure = null;
+            using IDisposable driver = DispatcherTimer.Run(() =>
+            {
+                if (timeout.IsCancellationRequested)
+                {
+                    failure = new TimeoutException("The local command did not complete.");
+                    opened?.Close();
+                    return false;
+                }
+
+                if (opened is not { IsVisible: true } form)
+                {
+                    return true;
+                }
+
+                try
+                {
+                    if (submitted)
+                    {
+                        if (!form.GetOkButton().IsEnabled)
+                        {
+                            return true;
+                        }
+
+                        form.PressKey(Key.Enter, PhysicalKey.Enter);
+                        return form.IsVisible;
+                    }
+
+                    if (!form.GetOutputString().Contains("waiting for fixture input", StringComparison.Ordinal))
+                    {
+                        return true;
+                    }
+
+                    form.Owner.Should().BeSameAs(owner);
+                    CheckBox toggle = form.FindControl<CheckBox>("ShowPassword")!;
+                    PasswordInput input = form.FindControl<PasswordInput>("PasswordInput")!;
+                    input.IsEffectivelyVisible.Should().Be(expectedVisible);
+                    if (!expectedVisible)
+                    {
+                        form.ClickControl(toggle);
+                    }
+
+                    input.IsEffectivelyVisible.Should().BeTrue();
+                    form.ClickControl(input.Password);
+                    form.KeyTextInput("fixture reply");
+                    form.PressKey(Key.Enter, PhysicalKey.Enter);
+                    submitted = true;
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    failure = ex;
+                    form.Close();
+                    return false;
+                }
+            }, TimeSpan.FromMilliseconds(20));
+
+            bool success = FormProcess.ShowDialog(owner, commands, arguments,
+                directory, input: null, useDialogSettings: true, out string? output);
+            failure.Should().BeNull();
+            submitted.Should().BeTrue();
+            success.Should().BeTrue();
+            output.Should().Contain("waiting for fixture input").And.Contain("received fixture input");
+        }
     }
 
     [AvaloniaTest]
@@ -397,8 +558,10 @@ public sealed class ProcessDialogTests
     [TestCase("definitely-not-a-git-command", false)]
     public void FormProcess_ShowDialog_should_return_the_completed_command_output_without_changing_success(string arguments, bool expectedSuccess)
     {
+        using AppSettingsTestScope settings = new();
         using InitializedTestForm owner = new();
         FormProcess? openedProcess = null;
+        WindowBase? parent = null;
         DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(20) };
         Stopwatch elapsed = Stopwatch.StartNew();
         using IDisposable subscription = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
@@ -414,7 +577,23 @@ public sealed class ProcessDialogTests
             if (openedProcess is { } process && (process.GetOkButton().IsEnabled || elapsed.Elapsed > TimeSpan.FromSeconds(30)))
             {
                 timer.Stop();
-                process.Close();
+                parent = process.Owner;
+                if (process.GetOkButton().IsEnabled)
+                {
+                    if (expectedSuccess)
+                    {
+                        process.ClickControl(process.GetOkButton());
+                    }
+                    else
+                    {
+                        process.PressKey(Key.Enter, PhysicalKey.Enter);
+                    }
+                }
+
+                if (process.IsVisible)
+                {
+                    process.Close();
+                }
             }
         };
         owner.Show();
@@ -424,6 +603,7 @@ public sealed class ProcessDialogTests
 
             success.Should().Be(expectedSuccess);
             openedProcess.Should().NotBeNull();
+            parent.Should().BeSameAs(owner);
             openedProcess!.GetOkButton().IsEnabled.Should().BeTrue("the process must complete rather than time out");
             output.Should().Be(openedProcess.GetOutputString()).And.NotBeNullOrWhiteSpace();
             if (expectedSuccess)
@@ -444,9 +624,90 @@ public sealed class ProcessDialogTests
     }
 
     [AvaloniaTest]
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task FormProcess_ShowDialog_should_not_report_a_running_terminal_command_as_successful_after_Escape(bool remote)
+    [NonParallelizable]
+    public void Process_input_should_persist_keep_open_and_auto_close_the_reopened_successful_command()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog.Value = false;
+        AppSettings.UseConsoleEmulatorForCommands.Value = false;
+        using GitModuleTestHelper repository = new("process-keep-open");
+        string folder = repository.Module.WorkingDir;
+        using InitializedTestForm owner = new();
+        List<FormProcess> dialogs = [];
+        Exception? fault = null;
+        using IDisposable observed = Window.WindowOpenedEvent.AddClassHandler<FormProcess>((process, _) =>
+        {
+            dialogs.Add(process);
+            if (dialogs.Count != 1)
+            {
+                return;
+            }
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                try
+                {
+                    process.Owner.Should().BeSameAs(owner);
+                    CheckBox keep = process.FindControl<CheckBox>("KeepDialogOpen")!;
+                    keep.IsChecked.Should().BeTrue();
+                    process.UpdateLayout();
+                    process.ClickControl(keep);
+                    keep.IsChecked.Should().BeFalse();
+                    AppSettings.CloseProcessDialog.Value.Should().BeTrue();
+                }
+                catch (Exception ex)
+                {
+                    fault = ex;
+                    process.Close();
+                }
+            });
+        });
+        DateTime deadline = DateTime.UtcNow.AddSeconds(25);
+        using IDisposable finish = DispatcherTimer.Run(() =>
+        {
+            if (dialogs.LastOrDefault() is { IsVisible: true } process)
+            {
+                if (dialogs.Count == 1 && process.GetOkButton().IsEnabled)
+                {
+                    process.ClickControl(process.GetOkButton());
+                }
+                else if (DateTime.UtcNow >= deadline)
+                {
+                    process.Close();
+                }
+            }
+
+            return true;
+        }, TimeSpan.FromMilliseconds(20));
+        owner.Show();
+        try
+        {
+            IGitUICommands commands = CreateCommands(folder);
+            FormProcess.ShowDialog(owner, commands, "definitely-not-a-git-command", folder, input: null, useDialogSettings: true,
+                out string failure).Should().BeFalse();
+            failure.Should().Contain("definitely-not-a-git-command");
+            fault.Should().BeNull();
+            AppSettings.CloseProcessDialog.Value.Should().BeTrue();
+
+            FormProcess.ShowDialog(owner, commands, "version", folder, input: null, useDialogSettings: true,
+                out string success).Should().BeTrue();
+            dialogs.Should().HaveCount(2);
+            dialogs[1].FindControl<CheckBox>("KeepDialogOpen")!.IsChecked.Should().BeFalse();
+            dialogs[1].IsVisible.Should().BeFalse();
+            success.Should().Contain("git version");
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true, TestName = "FormProcess_should_abort_a_running_local_command_from_the_pointer_button")]
+    [TestCase(true, true, TestName = "FormRemoteProcess_should_abort_a_running_local_command_from_the_pointer_button")]
+    public async Task FormProcess_ShowDialog_should_not_report_a_running_terminal_command_as_successful_after_Escape(bool remote, bool pointerAbort)
     {
         using AppSettingsTestScope settings = new();
         AppSettings.UseConsoleEmulatorForCommands.Value = true;
@@ -505,7 +766,14 @@ public sealed class ProcessDialogTests
                     {
                         commandPid = terminal.Pid;
                         terminalFocused = terminal.Focus();
-                        process.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+                        if (pointerAbort)
+                        {
+                            process.ClickControl(process.GetAbortButton());
+                        }
+                        else
+                        {
+                            process.PressKey(Key.Escape, PhysicalKey.Escape);
+                        }
                     }
                 }
 
@@ -528,8 +796,8 @@ public sealed class ProcessDialogTests
             }
 
             commandPid.Should().BeGreaterThan(0, "a live terminal must publish its readiness marker. Output: {0}", output);
-            terminalFocused.Should().BeTrue("Escape must start in the terminal's input route");
-            timedOut.Should().BeFalse("Escape must close the live terminal dialog");
+            terminalFocused.Should().BeTrue("the live terminal must be ready for interactive input");
+            timedOut.Should().BeFalse("the abort input must close the live terminal dialog");
             await WaitForCommandDialogAsync(() => ProcessTestHelper.HasExited(commandPid!.Value));
             output.Should().Contain("modal-close-ready");
             success.Should().BeFalse();
@@ -695,21 +963,26 @@ public sealed class ProcessDialogTests
                     Dispatcher.UIThread.Post(() => runner.CommandProcessExited += Raise.EventWith(runner, new ConsoleProcessExitEventArgs(0)));
                 }
             });
+        using InitializedTestForm owner = new();
+        using FormRemoteProcess form = new(CreateCommands(Path.GetTempPath()), "version");
         using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
         {
             if (window.GetType().Name == "FormPuttyError")
             {
                 prompts++;
-                Dispatcher.UIThread.Post(() => window.FindControl<Button>(retry ? "Retry" : "Cancel")!
-                    .RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+                Dispatcher.UIThread.Post(() =>
+                {
+                    window.Owner.Should().BeSameAs(form);
+                    window.ClickControl(window.FindControl<Button>(retry ? "Retry" : "Cancel")!);
+                });
             }
         });
-        using FormRemoteProcess form = new(CreateCommands(Path.GetTempPath()), "version");
         bool originalCloseProcessDialog = AppSettings.CloseProcessDialog;
         try
         {
             AppSettings.CloseProcessDialog.Value = false;
-            form.Show();
+            owner.Show();
+            form.Show(owner);
             runner.CommandOutputReceived += Raise.EventWith(runner, new ConsoleOutputEventArgs("FATAL ERROR: authentication failed\n"));
             runner.CommandProcessExited += Raise.EventWith(runner, new ConsoleProcessExitEventArgs(1));
             Stopwatch stopwatch = Stopwatch.StartNew();
@@ -723,6 +996,9 @@ public sealed class ProcessDialogTests
             prompts.Should().Be(OperatingSystem.IsWindows() ? 1 : 0);
             starts.Should().Be(OperatingSystem.IsWindows() && retry ? 2 : 1);
             form.ErrorOccurred().Should().Be(!OperatingSystem.IsWindows() || !retry);
+            form.PressKey(Key.Enter, PhysicalKey.Enter);
+            form.IsVisible.Should().BeFalse();
+            owner.IsVisible.Should().BeTrue();
         }
         finally
         {
@@ -730,6 +1006,54 @@ public sealed class ProcessDialogTests
             AppSettings.CloseProcessDialog.Value = originalCloseProcessDialog;
             AppSettings.SshPath = originalSshPath;
         }
+    }
+
+    [AvaloniaTest]
+    [Platform(Include = "Win")]
+    [NonParallelizable]
+    public void Remote_process_input_should_reject_the_host_key_and_finish_without_restarting()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog.Value = false;
+        IConsoleCommandRunner runner = Substitute.For<IConsoleCommandRunner, IDisposable>();
+        runner.Control.Returns(new Border());
+        IConsoleEmulatorsRegistry registry = Substitute.For<IConsoleEmulatorsRegistry>();
+        registry.CreateCommandController().Returns(runner);
+        _serviceContainer.RemoveService(typeof(IConsoleEmulatorsRegistry));
+        _serviceContainer.AddService(registry);
+        runner.When(value => value.KillCommandProcess()).Do(_ =>
+            Dispatcher.UIThread.Post(() => runner.CommandProcessExited += Raise.EventWith(runner, new ConsoleProcessExitEventArgs(1))));
+
+        using InitializedTestForm owner = new();
+        using FormRemoteProcess form = new(CreateCommands(Path.GetTempPath()), "version");
+        using IDisposable host = DialogTestSupport.UseNativeMessageBoxes();
+        int questions = 0;
+        using IDisposable observe = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            questions++;
+            dialog.Owner.Should().BeSameAs(form);
+            dialog.AnswerMessageBox(accept: false);
+        });
+        owner.Show();
+        form.Show(owner);
+        form.Plink = true;
+        runner.CommandOutputReceived += Raise.EventWith(runner,
+            new ConsoleOutputEventArgs("If you trust this host, enter \"y\" to add the key to the cache.\n"));
+        Stopwatch waiting = Stopwatch.StartNew();
+        while (!form.GetOkButton().IsEnabled && waiting.Elapsed < TimeSpan.FromSeconds(5))
+        {
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(10);
+        }
+
+        questions.Should().Be(1);
+        form.GetOkButton().IsEnabled.Should().BeTrue();
+        runner.Received(1).StartCommand(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Dictionary<string, string>>());
+        runner.Received(1).KillCommandProcess();
+        form.ErrorOccurred().Should().BeTrue();
+        form.PressKey(Key.Enter, PhysicalKey.Enter);
+        form.IsVisible.Should().BeFalse();
+        owner.IsVisible.Should().BeTrue();
     }
 
     [AvaloniaTest]
