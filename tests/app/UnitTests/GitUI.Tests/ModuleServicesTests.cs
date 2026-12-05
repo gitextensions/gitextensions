@@ -35,6 +35,7 @@ public class ModuleServicesTests
     {
         const int command = 42;
         IServiceProvider root = Substitute.For<IServiceProvider>();
+        IScriptOptionsProvider options = Substitute.For<IScriptOptionsProvider>();
         IScriptsManager scripts = Substitute.For<IScriptsManager>();
         IScriptsRunner runner = Substitute.For<IScriptsRunner>();
         ScriptInfo script = new() { HotkeyCommandIdentifier = command };
@@ -45,15 +46,15 @@ public class ModuleServicesTests
         IGitUICommands second = first.WithGitModule(Substitute.For<IGitModule>());
         IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
         source.UICommands.Returns(first);
-        using TestModuleControl view = new() { UICommandsSource = source };
+        using TestScriptControl view = new(options) { UICommandsSource = source };
         root.ClearReceivedCalls();
 
         view.RunCommand(command).Should().BeTrue();
         source.UICommands.Returns(second);
         view.RunCommand(command).Should().BeTrue();
 
-        runner.Received(1).RunScript(script, view, first, Arg.Any<IScriptOptionsProvider>());
-        runner.Received(1).RunScript(script, view, second, Arg.Any<IScriptOptionsProvider>());
+        runner.Received(1).RunScript(script, view, first, options);
+        runner.Received(1).RunScript(script, view, second, options);
         root.DidNotReceive().GetService(Arg.Any<Type>());
     }
 
@@ -150,8 +151,6 @@ public class ModuleServicesTests
     private sealed class TestModuleControl : GitModuleControl
     {
         public IServiceProvider Services => ServiceProvider;
-
-        public bool RunCommand(int command) => ExecuteCommand(command);
     }
 
     private sealed class TestModuleForm(IGitUICommands? commands) : GitModuleForm(commands, enablePositionRestore: false)
@@ -164,5 +163,12 @@ public class ModuleServicesTests
     private sealed class TestPlainControl : GitExtensionsControl
     {
         public IServiceProvider Services => ServiceProvider;
+    }
+
+    private sealed class TestScriptControl(IScriptOptionsProvider options) : GitModuleControl
+    {
+        public bool RunCommand(int command) => ExecuteCommand(command);
+
+        protected override IScriptOptionsProvider GetScriptOptionsProvider() => options;
     }
 }
