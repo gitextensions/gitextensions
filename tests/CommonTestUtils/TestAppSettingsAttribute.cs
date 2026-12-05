@@ -1,4 +1,6 @@
-﻿using GitCommands;
+﻿using System.Security.Cryptography;
+using System.Text;
+using GitCommands;
 using NUnit.Framework;
 using NUnit.Framework.Interfaces;
 
@@ -7,7 +9,7 @@ namespace CommonTestUtils;
 [AttributeUsage(AttributeTargets.Assembly)]
 public sealed class TestAppSettingsAttribute : Attribute, ITestAction
 {
-    private readonly Semaphore _semaphore = new(initialCount: 1, maximumCount: 1, "GitExtensionsTestAssemblySerializer");
+    private readonly Semaphore _semaphore = new(initialCount: 1, maximumCount: 1, GetSemaphoreName());
 
     public ActionTargets Targets => ActionTargets.Suite;
 
@@ -15,14 +17,10 @@ public sealed class TestAppSettingsAttribute : Attribute, ITestAction
     {
         _semaphore.WaitOne();
 
-        // A test host may run under the shared dotnet runtime rather than a native testhost.exe apphost (e.g. on the
-        // arm64 CI runner, which has no native testhost.exe). In that case Application.ExecutablePath — and therefore
-        // AppSettings.GetGitExtensionsDirectory() — points at the dotnet install directory instead of the test output,
-        // so app-relative content such as the Themes folder cannot be found and theme loading throws (and, worse, pops
-        // a modal error dialog that hangs the headless run). Pin the path to the test's own directory so it resolves.
-        AppSettings.GetTestAccessor().ApplicationExecutablePath = Path.Combine(AppContext.BaseDirectory, "GitExtensions.exe");
-
-        File.Delete(AppSettings.SettingsContainer.SettingsCache.SettingsFilePath);
+        // Never delete a profile's settings if a runner starts without the test runtime configuration.
+        string settingsPath = Path.Combine(AppContext.BaseDirectory, "TestAppData", AppSettings.SettingsFileName);
+        AppSettings.SettingsContainer.SettingsCache.SettingsFilePath.Should().Be(settingsPath);
+        File.Delete(settingsPath);
         AppSettings.SettingsContainer.SettingsCache.Load();
 
         AppSettings.CheckForUpdates.Value = false;
@@ -37,5 +35,13 @@ public sealed class TestAppSettingsAttribute : Attribute, ITestAction
         AppSettings.SettingsContainer.SettingsCache.Dispose();
 
         _semaphore.Release();
+    }
+
+    private static string GetSemaphoreName()
+    {
+        // Only hosts sharing an output directory can reset each other's settings. Hash the path
+        // because Windows semaphore names cannot contain backslashes and are length-limited.
+        byte[] path = Encoding.UTF8.GetBytes(AppContext.BaseDirectory.ToUpperInvariant());
+        return "GitExtensionsTestSettings-" + Convert.ToHexString(SHA256.HashData(path));
     }
 }

@@ -18,6 +18,8 @@ namespace GitCommands;
 
 public static partial class AppSettings
 {
+    private const string ApplicationExecutableName = "GitExtensions.exe";
+
     // semi-constants
     public static Version AppVersion => Assembly.GetCallingAssembly().GetName().Version!;
     public static string ProductVersion => Application.ProductVersion;
@@ -73,11 +75,21 @@ public static partial class AppSettings
             return path;
         });
 
+        bool isTestHost = DebugHelpers.IsTestRunning;
+        if (isTestHost)
+        {
+            // MTP test executables have the same WinForms product metadata as the app. Isolate settings
+            // before creating the cache: discovery can initialize AppSettings before NUnit runs any setup.
+            _applicationExecutablePath = Path.Combine(AppContext.BaseDirectory, ApplicationExecutableName);
+            ApplicationDataPath = new(() => Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "TestAppData")).FullName);
+            LocalApplicationDataPath = ApplicationDataPath;
+        }
+
         bool newFile = CreateEmptySettingsFileIfMissing();
 
         SettingsContainer = new DistributedSettings(lowerPriority: null, GitExtSettingsCache.FromCache(SettingsFilePath), SettingLevel.Unknown);
 
-        if (newFile || !File.Exists(SettingsFilePath))
+        if (!isTestHost && (newFile || !File.Exists(SettingsFilePath)))
         {
             ImportFromRegistry();
         }
@@ -750,7 +762,7 @@ public static partial class AppSettings
             bool isExpectedExe =
 
                 // The app's entry point is GitExtensions.exe
-                _applicationExecutablePath.EndsWith("GitExtensions.exe", StringComparison.InvariantCultureIgnoreCase) ||
+                _applicationExecutablePath.EndsWith(ApplicationExecutableName, StringComparison.InvariantCultureIgnoreCase) ||
 
                 // Tests are run by testhost.exe
                 _applicationExecutablePath.EndsWith("testhost.exe", StringComparison.InvariantCultureIgnoreCase) ||
