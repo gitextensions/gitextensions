@@ -211,7 +211,7 @@ public sealed class FormPullTests
             remotes.SelectedItem.Should().Be("origin");
             localBranch.Text.Should().BeEmpty("fetch mode may target a separately named local branch");
             localBranch.IsEnabled.Should().BeTrue();
-            remoteBranch.Text.Should().Be(module.GetSelectedBranch());
+            remoteBranch.Text.Should().BeNullOrEmpty();
             localBranchLabel.Content.Should().Be("_Local branch");
             remoteBranchLabel.Content.Should().Be("Rem_ote branch");
             pull.Content.Should().Be("_Fetch");
@@ -265,6 +265,32 @@ public sealed class FormPullTests
         {
             form.Close();
         }
+    }
+
+    [AvaloniaTest]
+    public void Pull_input_should_use_the_configured_upstream_and_leave_the_remote_branch_empty_on_reopen()
+    {
+        GitModule module = CreateRepositoryWithNewRemoteCommit(out ObjectId remoteCommit);
+        GitUICommands commands = new(_serviceContainer, module);
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.AutoStash.Value = false;
+        AppSettings.UpdateSubmodulesOnCheckout.Value = false;
+        using (FormPull form = new(commands, defaultRemoteBranch: null, defaultRemote: null, GitPullAction.Merge))
+        {
+            form.Show();
+            form.FindControl<ComboBox>("Branches")!.Text.Should().BeNullOrEmpty();
+            using IDisposable? frame = form.CaptureRenderedFrame();
+            Button pull = form.FindControl<Button>("Pull")!;
+            Point point = pull.TranslatePoint(new Rect(pull.Bounds.Size).Center, form)!.Value;
+            form.MouseDown(point, MouseButton.Left);
+            form.MouseUp(point, MouseButton.Left);
+            module.GetCurrentCheckout().Should().Be(remoteCommit);
+        }
+
+        using FormPull reopened = new(commands, defaultRemoteBranch: null, defaultRemote: null, GitPullAction.Merge);
+        reopened.Show();
+        reopened.FindControl<ComboBox>("Branches")!.Text.Should().BeNullOrEmpty();
+        reopened.FindControl<ComboBox>("_NO_TRANSLATE_Remotes")!.SelectedItem.Should().Be("origin");
     }
 
     private static double ExpectedCheckBoxWidth(CheckBox checkBox)

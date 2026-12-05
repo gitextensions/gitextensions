@@ -104,6 +104,8 @@
                   <TextBox.Resources>
                     <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
                     <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
+                    <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="Transparent" />
+                    <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="Transparent" />
                     <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
                   </TextBox.Resources>
                 </TextBox>
@@ -855,9 +857,46 @@
     <Setter Property="FontStyle" Value="Italic" />
     <Setter Property="Opacity" Value="1" />
   </Style>
+  <Style Selector=":is(Panel).gitextensions-native-tab-scope">
+    <Setter Property="KeyboardNavigation.TabNavigation" Value="Local" />
+  </Style>
   <Style Selector="ComboBox:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
+  </Style>
+  <Style Selector="ComboBox.gitextensions-native-disabled-combo:disabled /template/ Border#Background,
+                   TextBox.gitextensions-native-disabled-text:disabled /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonDisabledBackgroundBrush}" />
+  </Style>
+  <Style Selector="HeaderedContentControl.remote-source-group">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="7,Auto,*">
+          <Border Grid.ColumnSpan="3"
+                  Margin="0,8,0,0"
+                  BorderBrush="{DynamicResource GitExtensionsNativeGroupBoxBorderBrush}"
+                  BorderThickness="1,0,1,1" />
+          <Border Height="1"
+                  Margin="0,8,0,0"
+                  VerticalAlignment="Top"
+                  Background="{DynamicResource GitExtensionsNativeGroupBoxBorderBrush}" />
+          <ContentPresenter Grid.Column="1"
+                            Padding="3,0"
+                            VerticalAlignment="Top"
+                            Content="{TemplateBinding Header}"
+                            ContentTemplate="{TemplateBinding HeaderTemplate}" />
+          <Border Grid.Column="2"
+                  Height="1"
+                  Margin="0,8,0,0"
+                  VerticalAlignment="Top"
+                  Background="{DynamicResource GitExtensionsNativeGroupBoxBorderBrush}" />
+          <ContentPresenter Grid.ColumnSpan="3"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
   </Style>
   <Style Selector="ComboBoxItem">
     <!-- WinForms ComboBox defaults to the 15px text-metric item height at 96 DPI. -->
@@ -1199,6 +1238,22 @@
       </DataTemplate>
     </Setter>
   </Style>
+  <Style Selector="RepeatButton.gitextensions-tab-scroll-arrow">
+    <Setter Property="Theme" Value="{StaticResource GitExtensionsCompactSpinnerButtonTheme}" />
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="18" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTabArrowBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeTabArrowBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeTabArrowBrush}" />
+    <Style Selector="^:pointerover, ^:pressed">
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTabArrowActiveBrush}" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeTabArrowDisabledBrush}" />
+    </Style>
+  </Style>
   <!-- FormBrowse's native TabControl paints the unused header strip with Window despite
        its Control BackColor. Its 96-DPI display rectangle begins 29 DIPs below the header.
        Scope these template parts to FormBrowse: File History shares the tab class. -->
@@ -1209,9 +1264,32 @@
           <Border DockPanel.Dock="Top"
                   Margin="0,0,0,-2"
                   Background="{DynamicResource GitExtensionsWindowBackgroundBrush}">
-            <ItemsPresenter x:Name="PART_ItemsPresenter"
-                            Margin="2,0,0,0"
-                            ItemsPanel="{TemplateBinding ItemsPanel}" />
+            <compat:NativeTabStrip ColumnDefinitions="*,Auto">
+              <ScrollViewer HorizontalScrollBarVisibility="Hidden"
+                            VerticalScrollBarVisibility="Disabled"
+                            BringIntoViewOnFocusChange="True"
+                            Focusable="False">
+                <ItemsPresenter x:Name="PART_ItemsPresenter"
+                                Margin="2,0,0,0">
+                  <ItemsPresenter.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                  </ItemsPresenter.ItemsPanel>
+                </ItemsPresenter>
+              </ScrollViewer>
+              <StackPanel Grid.Column="1"
+                          IsVisible="False"
+                          VerticalAlignment="Center"
+                          Orientation="Horizontal">
+                <RepeatButton Classes="gitextensions-tab-scroll-arrow">
+                  <PathIcon Width="4" Height="6" Data="M4,0 L0,3 L4,6 Z" />
+                </RepeatButton>
+                <RepeatButton Classes="gitextensions-tab-scroll-arrow">
+                  <PathIcon Width="4" Height="6" Data="M0,0 L4,3 L0,6 Z" />
+                </RepeatButton>
+              </StackPanel>
+            </compat:NativeTabStrip>
           </Border>
           <Grid>
             <Border Classes="gitextensions-workspace-page-frame"

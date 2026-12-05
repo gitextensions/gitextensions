@@ -307,6 +307,14 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeFlatButtonDisabledBorderBrush", isDark ? nativeButtonDisabledBorder : DrawingColor.Transparent);
         SetBrush(resources, "GitExtensionsNativeFlatButtonFocusBrush", isDark ? DrawingColor.Black : ResolveSystemColor(settings, KnownColor.ControlDark));
         SetBrush(resources, "GitExtensionsNativeTabBorderBrush", nativeTabBorder);
+
+        // The Win32 tab overflow arrows are themed by the system up/down control.
+        // Browse's dark stylesheet changes the tab strip without recoloring that control.
+        SetBrush(application.Resources, "GitExtensionsNativeTabArrowBackgroundBrush", ResolveNativeSystemColor(false, KnownColor.Window));
+        SetBrush(application.Resources, "GitExtensionsNativeTabArrowBorderBrush", ResolveNativeSystemColor(false, KnownColor.ControlDark));
+        SetBrush(application.Resources, "GitExtensionsNativeTabArrowBrush", ResolveNativeSystemColor(false, KnownColor.ControlText));
+        SetBrush(application.Resources, "GitExtensionsNativeTabArrowDisabledBrush", ResolveNativeSystemColor(false, KnownColor.GrayText));
+        SetBrush(application.Resources, "GitExtensionsNativeTabArrowActiveBrush", ResolveNativeSystemColor(false, KnownColor.ControlLight));
         SetBrush(resources, "GitExtensionsNativeTabSelectedBackgroundBrush", nativeTabSelectedBackground);
         SetBrush(resources, "GitExtensionsNativeTabUnselectedBackgroundBrush", control);
         SetBrush(resources, "GitExtensionsNativeTabPageBackgroundBrush", nativeTabPageBackground);
@@ -691,10 +699,10 @@ internal static class AvaloniaThemeResources
             _ => DrawingColor.FromArgb(0xFF, 0xC8, 0xC8),
         };
 
-    private static void SetBrush(ResourceDictionary resources, string key, DrawingColor color)
+    private static void SetBrush(IResourceDictionary resources, string key, DrawingColor color)
         => SetBrush(resources, key, ToMediaColor(color));
 
-    private static void SetBrush(ResourceDictionary resources, string key, MediaColor color)
+    private static void SetBrush(IResourceDictionary resources, string key, MediaColor color)
         => resources[key] = new SolidColorBrush(color);
 
     internal static MediaColor ToMediaColor(DrawingColor color)

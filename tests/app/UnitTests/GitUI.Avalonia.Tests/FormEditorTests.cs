@@ -75,6 +75,69 @@ public sealed class FormEditorTests
     }
 
     [AvaloniaTest]
+    public async Task GitIgnore_keyboard_input_should_activate_the_patterns_link_and_save_the_reopened_rules()
+    {
+        using AppSettingsTestScope settings = new();
+        string path = Path.Combine(_workingDirectory, ".gitignore");
+        File.WriteAllText(path, "# original ignore");
+        WinFormsShims.IOsShell previous = WinFormsShims.ShimHost.OsShell;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(Arg.Any<string>(), WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        WinFormsShims.ShimHost.OsShell = shell;
+        using InitializedTestForm owner = new();
+        owner.Show();
+        try
+        {
+            using (FormGitIgnore form = new(_commands, localExclude: false))
+            {
+                form.Show(owner);
+                DialogTestSupport.GitIgnoreAccessor controls = form.GetTestAccessor();
+                await WaitUntilAsync(() => controls.Save.IsEnabled);
+                HyperlinkButton generator = form.FindControl<HyperlinkButton>("lnkGitIgnoreGenerate")!;
+                HyperlinkButton patterns = form.FindControl<HyperlinkButton>("lnkGitIgnorePatterns")!;
+                generator.Focus().Should().BeTrue();
+                form.PressKey(Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+                patterns.IsFocused.Should().BeTrue();
+                form.PressKey(Key.Enter, PhysicalKey.Enter);
+                shell.Received(1).TryLaunch("https://github.com/github/gitignore", WinFormsShims.OsShellLaunchKind.OpenUri);
+
+                form.ClickControl(controls.Editor.TextEditor.TextArea);
+                form.PressKey(Key.End, PhysicalKey.End, RawInputModifiers.Control);
+                form.PressKey(Key.Enter, PhysicalKey.Enter);
+                form.KeyTextInput("*.parity-test");
+                controls.Editor.GetText().Should().Contain("*.parity-test");
+
+                controls.Cancel.Focus().Should().BeTrue();
+                form.PressKey(Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+                controls.Save.IsFocused.Should().BeTrue($"the footer focus should move from Cancel to Save. Current focus: {form.FocusManager?.GetFocusedElement()}");
+                form.PressKey(Key.Enter, PhysicalKey.Enter);
+                await WaitUntilAsync(() => !form.IsVisible);
+            }
+
+            File.ReadAllText(path).Should().Contain("# original ignore").And.Contain("*.parity-test");
+            _commands.Module.GitExecutable.RunCommand("check-ignore --quiet candidate.parity-test").Should().BeTrue();
+            using FormGitIgnore reopened = new(_commands, localExclude: false);
+            reopened.Show(owner);
+            try
+            {
+                DialogTestSupport.GitIgnoreAccessor controls = reopened.GetTestAccessor();
+                await WaitUntilAsync(() => controls.Editor.GetText().Contains("*.parity-test", StringComparison.Ordinal));
+                reopened.PressKey(Key.Escape, PhysicalKey.Escape);
+                await WaitUntilAsync(() => !reopened.IsVisible);
+            }
+            finally
+            {
+                reopened.Close();
+            }
+        }
+        finally
+        {
+            owner.Close();
+            WinFormsShims.ShimHost.OsShell = previous;
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase("utf-8", false)]
     [TestCase("utf-8", true)]
     [TestCase("utf-16", true)]
