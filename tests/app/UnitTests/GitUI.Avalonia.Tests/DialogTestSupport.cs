@@ -35,6 +35,16 @@ internal static class DialogTestSupport
 
     public static IDisposable UseNativeMessageBoxes() => new MessageBoxHostScope();
 
+    public static IDisposable UseNativeClipboard(Window owner)
+    {
+        FieldInfo clipboard = typeof(WinFormsShims.ShimHost).GetField("_clipboard", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previous = clipboard.GetValue(null);
+        IClassicDesktopStyleApplicationLifetime desktop = Substitute.For<IClassicDesktopStyleApplicationLifetime>();
+        desktop.MainWindow.Returns(owner);
+        WinFormsShims.ShimHost.Clipboard = new AvaloniaClipboard(desktop);
+        return System.Reactive.Disposables.Disposable.Create(() => clipboard.SetValue(null, previous));
+    }
+
     public static void AnswerMessageBox(this Window dialog, bool accept)
     {
         string caption = accept ? "Yes" : "No";

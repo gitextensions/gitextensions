@@ -8,6 +8,7 @@ using Avalonia.Controls.Platform;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -316,12 +317,39 @@ public sealed class VerifyTests
         using FormVerify form = new(new GitUICommands(_serviceContainer, module));
         ListBox warnings = form.GetTestAccessor().Warnings;
         List<FormEdit> opened = [];
+        string expected = module.ShowObject(module.RevParse("HEAD@{1}"), returnRaw: false)!;
+        List<(string Text, string? Copied, bool Owned, bool RemainedReadOnly)> viewed = [];
         using IDisposable subscription = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
         {
             if (window is FormEdit editor)
             {
                 opened.Add(editor);
-                Dispatcher.UIThread.Post(editor.Close);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    try
+                    {
+                        FileViewer viewer = editor.FindControl<FileViewer>("Viewer")!;
+                        editor.UpdateLayout();
+                        editor.ClickControl(viewer.TextEditor.TextArea);
+                        editor.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                        editor.PressKey(Key.C, PhysicalKey.C, RawInputModifiers.Control);
+                        string? copied = DispatcherPump.Wait(() => editor.Clipboard!.TryGetTextAsync());
+                        editor.KeyTextInput("do not modify the lost object");
+                        viewed.Add((viewer.GetText(), copied, ReferenceEquals(editor.Owner, form), editor.IsReadOnly));
+                        editor.PressKey(Key.Escape, PhysicalKey.Escape);
+                        if (editor.IsVisible)
+                        {
+                            editor.PressKey(Key.Escape, PhysicalKey.Escape);
+                        }
+                    }
+                    finally
+                    {
+                        if (editor.IsVisible)
+                        {
+                            editor.Close();
+                        }
+                    }
+                });
             }
         });
 
@@ -335,6 +363,15 @@ public sealed class VerifyTests
 
             DoubleClick(subject.TranslatePoint(new Rect(subject.Bounds.Size).Center, form)!.Value);
             opened.Should().ContainSingle().Which.IsReadOnly.Should().BeTrue();
+            (string text, string? copied, bool owned, bool readOnly) = viewed.Should().ContainSingle().Which;
+            text.Should().Be(expected).And.Contain("lost change");
+            copied!.ReplaceLineEndings("\n").Should().Be(text.ReplaceLineEndings("\n"));
+            owned.Should().BeTrue();
+            readOnly.Should().BeTrue();
+            warnings.SelectedItem.Should().NotBeNull();
+            warnings.IsKeyboardFocusWithin.Should().BeTrue();
+            File.ReadAllText(Path.Combine(_workingDirectory, "content.txt")).Should().Be("reachable");
+            module.GetRefs(RefsFilter.Tags).Should().BeEmpty();
 
             Point checkboxColumn = row.TranslatePoint(new Point(1, row.Bounds.Height / 2), form)!.Value;
             DoubleClick(checkboxColumn);

@@ -30,7 +30,7 @@ public partial class CommitDiff : GitModuleControl
         InitializeComponent();
         InitializeComplete();
 
-        DiffText.EscapePressed += () => EscapePressed?.Invoke();
+        DiffText.EscapePressed += () => DiffText.ForwardEscapePressed(EscapePressed);
         DiffText.ExtraDiffArgumentsChanged += DiffText_ExtraDiffArgumentsChanged;
         DiffText.TopScrollReached += FileViewer_TopScrollReached;
         DiffText.BottomScrollReached += FileViewer_BottomScrollReached;
