@@ -39,8 +39,22 @@ internal sealed class LocalBranchTree : BaseRefTree
         ApplyWorktrees();
     }
 
+    protected override void OnAttached()
+    {
+        base.OnAttached();
+
+        // The tree is shown again with the branches loaded before it was hidden, without a reload.
+        ApplyWorktrees();
+    }
+
     private void ApplyWorktrees()
     {
+        // Styling a hidden branch would dim it, as its node is not in the tree view.
+        if (!IsAttached)
+        {
+            return;
+        }
+
         foreach (LocalBranchNode node in DepthEnumerator<LocalBranchNode>())
         {
             node.UpdateWorktree(_worktreeByBranch.GetValueOrDefault(node.FullPath));

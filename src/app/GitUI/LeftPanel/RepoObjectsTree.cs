@@ -411,9 +411,10 @@ public sealed partial class RepoObjectsTree : GitModuleControl
     }
 
     // A hidden tree keeps the nodes it had, which are not shown and may be outdated.
+    // Switching to another repository clears the tree view, but keeps the nodes of the previous one until the next load.
     private LocalBranchNode? FindBranch(WorktreeNode worktree)
         => worktree.Worktree is { HeadType: GitWorktreeHeadType.Branch, Branch: string branch } && _rootNodes.Contains(_branchesTree)
-            ? _branchesTree.DepthEnumerator<LocalBranchNode>().FirstOrDefault(node => node.FullPath == branch)
+            ? _branchesTree.DepthEnumerator<LocalBranchNode>().FirstOrDefault(node => node.FullPath == branch && node.TreeViewNode.TreeView is not null)
             : null;
 
     /// <summary>

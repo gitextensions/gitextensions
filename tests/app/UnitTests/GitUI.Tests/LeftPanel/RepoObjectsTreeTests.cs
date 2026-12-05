@@ -286,6 +286,84 @@ public sealed class RepoObjectsTreeTests
     }
 
     [Test]
+    public void BranchTree_should_not_mark_the_branches_with_the_hidden_worktrees_of_the_previous_repository()
+    {
+        FillBranches("main", "feature/one");
+        FillWorktrees(@"C:\repos\project");
+        _testAccessor.RemoveTree(_testAccessor.WorktreeTree);
+
+        // Switch to another repository with the same branches, as FormBrowse does.
+        _tree.ClearTrees();
+        _host.RaiseUICommandsChanged();
+        FillBranches("main", "feature/one");
+
+        // Shown again, the tree is not reloaded.
+        _testAccessor.AddTree(_testAccessor.WorktreeTree);
+
+        GetBranch("feature/one").Worktree.Should().BeNull();
+        GetBranch("feature/one").TreeViewNode.ImageKey.Should().Be(nameof(GitUI.Properties.Images.BranchLocal));
+        _testAccessor.WorktreeTree.FindWorktree(@"C:\repos\project.worktrees\agent\one").Should().BeNull();
+    }
+
+    [Test]
+    public void BranchTree_should_restyle_the_branches_when_shown_again_after_the_worktrees_were_hidden()
+    {
+        FillBranches("main", "feature/one");
+        FillWorktrees(@"C:\repos\project");
+
+        _testAccessor.RemoveTree(_testAccessor.BranchTree);
+        _testAccessor.RemoveTree(_testAccessor.WorktreeTree);
+        _testAccessor.AddTree(_testAccessor.BranchTree);
+
+        LocalBranchNode one = GetBranch("feature/one");
+        one.Worktree.Should().BeNull();
+        one.TreeViewNode.ImageKey.Should().Be(nameof(GitUI.Properties.Images.BranchLocal));
+        one.TreeViewNode.ToolTipText.Should().BeEmpty();
+        one.TreeViewNode.ForeColor.Should().Be(_testAccessor.TreeView.ForeColor);
+
+        // The other way round: the branches get the worktrees shown while they were hidden.
+        _testAccessor.RemoveTree(_testAccessor.BranchTree);
+        _testAccessor.AddTree(_testAccessor.WorktreeTree);
+        _testAccessor.AddTree(_testAccessor.BranchTree);
+
+        one.Worktree.Should().NotBeNull();
+        one.TreeViewNode.ImageKey.Should().Be(LocalBranchNode.BranchLocalWorktreeImageKey);
+        one.TreeViewNode.ToolTipText.Should().Be(string.Format(TranslatedStrings.BranchCheckedOutInWorktree, @"C:\repos\project.worktrees\agent\one"));
+        one.TreeViewNode.ForeColor.Should().Be(_testAccessor.TreeView.ForeColor);
+
+        // The worktrees reloaded while the branches are hidden, with a worktree moved elsewhere.
+        _testAccessor.RemoveTree(_testAccessor.BranchTree);
+        _testAccessor.WorktreeTree.GetTestAccessor().FillTree(
+            [
+                new(@"C:\repos\project", GitWorktreeHeadType.Branch, Sha1: null, "main", IsDeleted: false) { IsMain = true },
+                new(@"C:\repos\moved", GitWorktreeHeadType.Branch, Sha1: null, "feature/one", IsDeleted: false),
+            ],
+            @"C:\repos\project",
+            firstTime: false);
+        _testAccessor.AddTree(_testAccessor.BranchTree);
+
+        one.TreeViewNode.ToolTipText.Should().Be(string.Format(TranslatedStrings.BranchCheckedOutInWorktree, @"C:\repos\moved"));
+        one.TreeViewNode.ForeColor.Should().Be(_testAccessor.TreeView.ForeColor);
+    }
+
+    [Test]
+    public void ShowBranch_should_be_hidden_for_a_branch_of_the_previous_repository()
+    {
+        FillBranches("main", "feature/one");
+
+        // Switch to another repository, whose worktrees are loaded before its branches.
+        _tree.ClearTrees();
+        _host.RaiseUICommandsChanged();
+        FillWorktrees(@"C:\repos\project");
+        string worktrees = _testAccessor.WorktreeTree.TreeViewNode.Text;
+
+        _testAccessor.SelectNode<WorktreeNode>([worktrees, "agent", "one (feature/one)"]);
+        _testAccessor.OpenContextMenu();
+
+        _testAccessor.ContextMenu.Items["mnubtnShowWorktreeBranch"]!.Enabled.Should().BeFalse();
+    }
+
+    [Test]
     public void BranchTree_should_show_the_merged_icon_with_the_worktree_badge()
     {
         FillBranches("main", "feature/one");
