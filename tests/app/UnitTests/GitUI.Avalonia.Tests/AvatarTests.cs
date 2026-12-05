@@ -1,13 +1,16 @@
-﻿using System.IO.Abstractions;
+using System.IO.Abstractions;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
@@ -461,6 +464,125 @@ public sealed class AvatarTests
         handedOut.Should().Equal(1, 2, 3);
         (await cache.GetAvatarAsync("author@example.com", "Author", 20)).Should().BeSameAs(imageData);
         _ = inner.Received(2).GetAvatarAsync("author@example.com", "Author", 20);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Avatar_menu_input_should_reopen_the_selected_provider_and_fallback_and_refresh_the_image()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.AvatarProvider.Value = AvatarProvider.Default;
+        AppSettings.AvatarFallbackType.Value = AvatarFallbackType.AuthorInitials;
+        AppSettings.ShowAuthorAvatarInCommitInfo.Value = true;
+        const string email = "author@example.test";
+        const string author = "Fixture Author";
+        const string providerMenuName = "avatarProviderToolStripMenuItem";
+        const string fallbackMenuName = "fallbackAvatarStyleToolStripMenuItem";
+        byte[] bytes = (await new InitialsAvatarProvider().GetAvatarAsync(email, author, AppSettings.AuthorImageSizeInCommitInfo))!;
+        IAvatarProvider provider = Substitute.For<IAvatarProvider>();
+        provider.GetAvatarAsync(email, author, AppSettings.AuthorImageSizeInCommitInfo).Returns(Task.FromResult<byte[]?>(bytes));
+        IAvatarCacheCleaner cleaner = Substitute.For<IAvatarCacheCleaner>();
+        cleaner.ClearCacheAsync().Returns(_ =>
+        {
+            cleaner.CacheCleared += Raise.Event();
+            return Task.CompletedTask;
+        });
+
+        try
+        {
+            AvatarControl control = CreateAvatarControl(provider, cleaner);
+            Window window = new() { Content = control, Width = 420, Height = 330 };
+            window.Show();
+            try
+            {
+                Image image = control.FindControl<Image>("_avatarImage")!;
+                control.LoadImage(email, author);
+                await WaitUntilAsync(() => image.Source is Bitmap bitmap && !ReferenceEquals(bitmap, GitUI.Properties.Images.User80));
+                object? first = image.Source;
+                ContextMenu menu = await OpenMenuAsync(window, image);
+                MenuItem providerChoice = await OpenSubmenuAsync(menu, providerMenuName);
+                FindChoice(providerChoice, AvatarProvider.Default).IsChecked.Should().BeTrue();
+                Click(FindChoice(providerChoice, AvatarProvider.None), MouseButton.Left);
+                await WaitUntilAsync(() => !menu.IsOpen && !ReferenceEquals(image.Source, first));
+                AppSettings.AvatarProvider.Value.Should().Be(AvatarProvider.None);
+
+                menu = await OpenMenuAsync(window, image);
+                MenuItem fallbackChoice = await OpenSubmenuAsync(menu, fallbackMenuName);
+                FindChoice(fallbackChoice, AvatarFallbackType.AuthorInitials).IsChecked.Should().BeTrue();
+                Click(FindChoice(fallbackChoice, AvatarFallbackType.Retro), MouseButton.Left);
+                await WaitUntilAsync(() => !menu.IsOpen && AppSettings.AvatarFallbackType.Value == AvatarFallbackType.Retro);
+
+                menu = await OpenMenuAsync(window, image);
+                Click(menu.Items.OfType<MenuItem>().Single(item => item.Name == "clearImagecacheToolStripMenuItem"), MouseButton.Left);
+                await WaitUntilAsync(() => !menu.IsOpen && cleaner.ReceivedCalls().Count(call => call.GetMethodInfo().Name == nameof(IAvatarCacheCleaner.ClearCacheAsync)) == 3);
+            }
+            finally
+            {
+                window.Close();
+                ((IDisposable)control).Dispose();
+            }
+
+            AvatarControl reopenedControl = CreateAvatarControl(provider, cleaner);
+            Window reopened = new() { Content = reopenedControl, Width = 420, Height = 330 };
+            reopened.Show();
+            try
+            {
+                Image image = reopenedControl.FindControl<Image>("_avatarImage")!;
+                ContextMenu menu = await OpenMenuAsync(reopened, image);
+                MenuItem providerChoice = await OpenSubmenuAsync(menu, providerMenuName);
+                FindChoice(providerChoice, AvatarProvider.None).IsChecked.Should().BeTrue();
+                FindChoice(providerChoice, AvatarProvider.Default).IsChecked.Should().BeFalse();
+                reopened.PressKey(Key.Escape, PhysicalKey.Escape);
+                reopened.PressKey(Key.Escape, PhysicalKey.Escape);
+                await WaitUntilAsync(() => !menu.IsOpen);
+
+                menu = await OpenMenuAsync(reopened, image);
+                MenuItem fallbackChoice = await OpenSubmenuAsync(menu, fallbackMenuName);
+                FindChoice(fallbackChoice, AvatarFallbackType.Retro).IsChecked.Should().BeTrue();
+                FindChoice(fallbackChoice, AvatarFallbackType.AuthorInitials).IsChecked.Should().BeFalse();
+            }
+            finally
+            {
+                reopened.Close();
+                ((IDisposable)reopenedControl).Dispose();
+            }
+        }
+        finally
+        {
+            settings.Dispose();
+            AvatarService.UpdateAvatarProvider();
+        }
+
+        return;
+
+        static void Click(Control control, MouseButton button)
+        {
+            TopLevel top = TopLevel.GetTopLevel(control)!;
+            Point point = control.TranslatePoint(new Rect(control.Bounds.Size).Center, top)!.Value;
+            top.MouseDown(point, button);
+            top.MouseUp(point, button);
+        }
+
+        static MenuItem FindChoice(MenuItem parent, object choice)
+            => parent.Items.OfType<MenuItem>().Single(item => Equals(item.Tag, choice));
+
+        static async Task<ContextMenu> OpenMenuAsync(Window window, Image image)
+        {
+            ContextMenu menu = image.ContextMenu!;
+            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            Click(image, MouseButton.Right);
+            await WaitUntilAsync(() => menu.IsOpen);
+            return menu;
+        }
+
+        static async Task<MenuItem> OpenSubmenuAsync(ContextMenu menu, string name)
+        {
+            MenuItem entry = menu.Items.OfType<MenuItem>().Single(item => item.Name == name);
+            await WaitUntilAsync(() => TopLevel.GetTopLevel(entry) is not null && entry.Bounds.Width > 0);
+            Click(entry, MouseButton.Left);
+            await WaitUntilAsync(() => entry.IsSubMenuOpen && entry.Items.OfType<MenuItem>().All(item => item.Bounds.Width > 0));
+            return entry;
+        }
     }
 
     [AvaloniaTest]
