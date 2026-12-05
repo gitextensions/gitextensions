@@ -1,6 +1,7 @@
 <settings:SettingsPageWithHeader xmlns="https://github.com/avaloniaui"
                                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                                  xmlns:settings="using:GitUI.CommandsDialogs.SettingsDialog"
+                                 xmlns:wf="using:GitUI.Compat.WinFormsEvents"
                                  x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.ConfirmationsSettingsPage"
                                  MinWidth="650"
                                  MinHeight="440"
@@ -28,12 +29,12 @@
                      Text="Commits:" />
           <CheckBox x:Name="chkAmend"
                     Content="Amend last commit" />
-          <CheckBox x:Name="chkUndoLastCommitConfirmation"
+          <wf:CheckBox x:Name="chkUndoLastCommitConfirmation"
                     IsThreeState="True"
                     Content="Undo last commit" />
           <CheckBox x:Name="chkCommitIfNoBranch"
                     Content="Commit when no branch is currently checked out (headless state)" />
-          <CheckBox x:Name="chkRebaseOnTopOfSelectedCommit"
+          <wf:CheckBox x:Name="chkRebaseOnTopOfSelectedCommit"
                     IsThreeState="True"
                     Content="Rebase on top of selected commit" />
 
@@ -66,13 +67,13 @@
           <TextBlock x:Name="lblGroupConflictResolution"
                      Classes="confirmation-group"
                      Text="Rebase / conflict resolution:" />
-          <CheckBox x:Name="chkResolveConflicts"
+          <wf:CheckBox x:Name="chkResolveConflicts"
                     IsThreeState="True"
                     Content="Resolve conflicts" />
-          <CheckBox x:Name="chkCommitAfterConflictsResolved"
+          <wf:CheckBox x:Name="chkCommitAfterConflictsResolved"
                     IsThreeState="True"
                     Content="Commit changes after conflicts have been resolved" />
-          <CheckBox x:Name="chkSecondAbortConfirmation"
+          <wf:CheckBox x:Name="chkSecondAbortConfirmation"
                     IsThreeState="True"
                     Content="Confirm for the second time to abort a merge" />
 
