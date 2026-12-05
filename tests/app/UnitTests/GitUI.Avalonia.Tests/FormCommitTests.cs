@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.Reflection;
 using System.Text;
@@ -1027,6 +1027,12 @@ public sealed class FormCommitTests
             Grid.GetColumn(form.FindControl<Button>("toolUnstageItem")!).Should().Be(3);
             Grid.GetColumn(form.FindControl<Button>("toolStageItem")!).Should().Be(5);
             Grid.GetColumn(form.FindControl<Button>("toolStageAllItem")!).Should().Be(7);
+            foreach (string name in new[] { "toolUnstageAllItem", "toolUnstageItem", "toolStageItem", "toolStageAllItem" })
+            {
+                Button button = form.FindControl<Button>(name)!;
+                (button.Background as Avalonia.Media.ISolidColorBrush)?.Color.A.Should().Be(0,
+                    "the source stage and unstage commands are flat ToolStrip items");
+            }
 
             Grid.GetColumn(flowCommitButtons).Should().Be(0);
             Grid.GetRowSpan(flowCommitButtons).Should().Be(2);
@@ -1038,8 +1044,32 @@ public sealed class FormCommitTests
             DropDownButton templatesMenu = form.FindControl<DropDownButton>("commitTemplatesToolStripMenuItem")!;
             Grid.GetColumn(messageMenu).Should().Be(0);
             Grid.GetColumn(optionsMenu).Should().Be(2);
+            IconDropDownButton messageTool = messageMenu.Should().BeOfType<IconDropDownButton>().Which;
+            messageTool.GetVisualDescendants().OfType<Image>().Should().Contain(image => image.Source == messageTool.Icon);
+            optionsMenu.Should().BeOfType<IconDropDownButton>().Which.Icon.Should().BeNull();
+            AssertMenuCaptionFits(messageMenu, "Commit message");
+            AssertMenuCaptionFits(optionsMenu, "Options");
             templatesMenu.GetVisualAncestors().Should().Contain(toolbarCommit);
             optionsMenu.Bounds.Width.Should().BeGreaterThan(0, "Options must remain visible before toolbar overflow items");
+
+            static void AssertMenuCaptionFits(DropDownButton button, string expected)
+            {
+                TextBlock caption = button.GetVisualDescendants().OfType<TextBlock>()
+                    .Single(text => text.Text?.Replace("_", string.Empty, StringComparison.Ordinal) == expected);
+                TextBlock measured = new()
+                {
+                    Text = expected,
+                    FontFamily = caption.FontFamily,
+                    FontSize = caption.FontSize,
+                    FontStyle = caption.FontStyle,
+                    FontWeight = caption.FontWeight,
+                    UseLayoutRounding = false,
+                };
+                measured.Measure(Size.Infinity);
+                caption.Bounds.Width.Should().BeGreaterThanOrEqualTo(measured.DesiredSize.Width,
+                    "the ToolStrip caption must fit before the dropdown arrow");
+            }
+
             form.FindControl<StackPanel>("toolbarCommitInlineItems")!.IsVisible.Should().BeFalse(
                 "the source ToolStrip overflows templates at the 324-DIP Designer width");
             form.FindControl<DropDownButton>("toolbarCommitOverflow")!.IsVisible.Should().BeTrue();
