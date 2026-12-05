@@ -302,6 +302,68 @@ public sealed class FormBrowseTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public async Task Browse_file_tree_folder_input_should_show_its_contents_and_restore_the_selected_folder()
+    {
+        AppSettings.ShowSplitViewLayout.Value = true;
+        AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        string folderPath = Path.Combine(module.WorkingDir, "folder");
+        Directory.CreateDirectory(folderPath);
+        File.WriteAllText(Path.Combine(folderPath, "alpha.txt"), "alpha fixture\n");
+        File.WriteAllText(Path.Combine(folderPath, "beta.txt"), "beta fixture\n");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "folder" }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "nested" }).Should().BeTrue();
+        ObjectId head = module.GetCurrentCheckout();
+
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1200, Height = 850 };
+        form.Show();
+        try
+        {
+            await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == head);
+            Click(form, form.TreeTabPage, MouseButton.Left);
+            FileStatusList files = form.fileTree.FileStatusList;
+            TreeView tree = files.FindControl<TreeView>("tvFiles")!;
+            await WaitUntilAsync(() => form.fileTree.DisplayedRevision?.ObjectId == head && FindFolderHeader() is { Bounds.Width: > 0 });
+            Click(form, FindFolderHeader()!, MouseButton.Left);
+            await AssertFolderAsync();
+            FindFolder()!.IsKeyboardFocusWithin.Should().BeTrue();
+
+            Click(form, form.CommitInfoTabPage, MouseButton.Left);
+            Click(form, form.TreeTabPage, MouseButton.Left);
+            await AssertFolderAsync();
+            files.IsKeyboardFocusWithin.Should().BeTrue("File tree returns focus to its source selection when reopened");
+
+            TreeViewItem? FindFolder()
+                => tree.GetVisualDescendants().OfType<TreeViewItem>()
+                    .SingleOrDefault(row => row.DataContext is FileTreeNode { IsFolder: true } node
+                        && node.FullPath == "folder");
+
+            Control? FindFolderHeader()
+            {
+                TreeViewItem? folder = FindFolder();
+                return folder?.GetVisualDescendants().OfType<Control>()
+                    .SingleOrDefault(control => control.Name == "PART_HeaderPresenter" && ReferenceEquals(control.TemplatedParent, folder));
+            }
+
+            async Task AssertFolderAsync()
+            {
+                await WaitUntilAsync(() => files.SelectedFolder == RelativePath.From("folder")
+                    && form.fileTree.FileViewer.GetText().Contains("(2) folder/", StringComparison.Ordinal));
+                files.SelectedGitItems.Select(item => item.Name).Should().BeEquivalentTo(["folder/alpha.txt", "folder/beta.txt"]);
+                string text = form.fileTree.FileViewer.GetText();
+                text.Should().Contain("alpha.txt").And.Contain("beta.txt");
+                text.Should().NotContain("tracked.txt");
+                (form.fileTree.DisplayedRevision?.ObjectId).Should().Be(head);
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public async Task Revision_diff_patch_input_should_stage_only_the_selected_historical_line_and_refresh_browse()
     {
         const string tracked = "tracked.txt";

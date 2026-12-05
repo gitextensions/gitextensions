@@ -607,8 +607,8 @@ public sealed partial class FormCommit : GitModuleForm
         createBranchToolStripButton.Measure(Avalonia.Size.Infinity);
         double inlineWidth = commitTemplatesToolStripMenuItem.DesiredSize.Width + createBranchToolStripButton.DesiredSize.Width;
         double availableInlineWidth = toolbarCommit.Bounds.Width
-            - commitMessageToolStripMenuItem.Width
-            - tsmiOptions.Width
+            - commitMessageToolStripMenuItem.DesiredSize.Width
+            - tsmiOptions.DesiredSize.Width
             - toolbarCommitOverflow.Width;
         bool showInline = availableInlineWidth >= inlineWidth;
         toolbarCommitInlineItems.IsVisible = showInline;

@@ -21,16 +21,16 @@
         TabIndex="0">
     <Grid x:Name="splitContainer1"
           Grid.Row="1"
-          Height="602"
           Margin="3"
           Background="{StaticResource GitExtensionsTransparentBrush}"
-          VerticalAlignment="Top"
-          ColumnDefinitions="345,6,*"
+          ColumnDefinitions="345*,4,687*"
           TabIndex="1">
       <gitui:FileStatusList x:Name="DiffFiles"
                             Background="{StaticResource GitExtensionsTransparentBrush}"
                             TabIndex="0" />
       <GridSplitter Grid.Column="1"
+                    Width="4"
+                    MinWidth="4"
                     ResizeDirection="Columns" />
       <editor:FileViewer x:Name="DiffText"
                          Grid.Column="2"
@@ -84,7 +84,7 @@
       </StackPanel>
 
       <GroupBox x:Name="firstCommitGroup"
-                Classes="gitextensions-group-box"
+                Classes="gitextensions-native-group-box"
                 Grid.Column="0"
                 Height="50"
                 Padding="0"
@@ -129,7 +129,7 @@
       </GroupBox>
 
       <GroupBox x:Name="secondCommitGroup"
-                Classes="gitextensions-group-box"
+                Classes="gitextensions-native-group-box"
                 Grid.Column="2"
                 Height="50"
                 Padding="0"

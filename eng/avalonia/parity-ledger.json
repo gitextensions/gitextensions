@@ -8148,33 +8148,35 @@
         },
         "visual": {
           "status": "gap",
-          "verifiedOn": "2026-10-04",
-          "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/primary-windows-103/winforms-final2/manifest.json",
             "eng/avalonia/parity-evidence/P8.6i/primary-windows-103/avalonia-final4/manifest.json",
             "eng/avalonia/parity-evidence/P8.6i/primary-windows-103/diff-final4/findings.json",
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
+            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
+            "eng/avalonia/parity-evidence/run-20261212/report.md"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 738,
-          "note": "Twenty-one native-100 light/dark/custom normal, options-menu, amend, and commit-button state pairs compare with zero unavailable entries and retain 738 strict diagnostics. The source author tooltip and deterministic clean-message/amend initialization are restored; higher scales and exact visual closure remain open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "Twenty-one native-100 light/dark/custom normal, options-menu, amend, and commit-button state pairs compare with zero unavailable entries and retain 738 strict diagnostics. The source author tooltip and deterministic clean-message/amend initialization are restored; higher scales and exact visual closure remain open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Run 20261212 Wave 5 captured native 100% light, dark, and custom Commit dialogs. Stage and unstage use flat tool strip chrome and the two primary dropdown captions fit alongside their icon and arrow."
         },
         "themingAndColor": {
           "status": "gap",
-          "verifiedOn": "2026-10-04",
-          "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/primary-windows-103/diff-final4/findings.json",
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
+            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
+            "eng/avalonia/parity-evidence/run-20261212/report.md"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 159,
-          "note": "Resolved-ARGB manifests round-trip for light, dark, and custom native-100 states. FormCommit retains 159 exact color findings; configurable-color, live theme-switch, and higher-scale closure remain open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "Resolved-ARGB manifests round-trip for light, dark, and custom native-100 states. FormCommit retains 159 exact color findings; configurable-color, live theme-switch, and higher-scale closure remain open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Run 20261212 Wave 5 captured native 100% light, dark, and custom Commit dialogs. Stage and unstage use flat tool strip chrome and the two primary dropdown captions fit alongside their icon and arrow."
         },
         "behavioralState": {
           "status": "partial",
@@ -8719,35 +8721,37 @@
         },
         "visual": {
           "status": "gap",
-          "verifiedOn": "2026-10-02",
-          "commit": "03cea46cf1b98dda17993dbf7d6ddb23a4241773",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/diff-patch-17/diff-final/findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/extraction-proof.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.FormDiff.functional-findings.json"
+            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.FormDiff.functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261212/report.md"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 13893,
-          "note": "The fresh native-100 three-theme matrix reduces this component by another 162 diagnostics after restoring the group content inset, control-color header background, swap position, and split-panel margin semantics; exact parity remains open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open."
+          "note": "The fresh native-100 three-theme matrix reduces this component by another 162 diagnostics after restoring the group content inset, control-color header background, swap position, and split-panel margin semantics; exact parity remains open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. Run 20261212 Wave 5 captured native 100% light, dark, and custom comparisons. The diff and file panes dock to the window bottom and share the source split proportions. The user can drag the divider after resizing."
         },
         "themingAndColor": {
           "status": "gap",
-          "verifiedOn": "2026-10-02",
-          "commit": "03cea46cf1b98dda17993dbf7d6ddb23a4241773",
+          "verifiedOn": "2026-12-05",
+          "commit": "08216c62d704d17418c567839e7197ce9fe00106",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/diff-patch-17/diff-final/findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/extraction-proof.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.FormDiff.functional-findings.json"
+            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.FormDiff.functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261212/report.md"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 3783,
-          "note": "The fresh three-theme paired matrix removes 288 resolved-color findings after restoring the opaque WinForms control-color group surfaces; exact color closure remains open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open."
+          "note": "The fresh three-theme paired matrix removes 288 resolved-color findings after restoring the opaque WinForms control-color group surfaces; exact color closure remains open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. Run 20261212 Wave 5 captured native 100% light, dark, and custom comparisons. The diff and file panes dock to the window bottom and share the source split proportions. The user can drag the divider after resizing."
         },
         "behavioralState": {
           "status": "gap",
