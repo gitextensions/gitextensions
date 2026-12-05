@@ -1,5 +1,6 @@
 using System.Reflection;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -531,6 +532,101 @@ public sealed class FileViewerSearchTests
         finally
         {
             form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Find_and_replace_input_should_keep_search_options_after_reopening_and_edit_the_selected_word()
+    {
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        IHotkeySettingsLoader hotkeys = HotkeySettingsTestSupport.CreateManagerWithoutUserScripts();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.GetService(typeof(IHotkeySettingsLoader)).Returns(hotkeys);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        using FileViewer viewer = new() { UICommandsSource = source, IsReadOnly = false };
+        using InitializedTestForm owner = new() { Width = 680, Height = 400, Content = viewer };
+        owner.Show();
+        try
+        {
+            await viewer.ViewTextAsync("search.txt", "alpha ALPHA alphabet");
+            viewer.ReloadHotkeys();
+            viewer.TextEditor.TextArea.Focus().Should().BeTrue();
+            owner.PressKey(Key.F, PhysicalKey.F, RawInputModifiers.Control);
+            FindAndReplaceForm dialog = viewer.GetAvaloniaTestAccessor().FindAndReplaceForm;
+            dialog.IsVisible.Should().BeTrue();
+            dialog.Owner.Should().BeSameAs(owner);
+            TextBox query = dialog.FindControl<TextBox>("txtLookFor")!;
+            CheckBox matchCase = dialog.FindControl<CheckBox>("chkMatchCase")!;
+            CheckBox wholeWord = dialog.FindControl<CheckBox>("chkMatchWholeWord")!;
+            query.IsFocused.Should().BeTrue();
+            query.SelectedText.Should().Be("alpha");
+            dialog.KeyTextInput("ALPHA");
+            query.Text.Should().Be("ALPHA");
+            dialog.UpdateLayout();
+            dialog.ClickControl(matchCase);
+            dialog.ClickControl(wholeWord);
+            matchCase.IsChecked.Should().BeTrue();
+            wholeWord.IsChecked.Should().BeTrue();
+            int findInvocations = 0;
+            Button find = dialog.FindControl<Button>("btnFindNext")!;
+            find.Click += (_, _) => findInvocations++;
+            dialog.PressKey(Key.Enter, PhysicalKey.Enter);
+            wholeWord.IsChecked.Should().BeTrue("WinForms uses Enter for the dialog's default action");
+            findInvocations.Should().Be(1);
+            await WaitUntilAsync(() => viewer.TextEditor.SelectedText == "ALPHA");
+            int renderers = viewer.TextEditor.TextArea.TextView.BackgroundRenderers.Count;
+            dialog.ClickControl(dialog.FindControl<Button>("btnHighlightAll")!);
+            viewer.TextEditor.TextArea.TextView.BackgroundRenderers.Count.Should().Be(renderers + 1);
+            dialog.IsVisible.Should().BeFalse();
+
+            owner.Activate();
+            viewer.TextEditor.TextArea.Focus().Should().BeTrue();
+            owner.PressKey(Key.H, PhysicalKey.H, RawInputModifiers.Control);
+            FindAndReplaceForm reopened = viewer.GetAvaloniaTestAccessor().FindAndReplaceForm;
+            reopened.Should().BeSameAs(dialog);
+            reopened.IsVisible.Should().BeTrue();
+            query.Text.Should().Be("ALPHA");
+            matchCase.IsChecked.Should().BeTrue();
+            wholeWord.IsChecked.Should().BeTrue();
+            reopened.PressKey(Key.Tab, PhysicalKey.Tab);
+            TextBox replacement = reopened.FindControl<TextBox>("txtReplaceWith")!;
+            replacement.IsFocused.Should().BeTrue();
+            reopened.KeyTextInput("updated");
+            string[] tabOrder = ["chkMatchCase", "chkMatchWholeWord", "btnCancel", "btnFindPrevious", "btnFindNext", "btnReplace", "btnReplaceAll"];
+            foreach (string name in tabOrder)
+            {
+                reopened.PressKey(Key.Tab, PhysicalKey.Tab);
+                reopened.FindControl<Control>(name)!.IsKeyboardFocusWithin.Should().BeTrue(name);
+            }
+
+            reopened.ClickControl(reopened.FindControl<Button>("btnFindNext")!);
+            await WaitUntilAsync(() => viewer.TextEditor.SelectedText == "ALPHA");
+            reopened.ClickControl(reopened.FindControl<Button>("btnReplace")!);
+            await WaitUntilAsync(() => viewer.GetText() == "alpha updated alphabet");
+            reopened.PressKey(Key.Escape, PhysicalKey.Escape);
+            reopened.IsVisible.Should().BeFalse();
+
+            owner.Activate();
+            viewer.TextEditor.TextArea.Focus().Should().BeTrue();
+            owner.PressKey(Key.F, PhysicalKey.F, RawInputModifiers.Control);
+            reopened.IsVisible.Should().BeTrue();
+            reopened.ClickControl(reopened.FindControl<Button>("btnCancel")!);
+            reopened.IsVisible.Should().BeFalse();
+            viewer.GetText().Should().Be("alpha updated alphabet");
+        }
+        finally
+        {
+            owner.Close();
+        }
+
+        static async Task WaitUntilAsync(Func<bool> condition)
+        {
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+            while (!condition())
+            {
+                await Task.Delay(10, timeout.Token);
+            }
         }
     }
 
