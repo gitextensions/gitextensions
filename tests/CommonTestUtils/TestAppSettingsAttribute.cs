@@ -1,6 +1,5 @@
-﻿using System.Security.Cryptography;
-using System.Text;
-using GitCommands;
+﻿using GitCommands;
+using Microsoft.Win32;
 using NUnit.Framework;
 using NUnit.Framework.Interfaces;
 
@@ -9,16 +8,58 @@ namespace CommonTestUtils;
 [AttributeUsage(AttributeTargets.Assembly)]
 public sealed class TestAppSettingsAttribute : Attribute, ITestAction
 {
-    private readonly Semaphore _semaphore = new(initialCount: 1, maximumCount: 1, GetSemaphoreName());
+    private static readonly Lazy<DirectoryInfo> _directory = new(() => Directory.CreateTempSubdirectory("GitExtensions.Tests-"));
+    private static readonly Lazy<RegistryKey> _registryKey = new(() => Registry.CurrentUser.CreateSubKey(RegistryPath, writable: true, RegistryOptions.Volatile));
+    private static string RegistryPath => $@"Software\{_directory.Value.Name}";
+
+    static TestAppSettingsAttribute()
+    {
+        AppSettings.TestAccessor.ConfigureStorage(new(() => DataDirectory), _registryKey);
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => CleanUpProfile();
+    }
+
+    /// <summary>
+    ///  Gets the private data directory for this test host.
+    /// </summary>
+    public static string DataDirectory => _directory.Value.FullName;
+
+    private static void CleanUpProfile()
+    {
+        try
+        {
+            if (_registryKey.IsValueCreated)
+            {
+                _registryKey.Value.Dispose();
+                Registry.CurrentUser.DeleteSubKeyTree(RegistryPath, throwOnMissingSubKey: false);
+            }
+
+            if (_directory.IsValueCreated)
+            {
+                // Git object files can be read-only, especially on CI where per-repository cleanup is skipped.
+                EnumerationOptions options = new() { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
+                foreach (FileInfo file in _directory.Value.EnumerateFiles("*", options))
+                {
+                    if (file.IsReadOnly)
+                    {
+                        file.IsReadOnly = false;
+                    }
+                }
+
+                _directory.Value.Delete(recursive: true);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"Could not clean up test profile '{DataDirectory}': {ex.Message}");
+        }
+    }
 
     public ActionTargets Targets => ActionTargets.Suite;
 
     public void BeforeTest(ITest test)
     {
-        _semaphore.WaitOne();
-
-        // Never delete a profile's settings if a runner starts without the test runtime configuration.
-        string settingsPath = Path.Combine(AppContext.BaseDirectory, "TestAppData", AppSettings.SettingsFileName);
+        string settingsPath = Path.Combine(DataDirectory, AppSettings.SettingsFileName);
+        AppSettings.LocalApplicationDataPath.Value.Should().Be(DataDirectory);
         AppSettings.SettingsContainer.SettingsCache.SettingsFilePath.Should().Be(settingsPath);
         File.Delete(settingsPath);
         AppSettings.SettingsContainer.SettingsCache.Load();
@@ -33,15 +74,5 @@ public sealed class TestAppSettingsAttribute : Attribute, ITestAction
     public void AfterTest(ITest test)
     {
         AppSettings.SettingsContainer.SettingsCache.Dispose();
-
-        _semaphore.Release();
-    }
-
-    private static string GetSemaphoreName()
-    {
-        // Only hosts sharing an output directory can reset each other's settings. Hash the path
-        // because Windows semaphore names cannot contain backslashes and are length-limited.
-        byte[] path = Encoding.UTF8.GetBytes(AppContext.BaseDirectory.ToUpperInvariant());
-        return "GitExtensionsTestSettings-" + Convert.ToHexString(SHA256.HashData(path));
     }
 }
