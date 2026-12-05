@@ -151,8 +151,6 @@ public sealed class Executable : IExecutable
 
             _logOperation = CommandLog.LogProcessStart($"{fileName} {prefixArguments}".Trim(), arguments, workDir);
 
-            _process.Exited += OnProcessExit;
-
             try
             {
                 try
@@ -169,7 +167,7 @@ public sealed class Executable : IExecutable
 
                 if (_errorOutputStream is not null)
                 {
-                    _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream, cancellationToken);
+                    _outputErrDrainTask = _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream, cancellationToken);
                 }
 
                 try
@@ -185,7 +183,13 @@ public sealed class Executable : IExecutable
                 if (forceRedirect)
                 {
                     _outputStdDrainTask = _process.StandardOutput.BaseStream.CopyToAsync(Stream.Null, cancellationToken);
-                    _outputErrDrainTask = _process.StandardError.BaseStream.CopyToAsync(Stream.Null, cancellationToken);
+                }
+
+                // Exit handling must not observe the drain tasks before they are initialized.
+                _process.Exited += OnProcessExit;
+                if (_process.HasExited)
+                {
+                    OnProcessExit(_process, EventArgs.Empty);
                 }
             }
             catch (Exception ex)
@@ -197,11 +201,12 @@ public sealed class Executable : IExecutable
             }
         }
 
-        private void HandleProcessExit()
+        private async Task HandleProcessExitAsync()
         {
             try
             {
                 int exitCode = _process.ExitCode;
+                await _outputErrDrainTask.ConfigureAwait(false);
                 string? errorOutput = ReadErrorOutput();
                 _logOperation.LogProcessEnd(exitCode, errorOutput);
 
@@ -262,7 +267,7 @@ public sealed class Executable : IExecutable
                 {
                     _process.Exited -= OnProcessExit;
                     _exitHandlerRemoved = true;
-                    HandleProcessExit();
+                    _ = HandleProcessExitAsync();
                 }
             }
         }
@@ -314,9 +319,8 @@ public sealed class Executable : IExecutable
         public async Task<int> WaitForExitAsync()
         {
             Task<int> exitTask = _exitTaskCompletionSource.Task;
-            await TaskScheduler.Default;
-            await Task.WhenAll(exitTask, _outputStdDrainTask, _outputErrDrainTask);
-            return await exitTask;
+            await Task.WhenAll(exitTask, _outputStdDrainTask, _outputErrDrainTask).ConfigureAwait(false);
+            return await exitTask.ConfigureAwait(false);
         }
 #pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
 
@@ -337,7 +341,7 @@ public sealed class Executable : IExecutable
 
                 if (!_exitHandlerRemoved)
                 {
-                    // HandleProcessExit directly, do not rely on event execution
+                    // HandleProcessExitAsync directly, do not rely on event execution
                     _process.Exited -= OnProcessExit;
                     _exitHandlerRemoved = true;
 
@@ -345,7 +349,7 @@ public sealed class Executable : IExecutable
                     {
                         if (_process.HasExited)
                         {
-                            HandleProcessExit();
+                            _ = HandleProcessExitAsync();
                         }
                         else if (_cancellationToken.IsCancellationRequested)
                         {

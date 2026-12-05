@@ -47,6 +47,35 @@ public sealed class ExecutableTests
     }
 
     [Test]
+    public async Task WaitForExitAsync_should_preserve_standard_error([Values] bool throwOnErrorExit)
+    {
+        const int lineCount = 4096;
+        const int exitCode = 7;
+        const string errorLine = "Complete standard error must be preserved for diagnostics.";
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        IExecutable executable = new Executable("cmd.exe");
+        using IProcess process = executable.Start(
+            $"/d /c \"(for /l %i in (1,1,{lineCount}) do @echo {errorLine}) 1>&2 & exit /b {exitCode}\"",
+            throwOnErrorExit: throwOnErrorExit,
+            cancellationToken: cts.Token);
+        string expectedStandardError = string.Concat(Enumerable.Repeat(errorLine + Environment.NewLine, lineCount));
+        string expectedError = expectedStandardError.Trim();
+        if (throwOnErrorExit)
+        {
+            Func<Task> waitForExit = () => process.WaitForExitAsync(cts.Token);
+            (await waitForExit.Should().ThrowAsync<ExternalOperationException>())
+                .Which.InnerException?.Message.Should().Be(expectedError);
+        }
+        else
+        {
+            (await process.WaitForExitAsync(cts.Token)).Should().Be(exitCode);
+        }
+
+        process.StandardError.Should().Be(expectedStandardError);
+        CommandLog.Commands.Last().Error.Should().Be(expectedError);
+    }
+
+    [Test]
     public async Task WaitForExitAsync_should_observe_output_drain_cancellation()
     {
         using CancellationTokenSource cts = new();
