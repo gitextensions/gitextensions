@@ -23,6 +23,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommonTestUtils;
 using GitCommands;
+using GitCommands.ExternalLinks;
 using GitCommands.Git;
 using GitCommands.Git.Extensions;
 using GitCommands.Git.Gpg;
@@ -31,6 +32,7 @@ using GitCommands.Settings;
 using GitCommands.Submodules;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
+using GitExtensions.Extensibility.BuildServerIntegration;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Translations;
@@ -990,6 +992,18 @@ public sealed class FormBrowseTests
         AppSettings.AvatarFallbackType.Value = AvatarFallbackType.AuthorInitials;
         AppSettings.Translation.Value = "English";
         AppSettings.Dictionary = "none";
+        AppSettings.TruncatePathMethod.Value = TruncatePathMethod.None;
+        AppSettings.AvatarImageCacheDays.Value = 30;
+        (string Name, Func<bool> CurrentValue)[] toggles =
+        [
+            ("chkShowRelativeDate", () => AppSettings.RelativeDate),
+            ("chkShowRepoCurrentBranch", () => AppSettings.ShowRepoCurrentBranch),
+            ("chkShowCurrentBranchInVisualStudio", () => AppSettings.ShowCurrentBranchInVisualStudio),
+            ("chkEnableAutoScale", () => AppSettings.EnableAutoScale),
+            ("ShowAuthorAvatarInCommitInfo", () => AppSettings.ShowAuthorAvatarInCommitInfo),
+            ("ShowAuthorAvatarInCommitGraph", () => AppSettings.ShowAuthorAvatarColumn),
+        ];
+        Dictionary<string, bool> changedToggles = new();
         string canary = Path.Combine(module.WorkingDirGitDir, "parity-avatar-cache");
         File.WriteAllText(canary, "cached fixture");
         IAvatarCacheCleaner cleaner = Substitute.For<IAvatarCacheCleaner>();
@@ -1017,6 +1031,31 @@ public sealed class FormBrowseTests
                     ComboBox dictionary = page.FindControl<ComboBox>("Dictionary")!;
                     ComboBox languages = page.FindControl<ComboBox>("Language")!;
                     TextBox custom = page.FindControl<TextBox>("txtCustomAvatarTemplate")!;
+                    foreach ((string name, Func<bool> currentValue) in toggles)
+                    {
+                        CheckBox check = page.FindControl<CheckBox>(name)!;
+                        if (!check.IsEffectivelyVisible)
+                        {
+                            name.Should().Be("chkShowCurrentBranchInVisualStudio");
+                            OperatingSystem.IsWindows().Should().BeFalse();
+                            continue;
+                        }
+
+                        bool before = currentValue();
+                        check.IsChecked.Should().Be(before);
+                        Click(form, check, MouseButton.Left);
+                        check.IsChecked.Should().Be(!before);
+                        changedToggles.Add(name, !before);
+                    }
+
+                    await ChooseAsync(form, page.FindControl<ComboBox>("truncatePathMethod")!, 3);
+                    NumericUpDown cacheDays = page.FindControl<NumericUpDown>("_NO_TRANSLATE_DaysToCacheImages")!;
+                    TextBox cacheDaysEditor = cacheDays.GetVisualDescendants().OfType<TextBox>().Single();
+                    form.ClickControl(cacheDaysEditor);
+                    form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                    form.KeyTextInput("47");
+                    form.PressKey(Key.Tab, PhysicalKey.Tab);
+                    cacheDays.Value.Should().Be(47);
                     custom.IsVisible.Should().BeFalse();
                     await ChooseAsync(form, provider, Array.IndexOf(Enum.GetValues<AvatarProvider>(), AvatarProvider.Custom));
                     custom.IsVisible.Should().BeTrue();
@@ -1051,6 +1090,14 @@ public sealed class FormBrowseTests
             AppSettings.CustomAvatarTemplate.Value.Should().Be(avatarTemplate);
             AppSettings.Dictionary.Should().Be("en-US");
             AppSettings.Translation.Value.Should().Be(language);
+            AppSettings.AvatarImageCacheDays.Value.Should().Be(47);
+            foreach ((string name, Func<bool> currentValue) in toggles.Where(toggle => changedToggles.ContainsKey(toggle.Name)))
+            {
+                currentValue().Should().Be(changedToggles[name]);
+            }
+
+            PathFormatter formatter = new(Typeface.Default, 12);
+            formatter.FormatTextForDrawing(240, "nested/file.txt", "nested/file.txt").text.Should().Be("file.txt");
             using FormSettings reopened = await OpenAsync();
             try
             {
@@ -1058,6 +1105,13 @@ public sealed class FormBrowseTests
                 page.FindControl<TextBox>("txtCustomAvatarTemplate")!.Text.Should().Be(avatarTemplate);
                 page.FindControl<ComboBox>("Dictionary")!.SelectedItem.Should().Be("en-US");
                 page.FindControl<ComboBox>("Language")!.SelectedItem.Should().Be(language);
+                page.FindControl<ComboBox>("truncatePathMethod")!.SelectedIndex.Should().Be(3);
+                page.FindControl<NumericUpDown>("_NO_TRANSLATE_DaysToCacheImages")!.Value.Should().Be(47);
+                foreach ((string name, bool expected) in changedToggles)
+                {
+                    page.FindControl<CheckBox>(name)!.IsChecked.Should().Be(expected);
+                }
+
                 await ChooseAsync(reopened, page.FindControl<ComboBox>("AvatarProvider")!,
                     Array.IndexOf(Enum.GetValues<AvatarProvider>(), AvatarProvider.None));
                 Click(reopened, reopened.GetTestAccessor().CancelButton, MouseButton.Left);
@@ -1626,6 +1680,107 @@ public sealed class FormBrowseTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public async Task Appearance_font_input_should_restore_each_font_and_apply_the_line_ending_style_to_the_diff()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        (string Button, string Resource, int Size)[] fonts =
+        [
+            ("diffFontChangeButton", "GitExtensionsFixedWidthFontSize", 13),
+            ("applicationFontChangeButton", "GitExtensionsUiFontSize", 14),
+            ("commitFontChangeButton", "GitExtensionsCommitFontSize", 15),
+            ("monospaceFontChangeButton", "GitExtensionsMonospaceFontSize", 16),
+        ];
+        using AppSettingsTestScope fontSettings = new();
+        AppSettings.ShowEolMarkerAsGlyph.Value = false;
+        try
+        {
+            using (FormSettings form = await OpenAsync())
+            {
+                AppearanceFontsSettingsPage page = Page(form);
+                foreach ((string button, _, int size) in fonts)
+                {
+                    Exception? failure = null;
+                    using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FontDialogWindow>((dialog, _) =>
+                        Dispatcher.UIThread.Post(() =>
+                        {
+                            try
+                            {
+                                dialog.Owner.Should().BeSameAs(form);
+                                NumericUpDown number = dialog.FindControl<NumericUpDown>("nudFontSize")!;
+                                TextBox field = number.GetVisualDescendants().OfType<TextBox>().Single();
+                                dialog.ClickControl(field);
+                                dialog.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                                dialog.KeyTextInput(size.ToString(System.Globalization.CultureInfo.CurrentCulture));
+                                dialog.PressKey(Key.Tab, PhysicalKey.Tab);
+                                number.Value.Should().Be(size);
+                                dialog.ClickControl(dialog.FindControl<Button>("btnOk")!);
+                            }
+                            catch (Exception exception)
+                            {
+                                failure = exception;
+                                dialog.Close();
+                            }
+                        }));
+                    form.ClickControl(page.FindControl<Button>(button)!);
+                    failure.Should().BeNull();
+                    page.FindControl<Button>(button)!.Content.Should().BeOfType<string>().Which.Should().EndWith($", {size}");
+                }
+
+                form.ClickControl(page.FindControl<CheckBox>("ShowEolMarkerAsGlyph")!);
+                form.ClickControl(form.FindControl<Button>("buttonOk")!);
+                await WaitUntilAsync(() => !form.IsVisible);
+            }
+
+            using (FormSettings reopened = await OpenAsync())
+            {
+                AppearanceFontsSettingsPage page = Page(reopened);
+                foreach ((string button, _, int size) in fonts)
+                {
+                    page.FindControl<Button>(button)!.Content.Should().BeOfType<string>().Which.Should().EndWith($", {size}");
+                }
+
+                page.FindControl<CheckBox>("ShowEolMarkerAsGlyph")!.IsChecked.Should().BeTrue();
+                reopened.ClickControl(reopened.FindControl<Button>("buttonCancel")!);
+            }
+
+            AvaloniaFontSettings.ApplyAppSettings();
+            foreach ((_, string resource, int size) in fonts)
+            {
+                Application.Current!.Resources[resource].Should().Be(AvaloniaFontSettings.ToDeviceIndependentPixels(size));
+            }
+
+            using FormBrowse browse = new(commands, new BrowseArguments()) { Width = 1200, Height = 850 };
+            browse.Show();
+            await WaitUntilAsync(() => browse.RevisionGrid.SelectedRevision?.ObjectId == module.GetCurrentCheckout());
+            browse.ClickControl(browse.DiffTabPage);
+            GitUI.Editor.FileViewer viewer = browse.revisionDiff.FileViewer;
+            await WaitUntilAsync(() => viewer.GetText().Length > 0 && viewer.IsEffectivelyVisible);
+            viewer.Font.Size.Should().Be(13);
+            viewer.TextEditor.Options.EndOfLineCRLFGlyph.Should().Be("¶");
+            viewer.TextEditor.Options.EndOfLineCRGlyph.Should().Be("¶");
+            viewer.TextEditor.Options.EndOfLineLFGlyph.Should().Be("¶");
+        }
+        finally
+        {
+            fontSettings.Dispose();
+            AvaloniaFontSettings.ApplyAppSettings();
+        }
+
+        async Task<FormSettings> OpenAsync()
+        {
+            FormSettings form = new(commands, AppearanceFontsSettingsPage.GetPageReference()) { Width = 1120, Height = 880 };
+            form.Show();
+            await WaitUntilAsync(() => TopLevel.GetTopLevel(Page(form)) == form);
+            return form;
+        }
+
+        static AppearanceFontsSettingsPage Page(FormSettings form)
+            => form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<AppearanceFontsSettingsPage>().Single();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public async Task Console_style_input_should_restore_an_approved_emulator_theme_and_font_then_reset_the_font()
     {
         GitModule module = CreateRepositoryWithInitialCommit();
@@ -1734,6 +1889,248 @@ public sealed class FormBrowseTests
             popup.MouseDown(hit, MouseButton.Left);
             popup.MouseUp(hit, MouseButton.Left);
             box.SelectedItem.Should().Be(item);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Revision_links_input_should_restore_the_local_definition_and_display_the_link_in_browse()
+    {
+        const string category = "Local tracker";
+        const string caption = "Ticket {1}";
+        const string uri = "https://tracker.test/tickets/{1}";
+        GitModule module = CreateRepositoryWithInitialCommit();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "ticket-42" }).Should().BeTrue();
+        module.SetSetting("remote.upstream.url", "https://fetch.example.test/repo");
+        module.SetSetting("remote.upstream.pushurl", "https://tracker.test/repo");
+        GitUICommands commands = new(_serviceContainer, module);
+        (string Name, string Value)[] textFields =
+        [
+            ("_NO_TRANSLATE_Name", category),
+            ("_NO_TRANSLATE_SearchPatternEdit", @"ticket-(\d+)"),
+            ("_NO_TRANSLATE_NestedPatternEdit", @"\d+"),
+            ("_NO_TRANSLATE_RemotePatern", @"tracker\.test"),
+            ("_NO_TRANSLATE_UseRemotes", "upstream|fork"),
+        ];
+        (string Name, bool IsChecked)[] toggles =
+        [
+            ("MessageChx", false),
+            ("LocalBranchChx", true),
+            ("RemoteBranchChx", true),
+            ("chxURL", false),
+            ("chxPushURL", true),
+            ("chkOnlyFirstRemote", false),
+        ];
+
+        using (FormSettings form = await OpenAsync())
+        {
+            RevisionLinksSettingsPage page = Page(form);
+            IconSplitButton add = page.FindControl<IconSplitButton>("Add")!;
+            form.ClickControl(add.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton"));
+            foreach ((string name, string value) in textFields)
+            {
+                ReplaceText(form, page.FindControl<TextBox>(name)!, value);
+            }
+
+            foreach ((string name, bool expected) in toggles)
+            {
+                CheckBox check = page.FindControl<CheckBox>(name)!;
+                check.IsChecked.Should().Be(!expected);
+                form.ClickControl(check);
+                check.IsChecked.Should().Be(expected);
+            }
+
+            form.ClickControl(page.FindControl<Button>("_NO_TRANSLATE_AddLink")!);
+            await WaitUntilAsync(() => FormatEditors(page).Length == 2);
+            TextBox[] editors = FormatEditors(page);
+            ReplaceText(form, editors[0], caption);
+            ReplaceText(form, editors[1], uri);
+            form.ClickControl(form.FindControl<Button>("buttonOk")!);
+            await WaitUntilAsync(() => !form.IsVisible);
+        }
+
+        using (FormSettings reopened = await OpenAsync())
+        {
+            RevisionLinksSettingsPage page = Page(reopened);
+            foreach ((string name, string value) in textFields)
+            {
+                page.FindControl<TextBox>(name)!.Text.Should().Be(value);
+            }
+
+            foreach ((string name, bool expected) in toggles)
+            {
+                page.FindControl<CheckBox>(name)!.IsChecked.Should().Be(expected);
+            }
+
+            page.FindControl<CheckBox>("EnabledChx")!.IsChecked.Should().BeTrue();
+            await WaitUntilAsync(() => FormatEditors(page).Length == 2);
+            FormatEditors(page).Select(editor => editor.Text).Should().Equal(caption, uri);
+            reopened.ClickControl(reopened.FindControl<Button>("buttonCancel")!);
+        }
+
+        GitModule reloadedModule = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), module.WorkingDir);
+        new ExternalLinksStorage().Load(DistributedSettings.CreateEffective(reloadedModule)).Should().ContainSingle()
+            .Which.LinkFormats.Should().ContainSingle().Which.Format.Should().Be(uri);
+        ObjectId latest = reloadedModule.GetCurrentCheckout();
+        GitUICommands reloadedCommands = new(_serviceContainer, reloadedModule);
+        using FormBrowse browse = new(reloadedCommands, new BrowseArguments()) { Width = 1200, Height = 850 };
+        browse.Show();
+        await WaitUntilAsync(() => browse.RevisionGrid.SelectedRevision?.ObjectId == latest);
+        browse.ClickControl(browse.CommitInfoTabPage);
+        await WaitUntilAsync(() => browse.GetVisualDescendants().OfType<XhtmlTextBlock>()
+            .Any(block => block.GetPlainText().Contains("Ticket 42", StringComparison.Ordinal)));
+        return;
+
+        async Task<FormSettings> OpenAsync()
+        {
+            FormSettings form = new(commands, RevisionLinksSettingsPage.GetPageReference()) { Width = 1260, Height = 880 };
+            form.Show();
+            try
+            {
+                RevisionLinksSettingsPage page = Page(form);
+                await WaitUntilAsync(() => TopLevel.GetTopLevel(page) == form);
+                RadioButton local = ((Control)page.GuiControl).FindControl<RadioButton>("LocalRB")!;
+                if (local.IsChecked != true)
+                {
+                    form.ClickControl(local);
+                }
+
+                local.IsChecked.Should().BeTrue();
+                form.UpdateLayout();
+                return form;
+            }
+            catch
+            {
+                ((IDisposable)form).Dispose();
+                throw;
+            }
+        }
+
+        static TextBox[] FormatEditors(RevisionLinksSettingsPage page)
+            => page.FindControl<ListBox>("LinksGrid")!.GetVisualDescendants().OfType<TextBox>().ToArray();
+
+        static RevisionLinksSettingsPage Page(FormSettings form)
+            => form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<RevisionLinksSettingsPage>().Single();
+
+        static void ReplaceText(FormSettings form, TextBox editor, string value)
+        {
+            form.ClickControl(editor);
+            form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+            form.KeyTextInput(value);
+            editor.Text.Should().Be(value);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Build_server_input_should_reopen_the_local_provider_and_enable_the_report_tab()
+    {
+        const string provider = "Jenkins";
+        const string project = "parity-project";
+        const string server = "https://ci.example.test";
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        SettingsPageReferenceByType reference = new(typeof(BuildServerIntegrationSettingsPage));
+        using (CommonLogic logic = new(module))
+        {
+            DistributedSettings local = logic.DistributedSettingsSet.LocalSettings;
+            BuildServerSettings.IntegrationEnabled[local] = false;
+            BuildServerSettings.ShowBuildResultPage[local] = false;
+            logic.DistributedSettingsSet.Save();
+        }
+
+        using (FormSettings form = await OpenAsync())
+        {
+            BuildServerIntegrationSettingsPage.TestAccessor page = Page(form).GetTestAccessor();
+            await WaitUntilAsync(() => page.BuildServerType.IsEnabled && page.BuildServerType.Items.Contains(provider));
+            form.ClickControl(page.checkBoxEnableBuildServerIntegration);
+            form.ClickControl(page.checkBoxShowBuildResultPage);
+            page.checkBoxEnableBuildServerIntegration.IsChecked.Should().BeTrue();
+            page.checkBoxShowBuildResultPage.IsChecked.Should().BeTrue();
+            form.ClickControl(page.BuildServerType);
+            await WaitUntilAsync(() => page.BuildServerType.IsDropDownOpen);
+            int providerIndex = page.BuildServerType.Items.IndexOf(provider);
+            page.BuildServerType.SelectedIndex.Should().Be(0);
+            for (int index = 0; index < providerIndex; index++)
+            {
+                form.PressKey(Key.Down, PhysicalKey.ArrowDown);
+            }
+
+            form.PressKey(Key.Enter, PhysicalKey.Enter);
+            await WaitUntilAsync(() => Equals(page.BuildServerType.SelectedItem, provider)
+                && page.buildServerSettingsPanel.Content is Control);
+            form.UpdateLayout();
+            Control control = (Control)page.buildServerSettingsPanel.Content!;
+            ReplaceText(form, control.FindControl<TextBox>("JenkinsServerUrl")!, server);
+            ReplaceText(form, control.FindControl<TextBox>("JenkinsProjectName")!, project);
+            form.ClickControl(form.FindControl<Button>("buttonOk")!);
+            await WaitUntilAsync(() => !form.IsVisible);
+        }
+
+        using (FormSettings reopened = await OpenAsync())
+        {
+            BuildServerIntegrationSettingsPage.TestAccessor page = Page(reopened).GetTestAccessor();
+            await WaitUntilAsync(() => page.BuildServerType.IsEnabled && page.buildServerSettingsPanel.Content is Control);
+            page.BuildServerType.SelectedItem.Should().Be(provider);
+            page.checkBoxEnableBuildServerIntegration.IsChecked.Should().BeTrue();
+            page.checkBoxShowBuildResultPage.IsChecked.Should().BeTrue();
+            Control control = (Control)page.buildServerSettingsPanel.Content!;
+            control.FindControl<TextBox>("JenkinsServerUrl")!.Text.Should().Be(server);
+            control.FindControl<TextBox>("JenkinsProjectName")!.Text.Should().Be(project);
+            reopened.ClickControl(reopened.FindControl<Button>("buttonCancel")!);
+        }
+
+        GitModule reloaded = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), module.WorkingDir);
+        BuildServerSettings.IntegrationEnabled.ValueOrDefault(reloaded.GetEffectiveSettings()).Should().BeTrue();
+        TabControl tabs = new();
+        BuildReportTabPageExtension report = new(() => reloaded, tabs, "Build Report");
+        GitRevision revision = new(reloaded.GetCurrentCheckout()) { BuildStatus = new BuildInfo { Url = server } };
+        try
+        {
+            report.FillBuildReport(revision);
+            tabs.Items.OfType<TabItem>().Should().ContainSingle().Which.Header.Should().Be("Build Report");
+            report.Control.Should().BeOfType<HyperlinkButton>().Which.Content.Should().Be(GitUI.TranslatedStrings.OpenReport);
+        }
+        finally
+        {
+            report.FillBuildReport(null);
+        }
+
+        return;
+
+        async Task<FormSettings> OpenAsync()
+        {
+            FormSettings form = new(commands, reference) { Width = 1120, Height = 880 };
+            form.Show();
+            try
+            {
+                BuildServerIntegrationSettingsPage page = Page(form);
+                await WaitUntilAsync(() => TopLevel.GetTopLevel(page) == form);
+                RadioButton local = ((Control)page.GuiControl).FindControl<RadioButton>("LocalRB")!;
+                if (local.IsChecked != true)
+                {
+                    form.ClickControl(local);
+                }
+
+                local.IsChecked.Should().BeTrue();
+                return form;
+            }
+            catch
+            {
+                ((IDisposable)form).Dispose();
+                throw;
+            }
+        }
+
+        static BuildServerIntegrationSettingsPage Page(FormSettings form)
+            => form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<BuildServerIntegrationSettingsPage>().Single();
+
+        static void ReplaceText(FormSettings form, TextBox editor, string value)
+        {
+            form.ClickControl(editor);
+            form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+            form.KeyTextInput(value);
+            editor.Text.Should().Be(value);
         }
     }
 
