@@ -56,9 +56,9 @@ public partial class ConfirmationsSettingsPage : SettingsPageWithHeader
     {
         // Commits:
         AppSettings.DontConfirmAmend.Value = chkAmend.IsChecked != true;
-        AppSettings.DontConfirmUndoLastCommit.Value = chkUndoLastCommitConfirmation.IsChecked != true;
+        AppSettings.DontConfirmUndoLastCommit.Value = !chkUndoLastCommitConfirmation.Checked;
         AppSettings.DontConfirmCommitIfNoBranch.Value = chkCommitIfNoBranch.IsChecked != true;
-        AppSettings.DontConfirmRebase.Value = chkRebaseOnTopOfSelectedCommit.IsChecked != true;
+        AppSettings.DontConfirmRebase.Value = !chkRebaseOnTopOfSelectedCommit.Checked;
 
         // Branches:
         AppSettings.DontConfirmFetchAndPruneAll.Value = chkFetchAndPruneAllConfirmation.IsChecked != true;
@@ -73,9 +73,9 @@ public partial class ConfirmationsSettingsPage : SettingsPageWithHeader
         AppSettings.DontConfirmStashDrop.Value = chkConfirmStashDrop.IsChecked != true;
 
         // Conflict resolution:
-        AppSettings.DontConfirmResolveConflicts.Value = chkResolveConflicts.IsChecked != true;
-        AppSettings.DontConfirmCommitAfterConflictsResolved.Value = chkCommitAfterConflictsResolved.IsChecked != true;
-        AppSettings.DontConfirmSecondAbortConfirmation.Value = chkSecondAbortConfirmation.IsChecked != true;
+        AppSettings.DontConfirmResolveConflicts.Value = !chkResolveConflicts.Checked;
+        AppSettings.DontConfirmCommitAfterConflictsResolved.Value = !chkCommitAfterConflictsResolved.Checked;
+        AppSettings.DontConfirmSecondAbortConfirmation.Value = !chkSecondAbortConfirmation.Checked;
 
         // Submodules:
         AppSettings.DontConfirmUpdateSubmodulesOnCheckout.Value = ToBooleanInverted(chkUpdateModules.IsChecked);
