@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using GitExtensions.Extensibility;
@@ -25,6 +26,7 @@ public partial class BranchComboBox : GitExtensionsControl
             (branch, _) => new TextBlock { Text = branch?.Name ?? string.Empty },
             supportsRecycling: false);
         branches.SelectionChanged += branches_SelectedValueChanged;
+        branches.PropertyChanged += branches_PropertyChanged;
         selectMultipleBranchesButton.Click += selectMultipleBranchesButton_Click;
 
         InitializeComplete();
@@ -145,6 +147,24 @@ public partial class BranchComboBox : GitExtensionsControl
         if (!_settingSelectedText)
         {
             OnSelectedValueChanged();
+        }
+    }
+
+    private void branches_PropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        // WinForms promotes an exact typed autocomplete match to SelectedItem on validation.
+        // Avalonia updates only Text when leaving its editable part.
+        if (e.Property != IsKeyboardFocusWithinProperty || e.GetNewValue<bool>()
+            || branches.IsDropDownOpen || branches.Text is not { Length: > 0 } text)
+        {
+            return;
+        }
+
+        IGitRef? branch = _branchesToSelect?.FirstOrDefault(candidate => candidate.Name == text)
+            ?? _branchesToSelect?.FirstOrDefault(candidate => candidate.Name.Equals(text, StringComparison.OrdinalIgnoreCase));
+        if (branch is not null && (!ReferenceEquals(branches.SelectedItem, branch) || text != branch.Name))
+        {
+            SetSelectedText(branch.Name);
         }
     }
 

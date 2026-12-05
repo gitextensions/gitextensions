@@ -6,6 +6,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Platform;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -288,7 +289,7 @@ public sealed class SubmodulesTests
 
     [AvaloniaTest]
     [NonParallelizable]
-    public void FormAddSubmodule_should_keep_the_entered_paths_after_rejection_and_retry()
+    public async Task FormAddSubmodule_should_keep_the_entered_paths_after_rejection_and_retry()
     {
         using AppSettingsTestScope settings = new();
         AppSettings.CloseProcessDialog.Value = true;
@@ -337,8 +338,10 @@ public sealed class SubmodulesTests
             ComboBox directory = form.FindControl<ComboBox>("Directory")!;
             TextBox local = form.FindControl<TextBox>("LocalPath")!;
             Button add = form.FindControl<Button>("Add")!;
-            directory.Text = sourceDirectory;
-            local.Text = localPath;
+            form.TypeText(directory, sourceDirectory);
+            form.ClickControl(local);
+            form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+            form.KeyTextInput(localPath);
 
             Dispatcher.UIThread.RunJobs();
             form.ClickControl(add);
@@ -363,6 +366,21 @@ public sealed class SubmodulesTests
             processes[1].ErrorOccurred().Should().BeFalse();
             form.IsVisible.Should().BeFalse();
             parent.Module.GitExecutable.GetOutput("config --file .gitmodules --get submodule.deps/custom.path").Trim().Should().Be(localPath);
+            using FormSubmodules reopened = new(new GitUICommands(services, parent.Module));
+            reopened.Show();
+            try
+            {
+                FormSubmodulesTestSupport.Accessor controls = reopened.GetTestAccessor();
+                await WaitUntilAsync(() => controls.Submodules.ItemCount == 1 && controls.Submodules.ContainerFromIndex(0) is not null);
+                reopened.ClickControl(controls.Submodules.ContainerFromIndex(0)!);
+                controls.LocalPath.Text.Should().Be(localPath);
+                Path.GetFullPath(controls.RemotePath.Text!).Should().Be(Path.GetFullPath(sourceDirectory));
+                controls.Commit.Text.Should().Be(source.GetCurrentCheckout().ToString());
+            }
+            finally
+            {
+                reopened.Close();
+            }
         }
         finally
         {
