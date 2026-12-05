@@ -171,7 +171,10 @@ public partial class CommitInfo : GitModuleControl
         }
         else
         {
-            EnsureRenderersInitialized();
+            // These inherited services are not available in a designer-created control's constructor.
+            _linkFactory = ServiceProvider.GetRequiredService<ILinkFactory>();
+            _commitDataBodyRenderer = ServiceProvider.GetRequiredService<ICommitDataBodyRenderer>();
+            _refsFormatter = new RefsFormatter(_linkFactory);
 
             if (!_hasSubscribedToUICommandsChanged)
             {
@@ -193,18 +196,6 @@ public partial class CommitInfo : GitModuleControl
 
         UICommandsSource.UICommandsChanged -= OnUICommandsChanged;
         _hasSubscribedToUICommandsChanged = false;
-    }
-
-    private void EnsureRenderersInitialized()
-    {
-        if (_linkFactory is not null)
-        {
-            return;
-        }
-
-        _linkFactory = ServiceProvider.GetRequiredService<ILinkFactory>();
-        _commitDataBodyRenderer = ServiceProvider.GetRequiredService<ICommitDataBodyRenderer>();
-        _refsFormatter = new RefsFormatter(_linkFactory);
     }
 
     private void OnUICommandsChanged(object? sender, GitUICommandsChangedEventArgs e)

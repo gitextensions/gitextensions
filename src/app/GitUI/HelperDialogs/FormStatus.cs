@@ -14,6 +14,7 @@ namespace GitUI.HelperDialogs;
 public partial class FormStatus : GitExtensionsDialog
 {
     private readonly bool _useDialogSettings;
+    private readonly IOutputHistoryRecorder _outputHistoryRecorder;
     private bool _errorOccurred;
 
     private protected Action<FormStatus>? ProcessCallback;
@@ -25,6 +26,7 @@ public partial class FormStatus : GitExtensionsDialog
         ArgumentNullException.ThrowIfNull(commands);
 
         _useDialogSettings = useDialogSettings;
+        _outputHistoryRecorder = ServiceProvider.GetRequiredService<IOutputHistoryRecorder>();
 
         consoleEmulatorsRegistry ??= ServiceProvider.GetRequiredService<IConsoleEmulatorsRegistry>();
         ConsoleCommandRunner = consoleEmulatorsRegistry.CreateCommandController();
@@ -167,7 +169,7 @@ public partial class FormStatus : GitExtensionsDialog
             try
             {
                 RunProcessInfo runProcessInfo = new(ProcessString!, ProcessArguments!, GetOutputString(), DateTime.Now);
-                ServiceProvider.GetRequiredService<IOutputHistoryRecorder>().RecordHistory(runProcessInfo);
+                _outputHistoryRecorder.RecordHistory(runProcessInfo);
             }
             catch (Exception exception)
             {

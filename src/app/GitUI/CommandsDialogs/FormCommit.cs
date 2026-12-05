@@ -134,6 +134,7 @@ public sealed partial class FormCommit : GitModuleForm
     private event Action? OnStageAreaLoaded;
 
     private readonly ICommitTemplateManager _commitTemplateManager;
+    private readonly IGitExecutorProvider _executorProvider;
     private readonly GitRevision? _editedCommit;
     private readonly ToolStripMenuItem _addSelectionToCommitMessageToolStripMenuItem;
     private readonly AsyncLoader _unstagedLoader = new();
@@ -212,6 +213,7 @@ public sealed partial class FormCommit : GitModuleForm
         ThreadHelper.ThrowIfNotOnUIThread();
 
         _editedCommit = editedCommit;
+        _executorProvider = ServiceProvider.GetRequiredService<IGitExecutorProvider>();
 
         InitializeComponent();
 
@@ -2151,7 +2153,7 @@ public sealed partial class FormCommit : GitModuleForm
             if (!string.IsNullOrEmpty(from) && !string.IsNullOrEmpty(to))
             {
                 sb.AppendLine("Submodule " + path + ":");
-                GitModule module = new(ServiceProvider.GetRequiredService<IGitExecutorProvider>(), _fullPathResolver.Resolve(name.EnsureTrailingPathSeparator()));
+                GitModule module = new(_executorProvider, _fullPathResolver.Resolve(name.EnsureTrailingPathSeparator()));
                 args = new GitArgumentBuilder("log")
                 {
                     "--pretty=format:\"    %m %h - %s\"",

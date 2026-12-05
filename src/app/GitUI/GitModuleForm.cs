@@ -15,9 +15,8 @@ namespace GitUI;
 public class GitModuleForm : GitExtensionsForm, IGitUICommandsSource, IGitModuleForm, IScriptOptionsForm
 {
     private bool _isReactivation;
-    private IHotkeySettingsLoader? _hotkeySettingsLoader;
     private IServiceProvider? _moduleServices;
-    private IScriptsRunner? _scriptsRunner;
+    private CommandBindings? _commandBindings;
     private IGitUICommands? _uiCommands;
 
     /// <inheritdoc />
@@ -28,17 +27,16 @@ public class GitModuleForm : GitExtensionsForm, IGitUICommandsSource, IGitModule
     /// </summary>
     internal static bool IsUnitTestActive { get; set; }
 
-    public IHotkeySettingsLoader HotkeySettingsReader
-    {
-        get => _hotkeySettingsLoader ?? throw new InvalidOperationException($"{GetType().FullName} was constructed incorrectly.");
-        private set => _hotkeySettingsLoader = value;
-    }
+    protected override IHotkeySettingsLoader? HotkeySettingsLoader => _commandBindings?.Hotkeys;
+    public IHotkeySettingsLoader HotkeySettingsReader => HotkeySettingsLoader ?? throw new InvalidOperationException($"{GetType().FullName} was constructed incorrectly.");
+    public IScriptsRunner ScriptsRunner => Bindings.Runner;
 
-    public IScriptsRunner ScriptsRunner
-    {
-        get => _scriptsRunner ?? throw new InvalidOperationException($"{GetType().FullName} was constructed incorrectly.");
-        private set => _scriptsRunner = value;
-    }
+    /// <summary>
+    ///  Gets the scripts available to this form.
+    /// </summary>
+    protected IScriptsManager ScriptsManager => Bindings.Scripts;
+
+    private CommandBindings Bindings => _commandBindings ?? throw new InvalidOperationException($"{GetType().FullName} has no commands.");
 
     /// <inheritdoc />
     [Browsable(false)]
@@ -62,8 +60,8 @@ public class GitModuleForm : GitExtensionsForm, IGitUICommandsSource, IGitModule
             IGitUICommands? oldCommands = _uiCommands;
             _uiCommands = value;
 
-            _hotkeySettingsLoader = ServiceProvider.GetRequiredService<IHotkeySettingsLoader>();
-            _scriptsRunner = ServiceProvider.GetRequiredService<IScriptsRunner>();
+            // Some forms start without commands. Bind only on first assignment, not on repository navigation.
+            _commandBindings ??= new CommandBindings(ServiceProvider);
 
             OnUICommandsChanged(new GitUICommandsChangedEventArgs(oldCommands));
         }
@@ -93,14 +91,10 @@ public class GitModuleForm : GitExtensionsForm, IGitUICommandsSource, IGitModule
     protected GitModuleForm(IGitUICommands? commands, bool enablePositionRestore)
         : base(enablePositionRestore)
     {
-        if (commands is null && _uiCommands is null)
+        // A self-contained process dialog can be initialized without repository commands.
+        if (commands is not null)
         {
-            // In some cases we may want to initialise a form without a module,
-            // e.g. a process dialog that executes a git command which is completely self contained.
-        }
-        else
-        {
-            UICommands = commands!;
+            UICommands = commands;
         }
 
         DiagnosticsClient.TrackPageView(GetType().FullName!);
@@ -118,8 +112,7 @@ public class GitModuleForm : GitExtensionsForm, IGitUICommandsSource, IGitModule
 
         bool ExecuteScriptCommand()
         {
-            IScriptsManager scriptsManager = ServiceProvider.GetRequiredService<IScriptsManager>();
-            ScriptInfo? scriptInfo = scriptsManager.GetScript(command);
+            ScriptInfo? scriptInfo = ScriptsManager.GetScript(command);
             if (scriptInfo is null)
             {
                 return false;
@@ -158,5 +151,19 @@ public class GitModuleForm : GitExtensionsForm, IGitUICommandsSource, IGitModule
     {
         commands = UICommands;
         return commands is not null;
+    }
+
+    private sealed class CommandBindings
+    {
+        public CommandBindings(IServiceProvider services)
+        {
+            Hotkeys = services.GetRequiredService<IHotkeySettingsLoader>();
+            Runner = services.GetRequiredService<IScriptsRunner>();
+            Scripts = services.GetRequiredService<IScriptsManager>();
+        }
+
+        public IHotkeySettingsLoader Hotkeys { get; }
+        public IScriptsRunner Runner { get; }
+        public IScriptsManager Scripts { get; }
     }
 }

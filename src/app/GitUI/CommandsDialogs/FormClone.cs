@@ -32,6 +32,7 @@ public partial class FormClone : GitExtensionsDialog
     private readonly TranslationString _alsoFilterSubmodulesToolTip = new("Apply the selected partial clone filter to initialized submodules (--also-filter-submodules).");
 
     private readonly bool _openedFromProtocolHandler;
+    private readonly IGitExecutorProvider _executorProvider;
     private readonly string? _url;
     private readonly CancellationTokenSequence _branchLoaderSequence = new();
     private readonly EventHandler<GitModuleEventArgs>? _gitModuleChanged;
@@ -42,6 +43,7 @@ public partial class FormClone : GitExtensionsDialog
         : base(commands, enablePositionRestore: false)
     {
         _gitModuleChanged = gitModuleChanged;
+        _executorProvider = ServiceProvider.GetRequiredService<IGitExecutorProvider>();
         InitializeComponent();
 
         InitializeComplete();
@@ -311,7 +313,7 @@ public partial class FormClone : GitExtensionsDialog
 
             if (!string.IsNullOrEmpty(_puttySshKey))
             {
-                GitModule clonedGitModule = new(ServiceProvider.GetRequiredService<IGitExecutorProvider>(), dirTo);
+                GitModule clonedGitModule = new(_executorProvider, dirTo);
                 clonedGitModule.SetSetting(string.Format(SettingKeyString.RemotePuttySshKey, "origin"), _puttySshKey);
             }
 
@@ -324,7 +326,7 @@ public partial class FormClone : GitExtensionsDialog
             else if (ShowInTaskbar == false && _gitModuleChanged is not null &&
                 AskIfNewRepositoryShouldBeOpened(dirTo))
             {
-                _gitModuleChanged(this, new GitModuleEventArgs(new GitModule(ServiceProvider.GetRequiredService<IGitExecutorProvider>(), dirTo)));
+                _gitModuleChanged(this, new GitModuleEventArgs(new GitModule(_executorProvider, dirTo)));
             }
 
             Close();

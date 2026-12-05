@@ -87,6 +87,7 @@ public sealed class FormRebaseTests
         ServiceContainer serviceContainer = new();
         serviceContainer.AddService(Substitute.For<GitUI.Hotkey.IHotkeySettingsManager>());
         serviceContainer.AddService(Substitute.For<ResourceManager.IHotkeySettingsLoader>());
+        serviceContainer.AddService(Substitute.For<GitUI.ScriptsEngine.IScriptsManager>());
         serviceContainer.AddService(Substitute.For<GitUI.ScriptsEngine.IScriptsRunner>());
         GitUICommands commands = new(serviceContainer, gitModule);
         return new FormRebase(commands, from: "", to: null, defaultBranch: null, interactive: interactive, startRebaseImmediately: false);

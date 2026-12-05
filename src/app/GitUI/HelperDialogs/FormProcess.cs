@@ -14,6 +14,8 @@ public delegate bool HandleOnExit(ref bool isError, FormProcess form);
 
 public partial class FormProcess : FormStatus
 {
+    private readonly IGitExecutorProvider _executorProvider;
+
     public string Remote { get; set; }
     public string? ProcessInput { get; }
     public readonly string WorkingDirectory;
@@ -23,6 +25,7 @@ public partial class FormProcess : FormStatus
     public FormProcess(IGitUICommands commands, ArgumentString arguments, string workingDirectory, string? input, bool useDialogSettings, string? process = null)
         : base(commands, consoleEmulatorsRegistry: null, useDialogSettings)
     {
+        _executorProvider = ServiceProvider.GetRequiredService<IGitExecutorProvider>();
         ProcessCallback = ProcessStart;
         AbortCallback = ProcessAbort;
         Remote = "";
@@ -142,7 +145,7 @@ public partial class FormProcess : FormStatus
         {
             ConsoleCommandRunner.KillCommandProcess();
 
-            GitModule module = new(ServiceProvider.GetRequiredService<IGitExecutorProvider>(), WorkingDirectory);
+            GitModule module = new(_executorProvider, WorkingDirectory);
             module.UnlockIndex(includeSubmodules: true);
         }
         catch

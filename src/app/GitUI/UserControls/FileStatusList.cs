@@ -15,6 +15,7 @@ using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.CommandsDialogs;
 using GitUI.Properties;
+using GitUI.ScriptsEngine;
 using GitUI.Theming;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
@@ -86,6 +87,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
     public FileStatusList()
     {
+        HotkeysEnabled = true;
         _moduleProvider = ServiceProvider.GetRequiredService<ICurrentGitModuleProvider>();
         _diffCalculator = new FileStatusDiffCalculator(_moduleProvider);
         InitializeComponent();
@@ -96,7 +98,7 @@ public sealed partial class FileStatusList : GitModuleControl
             _customDiffToolsSequence.Dispose();
         };
 
-        tsmiCopyPaths.Initialize(getUICommands: () => UICommands, ServiceProvider,
+        tsmiCopyPaths.Initialize(getUICommands: () => UICommands,
             getSelectedFilePaths: () => SelectedFolder is RelativePath relativePath
                 ? [relativePath.Value]
                 : SelectedItems.Select(fsi => fsi.Item.Name));
@@ -290,6 +292,7 @@ public sealed partial class FileStatusList : GitModuleControl
     // Wire up events to respond to Settings changes
     protected override void OnUICommandsSourceSet(IGitUICommandsSource source)
     {
+        _movePromptCreator = ServiceProvider.GetService<ISimplePromptCreator>();
         source.UICommandsChanged += OnUICommandsChanged;
         OnUICommandsChanged(source, null);
         return;
