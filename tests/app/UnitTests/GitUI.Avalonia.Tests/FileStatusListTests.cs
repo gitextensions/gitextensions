@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
@@ -136,20 +136,49 @@ public sealed class FileStatusListTests
             view.IsEffectivelyVisible.Should().BeTrue();
             TreeViewItem[] rows = Enumerable.Range(0, view.Items.Count).Select(index => (TreeViewItem)view.ContainerFromIndex(index)!).ToArray();
             TreeViewItem folder = rows.Single(row => row.Items.Count == 2);
+            ToggleButton chevron = folder.GetVisualDescendants().OfType<ToggleButton>()
+                .Single(button => button.TemplatedParent == folder && button.Name == "PART_ExpandCollapseChevron");
+            chevron.IsVisible.Should().Be(isFileTreeMode, "the native diff tree has no root expander");
             if (folder.IsExpanded)
             {
-                ToggleButton chevron = folder.GetVisualDescendants().OfType<ToggleButton>()
-                    .Single(button => button.TemplatedParent == folder && button.Name == "PART_ExpandCollapseChevron");
-                Point center = chevron.TranslatePoint(new Point(chevron.Bounds.Width / 2, chevron.Bounds.Height / 2), window)!.Value;
+                Control clickTarget = isFileTreeMode ? chevron : folder.GetVisualDescendants().OfType<ContentPresenter>()
+                    .Single(presenter => presenter.TemplatedParent == folder && presenter.Name == "PART_HeaderPresenter");
+                Point center = clickTarget.TranslatePoint(new Rect(clickTarget.Bounds.Size).Center, window)!.Value;
                 window.MouseDown(center, MouseButton.Left);
                 window.MouseUp(center, MouseButton.Left);
+                if (!isFileTreeMode)
+                {
+                    window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, keySymbol: null);
+                    window.KeyRelease(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, keySymbol: null);
+                }
+
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
             }
 
             folder.IsExpanded.Should().BeFalse();
+            if (!isFileTreeMode)
+            {
+                window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, keySymbol: null);
+                window.KeyRelease(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, keySymbol: null);
+                folder.IsExpanded.Should().BeTrue();
+                window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, keySymbol: null);
+                window.KeyRelease(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, keySymbol: null);
+                folder.IsExpanded.Should().BeFalse();
+                ((DiffTreeNode)folder.DataContext!).IsExpanded.Should().BeFalse();
+                window.UpdateLayout();
+
+                Point lastShown = GetFileRowPoint(window, view, rows.Length - 1);
+                window.MouseMove(lastShown);
+                window.MouseDown(lastShown, MouseButton.Left);
+                window.MouseUp(lastShown, MouseButton.Left);
+                Dispatcher.UIThread.RunJobs();
+                control.SelectedGitItems.Should().Equal(files[3]);
+            }
+
             Point origin = GetFileRowPoint(window, view, 0);
             Point below = new(origin.X, window.ClientSize.Height + 10);
+            window.MouseMove(origin);
             window.MouseDown(origin, MouseButton.Left);
             window.MouseMove(below, RawInputModifiers.LeftMouseButton);
             window.MouseUp(below, MouseButton.Left);
@@ -2648,24 +2677,51 @@ public sealed class FileStatusListTests
         GitItemStatus first = new("src/first.cs") { IsChanged = true, IsTracked = true };
         GitItemStatus second = new("readme.md") { IsChanged = true, IsTracked = true };
 
-        control.SetDiffs(
-            [new FileStatusWithDescription(null, revision, "Diff with parent", [first, second])],
-            isFileTreeMode: false);
+        Window host = new() { Width = 320, Height = 220, Content = control };
+        host.Show();
+        try
+        {
+            control.SetDiffs(
+                [new FileStatusWithDescription(null, revision, "Diff with parent", [first, second])],
+                isFileTreeMode: false);
+            Dispatcher.UIThread.RunJobs();
+            host.UpdateLayout();
 
-        TreeView diffTree = control.FindControl<TreeView>("tvDiffFiles")!;
-        DiffTreeNode header = diffTree.Items.Cast<DiffTreeNode>().Single();
-        header.Text.Should().Be("(2) Diff with parent");
-        header.IsGroupHeader.Should().BeTrue();
-        header.Item.Should().BeNull();
-        header.IsExpanded.Should().BeTrue();
-        header.Children.SelectMany(Flatten).Count(node => node.Item is not null).Should().Be(2);
-        diffTree.IsVisible.Should().BeTrue();
-        control.FindControl<ListBox>("lstFiles")!.IsVisible.Should().BeFalse();
-        control.SelectedGitItem.Should().Be(first);
+            TreeView diffTree = control.FindControl<TreeView>("tvDiffFiles")!;
+            DiffTreeNode header = diffTree.Items.Cast<DiffTreeNode>().Single();
+            header.Text.Should().Be("(2) Diff with parent");
+            header.IsGroupHeader.Should().BeTrue();
+            header.Item.Should().BeNull();
+            header.IsExpanded.Should().BeTrue();
+            header.Children.SelectMany(Flatten).Count(node => node.Item is not null).Should().Be(2);
+            diffTree.IsVisible.Should().BeTrue();
+            control.FindControl<ListBox>("lstFiles")!.IsVisible.Should().BeFalse();
+            control.SelectedGitItem.Should().Be(first);
 
-        diffTree.SelectedItem = header;
+            TreeViewItem headerRow = diffTree.TreeContainerFromItem(header).Should().BeOfType<TreeViewItem>().Which;
+            Control headerPresenter = GetHeaderPresenter(headerRow);
+            TreeViewItem file = diffTree.GetVisualDescendants().OfType<TreeViewItem>()
+                .Single(row => row.DataContext is DiffTreeNode node && node.Item?.Item == second);
+            Control filePresenter = GetHeaderPresenter(file);
 
-        control.SelectedGitItem.Should().BeNull("a revision summary is not a file selection");
+            headerPresenter.TranslatePoint(default, diffTree)!.Value.X.Should().Be(6,
+                "the original diff tree omits the root-level expander slot");
+            filePresenter.TranslatePoint(default, diffTree)!.Value.X.Should().Be(20,
+                "child rows keep the source File Status indent");
+            Point click = headerPresenter.TranslatePoint(new Rect(headerPresenter.Bounds.Size).Center, host)!.Value;
+            host.MouseDown(click, MouseButton.Left);
+            host.MouseUp(click, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            control.SelectedGitItem.Should().BeNull("a revision summary is not a file selection");
+        }
+        finally
+        {
+            host.Close();
+        }
+
+        static Control GetHeaderPresenter(Control row)
+            => row.GetVisualDescendants().OfType<Control>()
+                .Single(control => control.Name == "PART_HeaderPresenter" && control.FindAncestorOfType<TreeViewItem>() == row);
     }
 
     [AvaloniaTest]

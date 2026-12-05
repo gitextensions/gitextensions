@@ -90,6 +90,33 @@ public sealed class MenuPaintTests
     }
 
     [AvaloniaTest]
+    public void Toolbar_buttons_should_show_the_disabled_image_and_restore_the_enabled_source()
+    {
+        using WriteableBitmap source = CreateSource(Color.FromRgb(225, 29, 29));
+        Image image = new() { Source = source, Width = 16, Height = 16 };
+        Button command = new() { Content = image, Width = 23, Height = 22, IsEnabled = false };
+        command.Classes.Add("gitextensions-toolbar-button");
+        Window window = new() { Content = command, Width = 180, Height = 80 };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            NativeMenuImage.GetUseDisabledRendering(image).Should().BeTrue();
+            image.Source.Should().NotBeSameAs(source);
+
+            command.IsEnabled = true;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            image.Source.Should().BeSameAs(source);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase("light", "dark")]
     [TestCase("dark", "light")]
     public void Disabled_matrix_should_be_chosen_on_the_first_actual_disabled_draw_and_survive_theme_changes(string first, string second)

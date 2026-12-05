@@ -34,27 +34,6 @@ internal sealed class DiffBackgroundRenderer : IBackgroundRenderer
             return;
         }
 
-        foreach (VisualLine visualLine in textView.VisualLines)
-        {
-            int lineNumber = visualLine.FirstDocumentLine.LineNumber;
-            if (!service.LinesInfo.DiffLines.TryGetValue(lineNumber, out DiffLineInfo? info))
-            {
-                continue;
-            }
-
-            IBrush? brush = GetLineBrush(info, service.UseBackgroundColoring);
-            if (brush is not null)
-            {
-                drawingContext.FillRectangle(
-                    brush,
-                    new Avalonia.Rect(
-                        0,
-                        visualLine.VisualTop - textView.ScrollOffset.Y,
-                        textView.Bounds.Width,
-                        visualLine.Height));
-            }
-        }
-
         if (service.UseBackgroundColoring)
         {
             foreach (DiffTextMarker marker in service.TextMarkers)
@@ -73,32 +52,6 @@ internal sealed class DiffBackgroundRenderer : IBackgroundRenderer
                 DrawSegment(textView, drawingContext, marker.Offset, marker.Length, dimBrush);
             }
         }
-    }
-
-    private IBrush? GetLineBrush(DiffLineInfo info, bool useBackgroundColoring)
-    {
-        if (info.LineType == DiffLineType.Header)
-        {
-            // The original marks the header text and paints the line-number gutter,
-            // but leaves the remaining editor row at its normal background color.
-            return null;
-        }
-
-        if (!useBackgroundColoring)
-        {
-            return null;
-        }
-
-        return info.LineType switch
-        {
-            DiffLineType.Minus => info.IsMovedLine
-                ? GetBrush("GitExtensionsDiffMovedRemovedBrush", GetAppColor(AppColor.AnsiTerminalMagentaBackNormal))
-                : GetBrush("GitExtensionsDiffRemovedBrush", GetAppColor(AppColor.AnsiTerminalRedBackNormal)),
-            DiffLineType.Plus => info.IsMovedLine
-                ? GetBrush("GitExtensionsDiffMovedAddedBrush", GetAppColor(AppColor.AnsiTerminalBlueBackNormal))
-                : GetBrush("GitExtensionsDiffAddedBrush", GetAppColor(AppColor.AnsiTerminalGreenBackNormal)),
-            _ => null,
-        };
     }
 
     private IBrush GetMarkerBrush(DiffMarkerKind kind)
