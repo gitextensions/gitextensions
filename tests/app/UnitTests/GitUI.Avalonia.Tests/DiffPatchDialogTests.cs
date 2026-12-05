@@ -1,9 +1,11 @@
+using System.Diagnostics;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
@@ -976,6 +978,120 @@ public sealed class DiffPatchDialogTests
         string expected = change == "closed" ? previousPath : selectedPath;
         accessor.OutputPath.Text.Should().Be(expected);
         AppSettings.LastFormatPatchDir.Value.Should().Be(expected);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Format_patch_input_should_export_the_selected_range_and_remember_its_folder_on_reopen()
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleTestHelper repository = new(nameof(DiffPatchDialogTests));
+        GitModule module = repository.Module;
+        repository.CreateRepoFile("work.txt", "base\n");
+        module.GitExecutable.RunCommand("add -- work.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m base").Should().BeTrue();
+        repository.CreateRepoFile("work.txt", "first\n");
+        module.GitExecutable.RunCommand("commit --quiet -am first").Should().BeTrue();
+        ObjectId first = module.GetCurrentCheckout();
+        repository.CreateRepoFile("work.txt", "second\n");
+        module.GitExecutable.RunCommand("commit --quiet -am second").Should().BeTrue();
+        ObjectId second = module.GetCurrentCheckout();
+        string previous = Directory.CreateDirectory(Path.Combine(repository.TemporaryPath, "previous")).FullName;
+        string destination = Directory.CreateDirectory(Path.Combine(repository.TemporaryPath, "patch destination")).FullName;
+        AppSettings.LastFormatPatchDir.Value = previous;
+        (IGitUICommands commands, _) = CreateCommands();
+        commands.Module.Returns(module);
+
+        using (FormFormatPatch form = new(commands) { Width = 950, Height = 560 })
+        {
+            using IDisposable boxes = DialogTestSupport.UseNativeMessageBoxes();
+            int prompts = 0;
+            using IDisposable approval = DialogTestSupport.OnMessageBoxOpened(dialog =>
+            {
+                try
+                {
+                    prompts++;
+                    dialog.Owner.Should().BeSameAs(form);
+                    dialog.Title.Should().Be("Patch result");
+                    Button ok = dialog.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "OK"));
+                    dialog.ClickControl(ok);
+                }
+                finally
+                {
+                    if (dialog.IsVisible)
+                    {
+                        dialog.Close();
+                    }
+                }
+            });
+            int requests = 0;
+            using IDisposable picker = DialogTestSupport.UseNativeFolderPicker(form, _ => ++requests == 1 ? null : destination);
+            form.Show();
+            try
+            {
+                DialogTestSupport.FormatPatchAccessor controls = form.GetTestAccessor();
+                ListBox grid = controls.RevisionGrid._gridView;
+                Stopwatch stopwatch = Stopwatch.StartNew();
+                while ((grid.ItemCount < 3 || grid.ContainerFromIndex(0) is null) && stopwatch.Elapsed < TimeSpan.FromSeconds(15))
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    await Task.Delay(10);
+                }
+
+                grid.ItemCount.Should().BeGreaterThanOrEqualTo(3);
+                controls.OutputPath.Text.Should().Be(previous);
+                form.ClickControl(controls.OutputPath);
+                form.PressKey(Key.Tab, PhysicalKey.Tab);
+                controls.Browse.IsFocused.Should().BeTrue();
+                form.PressKey(Key.Enter, PhysicalKey.Enter);
+                controls.OutputPath.Text.Should().Be(previous);
+                form.ClickControl(controls.Browse);
+                controls.OutputPath.Text.Should().Be(destination);
+                requests.Should().Be(2);
+
+                GitRevision latest = grid.Items.OfType<GitRevision>().Single(revision => revision.ObjectId == second);
+                GitRevision prior = grid.Items.OfType<GitRevision>().Single(revision => revision.ObjectId == first);
+                form.ClickControl(grid.ContainerFromItem(latest)!);
+                Control row = grid.ContainerFromItem(prior)!;
+                Point hit = row.TranslatePoint(new Rect(row.Bounds.Size).Center, form)!.Value;
+                form.MouseDown(hit, MouseButton.Left, RawInputModifiers.Control);
+                form.MouseUp(hit, MouseButton.Left, RawInputModifiers.Control);
+                controls.RevisionGrid.GetSelectedRevisions().Select(revision => revision.ObjectId).Should().BeEquivalentTo(new[] { first, second });
+                for (int step = 0; step < 12 && !controls.FormatPatch.IsFocused; step++)
+                {
+                    form.PressKey(Key.Tab, PhysicalKey.Tab);
+                }
+
+                controls.FormatPatch.IsFocused.Should().BeTrue();
+                form.PressKey(Key.Enter, PhysicalKey.Enter);
+                prompts.Should().Be(1);
+                form.IsVisible.Should().BeFalse();
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+
+        string[] patches = Directory.GetFiles(destination, "*.patch").Order(StringComparer.Ordinal).ToArray();
+        patches.Select(Path.GetFileName).Should().Equal("0001-first.patch", "0002-second.patch");
+        File.ReadAllText(patches[0]).Should().StartWith($"From {first} ").And.Contain("+first");
+        File.ReadAllText(patches[1]).Should().StartWith($"From {second} ").And.Contain("+second");
+        using FormFormatPatch reopened = new(commands);
+        reopened.Show();
+        try
+        {
+            reopened.GetTestAccessor().OutputPath.Text.Should().Be(destination);
+            reopened.PressKey(Key.Escape, PhysicalKey.Escape);
+            reopened.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            reopened.Close();
+        }
+
+        Directory.GetFiles(destination, "*.patch").Should().BeEquivalentTo(patches);
+        module.GetCurrentCheckout().Should().Be(second);
     }
 
     [AvaloniaTest]
