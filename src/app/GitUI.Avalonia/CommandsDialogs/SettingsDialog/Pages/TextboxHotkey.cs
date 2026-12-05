@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
@@ -45,9 +46,11 @@ public class TextboxHotkey : TextBox
             if (_keyData != WinFormsShims.Keys.None)
             {
                 // TODO: do not change text color on already assigned keys, which occur only once
-                if (HotkeySettingsManager.IsUniqueKey(_keyData))
+                if (HotkeySettingsManager.IsUniqueKey(_keyData)
+                    && this.TryFindResource("GitExtensionsHotkeyAssignedForegroundBrush", ActualThemeVariant, out object? resource)
+                    && resource is IBrush assignedForeground)
                 {
-                    Foreground = Brushes.Red;
+                    Foreground = assignedForeground;
                 }
                 else
                 {

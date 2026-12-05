@@ -52,6 +52,27 @@ public sealed class CreateBranchTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormCreateBranch_should_keep_the_native_disabled_checked_indicator(bool dark)
+    {
+        using FormCreateBranch form = new() { RequestedThemeVariant = dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light };
+        form.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            CheckBox clear = form.FindControl<CheckBox>("chkClearOrphan")!;
+            clear.IsEnabled.Should().BeFalse();
+            clear.IsChecked.Should().BeTrue();
+            clear.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Color.Parse(dark ? "#4A4A4A" : "#C3C3C3"));
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormCreateBranch_should_use_existing_translation_keys_once()
     {
         FormCreateBranch form = new();

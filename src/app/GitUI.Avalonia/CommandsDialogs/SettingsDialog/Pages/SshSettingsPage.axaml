@@ -2,15 +2,32 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:winFormsEvents="using:GitUI.Compat.WinFormsEvents"
              x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.SshSettingsPage">
-  <StackPanel Margin="12"
-              Spacing="8">
+  <UserControl.Styles>
+    <Style Selector="RadioButton">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="3" />
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="Margin" Value="3" />
+      <Setter Property="MinHeight" Value="21" />
+      <Setter Property="Height" Value="21" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="Margin" Value="3" />
+      <Setter Property="MinWidth" Value="75" />
+      <Setter Property="MinHeight" Value="25" />
+      <Setter Property="Height" Value="25" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel>
     <GroupBox x:Name="groupBox1"
+              Classes="gitextensions-native-group-box"
               Header="Specify which ssh client to use">
-      <Grid Margin="8"
+      <Grid Margin="5,3,5,5"
             ColumnDefinitions="140,*,Auto"
-            RowDefinitions="Auto,Auto,Auto"
-            ColumnSpacing="6"
-            RowSpacing="6">
+            RowDefinitions="Auto,Auto,Auto">
         <winFormsEvents:RadioButton x:Name="Putty"
                      Grid.Row="0"
                      GroupName="SshClient"
@@ -20,9 +37,11 @@
                    Grid.RowSpan="2"
                    Grid.Column="1"
                    Grid.ColumnSpan="2"
-                   Padding="8"
-                   Background="{DynamicResource GitExtensionsInactiveSelectionBackgroundBrush}"
-                     Text="OpenSSH is a commandline tool. PuTTY is more userfriendly to use for windows users,&#xA;but requires the PuTTY authentication client to run  in the background.&#xA;When OpenSSH is used, command line dialogs are shown!&#xA;"
+                   Margin="3"
+                   Background="{DynamicResource GitExtensionsKnownColorInfoBrush}"
+                   Foreground="{DynamicResource GitExtensionsKnownColorInfoTextBrush}"
+                   VerticalAlignment="Center"
+                     Text="OpenSSH is a commandline tool. PuTTY is more userfriendly to use for windows users,&#xA;but requires the PuTTY authentication client to run  in the background.&#xA;When OpenSSH is used, command line dialogs are shown!"
                    TextWrapping="Wrap" />
         <winFormsEvents:RadioButton x:Name="OpenSSH"
                      Grid.Row="1"
@@ -43,15 +62,15 @@
       </Grid>
     </GroupBox>
     <GroupBox x:Name="groupBox2"
+              Classes="gitextensions-native-group-box"
               Header="Configure PuTTY">
-      <Grid Margin="8"
+      <Grid Margin="5,3,5,5"
             ColumnDefinitions="140,*,Auto"
-            RowDefinitions="Auto,Auto,Auto,Auto"
-            ColumnSpacing="6"
-            RowSpacing="6">
+            RowDefinitions="Auto,Auto,Auto,Auto">
         <TextBlock x:Name="label15"
                    Grid.Row="0"
                    VerticalAlignment="Center"
+                   Margin="3,0"
                    Text="Path to plink" />
         <TextBox x:Name="PlinkPath"
                  Grid.Row="0"
@@ -64,6 +83,7 @@
         <TextBlock x:Name="label16"
                    Grid.Row="1"
                    VerticalAlignment="Center"
+                   Margin="3,0"
                    Text="Path to puttygen" />
         <TextBox x:Name="PuttygenPath"
                  Grid.Row="1"
@@ -76,6 +96,7 @@
         <TextBlock x:Name="label17"
                    Grid.Row="2"
                    VerticalAlignment="Center"
+                   Margin="3,0"
                    Text="Path to pageant" />
         <TextBox x:Name="PageantPath"
                  Grid.Row="2"
@@ -89,6 +110,7 @@
                   Grid.Row="3"
                   Grid.Column="1"
                   Grid.ColumnSpan="2"
+                  Margin="3"
                   Content="Automatically start authentication client when a private key is configured for a remote" />
       </Grid>
     </GroupBox>

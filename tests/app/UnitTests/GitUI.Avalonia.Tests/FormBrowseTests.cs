@@ -3,6 +3,7 @@ using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Avalonia;
@@ -364,6 +365,104 @@ public sealed class FormBrowseTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    [Platform(Include = "Win")]
+    public async Task Browse_file_tree_input_should_keep_registered_windows_icons_with_their_files_after_refresh()
+    {
+        AppSettings.ShowSplitViewLayout.Value = true;
+        AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        const string textFile = "association.txt";
+        const string renamedTextFile = "renamed.txt";
+        const string pngFile = "association.png";
+        const string zipFile = "association.zip";
+        foreach (string name in new[] { textFile, pngFile, zipFile })
+        {
+            File.WriteAllText(Path.Combine(module.WorkingDir, name), $"content in {name}");
+        }
+
+        Commit("Add files with desktop associations");
+        ObjectId initial = module.GetCurrentCheckout();
+        WindowsAssociatedFileIconSource source = new();
+        string textIcon = RegisteredIcon(textFile);
+        string pngIcon = RegisteredIcon(pngFile);
+        string zipIcon = RegisteredIcon(zipFile);
+        new[] { textIcon, pngIcon, zipIcon }.Distinct().Should().HaveCountGreaterThan(1);
+
+        FileAssociatedIconProvider provider = new();
+        provider.ResetCache();
+        WinFormsShims.IIconExtractor? previous = WinFormsShims.ShimHost.IconExtractor;
+        WinFormsShims.ShimHost.IconExtractor = new AssociatedFileIconExtractor(source);
+        try
+        {
+            using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments()) { Width = 1200, Height = 850 };
+            form.Show();
+            await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == initial);
+            Click(form, form.TreeTabPage, MouseButton.Left);
+
+            TreeView tree = form.fileTree.FileStatusList.FindControl<TreeView>("tvFiles")!;
+            await WaitUntilAsync(() => form.fileTree.DisplayedRevision?.ObjectId == initial
+                && RowIcon(textFile) == textIcon && RowIcon(pngFile) == pngIcon && RowIcon(zipFile) == zipIcon);
+
+            File.Move(Path.Combine(module.WorkingDir, textFile), Path.Combine(module.WorkingDir, renamedTextFile));
+            Commit("Rename the associated text file");
+            ObjectId refreshed = module.GetCurrentCheckout();
+            form.PressKey(Key.F5, PhysicalKey.F5);
+            var grid = form.RevisionGrid._gridView;
+            await WaitUntilAsync(() => grid.Items.OfType<GitRevision>().Any(revision => revision.ObjectId == refreshed));
+            GitRevision newRevision = grid.Items.OfType<GitRevision>().Single(revision => revision.ObjectId == refreshed);
+            grid.ScrollIntoView(newRevision);
+            await WaitUntilAsync(() => grid.ContainerFromItem(newRevision) is { IsEffectivelyVisible: true });
+            Click(form, grid.ContainerFromItem(newRevision)!, MouseButton.Left);
+            await WaitUntilAsync(() => form.fileTree.DisplayedRevision?.ObjectId == refreshed
+                && RowIcon(renamedTextFile) == textIcon && RowIcon(pngFile) == pngIcon && RowIcon(zipFile) == zipIcon);
+            RowIcon(textFile).Should().BeNull();
+
+            TreeViewItem renamedRow = FindRow(renamedTextFile)!;
+            Control header = renamedRow.GetVisualDescendants().OfType<Control>()
+                .Single(control => control.Name == "PART_HeaderPresenter" && ReferenceEquals(control.TemplatedParent, renamedRow));
+            Click(form, header, MouseButton.Left);
+            await WaitUntilAsync(() => form.fileTree.FileViewer.GetText().Contains($"content in {textFile}", StringComparison.Ordinal));
+            form.fileTree.FileStatusList.SelectedItem!.Item.Name.Should().Be(renamedTextFile);
+            form.Close();
+
+            TreeViewItem? FindRow(string name)
+                => tree.GetVisualDescendants().OfType<TreeViewItem>()
+                    .FirstOrDefault(row => row.DataContext is FileTreeNode { IsFolder: false } node && node.FullPath == name);
+
+            string? RowIcon(string name)
+                => FindRow(name)?.GetVisualDescendants().OfType<Image>().FirstOrDefault()?.Source is Bitmap bitmap
+                    ? Fingerprint(bitmap)
+                    : null;
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.IconExtractor = previous;
+            provider.ResetCache();
+        }
+
+        void Commit(string message)
+        {
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "-A" }).Should().BeTrue();
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", message.Quote() }).Should().BeTrue();
+        }
+
+        string RegisteredIcon(string name)
+        {
+            using Bitmap icon = (Bitmap)source.Get(module.WorkingDir, name)!;
+            icon.Should().NotBeNull();
+            return Fingerprint(icon);
+        }
+
+        static string Fingerprint(Bitmap bitmap)
+        {
+            using MemoryStream output = new();
+            bitmap.Save(output, PngBitmapEncoderOptions.Default);
+            return Convert.ToHexString(SHA256.HashData(output.ToArray()));
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public async Task Revision_diff_patch_input_should_stage_only_the_selected_historical_line_and_refresh_browse()
     {
         const string tracked = "tracked.txt";
@@ -696,6 +795,15 @@ public sealed class FormBrowseTests
                     openSsh.IsChecked.Should().BeTrue();
                     otherPath.IsEnabled.Should().BeFalse();
                     putty.IsVisible.Should().Be(OperatingSystem.IsWindows());
+                    using (form.CaptureRenderedFrame())
+                    {
+                        TextBlock description = page.FindControl<TextBlock>("label18")!;
+                        form.TryFindResource("GitExtensionsKnownColorInfoBrush", form.ActualThemeVariant, out object? info).Should().BeTrue();
+                        ((ISolidColorBrush)description.Background!).Color.Should().Be(((ISolidColorBrush)info!).Color);
+                        otherPath.Bounds.Height.Should().Be(21);
+                        browse.Bounds.Height.Should().Be(25);
+                    }
+
                     if (OperatingSystem.IsWindows())
                     {
                         Click(form, putty, MouseButton.Left);
@@ -1669,7 +1777,22 @@ public sealed class FormBrowseTests
                 {
                     PluginSettingsPage page = Page(form);
                     await WaitUntilAsync(() => TopLevel.GetTopLevel(page) == form && page.IsEffectivelyVisible);
-                    RadioButton local = ((Control)page.GuiControl).FindControl<RadioButton>("LocalRB")!;
+                    Control header = (Control)page.GuiControl;
+                    RadioButton effective = header.FindControl<RadioButton>("EffectiveRB")!;
+                    if (effective.IsChecked != true)
+                    {
+                        form.ClickControl(effective);
+                    }
+
+                    using IDisposable? frame = form.CaptureRenderedFrame();
+                    form.TryFindResource("GitExtensionsKnownColorControlDarkBrush", form.ActualThemeVariant, out object? disabledText).Should().BeTrue();
+                    Color disabledColor = ((ISolidColorBrush)disabledText!).Color;
+                    Grid table = page.FindControl<Grid>("tableLayoutPanel1")!.Children.OfType<Grid>().Single();
+                    table.Children.OfType<TextBlock>().Select(caption => (caption.Foreground as ISolidColorBrush)?.Color)
+                        .Should().OnlyContain(color => color == disabledColor);
+                    GetEditors(form).Should().OnlyContain(editor => !editor.IsEffectivelyEnabled);
+
+                    RadioButton local = header.FindControl<RadioButton>("LocalRB")!;
                     if (local.IsChecked != true)
                     {
                         form.ClickControl(local);
@@ -1929,6 +2052,157 @@ public sealed class FormBrowseTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public async Task Effective_Git_advanced_settings_should_restore_native_disabled_colors_and_allow_local_editing()
+    {
+        GitUICommands commands = new(_serviceContainer, CreateRepositoryWithInitialCommit());
+        using FormSettings form = new(commands, new SettingsPageReferenceByType(typeof(GitConfigAdvancedSettingsPage))) { Width = 1120, Height = 880 };
+        form.Show();
+        GitConfigAdvancedSettingsPage page = form.GetLogicalDescendants().OfType<GitConfigAdvancedSettingsPage>().Single();
+        await WaitUntilAsync(() => page.IsEffectivelyVisible);
+        Control header = (Control)page.GuiControl;
+        RadioButton effective = header.FindControl<RadioButton>("EffectiveRB")!;
+        if (effective.IsChecked != true)
+        {
+            Click(form, effective, MouseButton.Left);
+        }
+
+        Label caption = page.FindControl<Label>("lblPullFF")!;
+        Grid settings = page.FindControl<Grid>("tlpnlMain")!;
+        ComboBox field = settings.Children.OfType<ComboBox>().Single(combo => Grid.GetRow(combo) == 0);
+        using (form.CaptureRenderedFrame())
+        {
+            field.IsEffectivelyEnabled.Should().BeFalse();
+            form.TryFindResource("GitExtensionsKnownColorControlDarkBrush", form.ActualThemeVariant, out object? disabledText).Should().BeTrue();
+            ((ISolidColorBrush)caption.Foreground!).Color.Should().Be(((ISolidColorBrush)disabledText!).Color);
+            form.TryFindResource("GitExtensionsNativeButtonDisabledBackgroundBrush", form.ActualThemeVariant, out object? disabledBackground).Should().BeTrue();
+            Border surface = field.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "Background");
+            ((ISolidColorBrush)surface.Background!).Color.Should().Be(((ISolidColorBrush)disabledBackground!).Color);
+            TextBox editor = field.GetVisualDescendants().OfType<TextBox>().Single(textBox => textBox.Name == "PART_EditableTextBox");
+            Border editorSurface = editor.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_BorderElement");
+            form.TryFindResource("GitExtensionsTextInputBackgroundBrush", form.ActualThemeVariant, out object? textInputBackground).Should().BeTrue();
+            ((ISolidColorBrush)editorSurface.Background!).Color.Should().Be(((ISolidColorBrush)textInputBackground!).Color);
+        }
+
+        Click(form, header.FindControl<RadioButton>("LocalRB")!, MouseButton.Left);
+        await WaitUntilAsync(() => field.IsEffectivelyEnabled);
+        Click(form, form.FindControl<Button>("buttonCancel")!, MouseButton.Left);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Checklist_registry_input_should_discover_installed_Git_and_reopen_the_installed_global_editor()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("The Git for Windows registry discovery route is Windows-only.");
+            return;
+        }
+
+        const string uninstallKey = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Git_is1";
+        string? install = Microsoft.Win32.Registry.GetValue(uninstallKey, "InstallLocation", null) as string;
+        string editorPath = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+        string? registryGit = install is null ? null : Path.Combine(install, "bin", "git.exe");
+        if (!File.Exists(registryGit) || !File.Exists(editorPath))
+        {
+            Assert.Ignore("This route requires registered Git for Windows and the installed Windows editor.");
+            return;
+        }
+
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        using AppSettingsTestScope settings = new();
+        string[] variables = ["GITEXT_GIT", "ProgramFiles", "ProgramFiles(x86)", "PATH", "GIT_CONFIG_GLOBAL", "GIT_EDITOR", "VISUAL", "EDITOR"];
+        Dictionary<string, string?> environment = variables.ToDictionary(name => name, Environment.GetEnvironmentVariable);
+        using IDisposable restoreEnvironment = System.Reactive.Disposables.Disposable.Create(() =>
+        {
+            foreach ((string name, string? value) in environment)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+        });
+
+        Environment.SetEnvironmentVariable("GITEXT_GIT", null);
+        Environment.SetEnvironmentVariable("ProgramFiles", module.WorkingDirGitDir);
+        Environment.SetEnvironmentVariable("ProgramFiles(x86)", module.WorkingDirGitDir);
+        Environment.SetEnvironmentVariable("PATH", Environment.SystemDirectory);
+        Environment.SetEnvironmentVariable("GIT_CONFIG_GLOBAL", Path.Combine(module.WorkingDirGitDir, "parity-global.gitconfig"));
+        Environment.SetEnvironmentVariable("GIT_EDITOR", null);
+        Environment.SetEnvironmentVariable("VISUAL", null);
+        Environment.SetEnvironmentVariable("EDITOR", null);
+
+        AppSettings.GitCommandValue = registryGit!;
+        using IDisposable nativeMessages = DialogTestSupport.UseNativeMessageBoxes();
+        using (FormSettings form = new(commands, ChecklistSettingsPage.GetPageReference()) { Width = 1120, Height = 880 })
+        {
+            form.Show();
+            ChecklistSettingsPage checklist = form.GetLogicalDescendants().OfType<ChecklistSettingsPage>().Single();
+            await WaitUntilAsync(() => checklist.IsEffectivelyVisible);
+            TaskCompletionSource acknowledged = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            using IDisposable message = DialogTestSupport.OnMessageBoxOpened(dialog =>
+            {
+                try
+                {
+                    dialog.Owner.Should().BeSameAs(form);
+                    Button ok = dialog.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "OK"));
+                    Click(dialog, ok, MouseButton.Left);
+                    acknowledged.TrySetResult();
+                }
+                catch (Exception exception)
+                {
+                    dialog.Close();
+                    acknowledged.TrySetException(exception);
+                }
+            });
+            AppSettings.GitCommandValue = Path.Combine(module.WorkingDirGitDir, "missing-git");
+            Click(form, checklist.FindControl<Button>("GitFound")!, MouseButton.Left);
+            await acknowledged.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            Path.GetFullPath(AppSettings.GitCommandValue).Should().Be(registryGit, "the registry is the first available Git installation");
+            Click(form, form.FindControl<Button>("buttonOk")!, MouseButton.Left);
+            await WaitUntilAsync(() => !form.IsVisible);
+        }
+
+        using (FormSettings form = await OpenGlobalConfigAsync())
+        {
+            ComboBox editor = Page(form).FindControl<ComboBox>("GlobalEditor")!;
+            TextBox field = editor.GetVisualDescendants().OfType<TextBox>().Single();
+            Click(form, field, MouseButton.Left);
+            form.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+            form.KeyTextInput(editorPath);
+            form.PressKey(Key.Tab, PhysicalKey.Tab);
+            Click(form, form.FindControl<Button>("buttonOk")!, MouseButton.Left);
+            await WaitUntilAsync(() => !form.IsVisible);
+        }
+
+        using FormSettings reopened = await OpenGlobalConfigAsync();
+        using CommonLogic settingsStore = new(module);
+        string? token = settingsStore.GetGlobalEditor();
+        token.Should().NotBeNullOrEmpty();
+        Path.GetFullPath(token!).Should().Be(editorPath);
+        Path.GetFullPath(Page(reopened).FindControl<ComboBox>("GlobalEditor")!.Text!).Should().Be(editorPath);
+        new Executable(AppSettings.GitCommandValue, module.WorkingDir).GetOutput("--version").Should().Contain("git version");
+        Click(reopened, reopened.FindControl<Button>("buttonCancel")!, MouseButton.Left);
+
+        async Task<FormSettings> OpenGlobalConfigAsync()
+        {
+            FormSettings form = new(commands, GitConfigSettingsPage.GetPageReference()) { Width = 1120, Height = 880 };
+            form.Show();
+            await WaitUntilAsync(() => Page(form).IsEffectivelyVisible);
+            RadioButton global = ((Control)Page(form).GuiControl).FindControl<RadioButton>("GlobalRB")!;
+            if (global.IsChecked != true)
+            {
+                Click(form, global, MouseButton.Left);
+            }
+
+            await WaitUntilAsync(() => Page(form).FindControl<ComboBox>("GlobalEditor")!.IsEffectivelyEnabled);
+            return form;
+        }
+
+        static GitConfigSettingsPage Page(FormSettings form)
+            => form.GetLogicalDescendants().OfType<GitConfigSettingsPage>().Single();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public async Task Git_tools_folder_input_should_keep_only_the_approved_path_and_resolve_the_configured_shell()
     {
         GitModule module = CreateRepositoryWithInitialCommit();
@@ -2110,7 +2384,8 @@ public sealed class FormBrowseTests
             AdvancedSettingsPage page = Page(form);
             ComboBox separator = page.FindControl<ComboBox>("cboAutoNormaliseSymbol")!;
             separator.IsEffectivelyEnabled.Should().BeFalse();
-            form.ClickControl(page.FindControl<CheckBox>("chkAutoNormaliseBranchName")!);
+            SettingsCheckBox settingsCheck = page.FindControl<SettingsCheckBox>("chkAutoNormaliseBranchName")!;
+            form.ClickControl(settingsCheck.FindControl<CheckBox>("checkBox")!);
             separator.IsEffectivelyEnabled.Should().BeTrue();
             form.ClickControl(separator);
             await WaitUntilAsync(() => separator.IsDropDownOpen && separator.ContainerFromIndex(1) is ComboBoxItem);
@@ -2124,8 +2399,13 @@ public sealed class FormBrowseTests
         using (FormSettings reopened = await OpenAsync())
         {
             AdvancedSettingsPage page = Page(reopened);
-            page.FindControl<CheckBox>("chkAutoNormaliseBranchName")!.IsChecked.Should().BeTrue();
+            page.FindControl<SettingsCheckBox>("chkAutoNormaliseBranchName")!.Checked.Should().BeTrue();
             page.FindControl<ComboBox>("cboAutoNormaliseSymbol")!.SelectedItem.Should().Be("-");
+            using IDisposable? frame = reopened.CaptureRenderedFrame();
+            CheckBox warning = page.FindControl<CheckBox>("chkUseLocalChangesAction")!;
+            warning.Bounds.Height.Should().BeGreaterThan(page.FindControl<CheckBox>("chkAlwaysShowCheckoutDlg")!.Bounds.Height);
+            warning.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_Indicator")
+                .VerticalAlignment.Should().Be(Avalonia.Layout.VerticalAlignment.Top);
             reopened.ClickControl(reopened.FindControl<Button>("buttonCancel")!);
         }
 
@@ -2477,7 +2757,14 @@ public sealed class FormBrowseTests
                     page.FindControl<Button>(button)!.Content.Should().BeOfType<string>().Which.Should().EndWith($", {size}");
                 }
 
-                page.FindControl<CheckBox>("ShowEolMarkerAsGlyph")!.IsChecked.Should().BeTrue();
+                using IDisposable? frame = reopened.CaptureRenderedFrame();
+                Grid layout = page.FindControl<Grid>("tableLayoutPanel1")!;
+                Button[] fontButtons = fonts.Select(font => page.FindControl<Button>(font.Button)!).ToArray();
+                fontButtons.Select(button => button.Bounds.Width).Distinct().Should().ContainSingle();
+                fontButtons[0].Bounds.Width.Should().BeLessThan(220);
+                CheckBox eolGlyph = page.FindControl<CheckBox>("ShowEolMarkerAsGlyph")!;
+                eolGlyph.TranslatePoint(default, layout)!.Value.X.Should().BeGreaterThan(fontButtons[0].Bounds.Right);
+                eolGlyph.IsChecked.Should().BeTrue();
                 reopened.ClickControl(reopened.FindControl<Button>("buttonCancel")!);
             }
 
@@ -4991,6 +5278,200 @@ public sealed class FormBrowseTests
                 process.Close();
                 completed.TrySetException(exception);
             }
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Browse_tree_context_input_should_track_a_local_ref_and_open_the_selected_submodule()
+    {
+        const string branchName = "context-topic";
+        const string renamedBranch = "context-topic-renamed";
+        const string childPath = "modules/child";
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog.Value = true;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        string sourceDirectory = Path.Combine(module.WorkingDir, ".git", "fixture-submodule");
+        Directory.CreateDirectory(sourceDirectory);
+        GitModule source = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), sourceDirectory);
+        source.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" }).Should().BeTrue();
+        source.SetSetting("user.name", "Avalonia Test");
+        source.SetSetting("user.email", "avalonia@example.com");
+        source.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "submodule" }).Should().BeTrue();
+        ObjectId childCommit = source.GetCurrentCheckout();
+
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("-c")
+        {
+            "protocol.file.allow=always", "submodule", "add", "--", sourceDirectory, childPath,
+        }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "add-submodule" }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { branchName }).Should().BeTrue();
+        ObjectId head = module.GetCurrentCheckout();
+        AppSettings.RepoObjectsTreeShowBranches.Value = true;
+        AppSettings.RepoObjectsTreeShowSubmodules.Value = true;
+        GitUICommands commands = new(_serviceContainer, module);
+
+        using (FormBrowse browse = new(commands, new BrowseArguments()) { Width = 1250, Height = 870 })
+        {
+            browse.Show();
+            RepoObjectsTree.TestAccessor accessor = await GetTreeAsync(browse);
+            TreeViewItem localRoot = accessor.TreeView.Items.OfType<TreeViewItem>().Single(item => item.Tag is LocalBranchTree);
+            await ExpandAsync(browse, localRoot);
+            TreeViewItem local = localRoot.Items.OfType<TreeViewItem>()
+                .Single(item => item.Tag is LocalBranchNode node && node.FullPath == branchName);
+            await SelectAndOpenMenuAsync(browse, accessor, local, keyboard: false);
+            MenuItem rename = accessor.GetActionMenuItem("RenameBranch");
+            rename.IsEffectivelyEnabled.Should().BeTrue();
+            TaskCompletionSource<string?> opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            using (Window.WindowOpenedEvent.AddClassHandler<FormRenameBranch>((dialog, _) => Dispatcher.UIThread.Post(() =>
+            {
+                try
+                {
+                    dialog.Owner.Should().BeSameAs(browse);
+                    TextBox name = dialog.FindControl<TextBox>("BranchNameTextBox")!;
+                    string? originalName = name.Text;
+                    Click(dialog, name, MouseButton.Left);
+                    dialog.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                    dialog.KeyTextInput(renamedBranch);
+                    Click(dialog, dialog.FindControl<Button>("Ok")!, MouseButton.Left);
+                    opened.TrySetResult(originalName);
+                }
+                catch (Exception exception)
+                {
+                    dialog.Close();
+                    opened.TrySetException(exception);
+                }
+            })))
+            {
+                Click(TopLevel.GetTopLevel(rename)!, rename, MouseButton.Left);
+                (await opened.Task.WaitAsync(TimeSpan.FromSeconds(15))).Should().Be(branchName);
+            }
+
+            await WaitUntilAsync(() => !accessor.ContextMenu.IsOpen && module.RevParse($"refs/heads/{renamedBranch}") == head);
+            module.RevParse($"refs/heads/{branchName}").IsZero.Should().BeTrue();
+
+            TreeViewItem submoduleRoot = accessor.TreeView.Items.OfType<TreeViewItem>().Single(item => item.Tag is SubmoduleTree);
+            await ExpandAsync(browse, submoduleRoot);
+            TreeViewItem superproject = Nodes(submoduleRoot).Single(item => item.Tag is SubmoduleNode { IsCurrent: true });
+            await ExpandAsync(browse, superproject);
+            await SelectAndOpenMenuAsync(browse, accessor, superproject, keyboard: true);
+            MenuItem manage = accessor.GetActionMenuItem("ManageSubmodules");
+            manage.IsEffectivelyEnabled.Should().BeTrue();
+            TaskCompletionSource inspected = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (Window.WindowOpenedEvent.AddClassHandler<Window>((window, eventArgs) =>
+            {
+                if (window is FormSubmodules dialog)
+                {
+                    Dispatcher.UIThread.Post(() => _ = InspectSubmoduleAsync(dialog));
+                }
+            }))
+            {
+                Click(TopLevel.GetTopLevel(manage)!, manage, MouseButton.Left);
+                await inspected.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            }
+
+            string superprojectPath = ((SubmoduleNode)superproject.Tag!).Info.Path;
+            await WaitUntilAsync(() => !accessor.ContextMenu.IsOpen
+                && accessor.TreeView.SelectedItem is TreeViewItem { Tag: SubmoduleNode { IsCurrent: true } selected }
+                && selected.Info.Path == superprojectPath,
+                () => "the refreshed tree should preserve the selected superproject");
+            submoduleRoot.IsExpanded.Should().BeTrue();
+            module.GetCurrentCheckout().Should().Be(head);
+
+            async Task InspectSubmoduleAsync(FormSubmodules dialog)
+            {
+                try
+                {
+                    dialog.Owner.Should().BeSameAs(browse);
+                    ListBox modules = dialog.FindControl<ListBox>("Submodules")!;
+                    await WaitUntilAsync(() => modules.Items.Count == 1 && modules.ContainerFromIndex(0) is Control { Bounds.Width: > 0 });
+                    Click(dialog, modules.ContainerFromIndex(0)!, MouseButton.Left);
+                    dialog.FindControl<TextBox>("SubModuleLocalPath")!.Text.Should().Be(childPath);
+                    dialog.Close();
+                    inspected.TrySetResult();
+                }
+                catch (Exception exception)
+                {
+                    dialog.Close();
+                    inspected.TrySetException(exception);
+                }
+            }
+        }
+
+        using FormBrowse reopened = new(commands, new BrowseArguments()) { Width = 1250, Height = 870 };
+        reopened.Show();
+        RepoObjectsTree.TestAccessor reopenedTree = await GetTreeAsync(reopened);
+        TreeViewItem reopenedLocal = reopenedTree.TreeView.Items.OfType<TreeViewItem>().Single(item => item.Tag is LocalBranchTree);
+        await WaitUntilAsync(() => reopenedLocal.Items.OfType<TreeViewItem>()
+            .Any(item => item.Tag is LocalBranchNode node && node.FullPath == renamedBranch));
+        module.RevParse($"refs/heads/{renamedBranch}").Should().Be(head);
+        TreeViewItem restoredRoot = reopenedTree.TreeView.Items.OfType<TreeViewItem>().Single(item => item.Tag is SubmoduleTree);
+        restoredRoot.IsExpanded.Should().BeTrue();
+        TreeViewItem child = Nodes(restoredRoot).Single(item => item.Tag is SubmoduleNode node && node.SubmoduleName == "child");
+        foreach (TreeViewItem parent in Nodes(restoredRoot).Where(item => !ReferenceEquals(item, restoredRoot) && !ReferenceEquals(item, child) && Nodes(item).Contains(child)))
+        {
+            await ExpandAsync(reopened, parent);
+        }
+
+        await SelectAndOpenMenuAsync(reopened, reopenedTree, child, keyboard: false);
+        MenuItem open = reopenedTree.GetActionMenuItem("OpenSubmodule");
+        open.IsEffectivelyEnabled.Should().BeTrue();
+        Click(TopLevel.GetTopLevel(open)!, open, MouseButton.Left);
+        string expectedDirectory = Path.GetFullPath(Path.Combine(module.WorkingDir, "modules", "child"));
+        await WaitUntilAsync(() => Path.TrimEndingDirectorySeparator(reopened.UICommands.Module.WorkingDir) == expectedDirectory);
+        reopened.UICommands.Module.GetCurrentCheckout().Should().Be(childCommit);
+
+        async Task<RepoObjectsTree.TestAccessor> GetTreeAsync(FormBrowse browse)
+        {
+            await browse.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            RepoObjectsTree.TestAccessor accessor = browse.GetLogicalDescendants().OfType<RepoObjectsTree>().Single().GetTestAccessor();
+            await WaitUntilAsync(() => accessor.TreeView.Items.OfType<TreeViewItem>()
+                .Where(item => item.Tag is SubmoduleTree).SelectMany(Nodes)
+                .Any(item => item.Tag is SubmoduleNode node && node.SubmoduleName == "child"));
+            return accessor;
+        }
+
+        static IEnumerable<TreeViewItem> Nodes(TreeViewItem root)
+            => new[] { root }.Concat(root.Items.OfType<TreeViewItem>().SelectMany(Nodes));
+
+        static async Task ExpandAsync(FormBrowse browse, TreeViewItem item)
+        {
+            if (!item.IsExpanded)
+            {
+                await ClickHeaderAsync(browse, item, MouseButton.Left);
+                browse.PressKey(Key.Right, PhysicalKey.ArrowRight);
+                await WaitUntilAsync(() => item.IsExpanded);
+            }
+        }
+
+        static async Task SelectAndOpenMenuAsync(FormBrowse browse, RepoObjectsTree.TestAccessor accessor, TreeViewItem row, bool keyboard)
+        {
+            await ClickHeaderAsync(browse, row, keyboard ? MouseButton.Left : MouseButton.Right);
+            if (keyboard)
+            {
+                await WaitUntilAsync(() => ReferenceEquals(accessor.TreeView.SelectedItem, row) && accessor.TreeView.IsKeyboardFocusWithin,
+                    () => "the selected submodule row should have keyboard focus before opening its context menu");
+                browse.PressKey(Key.Apps, PhysicalKey.ContextMenu);
+            }
+
+            await WaitUntilAsync(() => accessor.ContextMenu.IsOpen, () => $"the context menu did not open for {row.Tag?.GetType().Name}");
+            accessor.TreeView.SelectedItem.Should().BeSameAs(row);
+        }
+
+        static async Task ClickHeaderAsync(FormBrowse browse, TreeViewItem row, MouseButton button)
+        {
+            TextBlock caption = ((StackPanel)row.Header!).Children.OfType<TextBlock>().First();
+            Point position = default;
+            await WaitUntilAsync(() =>
+            {
+                using WriteableBitmap? frame = browse.CaptureRenderedFrame();
+                return caption.TranslatePoint(new Point(5, caption.Bounds.Height / 2), browse) is Point point
+                    && ReferenceEquals(browse.InputHitTest(position = point), caption);
+            }, () => $"the pointer should hit the visible caption for {row.Tag?.GetType().Name}");
+            browse.MouseMove(position);
+            browse.MouseDown(position, button);
+            browse.MouseUp(position, button);
         }
     }
 
