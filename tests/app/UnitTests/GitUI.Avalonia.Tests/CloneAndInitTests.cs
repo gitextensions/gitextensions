@@ -1036,17 +1036,23 @@ public sealed class CloneAndInitTests
         FormRemoteProcess? progress = null;
         using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormRemoteProcess>((dialog, _) =>
         {
-            if (ReferenceEquals(dialog.Owner, form))
+            // Avalonia raises WindowOpenedEvent before it assigns the dialog's Owner.
+            dialog.Opened += (_, _) =>
             {
-                progress = dialog;
-            }
+                if (ReferenceEquals(dialog.Owner, form))
+                {
+                    progress = dialog;
+                }
+            };
         });
         bool deadlineExpired = false;
+        string? timedOutOutput = null;
         DispatcherTimer deadline = new() { Interval = TimeSpan.FromSeconds(20) };
         deadline.Tick += (_, _) =>
         {
             deadline.Stop();
             deadlineExpired = true;
+            timedOutOutput = progress?.GetOutputString();
             progress?.Close();
         };
         try
@@ -1070,7 +1076,7 @@ public sealed class CloneAndInitTests
             deadline.Start();
             form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             deadline.Stop();
-            deadlineExpired.Should().BeFalse();
+            deadlineExpired.Should().BeFalse("the clone should finish before its timeout. Process output: {0}", timedOutOutput);
 
             GitModule cloned = new(executors, checkout);
             cloned.GetCurrentCheckout().Should().Be(expectedCommit);
