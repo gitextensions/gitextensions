@@ -45,8 +45,7 @@ bash eng/avalonia/flatpak/confined-action-sweep.sh /tmp/gitextensions-flatpak-ac
 The action sweep drives the application's XDG file and open portals (including cancel), an
 SSH push through the forwarded `ssh-agent`, a custom mergetool, sandbox-local Git credential
 storage/fill protocol, both theme roots, plugin-directory behavior, and product process-group
-cancellation. It does not claim that arbitrary host HTTPS credential-helper executables or
-Secret Service providers are available inside the sandbox. External
+cancellation. External
 terminals use `flatpak-spawn --host --watch-bus` and the host's PATH. Revoking host-command
 permission produces an explicit unavailable error. Configured Gource uses the same host
 launcher; its avatar directory comes from the host-visible temporary storage selected at startup.
@@ -56,6 +55,24 @@ a private helper overlay for external editor and diff/merge launches; saved Git 
 is unchanged and remains usable by host Git. At startup, known host tools are queried through
 the host service and temporary storage is accepted only after a host read of the same probe
 file succeeds. App-local launch proxies are never stored in the user's Git configuration.
+
+For HTTPS remotes, bundled Git sends Git credential protocol requests to host Git through
+the existing Flatpak host-command permission. Host Git runs the configured credential
+helpers in their usual environment, including helpers that use the host keyring. Host-Git
+mode runs those helpers directly. When the helpers provide no credentials, Git can ask
+for a username and a password or token in the Git Extensions prompt. Cancelling ends the
+authentication attempt. Git Extensions passes the response back to Git through a pipe.
+Any credential storage remains up to the helpers in your Git configuration.
+
+Run the installed application's credential smoke in a private Wayland session:
+
+```console
+bash eng/avalonia/flatpak/https-credentials-smoke.sh /tmp/gitextensions-flatpak-credentials
+```
+
+The smoke needs Xvfb and xdotool. It clones from a disposable loopback Git server
+with a host-only helper, with credentials entered into the graphical prompt, and
+with the prompt cancelled. It runs each case with bundled Git and with host Git.
 
 Settings → Paths offers an optional host-Git launcher; bundled Git remains the default.
 `/app/bin/gitextensions-host-git` forwards the working directory, Git/SSH environment,

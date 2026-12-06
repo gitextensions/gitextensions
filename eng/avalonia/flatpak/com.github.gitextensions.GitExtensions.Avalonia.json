@@ -79,6 +79,14 @@
         },
         {
           "type": "file",
+          "path": "gitextensions-credential.sh"
+        },
+        {
+          "type": "file",
+          "path": "gitextensions-askpass.sh"
+        },
+        {
+          "type": "file",
           "path": "gitextensions-editor.sh"
         },
         {
