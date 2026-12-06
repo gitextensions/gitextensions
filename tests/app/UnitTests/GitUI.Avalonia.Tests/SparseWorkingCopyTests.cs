@@ -71,11 +71,46 @@ public sealed class SparseWorkingCopyTests
         string? rulesAfterFirstAnswer = null;
         string? retainedDraft = null;
         Exception? failure = null;
-        form.Opened += (_, _) => Dispatcher.UIThread.Post(() =>
+        form.Opened += (_, _) => Dispatcher.UIThread.Post(() => _ = DriveCloseDialogAsync());
+        try
+        {
+            form.ShowDialog(owner: null).Should().Be(WinFormsShims.DialogResult.Cancel);
+            failure.Should().BeNull();
+            bool canceled = response == WinFormsShims.DialogResult.Cancel;
+            openAfterFirstAnswer.Should().Be(canceled);
+            resultAfterFirstAnswer.Should().Be(canceled ? WinFormsShims.DialogResult.None : WinFormsShims.DialogResult.Cancel);
+            rulesAfterFirstAnswer.Should().Be(response == WinFormsShims.DialogResult.Yes ? draft : original);
+            retainedDraft.Should().Be(draft);
+            prompts.Should().Be(canceled ? 2 : 1);
+        }
+        finally
+        {
+            hostField.SetValue(null, previousHost);
+        }
+
+        return;
+
+        async Task DriveCloseDialogAsync()
         {
             try
             {
                 FileViewer editor = form.GetVisualDescendants().OfType<FileViewer>().Single();
+                TaskCompletionSource textLoaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                EventHandler onTextLoaded = (_, _) => textLoaded.TrySetResult();
+                editor.TextLoaded += onTextLoaded;
+                try
+                {
+                    if (editor.GetText() != original)
+                    {
+                        await textLoaded.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                    }
+                }
+                finally
+                {
+                    editor.TextLoaded -= onTextLoaded;
+                }
+
+                editor.GetText().Should().Be(original);
                 form.GetVisualDescendants().OfType<CheckBox>().Single().IsChecked = false;
                 editor.TextEditor.Text = draft;
                 form.ClickControl(form.CancelButton!);
@@ -95,22 +130,6 @@ public sealed class SparseWorkingCopyTests
                     form.CancelButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 }
             }
-        });
-
-        try
-        {
-            form.ShowDialog(owner: null).Should().Be(WinFormsShims.DialogResult.Cancel);
-            failure.Should().BeNull();
-            bool canceled = response == WinFormsShims.DialogResult.Cancel;
-            openAfterFirstAnswer.Should().Be(canceled);
-            resultAfterFirstAnswer.Should().Be(canceled ? WinFormsShims.DialogResult.None : WinFormsShims.DialogResult.Cancel);
-            rulesAfterFirstAnswer.Should().Be(response == WinFormsShims.DialogResult.Yes ? draft : original);
-            retainedDraft.Should().Be(draft);
-            prompts.Should().Be(canceled ? 2 : 1);
-        }
-        finally
-        {
-            hostField.SetValue(null, previousHost);
         }
     }
 
