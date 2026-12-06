@@ -1,0 +1,79 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Chrome;
+using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Styling;
+using GitUI.Compat;
+using Tmds.DBus.Protocol;
+using Size = Avalonia.Size;
+
+namespace GitExtensionsTests;
+
+[TestFixture]
+public sealed class LinuxWindowChromeTests
+{
+    [Test]
+    public void Chrome_should_read_the_desktop_layout_and_color_scheme()
+    {
+        Dictionary<string, Dictionary<string, VariantValue>> desktop = new()
+        {
+            ["org.gnome.desktop.wm.preferences"] = new() { ["button-layout"] = "close:minimize,maximize" },
+            ["org.freedesktop.appearance"] = new() { ["color-scheme"] = 1u },
+        };
+
+        LinuxWindowChrome.GetButtonLayout(desktop).Should().Be("close:minimize,maximize");
+        LinuxWindowChrome.GetThemeVariant(desktop).Should().Be(ThemeVariant.Dark);
+        LinuxWindowChrome.GetButtonLayout([]).Should().Be(LinuxCaptionPanel.DefaultButtonLayout);
+        LinuxWindowChrome.GetThemeVariant([]).Should().Be(ThemeVariant.Default);
+    }
+
+    [AvaloniaTest]
+    public void Chrome_should_read_the_last_button_role_after_template_construction()
+    {
+        LinuxCaptionPanel layout = new();
+        Button close = new();
+        layout.Children.Add(close);
+        WindowDecorationProperties.SetElementRole(close, WindowDecorationsElementRole.CloseButton);
+
+        Window window = new() { Content = layout };
+        try
+        {
+            window.Show();
+            close.Classes.Should().NotContain("linux-caption-suppressed");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Chrome_should_place_caption_buttons_without_displacing_the_centered_title()
+    {
+        LinuxCaptionPanel layout = new() { ButtonLayout = "close,close:maximize,close" };
+        Panel title = new();
+        Button close = AddButton(WindowDecorationsElementRole.CloseButton);
+        Button maximize = AddButton(WindowDecorationsElementRole.MaximizeButton);
+        Button minimize = AddButton(WindowDecorationsElementRole.MinimizeButton);
+        layout.Children.Insert(0, title);
+        minimize.IsVisible = false;
+        Size viewport = new(500, 44);
+        layout.Measure(viewport);
+        layout.Arrange(new Rect(viewport));
+
+        close.Bounds.X.Should().BeLessThan(title.Bounds.X);
+        maximize.Bounds.X.Should().BeGreaterThan(title.Bounds.Right);
+        title.Bounds.Center.X.Should().Be(250);
+        minimize.Classes.Should().Contain("linux-caption-suppressed");
+        close.Classes.Should().NotContain("linux-caption-suppressed");
+
+        Button AddButton(WindowDecorationsElementRole role)
+        {
+            Button button = new() { Width = 28, Height = 28 };
+            WindowDecorationProperties.SetElementRole(button, role);
+            layout.Children.Add(button);
+            return button;
+        }
+    }
+}

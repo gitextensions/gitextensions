@@ -52,6 +52,26 @@ public sealed class XdgDesktopPortal : IXdgDesktopPortal
         }
     }
 
+    internal static async Task<Dictionary<string, Dictionary<string, VariantValue>>> ReadSettingsAsync(string[] namespaces)
+    {
+        using DBusConnection connection = await ConnectAsync();
+        MessageWriter writer = connection.GetMessageWriter();
+        writer.WriteMethodCallHeader(Destination, DesktopPath, "org.freedesktop.portal.Settings", "ReadAll", "as");
+        writer.WriteArray(namespaces);
+        return await connection.CallMethodAsync(writer.CreateMessage(), static (message, _) =>
+        {
+            Reader reader = message.GetBodyReader();
+            ArrayEnd entries = reader.ReadArrayStart(DBusType.DictEntry);
+            Dictionary<string, Dictionary<string, VariantValue>> settings = new(StringComparer.Ordinal);
+            while (reader.HasNext(entries))
+            {
+                settings.Add(reader.ReadString(), reader.ReadDictionaryOfStringToVariantValue());
+            }
+
+            return settings;
+        }, null).WaitAsync(RequestTimeout);
+    }
+
     private static async Task<DBusConnection> ConnectAsync()
     {
         string address = DBusAddress.Session
