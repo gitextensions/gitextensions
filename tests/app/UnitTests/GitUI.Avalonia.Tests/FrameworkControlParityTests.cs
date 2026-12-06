@@ -395,6 +395,42 @@ public sealed class FrameworkControlParityTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Settings_input_templates_should_use_native_disabled_colors(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        TextBox text = new() { Text = "ssh.exe", IsEnabled = false };
+        Button browse = new() { Content = "Browse", IsEnabled = false };
+        ContentControl page = new()
+        {
+            Classes = { "gitextensions-settings-scope" },
+            Content = new StackPanel { Children = { text, browse } },
+        };
+        Window window = Show(theme, page);
+        try
+        {
+            Border textBorder = Find<Border>(text, "PART_BorderElement");
+            ContentPresenter buttonFace = Find<ContentPresenter>(browse, "PART_ContentPresenter");
+            GetColor(textBorder.Background).Should().Be(GetResourceColor("GitExtensionsNativeDisabledEditBackgroundBrush", theme));
+            GetColor(textBorder.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeDisabledEditBorderBrush", theme));
+            GetColor(buttonFace.Background).Should().Be(GetResourceColor("GitExtensionsNativeButtonDisabledBackgroundBrush", theme));
+            GetColor(buttonFace.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeButtonDisabledBorderBrush", theme));
+            GetColor(buttonFace.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeButtonDisabledForegroundBrush", theme));
+
+            text.IsEnabled = true;
+            browse.IsEnabled = true;
+            Dispatcher.UIThread.RunJobs();
+            GetColor(textBorder.Background).Should().Be(GetResourceColor("GitExtensionsTextInputBackgroundBrush", theme));
+            GetColor(buttonFace.Background).Should().NotBe(GetResourceColor("GitExtensionsNativeButtonDisabledBackgroundBrush", theme));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Capture_reader_should_emit_framework_neutral_resolved_color_roles()
     {
         Window window = Show(ThemeVariant.Light, new TextBlock { Text = "capture" });
