@@ -46,6 +46,9 @@ internal sealed class ModalDialog : IDisposable
                 _blocked.Add(window);
                 block.Input.BlockNativeInput();
             }
+
+            // A Click can enter this modal loop before Avalonia finishes releasing the owner's pointer.
+            ApplicationForms.ReleasePointerCaptures(_blocked);
         }
         catch
         {

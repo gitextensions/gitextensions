@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
@@ -9,6 +9,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -94,6 +95,43 @@ public sealed class ModalDialogTests
         clicksWhileModal.Should().Be(1);
         Click(otherAction);
         otherClicks.Should().Be(2);
+    }
+
+    [AvaloniaTest]
+    public void ShowDialog_should_release_the_opening_buttons_capture_before_the_first_modal_click()
+    {
+        using TestForm owner = new();
+        using TestForm dialog = new();
+        Button opener = AddAction(owner, () => dialog.ShowDialog(owner));
+        int dialogClicks = 0;
+        Button action = AddAction(dialog, () =>
+        {
+            dialogClicks++;
+            dialog.DialogResult = WinFormsShims.DialogResult.OK;
+        });
+        IPointer? openingPointer = null;
+        opener.AddHandler(InputElement.PointerPressedEvent, (_, e) => openingPointer = e.Pointer,
+            RoutingStrategies.Tunnel, handledEventsToo: true);
+        IInputElement? captureInModal = null;
+        bool openerPressed = false;
+        dialog.Opened += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            captureInModal = openingPointer?.Captured;
+            openerPressed = opener.IsPressed;
+            Click(action);
+            if (dialog.IsVisible)
+            {
+                dialog.Close();
+            }
+        });
+        owner.Show();
+
+        Click(opener);
+
+        openingPointer.Should().NotBeNull();
+        captureInModal.Should().BeNull();
+        openerPressed.Should().BeFalse();
+        dialogClicks.Should().Be(1);
     }
 
     [AvaloniaTest]

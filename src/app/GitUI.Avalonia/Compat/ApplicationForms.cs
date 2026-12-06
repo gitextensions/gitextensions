@@ -4,6 +4,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 
 namespace GitUI.Compat;
 
@@ -17,11 +19,14 @@ public static class ApplicationForms
     private static Func<nint>? _activeWindowForTesting;
 
     private static readonly ConditionalWeakTable<TopLevel, StrongBox<nint>> StandInHandles = new();
+    private static readonly ConditionalWeakTable<IPointer, IPointer> Pointers = new();
     private static readonly List<Window> OpenWindows = [];
     private static long _lastStandInHandle;
 
     static ApplicationForms()
     {
+        InputElement.PointerPressedEvent.AddClassHandler<TopLevel>((_, e) => Pointers.AddOrUpdate(e.Pointer, e.Pointer),
+            RoutingStrategies.Tunnel, handledEventsToo: true);
         Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
         {
             if (!OpenWindows.Contains(window))
@@ -38,6 +43,17 @@ public static class ApplicationForms
     // Register before any windows are shown, including in a host without a desktop lifetime.
     internal static void TrackWindows()
     {
+    }
+
+    internal static void ReleasePointerCaptures(IReadOnlyCollection<Window> blockedWindows)
+    {
+        foreach (IPointer pointer in Pointers.Select(entry => entry.Key).ToArray())
+        {
+            if (pointer.Captured is Visual captured && FindTopLevel(captured) is Window window && blockedWindows.Contains(window))
+            {
+                pointer.Capture(null);
+            }
+        }
     }
 
     /// <summary>
