@@ -20,10 +20,13 @@ name: Label Lifecycle
 on:
   pull_request_target:
     types: [opened, reopened, synchronize, edited]
+  pull_request_review:
+    types: [submitted]
   issue_comment:
     types: [created]
   schedule:
-    - cron: '*/15 * * * *'
+    # Every 15 minutes, off the hour, matching the scheduling convention in pr-check-stale.yml.
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -50,7 +53,7 @@ jobs:
         with:
           script: |
             const label = process.env.FEEDBACK_LABEL;
-            const lookbackMinutes = 20;
+            const lookbackMinutes = 60;
             const since = Date.now() - lookbackMinutes * 60 * 1000;
             const { owner, repo } = context.repo;
 
