@@ -364,9 +364,12 @@ Script commands using `{gitextensions}` or `{gitex}` follow the current launch m
 application runs from a DLL, the script passes that DLL to `dotnet` before its own arguments.
 The built-in Git editor command also follows the current launch mode when Git opens a message file.
 
-On Linux, a session with `WAYLAND_DISPLAY` set uses Avalonia's native Wayland backend.
-An X11-only session, or an explicit launch with `WAYLAND_DISPLAY` unset, uses the X11
-backend. Both paths are exercised by the development runtime harness under `eng/avalonia`.
+On Linux, Git Extensions prefers Avalonia's native Wayland backend when the named
+compositor provides the required protocol versions. If the Wayland check fails,
+Git Extensions logs the reason and uses X11 when it can open the display named by
+`DISPLAY`. An X11-only session also uses that display. If both checks fail,
+startup prints a diagnostic and exits. The development runtime harness exercises
+both backends.
 If the Wayland backend's private key-repeat hook is unavailable, startup logs a warning and
 modal dialogs continue to block owner input. The opening key may continue to repeat on dismissal.
 The Flatpak release candidate is Wayland-only; it does not expose an X11 socket to the application.
