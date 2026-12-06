@@ -104,8 +104,9 @@ internal static class AvaloniaThemeResources
 
     public static void Apply(Application application, ThemeSettings settings)
     {
-        ColorHelper.ThemeSettings = settings;
+        // WinForms applies its color mode before ColorHelper resolves the system color pairs.
         ThemeSettings adaptationSettings = CreatePortableAdaptationSettings(settings);
+        ColorHelper.ThemeSettings = adaptationSettings;
         bool isDark = settings.Theme.SystemColorMode == GitExtensions.Shims.WinForms.SystemColorMode.Dark;
         ResourceDictionary resources = GetThemeResources(application, isDark ? ThemeVariant.Dark : ThemeVariant.Light);
 

@@ -1766,8 +1766,9 @@ public sealed class FileViewerContentTests
         {
             AppSettings.UseSystemVisualStyle.Value = false;
             ApplyTheme(ThemeId.DefaultDark, [ThemeVariations.Colorblind]);
-            Color colorblindColor = AvaloniaThemeResources.ToMediaColor(System.Drawing.Color.Red.AdaptBackColor(ThemeModule.Settings));
-            colorblindColor.Should().NotBe(Colors.Red);
+
+            // The WinForms summary marker resolves to #F963FF after the native dark color mode is applied.
+            Color colorblindColor = Color.FromRgb(249, 99, 255);
 
             window.Show();
             string summary = new('s', 51);
