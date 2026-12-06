@@ -97,9 +97,31 @@ jobs:
                 pull_number: pr.number,
                 per_page: 100,
               });
-              const hasRecentFeedbackReview = reviews.some(r =>
-                r.submitted_at && Date.parse(r.submitted_at) >= since && requiresFeedback(r));
-              if (!hasRecentFeedbackReview) {
+              const qualifyingReviews = reviews.filter(r => r.submitted_at && Date.parse(r.submitted_at) >= since && requiresFeedback(r));
+              if (qualifyingReviews.length === 0) {
+                continue;
+              }
+
+              const latestFeedbackTime = Math.max(...qualifyingReviews.map(r => Date.parse(r.submitted_at)));
+              const author = (pr.user?.login || '').toLowerCase();
+              const isAuthor = (login) => (login || '').toLowerCase() === author;
+              const authorActivity = reviews.filter(r => isAuthor(r.user?.login)).map(r => r.submitted_at);
+
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner,
+                repo,
+                issue_number: pr.number,
+                since: new Date(latestFeedbackTime).toISOString(),
+                per_page: 100,
+              });
+              authorActivity.push(...comments.filter(c => isAuthor(c.user?.login)).map(c => c.created_at));
+
+              const { data: headCommit } = await github.rest.repos.getCommit({ owner, repo, ref: pr.head.sha });
+              if (isAuthor(headCommit.author?.login)) {
+                authorActivity.push(headCommit.commit.committer.date);
+              }
+
+              if (authorActivity.some(t => t && Date.parse(t) > latestFeedbackTime)) {
                 continue;
               }
 
