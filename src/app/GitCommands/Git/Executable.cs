@@ -130,7 +130,6 @@ public sealed class Executable : IExecutable
                 _errorOutputStream = new MemoryStream();
             }
 
-            bool redirectError = _errorOutputStream is not null || (!useShellExecute && !createWindow);
             _process = new Process
             {
                 EnableRaisingEvents = true,
@@ -142,7 +141,7 @@ public sealed class Executable : IExecutable
                     CreateNoWindow = !createWindow,
                     RedirectStandardInput = redirectInput,
                     RedirectStandardOutput = redirectOutput,
-                    RedirectStandardError = redirectError,
+                    RedirectStandardError = _errorOutputStream is not null,
                     StandardOutputEncoding = outputEncoding,
                     StandardErrorEncoding = _errorEncoding,
                     FileName = fileName,
@@ -161,14 +160,14 @@ public sealed class Executable : IExecutable
                     {
                         // Shell dispatch can succeed without creating an associated process.
                         _exitHandlerRemoved = true;
-                        _logOperation.LogProcessEnd(0, null);
+                        _logOperation.LogProcessEnd(exitCode: 0);
                         _exitTaskCompletionSource.TrySetResult(0);
+                        Dispose();
                         return;
                     }
                 }
                 catch (Exception ex)
                 {
-                    _process.Exited -= OnProcessExit;
                     _exitHandlerRemoved = true;
                     _exitTaskCompletionSource.TrySetException(ex);
                     throw;
@@ -184,7 +183,7 @@ public sealed class Executable : IExecutable
                     _logOperation.LogProcessEnd(ex);
                 }
 
-                if (redirectError)
+                if (_errorOutputStream is not null)
                 {
                     _outputErrDrainTask = _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream ?? Stream.Null, cancellationToken);
                 }
@@ -405,7 +404,14 @@ public sealed class Executable : IExecutable
             }
             catch (Exception ex)
             {
-                _logOperation.LogProcessEnd(ex);
+                try
+                {
+                    _logOperation.LogProcessEnd(ex);
+                }
+                catch (Exception)
+                {
+                    // give up
+                }
             }
             finally
             {
