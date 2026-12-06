@@ -16,6 +16,7 @@ evidence=$2
 host_home=$3
 app=${GITEXTENSIONS_FLATPAK_APP_ID:-com.github.gitextensions.GitExtensions.Avalonia.P83Smoke}
 mkdir -p "$evidence"
+: > "$evidence/results.txt"
 fixture=$(mktemp -d "$host_home/.local/share/ge-credential-smoke.XXXXXXXX")
 helper_dir=$(mktemp -d /tmp/ge-credential-host-path.XXXXXXXX)
 weston_pid=
