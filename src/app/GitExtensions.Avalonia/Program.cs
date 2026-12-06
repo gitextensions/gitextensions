@@ -114,6 +114,7 @@ internal static class Program
             if (backend == LinuxDesktopBackend.Backend.Wayland)
             {
                 AvaloniaModalInput.InitializeWaylandBindings();
+                WaylandToolTipPlacement.Install();
 
                 // Wayland launchers link a window to its desktop entry, icon and launcher state by the app id,
                 // which Avalonia otherwise sets to the assembly name.

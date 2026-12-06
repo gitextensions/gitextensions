@@ -2945,6 +2945,9 @@
     </Setter>
   </Style>
   <Style Selector="ToolTip">
+    <!-- Native popup backends narrow fractional client sizes to device pixels.
+         Round the tooltip measure so the final text layout keeps every line. -->
+    <Setter Property="UseLayoutRounding" Value="True" />
     <Setter Property="MaxWidth" Value="500" />
     <Setter Property="Padding" Value="4,2" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsToolTipForegroundBrush}" />
