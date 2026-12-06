@@ -2525,8 +2525,6 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
                         DrawingColor.Silver.AdaptForeColor(menuBackColor))),
             };
 
-            // Source branch captions use the empty shortcut column even when checkout has a shortcut.
-            item.Classes.Add("gitextensions-menu-no-gesture");
             item.Classes.Add("gitextensions-branch-entry");
             item.Click += (_, _) => QueueBranchCheckout(branch.Name);
             BranchSelectFlyout.Items.Add(item);

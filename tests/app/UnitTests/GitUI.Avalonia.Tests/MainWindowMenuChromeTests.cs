@@ -477,7 +477,6 @@ public sealed class MainWindowMenuChromeTests
                 flyout.IsOpen.Should().BeTrue();
                 MenuItem checkout = flyout.Items.OfType<MenuItem>().First();
                 checkout.InputGesture.Should().NotBeNull();
-                checkout.Classes.Should().NotContain("gitextensions-menu-no-gesture");
                 ContentPresenter checkoutCaption = checkout.GetVisualDescendants().OfType<ContentPresenter>()
                     .Single(part => part.Name == "PART_HeaderPresenter");
                 Grid.GetColumnSpan(checkoutCaption).Should().Be(1);
@@ -490,7 +489,6 @@ public sealed class MainWindowMenuChromeTests
                     MenuItem branch = flyout.Items.OfType<MenuItem>().Single(item => item.Header as string == header);
                     TopLevel.GetTopLevel(branch).Should().NotBeNull("the caption must belong to the actual opened popup");
                     branch.InputGesture.Should().BeNull();
-                    branch.Classes.Should().Contain("gitextensions-menu-no-gesture");
                     branch.Width.Should().Be(checkout.Width, "source rows retain one measured popup width");
                     ContentPresenter caption = branch.GetVisualDescendants().OfType<ContentPresenter>()
                         .Single(part => part.Name == "PART_HeaderPresenter");

@@ -11995,7 +11995,8 @@ public sealed class FormBrowseTests
             form.fileToolStripMenuItem.IsSubMenuOpen = true;
             Dispatcher.UIThread.RunJobs();
             MenuItem[] commands = [.. form.fileToolStripMenuItem.Items.OfType<MenuItem>()
-                .Where(item => item.Classes.Contains("gitextensions-menu-no-gesture"))];
+                .Where(item => item.Name is "initNewRepositoryToolStripMenuItem" or "tsmiFavouriteRepositories"
+                    or "tsmiRecentRepositories" or "cloneToolStripMenuItem")];
             commands.Should().HaveCount(4);
             foreach (MenuItem command in commands)
             {

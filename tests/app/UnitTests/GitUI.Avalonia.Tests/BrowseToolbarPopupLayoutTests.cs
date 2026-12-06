@@ -471,7 +471,6 @@ public sealed class BrowseToolbarPopupLayoutTests
                 })
                 {
                     MenuItem item = new() { Header = branch.Replace("_", "__", StringComparison.Ordinal) };
-                    item.Classes.Add("gitextensions-menu-no-gesture");
                     Menu.Items.Add(item);
                 }
             }
