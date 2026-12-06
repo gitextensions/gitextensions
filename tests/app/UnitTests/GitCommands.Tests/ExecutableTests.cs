@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Diagnostics;
+using System.Text;
 using GitCommands;
 using GitCommands.Logging;
 using GitExtensions.Extensibility;
@@ -17,6 +18,40 @@ public sealed class ExecutableTests
     [TearDown]
     public void TearDown()
     {
+    }
+
+    [Test]
+    public async Task Dispose_should_preserve_exited_process_diagnostics([Values] bool throwOnErrorExit)
+    {
+        const int exitCode = 7;
+        const int lineCount = 4096;
+        const string errorLine = "Diagnostics must survive disposal after native process exit.";
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        IExecutable executable = new Executable("cmd.exe");
+        using IProcess process = executable.Start(
+            $"/d /c \"ping -n 2 127.0.0.1 >nul & (for /l %i in (1,1,{lineCount}) do @echo {errorLine}) 1>&2 & exit /b {exitCode}\"",
+            throwOnErrorExit: throwOnErrorExit,
+            cancellationToken: cts.Token);
+        CommandLogEntry command = CommandLog.Commands.Last();
+        command.ProcessId.Should().NotBeNull();
+        using Process nativeProcess = Process.GetProcessById(command.ProcessId.GetValueOrDefault());
+        Task<int> exitTask = process.WaitForExitAsync(cts.Token);
+        await nativeProcess.WaitForExitAsync(cts.Token);
+        process.Dispose();
+        string expectedStandardError = string.Concat(Enumerable.Repeat(errorLine + Environment.NewLine, lineCount));
+        if (throwOnErrorExit)
+        {
+            Func<Task> waitForExit = () => process.WaitForExitAsync(cts.Token);
+            (await waitForExit.Should().ThrowAsync<ExternalOperationException>())
+                .Which.InnerException?.Message.Should().Be(expectedStandardError.Trim());
+        }
+        else
+        {
+            (await exitTask).Should().Be(exitCode);
+        }
+
+        process.StandardError.Should().Be(expectedStandardError);
+        command.Error.Should().Be(expectedStandardError.Trim());
     }
 
     [Test]

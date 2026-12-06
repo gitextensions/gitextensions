@@ -90,6 +90,7 @@ public sealed class Executable : IExecutable
         private bool _disposed;
         private bool _exitHandlerRemoved;
         private string? _errorOutput;
+        private Task? _processExitTask;
 
         public ProcessWrapper(string fileName,
                               string prefixArguments,
@@ -207,6 +208,9 @@ public sealed class Executable : IExecutable
             try
             {
                 int exitCode = _process.ExitCode;
+                string fileName = _process.StartInfo.FileName;
+                string arguments = _process.StartInfo.Arguments;
+                string workingDirectory = _process.StartInfo.WorkingDirectory;
                 await _outputErrDrainTask.ConfigureAwait(continueOnCapturedContext: false);
                 string? errorOutput = ReadErrorOutput();
                 _logOperation.LogProcessEnd(exitCode, errorOutput);
@@ -215,9 +219,9 @@ public sealed class Executable : IExecutable
                 {
                     string errorMessage = errorOutput?.Length is > 0 ? errorOutput : "External program returned non-zero exit code.";
                     Exception ex
-                        = new ExternalOperationException(command: _process.StartInfo.FileName,
-                                _process.StartInfo.Arguments,
-                                _process.StartInfo.WorkingDirectory,
+                        = new ExternalOperationException(command: fileName,
+                                arguments,
+                                workingDirectory,
                                 exitCode,
                                 new Exception(errorMessage));
                     if (exitCode == NativeMethods.STATUS_CONTROL_C_EXIT)
@@ -268,7 +272,7 @@ public sealed class Executable : IExecutable
                 {
                     _process.Exited -= OnProcessExit;
                     _exitHandlerRemoved = true;
-                    _ = HandleProcessExitAsync();
+                    _processExitTask = HandleProcessExitAsync();
                 }
             }
         }
@@ -350,7 +354,7 @@ public sealed class Executable : IExecutable
                     {
                         if (_process.HasExited)
                         {
-                            _ = HandleProcessExitAsync();
+                            _processExitTask = HandleProcessExitAsync();
                         }
                         else if (_cancellationToken.IsCancellationRequested)
                         {
@@ -373,11 +377,39 @@ public sealed class Executable : IExecutable
                 }
             }
 
-            _process.Dispose();
+            if (_processExitTask is null)
+            {
+                _process.Dispose();
+            }
 
-            _logOperation.NotifyDisposed();
+            _ = DisposeResourcesAsync();
+        }
 
-            _errorOutputStream?.Dispose();
+        private async Task DisposeResourcesAsync()
+        {
+            try
+            {
+                await Task.WhenAll(_processExitTask ?? Task.CompletedTask, _outputErrDrainTask, _outputStdDrainTask)
+                    .ConfigureAwait(continueOnCapturedContext: false);
+            }
+            catch (OperationCanceledException) when (_cancellationToken.IsCancellationRequested)
+            {
+                // Cancellation also cancels the stream copies during process disposal.
+            }
+            catch (Exception ex)
+            {
+                _logOperation.LogProcessEnd(ex);
+            }
+            finally
+            {
+                _process.Dispose();
+                if (_errorOutputStream is not null)
+                {
+                    await _errorOutputStream.DisposeAsync().ConfigureAwait(continueOnCapturedContext: false);
+                }
+
+                _logOperation.NotifyDisposed();
+            }
         }
     }
 
