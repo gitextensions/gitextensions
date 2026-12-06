@@ -34,9 +34,15 @@ public static class WinFormsTestHelper
             Application.DoEvents();
             try
             {
+                Stopwatch stopwatch = Stopwatch.StartNew();
                 AsyncTestHelper.JoinPendingOperations(TimeSpan.FromMilliseconds(_processDelayMilliseconds));
+                int remainingMilliseconds = _processDelayMilliseconds - stopwatch.Elapsed.Milliseconds;
+                if (remainingMilliseconds > 0)
+                {
+                    Thread.Sleep(remainingMilliseconds);
+                }
             }
-            catch
+            catch (OperationCanceledException)
             {
                 // ignore the timeout and continue
             }
