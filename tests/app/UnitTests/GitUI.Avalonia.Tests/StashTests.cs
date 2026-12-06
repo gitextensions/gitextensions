@@ -134,6 +134,8 @@ public sealed class StashTests
             message.Focus();
             Dispatcher.UIThread.RunJobs();
 
+            Label caption = form.FindControl<Label>("messageLabel")!;
+            caption.Padding.Should().Be(default(Thickness));
             Border border = message.GetVisualDescendants()
                 .OfType<Border>().Single(item => item.Name == "PART_BorderElement");
             border.Background.Should().BeOfType<SolidColorBrush>().Which.Color

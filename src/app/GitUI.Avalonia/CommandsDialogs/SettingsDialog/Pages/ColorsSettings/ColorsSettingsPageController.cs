@@ -145,11 +145,8 @@ internal sealed class ColorsSettingsPageController
         }
     }
 
-    public void ShowAppThemesDirectory()
-    {
-        // Avalonia uses the portable shell boundary instead of the Explorer-only selector.
-        OsShellUtil.Open(_themePathProvider.AppThemesDirectory);
-    }
+    public void ShowAppThemesDirectory() =>
+        OsShellUtil.SelectPathInFileExplorer(_themePathProvider.AppThemesDirectory);
 
     public void ShowUserThemesDirectory()
     {
@@ -158,8 +155,7 @@ internal sealed class ColorsSettingsPageController
             // Make sure the directory exists before we try to open it
             Directory.CreateDirectory(_themePathProvider.UserThemesDirectory);
 
-            // Avalonia uses the portable shell boundary instead of the Explorer-only selector.
-            OsShellUtil.Open(_themePathProvider.UserThemesDirectory);
+            OsShellUtil.SelectPathInFileExplorer(_themePathProvider.UserThemesDirectory);
         }
     }
 }
