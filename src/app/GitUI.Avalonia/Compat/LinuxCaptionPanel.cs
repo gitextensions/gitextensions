@@ -17,9 +17,7 @@ internal sealed class LinuxCaptionPanel : Panel
     private const double EdgePadding = 8;
 
     private WindowDecorationsElementRole[] _leading = [];
-    private WindowDecorationsElementRole[] _trailing =
-        [WindowDecorationsElementRole.FullScreenButton, WindowDecorationsElementRole.MinimizeButton,
-         WindowDecorationsElementRole.MaximizeButton, WindowDecorationsElementRole.CloseButton];
+    private WindowDecorationsElementRole[] _trailing = ParseButtonLayout(DefaultButtonLayout).Trailing;
 
     public LinuxCaptionPanel()
     {
@@ -95,8 +93,7 @@ internal sealed class LinuxCaptionPanel : Panel
         }
 
         WindowDecorationsElementRole[] leading = [.. ParseSide(sides[0]).Distinct()];
-        WindowDecorationsElementRole[] trailing =
-            [WindowDecorationsElementRole.FullScreenButton, .. ParseSide(sides[1]).Except(leading)];
+        WindowDecorationsElementRole[] trailing = [.. ParseSide(sides[1]).Except(leading)];
         return (leading, trailing);
 
         static IEnumerable<WindowDecorationsElementRole> ParseSide(string side)
@@ -104,6 +101,7 @@ internal sealed class LinuxCaptionPanel : Panel
             {
                 "minimize" => WindowDecorationsElementRole.MinimizeButton,
                 "maximize" => WindowDecorationsElementRole.MaximizeButton,
+                "fullscreen" => WindowDecorationsElementRole.FullScreenButton,
                 "close" => WindowDecorationsElementRole.CloseButton,
                 _ => WindowDecorationsElementRole.None,
             }).Where(role => role != WindowDecorationsElementRole.None);
