@@ -41,7 +41,7 @@
                    Background="{DynamicResource GitExtensionsKnownColorInfoBrush}"
                    Foreground="{DynamicResource GitExtensionsKnownColorInfoTextBrush}"
                    VerticalAlignment="Center"
-                     Text="OpenSSH is a commandline tool. PuTTY is more userfriendly to use for windows users,&#xA;but requires the PuTTY authentication client to run  in the background.&#xA;When OpenSSH is used, command line dialogs are shown!"
+                   Text="OpenSSH is a commandline tool. PuTTY is more userfriendly to use for windows users,&#xA;but requires the PuTTY authentication client to run  in the background.&#xA;When OpenSSH is used, command line dialogs are shown!&#xA;"
                    TextWrapping="Wrap" />
         <winFormsEvents:RadioButton x:Name="OpenSSH"
                      Grid.Row="1"

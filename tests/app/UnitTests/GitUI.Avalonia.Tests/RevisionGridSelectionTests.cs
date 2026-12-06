@@ -99,6 +99,7 @@ public sealed class RevisionGridSelectionTests
         provider.GetExecutor(Arg.Any<string>()).Returns(executor);
         GitModule module = new(provider, _workingDirectory);
         RevisionGridControl control = CreateControl(module);
+        TextBlock loadingStatus = control.FindControl<TextBlock>("lblLoadingStatus")!;
         control.RevisionsLoaded += (_, _) => loaded.TrySetResult();
         try
         {
@@ -119,9 +120,16 @@ public sealed class RevisionGridSelectionTests
             await logStarted.Task.WaitAsync(deadline.Token);
             control._gridView.ItemCount.Should().Be(0, "the original gates insertion on refs and stash preparation");
             control.GetTestAccessor().IsDataLoadComplete.Should().BeFalse();
+            await WaitUntilAsync(() => loadingStatus.IsVisible);
+            loadingStatus.Text.Should().Be("Loading");
+            loadingStatus.Parent.Should().BeSameAs(control.FindControl<Grid>("pnlRevisionGrid"));
+            loadingStatus.HorizontalAlignment.Should().Be(Avalonia.Layout.HorizontalAlignment.Right);
+            loadingStatus.VerticalAlignment.Should().Be(Avalonia.Layout.VerticalAlignment.Top);
+            loadingStatus.MinWidth.Should().Be(50 + 17, "the original hides the partial commit ID behind the loading label");
             releaseMetadata.Set();
             await loaded.Task.WaitAsync(deadline.Token);
             control.GetTestAccessor().IsDataLoadComplete.Should().BeTrue();
+            loadingStatus.IsVisible.Should().BeFalse();
             control.SelectedRevision.Should().NotBeNull();
             control._gridView.Items.OfType<GitRevision>().Should().Contain(revision => revision.ObjectId == head);
             control._gridView.Items.OfType<GitRevision>().Single(revision => revision.ObjectId == head)

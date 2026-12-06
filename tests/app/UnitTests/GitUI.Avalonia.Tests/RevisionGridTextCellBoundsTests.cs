@@ -1,5 +1,6 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Media;
 using Avalonia.VisualTree;
@@ -97,6 +98,36 @@ public sealed class RevisionGridTextCellBoundsTests
         finally
         {
             AppSettings.MonospaceFont = original;
+        }
+    }
+
+    [AvaloniaTest]
+    [Platform(Include = "Win")]
+    public void Commit_ID_should_refit_the_live_column_on_Windows_scale_changes()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.MonospaceFont = new Font("Consolas", 10);
+        RevisionGridControl grid = new();
+        CommitIdColumnProvider provider = new(grid);
+        TextBlock cell = (TextBlock)provider.CreateCell();
+        GitRevision revision = new(ObjectId.Parse("bd3a106163454aef1845a441f4212316373cd4a0"));
+        Window window = new() { Content = grid };
+        try
+        {
+            window.Show();
+            // A live WinForms grid with a 60-DIP column and Consolas 10 shows these values.
+            foreach ((double scale, string displayedId) in new[] { (1d, "bd3a10"), (1.25d, "bd3a106"), (1.5d, "bd3a106"), (1d, "bd3a10") })
+            {
+                window.SetRenderScaling(scale);
+                provider.UpdateCell(cell, revision);
+
+                provider.Column.Width.Should().Be(new GridLength(60));
+                cell.Text.Should().Be(displayedId);
+            }
+        }
+        finally
+        {
+            window.Close();
         }
     }
 }

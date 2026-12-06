@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
+using GitUI.Compat;
 using GitUIPluginInterfaces;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -196,7 +197,7 @@ internal sealed class QuickSearchProvider
                 _gridView.SelectedIndex = matchIndex.Value;
                 if (_gridView.Items[matchIndex.Value] is object item)
                 {
-                    _gridView.ScrollIntoView(item);
+                    NativeListBoxRowScroll.ScrollIntoView(_gridView, item);
                 }
             }
         }

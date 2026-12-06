@@ -939,7 +939,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         // Set the first selected row as current.
         // Assigning _gridView.SelectedItem results in a single selection of that row.
         // So do not set row as current but make it visible at least.
-        _gridView.ScrollIntoView(revision);
+        NativeListBoxRowScroll.ScrollIntoView(_gridView, revision);
         if (updateNavigationHistory)
         {
             _navigationHistory.Push(commitId);
@@ -2416,7 +2416,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             int index = e.Key == Key.Home ? 0 : _revisions.Count - 1;
             _gridView.SelectedItems?.Clear();
             _gridView.SelectedIndex = index;
-            _gridView.ScrollIntoView(_revisions[index]);
+            NativeListBoxRowScroll.ScrollIntoView(_gridView, _revisions[index]);
             e.Handled = true;
             return;
         }
@@ -4225,7 +4225,6 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         // and the virtualized list's scroll anchor while the reader streams new rows.
         SetPage(_gridView);
         FocusRevisionGridWhenShown();
-        lblLoadingStatus.Text = $"{_revisions.Count} revisions…";
         SelectPendingRevision();
     }
 
@@ -4345,7 +4344,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
         if (restoredPrimarySelection is not null)
         {
-            _gridView.ScrollIntoView(restoredPrimarySelection);
+            NativeListBoxRowScroll.ScrollIntoView(_gridView, restoredPrimarySelection);
         }
 
         _focusGridWhenShown |= restoreFocus;
@@ -4395,7 +4394,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             _gridView.SelectionChanged += OnGridViewSelectionChanged;
         }
 
-        _gridView.ScrollIntoView(revisions[0]);
+        NativeListBoxRowScroll.ScrollIntoView(_gridView, revisions[0]);
         OnGridViewSelectionChanged(_gridView, EventArgs.Empty);
     }
 

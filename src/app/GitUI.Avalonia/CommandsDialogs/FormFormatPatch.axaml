@@ -39,6 +39,7 @@
                VerticalAlignment="Top"
                VerticalContentAlignment="Center" />
       <Button x:Name="Browse"
+              Classes="gitextensions-native-dialog-action"
               Grid.Column="2"
               Width="64"
               Height="25"
@@ -74,6 +75,7 @@
              VerticalAlignment="Top" />
     </StackPanel>
     <Button x:Name="FormatPatch"
+            Classes="gitextensions-native-dialog-action"
             Grid.Row="2"
             Grid.Column="1"
             Width="140"

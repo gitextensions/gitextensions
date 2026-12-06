@@ -134,7 +134,7 @@ public partial class DiffViewerSettingsPage : SettingsPageWithHeader
                 name,
                 "ToolTipText",
                 () => source) ?? source;
-            ToolTip.SetToolTip(control, text);
+            control.ToolTipText = text;
         }
     }
 }

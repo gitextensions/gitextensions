@@ -61,7 +61,7 @@
                                                Margin="2" MinWidth="293" Height="150" />
 
         <HeaderedContentControl x:Name="grpOrphan"
-                                Classes="gitextensions-group-box"
+                                Classes="gitextensions-group-box gitextensions-native-group-border"
                                 Grid.Row="4" Grid.ColumnSpan="2"
                                 Margin="3" Height="57"
                                 Header="Orphan">

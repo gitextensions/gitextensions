@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 using GitExtUtils.GitUI.Theming;
+using GitUI.Theming;
 using DrawingColor = System.Drawing.Color;
 using MediaColor = Avalonia.Media.Color;
 
@@ -103,9 +104,8 @@ internal static class AvaloniaThemeResources
 
     public static void Apply(Application application, ThemeSettings settings)
     {
-        // Portable colors use the same themed system pairs as the WinForms color calculations.
+        ColorHelper.ThemeSettings = settings;
         ThemeSettings adaptationSettings = CreatePortableAdaptationSettings(settings);
-        ColorHelper.ThemeSettings = adaptationSettings;
         bool isDark = settings.Theme.SystemColorMode == GitExtensions.Shims.WinForms.SystemColorMode.Dark;
         ResourceDictionary resources = GetThemeResources(application, isDark ? ThemeVariant.Dark : ThemeVariant.Light);
 
@@ -459,21 +459,21 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsResetMixedBackgroundBrush", resetMixed);
         SetBrush(resources, "GitExtensionsResetHardBackgroundBrush", resetHard);
         SetBrush(resources, "GitExtensionsInvalidSettingBackgroundBrush", resetHard);
-        SetBrush(resources, "GitExtensionsInvalidSettingForegroundBrush", resetHard.GetTextColor());
+        SetBrush(resources, "GitExtensionsInvalidSettingForegroundBrush", ResolveThemeTextColor(resetHard));
         SetBrush(resources, "GitExtensionsSettingReadOnlyBackgroundBrush", isDark ? textInputBackground : control);
-        SetBrush(resources, "GitExtensionsResetSoftForegroundBrush", resetSoft.GetTextColor());
-        SetBrush(resources, "GitExtensionsResetMixedForegroundBrush", resetMixed.GetTextColor());
-        SetBrush(resources, "GitExtensionsResetHardForegroundBrush", resetHard.GetTextColor());
+        SetBrush(resources, "GitExtensionsResetSoftForegroundBrush", ResolveThemeTextColor(resetSoft));
+        SetBrush(resources, "GitExtensionsResetMixedForegroundBrush", ResolveThemeTextColor(resetMixed));
+        SetBrush(resources, "GitExtensionsResetHardForegroundBrush", ResolveThemeTextColor(resetHard));
         SetBrush(resources, "GitExtensionsWarningPanelBackgroundBrush", warningPanel);
-        SetBrush(resources, "GitExtensionsWarningPanelForegroundBrush", warningPanel.GetTextColor());
+        SetBrush(resources, "GitExtensionsWarningPanelForegroundBrush", ResolveThemeTextColor(warningPanel));
         SetBrush(resources, "GitExtensionsInteractiveActionBackgroundBrush", interactiveAction);
-        SetBrush(resources, "GitExtensionsInteractiveActionForegroundBrush", interactiveAction.GetTextColor());
+        SetBrush(resources, "GitExtensionsInteractiveActionForegroundBrush", ResolveThemeTextColor(interactiveAction));
         SetBrush(resources, "GitExtensionsInteractiveConflictBackgroundBrush", interactiveConflict);
-        SetBrush(resources, "GitExtensionsInteractiveConflictForegroundBrush", interactiveConflict.GetTextColor());
+        SetBrush(resources, "GitExtensionsInteractiveConflictForegroundBrush", ResolveThemeTextColor(interactiveConflict));
         SetBrush(resources, "GitExtensionsCommitSummaryTagsBackgroundBrush", commitSummaryTags);
-        SetBrush(resources, "GitExtensionsCommitSummaryTagsForegroundBrush", commitSummaryTags.GetTextColor());
+        SetBrush(resources, "GitExtensionsCommitSummaryTagsForegroundBrush", ResolveThemeTextColor(commitSummaryTags));
         SetBrush(resources, "GitExtensionsCommitSummaryBranchesBackgroundBrush", commitSummaryBranches);
-        SetBrush(resources, "GitExtensionsCommitSummaryBranchesForegroundBrush", commitSummaryBranches.GetTextColor());
+        SetBrush(resources, "GitExtensionsCommitSummaryBranchesForegroundBrush", ResolveThemeTextColor(commitSummaryBranches));
         SetBrush(resources, "GitExtensionsDiffEditorBackgroundBrush", editor);
         SetBrush(resources, "GitExtensionsDiffTextBrush", windowText);
 
@@ -505,7 +505,12 @@ internal static class AvaloniaThemeResources
         {
             SetBrush(resources, $"GitExtensionsBlameAge{index}Brush", blameAges[index]);
         }
+
+        DrawingColor ResolveThemeTextColor(DrawingColor background) => windowText.AdaptForeColor(background);
     }
+
+    internal static DrawingColor ResolveTextColor(DrawingColor background)
+        => ResolveSystemColor(ThemeModule.Settings, KnownColor.WindowText).AdaptForeColor(background);
 
     private static ResourceDictionary GetThemeResources(Application application, ThemeVariant variant)
     {

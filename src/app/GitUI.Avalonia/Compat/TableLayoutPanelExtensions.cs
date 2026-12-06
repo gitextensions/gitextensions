@@ -26,7 +26,7 @@ internal static class TableLayoutPanelExtensions
             {
                 int firstColumn = Grid.GetColumn(child);
                 int span = Grid.GetColumnSpan(child);
-                if (span <= 1 || firstColumn + span != columnIndex + 1)
+                if (firstColumn + span != columnIndex + 1)
                 {
                     continue;
                 }
@@ -37,7 +37,7 @@ internal static class TableLayoutPanelExtensions
                     continue;
                 }
 
-                // The native table has already allocated the width needed by spanning controls.
+                // WinForms measures the table's children before applying the shared column width.
                 child.Measure(Avalonia.Size.Infinity);
                 requiredWidth = Math.Max(requiredWidth, child.DesiredSize.Width - preceding.Sum(column => column.Width.Value));
             }

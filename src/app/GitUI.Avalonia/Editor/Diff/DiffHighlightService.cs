@@ -5,6 +5,7 @@ using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitExtUtils.GitUI.Theming;
+using GitUI.Compat;
 using GitUI.Theming;
 
 namespace GitUI.Editor.Diff;
@@ -482,8 +483,9 @@ public abstract class DiffHighlightService : TextHighlightService
             ? CreateTextMarker(offset, length, (isRemoved ? _removedBackColor : _addedBackColor).DimColor().DimColor())
             : new(offset, length, AppColor.EditorBackground.GetThemeColor(), (isRemoved ? _removedForeColor : _addedForeColor).DimColor());
 
+    // Avalonia resolves the dark WindowText fallback at its theme boundary.
     private static TextMarker CreateTextMarker(int offset, int length, Color backColor)
-        => new(offset, length, backColor, backColor.GetTextColor());
+        => new(offset, length, backColor, AvaloniaThemeResources.ResolveTextColor(backColor));
 
     internal static class TestAccessor
     {

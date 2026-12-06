@@ -61,19 +61,22 @@ public sealed class FrameworkControlParityTests
                 Dispatcher.UIThread.RunJobs();
                 checkGlyph.IsVisible.Should().BeTrue();
                 radioGlyph.IsVisible.Should().BeTrue();
-                GetColor(checkIndicator.Background).Should().Be(GetResourceColor("GitExtensionsHighlightBackgroundBrush", themeVariant));
-                GetColor(radioIndicator.Background).Should().Be(GetResourceColor("GitExtensionsHighlightBackgroundBrush", themeVariant));
+                Color nativeSelected = Color.Parse(themeVariant == ThemeVariant.Light ? "#005FB8" : "#60CDFF");
+                GetColor(checkIndicator.Background).Should().Be(nativeSelected);
+                GetColor(radioIndicator.Background).Should().Be(nativeSelected);
 
                 checkBox.IsChecked = null;
                 Dispatcher.UIThread.RunJobs();
                 checkGlyph.IsVisible.Should().BeFalse();
                 indeterminateGlyph.IsVisible.Should().BeTrue();
+                GetColor(checkIndicator.Background).Should().Be(nativeSelected);
 
                 checkBox.IsEnabled = false;
                 radioButton.IsEnabled = false;
                 Dispatcher.UIThread.RunJobs();
                 GetColor(checkBox.Foreground).Should().Be(GetResourceColor("GitExtensionsDisabledForegroundBrush", themeVariant));
                 GetColor(radioButton.Foreground).Should().Be(GetResourceColor("GitExtensionsDisabledForegroundBrush", themeVariant));
+                GetColor(checkIndicator.Background).Should().Be(GetResourceColor("GitExtensionsNativeToggleDisabledFillBrush", themeVariant));
             }
             finally
             {
@@ -243,6 +246,36 @@ public sealed class FrameworkControlParityTests
                 Dispatcher.UIThread.RunJobs();
                 button.TranslatePoint(default, window).Should().Be(normalOrigin);
             }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(1.25)]
+    [TestCase(1.5)]
+    public void Native_dialog_button_should_fit_an_apply_patch_caption_at_Windows_scaling(double renderScaling)
+    {
+        Button button = new()
+        {
+            Classes = { "gitextensions-native-dialog-action" },
+            Content = "Apply patch",
+            Width = 125,
+            Height = 25,
+        };
+        Window window = Show(ThemeVariant.Light, button);
+        try
+        {
+            window.SetRenderScaling(renderScaling);
+            window.UpdateLayout();
+            Border chrome = Find<Border>(button, "PART_NativeButtonChrome");
+            AccessText caption = chrome.GetVisualDescendants().OfType<AccessText>().Single();
+            caption.Measure(Size.Infinity);
+            double contentHeight = chrome.Bounds.Height - chrome.Padding.Top - chrome.Padding.Bottom
+                - chrome.BorderThickness.Top - chrome.BorderThickness.Bottom;
+            contentHeight.Should().BeGreaterThanOrEqualTo(caption.DesiredSize.Height);
         }
         finally
         {

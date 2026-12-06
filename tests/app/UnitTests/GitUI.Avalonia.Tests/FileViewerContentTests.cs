@@ -2409,6 +2409,56 @@ public sealed class FileViewerContentTests
     }
 
     [AvaloniaTest]
+    public async Task FileViewer_owner_close_input_should_cancel_pending_reads_and_release_command_subscriptions()
+    {
+        ObjectId blob = ObjectId.Random();
+        TaskCompletionSource<CancellationToken> imageRead = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<MemoryStream?> finishImageRead = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(_workingDirectory);
+        module.GetFileText(blob, Arg.Any<Encoding>(), stripAnsiEscapeCodes: true).Returns("\0image bytes");
+        module.GetFileStreamAsync(blob.ToString(), Arg.Any<CancellationToken>())
+            .Returns(finishImageRead.Task)
+            .AndDoes(call => imageRead.SetResult(call.ArgAt<CancellationToken>(1)));
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(Arg.Any<Type>()).Returns(call => _commands.GetService(call.Arg<Type>()));
+        using FormEditor owner = new(commands, fileName: null, showWarning: false);
+        FileViewer viewer = owner.GetTestAccessor().FileViewer;
+        owner.Show();
+        await viewer.ViewTextAsync("previous.txt", "previous selection");
+        FieldInfo commandChanged = typeof(GitModuleForm).GetField(nameof(GitModuleForm.UICommandsChanged), BindingFlags.Instance | BindingFlags.NonPublic)!;
+        EventHandler<GitUIPostActionEventArgs>? settingsChanged = commands.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == "add_PostSettings")
+            .Select(call => call.GetArguments()[0]).OfType<EventHandler<GitUIPostActionEventArgs>>()
+            .Single(handler => ReferenceEquals(handler.Target, viewer));
+        GetCommandSubscriptions().Should().Contain(handler => ReferenceEquals(handler.Target, viewer));
+
+        FileStatusItem item = new(null, new GitRevision(ObjectId.Random()), new GitItemStatus("sample.ico") { TreeId = blob });
+        Task pending = viewer.ViewGitItemAsync(item, line: null, openWithDifftool: null);
+        try
+        {
+            CancellationToken token = await imageRead.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            owner.ClickControl(viewer.TextEditor.TextArea);
+            viewer.TextEditor.TextArea.IsKeyboardFocusWithin.Should().BeTrue();
+            owner.PressKey(Key.Escape, PhysicalKey.Escape);
+            await WaitUntilAsync(() => !owner.IsVisible && token.IsCancellationRequested);
+            GetCommandSubscriptions().Should().NotContain(handler => ReferenceEquals(handler.Target, viewer));
+            commands.Received(1).PostSettings -= settingsChanged;
+        }
+        finally
+        {
+            finishImageRead.TrySetResult(null);
+            await pending.WaitAsync(TimeSpan.FromSeconds(10));
+            owner.Close();
+        }
+
+        viewer.GetText().Should().Be("previous selection");
+
+        Delegate[] GetCommandSubscriptions() => (commandChanged.GetValue(owner) as Delegate)?.GetInvocationList() ?? [];
+    }
+
+    [AvaloniaTest]
     public async Task Superseded_blob_callers_cancellation_should_not_cancel_the_replacement_view()
     {
         using CancellationTokenSource superseded = new();
