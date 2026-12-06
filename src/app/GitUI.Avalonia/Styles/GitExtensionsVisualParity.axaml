@@ -2969,15 +2969,14 @@
                               HorizontalAlignment="Stretch"
                               Margin="{TemplateBinding Padding}" />
           </Border>
+          <!-- The menu handler dismisses outside presses. A popup overlay blocks sibling hover on decorated Wayland windows. -->
           <Popup Name="PART_Popup"
                  WindowManagerAddShadowHint="False"
                  MinWidth="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
                  PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
-                 IsLightDismissEnabled="True"
                  IsOpen="{TemplateBinding IsSubMenuOpen, Mode=TwoWay}"
                  Placement="BottomEdgeAlignedLeft"
-                 VerticalOffset="-1"
-                 OverlayInputPassThroughElement="{Binding $parent[Menu]}">
+                 VerticalOffset="-1">
             <!-- ToolStripDropDownItem's BelowRight origin is the actual item edge,
                  with one border pixel of overlap, not Fluent's inner panel edge. -->
             <Panel>
