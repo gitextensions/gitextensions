@@ -381,6 +381,7 @@ public sealed class FrameworkControlParityTests
             target.GetValue(ToolTip.ShowDelayProperty).Should().Be(500);
             target.GetValue(ToolTip.BetweenShowDelayProperty).Should().Be(100);
             target.GetValue(ToolTip.PlacementProperty).Should().Be(PlacementMode.Pointer);
+            toolTip.UseLayoutRounding.Should().BeTrue();
             toolTip.MaxWidth.Should().Be(500);
             toolTip.Padding.Should().Be(new Thickness(4, 2));
             toolTip.CornerRadius.Should().Be(new CornerRadius(0));
