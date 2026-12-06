@@ -9,7 +9,7 @@
       <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTreeDefaultBackgroundBrush}" />
     </Style>
   </UserControl.Styles>
-  <compat:ThemeAwareTextEditor x:Name="TextEditor"
+  <compat:FileViewerTextEditor x:Name="TextEditor"
                                Classes="gitextensions-diff-editor"
                                FontFamily="Courier New"
                                IsReadOnly="True"
