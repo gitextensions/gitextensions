@@ -841,6 +841,11 @@
     <Setter Property="Background" Value="{StaticResource GitExtensionsTransparentBrush}" />
     <Setter Property="BorderThickness" Value="0" />
   </Style>
+  <Style Selector="TextBlock.gitextensions-info-label">
+    <Setter Property="Padding" Value="7,5" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorInfoBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorInfoTextBrush}" />
+  </Style>
   <Style Selector="TextBox[AcceptsReturn=True]">
     <Setter Property="VerticalContentAlignment" Value="Top" />
   </Style>
@@ -997,7 +1002,7 @@
     <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Grid ColumnDefinitions="13,*">
+        <Grid ColumnDefinitions="13,*" Background="Transparent">
           <Border x:Name="PART_Indicator"
                   Width="13"
                   Height="13"
@@ -2226,6 +2231,7 @@
     <Setter Property="CornerRadius" Value="0" />
   </Style>
   <Style Selector="Button.gitextensions-native-dialog-action">
+    <Setter Property="Padding" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Template">

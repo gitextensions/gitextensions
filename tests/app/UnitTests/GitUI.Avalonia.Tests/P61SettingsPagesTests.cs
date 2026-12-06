@@ -532,6 +532,13 @@ public sealed class P61SettingsPagesTests
             331,
             ("tlpnlMain", new Avalonia.Rect(8, 8, 1486, 315)),
             ("gbExplorerIntegration", new Avalonia.Rect(11, 11, 1480, 63)),
+            ("gbCascadingMenu", new Avalonia.Rect(11, 80, 1480, 240)));
+        AssertNativeLayout(
+            new ShellExtensionSettingsPage(),
+            1502,
+            593,
+            ("tlpnlMain", new Avalonia.Rect(8, 8, 1486, 577)),
+            ("gbExplorerIntegration", new Avalonia.Rect(11, 11, 1480, 63)),
             ("gbCascadingMenu", new Avalonia.Rect(11, 80, 1480, 502)));
         AssertNativeLayout(
             new FormChooseTranslation(),

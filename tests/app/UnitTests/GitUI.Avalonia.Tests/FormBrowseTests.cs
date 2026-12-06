@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.ComponentModel.Design;
 using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
@@ -69,6 +71,7 @@ using GitUI.Models;
 using GitUI.Properties;
 using GitUI.ScriptsEngine;
 using GitUI.Shells;
+using GitUI.SpellChecker;
 using GitUI.Theming;
 using GitUI.UserControls;
 using GitUI.UserControls.RevisionGrid;
@@ -458,6 +461,127 @@ public sealed class FormBrowseTests
             using MemoryStream output = new();
             bitmap.Save(output, PngBitmapEncoderOptions.Default);
             return Convert.ToHexString(SHA256.HashData(output.ToArray()));
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [Platform(Include = "Linux")]
+    public async Task Browse_file_tree_input_should_keep_the_fallback_for_a_removed_mime_association_after_refresh()
+    {
+        const string associatedFile = "registered.ge-parity-registered";
+        const string missingFile = "unregistered.ge-parity-missing";
+        const string renamedMissingFile = "unregistered-renamed.ge-parity-missing";
+        const string registered = "70:application/x-ge-parity-icon:*.ge-parity-registered\n";
+        const string removed = "70:application/x-ge-parity-icon:*.ge-parity-missing\n";
+        AppSettings.ShowSplitViewLayout.Value = true;
+        AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        string profile = Path.Combine(module.WorkingDir, ".git", "xdg-data");
+        string mime = Path.Combine(profile, "mime");
+        string icons = Path.Combine(profile, "icons");
+        string icon = Path.Combine(icons, "hicolor", "16x16", "mimetypes", "application-x-ge-parity-icon.png");
+        Directory.CreateDirectory(mime);
+        Directory.CreateDirectory(Path.GetDirectoryName(icon)!);
+        using (RenderTargetBitmap registeredImage = new(new PixelSize(3, 3)))
+        {
+            registeredImage.Save(icon, PngBitmapEncoderOptions.Default);
+        }
+
+        string globFile = Path.Combine(mime, "globs2");
+        File.WriteAllText(globFile, registered + removed);
+        FreedesktopAssociatedFileIconSource source = new([profile], [icons]);
+        using (Bitmap original = (Bitmap)source.Get(module.WorkingDir, missingFile)!)
+        {
+            original.PixelSize.Should().Be(new PixelSize(3, 3));
+        }
+
+        File.WriteAllText(globFile, registered);
+        source.Get(module.WorkingDir, missingFile).Should().BeNull();
+        File.WriteAllText(Path.Combine(module.WorkingDir, associatedFile), "registered icon");
+        File.WriteAllText(Path.Combine(module.WorkingDir, missingFile), "contents of the unregistered file");
+        Commit("Add both association states to the File tree");
+        ObjectId initial = module.GetCurrentCheckout();
+        FileAssociatedIconProvider provider = new();
+        provider.ResetCache();
+        AssociatedFileIconExtractor extractor = new(source);
+        TaskCompletionSource<WinFormsShims.Icon?> lookup = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        WinFormsShims.IIconExtractor observedExtractor = Substitute.For<WinFormsShims.IIconExtractor>();
+        observedExtractor.Extract(Arg.Any<string>()).Returns(call =>
+        {
+            string filePath = call.Arg<string>();
+            WinFormsShims.Icon? result = extractor.Extract(filePath);
+            if (Path.GetFileName(filePath) == missingFile)
+            {
+                lookup.TrySetResult(result);
+            }
+
+            return result;
+        });
+        WinFormsShims.IIconExtractor? previous = WinFormsShims.ShimHost.IconExtractor;
+        WinFormsShims.ShimHost.IconExtractor = observedExtractor;
+        try
+        {
+            GitUICommands commands = new(_serviceContainer, module);
+            using FormBrowse form = new(commands, new BrowseArguments()) { Width = 1200, Height = 850 };
+            form.Show();
+            await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == initial);
+            Click(form, form.TreeTabPage, MouseButton.Left);
+            TreeView tree = form.fileTree.FileStatusList.FindControl<TreeView>("tvFiles")!;
+            await WaitUntilAsync(() => form.fileTree.DisplayedRevision?.ObjectId == initial
+                && RowIcon(associatedFile) is Bitmap { PixelSize: { Width: 3, Height: 3 } }
+                && ReferenceEquals(RowIcon(missingFile), GitUI.Properties.Images.File));
+            (await lookup.Task.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeNull();
+
+            File.Move(Path.Combine(module.WorkingDir, missingFile), Path.Combine(module.WorkingDir, renamedMissingFile));
+            Commit("Rename the file with the missing association");
+            ObjectId refreshed = module.GetCurrentCheckout();
+            form.PressKey(Key.F5, PhysicalKey.F5);
+            var grid = form.RevisionGrid._gridView;
+            await WaitUntilAsync(() => grid.Items.OfType<GitRevision>().Any(revision => revision.ObjectId == refreshed));
+            GitRevision newRevision = grid.Items.OfType<GitRevision>().Single(revision => revision.ObjectId == refreshed);
+            grid.ScrollIntoView(newRevision);
+            await WaitUntilAsync(() => grid.ContainerFromItem(newRevision) is { IsEffectivelyVisible: true });
+            Click(form, grid.ContainerFromItem(newRevision)!, MouseButton.Left);
+            await WaitUntilAsync(() => form.fileTree.DisplayedRevision?.ObjectId == refreshed
+                && RowIcon(associatedFile) is Bitmap { PixelSize: { Width: 3, Height: 3 } }
+                && ReferenceEquals(RowIcon(renamedMissingFile), GitUI.Properties.Images.File));
+            RowIcon(missingFile).Should().BeNull();
+            observedExtractor.DidNotReceive().Extract(Arg.Is<string>(path => Path.GetFileName(path) == renamedMissingFile));
+            form.Close();
+
+            using FormBrowse reopened = new(commands, new BrowseArguments()) { Width = 1200, Height = 850 };
+            reopened.Show();
+            await WaitUntilAsync(() => reopened.RevisionGrid.SelectedRevision?.ObjectId == refreshed);
+            Click(reopened, reopened.TreeTabPage, MouseButton.Left);
+            tree = reopened.fileTree.FileStatusList.FindControl<TreeView>("tvFiles")!;
+            await WaitUntilAsync(() => reopened.fileTree.DisplayedRevision?.ObjectId == refreshed
+                && ReferenceEquals(RowIcon(renamedMissingFile), GitUI.Properties.Images.File));
+            TreeViewItem row = FindRow(renamedMissingFile)!;
+            Control header = row.GetVisualDescendants().OfType<Control>()
+                .Single(control => control.Name == "PART_HeaderPresenter" && ReferenceEquals(control.TemplatedParent, row));
+            Click(reopened, header, MouseButton.Left);
+            await WaitUntilAsync(() => reopened.fileTree.FileViewer.GetText().Contains("contents of the unregistered file", StringComparison.Ordinal));
+            reopened.fileTree.FileStatusList.SelectedItem!.Item.Name.Should().Be(renamedMissingFile);
+            reopened.Close();
+
+            TreeViewItem? FindRow(string name)
+                => tree.GetVisualDescendants().OfType<TreeViewItem>()
+                    .FirstOrDefault(row => row.DataContext is FileTreeNode { IsFolder: false } node && node.FullPath == name);
+
+            IImage? RowIcon(string name)
+                => FindRow(name)?.GetVisualDescendants().OfType<Image>().FirstOrDefault()?.Source;
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.IconExtractor = previous;
+            provider.ResetCache();
+        }
+
+        void Commit(string message)
+        {
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "-A" }).Should().BeTrue();
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", message.Quote() }).Should().BeTrue();
         }
     }
 
@@ -1293,9 +1417,9 @@ public sealed class FormBrowseTests
                     await ClickFolderAsync("tsmiApplicationFolder");
                     await ClickFolderAsync("tsmiUserFolder");
                     ThemePathProvider paths = new();
-                    shell.Received(1).TryLaunch(paths.AppThemesDirectory, Arg.Any<WinFormsShims.OsShellLaunchKind>());
+                    shell.Received(1).TryLaunch(paths.AppThemesDirectory, WinFormsShims.OsShellLaunchKind.ShowInDirectory);
                     paths.UserThemesDirectory.Should().NotBeNull();
-                    shell.Received(1).TryLaunch(paths.UserThemesDirectory!, Arg.Any<WinFormsShims.OsShellLaunchKind>());
+                    shell.Received(1).TryLaunch(paths.UserThemesDirectory!, WinFormsShims.OsShellLaunchKind.ShowInDirectory);
                     paths.AppThemesDirectory.Should().NotBe(paths.UserThemesDirectory);
                     Click(form, form.FindControl<Button>("buttonOk")!, MouseButton.Left);
                     await WaitUntilAsync(() => !form.IsVisible);
@@ -1389,8 +1513,11 @@ public sealed class FormBrowseTests
         WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
         shell.TryLaunch(Arg.Any<string>(), WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
         WinFormsShims.ShimHost.OsShell = shell;
-        const string avatarTemplate = "https://avatar.example.test/{email}";
-        string language = string.Empty;
+        using TcpListener avatarServer = new(IPAddress.Loopback, 0);
+        avatarServer.Start();
+        int avatarPort = ((IPEndPoint)avatarServer.LocalEndpoint).Port;
+        string avatarTemplate = $"http://127.0.0.1:{avatarPort}/avatar?email={{email}}&size={{imagesize}}";
+        const string language = "German";
         try
         {
             using (FormSettings form = await OpenAsync())
@@ -1438,7 +1565,6 @@ public sealed class FormBrowseTests
                     Click(form, dictionary, MouseButton.Left);
                     await WaitUntilAsync(() => dictionary.IsDropDownOpen && dictionary.Items.Contains("en-US"));
                     await ChoosePopupItemAsync(dictionary, dictionary.Items.IndexOf("en-US"));
-                    language = languages.Items.OfType<string>().First(name => name != "English");
                     await ChooseAsync(form, languages, languages.Items.IndexOf(language));
                     foreach (string name in new[] { "helpTranslate", "downloadDictionary" })
                     {
@@ -1495,6 +1621,7 @@ public sealed class FormBrowseTests
             }
 
             AppSettings.AvatarProvider.Value.Should().Be(AvatarProvider.Custom);
+            await VerifyInstalledResourcesAsync();
         }
         finally
         {
@@ -1502,6 +1629,64 @@ public sealed class FormBrowseTests
             AppSettings.Translation.Value = "English";
             ResourceManager.TranslatedStrings.Reinitialize();
             GitUI.TranslatedStrings.Reinitialize();
+        }
+
+        async Task VerifyInstalledResourcesAsync()
+        {
+            FieldInfo activeTranslation = typeof(AppSettings).GetField("_currentTranslation", BindingFlags.Static | BindingFlags.NonPublic)!;
+            string? previousTranslation = (string?)activeTranslation.GetValue(null);
+            try
+            {
+                AppSettings.CurrentTranslation = null;
+                using FormSettings localized = await OpenAsync();
+                Page(localized).FindControl<TextBlock>("lblLanguage")!.Text.Should().Be("Sprache (Neustart erforderlich)");
+                localized.Close();
+            }
+            finally
+            {
+                AppSettings.CurrentTranslation = previousTranslation;
+            }
+
+            using EditNetSpell editor = new();
+            Window editorWindow = new() { Content = editor };
+            try
+            {
+                editorWindow.Show();
+                EditNetSpellTestSupport.Accessor spell = editor.GetSpellTestAccessor();
+                editorWindow.ClickControl(spell.TextBox);
+                editorWindow.KeyTextInput("This sentnce has an error.");
+                await WaitUntilAsync(() => spell.MisspelledWords.Any(range => editor.Text[range.Start..range.End] == "sentnce"));
+                File.Exists(Path.Combine(spell.DictionaryPath, "en-US.dic")).Should().BeTrue();
+            }
+            finally
+            {
+                editorWindow.Close();
+            }
+
+            byte[] avatar = AvatarImage.Encode(Images.User80);
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            IAvatarProvider persistedProvider = AvatarService.CreateAvatarProvider(AppSettings.AvatarProvider.Value, null)!;
+            Task<string?> request = RespondAsync();
+            byte[]? loaded = await persistedProvider.GetAvatarAsync("fixture@example.invalid", "Parity", 32).WaitAsync(deadline.Token);
+            loaded.Should().Equal(avatar);
+            (await request).Should().Be("GET /avatar?email=fixture%40example.invalid&size=32 HTTP/1.1");
+
+            async Task<string?> RespondAsync()
+            {
+                using TcpClient client = await avatarServer.AcceptTcpClientAsync(deadline.Token);
+                await using NetworkStream stream = client.GetStream();
+                using StreamReader reader = new(stream, leaveOpen: true);
+                string? requestLine = await reader.ReadLineAsync(deadline.Token);
+                while (!string.IsNullOrEmpty(await reader.ReadLineAsync(deadline.Token)))
+                {
+                }
+
+                byte[] response = Encoding.ASCII.GetBytes(
+                    $"HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {avatar.Length}\r\nConnection: close\r\n\r\n");
+                await stream.WriteAsync(response, deadline.Token);
+                await stream.WriteAsync(avatar, deadline.Token);
+                return requestLine;
+            }
         }
 
         async Task<FormSettings> OpenAsync()
@@ -5288,8 +5473,14 @@ public sealed class FormBrowseTests
         const string branchName = "context-topic";
         const string renamedBranch = "context-topic-renamed";
         const string childPath = "modules/child";
+        const string trackedFile = "submodule.txt";
+        const string originalContent = "submodule contents";
+        const string commitMessage = "Commit from the submodule context menu";
         using AppSettingsTestScope settings = new();
         AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.CloseCommitDialogAfterLastCommit.Value = true;
+        AppSettings.UseFormCommitMessage.Value = true;
+        TestScriptEventRecorder.Install(_serviceContainer);
         GitModule module = CreateRepositoryWithInitialCommit();
         string sourceDirectory = Path.Combine(module.WorkingDir, ".git", "fixture-submodule");
         Directory.CreateDirectory(sourceDirectory);
@@ -5297,7 +5488,11 @@ public sealed class FormBrowseTests
         source.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" }).Should().BeTrue();
         source.SetSetting("user.name", "Avalonia Test");
         source.SetSetting("user.email", "avalonia@example.com");
-        source.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "submodule" }).Should().BeTrue();
+        source.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "base" }).Should().BeTrue();
+        ObjectId initialChildCommit = source.GetCurrentCheckout();
+        File.WriteAllText(Path.Combine(sourceDirectory, trackedFile), originalContent);
+        source.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", trackedFile }).Should().BeTrue();
+        source.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "submodule" }).Should().BeTrue();
         ObjectId childCommit = source.GetCurrentCheckout();
 
         module.GitExecutable.RunCommand(new GitArgumentBuilder("-c")
@@ -5307,6 +5502,11 @@ public sealed class FormBrowseTests
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "add-submodule" }).Should().BeTrue();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { branchName }).Should().BeTrue();
         ObjectId head = module.GetCurrentCheckout();
+        string expectedDirectory = Path.Combine(module.WorkingDir, "modules", "child");
+        GitModule childModule = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), expectedDirectory);
+        childModule.SetSetting("user.name", "Avalonia Test");
+        childModule.SetSetting("user.email", "avalonia@example.com");
+        string trackedPath = Path.Combine(expectedDirectory, trackedFile);
         AppSettings.RepoObjectsTreeShowBranches.Value = true;
         AppSettings.RepoObjectsTreeShowSubmodules.Value = true;
         GitUICommands commands = new(_serviceContainer, module);
@@ -5379,6 +5579,58 @@ public sealed class FormBrowseTests
             submoduleRoot.IsExpanded.Should().BeTrue();
             module.GetCurrentCheckout().Should().Be(head);
 
+            const string parentUrlSetting = "config --local --get submodule.modules/child.url";
+            const string childUrlSetting = "config --local --get remote.origin.url";
+            string sourceUrl = module.GitExecutable.GetOutput(parentUrlSetting).TrimEnd();
+            sourceUrl.Should().NotBeNullOrEmpty();
+            string staleUrl = Path.Combine(module.WorkingDir, ".git", "stale-submodule");
+            childModule.SetSetting("remote.origin.url", staleUrl);
+            module.SetSetting("submodule.modules/child.url", staleUrl);
+            await InvokeSubmoduleActionAsync(browse, accessor, "SynchronizeSubmodules", current: true);
+            await WaitUntilAsync(() => UrlsMatch(module.GitExecutable.GetOutput(parentUrlSetting), sourceUrl)
+                && UrlsMatch(childModule.GitExecutable.GetOutput(childUrlSetting), sourceUrl),
+                () => $"Synchronize should restore {sourceUrl}; parent URL: {module.GitExecutable.GetOutput(parentUrlSetting)}, child URL: {childModule.GitExecutable.GetOutput(childUrlSetting)}");
+
+            childModule.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "--quiet", "--detach", initialChildCommit.ToString() }).Should().BeTrue();
+            File.Exists(trackedPath).Should().BeFalse();
+            await InvokeSubmoduleActionAsync(browse, accessor, "UpdateSubmodule");
+            await WaitUntilAsync(() => childModule.GetCurrentCheckout() == childCommit && File.Exists(trackedPath),
+                () => "Update should check out the commit pinned in the superproject");
+            File.ReadAllText(trackedPath).Should().Be(originalContent);
+
+            File.WriteAllText(trackedPath, "stash this submodule edit");
+            await InvokeSubmoduleActionAsync(browse, accessor, "StashSubmodule");
+            await WaitUntilAsync(() => !childModule.RevParse("refs/stash").IsZero && File.ReadAllText(trackedPath) == originalContent,
+                () => "Stash should capture the edit in the child only and restore the tracked file");
+            childModule.GitExecutable.GetOutput($"show refs/stash:{trackedFile}").TrimEnd().Should().Be("stash this submodule edit");
+            module.RevParse("refs/stash").IsZero.Should().BeTrue();
+
+            string untrackedPath = Path.Combine(expectedDirectory, "reset-me.txt");
+            File.WriteAllText(trackedPath, "reset this submodule edit");
+            File.WriteAllText(untrackedPath, "untracked submodule file");
+            TaskCompletionSource reset = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (Window.WindowOpenedEvent.AddClassHandler<FormResetChanges>((dialog, _) => Dispatcher.UIThread.Post(() =>
+            {
+                try
+                {
+                    dialog.Owner.Should().BeSameAs(browse);
+                    Click(dialog, dialog.FindControl<CheckBox>("cbDeleteNewFilesAndDirectories")!, MouseButton.Left);
+                    Click(dialog, dialog.FindControl<Button>("btnReset")!, MouseButton.Left);
+                    reset.TrySetResult();
+                }
+                catch (Exception exception)
+                {
+                    dialog.Close();
+                    reset.TrySetException(exception);
+                }
+            })))
+            {
+                await InvokeSubmoduleActionAsync(browse, accessor, "ResetSubmodule");
+                await reset.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            }
+
+            await WaitUntilAsync(() => !File.Exists(untrackedPath) && File.ReadAllText(trackedPath) == originalContent,
+                () => "Reset should restore the tracked file and remove the checked untracked file");
             async Task InspectSubmoduleAsync(FormSubmodules dialog)
             {
                 try
@@ -5408,19 +5660,92 @@ public sealed class FormBrowseTests
         module.RevParse($"refs/heads/{renamedBranch}").Should().Be(head);
         TreeViewItem restoredRoot = reopenedTree.TreeView.Items.OfType<TreeViewItem>().Single(item => item.Tag is SubmoduleTree);
         restoredRoot.IsExpanded.Should().BeTrue();
-        TreeViewItem child = Nodes(restoredRoot).Single(item => item.Tag is SubmoduleNode node && node.SubmoduleName == "child");
-        foreach (TreeViewItem parent in Nodes(restoredRoot).Where(item => !ReferenceEquals(item, restoredRoot) && !ReferenceEquals(item, child) && Nodes(item).Contains(child)))
+        childModule.GetCurrentCheckout().Should().Be(childCommit);
+        childModule.RevParse("refs/stash").IsZero.Should().BeFalse();
+        File.ReadAllText(trackedPath).Should().Be(originalContent);
+
+        const string committedContent = "commit this submodule edit";
+        File.WriteAllText(trackedPath, committedContent);
+        TaskCompletionSource committed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        AppSettings.TestAccessor settingsAccessor = AppSettings.GetTestAccessor();
+        string applicationExecutable = settingsAccessor.ApplicationExecutablePath;
+        settingsAccessor.ApplicationExecutablePath = Path.Combine(AppContext.BaseDirectory, "GitExtensions.Avalonia.exe");
+        try
         {
-            await ExpandAsync(reopened, parent);
+            using UpstreamTaskDialogObserver detachedHead = new(dialog =>
+            {
+                dialog.Owner.Should().BeOfType<FormCommit>();
+                Button proceed = dialog.GetVisualDescendants().OfType<Button>()
+                    .Single(button => button.Content is AccessText caption && caption.Text == GitUI.TranslatedStrings.ButtonContinue);
+                Click(dialog, proceed, MouseButton.Left);
+            });
+            using IDisposable openedCommit = Window.WindowOpenedEvent.AddClassHandler<FormCommit>((dialog, args) =>
+                Dispatcher.UIThread.Post(() => _ = EnterCommitAsync(dialog)));
+            await InvokeSubmoduleActionAsync(reopened, reopenedTree, "CommitSubmodule");
+            await committed.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            detachedHead.Failure.Should().BeNull();
+            detachedHead.Count.Should().Be(1);
+        }
+        finally
+        {
+            settingsAccessor.ApplicationExecutablePath = applicationExecutable;
         }
 
-        await SelectAndOpenMenuAsync(reopened, reopenedTree, child, keyboard: false);
-        MenuItem open = reopenedTree.GetActionMenuItem("OpenSubmodule");
-        open.IsEffectivelyEnabled.Should().BeTrue();
-        Click(TopLevel.GetTopLevel(open)!, open, MouseButton.Left);
-        string expectedDirectory = Path.GetFullPath(Path.Combine(module.WorkingDir, "modules", "child"));
+        ObjectId committedChild = childModule.GetCurrentCheckout();
+        childModule.RevParse("HEAD^").Should().Be(childCommit);
+        childModule.GitExecutable.GetOutput($"show HEAD:{trackedFile}").TrimEnd().Should().Be(committedContent);
+        module.GetCurrentCheckout().Should().Be(head);
+
+        await InvokeSubmoduleActionAsync(reopened, reopenedTree, "OpenSubmodule");
         await WaitUntilAsync(() => Path.TrimEndingDirectorySeparator(reopened.UICommands.Module.WorkingDir) == expectedDirectory);
-        reopened.UICommands.Module.GetCurrentCheckout().Should().Be(childCommit);
+        reopened.UICommands.Module.GetCurrentCheckout().Should().Be(committedChild);
+        reopened.UICommands.Module.GetRevision(committedChild, shortFormat: true, loadRefs: false).Subject.Should().Be(commitMessage);
+
+        async Task EnterCommitAsync(FormCommit dialog)
+        {
+            try
+            {
+                dialog.Owner.Should().BeSameAs(reopened);
+                Path.TrimEndingDirectorySeparator(dialog.Module.WorkingDir).Should().Be(expectedDirectory);
+                FileStatusList unstaged = dialog.FindControl<FileStatusList>("Unstaged")!;
+                FileStatusList staged = dialog.FindControl<FileStatusList>("Staged")!;
+                Button stageAll = dialog.FindControl<Button>("toolStageAllItem")!;
+                await WaitUntilAsync(() => unstaged.GitItemFilteredStatuses.Any(item => item.Name == trackedFile) && stageAll.IsEffectivelyEnabled);
+                Click(dialog, stageAll, MouseButton.Left);
+                await WaitUntilAsync(() => staged.GitItemFilteredStatuses.Any(item => item.Name == trackedFile));
+                TextBox input = dialog.GetTestAccessor().Message.GetVisualDescendants().OfType<TextBox>().Single();
+                Click(dialog, input, MouseButton.Left);
+                dialog.KeyTextInput(commitMessage);
+                dialog.GetTestAccessor().Message.Text.Should().Be(commitMessage);
+                Button commit = dialog.FindControl<Button>("Commit")!;
+                await WaitUntilAsync(() => commit.IsEffectivelyEnabled);
+                Click(dialog, commit, MouseButton.Left);
+                await WaitUntilAsync(() => !dialog.IsVisible && childModule.GetCurrentCheckout() != childCommit);
+                committed.TrySetResult();
+            }
+            catch (Exception exception)
+            {
+                dialog.Close();
+                committed.TrySetException(exception);
+            }
+        }
+
+        static async Task InvokeSubmoduleActionAsync(FormBrowse browse, RepoObjectsTree.TestAccessor accessor, string action, bool current = false)
+        {
+            await WaitUntilAsync(() => !accessor.ContextMenu.IsOpen);
+            TreeViewItem root = accessor.TreeView.Items.OfType<TreeViewItem>().Single(item => item.Tag is SubmoduleTree);
+            TreeViewItem target = Nodes(root).Single(item => item.Tag is SubmoduleNode node
+                && (current ? node.IsCurrent : node.SubmoduleName == "child"));
+            foreach (TreeViewItem parent in Nodes(root).Where(item => !ReferenceEquals(item, target) && Nodes(item).Contains(target)))
+            {
+                await ExpandAsync(browse, parent);
+            }
+
+            await SelectAndOpenMenuAsync(browse, accessor, target, keyboard: false);
+            MenuItem menuItem = accessor.GetActionMenuItem(action);
+            menuItem.IsEffectivelyEnabled.Should().BeTrue();
+            Click(TopLevel.GetTopLevel(menuItem)!, menuItem, MouseButton.Left);
+        }
 
         async Task<RepoObjectsTree.TestAccessor> GetTreeAsync(FormBrowse browse)
         {
@@ -5434,6 +5759,9 @@ public sealed class FormBrowseTests
 
         static IEnumerable<TreeViewItem> Nodes(TreeViewItem root)
             => new[] { root }.Concat(root.Items.OfType<TreeViewItem>().SelectMany(Nodes));
+
+        static bool UrlsMatch(string actual, string expected)
+            => actual.TrimEnd().Replace('\\', '/') == expected.Replace('\\', '/');
 
         static async Task ExpandAsync(FormBrowse browse, TreeViewItem item)
         {
@@ -11228,6 +11556,9 @@ public sealed class FormBrowseTests
                 Rect viewport = new(origin, textView.Bounds.Size);
                 viewport.Width.Should().BeGreaterThan(0);
                 viewport.Height.Should().BeGreaterThan(0);
+                AvaloniaEdit.Rendering.VisualLine header = textView.VisualLines.Single(line => line.FirstDocumentLine.LineNumber == 1);
+                SKColor editorBackground = ReadPixel(new Point(viewport.Right - 2,
+                    origin.Y + header.VisualTop - textView.ScrollOffset.Y + (header.Height / 2)));
                 foreach ((int offset, System.Drawing.Color sourceColor) in new[] { (removedOffset, removed), (addedOffset, added) })
                 {
                     int lineNumber = viewer.TextEditor.Document.GetLineByOffset(offset).LineNumber;
@@ -11236,10 +11567,20 @@ public sealed class FormBrowseTests
                     Point blank = new(viewport.Right - 2, origin.Y + line.VisualTop - textView.ScrollOffset.Y + (line.Height / 2));
                     blank.Y.Should().BeGreaterThanOrEqualTo(viewport.Top);
                     blank.Y.Should().BeLessThan(viewport.Bottom);
+                    int endColumn = viewer.TextEditor.Document.GetLineByNumber(lineNumber).Length + 1;
+                    Point textEnd = textView.GetVisualPosition(new AvaloniaEdit.TextViewPosition(lineNumber, endColumn), AvaloniaEdit.Rendering.VisualYPosition.LineMiddle);
+                    double visibleTextRight = Math.Min(viewport.Right, origin.X + textEnd.X - textView.ScrollOffset.X);
+                    int firstPixel = (int)Math.Ceiling(viewport.Left * form.RenderScaling);
+                    int lastPixel = (int)Math.Floor(visibleTextRight * form.RenderScaling);
+                    int rowPixel = (int)Math.Floor(blank.Y * form.RenderScaling);
                     SKColor expected = new(sourceColor.R, sourceColor.G, sourceColor.B, sourceColor.A);
-                    SKColor actual = pixels.GetPixel((int)Math.Floor(blank.X * form.RenderScaling), (int)Math.Floor(blank.Y * form.RenderScaling));
-                    actual.Should().Be(expected, "the original fills the whole changed line, including blank space beyond the text");
+                    Enumerable.Range(firstPixel, lastPixel - firstPixel).Select(x => pixels.GetPixel(x, rowPixel))
+                        .Should().Contain(expected, "the original paints the base Git color within the changed text alongside dimmed common spans");
+                    ReadPixel(blank).Should().Be(editorBackground, "the WinForms comparison leaves blank editor space beyond the changed text uncolored");
                 }
+
+                SKColor ReadPixel(Point point)
+                    => pixels.GetPixel((int)Math.Floor(point.X * form.RenderScaling), (int)Math.Floor(point.Y * form.RenderScaling));
             }
             finally
             {

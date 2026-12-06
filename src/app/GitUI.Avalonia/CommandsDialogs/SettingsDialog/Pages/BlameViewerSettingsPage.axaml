@@ -2,6 +2,7 @@
                                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                                  xmlns:settings="using:GitUI.CommandsDialogs.SettingsDialog"
                                  xmlns:settingscontrols="using:GitUI.UserControls.Settings"
+                                 xmlns:compat="using:GitUI.Compat"
                                  x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.BlameViewerSettingsPage"
                                  MinWidth="341"
                                  MinHeight="272"
@@ -74,8 +75,10 @@
                     Margin="3"
                     HorizontalAlignment="Stretch"
                     Content="Ignore whitespace" />
+          <!-- The original translates both warning tips through the shared TranslationString. -->
           <settingscontrols:SettingsCheckBox x:Name="cbDetectMoveAndCopyInThisFile"
                                              Grid.Row="1"
+                                             compat:TranslationCompat.TranslateToolTip="False"
                                              Height="19"
                                              Margin="3"
                                              ManualSectionAnchorName="blame-detect-moved-or-copied-lines"
@@ -83,6 +86,7 @@
                                              Text="Detect moved or copied lines within blamed file" />
           <settingscontrols:SettingsCheckBox x:Name="cbDetectMoveAndCopyInAllFiles"
                                              Grid.Row="2"
+                                             compat:TranslationCompat.TranslateToolTip="False"
                                              Height="19"
                                              Margin="3"
                                              ManualSectionAnchorName="blame-detect-moved-or-copied-lines"
