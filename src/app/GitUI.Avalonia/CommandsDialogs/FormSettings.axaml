@@ -28,17 +28,14 @@
                       Grid.Column="1"
                       Grid.RowSpan="2"
                       Margin="3" />
+      <!-- Use the full footer width so wider fonts can keep the notice beside the actions. -->
       <Grid x:Name="flowLayoutPanel4"
             Grid.Row="2"
-            Grid.Column="1"
-            ColumnDefinitions="Auto,Auto"
-            Margin="3"
-            HorizontalAlignment="Right">
+            Grid.ColumnSpan="2"
+            ColumnDefinitions="*,Auto"
+            Margin="3">
         <TextBlock x:Name="labelInstantSaveNotice"
-                   HorizontalAlignment="Left"
-                   VerticalAlignment="Center"
-                   TextAlignment="Right"
-                   TextWrapping="NoWrap"
+                   Classes="gitextensions-dialog-action-notice"
                    LineHeight="15"
                    Margin="3,2,3,0"
                    IsVisible="False"
