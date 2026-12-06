@@ -5,6 +5,7 @@ using Avalonia.Threading;
 using CommonTestUtils;
 using GitCommands;
 using GitExtensions;
+using GitExtensions.Compat;
 using GitUI.Compat;
 using GitUI.NBugReports;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -27,17 +28,31 @@ public sealed class ApplicationStartupTests
             .Should().BeTrue("the CLR uses the compiled entry point, not an async Main method's attributes, to initialize Windows OLE");
     }
 
-    [TestCase(true, "wayland-0", true)]
-    [TestCase(true, null, false)]
-    [TestCase(true, "", false)]
-    [TestCase(false, "wayland-0", false)]
+    [TestCase("wayland-0", ":0", null, true, "Wayland", null)]
+    [TestCase("wayland-0", ":0", "Compositor too old.", true, "X11", "Compositor too old. Using X11 instead.")]
+    [TestCase("wayland-0", ":0", "Compositor too old.", false, "Unavailable", "Compositor too old. The X11 display could not be opened.")]
+    [TestCase("wayland-0", null, "Compositor too old.", false, "Unavailable", "Compositor too old. DISPLAY is unset.")]
+    [TestCase(null, ":0", null, true, "X11", null)]
+    [TestCase("", null, null, false, "Unavailable", "WAYLAND_DISPLAY is unset. DISPLAY is unset.")]
     [Category("P0_6")]
-    public void ShouldUseWayland_should_require_a_linux_wayland_session(
-        bool isLinux,
+    public void Linux_desktop_selection_should_use_only_a_usable_display(
         string? waylandDisplay,
-        bool expected)
+        string? x11Display,
+        string? waylandFailure,
+        bool x11Available,
+        string expectedBackend,
+        string? expectedDiagnostic)
     {
-        Program.ShouldUseWayland(isLinux, waylandDisplay).Should().Be(expected);
+        (LinuxDesktopBackend.Backend backend, string? diagnostic) = LinuxDesktopBackend.Select(
+            waylandDisplay,
+            x11Display,
+            _ => waylandFailure,
+            _ => waylandFailure is null && !string.IsNullOrWhiteSpace(waylandDisplay)
+                ? throw new AssertionException("A capable Wayland display should be used before attempting X11.")
+                : x11Available);
+
+        backend.ToString().Should().Be(expectedBackend);
+        diagnostic.Should().Be(expectedDiagnostic);
     }
 
     [Test]
