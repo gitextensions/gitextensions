@@ -748,6 +748,8 @@ public sealed class VerifyTests
             CheckBox other = form.FindControl<CheckBox>(otherName)!;
             TaskCompletionSource<long> reopened = new(TaskCreationOptions.RunContinuationsAsynchronously);
             TaskCompletionSource<long> closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            long entered = 0;
+            other.PointerEntered += (_, _) => entered = Stopwatch.GetTimestamp();
             other.PropertyChanged += (_, e) =>
             {
                 if (e.Property == ToolTip.IsOpenProperty)
@@ -766,8 +768,10 @@ public sealed class VerifyTests
             ToolTip.GetShowDelay(other).Should().Be(100);
             Point next = other.TranslatePoint(new Point(20, other.Bounds.Height / 2), form)!.Value;
             form.MouseMove(next);
-            ToolTip.GetIsOpen(other).Should().BeFalse();
             long opened = await reopened.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            entered.Should().BePositive();
+            // MouseMove pumps the dispatcher and can return after the tooltip timer fires.
+            Stopwatch.GetElapsedTime(entered, opened).Should().BeGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(90));
             ToolTip.GetIsOpen(other).Should().BeTrue();
             ToolTip.GetIsOpen(option).Should().BeFalse();
             if (verifyExpiry)
