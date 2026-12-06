@@ -64,7 +64,9 @@ for a username and a password or token in the Git Extensions prompt. Cancelling 
 authentication attempt. Git Extensions passes the response back to Git through a pipe.
 Any credential storage remains up to the helpers in your Git configuration.
 
-Run the installed application's credential smoke in a private Wayland session:
+The Flatpak gate runs the installed application's credential smoke after startup and
+retains the results under its credentials evidence directory. To run just the
+credential smoke in a private Wayland session:
 
 ```console
 bash eng/avalonia/flatpak/https-credentials-smoke.sh /tmp/gitextensions-flatpak-credentials

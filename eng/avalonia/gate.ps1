@@ -316,6 +316,15 @@ function Read-InventorySummary([string]$Inventory) {
     }
 }
 
+function Assert-FlatpakCredentialEvidence([string]$Directory) {
+    $resultsPath = Join-Path $Directory 'results.txt'
+    $expected = @('bundled helper=passed askpass=passed cancel=128', 'host helper=passed askpass=passed cancel=128')
+    if (-not (Test-Path -LiteralPath $resultsPath -PathType Leaf) -or
+        ((@(Get-Content -LiteralPath $resultsPath) -join '|') -cne ($expected -join '|'))) {
+        throw "Incomplete Flatpak credential smoke evidence: $resultsPath"
+    }
+}
+
 $legActions = @{
     'comment-proof' = {
         $log = Join-Path $runDirectory 'comment-proof-build.log'
@@ -475,6 +484,7 @@ bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' flatpak
         if ($manifest.screenshotSha256 -cnotmatch '^[0-9a-f]{64}$') {
             throw "Invalid Flatpak runtime manifest: $manifestPath"
         }
+        Assert-FlatpakCredentialEvidence (Join-Path $runDirectory 'flatpak-smoke/flatpak/credentials')
     }
 }
 

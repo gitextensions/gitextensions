@@ -165,6 +165,10 @@ run_flatpak_smoke()
         GITEXTENSIONS_CAPTURE_SCRIPT="$source_root/eng/avalonia/Capture-SmokeWindow.ps1" \
             eng/avalonia/flatpak/build-and-smoke.sh "$evidence_root/flatpak"
     fi
+    local installed_app
+    installed_app=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["appId"])' "$evidence_root/flatpak/smoke.json")
+    GITEXTENSIONS_FLATPAK_APP_ID="$installed_app" \
+        eng/avalonia/flatpak/https-credentials-smoke.sh "$evidence_root/flatpak/credentials"
 }
 
 command_name=${1:-}

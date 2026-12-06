@@ -390,6 +390,8 @@ For a local Exit gate from Windows, `-PrivateRuntime` runs the Windows smoke on 
 Win32 desktop and the Linux smokes in private Xvfb and Weston sessions. If Xvfb is outside
 the WSL PATH, specify its Linux path with `-PrivateLinuxXvfb`. Add `-IncludeFlatpak` to
 include the confined smoke in the same receipt.
+The confined smoke uses Xvfb and xdotool to check credential helpers, the graphical
+prompt, and cancellation with bundled Git and with host Git.
 
 The harness uses a temporary XDG profile and throwaway repository outside the working tree.
 The release-shaped Flatpak manifest and repeatable smoke/action commands are documented in
