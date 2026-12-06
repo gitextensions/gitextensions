@@ -984,6 +984,11 @@
     <Setter Property="Height" Value="5" />
     <Setter Property="Margin" Value="0,0,5,0" />
   </Style>
+  <Style Selector="TextBlock.gitextensions-dialog-action-notice">
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextAlignment" Value="Right" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
   <Style Selector="Button.gitextensions-dialog-action">
     <Setter Property="MinWidth" Value="75" />
     <Setter Property="MinHeight" Value="25" />
@@ -2314,6 +2319,20 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsControlBorderBrush}" />
     <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="Button.checklist-status">
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="MinHeight" Value="25" />
+    <Setter Property="MaxHeight" Value="30" />
+    <Setter Property="Padding" Value="6,0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.checklist-status:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsChecklistStatusHoverBrush}" />
   </Style>
   <Style Selector="ToggleButton:pointerover">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlPointerOverBackgroundBrush}" />
