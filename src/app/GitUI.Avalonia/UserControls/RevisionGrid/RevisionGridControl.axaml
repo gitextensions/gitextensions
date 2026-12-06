@@ -8,12 +8,6 @@
              Foreground="{DynamicResource GitExtensionsControlForegroundBrush}"
              Design.Width="682"
              Design.Height="235">
-  <UserControl.Styles>
-    <!-- WinForms tooltip input passes through to the grid; Avalonia's popup content can claim the hit. -->
-    <Style Selector="ToolTip">
-      <Setter Property="IsHitTestVisible" Value="False" />
-    </Style>
-  </UserControl.Styles>
   <DockPanel>
     <Grid x:Name="pnlRevisionGrid">
       <ContentControl x:Name="revisionPage"

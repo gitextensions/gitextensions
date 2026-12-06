@@ -2920,6 +2920,14 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
   </Style>
 
+  <Style Selector="Popup">
+    <Setter Property="IsHitTestVisible">
+      <MultiBinding Converter="{x:Static compat:ToolTipPopupInput.IsHitTestVisible}">
+        <Binding Path="Child" RelativeSource="{RelativeSource Self}" />
+        <Binding Path="PlacementTarget" RelativeSource="{RelativeSource Self}" />
+      </MultiBinding>
+    </Setter>
+  </Style>
   <Style Selector="ToolTip">
     <Setter Property="MaxWidth" Value="500" />
     <Setter Property="Padding" Value="4,2" />
