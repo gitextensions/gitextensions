@@ -15,7 +15,6 @@
     </Style>
   </UserControl.Styles>
   <DockPanel>
-    <TextBlock DockPanel.Dock="Bottom" x:Name="lblLoadingStatus" Margin="4,2" Opacity="0.7" IsVisible="False" />
     <Grid x:Name="pnlRevisionGrid">
       <ContentControl x:Name="revisionPage"
                       HorizontalContentAlignment="Stretch"
@@ -195,6 +194,11 @@
       </ListBox.Styles>
       </ListBox>
       </ContentControl>
+      <!-- The overlay covers the source 50-DIP loading control and 17-DIP scrollbar allowance. -->
+      <TextBlock x:Name="lblLoadingStatus" Classes="gitextensions-info-label"
+                 HorizontalAlignment="Right" VerticalAlignment="Top"
+                 MinWidth="67" TextAlignment="Center"
+                 IsHitTestVisible="False" IsVisible="False" />
     </Grid>
   </DockPanel>
 </UserControl>

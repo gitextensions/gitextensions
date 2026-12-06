@@ -4,7 +4,7 @@
              x:Class="GitUI.UserControls.CommitSummaryUserControl">
   <HeaderedContentControl x:Name="groupBox1"
                           compat:TranslationCompat.TranslateText="False"
-                          Classes="gitextensions-group-box"
+                          Classes="gitextensions-group-box gitextensions-native-group-border"
                           Padding="11"
                           Header="...">
     <HeaderedContentControl.HeaderTemplate>

@@ -381,6 +381,8 @@ public sealed class DiffPatchDialogTests
             revisions.Bounds.Should().Be(new Avalonia.Rect(3, 37, 818, 456));
             branch.Bounds.Should().Be(new Avalonia.Rect(3, 499, 672, 30));
             create.Bounds.Should().Be(new Avalonia.Rect(681, 504, 140, 25));
+            browse.HorizontalContentAlignment.Should().Be(Avalonia.Layout.HorizontalAlignment.Center);
+            create.HorizontalContentAlignment.Should().Be(Avalonia.Layout.HorizontalAlignment.Center);
             Label selectedBranch = form.FindControl<Label>("SelectedBranch")!;
             Label currentBranch = form.FindControl<Label>("CurrentBranch")!;
             selectedBranch.Bounds.X.Should().Be(3);

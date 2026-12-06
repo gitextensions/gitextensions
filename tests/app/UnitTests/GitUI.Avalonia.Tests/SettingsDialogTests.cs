@@ -1011,6 +1011,60 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    [TestCase(1.25)]
+    [TestCase(1.5)]
+    public void Browse_settings_tables_should_fit_the_output_history_caption_and_help_icon(double renderScaling)
+    {
+        using FormBrowseRepoSettingsPage page = new();
+        Grid general = page.FindControl<Grid>("tlpnlGeneral")!;
+        Grid tabs = page.FindControl<Grid>("tlpnlTabs")!;
+        SettingsCheckBox outputHistory = page.FindControl<SettingsCheckBox>("chkShowOutputHistoryAsTab")!;
+        Window window = new() { Content = page.GuiControl, Width = 780, Height = 710 };
+        window.SetRenderScaling(renderScaling);
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            outputHistory.Measure(Avalonia.Size.Infinity);
+            tabs.ColumnDefinitions[0].ActualWidth.Should().BeGreaterThanOrEqualTo(outputHistory.DesiredSize.Width - 1);
+            general.ColumnDefinitions[0].ActualWidth.Should().BeApproximately(tabs.ColumnDefinitions[0].ActualWidth, 1);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(1.25)]
+    [TestCase(1.5)]
+    public void Shell_extension_settings_should_fill_the_page_and_keep_the_context_list_inside_it(double renderScaling)
+    {
+        using ShellExtensionSettingsPage page = new();
+        Grid layout = page.FindControl<Grid>("tlpnlMain")!;
+        GroupBox integration = page.FindControl<GroupBox>("gbExplorerIntegration")!;
+        ListBox entries = page.FindControl<ListBox>("_NO_TRANSLATE_chlMenuEntries")!;
+        Window window = new() { Content = page.GuiControl, Width = 890, Height = 655 };
+        window.SetRenderScaling(renderScaling);
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            integration.TranslatePoint(default, page)!.Value.Y.Should().BeApproximately(page.Padding.Top + integration.Margin.Top, 1);
+            page.FindControl<Button>("RegisterButton")!.Padding.Should().Be(default(Thickness));
+            page.FindControl<Button>("UnregisterButton")!.Padding.Should().Be(default(Thickness));
+            double listBottom = entries.TranslatePoint(default, layout)!.Value.Y + entries.Bounds.Height;
+            listBottom.Should().BeLessThanOrEqualTo(layout.Bounds.Height);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void General_tables_should_align_the_privacy_link_with_the_clone_destination()
     {
         using GeneralSettingsPage page = new();

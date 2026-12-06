@@ -25,6 +25,9 @@ internal sealed class CommitIdColumnProvider : ColumnProvider
         _maxWidth = TryMeasureText(GitRevision.WorkTreeGuid, out double width)
             ? width
             : double.PositiveInfinity;
+
+        // Avalonia keeps the column width in DIPs when the window's output resolution changes.
+        WinFormsTextMeasurer.ObserveRenderScaling(_grid, OnColumnWidthChanged);
     }
 
     public override void ApplySettings()
@@ -35,7 +38,8 @@ internal sealed class CommitIdColumnProvider : ColumnProvider
     private int GetCharLengthForColumnWidth(double width)
     {
         WinFormsShims.Font font = AppSettings.MonospaceFont;
-        string key = $"{font.Name}\0{font.Size}\0{font.Bold}\0{font.Italic}";
+        double renderScaling = WinFormsTextMeasurer.GetRenderScaling(_grid);
+        string key = $"{font.Name}\0{font.Size}\0{font.Bold}\0{font.Italic}\0{renderScaling}";
         if (!_widthByLengthByFont.TryGetValue(key, out double[]? widthByLength))
         {
             widthByLength = new double[ObjectId.Sha1CharCount + 1];
@@ -67,8 +71,7 @@ internal sealed class CommitIdColumnProvider : ColumnProvider
 
     public override void OnColumnWidthChanged()
     {
-        if (double.IsPositiveInfinity(_maxWidth)
-            && TryMeasureText(GitRevision.WorkTreeGuid, out double width))
+        if (TryMeasureText(GitRevision.WorkTreeGuid, out double width))
         {
             _maxWidth = width;
         }
@@ -110,7 +113,7 @@ internal sealed class CommitIdColumnProvider : ColumnProvider
         return textBlock;
     }
 
-    private static bool TryMeasureText(string text, out double width)
+    private bool TryMeasureText(string text, out double width)
     {
         try
         {
@@ -122,7 +125,7 @@ internal sealed class CommitIdColumnProvider : ColumnProvider
                 FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal,
                 FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal,
             };
-            width = WinFormsTextMeasurer.MeasureTextRenderer(probe, text).Width;
+            width = WinFormsTextMeasurer.MeasureTextRenderer(probe, text, WinFormsTextMeasurer.GetRenderScaling(_grid)).Width;
             return true;
         }
         catch (InvalidOperationException)

@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Avalonia.Styling;
 using GitExtensions.Extensibility;
 using GitExtUtils.GitUI.Theming;
+using GitUI.Compat;
 using GitUI.Theming;
 
 namespace GitUI.Editor.Diff;
@@ -410,7 +411,8 @@ public partial class AnsiEscapeUtilities
 
         if (backColor is Color back && foreColor is null)
         {
-            foreColor = back.GetTextColor();
+            // Avalonia resolves the dark WindowText fallback at its theme boundary.
+            foreColor = AvaloniaThemeResources.ResolveTextColor(back);
         }
 
         // Set result if there are changes

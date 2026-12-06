@@ -274,5 +274,17 @@ public sealed class DiffViewerSettingsPageTests
             Arg.Any<string>());
         ToolTip.GetTip(page.FindControl<Button>("btnSaveCurrentViewSettingsAsDefault")!)
             .Should().BeOfType<string>().Which.Should().Contain("Saves all current view settings");
+        foreach (string name in new[]
+        {
+            "chkRememberDiffAppearancePreference", "chkShowDiffForAllParents", "chkShowAllCustomDiffTools",
+            "chkUseGitColoring", "chkUseGEThemeGitColoring",
+        })
+        {
+            SettingsCheckBox checkbox = page.FindControl<SettingsCheckBox>(name)!;
+            Control icon = checkbox.FindControl<Control>("pictureBox")!;
+            checkbox.ToolTipText.Should().NotBeNullOrEmpty();
+            icon.IsVisible.Should().BeTrue();
+            ToolTip.GetTip(icon).Should().Be(checkbox.ToolTipText);
+        }
     }
 }
