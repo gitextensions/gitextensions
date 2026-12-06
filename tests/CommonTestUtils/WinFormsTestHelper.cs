@@ -35,11 +35,12 @@ public static class WinFormsTestHelper
             try
             {
                 Stopwatch stopwatch = Stopwatch.StartNew();
-                AsyncTestHelper.JoinPendingOperations(TimeSpan.FromMilliseconds(_processDelayMilliseconds));
-                int remainingMilliseconds = _processDelayMilliseconds - stopwatch.Elapsed.Milliseconds;
-                if (remainingMilliseconds > 0)
+                TimeSpan delay = TimeSpan.FromMilliseconds(_processDelayMilliseconds);
+                AsyncTestHelper.JoinPendingOperations(timeout: delay);
+                delay -= stopwatch.Elapsed;
+                if (delay > TimeSpan.Zero)
                 {
-                    Thread.Sleep(remainingMilliseconds);
+                    Thread.Sleep(delay);
                 }
             }
             catch (OperationCanceledException)
