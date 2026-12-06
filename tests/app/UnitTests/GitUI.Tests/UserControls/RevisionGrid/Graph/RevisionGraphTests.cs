@@ -326,6 +326,27 @@ public class RevisionGraphTests
     }
 
     [Test]
+    public async Task MainGetsTheLeftmostLane_AddedConcurrentlyWithCacheTo([Values] bool mergeGraphLanesHavingCommonParent)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+
+        // The main tip m is added (by the loading thread) after CacheTo() has fetched the ordered nodes (without m),
+        // but before the row cache is built from them. m must get the reserved lane anyway.
+        await VerifyGraphLayoutAsync(" 1 2:1 3:2 4:3 ", onLoadingProgress: (graph, commitCount, loadingCompleted) =>
+        {
+            if (!loadingCompleted && graph.Count == 2)
+            {
+                graph.GetTestAccessor().CacheTo(graph.Count - 1, graph.Count - 1, afterOrderedNodesCacheAcquired: () =>
+                {
+                    GitRevision main = new(ObjectId.Random()) { Subject = "m", ParentIds = [] };
+                    main.Refs = [new GitRef(Substitute.For<IGitModule>(), main.ObjectId, $"{GitRefName.RefsHeadsPrefix}main", remote: "")];
+                    graph.Add(main);
+                });
+            }
+        });
+    }
+
+    [Test]
     public async Task MainGetsTheLeftmostLane_WithIsolatedNodes()
     {
         await VerifyGraphLayoutAsync(" 1  2::main  3 ");

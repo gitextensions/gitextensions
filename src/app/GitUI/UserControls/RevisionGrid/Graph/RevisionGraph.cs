@@ -172,6 +172,10 @@ public class RevisionGraph : IRevisionGraphRowProvider
     /// The graph can be built per x rows. This defines the last row index that the graph will build cache to.
     /// </param>
     public void CacheTo(int currentRowIndex, int lastToCacheRowIndex, CancellationToken cancellationToken = default)
+        => CacheTo(currentRowIndex, lastToCacheRowIndex, afterOrderedNodesCacheAcquired: null, cancellationToken);
+
+    /// <param name="afterOrderedNodesCacheAcquired">Test hook to emulate concurrent changes to the graph.</param>
+    private void CacheTo(int currentRowIndex, int lastToCacheRowIndex, Action? afterOrderedNodesCacheAcquired, CancellationToken cancellationToken)
     {
         // Graph segments shall be straightened. For this, we need to look ahead some rows.
         // If lanes of a row are moved, go back the same number of rows as for the look-ahead
@@ -210,9 +214,12 @@ public class RevisionGraph : IRevisionGraphRowProvider
         // Take over the pending row cache invalidation before the ordered nodes are fetched.
         // The ordered nodes then reflect all score changes covered by invalidFromScore.
         // Score changes by a concurrent Add() after this point are kept for the next call.
+        // The same applies to the reserved lane invalidation.
         int invalidFromScore = Interlocked.Exchange(ref _orderedRowCacheInvalidFromScore, int.MaxValue);
+        int reservedLanesInvalidCount = Interlocked.Exchange(ref _firstIndexForReservedLaneInvalidCount, 0);
         ImmutableArray<RevisionGraphRevision> orderedNodesCache = BuildOrderedNodesCache(currentRowIndex);
-        BuildOrderedRowCache(orderedNodesCache, lastToCacheRowIndex, invalidFromScore, cancellationToken);
+        afterOrderedNodesCacheAcquired?.Invoke();
+        BuildOrderedRowCache(orderedNodesCache, lastToCacheRowIndex, invalidFromScore, reservedLanesInvalidCount, cancellationToken);
     }
 
     public bool IsRowRelative(int row)
@@ -348,17 +355,17 @@ public class RevisionGraph : IRevisionGraphRowProvider
             }
         }
 
-        if (revision.Refs.Count > 0 && LanePriorities(revision.Refs).Any())
+        bool hasReservedLaneRef = revision.Refs.Count > 0 && LanePriorities(revision.Refs).Any();
+        if (hasReservedLaneRef)
         {
             // The revision has a ref which matches a reserved lane name.
             // This typically affects the layout of reserved lanes, so invalidate the whole graph.
-            Interlocked.Increment(ref _firstIndexForReservedLaneInvalidCount);
             minExistingScore = 0;
         }
 
         _revisionByObjectId.TryAdd(revision.ObjectId, revisionGraphRevision);
         Count++;
-        return MarkCacheAsInvalidIfNeeded(minExistingScore);
+        return MarkCacheAsInvalidIfNeeded(minExistingScore, reservedLanesChanged: hasReservedLaneRef);
     }
 
     /// <summary>
@@ -448,7 +455,8 @@ public class RevisionGraph : IRevisionGraphRowProvider
             || _orderedRowCache[0].Revision != orderedNodesCache[0];
     }
 
-    private void BuildOrderedRowCache(ImmutableArray<RevisionGraphRevision> orderedNodesCache, int lastToCacheRowIndex, int invalidFromScore, CancellationToken cancellationToken)
+    private void BuildOrderedRowCache(ImmutableArray<RevisionGraphRevision> orderedNodesCache, int lastToCacheRowIndex, int invalidFromScore,
+        int firstIndexForReservedLaneInvalidCount, CancellationToken cancellationToken)
     {
         bool orderSegments = Config.ReduceGraphCrossings;
 
@@ -475,10 +483,10 @@ public class RevisionGraph : IRevisionGraphRowProvider
         bool finalStraighteningPending = loadingCompleted && lastToCacheRowIndex == lastOrderedNodeIndex && !_orderedRowCacheStraightenedCompletely;
         if (startIndex > lastToCacheRowIndex && !finalStraighteningPending)
         {
+            // Keep the reserved lane invalidation for the next call, which builds rows
+            Interlocked.Add(ref _firstIndexForReservedLaneInvalidCount, firstIndexForReservedLaneInvalidCount);
             return;
         }
-
-        int firstIndexForReservedLaneInvalidCount = Interlocked.Exchange(ref _firstIndexForReservedLaneInvalidCount, 0);
 
         if (firstIndexForReservedLaneInvalidCount > 0)
         {
@@ -1295,21 +1303,33 @@ public class RevisionGraph : IRevisionGraphRowProvider
     /// Mark the node and row cache as invalid if the node scores in the ordered node cache have been changed.
     /// </summary>
     /// <param name="minScore">The minimum score of the modified nodes.</param>
+    /// <param name="reservedLanesChanged"><see langword="true"/> if a revision with a reserved lane ref has been added.</param>
     /// <returns><see langword="true"/> if the row cache is invalidated; otherwise <see langword="false"/>.</returns>
+    /// <remarks>
+    ///  Must be called after the modified nodes have been added to <see cref="_revisionByObjectId"/>.
+    ///  CacheTo() takes over the invalidations before fetching the ordered nodes. So the invalidations must be published
+    ///  only when the changes are visible to <see cref="BuildOrderedNodesCache"/>, and the ordered nodes cache must be marked
+    ///  as invalid first. Else the invalidation could be consumed with an ordered nodes cache without the changes.
+    /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private bool MarkCacheAsInvalidIfNeeded(int minScore)
+    private bool MarkCacheAsInvalidIfNeeded(int minScore, bool reservedLanesChanged = false)
     {
-        if (!_orderedNodesCacheInvalid)
+        // Check even if _orderedNodesCacheInvalid is already set, because CacheTo() may have taken over
+        // the previous invalidation already, before fetching the ordered nodes.
+        ImmutableArray<RevisionGraphRevision> localOrderedNodesCache = _orderedNodesCache;
+        if (localOrderedNodesCache.Length > 0 && minScore <= localOrderedNodesCache[^1].Score)
         {
-            ImmutableArray<RevisionGraphRevision> localOrderedNodesCache = _orderedNodesCache;
-            if (localOrderedNodesCache.Length > 0 && minScore <= localOrderedNodesCache[^1].Score)
-            {
-                _orderedNodesCacheInvalid = true;
+            _orderedNodesCacheInvalid = true;
 
-                // Existing nodes are reordered (e.g. by Insert() or out-of-order parents),
-                // so the row indexes of the reserved lane owners may have shifted.
-                Interlocked.Increment(ref _firstIndexForReservedLaneInvalidCount);
-            }
+            // Existing nodes are reordered (e.g. by Insert() or out-of-order parents),
+            // so the row indexes of the reserved lane owners may have shifted.
+            reservedLanesChanged = true;
+        }
+
+        if (reservedLanesChanged)
+        {
+            // Full fence: Published after _orderedNodesCacheInvalid
+            Interlocked.Increment(ref _firstIndexForReservedLaneInvalidCount);
         }
 
         // The row cache is expensive to build, find if the built index is affected.
@@ -1328,6 +1348,13 @@ public class RevisionGraph : IRevisionGraphRowProvider
     internal readonly struct TestAccessor(RevisionGraph revisionGraph)
     {
         public IEnumerable<GitRevision> Revisions => revisionGraph._orderedNodesCache.Select(r => r.GitRevision).Where(r => r != null)!;
+
+        /// <summary>
+        ///  Calls <see cref="RevisionGraph.CacheTo(int, int, CancellationToken)"/> and executes <paramref name="afterOrderedNodesCacheAcquired"/>
+        ///  after the ordered nodes have been fetched, before the row cache is built.
+        /// </summary>
+        public void CacheTo(int currentRowIndex, int lastToCacheRowIndex, Action afterOrderedNodesCacheAcquired)
+            => revisionGraph.CacheTo(currentRowIndex, lastToCacheRowIndex, afterOrderedNodesCacheAcquired, CancellationToken.None);
 
         /// <summary>
         /// Validate the topo order in brute force.
