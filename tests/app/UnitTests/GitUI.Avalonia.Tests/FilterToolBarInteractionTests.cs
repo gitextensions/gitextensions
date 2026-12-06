@@ -745,10 +745,12 @@ public sealed class FilterToolBarInteractionTests
         NativeToolStripDropDownLayout.Group sourceMetrics = new(owner, menu.Items.OfType<Control>().ToArray(), null, null);
         row.Bounds.Width.Should().Be(sourceMetrics.ItemWidth);
         row.Bounds.Height.Should().Be(sourceMetrics.ItemHeight);
-        row.Classes.Should().NotContain("gitextensions-menu-no-gesture");
+        ContentPresenter caption = row.GetVisualDescendants().OfType<ContentPresenter>()
+            .Single(part => part.Name == "PART_HeaderPresenter" && ReferenceEquals(part.TemplatedParent, row));
+        Grid.GetColumnSpan(caption).Should().Be(1);
         row.InputGesture = null;
         fixture.Settle();
-        row.Classes.Should().Contain("gitextensions-menu-no-gesture");
+        Grid.GetColumnSpan(caption).Should().Be(2);
         row.FontSize.Should().Be(16);
     }
 

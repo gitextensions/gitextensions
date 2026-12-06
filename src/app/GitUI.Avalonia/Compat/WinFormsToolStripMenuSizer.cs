@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
+using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -26,9 +27,14 @@ internal static class WinFormsToolStripMenuSizer
     private const double DropDownLayoutBorder = 1;
     private const string FilterMenuClass = "gitextensions-filter-menu";
     private const string SystemRendererClass = "gitextensions-filter-menu-system-renderer";
-    private const string CaptionOnlyClass = "gitextensions-menu-no-gesture";
     private static readonly ConditionalWeakTable<MenuItem, ShortcutDisplay> ShortcutDisplays = new();
     private static readonly ConditionalWeakTable<MenuFlyout, ToolbarDropDownScope> ToolbarDropDowns = new();
+
+    /// <summary>
+    ///  Lets a caption use the shared shortcut column when the row has no shortcut text.
+    /// </summary>
+    public static IValueConverter CaptionColumnSpan { get; } =
+        new FuncValueConverter<string, int>(shortcut => string.IsNullOrEmpty(shortcut) ? 2 : 1);
 
     /// <summary>
     ///  Applies the source top ToolStrip's directional item-edge dropdown anchor.
@@ -562,7 +568,6 @@ internal static class WinFormsToolStripMenuSizer
                         scope.ApplyFont(item, font);
                     }
 
-                    scope.UpdateCaptionClass();
                     scope.UpdateRendererClass();
                 }
 
@@ -595,7 +600,6 @@ internal static class WinFormsToolStripMenuSizer
             private readonly MenuItem _item;
             private readonly EventHandler<AvaloniaPropertyChangedEventArgs> _onChanged;
             private readonly bool _hadFilterClass;
-            private readonly bool _hadCaptionClass;
             private readonly bool _hadSystemRendererClass;
             private IDisposable? _groupValue;
             private IDisposable? _shortcutValue;
@@ -609,19 +613,10 @@ internal static class WinFormsToolStripMenuSizer
                 _item = item;
                 _onChanged = onChanged;
                 _hadFilterClass = item.Classes.Contains(FilterMenuClass);
-                _hadCaptionClass = item.Classes.Contains(CaptionOnlyClass);
                 _hadSystemRendererClass = item.Classes.Contains(SystemRendererClass);
                 item.Classes.Add(FilterMenuClass);
                 item.PropertyChanged += OnPropertyChanged;
                 item.TemplateApplied += OnTemplateApplied;
-            }
-
-            public void UpdateCaptionClass()
-            {
-                if (!_disposed && !_hadCaptionClass)
-                {
-                    _item.Classes.Set(CaptionOnlyClass, _item.InputGesture is null && GetShortcutDisplayString(_item) is null);
-                }
             }
 
             public void UpdateRendererClass()
@@ -728,11 +723,6 @@ internal static class WinFormsToolStripMenuSizer
                 if (!_hadFilterClass)
                 {
                     _item.Classes.Remove(FilterMenuClass);
-                }
-
-                if (!_hadCaptionClass)
-                {
-                    _item.Classes.Remove(CaptionOnlyClass);
                 }
 
                 if (!_hadSystemRendererClass)
