@@ -29,8 +29,17 @@ public static class WinFormsTestHelper
                 return;
             }
 
+            // The Left Panel is filled on Application.Idle, which Application.DoEvents does not raise.
+            // But let Application.DoEvents() start possible background operations first.
             Application.DoEvents();
-            Thread.Sleep(_processDelayMilliseconds);
+            try
+            {
+                AsyncTestHelper.JoinPendingOperations(TimeSpan.FromMilliseconds(_processDelayMilliseconds));
+            }
+            catch
+            {
+                // ignore the timeout and continue
+            }
         }
 
         Assert.Fail($"'{processName}' didn't finish in {maxIterations} iterations");
