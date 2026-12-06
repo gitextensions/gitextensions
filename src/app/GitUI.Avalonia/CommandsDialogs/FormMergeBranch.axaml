@@ -3,6 +3,8 @@
         xmlns:local="using:GitUI"
         xmlns:help="using:GitUI.Help"
         xmlns:wf="using:GitUI.Compat.WinFormsControls"
+        CanMinimize="False"
+        CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.FormMergeBranch"
         Width="783"
         MinWidth="462"

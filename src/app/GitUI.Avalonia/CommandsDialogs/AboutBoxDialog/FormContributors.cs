@@ -54,6 +54,8 @@ public sealed partial class FormContributors : GitExtensionsForm
             Width = 624;
             Height = 442;
             CanResize = false;
+            CanMaximize = false;
+            CanMinimize = false;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Text = _caption.Text;
 

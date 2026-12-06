@@ -2,6 +2,8 @@
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                      xmlns:gitui="using:GitUI"
                      xmlns:settings="using:GitUI.CommandsDialogs.SettingsDialog"
+                     CanMinimize="False"
+                     CanMaximize="False"
                      x:Class="GitUI.CommandsDialogs.FormSettings"
                      Width="958"
                      Height="746"

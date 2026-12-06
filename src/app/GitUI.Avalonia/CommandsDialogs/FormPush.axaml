@@ -5,6 +5,7 @@
         xmlns:usercontrols="using:GitUI.UserControls"
         xmlns:wf="using:GitUI.Compat.WinFormsControls"
         xmlns:winFormsEvents="using:GitUI.Compat.WinFormsEvents"
+        CanMinimize="False"
         x:Class="GitUI.CommandsDialogs.FormPush"
         Width="584"
         Height="290"

@@ -4,6 +4,8 @@
         xmlns:properties="using:GitUI.Properties"
         xmlns:usercontrols="clr-namespace:GitUI.UserControls"
         xmlns:wf="using:GitUI.Compat.WinFormsControls"
+        CanMinimize="False"
+        CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.FormRemotes"
         Width="934" Height="306"
         MinWidth="934" MinHeight="270"
