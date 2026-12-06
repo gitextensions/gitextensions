@@ -185,7 +185,7 @@ public sealed class Executable : IExecutable
 
                 if (_errorOutputStream is not null)
                 {
-                    _outputErrDrainTask = _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream ?? Stream.Null, cancellationToken);
+                    _outputErrDrainTask = _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream, cancellationToken);
                 }
 
                 if (forceRedirect)
