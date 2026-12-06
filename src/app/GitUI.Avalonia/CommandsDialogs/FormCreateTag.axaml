@@ -3,6 +3,8 @@
         xmlns:compat="using:GitUI.Compat"
         xmlns:properties="using:GitUI.Properties"
         xmlns:usercontrols="clr-namespace:GitUI.UserControls"
+        CanMinimize="False"
+        CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.FormCreateTag"
         Width="500" Height="330"
         MinWidth="455" MinHeight="260"

@@ -444,6 +444,8 @@ public sealed partial class FormCommit : GitModuleForm
 
     protected override void OnLoad(EventArgs e)
     {
+        CanMinimize = Owner is null;
+
         base.OnLoad(e);
 
         // Keep the progress bar within the height of the other status items.

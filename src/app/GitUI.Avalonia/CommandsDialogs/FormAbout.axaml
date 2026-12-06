@@ -3,6 +3,8 @@
         xmlns:compat="using:GitUI.Compat"
         xmlns:cmd="using:GitUI.CommandsDialogs"
         xmlns:properties="using:GitUI.Properties"
+        CanMinimize="False"
+        CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.FormAbout"
         Width="601" Height="318"
         CanResize="False"

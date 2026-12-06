@@ -2,6 +2,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:compat="using:GitUI.Compat"
         xmlns:properties="using:GitUI.Properties"
+        CanMinimize="False"
+        CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.BrowseDialog.FormOpenDirectory"
         Width="615" Height="77"
         MinWidth="434" MaxWidth="784"

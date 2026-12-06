@@ -3,6 +3,8 @@
         xmlns:properties="using:GitUI.Properties"
         xmlns:usercontrols="using:GitUI.UserControls"
         xmlns:wf="using:GitUI.Compat.WinFormsControls"
+        CanMinimize="False"
+        CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.FormCherryPick"
         Width="614"
         SizeToContent="Height"

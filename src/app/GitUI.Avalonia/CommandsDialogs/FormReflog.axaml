@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wf="using:GitUI.Compat.WinFormsControls"
         xmlns:properties="using:GitUI.Properties"
+        CanMinimize="False"
         x:Class="GitUI.CommandsDialogs.FormReflog"
         Width="782"
         Height="555"

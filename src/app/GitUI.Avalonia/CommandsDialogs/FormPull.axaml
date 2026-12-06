@@ -6,6 +6,8 @@
         xmlns:usercontrols="using:GitUI.UserControls"
         xmlns:wf="using:GitUI.Compat.WinFormsControls"
         xmlns:winFormsEvents="using:GitUI.Compat.WinFormsEvents"
+        CanMinimize="False"
+        CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.FormPull"
         Width="674"
         Height="525"

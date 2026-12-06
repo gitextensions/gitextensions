@@ -7,7 +7,7 @@
         MinHeight="106"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
-        Title="Proxy Switcher">
+        Title="Proxy Switcher" CanMinimize="False" CanMaximize="False">
   <Grid x:Name="tableLayoutPanel1"
         ColumnDefinitions="Auto,*"
         RowDefinitions="26,26,*,29">

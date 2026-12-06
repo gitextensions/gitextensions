@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        CanMinimize="False"
         x:Class="GitUI.CommandsDialogs.FormResetChanges"
         Width="460" Height="121"
         WindowStartupLocation="CenterOwner"
