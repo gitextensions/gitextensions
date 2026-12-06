@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Styling;
 using AvaloniaEdit;
+using AvaloniaEdit.Editing;
 using AvaloniaEdit.Highlighting;
 using AvaloniaEdit.Rendering;
 using GitUI.Theming;
@@ -15,6 +16,12 @@ namespace GitUI.Compat;
 public class ThemeAwareTextEditor : TextEditor
 {
     public ThemeAwareTextEditor()
+        : this(new TextArea())
+    {
+    }
+
+    protected ThemeAwareTextEditor(TextArea textArea)
+        : base(textArea)
     {
         UpdateLinkForeground();
         ActualThemeVariantChanged += (_, _) =>

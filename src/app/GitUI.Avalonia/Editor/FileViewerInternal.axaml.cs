@@ -427,16 +427,11 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
         if (_shouldScrollToTop || _shouldScrollToBottom)
         {
-            // Avalonia measures scroll extents during layout and allows more travel below the document.
+            // Avalonia measures the source scroll extent during layout.
             TextEditor.UpdateLayout();
             if (TextEditor.TextArea.FindAncestorOfType<ScrollViewer>() is { } scrollViewer && scrollViewer.ScrollBarMaximum.Y > 0)
             {
-                TextView textView = TextEditor.TextArea.TextView;
-                double viewportHeight = scrollViewer.Viewport.Height;
-                double lineHeight = textView.DefaultLineHeight;
-                int visibleLineCount = 1 + (int)(viewportHeight / lineHeight);
-                double maximum = textView.DocumentHeight + ((visibleLineCount * 2 / 3) * lineHeight);
-                double offset = _shouldScrollToTop ? 0 : Math.Max(0, maximum - viewportHeight - _bottomBlankHeight);
+                double offset = _shouldScrollToTop ? 0 : Math.Max(0, scrollViewer.ScrollBarMaximum.Y - _bottomBlankHeight);
                 scrollViewer.Offset = new Vector(scrollViewer.Offset.X, offset);
                 positionSet = true;
             }
@@ -528,8 +523,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         // The source editor hides its vertical bar when the complete document fits, but
         // retains extra below-document travel for longer files. AvaloniaEdit's default
         // extra travel would otherwise force a scrollbar even for a short patch.
-        int visibleLineCount = (int)Math.Ceiling(textView.Bounds.Height / textView.DefaultLineHeight);
-        bool allowScrollBelowDocument = (TextEditor.Document?.LineCount ?? 0) >= visibleLineCount;
+        bool allowScrollBelowDocument = textView.DocumentHeight > textView.Bounds.Height;
         if (TextEditor.Options.AllowScrollBelowDocument != allowScrollBelowDocument)
         {
             TextEditor.Options.AllowScrollBelowDocument = allowScrollBelowDocument;
