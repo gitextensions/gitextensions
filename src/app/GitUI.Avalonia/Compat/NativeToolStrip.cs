@@ -674,10 +674,13 @@ public sealed class NativeToolStrip : Control, IDisposable
 
     private static double Pixel(double value) => Math.Max(0, Math.Ceiling(value));
 
+    internal static NativeToolStrip? GetOpenOverflowOwner(Control control)
+        => control.FindLogicalAncestorOfType<NativeToolStrip>() is { IsOverflowOpen: true } strip ? strip : null;
+
     private static void ToolTipPointerPressed(ToolTip tip, PointerPressedEventArgs e)
     {
         if (e.GetCurrentPoint(tip).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed
-            && tip.GetLogicalAncestors().OfType<NativeToolStrip>().FirstOrDefault() is { IsOverflowOpen: true } strip)
+            && GetOpenOverflowOwner(tip) is { } strip)
         {
             // A native hint-covered press dismisses both menus without invoking the
             // obscured command. Keep the actual hint hit and its event untouched.
