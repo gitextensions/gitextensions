@@ -370,6 +370,10 @@ backend. Both paths are exercised by the development runtime harness under `eng/
 If the Wayland backend's private key-repeat hook is unavailable, startup logs a warning and
 modal dialogs continue to block owner input. The opening key may continue to repeat on dismissal.
 The Flatpak release candidate is Wayland-only; it does not expose an X11 socket to the application.
+
+On Linux, the compositor draws the window frame when it offers server-side decorations.
+When the application draws its own frame, the title bar follows the desktop's button
+layout and color scheme if the Settings portal provides them.
 Avalonia uses the desktop file chooser portal when it can attach the chooser to its owner. On
 Wayland compositors without the xdg-foreign export protocol, Avalonia opens its own file picker.
 Opening files, folders and URLs through the desktop uses `org.freedesktop.portal.OpenURI`.
