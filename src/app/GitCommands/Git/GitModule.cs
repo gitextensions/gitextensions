@@ -2278,7 +2278,7 @@ public sealed partial class GitModule : IGitModule
     {
         // Parse all records first, then check existence in parallel: a single dead UNC path
         // must not serialize N blocking Directory.Exists probes (see #13059).
-        List<WorktreeRecord> records = [];
+        List<GitWorktree> worktrees = [];
 
         string? path = null;
         string? sha1 = null;
@@ -2339,20 +2339,10 @@ public sealed partial class GitModule : IGitModule
 
         AddRecord();
 
-        bool[] exists = PathUtil.CheckExistsInParallel(records.Select(record => record.FullPath), Directory.Exists);
-
-        List<GitWorktree> worktrees = new(records.Count);
-        for (int i = 0; i < records.Count; i++)
+        bool[] exists = PathUtil.CheckExistsInParallel(worktrees.Select(worktree => worktree.Path), Directory.Exists);
+        for (int i = 0; i < worktrees.Count; i++)
         {
-            WorktreeRecord record = records[i];
-            worktrees.Add(new GitWorktree(record.FullPath, record.HeadType, record.Sha1, record.Branch, IsDeleted: !exists[i])
-            {
-                IsMain = i == 0,
-                IsLocked = record.IsLocked,
-                LockReason = record.LockReason,
-                IsPrunable = record.PrunableReason is not null,
-                PrunableReason = record.PrunableReason
-            });
+            worktrees[i] = worktrees[i] with { IsDeleted = !exists[i] };
         }
 
         return worktrees;
@@ -2361,19 +2351,18 @@ public sealed partial class GitModule : IGitModule
         {
             if (path is not null)
             {
-                records.Add(new WorktreeRecord(GetWindowsPath(path), headType, sha1, branch, isLocked, lockReason, prunableReason));
+                // IsDeleted is set after the parallel existence check below.
+                worktrees.Add(new GitWorktree(GetWindowsPath(path), headType, sha1, branch, IsDeleted: false)
+                {
+                    IsMain = worktrees.Count == 0,
+                    IsLocked = isLocked,
+                    LockReason = lockReason,
+                    IsPrunable = prunableReason is not null,
+                    PrunableReason = prunableReason
+                });
             }
         }
     }
-
-    private readonly record struct WorktreeRecord(
-        string FullPath,
-        GitWorktreeHeadType HeadType,
-        string? Sha1,
-        string? Branch,
-        bool IsLocked,
-        string? LockReason,
-        string? PrunableReason);
 
     public async Task<ExecutionResult> GetSingleDifftoolAsync(
         ObjectId firstId,
