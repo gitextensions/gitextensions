@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using System.IO.Abstractions;
 using System.Reflection;
 using System.Text;
@@ -18,6 +18,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
+using AvaloniaEdit.Folding;
 using AvaloniaEdit.Rendering;
 using CommonTestUtils;
 using GitCommands;
@@ -306,10 +307,7 @@ public sealed class FileViewerContentTests
             ScrollViewer scrollViewer = textView.FindAncestorOfType<ScrollViewer>()!;
             if (longPatch)
             {
-                double viewport = scrollViewer.Viewport.Height;
-                double lineHeight = textView.DefaultLineHeight;
-                int extraLines = (1 + (int)(viewport / lineHeight)) * 2 / 3;
-                double expectedOffset = textView.DocumentHeight + (extraLines * lineHeight) - viewport - 300;
+                double expectedOffset = scrollViewer.ScrollBarMaximum.Y - 300;
                 expectedOffset.Should().BePositive();
                 scrollViewer.Offset.Y.Should().BeApproximately(expectedOffset, 1);
                 textView.VisualLines.Should().Contain(line => line.FirstDocumentLine.LineNumber == textView.Document.LineCount - 1);
@@ -3631,6 +3629,50 @@ public sealed class FileViewerContentTests
         finally
         {
             owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FileViewer_should_keep_document_lines_at_the_end_of_scroll_travel(bool foldToFit)
+    {
+        using FileViewer viewer = CreateViewer();
+        Window window = new() { Width = 480, Height = 260, Content = viewer };
+        try
+        {
+            window.Show();
+            viewer.ViewPatch("diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1,102 +1,102 @@\n"
+                + string.Concat(Enumerable.Range(1, 100).Select(line => $" context {line}\n")) + "-before\n+after\n");
+            TextEditor editor = viewer.TextEditor;
+            TextView textView = editor.TextArea.TextView;
+            FoldingManager folds = FoldingManager.Install(editor.TextArea);
+            int lastFoldedLine = foldToFit ? editor.Document.LineCount - 4 : 50;
+            folds.CreateFolding(editor.Document.GetLineByNumber(6).Offset, editor.Document.GetLineByNumber(lastFoldedLine).EndOffset)
+                .IsFolded = true;
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+
+            ScrollViewer scrollViewer = textView.FindAncestorOfType<ScrollViewer>()!;
+            if (foldToFit)
+            {
+                scrollViewer.ScrollBarMaximum.Y.Should().Be(0);
+                return;
+            }
+
+            Point wheelPoint = textView.TranslatePoint(new Point(40, 40), window)!.Value;
+            window.MouseWheel(wheelPoint, new Vector(0, -1000));
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+
+            textView.ScrollOffset.Y.Should().BeApproximately(scrollViewer.ScrollBarMaximum.Y, 0.01);
+            double visibleDocumentHeight = textView.DocumentHeight - textView.ScrollOffset.Y;
+            visibleDocumentHeight.Should().BeGreaterThan(textView.DefaultLineHeight * 3);
+            visibleDocumentHeight.Should().BeLessThan(scrollViewer.Viewport.Height / 2);
+        }
+        finally
+        {
+            window.Close();
         }
     }
 

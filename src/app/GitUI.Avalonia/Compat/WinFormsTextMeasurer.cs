@@ -109,15 +109,15 @@ internal static class WinFormsTextMeasurer
         return Math.Max(sourceWidth, Math.Ceiling(text.WidthIncludingTrailingWhitespace) + padding.Left + padding.Right);
     }
 
-    public static AvaloniaSize MeasureTextRenderer(TemplatedControl owner, string value)
+    public static AvaloniaSize MeasureTextRenderer(TemplatedControl owner, string value, double renderScaling = 1)
         => MeasureSize(
             owner.FontFamily,
             owner.FontStyle,
             owner.FontWeight,
-            owner.FontSize,
+            owner.FontSize * renderScaling,
             value,
             singleLine: true,
-            useTextRendererPadding: true);
+            useTextRendererPadding: true) / renderScaling;
 
     public static AvaloniaSize MeasureSize(TemplatedControl owner, string value)
         => MeasureSize(owner.FontFamily, owner.FontStyle, owner.FontWeight, owner.FontSize, value, singleLine: true);
