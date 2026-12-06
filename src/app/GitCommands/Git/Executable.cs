@@ -157,7 +157,14 @@ public sealed class Executable : IExecutable
             {
                 try
                 {
-                    _process.Start();
+                    if (!_process.Start())
+                    {
+                        // Shell dispatch can succeed without creating an associated process.
+                        _exitHandlerRemoved = true;
+                        _logOperation.LogProcessEnd(0, null);
+                        _exitTaskCompletionSource.TrySetResult(0);
+                        return;
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -323,9 +330,9 @@ public sealed class Executable : IExecutable
 #pragma warning disable VSTHRD003 // Avoid awaiting foreign Tasks
         public async Task<int> WaitForExitAsync()
         {
-            Task<int> exitTask = _exitTaskCompletionSource.Task;
-            await Task.WhenAll(exitTask, _outputStdDrainTask, _outputErrDrainTask).ConfigureAwait(continueOnCapturedContext: false);
-            return await exitTask;
+            int exitCode = await _exitTaskCompletionSource.Task.ConfigureAwait(continueOnCapturedContext: false);
+            await Task.WhenAll(_outputStdDrainTask, _outputErrDrainTask).ConfigureAwait(continueOnCapturedContext: false);
+            return exitCode;
         }
 #pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
 
