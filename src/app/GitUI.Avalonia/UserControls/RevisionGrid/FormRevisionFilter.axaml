@@ -1,6 +1,8 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:compat="using:GitUI.Compat"
+        CanMinimize="False"
+        CanMaximize="False"
         x:Class="GitUI.UserControls.RevisionGrid.FormRevisionFilter"
         Width="430"
         Height="580"

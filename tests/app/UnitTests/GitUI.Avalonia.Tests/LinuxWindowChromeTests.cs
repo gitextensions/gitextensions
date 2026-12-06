@@ -4,6 +4,8 @@ using Avalonia.Controls.Chrome;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Styling;
+using GitUI;
+using GitUI.CommandsDialogs;
 using GitUI.Compat;
 using Tmds.DBus.Protocol;
 using Size = Avalonia.Size;
@@ -42,6 +44,62 @@ public sealed class LinuxWindowChromeTests
         LinuxWindowChrome.GetThemeVariant(desktop).Should().Be(ThemeVariant.Dark);
         LinuxWindowChrome.GetButtonLayout([]).Should().Be(LinuxCaptionPanel.DefaultButtonLayout);
         LinuxWindowChrome.GetThemeVariant([]).Should().Be(ThemeVariant.Default);
+    }
+
+    [AvaloniaTest]
+    public void About_should_use_the_original_caption_flags()
+    {
+        UserEnvironmentInformation.Initialise(new string('0', 40), isDirty: false);
+        using FormAbout about = new();
+
+        about.CanMinimize.Should().BeFalse();
+        about.CanMaximize.Should().BeFalse();
+        about.CanResize.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    public void Chrome_should_intersect_the_desktop_layout_with_window_capabilities()
+    {
+        LinuxCaptionPanel layout = new() { ButtonLayout = "close,maximize:minimize,fullscreen" };
+        Button close = AddButton(WindowDecorationsElementRole.CloseButton);
+        Button minimize = AddButton(WindowDecorationsElementRole.MinimizeButton);
+        Button maximize = AddButton(WindowDecorationsElementRole.MaximizeButton);
+        Button fullscreen = AddButton(WindowDecorationsElementRole.FullScreenButton);
+        Window window = new() { Content = layout, CanMinimize = false, CanMaximize = false };
+        try
+        {
+            window.Show();
+            close.Classes.Should().NotContain("linux-caption-suppressed");
+            minimize.Classes.Should().Contain("linux-caption-suppressed");
+            maximize.Classes.Should().Contain("linux-caption-suppressed");
+            fullscreen.Classes.Should().NotContain("linux-caption-suppressed");
+
+            window.CanMinimize = true;
+            window.CanMaximize = true;
+            minimize.Classes.Should().NotContain("linux-caption-suppressed");
+            maximize.Classes.Should().NotContain("linux-caption-suppressed");
+
+            window.CanResize = false;
+            minimize.Classes.Should().NotContain("linux-caption-suppressed");
+            maximize.Classes.Should().Contain("linux-caption-suppressed");
+            fullscreen.Classes.Should().Contain("linux-caption-suppressed");
+
+            layout.ButtonLayout = ":close";
+            close.Classes.Should().NotContain("linux-caption-suppressed");
+            minimize.Classes.Should().Contain("linux-caption-suppressed");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        Button AddButton(WindowDecorationsElementRole role)
+        {
+            Button button = new();
+            WindowDecorationProperties.SetElementRole(button, role);
+            layout.Children.Add(button);
+            return button;
+        }
     }
 
     [AvaloniaTest]

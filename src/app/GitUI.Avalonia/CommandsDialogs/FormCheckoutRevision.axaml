@@ -3,6 +3,8 @@
         xmlns:compat="using:GitUI.Compat"
         xmlns:properties="using:GitUI.Properties"
         xmlns:usercontrols="clr-namespace:GitUI.UserControls"
+        CanMinimize="False"
+        CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.FormCheckoutRevision"
         Width="481" Height="131"
         MinWidth="460" MinHeight="125"

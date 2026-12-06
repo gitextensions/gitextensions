@@ -8,7 +8,7 @@
         CanResize="True"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
-        Title="Choose the TeamCity build...">
+        Title="Choose the TeamCity build..." CanMinimize="False" CanMaximize="False">
   <Grid Margin="9,10,8,13"
         RowDefinitions="*,Auto"
         RowSpacing="13">

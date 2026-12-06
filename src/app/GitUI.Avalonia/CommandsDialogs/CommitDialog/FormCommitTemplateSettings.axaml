@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:compat="using:GitUI.Compat"
+        CanMinimize="False"
         x:Class="GitUI.CommandsDialogs.CommitDialog.FormCommitTemplateSettings"
         Width="698" Height="361"
         MinWidth="550" MinHeight="310"

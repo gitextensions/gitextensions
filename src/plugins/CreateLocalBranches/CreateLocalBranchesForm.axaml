@@ -6,7 +6,7 @@
         CanResize="False"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
-        Title="Create local tracking branches">
+        Title="Create local tracking branches" CanMaximize="False">
   <Grid>
     <TextBlock x:Name="label1"
                Classes="gitextensions-dialog-label"

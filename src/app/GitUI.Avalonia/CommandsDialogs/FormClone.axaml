@@ -3,6 +3,8 @@
         xmlns:compat="using:GitUI.Compat"
         xmlns:properties="using:GitUI.Properties"
         xmlns:wf="using:GitUI.Compat.WinFormsControls"
+        CanMinimize="False"
+        CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.FormClone"
         Width="647" SizeToContent="Height"
         MinWidth="434" MaxWidth="934" CanResize="True"

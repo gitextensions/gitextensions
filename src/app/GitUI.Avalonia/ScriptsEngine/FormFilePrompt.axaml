@@ -3,6 +3,8 @@
         xmlns:compat="clr-namespace:GitUI.Compat"
         xmlns:wf="using:GitUI.Compat.WinFormsControls"
         xmlns:properties="using:GitUI.Properties"
+        CanMinimize="False"
+        CanMaximize="False"
         x:Class="GitUI.ScriptsEngine.FormFilePrompt"
         Width="549" Height="78" MinWidth="450" MaxWidth="800"
         CanResize="True"
