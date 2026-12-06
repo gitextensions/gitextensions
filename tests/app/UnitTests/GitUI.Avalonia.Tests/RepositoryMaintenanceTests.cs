@@ -360,9 +360,13 @@ public sealed class RepositoryMaintenanceTests
         async Task<T> ReplyAsync<T>(T value)
         {
             pickerCalls++;
-            Dispatcher.UIThread.Post(() => beforeReply?.Invoke());
-            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
-            return value;
+            return await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                // Headless mouse input pumps the dispatcher. Keep the picker pending until
+                // the attempted click or close has finished and its result was observed.
+                beforeReply?.Invoke();
+                return value;
+            });
         }
     }
 
