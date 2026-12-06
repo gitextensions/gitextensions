@@ -18,6 +18,7 @@ internal sealed class LinuxCaptionPanel : Panel
 
     private WindowDecorationsElementRole[] _leading = [];
     private WindowDecorationsElementRole[] _trailing = ParseButtonLayout(DefaultButtonLayout).Trailing;
+    private Window? _window;
 
     public LinuxCaptionPanel()
     {
@@ -34,8 +35,25 @@ internal sealed class LinuxCaptionPanel : Panel
     {
         base.OnAttachedToVisualTree(e);
 
+        _window = TopLevel.GetTopLevel(this) as Window;
+        if (_window is not null)
+        {
+            _window.PropertyChanged += WindowPropertyChanged;
+        }
+
         // The template can add the last button before assigning its decoration role.
         UpdateButtonVisibility();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_window is not null)
+        {
+            _window.PropertyChanged -= WindowPropertyChanged;
+            _window = null;
+        }
+
+        base.OnDetachedFromVisualTree(e);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -115,12 +133,30 @@ internal sealed class LinuxCaptionPanel : Panel
     private static double GetGroupWidth(Control[] buttons)
         => buttons.Sum(button => button.DesiredSize.Width) + (Math.Max(0, buttons.Length - 1) * ButtonSpacing);
 
+    private bool IsAllowedByWindow(WindowDecorationsElementRole role)
+        => _window is not { } window || role switch
+        {
+            WindowDecorationsElementRole.MinimizeButton => window.CanMinimize,
+            WindowDecorationsElementRole.MaximizeButton => window.CanResize && window.CanMaximize,
+            WindowDecorationsElementRole.FullScreenButton => window.CanResize,
+            _ => true,
+        };
+
     private void UpdateButtonVisibility()
     {
         foreach (Button button in Children.OfType<Button>())
         {
             WindowDecorationsElementRole role = WindowDecorationProperties.GetElementRole(button);
-            button.Classes.Set("linux-caption-suppressed", !_leading.Contains(role) && !_trailing.Contains(role));
+            bool visible = (_leading.Contains(role) || _trailing.Contains(role)) && IsAllowedByWindow(role);
+            button.Classes.Set("linux-caption-suppressed", !visible);
+        }
+    }
+
+    private void WindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
+    {
+        if (change.Property == Window.CanMinimizeProperty || change.Property == Window.CanMaximizeProperty || change.Property == Window.CanResizeProperty)
+        {
+            UpdateButtonVisibility();
         }
     }
 }

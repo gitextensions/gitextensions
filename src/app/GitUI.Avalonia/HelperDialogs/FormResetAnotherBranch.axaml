@@ -3,6 +3,8 @@
         xmlns:usercontrols="using:GitUI.UserControls"
         xmlns:properties="using:GitUI.Properties"
         xmlns:wf="using:GitUI.Compat.WinFormsEvents"
+        CanMinimize="False"
+        CanMaximize="False"
         x:Class="GitUI.HelperDialogs.FormResetAnotherBranch"
         Width="545" Height="347"
         MinWidth="545" MinHeight="347"

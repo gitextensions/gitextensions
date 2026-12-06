@@ -6,7 +6,7 @@
         MinWidth="614"
         MinHeight="454"
         WindowStartupLocation="CenterOwner"
-        Title="Release Notes Generator">
+        Title="Release Notes Generator" CanMinimize="False">
   <Grid RowDefinitions="154,*">
     <Grid Margin="12,6,7,0"
           ColumnDefinitions="192,162,*"

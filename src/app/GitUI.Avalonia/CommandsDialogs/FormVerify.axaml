@@ -4,6 +4,7 @@
         xmlns:wf="using:GitUI.Compat.WinFormsControls"
         xmlns:editor="using:GitUI.Editor"
         xmlns:properties="using:GitUI.Properties"
+        CanMinimize="False"
         x:Class="GitUI.CommandsDialogs.FormVerify"
         Width="859"
         Height="575"

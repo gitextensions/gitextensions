@@ -6,7 +6,7 @@
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource GitExtensionsControlBackgroundBrush}"
-        Title="Gource">
+        Title="Gource" CanMaximize="False">
   <!-- The source Designer records 120 DPI; these are its native 96-DPI runtime integers. -->
   <Grid>
     <Grid x:Name="tableLayoutPanel1"

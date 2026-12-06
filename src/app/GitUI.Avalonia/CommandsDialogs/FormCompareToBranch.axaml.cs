@@ -12,8 +12,9 @@ public partial class FormCompareToBranch : GitModuleForm
     public FormCompareToBranch(IGitUICommands commands, ObjectId selectedCommit)
         : base(commands, enablePositionRestore: true)
     {
-        // Avalonia exposes the original window-button policy through one resize boundary.
         CanResize = false;
+        CanMinimize = false;
+        CanMaximize = false;
         ShowInTaskbar = false;
         InitializeComponent();
         WireEvents();
