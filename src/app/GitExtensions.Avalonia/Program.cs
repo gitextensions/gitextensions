@@ -40,12 +40,12 @@ internal static class Program
     {
         if (args.FirstOrDefault() == AvaloniaBugReportProcess.Command)
         {
-            return BuildBugReportApp().StartWithClassicDesktopLifetime(args);
+            return StartDesktop(BuildBugReportApp, args) ?? 1;
         }
 
         if (args is [GitCredentialPromptApplication.Command, string prompt] && FlatpakEnvironment.IsFlatpak())
         {
-            return CreateAvaloniaAppBuilder(() => new GitCredentialPromptApplication(prompt)).StartWithClassicDesktopLifetime(args);
+            return StartDesktop(() => CreateAvaloniaAppBuilder(() => new GitCredentialPromptApplication(prompt)), args) ?? 1;
         }
 
         if (OperatingSystem.IsLinux() && args is [LinuxLauncherActions.Argument, string desktopAction])
@@ -77,7 +77,10 @@ internal static class Program
             return flatpakConformanceExitCode!.Value;
         }
 
-        int exitCode = BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        if (StartDesktop(BuildAvaloniaApp, args) is not int exitCode)
+        {
+            return 1;
+        }
 
         AppSettings.SaveSettings();
         return exitCode;
@@ -95,36 +98,49 @@ internal static class Program
         AppBuilder builder = AppBuilder.Configure(createApplication)
             .UsePlatformDetect();
 
-        if (ShouldUseWayland(OperatingSystem.IsLinux(), Environment.GetEnvironmentVariable("WAYLAND_DISPLAY")))
+        if (OperatingSystem.IsLinux())
         {
-            AvaloniaModalInput.InitializeWaylandBindings();
+            (LinuxDesktopBackend.Backend backend, string? diagnostic) = LinuxDesktopBackend.Select();
+            if (backend == LinuxDesktopBackend.Backend.Unavailable)
+            {
+                throw new DesktopUnavailableException(diagnostic!);
+            }
 
-            // Wayland launchers link a window to its desktop entry, icon and launcher state by the app id,
-            // which Avalonia otherwise sets to the assembly name.
-            builder = builder.With(new WaylandPlatformOptions { AppId = LinuxLauncherShell.DesktopId }).UseWayland();
+            if (diagnostic is not null)
+            {
+                Console.Error.WriteLine(diagnostic);
+            }
+
+            if (backend == LinuxDesktopBackend.Backend.Wayland)
+            {
+                AvaloniaModalInput.InitializeWaylandBindings();
+
+                // Wayland launchers link a window to its desktop entry, icon and launcher state by the app id,
+                // which Avalonia otherwise sets to the assembly name.
+                builder = builder.With(new WaylandPlatformOptions { AppId = LinuxLauncherShell.DesktopId }).UseWayland();
+            }
         }
 
         return builder.LogToTrace();
     }
 
-    private static AppBuilder BuildBugReportApp()
-    {
-        AppBuilder builder = AppBuilder.Configure<BugReportApplication>()
-            .UsePlatformDetect();
-        if (ShouldUseWayland(OperatingSystem.IsLinux(), Environment.GetEnvironmentVariable("WAYLAND_DISPLAY")))
-        {
-            AvaloniaModalInput.InitializeWaylandBindings();
-            builder = builder.With(new WaylandPlatformOptions { AppId = LinuxLauncherShell.DesktopId }).UseWayland();
-        }
+    private static AppBuilder BuildBugReportApp() => CreateAvaloniaAppBuilder(() => new BugReportApplication());
 
-        return builder.LogToTrace();
+    private static int? StartDesktop(Func<AppBuilder> build, string[] args)
+    {
+        try
+        {
+            return build().StartWithClassicDesktopLifetime(args);
+        }
+        catch (DesktopUnavailableException ex)
+        {
+            Console.Error.WriteLine($"Git Extensions could not start a desktop session. {ex.Message}");
+            return null;
+        }
     }
 
     internal static void InitializeDocumentationBaseUrl()
         => _ = DocumentationBaseUrlInitialization.Value;
-
-    internal static bool ShouldUseWayland(bool isLinux, string? waylandDisplay)
-        => isLinux && !string.IsNullOrWhiteSpace(waylandDisplay);
 
     internal static Action InitializeApplication(IClassicDesktopStyleApplicationLifetime desktop, string[] args)
     {
@@ -324,7 +340,7 @@ internal static class Program
     /// </summary>
     private static int HandleConfigurationException(StartupSettingsRepair repair, string[] args)
     {
-        return CreateAvaloniaAppBuilder(() => new App(repair)).StartWithClassicDesktopLifetime(args);
+        return StartDesktop(() => CreateAvaloniaAppBuilder(() => new App(repair)), args) ?? 1;
     }
 
     private static bool LocateMissingGit(Func<bool> solveGitCommand)
@@ -387,4 +403,6 @@ internal static class Program
             return NativePicker.PickPathAsync(owner, options, initialDirectory: null);
         }
     }
+
+    private sealed class DesktopUnavailableException(string message) : Exception(message);
 }
