@@ -61,6 +61,13 @@ public class BackgroundFetchPlugin : GitPluginBase, IGitPluginForRepository
 
     private void OnPostSettings(object? sender, GitUIPostActionEventArgs e)
     {
+        // Defensive workaround: This handler can still be invoked after Unregister.
+        // see https://github.com/gitextensions/gitextensions/pull/13465
+        if (_currentGitUiCommands is null)
+        {
+            return;
+        }
+
         RecreateObservable();
     }
 

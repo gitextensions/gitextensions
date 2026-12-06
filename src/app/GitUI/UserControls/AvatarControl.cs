@@ -31,7 +31,7 @@ public sealed partial class AvatarControl : GitExtensionsControl
 
             item.Click += delegate
             {
-                AppSettings.AvatarProvider = avatarProvider;
+                AppSettings.AvatarProvider.Value = avatarProvider;
                 ClearCache();
             };
 
@@ -52,7 +52,7 @@ public sealed partial class AvatarControl : GitExtensionsControl
 
             item.Click += delegate
             {
-                AppSettings.AvatarFallbackType = defaultImageType;
+                AppSettings.AvatarFallbackType.Value = defaultImageType;
                 ClearCache();
             };
 

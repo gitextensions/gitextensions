@@ -117,12 +117,14 @@ public sealed partial class RepoObjectsTree : GitModuleControl
                     { nameof(Images.BranchRemote), Pad(Images.BranchRemote) },
                     { nameof(Images.BranchRemoteMerged), Pad(Images.BranchRemoteMerged) },
                     { nameof(Images.BranchRemoteRoot), Pad(Images.BranchRemoteRoot) },
+                    { nameof(Images.DeleteFile), Pad(Images.DeleteFile) },
                     { nameof(Images.EyeClosed), Pad(Images.EyeClosed.AdaptLightness()) },
                     { nameof(Images.EyeOpened), Pad(Images.EyeOpened.AdaptLightness()) },
                     { nameof(Images.FileStatusModified), Pad(Images.FileStatusModified) },
                     { nameof(Images.FolderClosed), Pad(Images.FolderClosed) },
                     { nameof(Images.FolderSubmodule), Pad(Images.FolderSubmodule) },
                     { nameof(Images.GitHub), Pad(Images.GitHub) },
+                    { nameof(Images.Lock), Pad(Images.Lock) },
                     { nameof(Images.Remote), Pad(Images.Remote) },
                     { nameof(Images.RemoteEnableAndFetch), Pad(Images.RemoteEnableAndFetch.AdaptLightness()) },
                     { nameof(Images.Stash), Pad(Images.Stash) },
@@ -357,7 +359,8 @@ public sealed partial class RepoObjectsTree : GitModuleControl
     {
         foreach (TreeNode node in treeMain.Items())
         {
-            if (node.Tag is BaseRevisionNode revisionNode && revisionNode.FullPath == gitRef)
+            // Worktree folders are shown like branch folders, but they are not refs.
+            if (node.Tag is BaseRevisionNode revisionNode and not WorktreeFolderNode && revisionNode.FullPath == gitRef)
             {
                 SelectNode(revisionNode, multiple: false, includingDescendants: false);
                 node.EnsureVerticallyVisible();
@@ -784,6 +787,8 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         public ContextMenuStrip ContextMenu => _repoObjectsTree.menuMain;
         public NativeTreeView TreeView => _repoObjectsTree.treeMain;
         public Tree BisectTree => _repoObjectsTree._bisectTree;
+        public WorktreeTree WorktreeTree => _repoObjectsTree._worktreeTree;
+        public Tree TagTree => _repoObjectsTree._tagTree;
 
         public void AddTree(Tree tree) => _repoObjectsTree.AddTree(tree);
 
