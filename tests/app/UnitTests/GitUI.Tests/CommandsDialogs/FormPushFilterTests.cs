@@ -30,7 +30,7 @@ public class FormPushFilterTests
         branches.Rows.Add(Tracked, "tracked/published");
         branches.Rows.Add(DBNull.Value, RemoteOnly);
 
-        FormPush.ApplyBranchFilter(branches.DefaultView, filter);
+        FormPush.TestAccessor.ApplyBranchFilter(branches.DefaultView, filter);
 
         branches.DefaultView.Cast<DataRowView>().Select(row => row.Row.Field<string>(LocalColumn) ?? row.Row.Field<string>(RemoteColumn))
             .Should().Equal(expectedBranches);

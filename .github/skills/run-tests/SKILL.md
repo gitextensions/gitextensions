@@ -21,7 +21,7 @@ description: '**EXECUTION (runbook) SKILL** — Build and run the Git Extensions
 - Test names keep the method name and add a snake_case suffix (`MyMethod_should_do_x`).
 - Substitute `IExecutable`/`IProcess` so tests don't spawn real `git`.
 - `Verify.NUnit` snapshots use `.verified.*` files — review diffs when they change.
-- Reach private members via a class's `TestAccessor`.
+- **NEVER** widen production visibility for a test. When a test needs a private member, use a forwarding member on the owning type's nested `TestAccessor`.
 
 ## Diagnosing a failure
 

@@ -955,7 +955,7 @@ public partial class FormPush : GitModuleForm
     /// <summary>
     ///  Filters the branch view by a literal substring of either branch name.
     /// </summary>
-    internal static void ApplyBranchFilter(DataView branches, string filter)
+    private static void ApplyBranchFilter(DataView branches, string filter)
     {
         if (filter.Length == 0)
         {
@@ -1390,6 +1390,8 @@ public partial class FormPush : GitModuleForm
         public CheckBox ForcePushBranches => _form.ForcePushBranches;
 
         public CheckBox ForcePushTags => _form.ForcePushTags;
+
+        public static void ApplyBranchFilter(DataView branches, string filter) => FormPush.ApplyBranchFilter(branches, filter);
 
         public ForcePushOptions GetForcePushOption() => _form.GetForcePushOption();
 
