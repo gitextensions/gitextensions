@@ -2110,7 +2110,8 @@
                                 ContentTemplate="{TemplateBinding HeaderTemplate}"
                                 VerticalAlignment="Center"
                                 HorizontalAlignment="Stretch"
-                                Grid.Column="2" />
+                                Grid.Column="2"
+                                Grid.ColumnSpan="{Binding #PART_InputGestureText.Text, Converter={x:Static compat:WinFormsToolStripMenuSizer.CaptionColumnSpan}}" />
               <TextBlock Name="PART_InputGestureText"
                          Grid.Column="3"
                          Margin="{DynamicResource MenuInputGestureTextMargin}"
@@ -2600,10 +2601,6 @@
     <Setter Property="RenderTransform">
       <TranslateTransform X="9" Y="-1" />
     </Setter>
-  </Style>
-  <Style Selector="MenuItem.gitextensions-menu-no-gesture /template/ ContentPresenter#PART_HeaderPresenter">
-    <!-- WinForms lets caption-only commands use the otherwise empty shortcut column. -->
-    <Setter Property="Grid.ColumnSpan" Value="2" />
   </Style>
   <Style Selector="MenuItem /template/ TextBlock#PART_InputGestureText">
     <Setter Property="RenderTransform">
