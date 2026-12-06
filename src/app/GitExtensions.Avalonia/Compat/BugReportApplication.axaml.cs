@@ -17,6 +17,7 @@ public partial class BugReportApplication : Application
         ApplicationForms.TrackWindows();
         AvaloniaXamlLoader.Load(this);
         AvaloniaFontSettings.InstallPlatformDefaults(this);
+        LinuxWindowChrome.Install(this);
     }
 
     public override void OnFrameworkInitializationCompleted()

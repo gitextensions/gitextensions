@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Themes.Fluent;
 using GitUI;
+using GitUI.Compat;
 
 namespace GitExtensions.Compat;
 
@@ -15,6 +16,7 @@ internal sealed class GitCredentialPromptApplication(string prompt) : Applicatio
     public override void Initialize()
     {
         Styles.Add(new FluentTheme());
+        LinuxWindowChrome.Install(this);
     }
 
     public override void OnFrameworkInitializationCompleted()
