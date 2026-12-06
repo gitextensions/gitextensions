@@ -13,6 +13,22 @@ namespace GitExtensionsTests;
 [TestFixture]
 public sealed class LinuxWindowChromeTests
 {
+    [TestCase("appmenu:close", "", "CloseButton")]
+    [TestCase(":minimize,maximize,close", "", "MinimizeButton,MaximizeButton,CloseButton")]
+    [TestCase("close,minimize:", "CloseButton,MinimizeButton", "")]
+    [TestCase("", "", "MinimizeButton,MaximizeButton,CloseButton")]
+    [TestCase(":fullscreen,close", "", "FullScreenButton,CloseButton")]
+    public void ParseButtonLayout_should_keep_only_the_buttons_named_on_each_side(
+        string layout,
+        string expectedLeading,
+        string expectedTrailing)
+    {
+        (WindowDecorationsElementRole[] leading, WindowDecorationsElementRole[] trailing) = LinuxCaptionPanel.ParseButtonLayout(layout);
+
+        string.Join(',', leading).Should().Be(expectedLeading);
+        string.Join(',', trailing).Should().Be(expectedTrailing);
+    }
+
     [Test]
     public void Chrome_should_read_the_desktop_layout_and_color_scheme()
     {
