@@ -276,7 +276,10 @@ Process dialogs use the configured terminal when **Use Console Emulator for cons
 command dialogs** is enabled under **Advanced** settings. Choose Plain text in Console style or
 turn the option off to use redirected output. With the option off, the output uses the application's
 monospace font setting. Redirected output also takes over if a terminal cannot start.
-Flatpak keeps the configured Git executable selection. Other command-dialog
+Flatpak keeps the configured Git executable selection. For HTTPS Git operations, both
+bundled Git and host Git use the configured host credential helpers. Git Extensions
+shows a prompt for the username and password or token if no helper supplies credentials.
+Other command-dialog
 executables can use the host terminal when the host-shell option is enabled.
 
 
