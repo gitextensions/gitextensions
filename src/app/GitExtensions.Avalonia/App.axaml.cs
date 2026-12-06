@@ -32,6 +32,7 @@ public partial class App : Application
 
         AvaloniaXamlLoader.Load(this);
         AvaloniaFontSettings.InstallPlatformDefaults(this);
+        LinuxWindowChrome.Install(this);
     }
 
     public override void OnFrameworkInitializationCompleted()
