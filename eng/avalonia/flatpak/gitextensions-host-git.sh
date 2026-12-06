@@ -27,9 +27,23 @@ exec 9> "$state"
 rm -f -- "$state"
 trap - EXIT
 arguments=(--host --watch-bus --forward-fd=9 "--directory=$PWD")
+if [[ -n ${FLATPAK_ID:-} && ! -v GIT_ASKPASS ]]; then
+    # Host Git needs an executable it can reach outside the sandbox. The file contains
+    # only a trampoline back to the installed application and is removed after Git exits.
+    askpass=$(mktemp "$cache/askpass.XXXXXXXX") || fallback unavailable "$@"
+    trap 'rm -f -- "$askpass"' EXIT
+    if ! install -m700 "$prefix/bin/gitextensions-askpass" "$askpass"; then
+        rm -f -- "$askpass"
+        fallback unavailable "$@"
+    fi
+    arguments+=("--env=GIT_ASKPASS=$askpass" --env=GIT_TERMINAL_PROMPT=0 "--env=GITEXTENSIONS_ASKPASS_APP_ID=$FLATPAK_ID")
+fi
 while IFS= read -r name; do
     case "$name" in
         GIT_EXEC_PATH|GIT_TEMPLATE_DIR) continue;;
+        GIT_TERMINAL_PROMPT)
+            if [[ -n ${askpass:-} ]]; then continue; fi
+            ;;
         GIT_EDITOR)
             if [[ ${!name} = "$prefix/bin/gitextensions-editor" ]]; then
                 if [[ ${GITEXTENSIONS_ORIGINAL_GIT_EDITOR_SET:-0} = 1 ]]; then

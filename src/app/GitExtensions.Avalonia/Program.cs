@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -43,6 +43,11 @@ internal static class Program
             return BuildBugReportApp().StartWithClassicDesktopLifetime(args);
         }
 
+        if (args is [GitCredentialPromptApplication.Command, string prompt] && FlatpakEnvironment.IsFlatpak())
+        {
+            return CreateAvaloniaAppBuilder(() => new GitCredentialPromptApplication(prompt)).StartWithClassicDesktopLifetime(args);
+        }
+
         if (OperatingSystem.IsLinux() && args is [LinuxLauncherActions.Argument, string desktopAction])
         {
             return LinuxLauncherShell.RunDesktopAction(desktopAction);
@@ -84,7 +89,8 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp()
         => CreateAvaloniaAppBuilder(() => new App());
 
-    private static AppBuilder CreateAvaloniaAppBuilder(Func<App> createApplication)
+    private static AppBuilder CreateAvaloniaAppBuilder<T>(Func<T> createApplication)
+        where T : Avalonia.Application
     {
         AppBuilder builder = AppBuilder.Configure(createApplication)
             .UsePlatformDetect();
