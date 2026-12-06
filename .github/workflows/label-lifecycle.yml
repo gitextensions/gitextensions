@@ -5,7 +5,8 @@ name: Label Lifecycle
 # Manages the author-feedback and no-recent-activity labels in real time:
 #
 #   * Add ":mailbox_with_no_mail: needs: author feedback" when a reviewer
-#     requests changes on a pull request.
+#     submits a non-approving, non-positive review, i.e. excluding those
+#     beginning with '+<digit>' and Copilot reports containing "no open issues".
 #   * Remove ":mailbox_with_no_mail: needs: author feedback" when the *author*
 #     pushes, comments or reviews (PRs), or comments (issues).
 #   * Remove ":zzz: status: no recent activity" on any new pull request activity,
@@ -34,27 +35,52 @@ env:
   NO_ACTIVITY_LABEL: ":zzz: status: no recent activity"
 
 jobs:
-  # Add the author-feedback label when a reviewer requests changes.
+  # Add the author-feedback label for submitted, non-approving, non-positive reviews.
   add-needs-feedback:
-    if: ${{ github.repository_owner == 'gitextensions' && github.event_name == 'pull_request_review' && github.event.review.state == 'changes_requested' }}
+    if: ${{ github.repository_owner == 'gitextensions' && github.event_name == 'pull_request_review' && github.event.review.state != 'approved' && github.event.review.state != 'dismissed' }}
     runs-on: ubuntu-latest
     permissions:
+      issues: write
       pull-requests: write
     steps:
       - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
           script: |
+            const review = context.payload.review;
+            const reviewState = (review.state || '').toLowerCase();
+            const reviewBody = (review.body || '').trim();
+            const reviewerLogin = (review.user.login || '').toLowerCase();
+
+            if (reviewState === 'approved' || reviewState === 'dismissed') {
+              core.info(`Review state '${reviewState}' does not require author feedback; skipping label.`);
+              return;
+            }
+
+            const positiveNumericSummary = /^\+\d/.test(reviewBody);
+            if (positiveNumericSummary) {
+              core.info(`Positive numeric review summary detected; skipping label.`);
+              return;
+            }
+
+            const isCopilotReview = reviewerLogin.includes('copilot');
+            const reportsNoOpenIssues = /(?:^|\b)no open issues\b/i.test(reviewBody);
+            if (isCopilotReview && reportsNoOpenIssues) {
+              core.info('Copilot review reports no open issues; skipping label.');
+              return;
+            }
+
             const label = process.env.FEEDBACK_LABEL;
+            const prNumber = context.payload.pull_request.number;
             const { data: current } = await github.rest.issues.listLabelsOnIssue({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              issue_number: context.payload.pull_request.number,
+              issue_number: prNumber,
             });
             if (!current.some(l => l.name === label)) {
               await github.rest.issues.addLabels({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                issue_number: context.payload.pull_request.number,
+                issue_number: prNumber,
                 labels: [label],
               });
               core.info(`Added label '${label}'.`);
