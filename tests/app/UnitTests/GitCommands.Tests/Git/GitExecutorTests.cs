@@ -34,7 +34,7 @@ public class GitExecutorTests
         // hardcoded shell name. For a shell without a supported wrapper (e.g. tcsh) the command
         // is exec'ed directly, without a shell and wrapper.
         executor.GitExecutable.PrefixArguments.Should().Contain("--exec")
-            .And.MatchRegex(@"--cd\s+\S+\s+--exec\s+(?:\S+(?:\s+-i)?\s+-c\s+.+\s+)?git\s*$");
+            .And.MatchRegex(@"--cd\s+\S+\s+--exec\s+(?:\S+(?:\s+--norc\s+-i)?\s+-c\s+.+\s+)?git\s*$");
     }
 
     [Test]
@@ -47,12 +47,12 @@ public class GitExecutorTests
         // and must pass the git command and its arguments as separate argv entries ($0 and $@,
         // or $argv for fish) to avoid re-parsing/glob expansion. The quotes around $0 and $@
         // are escaped (\") so that Windows' command-line parser passes them to the shell as
-        // literal quotes. bash is run interactively (-i) so its .bashrc's interactive guard is
+        // literal quotes. bash is run interactively (--norc -i: its automatic rc read is suppressed so the rc file runs once, redirected) so its .bashrc's interactive guard is
         // passed and the user's shell-level setup (e.g. an ssh-agent) runs; the other supported
         // shells stay non-interactive, so -i is optional here. fish already reads config.fish on
         // every start, so its wrapper is just `exec $argv` with nothing sourced explicitly.
         executor.GitExecutable.PrefixArguments.Should()
-            .MatchRegex(@"--exec\s+\S+(?:\s+-i)?\s+-c\s+""(?:(?:source|\.)\s+\S+ 2>/dev/null >/dev/null; exec .+|exec \$argv)""\s+git\s*$");
+            .MatchRegex(@"--exec\s+\S+(?:\s+--norc\s+-i)?\s+-c\s+""(?:\[ -r \S+ \] && (?:source|\.)\s+\S+ 2>/dev/null >/dev/null; exec .+|exec \$argv)""\s+git\s*$");
     }
 
     [Test]
@@ -81,10 +81,10 @@ public class GitExecutorTests
         result!.Value.ConfigFile.Should().Be(expectedConfigFile);
     }
 
-    [TestCase("/bin/bash", "source ~/.bashrc 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
-    [TestCase("/usr/bin/zsh", "source ~/.zshrc 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
-    [TestCase("/bin/sh", ". ~/.profile 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
-    [TestCase("/bin/dash", ". ~/.profile 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/bin/bash", "[ -r ~/.bashrc ] && source ~/.bashrc 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/usr/bin/zsh", "[ -r ~/.zshrc ] && source ~/.zshrc 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/bin/sh", "[ -r ~/.profile ] && . ~/.profile 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/bin/dash", "[ -r ~/.profile ] && . ~/.profile 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
     [TestCase("/usr/bin/fish", "exec $argv")]
     public void GetConfigFileAndWrapper_generates_shell_specific_wrapper(string shell, string expectedWrapper)
     {

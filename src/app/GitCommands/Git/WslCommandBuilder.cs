@@ -21,6 +21,9 @@ public static class WslCommandBuilder
     // The rc file's own output (banners, ssh-agent pids) must not reach the command's stdout or stderr, so both are redirected away; the exec's output is left untouched.
     private const string RcOutputRedirect = " 2>/dev/null >/dev/null";
 
+    // bash is started interactively (to pass the .bashrc guard) with its automatic rc loading suppressed; see GetWslExecPrefix. bash requires long options (--norc) before short ones (-i).
+    private const string BashInteractiveArguments = "--norc -i";
+
     // The fallback shell when the probe is not possible (e.g. no WSL on the host).
     private const string DefaultShell = "bash";
 
@@ -55,7 +58,10 @@ public static class WslCommandBuilder
         }
 
         // Only bash needs `-i` to pass its .bashrc interactive guard; the other supported shells stay non-interactive.
-        string interactive = shell.EndsWith("bash", StringComparison.OrdinalIgnoreCase) ? " -i" : "";
+        // An interactive bash reads ~/.bashrc by itself before running `-c`, outside the output redirect and a second time in
+        // addition to the wrapper's explicit `source`. `--norc` suppresses that automatic read so the rc file is only run once, redirected.
+        // zsh/ksh/sh/dash are non-interactive here and do not read their rc files automatically, and fish reads config.fish exactly once.
+        string interactive = shell.EndsWith("bash", StringComparison.OrdinalIgnoreCase) ? $" {BashInteractiveArguments}" : "";
         return $"{prefix} {shell}{interactive} -c \"{wrapper}\"";
     }
 
@@ -109,6 +115,9 @@ public static class WslCommandBuilder
         // everything below its guard. Setup that must be honoured here (e.g. an ssh-agent) has to be
         // placed above that guard.
         //
+        // The optional rc file is only sourced when it is readable: a non-interactive POSIX shell (sh/dash)
+        // terminates when `.` cannot find its file, which would skip the exec that follows.
+        //
         // The syntax differs per shell:
         //  - bash/zsh/ksh: `source` builtin; the command and its arguments arrive as $0 and $@.
         //  - sh/dash: POSIX sh has no `source` builtin, so the POSIX `.` builtin is used; the
@@ -155,11 +164,13 @@ public static class WslCommandBuilder
         return null;
 
         static string SourceAndExec(string sourceCommand, string configFile)
-            => $"{sourceCommand} {configFile}{RcOutputRedirect}; exec \\\"$0\\\" \\\"$@\\\"";
+            => $"[ -r {configFile} ] && {sourceCommand} {configFile}{RcOutputRedirect}; exec \\\"$0\\\" \\\"$@\\\"";
     }
 
     internal readonly struct TestAccessor
     {
+        internal static string BashArguments => BashInteractiveArguments;
+
         internal static (string ConfigFile, string Wrapper)? GetConfigFileAndWrapper(string shell)
             => WslCommandBuilder.GetConfigFileAndWrapper(shell);
     }
