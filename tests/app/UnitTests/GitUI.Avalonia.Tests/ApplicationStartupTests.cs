@@ -55,6 +55,26 @@ public sealed class ApplicationStartupTests
         diagnostic.Should().Be(expectedDiagnostic);
     }
 
+    [TestCase("Compositor too old.", null, "Compositor too old. DISPLAY is unset. To use X11 instead, run: flatpak override --user --socket=x11 org.example.App")]
+    [TestCase(null, null, "WAYLAND_DISPLAY is unset. DISPLAY is unset.")]
+    [TestCase("Compositor too old.", ":0", "Compositor too old. The X11 display could not be opened.")]
+    [Category("P0_6")]
+    public void Linux_desktop_selection_inside_Flatpak_should_name_the_X11_override_only_when_Wayland_hid_X11(
+        string? waylandFailure,
+        string? x11Display,
+        string expectedDiagnostic)
+    {
+        (LinuxDesktopBackend.Backend backend, string? diagnostic) = LinuxDesktopBackend.Select(
+            waylandFailure is null ? null : "wayland-0",
+            x11Display,
+            _ => waylandFailure,
+            _ => false,
+            "org.example.App");
+
+        backend.Should().Be(LinuxDesktopBackend.Backend.Unavailable);
+        diagnostic.Should().Be(expectedDiagnostic);
+    }
+
     [Test]
     public void Wayland_startup_should_bind_both_modal_key_repeat_accessors()
     {
