@@ -28,6 +28,7 @@ public class FormCommitTests
     private const string _line18nMessage = "line18\n";
 
     private const string _commitTxtMessage = "commit.txt";
+    private const string _resetTxtMessage = "reset.txt";
 
     // Created once for the fixture
     private ReferenceRepository _referenceRepository = null!;
@@ -962,13 +963,13 @@ public class FormCommitTests
             FileViewerInternal selectedDiffInternal = selectedDiff.FileViewerInternal;
 
             string contents = string.Concat(Enumerable.Range(1, 20).Select(i => $"line{i}\n"));
-            _referenceRepository.CreateCommit("base", contents, "reset.txt");
-            _referenceRepository.CreateRepoFile("reset.txt", contents.Replace(_line2ChangeMessage, _firstChangeMessage + "\n").Replace(_line18nMessage, _secondChangeMessage + "\n"));
+            _referenceRepository.CreateCommit("base", contents, _resetTxtMessage);
+            _referenceRepository.CreateRepoFile(_resetTxtMessage, contents.Replace(_line2ChangeMessage, _firstChangeMessage + "\n").Replace(_line18nMessage, _secondChangeMessage + "\n"));
 
             ta.RescanChanges();
             AsyncTestHelper.JoinPendingOperations();
 
-            ta.UnstagedList.SelectedGitItem = ta.UnstagedList.AllItems.Single(i => i.Item.Name == "reset.txt").Item;
+            ta.UnstagedList.SelectedGitItem = ta.UnstagedList.AllItems.Single(i => i.Item.Name == _resetTxtMessage).Item;
             selectedDiffInternal.Focus();
             AsyncTestHelper.JoinPendingOperations();
 
@@ -987,7 +988,7 @@ public class FormCommitTests
             selectedDiff.ExecuteCommand(FileViewer.Command.ResetHunk).Should().BeTrue();
             AsyncTestHelper.JoinPendingOperations();
 
-            string fileContents = File.ReadAllText(Path.Combine(_referenceRepository.Module.WorkingDir, "reset.txt")).ReplaceLineEndings("\n");
+            string fileContents = File.ReadAllText(Path.Combine(_referenceRepository.Module.WorkingDir, _resetTxtMessage)).ReplaceLineEndings("\n");
             fileContents.Should().Contain(_line2ChangeMessage).And.Contain(_secondChangeMessage).And.NotContain(_firstChangeMessage);
             _referenceRepository.Module.GitExecutable.GetOutput("diff --cached -- reset.txt").Should().BeEmpty();
         });
