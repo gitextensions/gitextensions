@@ -296,6 +296,9 @@ public partial class FormDiff : GitModuleForm
         if (TryGetUICommands(out _))
         {
             PopulateDiffFiles();
+
+            // WinForms assigns initial focus to the file list through the Designer tab order.
+            DiffFiles.Focus();
         }
     }
 
