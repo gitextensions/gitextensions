@@ -234,7 +234,7 @@
       <x:Double x:Key="MenuBarHeight">24</x:Double>
       <Thickness x:Key="MenuBarItemPadding">7,0</Thickness>
       <Thickness x:Key="MenuFlyoutItemThemePaddingNarrow">8,1</Thickness>
-      <Thickness x:Key="MenuInputGestureTextMargin">7,0,0,0</Thickness>
+      <Thickness x:Key="MenuInputGestureTextMargin">7,0,10,0</Thickness>
       <Thickness x:Key="MenuFlyoutScrollerMargin">0</Thickness>
       <x:Double x:Key="MenuFlyoutThemeMinHeight">0</x:Double>
       <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
@@ -2122,11 +2122,13 @@
                               Theme="{StaticResource FluentMenuItemIconTheme}"
                               Content="{TemplateBinding Icon}"
                               Margin="{DynamicResource MenuIconPresenterMargin}" />
+              <!-- Include the native caption and shortcut insets in the measured row. -->
               <ContentPresenter Name="PART_HeaderPresenter"
                                 Content="{TemplateBinding Header}"
                                 ContentTemplate="{TemplateBinding HeaderTemplate}"
                                 VerticalAlignment="Center"
                                 HorizontalAlignment="Stretch"
+                                Margin="9,0,0,0"
                                 Grid.Column="2"
                                 Grid.ColumnSpan="{Binding #PART_InputGestureText.Text, Converter={x:Static compat:WinFormsToolStripMenuSizer.CaptionColumnSpan}}" />
               <TextBlock Name="PART_InputGestureText"
@@ -2630,12 +2632,12 @@
   </Style>
   <Style Selector="MenuItem /template/ ContentPresenter#PART_HeaderPresenter">
     <Setter Property="RenderTransform">
-      <TranslateTransform X="9" Y="-1" />
+      <TranslateTransform Y="-1" />
     </Setter>
   </Style>
   <Style Selector="MenuItem /template/ TextBlock#PART_InputGestureText">
     <Setter Property="RenderTransform">
-      <TranslateTransform X="-10" Y="-1" />
+      <TranslateTransform Y="-1" />
     </Setter>
   </Style>
   <Style Selector="MenuItem:empty /template/ compat|NativeToolStripMenuArrow.gitextensions-generic-menu-arrow,
