@@ -15,8 +15,7 @@
         Foreground="{DynamicResource GitExtensionsWindowTextBrush}"
         WindowStartupLocation="CenterOwner"
         Title="File History">
-  <Grid x:Name="MainPanel"
-        RowDefinitions="25,*">
+  <Grid x:Name="MainPanel">
     <Grid.ContextMenu>
       <wf:ContextMenuStrip x:Name="FileHistoryContextMenu">
         <revisionGrid:CopyContextMenuItem x:Name="copyToClipboardToolStripMenuItem" Header="Copy to clipboard" />
@@ -51,6 +50,8 @@
     </Grid.ContextMenu>
 
     <StackPanel Height="25"
+                VerticalAlignment="Top"
+                ZIndex="1"
                 Orientation="Horizontal"
                 Spacing="1"
                 Background="{StaticResource GitExtensionsTransparentBrush}">
@@ -146,11 +147,12 @@
                          compat:TranslationCompat.UseToolTipText="True" />
     </StackPanel>
 
-    <wf:SplitContainer x:Name="splitContainer1" Grid.Row="1" RowDefinitions="107,6,*">
-      <gitui:RevisionGridControl x:Name="RevisionGrid" Grid.Row="0" />
+    <!-- WinForms docks the splitter across the client and reserves toolbar space in the revision grid. -->
+    <wf:SplitContainer x:Name="splitContainer1" RowDefinitions="101*,6,314*">
+      <gitui:RevisionGridControl x:Name="RevisionGrid" Grid.Row="0" Margin="0,25,0,0" />
 
       <GridSplitter Grid.Row="1"
-                    Height="4"
+                    Height="6"
                     ResizeDirection="Rows" />
 
       <TabControl x:Name="tabControl1"
