@@ -2960,6 +2960,10 @@
       </MultiBinding>
     </Setter>
   </Style>
+  <Style Selector="OverlayPopupHost">
+    <!-- Embedded popups have no native client to truncate and keep fractional size limits. -->
+    <Setter Property="UseLayoutRounding" Value="False" />
+  </Style>
   <Style Selector="ToolTip">
     <Setter Property="MaxWidth" Value="500" />
     <Setter Property="Padding" Value="4,2" />
