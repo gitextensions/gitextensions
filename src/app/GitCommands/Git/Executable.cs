@@ -330,7 +330,8 @@ public sealed class Executable : IExecutable
         public async Task<int> WaitForExitAsync()
         {
             int exitCode = await _exitTaskCompletionSource.Task.ConfigureAwait(continueOnCapturedContext: false);
-            await Task.WhenAll(_outputStdDrainTask, _outputErrDrainTask).ConfigureAwait(continueOnCapturedContext: false);
+            await Task.WhenAll(_outputStdDrainTask.WaitAsync(TimeSpan.FromMilliseconds(500)),
+                _outputErrDrainTask.WaitAsync(TimeSpan.FromMilliseconds(500))).ConfigureAwait(continueOnCapturedContext: false);
             return exitCode;
         }
 #pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
@@ -395,33 +396,34 @@ public sealed class Executable : IExecutable
         {
             try
             {
-                await Task.WhenAll(_processExitTask ?? Task.CompletedTask, _outputErrDrainTask, _outputStdDrainTask)
-                    .ConfigureAwait(continueOnCapturedContext: false);
-            }
-            catch (OperationCanceledException) when (_cancellationToken.IsCancellationRequested)
-            {
-                // Cancellation also cancels the stream copies during process disposal.
-            }
-            catch (Exception ex)
-            {
                 try
+                {
+                    await Task.WhenAll(_processExitTask ?? Task.CompletedTask,
+                        _outputErrDrainTask.WaitAsync(TimeSpan.FromMilliseconds(500)), _outputStdDrainTask.WaitAsync(TimeSpan.FromMilliseconds(500)))
+                        .ConfigureAwait(continueOnCapturedContext: false);
+                }
+                catch (OperationCanceledException) when (_cancellationToken.IsCancellationRequested)
+                {
+                    // Cancellation also cancels the stream copies during process disposal.
+                }
+                catch (Exception ex)
                 {
                     _logOperation.LogProcessEnd(ex);
                 }
-                catch (Exception)
+                finally
                 {
-                    // give up
+                    _process.Dispose();
+                    if (_errorOutputStream is not null)
+                    {
+                        await _errorOutputStream.DisposeAsync().ConfigureAwait(continueOnCapturedContext: false);
+                    }
+
+                    _logOperation.NotifyDisposed();
                 }
             }
-            finally
+            catch (Exception)
             {
-                _process.Dispose();
-                if (_errorOutputStream is not null)
-                {
-                    await _errorOutputStream.DisposeAsync().ConfigureAwait(continueOnCapturedContext: false);
-                }
-
-                _logOperation.NotifyDisposed();
+                // give up
             }
         }
     }
