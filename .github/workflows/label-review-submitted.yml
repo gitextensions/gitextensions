@@ -1,0 +1,31 @@
+name: Label Review Submitted
+run-name: ${{ github.event.pull_request.head.repo.id == github.event.repository.id && 'Direct review' || 'Fork review' }}
+
+# Fork review events receive a read-only token. Pass only identifiers to the
+# trusted Label Lifecycle workflow; never check out or execute pull request code.
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+
+jobs:
+  capture-review:
+    if: ${{ github.repository_owner == 'gitextensions' && github.event.pull_request.head.repo.id != github.event.repository.id }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            fs.writeFileSync('review.json', JSON.stringify({
+              prNumber: context.payload.pull_request.number,
+              reviewId: context.payload.review.id,
+            }));
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: label-review
+          path: review.json
+          if-no-files-found: error
+          retention-days: 1
