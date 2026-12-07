@@ -821,7 +821,7 @@ public sealed class VisualParityTests
                 .OfType<TextBlock>()
                 .Single(textBlock => textBlock.Name == "PART_InputGestureText");
             inputGesture.Text.Should().Be("Ctrl+Shift+B, Alt+LButton");
-            inputGesture.Margin.Should().Be(new Thickness(7, 0, 0, 0));
+            inputGesture.Margin.Should().Be(new Thickness(7, 0, 10, 0));
         }
         finally
         {
@@ -1822,11 +1822,11 @@ public sealed class VisualParityTests
         iconOffset.Y.Should().Be(0);
         TranslateTransform headerOffset = headerPresenter.RenderTransform
             .Should().BeOfType<TranslateTransform>().Subject;
-        headerOffset.X.Should().Be(9);
+        (headerPresenter.Margin.Left + headerOffset.X).Should().Be(9);
         headerOffset.Y.Should().Be(-1);
         TranslateTransform gestureOffset = inputGestureText.RenderTransform
             .Should().BeOfType<TranslateTransform>().Subject;
-        gestureOffset.X.Should().Be(-10);
+        (gestureOffset.X - inputGestureText.Margin.Right).Should().Be(-10);
         gestureOffset.Y.Should().Be(-1);
         NativeToolStripMenuArrow arrow = chevron.Should().BeOfType<NativeToolStripMenuArrow>().Subject;
         arrow.RenderTransform.Should().BeNull();
