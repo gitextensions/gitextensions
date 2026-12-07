@@ -59,7 +59,7 @@ public sealed class CustomDiffMergeToolProvider
     }
 
     /// <summary>Loads tools as owner-managed work that can be joined during view shutdown.</summary>
-    internal Task LoadCustomDiffMergeToolsAsync(
+    internal async Task LoadCustomDiffMergeToolsAsync(
         IGitModule module,
         IList<CustomDiffMergeTool> menus,
         bool isDiff,
@@ -67,10 +67,15 @@ public sealed class CustomDiffMergeToolProvider
         CancellationToken cancellationToken,
         int delay = FormBrowseToolDelay)
     {
+        // File History's owner-managed load can start on a worker.
+        await joinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
         InitMenus(menus);
-        return isDiff && !AppSettings.ShowAvailableDiffTools
-            ? Task.CompletedTask
-            : LoadCustomDiffMergeToolsCoreAsync(module, menus, isDiff, delay, joinableTaskFactory, cancellationToken);
+        if (isDiff && !AppSettings.ShowAvailableDiffTools)
+        {
+            return;
+        }
+
+        await LoadCustomDiffMergeToolsCoreAsync(module, menus, isDiff, delay, joinableTaskFactory, cancellationToken);
     }
 
     private static async Task LoadCustomDiffMergeToolsCoreAsync(
