@@ -223,6 +223,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private readonly Lazy<WorktreeListProvider> _workTreeListProvider;
 
+    // Supersedes the wait for the worktree refresh requested by a previous dropdown opening.
+    private readonly CancellationTokenSequence _worktreesDropDownSequence = new();
+
     private IConsoleShellRunner? _terminal;
     private Dashboard? _dashboard;
     private bool _isFileHistoryMode;
@@ -467,6 +470,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             _gitStatusMonitor?.Dispose();
             _windowsJumpListManager?.Dispose();
             _gpgInfoSequence.Dispose();
+            _worktreesDropDownSequence.Dispose();
             if (_workTreeListProvider.IsValueCreated)
             {
                 _workTreeListProvider.Value.Dispose();
@@ -3005,16 +3009,61 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void toolStripWorktrees_DropDownOpening(object sender, EventArgs e)
     {
+        // Show the last completed worktree fetch right away instead of running
+        // `git worktree list` (and its existence probes) on the UI thread, then update the open
+        // menu from a background refresh. External worktree changes (e.g. `git worktree add` in
+        // a terminal) do not trigger a revision refresh, so the cached list alone can be stale.
+        // The refresh joins a fetch already in flight, so repeated openings never start
+        // concurrent probes behind a slow (e.g. disconnected UNC) path.
+        WorktreeListProvider provider = _workTreeListProvider.Value;
+        IReadOnlyList<GitWorktree> shownWorktrees = provider.Worktrees;
+        PopulateWorktreesDropDown(shownWorktrees);
+
+        IGitModule module = Module;
+        CancellationToken cancellationToken = _worktreesDropDownSequence.Next();
+        Task<IReadOnlyList<GitWorktree>> refresh = provider.RefreshWorktreesAsync();
+        this.InvokeAndForget(
+            async () =>
+            {
+                while (true)
+                {
+                    try
+                    {
+                        // The fetch runs on the thread pool and does not need the UI thread to
+                        // complete; the wait is abandoned when the dropdown is reopened.
+#pragma warning disable VSTHRD003 // Avoid awaiting foreign Tasks
+                        await refresh.WithCancellation(cancellationToken);
+#pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
+                        break;
+                    }
+                    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && ReferenceEquals(Module, module))
+                    {
+                        // The joined fetch was still queued and got superseded by a newer one;
+                        // wait for that one instead.
+                        refresh = provider.RefreshWorktreesAsync();
+                    }
+                }
+
+                await this.SwitchToMainThreadAsync(cancellationToken);
+
+                // Read the published list: it is never a previous repository's list.
+                IReadOnlyList<GitWorktree> worktrees = provider.Worktrees;
+                if (toolStripWorktrees.DropDown.Visible
+                    && ReferenceEquals(Module, module)
+                    && !worktrees.SequenceEqual(shownWorktrees))
+                {
+                    PopulateWorktreesDropDown(worktrees);
+                }
+            },
+            cancellationToken: cancellationToken);
+    }
+
+    private void PopulateWorktreesDropDown(IReadOnlyList<GitWorktree> worktrees)
+    {
         toolStripWorktrees.DropDown.SuspendLayout();
         toolStripWorktrees.DropDownItems.Clear();
 
         string currentWorkingDir = Module.WorkingDir.TrimEnd(Path.DirectorySeparatorChar);
-
-        // Reuse the last completed worktree fetch (taken off the UI thread during the refresh)
-        // instead of spawning `git worktree list` on the UI thread. In-app worktree operations
-        // and external changes trigger a refresh, which starts a new fetch; while it is in
-        // flight this shows the previous value.
-        IReadOnlyList<GitWorktree> worktrees = _workTreeListProvider.Value.Worktrees;
 
         foreach (GitWorktree worktree in worktrees)
         {
@@ -3126,6 +3175,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         public FilterToolBar ToolStripFilters => _form.ToolStripFilters;
         public CommitInfo.CommitInfo RevisionInfo => _form.RevisionInfo;
         public TabPage CommitInfoTabPage => _form.CommitInfoTabPage;
+        public ToolStripSplitButton ToolStripWorktrees => _form.toolStripWorktrees;
 
         public void RefreshRevisions() => _form.RefreshRevisions();
         public void SetWorkingDir(string? path) => _form.SetWorkingDir(path);

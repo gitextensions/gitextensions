@@ -183,6 +183,112 @@ public sealed class WorktreeListProviderTests
         provider.Worktrees.Should().ContainSingle(w => w.Path == "worktree-2");
     }
 
+    [Test]
+    public async Task RefreshWorktreesAsync_should_join_the_fetch_in_flight_instead_of_starting_a_concurrent_one()
+    {
+        (IGitModule module, ManualResetEventSlim gate, ManualResetEventSlim firstFetchStarted, Func<int> callCount) = CreateGatedWorktreeModule();
+        using WorktreeListProvider provider = new(() => module);
+
+        Task<IReadOnlyList<GitWorktree>> inFlight = provider.StartFetch();
+        Task<IReadOnlyList<GitWorktree>> first;
+        Task<IReadOnlyList<GitWorktree>> second;
+        try
+        {
+            await WaitForSignal(firstFetchStarted);
+
+            // Repeated dropdown openings while the (slow) fetch runs.
+            first = provider.RefreshWorktreesAsync();
+            second = provider.RefreshWorktreesAsync();
+        }
+        finally
+        {
+            gate.Set();
+        }
+
+        ReferenceEquals(first, inFlight).Should().BeTrue();
+        ReferenceEquals(second, inFlight).Should().BeTrue();
+        await second.WaitAsync(TimeSpan.FromSeconds(5));
+
+        callCount().Should().Be(1);
+        provider.Worktrees.Should().ContainSingle(w => w.Path == "worktree-1");
+    }
+
+    [Test]
+    public async Task RefreshWorktreesAsync_should_fetch_again_after_the_previous_fetch_completed()
+    {
+        // The worktree list changes outside the app (`git worktree add/remove`, a path becoming
+        // available again), which does not trigger a revision refresh.
+        GitWorktree main = Worktree("main");
+        GitWorktree added = Worktree("added");
+        GitWorktree unavailable = Worktree("unc") with { IsDeleted = true };
+        GitWorktree available = Worktree("unc");
+        IReadOnlyList<GitWorktree> current = [main];
+        IGitModule module = Substitute.For<IGitModule>();
+        module.GetWorktrees().Returns(_ => current);
+        using WorktreeListProvider provider = new(() => module);
+
+        await provider.GetWorktreesAsync();
+        provider.Worktrees.Should().Equal(main);
+
+        // External addition.
+        current = [main, added];
+        await provider.RefreshWorktreesAsync();
+        provider.Worktrees.Should().Equal(main, added);
+
+        // External removal / prune.
+        current = [main];
+        await provider.RefreshWorktreesAsync();
+        provider.Worktrees.Should().Equal(main);
+
+        // A path that was unavailable becomes available again.
+        current = [main, unavailable];
+        await provider.RefreshWorktreesAsync();
+        provider.Worktrees.Should().Equal(main, unavailable);
+        current = [main, available];
+        await provider.RefreshWorktreesAsync();
+        provider.Worktrees.Should().Equal(main, available);
+    }
+
+    [Test]
+    public async Task RefreshWorktreesAsync_should_not_join_a_previous_repository_fetch_after_a_reset()
+    {
+        IGitModule module1 = Substitute.For<IGitModule>();
+        IGitModule module2 = Substitute.For<IGitModule>();
+        IGitModule current = module1;
+        using ManualResetEventSlim gate = new(false);
+        using ManualResetEventSlim fetchStarted = new(false);
+        module1.GetWorktrees().Returns(_ =>
+        {
+            fetchStarted.Set();
+            gate.Wait();
+            return new[] { Worktree("repo1") };
+        });
+        module2.GetWorktrees().Returns(new[] { Worktree("repo2") });
+        using WorktreeListProvider provider = new(() => current);
+
+        Task<IReadOnlyList<GitWorktree>> deadFetch = provider.StartFetch();
+        try
+        {
+            await WaitForSignal(fetchStarted);
+            current = module2;
+            provider.Reset();
+
+            // The previous repository's fetch is still blocked (e.g. on a dead UNC path), yet the
+            // new repository's list loads.
+            IReadOnlyList<GitWorktree> result = await provider.RefreshWorktreesAsync().WaitAsync(TimeSpan.FromSeconds(5));
+
+            result.Should().ContainSingle(w => w.Path == "repo2");
+            provider.Worktrees.Should().ContainSingle(w => w.Path == "repo2");
+        }
+        finally
+        {
+            gate.Set();
+        }
+
+        await deadFetch;
+        provider.Worktrees.Should().ContainSingle(w => w.Path == "repo2");
+    }
+
     // A module whose first `GetWorktrees()` call blocks on `gate` until it is set, so a
     // started fetch can be held back while a newer fetch queues behind it; `firstFetchStarted`
     // is set when the first call enters (before it blocks), and `callCount` reports how many

@@ -9,8 +9,9 @@ namespace GitUI.CommandsDialogs;
 ///  single fetch in flight at a time so a dead UNC path never blocks the UI (see #13059). The
 ///  last completed list is shared by the toolbar dropdown and the left-panel tree, so a refresh
 ///  runs <c>git worktree list</c> (and its existence probes) once, independent of the left panel
-///  being visible, and the dropdown reuses the last completed value instead of spawning
-///  <c>git worktree list</c> on the UI thread.
+///  being visible, and the dropdown shows the last completed value instead of spawning
+///  <c>git worktree list</c> on the UI thread, then updates from a coalesced background
+///  refresh (see <see cref="RefreshWorktreesAsync"/>).
 /// </summary>
 /// <remarks>
 ///  Fetches are serialized: a new fetch starts only after the previous one completed, and a
@@ -91,6 +92,25 @@ internal sealed class WorktreeListProvider : IDisposable
         lock (_sync)
         {
             return _fetchTask is not null && ReferenceEquals(_fetchModule, module)
+                ? _fetchTask
+                : StartFetchAsync(module);
+        }
+    }
+
+    /// <summary>
+    ///  Returns the fetch still in flight (or queued) for the current module if there is one,
+    ///  otherwise starts a new fetch. A joined fetch may have started before an external change,
+    ///  which is then picked up by the next request.
+    ///  Used when the toolbar dropdown opens, so external worktree changes (which do not trigger
+    ///  a revision refresh) are picked up, while repeated openings never start a second
+    ///  concurrent <c>git worktree list</c> behind a slow (e.g. disconnected UNC) path.
+    /// </summary>
+    public Task<IReadOnlyList<GitWorktree>> RefreshWorktreesAsync()
+    {
+        IGitModule module = _moduleAccessor();
+        lock (_sync)
+        {
+            return _fetchTask is { IsCompleted: false } && ReferenceEquals(_fetchModule, module)
                 ? _fetchTask
                 : StartFetchAsync(module);
         }
