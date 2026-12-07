@@ -87,7 +87,7 @@ public sealed partial class ScriptOptionsParser
         return option.StartsWith('s');
     }
 
-    public static (string? arguments, bool abort) Parse(string? arguments, IGitUICommands uiCommands, IWin32Window owner, IScriptOptionsProvider scriptOptionsProvider)
+    public static (string? arguments, bool abort) Parse(string? arguments, IGitUICommands uiCommands, IWin32Window owner, IScriptOptionsProvider scriptOptionsProvider, bool forPowerShell = false)
     {
         if (string.IsNullOrWhiteSpace(arguments))
         {
@@ -152,7 +152,7 @@ public sealed partial class ScriptOptionsParser
                 }
             }
 
-            arguments = ParseScriptArguments(arguments, option, owner, scriptOptionsProvider, uiCommands, allSelectedRevisions, selectedTags, selectedBranches, selectedLocalBranches, selectedRemoteBranches, selectedRemotes, selectedRevision!, currentTags, currentBranches, currentLocalBranches, currentRemoteBranches, currentRevision!, currentRemote);
+            arguments = ParseScriptArguments(arguments, option, owner, scriptOptionsProvider, uiCommands, allSelectedRevisions, selectedTags, selectedBranches, selectedLocalBranches, selectedRemoteBranches, selectedRemotes, selectedRevision!, currentTags, currentBranches, currentLocalBranches, currentRemoteBranches, currentRevision!, currentRemote, forPowerShell);
             if (arguments is null)
             {
                 return (arguments: null, abort: true);
@@ -291,7 +291,7 @@ public sealed partial class ScriptOptionsParser
         in IList<IGitRef> selectedTags, in IList<IGitRef> selectedBranches, in IList<IGitRef> selectedLocalBranches,
         in IList<IGitRef> selectedRemoteBranches, in IList<string> selectedRemotes, GitRevision selectedRevision,
         in IList<IGitRef> currentTags, in IList<IGitRef> currentBranches, in IList<IGitRef> currentLocalBranches,
-        in IList<IGitRef> currentRemoteBranches, GitRevision currentRevision, string currentRemote)
+        in IList<IGitRef> currentRemoteBranches, GitRevision currentRevision, string currentRemote, bool forPowerShell)
     {
         IEnumerable<string>? newStrings = null;
         string? newString = null;
@@ -492,7 +492,7 @@ public sealed partial class ScriptOptionsParser
             return arguments;
         }
 
-        return ReplaceOption(option, arguments, [.. newStrings]);
+        return ReplaceOption(option, arguments, [.. newStrings], forPowerShell);
 
         static string? EscapeLinefeeds(string? multiLine) => multiLine?.Replace("\n", "\\n");
 
@@ -501,10 +501,10 @@ public sealed partial class ScriptOptionsParser
         string SelectOneString(IList<string> strings) => SelectOne(strings, uiCommands, owner);
     }
 
-    internal static string ReplaceOption(string option, string arguments, string[] newStrings)
+    internal static string ReplaceOption(string option, string arguments, string[] newStrings, bool forPowerShell = false)
     {
         return arguments
-            .Replace(CreateOption(option, quoted: true), string.Join(' ', newStrings.Select(value => Quote(value))))
+            .Replace(CreateOption(option, quoted: true), string.Join(' ', newStrings.Select(value => forPowerShell ? PowerShellHelper.QuoteForPowerShell(Quote(value)) : Quote(value))))
             .Replace(CreateOption(option, quoted: false), string.Join(' ', newStrings));
 
         static string Quote(string newString)
@@ -582,9 +582,9 @@ public sealed partial class ScriptOptionsParser
             IGitUICommands uiCommands, IReadOnlyList<GitRevision> allSelectedRevisions, List<IGitRef> selectedTags, List<IGitRef> selectedBranches,
             List<IGitRef> selectedLocalBranches, List<IGitRef> selectedRemoteBranches, List<string> selectedRemotes, GitRevision selectedRevision,
             List<IGitRef> currentTags, List<IGitRef> currentBranches, List<IGitRef> currentLocalBranches, List<IGitRef> currentRemoteBranches,
-            GitRevision currentRevision, string currentRemote)
+            GitRevision currentRevision, string currentRemote, bool forPowerShell = false)
             => ScriptOptionsParser.ParseScriptArguments(arguments, option, owner, scriptOptionsProvider, uiCommands, allSelectedRevisions,
                 selectedTags, selectedBranches, selectedLocalBranches, selectedRemoteBranches, selectedRemotes, selectedRevision,
-                currentTags, currentBranches, currentLocalBranches, currentRemoteBranches, currentRevision, currentRemote);
+                currentTags, currentBranches, currentLocalBranches, currentRemoteBranches, currentRevision, currentRemote, forPowerShell);
     }
 }
