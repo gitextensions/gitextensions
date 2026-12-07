@@ -24,7 +24,8 @@ internal static partial class LinuxDesktopBackend
             Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"),
             Environment.GetEnvironmentVariable("DISPLAY"),
             CheckWayland,
-            CanOpenX11);
+            CanOpenX11,
+            Environment.GetEnvironmentVariable("FLATPAK_ID"));
 
     /// <summary>
     ///  Prefers a usable Wayland compositor and falls back to a usable X11 display.
@@ -33,7 +34,8 @@ internal static partial class LinuxDesktopBackend
         string? waylandDisplay,
         string? x11Display,
         Func<string, string?> checkWayland,
-        Func<string, bool> canOpenX11)
+        Func<string, bool> canOpenX11,
+        string? flatpakId = null)
     {
         string? waylandFailure = null;
         if (!string.IsNullOrWhiteSpace(waylandDisplay))
@@ -50,9 +52,15 @@ internal static partial class LinuxDesktopBackend
             return (Backend.X11, waylandFailure is null ? null : $"{waylandFailure} Using X11 instead.");
         }
 
-        return (Backend.Unavailable,
-            $"{waylandFailure ?? "WAYLAND_DISPLAY is unset."} "
-            + (string.IsNullOrWhiteSpace(x11Display) ? "DISPLAY is unset." : "The X11 display could not be opened."));
+        string diagnostic = $"{waylandFailure ?? "WAYLAND_DISPLAY is unset."} "
+            + (string.IsNullOrWhiteSpace(x11Display) ? "DISPLAY is unset." : "The X11 display could not be opened.");
+        if (waylandFailure is not null && string.IsNullOrWhiteSpace(x11Display) && !string.IsNullOrWhiteSpace(flatpakId))
+        {
+            // The package's fallback-x11 socket hides X11 whenever the session has a Wayland socket.
+            diagnostic += $" To use X11 instead, run: flatpak override --user --socket=x11 {flatpakId}";
+        }
+
+        return (Backend.Unavailable, diagnostic);
     }
 
     private static string? CheckWayland(string displayName)

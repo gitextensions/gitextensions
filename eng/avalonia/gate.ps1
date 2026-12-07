@@ -484,6 +484,9 @@ bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' flatpak
         if ($manifest.screenshotSha256 -cnotmatch '^[0-9a-f]{64}$') {
             throw "Invalid Flatpak runtime manifest: $manifestPath"
         }
+        if ($PrivateRuntime -and $manifest.x11Fallback -cne 'passed') {
+            throw "The Flatpak X11-only start was not proven: $manifestPath"
+        }
         Assert-FlatpakCredentialEvidence (Join-Path $runDirectory 'flatpak-smoke/flatpak/credentials')
     }
 }
