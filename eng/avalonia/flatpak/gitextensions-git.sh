@@ -8,9 +8,13 @@ if [[ ${GITEXTENSIONS_HOST_GIT_SELECTED:-0} = 1 && ${GITEXTENSIONS_HOST_GIT_FALL
     exec "$prefix/bin/gitextensions-host-git" "$@"
 fi
 if [[ -n ${FLATPAK_ID:-} ]]; then
-    # Replace the configured helper list only for this process. The bridge visits that list
-    # in host Git so decisions about helper order, URL scopes and storage remain with Git.
-    set -- -c credential.helper= -c credential.useHttpPath=true -c "credential.helper=$prefix/bin/gitextensions-credential" "$@"
+    if [[ ${GITEXTENSIONS_CREDENTIAL_STORE:-host} = builtin ]]; then
+        set -- -c credential.helper= -c "credential.helper=!\"$prefix/bin/GitExtensions.Avalonia\" --git-credential" "$@"
+    else
+        # Replace the configured helper list only for this process. The bridge visits that list
+        # in host Git so decisions about helper order, URL scopes and storage remain with Git.
+        set -- -c credential.helper= -c credential.useHttpPath=true -c "credential.helper=$prefix/bin/gitextensions-credential" "$@"
+    fi
     if [[ ! -v GIT_ASKPASS ]]; then
         export GIT_ASKPASS="$prefix/bin/gitextensions-askpass" GIT_TERMINAL_PROMPT=0
     fi

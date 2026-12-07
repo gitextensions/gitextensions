@@ -18,6 +18,50 @@
         <source>Host Git is not available in this Flatpak installation. Using the bundled Git.</source>
         <target />
       </trans-unit>
+      <trans-unit id="_hostAccessMissing.Text">
+        <source>Needs host access. Grant it with: flatpak override --user --talk-name=org.freedesktop.Flatpak {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_credentials.Text">
+        <source>Credentials:</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_hostCredentialHelpers.Text">
+        <source>Host credential helpers</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_builtInCredentials.Text">
+        <source>Built-in credential storage</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_credentialsNote.Text">
+        <source>Host Git and host credential helpers run outside the sandbox. The host helpers and the built-in storage keep separate credentials; switching copies nothing.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_noHostCredentialHelper.Text">
+        <source>No credential helper is configured on the host. The built-in credential storage is used instead.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_hostCredentialsUnavailable.Text">
+        <source>Host credential helpers cannot be reached. The built-in credential storage is used instead.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_credentialsInMemory.Text">
+        <source>No Secret portal is available. Credentials are kept in memory for one hour and are never saved.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_forgetCredentials.Text">
+        <source>Forget saved credentials</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_forgetCredentialsQuestion.Text">
+        <source>Erase every credential saved in the built-in storage? Credentials kept by host helpers are not affected.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_forgetCredentialsFailed.Text">
+        <source>The saved credentials could not be erased.</source>
+        <target />
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -18,6 +18,9 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
     private readonly TranslationString _envIsSetToString = new("{0} is set to: {1}");
     private readonly TranslationString _envIsNotSetString = new("{0} is not set.");
 
+    // The Flatpak-only credential choice, attached beside the host Git option.
+    private FlatpakCredentialOptions? _flatpakCredentials;
+
     public GitSettingsPage()
         : this(EmptyServiceProvider.Instance)
     {
@@ -61,6 +64,7 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
             environmentValue) + additionalText;
         GitPath.Text = AppSettings.GitCommandValue;
         LinuxToolsDir.Text = AppSettings.LinuxToolsDir;
+        _flatpakCredentials?.SettingsToPage();
 
         base.SettingsToPage();
         return;
@@ -77,6 +81,7 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
             AppSettings.LinuxToolsDir = LinuxToolsDir.Text ?? string.Empty;
         }
 
+        _flatpakCredentials?.PageToSettings();
         base.PageToSettings();
     }
 
@@ -92,7 +97,7 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
 
     private void ConfigurePlatformControls()
     {
-        FlatpakHostGit.Attach(this, GitPath);
+        _flatpakCredentials = FlatpakHostGit.Attach(this, GitPath);
         if (OperatingSystem.IsWindows())
         {
             return;

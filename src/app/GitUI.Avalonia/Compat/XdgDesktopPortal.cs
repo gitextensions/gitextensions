@@ -26,6 +26,9 @@ public sealed class XdgDesktopPortal : IXdgDesktopPortal
     private const int OpenReadOnly = 0;
     private const int OpenDirectory = 0x10000;
     private const int OpenCloseOnExec = 0x80000;
+
+    // The portal's code for an interaction that ended without completing or being dismissed.
+    private const uint OtherResponse = 2;
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(8);
 
     public async Task<bool> TryLaunchAsync(string target, OsShellLaunchKind kind)
@@ -50,6 +53,23 @@ public sealed class XdgDesktopPortal : IXdgDesktopPortal
         {
             return false;
         }
+    }
+
+    /// <summary>
+    ///  Asks the Secret portal to write this application's master secret to <paramref name="destination"/>.
+    ///  The secret is the same on every call while the application stays installed.
+    /// </summary>
+    /// <returns><see langword="true"/> when the portal wrote the secret.</returns>
+    internal static async Task<bool> RetrieveSecretAsync(SafeHandle destination, TimeSpan timeout)
+    {
+        using DBusConnection connection = await ConnectAsync();
+        MessageWriter writer = connection.GetMessageWriter();
+        writer.WriteMethodCallHeader(Destination, DesktopPath, "org.freedesktop.portal.Secret", "RetrieveSecret", "ha{sv}");
+        writer.WriteHandle(destination);
+        MessageBuffer message = WriteOptionsAndCreateMessage(connection, writer, ask: null, out string requestPath);
+
+        // Unlocking the desktop keyring may wait for the user, so the answer gets more time than a launch.
+        return await WaitForResponseAsync(connection, message, requestPath).WaitAsync(timeout) == 0;
     }
 
     internal static async Task<Dictionary<string, Dictionary<string, VariantValue>>> ReadSettingsAsync(string[] namespaces)
@@ -104,7 +124,7 @@ public sealed class XdgDesktopPortal : IXdgDesktopPortal
         writer.WriteString(string.Empty);
         writer.WriteString(uri.AbsoluteUri);
         MessageBuffer message = WriteOptionsAndCreateMessage(connection, writer, ask: false, out string requestPath);
-        return await WaitForResponseAsync(connection, message, requestPath);
+        return IsHandledResponse(await WaitForResponseAsync(connection, message, requestPath));
     }
 
     private static Task<bool> OpenFileAsync(DBusConnection connection, string target, bool ask)
@@ -136,7 +156,7 @@ public sealed class XdgDesktopPortal : IXdgDesktopPortal
         writer.WriteString(string.Empty);
         writer.WriteHandle(handle);
         MessageBuffer message = WriteOptionsAndCreateMessage(connection, writer, ask, out string requestPath);
-        return await WaitForResponseAsync(connection, message, requestPath);
+        return IsHandledResponse(await WaitForResponseAsync(connection, message, requestPath));
     }
 
     private static MessageWriter CreateWriter(DBusConnection connection, string member, string signature)
@@ -149,7 +169,7 @@ public sealed class XdgDesktopPortal : IXdgDesktopPortal
     private static MessageBuffer WriteOptionsAndCreateMessage(
         DBusConnection connection,
         MessageWriter writer,
-        bool ask,
+        bool? ask,
         out string requestPath)
     {
         string handleToken = $"gitextensions_{Guid.NewGuid():N}";
@@ -157,15 +177,20 @@ public sealed class XdgDesktopPortal : IXdgDesktopPortal
             ?? throw new InvalidOperationException("The D-Bus connection has no unique name.");
         string sender = uniqueName.TrimStart(':').Replace('.', '_');
         requestPath = $"/org/freedesktop/portal/desktop/request/{sender}/{handleToken}";
-        writer.WriteDictionary(new Dictionary<string, VariantValue>
+        Dictionary<string, VariantValue> options = new()
         {
-            ["ask"] = ask,
             ["handle_token"] = handleToken,
-        });
+        };
+        if (ask is { } askValue)
+        {
+            options["ask"] = askValue;
+        }
+
+        writer.WriteDictionary(options);
         return writer.CreateMessage();
     }
 
-    private static async Task<bool> WaitForResponseAsync(
+    private static async Task<uint> WaitForResponseAsync(
         DBusConnection connection,
         MessageBuffer message,
         string requestPath)
@@ -200,10 +225,10 @@ public sealed class XdgDesktopPortal : IXdgDesktopPortal
             null).WaitAsync(RequestTimeout);
         if (!string.Equals(actualRequestPath.ToString(), requestPath, StringComparison.Ordinal))
         {
-            return false;
+            return OtherResponse;
         }
 
-        return IsHandledResponse(await response.Task);
+        return await response.Task;
     }
 
     // The portal reports a user dismissal separately from a failed request.
