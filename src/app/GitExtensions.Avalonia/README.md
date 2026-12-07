@@ -372,7 +372,11 @@ startup prints a diagnostic and exits. The development runtime harness exercises
 both backends.
 If the Wayland backend's private key-repeat hook is unavailable, startup logs a warning and
 modal dialogs continue to block owner input. The opening key may continue to repeat on dismissal.
-The Flatpak release candidate is Wayland-only; it does not expose an X11 socket to the application.
+The Flatpak release candidate uses Wayland. On a desktop without a Wayland session it receives
+the X11 display instead (`--socket=fallback-x11`). Flatpak hides X11 whenever a Wayland socket
+exists, so a compositor that lacks the required protocol versions cannot fall back. Startup then
+names the per-user override that grants X11:
+`flatpak override --user --socket=x11 com.github.gitextensions.GitExtensions.Avalonia`.
 
 On Linux, the compositor draws the window frame when it offers server-side decorations.
 When the application draws its own frame, the title bar follows the desktop's button

@@ -8,6 +8,7 @@
     "--share=ipc",
     "--share=network",
     "--socket=wayland",
+    "--socket=fallback-x11",
     "--socket=ssh-auth",
     "--device=dri",
     "--filesystem=host",

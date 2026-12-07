@@ -3,9 +3,11 @@
 `com.github.gitextensions.GitExtensions.Avalonia.json` is the release-shaped candidate used
 for confined development verification. It packages the self-contained application, Git
 2.51.0, OpenSSH 10.0p2, the desktop entry, AppStream metainfo, icon, application themes, and
-the Freedesktop 25.08 runtime. The application is Wayland-only and receives network, GPU,
+the Freedesktop 25.08 runtime. The application uses Wayland and receives network, GPU,
 SSH-agent, `--filesystem=host` access, and host-command permission
-(`--talk-name=org.freedesktop.Flatpak`); it has no X11 socket. P10 performs the final runtime
+(`--talk-name=org.freedesktop.Flatpak`). It receives the X11 display only on a desktop without
+a Wayland socket (`--socket=fallback-x11`). The smoke checks that X11-only start on its private
+display. P10 performs the final runtime
 and dependency re-pin, clean-checkout reproducibility check, and distribution decision.
 
 From a native Linux checkout, build and smoke an isolated application ID with:

@@ -238,6 +238,16 @@ case ";$filesystem_permissions" in
         exit 1
         ;;
 esac
+# X11 is offered only when the session has no Wayland socket. Flatpak lists x11 beside fallback-x11.
+socket_permissions="$(sed -n 's/^sockets=//p' "$permissions_log")"
+case ";$socket_permissions" in
+    *";fallback-x11;"*) ;;
+    *)
+        echo "error: installed Flatpak does not grant --socket=fallback-x11" >&2
+        cat "$permissions_log" >&2
+        exit 1
+        ;;
+esac
 
 outer_display=${DISPLAY:-}
 if [[ -z "$outer_display" ]]; then
@@ -425,7 +435,13 @@ printf '%s\n' \
     'runtimeOverrides=--nosocket=x11,--nosocket=fallback-x11' \
     'captureProvider=weston-screenshooter' >"$backend_log"
 
-sleep 8
+# Browse records the repository once it has opened it; capture only after that, not after a fixed delay.
+for _ in {1..120}; do
+    grep -Fq "$(basename "$smoke_repo")" "$host_data/recently-used.xbel" 2>/dev/null && break
+    kill -0 "$flatpak_pid" 2>/dev/null || break
+    sleep 0.5
+done
+sleep 5
 rm -f -- "$evidence_dir"/wayland-screenshot-*.png
 (
     cd "$evidence_dir"
@@ -507,6 +523,51 @@ flatpak_pid=
     printf 'closeAll=running Browse exited\n'
 } >>"$actions_log"
 
+# An X11-only desktop has no Wayland socket, so fallback-x11 grants the X11 display. Only a private
+# display can prove this; the developer session also exposes a Wayland socket.
+x11_fallback=not-run
+x11_log="$evidence_dir/x11-fallback.txt"
+x11_stdout_log="$evidence_dir/x11-stdout.log"
+x11_stderr_log="$evidence_dir/x11-stderr.log"
+rm -f -- "$x11_log" "$x11_stdout_log" "$x11_stderr_log"
+if [[ "${GITEXTENSIONS_SMOKE_PRIVATE_DISPLAY:-}" == 1 ]]; then
+    if [[ -e "$XDG_RUNTIME_DIR/${WAYLAND_DISPLAY:-wayland-0}" ]] || ! command -v xdotool >/dev/null 2>&1; then
+        echo "error: the X11-only probe needs xdotool and a session without a Wayland socket" >&2
+        exit 1
+    fi
+    run_confined_app \
+        --env=LIBGL_ALWAYS_SOFTWARE=1 \
+        --env=GIT_CONFIG_GLOBAL="$git_config_global" \
+        "$app_id" \
+        browse \
+        "$smoke_repo" >"$x11_stdout_log" 2>"$x11_stderr_log" &
+    flatpak_pid=$!
+    if ! wait_for_flatpak_start "$flatpak_pid"; then
+        echo "error: the confined application did not start on an X11-only display" >&2
+        sed -n '1,160p' "$x11_stderr_log" >&2
+        exit 1
+    fi
+    x11_window=
+    for _ in {1..60}; do
+        x11_window=$(xdotool search --onlyvisible --name 'Git Extensions' 2>/dev/null | head -n1 || true)
+        [[ -n "$x11_window" ]] && break
+        kill -0 "$flatpak_pid" 2>/dev/null || break
+        sleep 0.5
+    done
+    if [[ -z "$x11_window" ]]; then
+        echo "error: the confined application showed no X11 window on an X11-only display" >&2
+        sed -n '1,160p' "$x11_stderr_log" >&2
+        exit 1
+    fi
+    reject_failure_signatures "confined X11-only runtime" "$x11_stdout_log" "$x11_stderr_log"
+    printf 'display=%s\nwaylandSocket=absent\nwindow=%s\ntitle=%s\n' \
+        "$DISPLAY" "$x11_window" "$(xdotool getwindowname "$x11_window")" >"$x11_log"
+    flatpak kill "$app_id" 2>/dev/null || true
+    wait "$flatpak_pid" 2>/dev/null || true
+    flatpak_pid=
+    x11_fallback=passed
+fi
+
 screenshot_sha256="$(sha256sum "$screenshot" | cut -d' ' -f1)"
 session_host=nestedWestonOnWslgX11
 if [[ -n "${GITEXTENSIONS_SMOKE_PRIVATE_DISPLAY:-}" ]]; then
@@ -522,6 +583,7 @@ cat > "$manifest_output" <<EOF
   "backend": "wayland",
   "backendAssembly": "Avalonia.Wayland.dll",
   "backendEvidence": "Wayland-only sandbox plus compositor-native screenshot",
+  "x11Fallback": "$x11_fallback",
   "sessionHost": "$session_host",
   "command": "browse <dedicated-smoke-repository>",
   "filesystemGrant": "--filesystem=host",
