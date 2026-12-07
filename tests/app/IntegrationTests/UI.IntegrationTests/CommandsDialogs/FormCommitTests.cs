@@ -952,6 +952,72 @@ public class FormCommitTests
     }
 
     [Test]
+    public void ResetHunk_should_reset_only_the_hunk_at_caret_in_unstaged_changes()
+    {
+        RunFormTest(form =>
+        {
+            FormCommit.TestAccessor ta = form.GetTestAccessor();
+
+            FileViewer.TestAccessor selectedDiff = ta.SelectedDiff.GetTestAccessor();
+            FileViewerInternal selectedDiffInternal = selectedDiff.FileViewerInternal;
+
+            string contents = string.Concat(Enumerable.Range(1, 20).Select(i => $"line{i}\n"));
+            _referenceRepository.CreateCommit("base", contents, "reset.txt");
+            _referenceRepository.CreateRepoFile("reset.txt", contents.Replace(_line2ChangeMessage, _firstChangeMessage + "\n").Replace(_line18nMessage, _secondChangeMessage + "\n"));
+
+            ta.RescanChanges();
+            AsyncTestHelper.JoinPendingOperations();
+
+            ta.UnstagedList.SelectedGitItem = ta.UnstagedList.AllItems.Single(i => i.Item.Name == "reset.txt").Item;
+            selectedDiffInternal.Focus();
+            AsyncTestHelper.JoinPendingOperations();
+
+            // Caret in the first hunk, nothing selected
+            TextAreaControl textArea = selectedDiffInternal.GetTestAccessor().TextEditor.ActiveTextAreaControl;
+            int offset = textArea.Document.TextContent.IndexOf("+" + _firstChangeMessage, StringComparison.Ordinal);
+            offset.Should().BeGreaterThanOrEqualTo(0);
+            textArea.SelectionManager.ClearSelection();
+            textArea.Caret.Position = new TextLocation(1, textArea.Document.GetLineNumberForOffset(offset));
+
+            // Resetting uncommitted changes asks for confirmation: answer Yes
+            selectedDiff.ResetSelectedLinesConfirmationDialog.Created += (s, e) =>
+            {
+                selectedDiff.ResetSelectedLinesConfirmationDialog.Buttons[0].PerformClick();
+            };
+            selectedDiff.ExecuteCommand(FileViewer.Command.ResetHunk).Should().BeTrue();
+            AsyncTestHelper.JoinPendingOperations();
+
+            string fileContents = File.ReadAllText(Path.Combine(_referenceRepository.Module.WorkingDir, "reset.txt")).ReplaceLineEndings("\n");
+            fileContents.Should().Contain(_line2ChangeMessage).And.Contain(_secondChangeMessage).And.NotContain(_firstChangeMessage);
+            _referenceRepository.Module.GitExecutable.GetOutput("diff --cached -- reset.txt").Should().BeEmpty();
+        });
+    }
+
+    [Test]
+    public void Line_and_hunk_commands_should_do_nothing_in_a_combined_diff()
+    {
+        RunFormTest(async form =>
+        {
+            // The file exists, so only the combined diff view mode can disable line patching
+            string commitId = _referenceRepository.CreateCommit("base", "a\nb\nc\n", "merged.txt");
+            GitRevision revision = _referenceRepository.Module.GetRevision(ObjectId.Parse(commitId));
+            FileStatusItem item = new(new GitRevision(ObjectId.CombinedDiffId), revision, new GitItemStatus("merged.txt"));
+            const string combinedDiff = "diff --cc merged.txt\nindex 1111111,2222222..3333333\n--- a/merged.txt\n+++ b/merged.txt\n@@@ -1,3 -1,3 +1,3 @@@\n  a\n- b\n +B\n++c\n";
+
+            FileViewer fileViewer = form.GetTestAccessor().SelectedDiff;
+            await fileViewer.ViewCombinedDiffAsync(item, combinedDiff, line: null, openWithDifftool: null);
+            AsyncTestHelper.JoinPendingOperations();
+
+            fileViewer.SupportLinePatching.Should().BeFalse();
+            FileViewer.TestAccessor accessor = fileViewer.GetTestAccessor();
+            accessor.ExecuteCommand(FileViewer.Command.StageHunk).Should().BeFalse();
+            accessor.ExecuteCommand(FileViewer.Command.ResetHunk).Should().BeFalse();
+            accessor.ExecuteCommand(FileViewer.Command.StageLines).Should().BeFalse();
+            accessor.ExecuteCommand(FileViewer.Command.ResetLines).Should().BeFalse();
+        });
+    }
+
+    [Test]
     public void ResetHunk_should_revert_only_the_hunk_at_caret_from_a_commit()
     {
         RunFormTest(async form =>

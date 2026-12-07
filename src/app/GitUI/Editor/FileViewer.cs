@@ -1203,8 +1203,9 @@ public partial class FileViewer : GitModuleControl
 
         SupportLinePatching =
 
-            // Diffs, currently requires that the file to update exists
-            ((_viewMode.IsNormalDiffView() && (text?.Contains("@@") ?? false)
+            // Diffs, currently requires that the file to update exists.
+            // Combined diffs (merge commits, "@@@" headers) are display-only and cannot be applied.
+            ((_viewMode.IsNormalDiffView() && _viewMode != ViewMode.CombinedDiff && (text?.Contains("@@") ?? false)
                     && AppSettings.DiffDisplayAppearance != DiffDisplayAppearance.GitWordDiff
                     && File.Exists(_fullPathResolver.Resolve(fileName)))
 
