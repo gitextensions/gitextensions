@@ -1169,6 +1169,54 @@ public sealed class FileHistoryTests
     }
 
     [AvaloniaTest]
+    public void FormFileHistory_should_resize_and_restore_the_revision_splitter()
+    {
+        const double designerRevisionHeight = 101;
+        const double designerDetailsHeight = 314;
+        const double splitterWidth = 6;
+
+        using AppSettingsTestScope settings = new();
+        AppSettings.LoadFileHistoryOnShow.Value = false;
+        GitModule module = CreateRepositoryWithFileHistory();
+        using FormFileHistory form = new(CreateCommands(module), "tracked.txt");
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Grid split = form.FindControl<Grid>("splitContainer1")!;
+        double initialDistance = split.RowDefinitions[0].ActualHeight;
+        double expectedInitialDistance = (form.ClientSize.Height - splitterWidth) * designerRevisionHeight
+            / (designerRevisionHeight + designerDetailsHeight);
+        initialDistance.Should().BeApproximately(expectedInitialDistance, 1);
+        double resizedHeight = form.Height + 300;
+        form.Height = resizedHeight;
+        Dispatcher.UIThread.RunJobs();
+
+        double expectedDistance = (form.ClientSize.Height - splitterWidth) * designerRevisionHeight
+            / (designerRevisionHeight + designerDetailsHeight);
+        double resizedDistance = split.RowDefinitions[0].ActualHeight;
+        resizedDistance.Should().BeGreaterThan(initialDistance);
+        resizedDistance.Should().BeApproximately(expectedDistance, 2);
+
+        GridSplitter handle = split.Children.OfType<GridSplitter>().Single();
+        Point start = handle.TranslatePoint(handle.Bounds.Center - handle.Bounds.Position, form)!.Value;
+        Point finish = start + new Vector(0, 48);
+        form.MouseDown(start, MouseButton.Left);
+        form.MouseMove(finish, RawInputModifiers.LeftMouseButton);
+        form.MouseUp(finish, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        double draggedDistance = split.RowDefinitions[0].ActualHeight;
+        draggedDistance.Should().BeApproximately(resizedDistance + 48, 1);
+        form.Close();
+
+        using FormFileHistory reopened = new(CreateCommands(module), "tracked.txt") { Height = resizedHeight };
+        reopened.Show();
+        Dispatcher.UIThread.RunJobs();
+        Grid restored = reopened.FindControl<Grid>("splitContainer1")!;
+        restored.RowDefinitions[0].ActualHeight.Should().BeApproximately(draggedDistance, 1);
+    }
+
+    [AvaloniaTest]
     public async Task FormFileHistory_should_remove_the_build_report_when_selection_is_cleared_or_closed()
     {
         using AppSettingsTestScope settings = new();

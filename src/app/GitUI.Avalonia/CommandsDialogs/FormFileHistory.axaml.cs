@@ -162,6 +162,9 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
     {
         // Avalonia's x:Class does not set the window name.
         Blame.InitSplitterManager(new NestedSplitterManager(_splitterManager, Name ?? nameof(FormFileHistory)));
+
+        // Persist the outer grid distance through the same manager as the nested Blame splitters.
+        _splitterManager.AddSplitter(splitContainer1, nameof(splitContainer1));
         _splitterManager.RestoreSplitters();
         base.OnLoad(e);
     }
