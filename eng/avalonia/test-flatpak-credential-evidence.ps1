@@ -21,14 +21,18 @@ if (-not $guard) {
 
 $root = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) "gitextensions-credentials-$([guid]::NewGuid().ToString('N'))")).FullName
 try {
-    $bundled = 'bundled helper=passed askpass=passed cancel=128'
-    $hostGit = 'host helper=passed askpass=passed cancel=128'
+    $bundled = 'bundled helper=passed fallback=passed builtin=passed forget=passed cancel=128'
+    $hostGit = 'host helper=passed fallback=passed builtin=passed forget=passed cancel=128'
+    $denied = 'no-host-permission bundled=passed builtin=passed'
+    $noPortal = 'no-portal cache=passed disk=unchanged'
     $cases = @(
         @{ Name = 'missing'; Pass = $false }
         @{ Name = 'empty'; Lines = @(); Pass = $false }
         @{ Name = 'bundled only'; Lines = @($bundled); Pass = $false }
-        @{ Name = 'host cancellation failed'; Lines = @($bundled, 'host helper=passed askpass=passed cancel=0'); Pass = $false }
-        @{ Name = 'helper and askpass passed for both Git modes'; Lines = @($bundled, $hostGit); Pass = $true }
+        @{ Name = 'host cancellation failed'; Lines = @($bundled, 'host helper=passed fallback=passed builtin=passed forget=passed cancel=0', $denied, $noPortal); Pass = $false }
+        @{ Name = 'previous evidence without the built-in storage'; Lines = @('bundled helper=passed askpass=passed cancel=128', 'host helper=passed askpass=passed cancel=128'); Pass = $false }
+        @{ Name = 'no-portal case missing'; Lines = @($bundled, $hostGit, $denied); Pass = $false }
+        @{ Name = 'both Git modes, both stores, no permission and no portal passed'; Lines = @($bundled, $hostGit, $denied, $noPortal); Pass = $true }
     )
     foreach ($case in $cases) {
         $path = Join-Path $root 'results.txt'

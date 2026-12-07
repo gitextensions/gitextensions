@@ -48,6 +48,11 @@ internal static class Program
             return StartDesktop(() => CreateAvaloniaAppBuilder(() => new GitCredentialPromptApplication(prompt)), args) ?? 1;
         }
 
+        if (args is [FlatpakCredentialStore.Command, string credentialAction] && FlatpakEnvironment.IsFlatpak())
+        {
+            return FlatpakCredentialStore.Run(credentialAction);
+        }
+
         if (OperatingSystem.IsLinux() && args is [LinuxLauncherActions.Argument, string desktopAction])
         {
             return LinuxLauncherShell.RunDesktopAction(desktopAction);
