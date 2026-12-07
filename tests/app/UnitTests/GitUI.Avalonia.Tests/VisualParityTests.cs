@@ -498,6 +498,14 @@ public sealed class VisualParityTests
                         ContentPresenter headerContent = sibling.GetVisualDescendants()
                             .OfType<ContentPresenter>()
                             .Single(presenter => presenter.Name == "PART_ContentPresenter");
+                        Visual[] headerVisuals = sibling.GetVisualDescendants().ToArray();
+                        Image icon = headerVisuals.OfType<Image>().Should().ContainSingle().Subject;
+                        icon.Source.Should().BeSameAs(sibling.Icon);
+                        icon.Bounds.Size.Should().Be(new Size(16, 16));
+                        TextBlock caption = headerVisuals.OfType<TextBlock>().Should().ContainSingle().Subject;
+                        caption.Text.Should().Be((string?)sibling.Header);
+                        icon.TranslatePoint(new Point(icon.Bounds.Width, 0), sibling)!.Value.X
+                            .Should().BeLessThan(caption.TranslatePoint(default, sibling)!.Value.X);
                         headerPositions[sibling].Add((
                             ReferenceEquals(sibling, page),
                             headerContent.TranslatePoint(default, form.CommitInfoTabControl)!.Value));
