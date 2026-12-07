@@ -1,0 +1,144 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using GitCommands;
+using GitCommands.Settings;
+
+namespace GitUI.Compat;
+
+/// <summary>
+///  Chooses where Git credentials are kept inside Flatpak: the host's credential helpers or the
+///  package's own storage, whose key the Secret portal supplies. The Git wrappers in the package
+///  read the choice and fall back to the built-in storage when the host cannot answer.
+/// </summary>
+internal static class FlatpakCredentials
+{
+    internal const string StoreEnvironmentVariable = "GITEXTENSIONS_CREDENTIAL_STORE";
+    private const int HostGitMissingExitCode = 44;
+    private const int HostHelperMissingExitCode = 45;
+
+    private static Func<ProcessStartInfo, Task<(int ExitCode, string Output, string Error)>> _query = FlatpakHost.QueryAsync;
+    private static Func<string, Task<int>> _store = action => FlatpakCredentialStore.RunAsync(action, TextReader.Null, TextWriter.Null);
+    private static Task<bool>? _hostAccess;
+
+    /// <summary>
+    ///  Whether Git uses the package's built-in credential storage instead of the host's helpers.
+    /// </summary>
+    internal static BooleanSetting UseBuiltInStorage { get; } = new(new AppSettingsPath(nameof(FlatpakCredentials)), nameof(UseBuiltInStorage), defaultValue: false);
+
+    internal static void InitializeEnvironment(Action<string, string?> setEnvironment)
+        => setEnvironment(StoreEnvironmentVariable, UseBuiltInStorage.Value ? "builtin" : "host");
+
+    /// <summary>
+    ///  Checks once per session whether the host-command service answers. The user can withdraw
+    ///  the permission with <c>flatpak override --no-talk-name=org.freedesktop.Flatpak</c>.
+    /// </summary>
+    internal static Task<bool> HasHostAccessAsync()
+        => _hostAccess ??= Task.Run(() => ProbeHostAccessAsync(_query));
+
+    internal static async Task<bool> ProbeHostAccessAsync(Func<ProcessStartInfo, Task<(int ExitCode, string Output, string Error)>> query)
+    {
+        ProcessStartInfo request = new("/bin/true");
+        FlatpakHost.ForwardToHost(request);
+        try
+        {
+            (int exitCode, _, _) = await query(request);
+            return exitCode == 0;
+        }
+        catch (Exception exception) when (exception is Win32Exception or IOException or PlatformNotSupportedException)
+        {
+            Trace.TraceWarning(exception.ToString());
+            return false;
+        }
+    }
+
+    /// <summary>
+    ///  Describes what the selected storage will actually do, or returns null when it works as chosen.
+    /// </summary>
+    internal static async Task<string?> GetStatusAsync(bool builtInStorage, HostGitMessages messages)
+    {
+        string? hostStatus = null;
+        if (!builtInStorage)
+        {
+            hostStatus = await GetHostStatusAsync(_query, await HasHostAccessAsync(), messages);
+            if (hostStatus is null)
+            {
+                return null;
+            }
+        }
+
+        string? storeStatus = await GetStoreStatusAsync(_store, messages);
+        return hostStatus is null ? storeStatus : storeStatus is null ? hostStatus : $"{hostStatus} {storeStatus}";
+    }
+
+    internal static async Task<string?> GetHostStatusAsync(
+        Func<ProcessStartInfo, Task<(int ExitCode, string Output, string Error)>> query,
+        bool hostAccess,
+        HostGitMessages messages)
+    {
+        if (!hostAccess)
+        {
+            return messages.HostCredentialsUnavailable;
+        }
+
+        // Matches the wrappers: any non-empty credential.helper or credential.<url>.helper counts.
+        ProcessStartInfo request = new("/bin/sh");
+        request.ArgumentList.Add("-c");
+        request.ArgumentList.Add($"command -v git >/dev/null 2>&1 || exit {HostGitMissingExitCode}; "
+            + $"git config --get-regexp '^credential\\..*helper$' 2>/dev/null | grep -q '^[^ ]* .' || exit {HostHelperMissingExitCode}");
+        FlatpakHost.ForwardToHost(request);
+        try
+        {
+            (int exitCode, _, _) = await query(request);
+            return exitCode switch
+            {
+                0 => null,
+                HostGitMissingExitCode or HostHelperMissingExitCode => messages.NoHostCredentialHelper,
+                _ => messages.HostCredentialsUnavailable,
+            };
+        }
+        catch (Exception exception) when (exception is Win32Exception or IOException or PlatformNotSupportedException)
+        {
+            Trace.TraceWarning(exception.ToString());
+            return messages.HostCredentialsUnavailable;
+        }
+    }
+
+    internal static async Task<string?> GetStoreStatusAsync(Func<string, Task<int>> store, HostGitMessages messages)
+        => await store("probe") == FlatpakCredentialStore.UnavailableExitCode ? messages.CredentialsInMemory : null;
+
+    /// <summary>
+    ///  Erases every credential in the built-in storage. Host helpers are not touched.
+    /// </summary>
+    internal static async Task<bool> ForgetBuiltInCredentialsAsync()
+    {
+        try
+        {
+            return await _store("forget") == 0;
+        }
+        catch (Exception exception) when (exception is Win32Exception or IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning(exception.ToString());
+            return false;
+        }
+    }
+
+    // parity-scaffolding: substitutes only host and storage answers for settings wiring tests.
+    internal static class TestAccessor
+    {
+        internal static Func<string, Task<int>> Store
+        {
+            get => _store;
+            set => _store = value;
+        }
+
+        internal static Func<ProcessStartInfo, Task<(int ExitCode, string Output, string Error)>> Query
+        {
+            get => _query;
+            set
+            {
+                _query = value;
+                _hostAccess = null;
+            }
+        }
+    }
+}

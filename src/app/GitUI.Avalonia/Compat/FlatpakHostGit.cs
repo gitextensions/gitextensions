@@ -43,6 +43,7 @@ public static class FlatpakHostGit
         setEnvironment("GITEXTENSIONS_HOST_GIT_MISSING_MESSAGE", messages.Missing);
         setEnvironment("GITEXTENSIONS_HOST_GIT_OLD_MESSAGE", messages.Old);
         setEnvironment("GITEXTENSIONS_HOST_GIT_UNAVAILABLE_MESSAGE", messages.Unavailable);
+        FlatpakCredentials.InitializeEnvironment(setEnvironment);
     }
 
     public static Task NotifyIfFallingBackAsync()
@@ -89,11 +90,11 @@ public static class FlatpakHostGit
         }
     }
 
-    internal static void Attach(Control owner, TextBox command)
+    internal static FlatpakCredentialOptions? Attach(Control owner, TextBox command)
     {
         if (Design.IsDesignMode || !_isFlatpak())
         {
-            return;
+            return null;
         }
 
         Grid grid = command.Parent as Grid ?? throw new InvalidOperationException("The Git command must belong to its paths grid.");
@@ -107,14 +108,17 @@ public static class FlatpakHostGit
             Margin = new Thickness(3, 2),
             IsChecked = IsLauncher(command.Text),
         };
-        Grid.SetRow(option, grid.RowDefinitions.Count);
-        Grid.SetColumnSpan(option, 3);
         int lastTabIndex = grid.GetLogicalDescendants().OfType<Control>().Where(control => control.Focusable)
             .Select(KeyboardNavigation.GetTabIndex).DefaultIfEmpty(0).Max();
-        KeyboardNavigation.SetTabIndex(option, lastTabIndex == int.MaxValue ? lastTabIndex : lastTabIndex + 1);
-        grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-        grid.Children.Add(option);
+        int optionTabIndex = lastTabIndex == int.MaxValue ? lastTabIndex : lastTabIndex + 1;
+        KeyboardNavigation.SetTabIndex(option, optionTabIndex);
+        FlatpakCredentialOptions.AddRow(grid, option);
         InputAccessibility.Apply(option);
+        TextBlock hostAccess = FlatpakCredentialOptions.CreateNote("_NO_TRANSLATE_lblHostAccess",
+            string.Format(messages.HostAccessMissing, Environment.GetEnvironmentVariable("FLATPAK_ID")));
+        hostAccess.IsVisible = false;
+        FlatpakCredentialOptions.AddRow(grid, hostAccess);
+        FlatpakCredentialOptions credentials = new(owner, grid, messages, optionTabIndex);
         bool synchronizing = false;
         option.IsCheckedChanged += (_, _) =>
         {
@@ -146,6 +150,20 @@ public static class FlatpakHostGit
             SetSelection(IsLauncher(AppSettings.GitCommandValue));
             synchronizing = false;
         };
+        owner.InvokeAndForget(async () =>
+        {
+            if (await FlatpakCredentials.HasHostAccessAsync())
+            {
+                return;
+            }
+
+            // Without the host-command permission the wrappers use the bundled Git and the
+            // built-in storage; leave only a way back from a host choice made earlier.
+            option.IsEnabled = option.IsChecked == true;
+            hostAccess.IsVisible = true;
+            credentials.DisableHostCredentials();
+        });
+        return credentials;
     }
 
     private static bool IsLauncher(string? command)
@@ -189,11 +207,33 @@ internal sealed class HostGitMessages : ITranslate
     private readonly TranslationString _missing = new("Host Git was not found. Using the bundled Git.");
     private readonly TranslationString _old = new("Host Git is older than the required version ({0}). Using the bundled Git.");
     private readonly TranslationString _unavailable = new("Host Git is not available in this Flatpak installation. Using the bundled Git.");
+    private readonly TranslationString _hostAccessMissing = new("Needs host access. Grant it with: flatpak override --user --talk-name=org.freedesktop.Flatpak {0}");
+    private readonly TranslationString _credentials = new("Credentials:");
+    private readonly TranslationString _hostCredentialHelpers = new("Host credential helpers");
+    private readonly TranslationString _builtInCredentials = new("Built-in credential storage");
+    private readonly TranslationString _credentialsNote = new("Host Git and host credential helpers run outside the sandbox. The host helpers and the built-in storage keep separate credentials; switching copies nothing.");
+    private readonly TranslationString _noHostCredentialHelper = new("No credential helper is configured on the host. The built-in credential storage is used instead.");
+    private readonly TranslationString _hostCredentialsUnavailable = new("Host credential helpers cannot be reached. The built-in credential storage is used instead.");
+    private readonly TranslationString _credentialsInMemory = new("No Secret portal is available. Credentials are kept in memory for one hour and are never saved.");
+    private readonly TranslationString _forgetCredentials = new("Forget saved credentials");
+    private readonly TranslationString _forgetCredentialsQuestion = new("Erase every credential saved in the built-in storage? Credentials kept by host helpers are not affected.");
+    private readonly TranslationString _forgetCredentialsFailed = new("The saved credentials could not be erased.");
 
     internal string UseHostGit => _useHostGit.Text;
     internal string Missing => _missing.Text;
     internal string Old => string.Format(_old.Text, GitVersion.LastSupportedVersion);
     internal string Unavailable => _unavailable.Text;
+    internal string HostAccessMissing => _hostAccessMissing.Text;
+    internal string Credentials => _credentials.Text;
+    internal string HostCredentialHelpers => _hostCredentialHelpers.Text;
+    internal string BuiltInCredentials => _builtInCredentials.Text;
+    internal string CredentialsNote => _credentialsNote.Text;
+    internal string NoHostCredentialHelper => _noHostCredentialHelper.Text;
+    internal string HostCredentialsUnavailable => _hostCredentialsUnavailable.Text;
+    internal string CredentialsInMemory => _credentialsInMemory.Text;
+    internal string ForgetCredentials => _forgetCredentials.Text;
+    internal string ForgetCredentialsQuestion => _forgetCredentialsQuestion.Text;
+    internal string ForgetCredentialsFailed => _forgetCredentialsFailed.Text;
 
     internal static HostGitMessages GetTranslated()
     {

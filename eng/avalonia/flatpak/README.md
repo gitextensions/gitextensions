@@ -58,13 +58,35 @@ is unchanged and remains usable by host Git. At startup, known host tools are qu
 the host service and temporary storage is accepted only after a host read of the same probe
 file succeeds. App-local launch proxies are never stored in the user's Git configuration.
 
-For HTTPS remotes, bundled Git sends Git credential protocol requests to host Git through
-the existing Flatpak host-command permission. Host Git runs the configured credential
-helpers in their usual environment, including helpers that use the host keyring. Host-Git
-mode runs those helpers directly. When the helpers provide no credentials, Git can ask
-for a username and a password or token in the Git Extensions prompt. Cancelling ends the
-authentication attempt. Git Extensions passes the response back to Git through a pipe.
-Any credential storage remains up to the helpers in your Git configuration.
+Settings → Paths → Credentials chooses where HTTPS credentials are kept. Both choices work with
+bundled and host Git:
+
+- **Host credential helpers** (default). Bundled Git sends Git credential protocol requests to
+  host Git through the host-command permission, and host Git runs the helpers configured on the
+  host in their usual environment, including helpers that use the host keyring. Host-Git mode
+  runs those helpers directly. A configured helper that has no entry for the remote is not
+  replaced: Git asks in the Git Extensions prompt and the helper stores the answer.
+- **Built-in credential storage**. Git runs the application itself as its credential helper
+  (`GitExtensions.Avalonia --git-credential`). Credentials are kept in
+  `~/.var/app/<app-id>/data/GitExtensions/credentials`, a private file encrypted with AES-GCM.
+  The key is derived from the secret that the desktop's Secret portal keeps for the application
+  in the user's keyring (gnome-keyring, KWallet or oo7, as the desktop configures), so the file
+  is unreadable without the unlocked keyring. The application never receives access to the
+  host keyring itself (`org.freedesktop.secrets`). Host Git reaches the storage by starting the
+  installed application again, like the password prompt. "Forget saved credentials" erases
+  only this storage.
+
+The built-in storage also answers when host helpers are selected but cannot be used: no host
+helper is configured, host Git is missing, or the host-command permission was withdrawn. Without
+a Secret portal, credentials are kept in memory by `git credential-cache` for one hour while the
+application runs, and nothing is written to disk. Settings states which of these applies. The two
+stores are separate; switching copies nothing. Git asks for a username and a password or token
+in the Git Extensions prompt when no store has an answer, and cancelling ends the attempt.
+
+Without the host-command permission (`flatpak override --user
+--no-talk-name=org.freedesktop.Flatpak <app-id>`), Settings disables the host Git and host
+helper choices and shows the command that grants it again; bundled Git and the built-in
+storage are used.
 
 The Flatpak gate runs the installed application's credential smoke after startup and
 retains the results under its credentials evidence directory. To run just the
@@ -74,9 +96,12 @@ credential smoke in a private Wayland session:
 bash eng/avalonia/flatpak/https-credentials-smoke.sh /tmp/gitextensions-flatpak-credentials
 ```
 
-The smoke needs Xvfb and xdotool. It clones from a disposable loopback Git server
-with a host-only helper, with credentials entered into the graphical prompt, and
-with the prompt cancelled. It runs each case with bundled Git and with host Git.
+The smoke needs Xvfb and xdotool. It clones from a disposable loopback Git server with bundled
+Git and with host Git: through a host-only helper, through the built-in storage when the host has
+no helper and when it is selected, again after forgetting, and with the prompt cancelled. It also
+clones without the host-command permission and, with the in-memory cache, without a Secret
+portal, checking that the token is written nowhere. A small test Secret backend
+(`secret-portal-fixture.py`) stands in for the desktop's keyring behind the session's portal.
 
 Settings → Paths offers an optional host-Git launcher; bundled Git remains the default.
 `/app/bin/gitextensions-host-git` forwards the working directory, Git/SSH environment,

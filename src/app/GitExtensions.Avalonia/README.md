@@ -277,8 +277,10 @@ command dialogs** is enabled under **Advanced** settings. Choose Plain text in C
 turn the option off to use redirected output. With the option off, the output uses the application's
 monospace font setting. Redirected output also takes over if a terminal cannot start.
 Flatpak keeps the configured Git executable selection. For HTTPS Git operations, both
-bundled Git and host Git use the configured host credential helpers. Git Extensions
-shows a prompt for the username and password or token if no helper supplies credentials.
+bundled Git and host Git use the configured host credential helpers by default; **Settings →
+Paths → Credentials** can switch to built-in storage that the desktop's Secret portal unlocks.
+The built-in storage also answers when the host has no helper or cannot be reached. Git
+Extensions shows a prompt for the username and password or token if no store supplies credentials.
 Other command-dialog
 executables can use the host terminal when the host-shell option is enabled.
 
@@ -394,8 +396,9 @@ For a local Exit gate from Windows, `-PrivateRuntime` runs the Windows smoke on 
 Win32 desktop and the Linux smokes in private Xvfb and Weston sessions. If Xvfb is outside
 the WSL PATH, specify its Linux path with `-PrivateLinuxXvfb`. Add `-IncludeFlatpak` to
 include the confined smoke in the same receipt.
-The confined smoke uses Xvfb and xdotool to check credential helpers, the graphical
-prompt, and cancellation with bundled Git and with host Git.
+The confined smoke uses Xvfb and xdotool to check credential helpers, the built-in storage,
+forgetting, the graphical prompt, and cancellation with bundled Git and with host Git, and the
+fallbacks without host permission or a Secret portal.
 
 The harness uses a temporary XDG profile and throwaway repository outside the working tree.
 The release-shaped Flatpak manifest and repeatable smoke/action commands are documented in
