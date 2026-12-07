@@ -163,11 +163,10 @@ public class FormBrowseTests
         ObjectId otherCommit = ObjectId.Parse(otherRepository.CreateCommit("Commit in the repository switched to"));
 
         RunFormTest(
-            form =>
+            testDriverAsync: async form =>
             {
-                WaitForRevisionsToBeLoaded(form);
-
                 RevisionGridControl revisionGrid = form.GetTestAccessor().RevisionGrid;
+                await revisionGrid.WaitForRefreshAsync();
                 revisionGrid.GetRevision(otherCommit).Should().BeNull();
 
                 // Pretend that the revisions of the current repository are still being loaded
@@ -175,11 +174,8 @@ public class FormBrowseTests
 
                 form.SetWorkingDir(otherRepository.Module.WorkingDir);
 
-                UITest.ProcessUntil(
-                    "loading the revisions of the repository switched to",
-                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete && revisionGrid.GetRevision(otherCommit) is not null,
-                    maxMilliseconds: 10_000);
-
+                await revisionGrid.WaitForRefreshAsync();
+                revisionGrid.GetRevision(otherCommit).Should().NotBeNull();
                 revisionGrid.GetTestAccessor().IsRefreshingRevisions.Should().BeFalse();
             });
     }
@@ -188,11 +184,10 @@ public class FormBrowseTests
     public void Refreshing_the_grid_while_it_is_refreshing_should_reload_the_grid()
     {
         RunFormTest(
-            form =>
+            testDriverAsync: async form =>
             {
-                WaitForRevisionsToBeLoaded(form);
-
                 RevisionGridControl revisionGrid = form.GetTestAccessor().RevisionGrid;
+                await revisionGrid.WaitForRefreshAsync();
                 ObjectId newCommit = ObjectId.Parse(_referenceRepository.CreateCommit("Commit created after the grid was loaded"));
                 revisionGrid.GetRevision(newCommit).Should().BeNull();
 
@@ -201,11 +196,8 @@ public class FormBrowseTests
 
                 form.GetTestAccessor().RefreshRevisions();
 
-                UITest.ProcessUntil(
-                    "reloading the revisions",
-                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete && revisionGrid.GetRevision(newCommit) is not null,
-                    maxMilliseconds: 10_000);
-
+                await revisionGrid.WaitForRefreshAsync();
+                revisionGrid.GetRevision(newCommit).Should().NotBeNull();
                 revisionGrid.GetTestAccessor().IsRefreshingRevisions.Should().BeFalse();
             });
     }
