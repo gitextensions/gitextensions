@@ -144,6 +144,75 @@ public sealed class MainWindowMenuChromeTests
     }
 
     [AvaloniaTest]
+    [TestCase("title")]
+    [TestCase("command")]
+    [TestCase("command through owner")]
+    [TestCase("empty client area")]
+    public void Top_title_drag_should_switch_menus_and_match_the_source_release(string release)
+    {
+        using MenuFixture fixture = new("light", includeSiblingTitles: true);
+        Menu menu = (Menu)fixture.Title.Parent!;
+        MenuItem command = new SourceControls.ToolStripMenuItem { Header = "_About" };
+        MenuItem tools = new SourceControls.ToolStripMenuItem { Header = "_Tools", Items = { new MenuItem { Header = "Options" } } };
+        MenuItem help = new SourceControls.ToolStripMenuItem { Header = "_Help", Items = { command } };
+        menu.Items.Add(tools);
+        menu.Items.Add(help);
+        int clicks = 0;
+        command.Click += (_, _) => clicks++;
+        IPointer? pressedPointer = null;
+        fixture.Window.AddHandler(InputElement.PointerPressedEvent,
+            (_, e) => pressedPointer = e.Pointer, RoutingStrategies.Tunnel);
+        fixture.RenderPointerFrame();
+
+        Point start = fixture.TitleInputPoint(fixture.Title, "text");
+        fixture.Window.MouseMove(start);
+        fixture.Window.MouseDown(start, MouseButton.Left);
+        fixture.RenderPointerFrame();
+        fixture.Title.IsSubMenuOpen.Should().BeTrue();
+
+        foreach (MenuItem title in new[] { fixture.SiblingTitle, tools, help })
+        {
+            Point point = fixture.TitleInputPoint(title, "text");
+            fixture.Window.MouseMove(point, RawInputModifiers.LeftMouseButton);
+            fixture.RenderPointerFrame();
+            menu.Items.OfType<MenuItem>().Where(item => item.IsSubMenuOpen).Should().Equal(title);
+        }
+
+        bool commandReleased = release.StartsWith("command", StringComparison.Ordinal);
+        if (commandReleased)
+        {
+            TopLevel popup = TopLevel.GetTopLevel(command)
+                ?? throw new AssertionException("The enabled command must be attached to the open popup.");
+            Point point = command.TranslatePoint(new Rect(command.Bounds.Size).Center, popup)!.Value;
+            if (release == "command")
+            {
+                popup.MouseMove(point, RawInputModifiers.LeftMouseButton);
+                popup.MouseUp(point, MouseButton.Left);
+            }
+            else
+            {
+                // Native implicit grabs deliver the release to the owner under the popup.
+                InputElement client = (InputElement)fixture.Window.Content!;
+                Point ownerPoint = fixture.Window.PointToClient(popup.PointToScreen(point));
+                PointerPointProperties properties = new(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased);
+                client.RaiseEvent(new PointerReleasedEventArgs(client, pressedPointer!, fixture.Window, ownerPoint, 0,
+                    properties, KeyModifiers.None, MouseButton.Left));
+                fixture.Window.MouseUp(new Point(330, 120), MouseButton.Left);
+            }
+        }
+        else
+        {
+            Point point = release == "title" ? fixture.TitleInputPoint(help, "text") : new Point(330, 120);
+            fixture.Window.MouseMove(point, RawInputModifiers.LeftMouseButton);
+            fixture.Window.MouseUp(point, MouseButton.Left);
+        }
+
+        fixture.RenderPointerFrame();
+        clicks.Should().Be(commandReleased ? 1 : 0);
+        help.IsSubMenuOpen.Should().Be(!commandReleased);
+    }
+
+    [AvaloniaTest]
     [TestCase("light")]
     [TestCase("dark")]
     [TestCase("custom")]
