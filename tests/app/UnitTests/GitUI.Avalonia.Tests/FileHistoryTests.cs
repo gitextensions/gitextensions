@@ -1133,6 +1133,42 @@ public sealed class FileHistoryTests
     }
 
     [AvaloniaTest]
+    public async Task FormFileHistory_should_show_one_icon_before_each_tab_caption()
+    {
+        using AppSettingsTestScope settings = new();
+        GitModule module = CreateRepositoryWithFileHistory();
+        using FormFileHistory form = new(CreateCommands(module), "tracked.txt");
+        form.Show();
+
+        RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")!;
+        await WaitUntilAsync(() => grid.SelectedRevision is not null);
+        TabControl tabs = form.FindControl<TabControl>("tabControl1")!;
+        foreach (TabItem tab in tabs.Items.OfType<TabItem>())
+        {
+            Point hit = tab.TranslatePoint(tab.Bounds.Center - tab.Bounds.Position, form)!.Value;
+            form.MouseDown(hit, MouseButton.Left);
+            form.MouseUp(hit, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+
+            tabs.SelectedItem.Should().BeSameAs(tab);
+            AssertTabHeaderIcon(tab);
+        }
+    }
+
+    private static void AssertTabHeaderIcon(TabItem tab)
+    {
+        Visual[] header = tab.GetVisualDescendants().Where(item => item.IsVisible).ToArray();
+        header.OfType<TextBlock>().Should().NotContain(text => text.Text == tab.Icon!.GetType().FullName);
+        Image icon = header.OfType<Image>().Should().ContainSingle().Subject;
+        icon.Source.Should().BeSameAs(tab.Icon);
+        icon.Bounds.Size.Should().Be(new Size(16, 16));
+        TextBlock caption = header.OfType<TextBlock>().Should().ContainSingle(text => text.Text == (string?)tab.Header).Subject;
+        double iconEnd = icon.TranslatePoint(new Point(icon.Bounds.Width, 0), tab)!.Value.X;
+        double captionStart = caption.TranslatePoint(default, tab)!.Value.X;
+        iconEnd.Should().BeLessThan(captionStart);
+    }
+
+    [AvaloniaTest]
     public async Task FormFileHistory_should_remove_the_build_report_when_selection_is_cleared_or_closed()
     {
         using AppSettingsTestScope settings = new();
@@ -1158,6 +1194,7 @@ public sealed class FileHistoryTests
         TabItem report = tabs.Items.OfType<TabItem>().Single(item => item.Content is HyperlinkButton);
         tabs.SelectedItem = report;
         Dispatcher.UIThread.RunJobs();
+        AssertTabHeaderIcon(report);
 
         rows.Selection.Clear();
         await WaitUntilAsync(() => !tabs.Items.Contains(report));

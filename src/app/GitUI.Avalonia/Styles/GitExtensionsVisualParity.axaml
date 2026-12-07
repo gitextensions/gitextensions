@@ -4,7 +4,8 @@
         xmlns:editorRendering="clr-namespace:AvaloniaEdit.Rendering;assembly=AvaloniaEdit"
         xmlns:compat="using:GitUI.Compat"
         xmlns:converters="using:Avalonia.Controls.Converters"
-        xmlns:leftpanel="using:GitUI.LeftPanel">
+        xmlns:leftpanel="using:GitUI.LeftPanel"
+        xmlns:media="using:Avalonia.Media">
   <Styles.Resources>
     <ResourceDictionary>
       <SolidColorBrush x:Key="GitExtensionsNativeDisabledEditBorderBrush" Color="#FBFBFB" />
@@ -1305,21 +1306,13 @@
     <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="Normal" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Margin" Value="0" />
     <Setter Property="Padding" Value="6,1" />
     <Setter Property="CornerRadius" Value="0" />
-    <Setter Property="HeaderTemplate">
-      <DataTemplate>
-        <StackPanel Orientation="Horizontal" Spacing="4">
-          <Image Width="16"
-                 Height="16"
-                 Stretch="Uniform"
-                 Source="{Binding $parent[TabItem].Icon}" />
-          <TextBlock VerticalAlignment="Center" Text="{Binding}" />
-        </StackPanel>
-      </DataTemplate>
-    </Setter>
+  </Style>
+  <Style Selector="TabItem.gitextensions-workspace-tab /template/ ContentPresenter#PART_IconVisual">
+    <Setter Property="Margin" Value="0" />
   </Style>
   <Style Selector="RepeatButton.gitextensions-tab-scroll-arrow">
     <Setter Property="Theme" Value="{StaticResource GitExtensionsCompactSpinnerButtonTheme}" />
@@ -1403,6 +1396,7 @@
     <Setter Property="MinHeight" Value="0" />
     <Setter Property="Padding" Value="8,6" />
     <Setter Property="FontSize" Value="{DynamicResource GitExtensionsUiFontSize}" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
     <Setter Property="HeaderTemplate">
       <DataTemplate>
         <compat:NativeTabHeaderPanel>
@@ -2662,6 +2656,11 @@
   </Style>
   <Style Selector="TabItem">
     <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />
+    <Setter Property="IconTemplate">
+      <DataTemplate DataType="media:IImage" x:DataType="media:IImage">
+        <Image Width="16" Height="16" Stretch="Uniform" Source="{Binding}" />
+      </DataTemplate>
+    </Setter>
   </Style>
   <Style Selector="MenuItem.gitextensions-menu-caption">
     <Setter Property="FontStyle" Value="Italic" />
