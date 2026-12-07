@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
 
 namespace GitUI.Compat;
 
@@ -17,6 +18,8 @@ internal sealed class MenuMnemonicInteractionHandler(bool isContextMenu)
     private MenuBase? _menu;
     private KeyModifiers _modifiers;
     private string? _handledText;
+    private TopLevel? _titleInputRoot;
+    private IPointer? _pressedTitlePointer;
 
     void IMenuInteractionHandler.Attach(MenuBase menu)
     {
@@ -26,6 +29,15 @@ internal sealed class MenuMnemonicInteractionHandler(bool isContextMenu)
         menu.AddHandler(InputElement.KeyDownEvent, PreviewKeyDown, RoutingStrategies.Tunnel);
         menu.AddHandler(InputElement.KeyUpEvent, PreviewKeyUp, RoutingStrategies.Tunnel);
         menu.AddHandler(InputElement.TextInputEvent, PreviewTextInput, RoutingStrategies.Tunnel);
+        if (menu is Menu && TopLevel.GetTopLevel(menu) is { } root)
+        {
+            _titleInputRoot = root;
+            menu.AddHandler(InputElement.PointerPressedEvent, PreviewTitlePressed, RoutingStrategies.Tunnel);
+            menu.AddHandler(InputElement.PointerReleasedEvent, PreviewTitleReleased, RoutingStrategies.Tunnel);
+            menu.AddHandler(MenuBase.ClosedEvent, ResetTitlePress);
+            root.AddHandler(InputElement.PointerReleasedEvent, PreviewTitleReleased, RoutingStrategies.Tunnel);
+        }
+
         Attach(menu);
     }
 
@@ -34,10 +46,69 @@ internal sealed class MenuMnemonicInteractionHandler(bool isContextMenu)
         menu.RemoveHandler(InputElement.KeyDownEvent, PreviewKeyDown);
         menu.RemoveHandler(InputElement.KeyUpEvent, PreviewKeyUp);
         menu.RemoveHandler(InputElement.TextInputEvent, PreviewTextInput);
+        if (_titleInputRoot is { } root)
+        {
+            root.RemoveHandler(InputElement.PointerReleasedEvent, PreviewTitleReleased);
+            menu.RemoveHandler(InputElement.PointerPressedEvent, PreviewTitlePressed);
+            menu.RemoveHandler(InputElement.PointerReleasedEvent, PreviewTitleReleased);
+            menu.RemoveHandler(MenuBase.ClosedEvent, ResetTitlePress);
+            _titleInputRoot = null;
+            _pressedTitlePointer = null;
+        }
+
         Detach(menu);
         _menu = null;
         _modifiers = KeyModifiers.None;
         _handledText = null;
+    }
+
+    private void PreviewTitlePressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.Pointer.Type == PointerType.Mouse && e.Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed
+            && e.Source is Visual source
+            && source.GetSelfAndVisualAncestors().OfType<MenuItem>().FirstOrDefault() is { IsTopLevel: true, HasSubMenu: true } title
+            && ReferenceEquals(title.Parent, _menu))
+        {
+            _pressedTitlePointer = e.Pointer;
+        }
+    }
+
+    private void PreviewTitleReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (!ReferenceEquals(e.Pointer, _pressedTitlePointer) || e.Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonReleased)
+        {
+            return;
+        }
+
+        _pressedTitlePointer = null;
+
+        // X11 and Wayland deliver the button release to the title's window even over a native popup.
+        if (_menu is not Menu { IsOpen: true, SelectedItem: MenuItem { IsSubMenuOpen: true } title } menu
+            || e.Source is not ILogical source || ReferenceEquals(menu, source) || menu.IsLogicalAncestorOf(source))
+        {
+            return;
+        }
+
+        Popup? popup = title.GetVisualDescendants().OfType<Popup>().FirstOrDefault(item => item.IsOpen);
+        if (popup?.Child is { } surface
+            && surface.InputHitTest(e.GetPosition(surface)) is Visual hit
+            && TopLevel.GetTopLevel(surface) is { } popupRoot
+            && hit.GetSelfAndVisualAncestors().OfType<MenuItem>().FirstOrDefault() is { IsEffectivelyEnabled: true, HasSubMenu: false } command)
+        {
+            PointerPoint point = e.GetCurrentPoint(popupRoot);
+            PointerReleasedEventArgs release = new(command, e.Pointer, popupRoot, point.Position, e.Timestamp,
+                point.Properties, e.KeyModifiers, e.InitialPressMouseButton);
+            command.RaiseEvent(release);
+            e.Handled = release.Handled;
+        }
+    }
+
+    private void ResetTitlePress(object? sender, RoutedEventArgs e)
+    {
+        if (ReferenceEquals(e.Source, _menu))
+        {
+            _pressedTitlePointer = null;
+        }
     }
 
     private void PreviewKeyDown(object? sender, KeyEventArgs e)
