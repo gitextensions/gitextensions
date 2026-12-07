@@ -3,6 +3,7 @@ using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -89,6 +90,21 @@ public sealed class DiffPatchDialogTests
 
         requests.Should().Be(1);
         directory.Text.Should().Be(change == "closed" ? previousPath : selectedPath);
+    }
+
+    [AvaloniaTest]
+    public void FormDiff_should_open_with_focus_in_the_file_list()
+    {
+        (IGitUICommands commands, _) = CreateCommands();
+        ObjectId head = ObjectId.Parse(new string('a', 40));
+        using FormDiff form = new(commands, head, head, "BASE", "Compare");
+        FileStatusList files = form.FindControl<FileStatusList>("DiffFiles")!;
+
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        form.UpdateLayout();
+
+        files.Focused.Should().BeTrue();
     }
 
     [AvaloniaTest]
@@ -289,7 +305,9 @@ public sealed class DiffPatchDialogTests
             swap.Bounds.Y.Should().Be(21);
             options.Bounds.X.Should().Be(3, "the options panel keeps the original left margin");
             options.Bounds.Y.Should().Be(53);
-            options.Bounds.Width.Should().Be(413);
+            double optionsWidth = Math.Max(413, options.Children.Sum(option => option.DesiredSize.Width));
+            options.Bounds.Width.Should().BeApproximately(optionsWidth, 0.00001,
+                "the source options row grows to its measured children while keeping its minimum allocation");
             options.Bounds.Height.Should().Be(25);
             split.Bounds.X.Should().Be(3, "the split panel keeps the original left margin");
             split.Bounds.Y.Should().Be(115);
@@ -311,6 +329,35 @@ public sealed class DiffPatchDialogTests
         {
             form.Close();
         }
+    }
+
+    [AvaloniaTest]
+    public void Diff_options_should_grow_to_fit_their_runtime_captions()
+    {
+        using FormDiff form = new() { Width = 1400 };
+        CheckBox compare = form.FindControl<CheckBox>("ckCompareToMergeBase")!;
+        Button diffTool = form.FindControl<Button>("btnCompareDirectoriesWithDiffTool")!;
+        StackPanel options = form.FindControl<StackPanel>("diffOptionsPanel")!;
+        compare.Content = "Compare to merge _base (e2b0f629)";
+        compare.FontSize = 16;
+        diffTool.FontSize = 16;
+
+        form.Show();
+        form.SetRenderScaling(1.5);
+        form.UpdateLayout();
+
+        foreach (ContentControl option in new ContentControl[] { compare, diffTool })
+        {
+            AccessText caption = option.GetVisualDescendants().OfType<AccessText>().Single();
+            string text = ((string)option.Content!).Replace("_", string.Empty, StringComparison.Ordinal);
+            FormattedText expected = new(text, System.Globalization.CultureInfo.CurrentUICulture, caption.FlowDirection,
+                new Typeface(caption.FontFamily, caption.FontStyle, caption.FontWeight), caption.FontSize, foreground: null);
+            double captionX = caption.TranslatePoint(default, option)!.Value.X;
+            (option.Bounds.Width - captionX).Should().BeGreaterThanOrEqualTo(expected.Width,
+                "the source autosized option keeps its full caption in the control");
+        }
+
+        options.Bounds.Width.Should().BeGreaterThanOrEqualTo(diffTool.Bounds.Right);
     }
 
     [AvaloniaTest]

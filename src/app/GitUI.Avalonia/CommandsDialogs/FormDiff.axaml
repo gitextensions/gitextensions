@@ -57,10 +57,11 @@
                Source="{x:Static properties:Images.Renamed}" />
       </Button>
 
+      <!-- The source options row and both controls grow with their complete captions. -->
       <StackPanel x:Name="diffOptionsPanel"
                   Grid.Row="1"
                   Grid.Column="0"
-                  Width="413"
+                  MinWidth="413"
                   Height="25"
                   Margin="3"
                   HorizontalAlignment="Left"
@@ -71,12 +72,12 @@
         <CheckBox x:Name="ckCompareToMergeBase"
                   compat:TranslationCompat.TranslateText="False"
                   Margin="3"
-                  Width="213"
+                  MinWidth="213"
                   TabIndex="9"
                   VerticalAlignment="Center"
                   Content="Compare to merge _base" />
         <Button x:Name="btnCompareDirectoriesWithDiffTool"
-                Width="194"
+                MinWidth="194"
                 Height="25"
                 Padding="0"
                 TabIndex="10"

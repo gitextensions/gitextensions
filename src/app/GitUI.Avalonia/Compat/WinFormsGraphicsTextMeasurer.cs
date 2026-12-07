@@ -103,10 +103,12 @@ internal static class WinFormsGraphicsTextMeasurer
     ///  Gets Font.Height's ceiling of GDI+ line spacing, not TextRenderer's HFONT character height.
     /// </summary>
     public static int GetFontHeight(TemplatedControl owner, double renderScaling = 1)
+        => GetFontHeight(owner.FontFamily, owner.FontStyle, owner.FontWeight, owner.FontSize * renderScaling);
+
+    public static int GetFontHeight(FontFamily fontFamily, FontStyle fontStyle, FontWeight fontWeight, double fontSize)
     {
-        double fontSize = owner.FontSize * renderScaling;
-        int style = (owner.FontWeight >= FontWeight.Bold ? 1 : 0) | (owner.FontStyle == FontStyle.Italic ? 2 : 0);
-        MeasurementKey key = new(string.Empty, owner.FontFamily.Name, (float)(fontSize * PointsPerInch / NativeDpi), style);
+        int style = (fontWeight >= FontWeight.Bold ? 1 : 0) | (fontStyle == FontStyle.Italic ? 2 : 0);
+        MeasurementKey key = new(string.Empty, fontFamily.Name, (float)(fontSize * PointsPerInch / NativeDpi), style);
         if (OperatingSystem.IsWindows() && IsNativeDpiContext()
             && TryMeasureNativeSize(key, out Size measured, measureFontHeight: true))
         {
@@ -115,12 +117,12 @@ internal static class WinFormsGraphicsTextMeasurer
 
         // The portable substitute uses the actual resolved font's line spacing.
         // It does not establish native GDI+ font-height or glyph-raster identity.
-        if (FontManager.Current.TryGetGlyphTypeface(new Typeface(owner.FontFamily, owner.FontStyle, owner.FontWeight), out GlyphTypeface? typeface))
+        if (FontManager.Current.TryGetGlyphTypeface(new Typeface(fontFamily, fontStyle, fontWeight), out GlyphTypeface? typeface))
         {
             return (int)Math.Ceiling(typeface.Metrics.LineSpacing * fontSize / typeface.Metrics.DesignEmHeight);
         }
 
-        return (int)Math.Ceiling(MeasurePortableSize("0", owner.FontFamily, owner.FontStyle, owner.FontWeight, fontSize).Height);
+        return (int)Math.Ceiling(MeasurePortableSize("0", fontFamily, fontStyle, fontWeight, fontSize).Height);
     }
 
     private static bool TryMeasureNativeSize(MeasurementKey key, out Size size, bool measureFontHeight = false)
