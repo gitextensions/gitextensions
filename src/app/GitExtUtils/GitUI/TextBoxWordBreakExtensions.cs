@@ -62,6 +62,13 @@ public static class TextBoxWordBreakExtensions
             textInput.MouseUp += HandleMouseUp;
             textInput.Disposed += HandleDisposed;
 
+            if (textInput is TextBoxBase textBox)
+            {
+                // Select All from the context menu or code reaches the edit control as EM_SETSEL
+                // without any key or mouse event, so observe it to keep the anchor accurate.
+                HookTextBoxSelection(textBox);
+            }
+
             if (textInput is ComboBox comboBox)
             {
                 // A ComboBox's editable text lives in a separate child Win32 edit control,
@@ -80,6 +87,8 @@ public static class TextBoxWordBreakExtensions
 
     /// <summary>Keeps the native subclass of each editable ComboBox's child edit control alive.</summary>
     private static readonly ConditionalWeakTable<ComboBox, ComboBoxEditWindow> _comboBoxEditWindows = new();
+
+    private static readonly ConditionalWeakTable<TextBoxBase, SelectionObserverWindow> _textBoxSelectionWindows = new();
 
     private sealed class WordSelectionState
     {
@@ -110,6 +119,18 @@ public static class TextBoxWordBreakExtensions
         control.MouseUp -= HandleMouseUp;
         _state.Remove(control);
 
+        if (control is TextBoxBase textBox)
+        {
+            textBox.HandleCreated -= HandleTextBoxHandleCreated;
+            if (_textBoxSelectionWindows.TryGetValue(textBox, out SelectionObserverWindow? observer))
+            {
+                observer.ReleaseHandle();
+                _textBoxSelectionWindows.Remove(textBox);
+            }
+
+            return;
+        }
+
         if (control is not ComboBox comboBox)
         {
             return;
@@ -120,6 +141,52 @@ public static class TextBoxWordBreakExtensions
         {
             editWindow.ReleaseHandle();
             _comboBoxEditWindows.Remove(comboBox);
+        }
+    }
+
+    private static void HookTextBoxSelection(TextBoxBase textBox)
+    {
+        textBox.HandleCreated -= HandleTextBoxHandleCreated;
+        textBox.HandleCreated += HandleTextBoxHandleCreated;
+
+        if (textBox.IsHandleCreated)
+        {
+            AttachTextBoxSelectionWindow(textBox);
+        }
+    }
+
+    private static void HandleTextBoxHandleCreated(object? sender, EventArgs e)
+        => AttachTextBoxSelectionWindow(sender as TextBoxBase ?? throw new InvalidOperationException($"{nameof(sender)} is not a TextBoxBase"));
+
+    private static void AttachTextBoxSelectionWindow(TextBoxBase textBox)
+    {
+        if (_textBoxSelectionWindows.TryGetValue(textBox, out SelectionObserverWindow? observer))
+        {
+            if (observer.Handle != textBox.Handle)
+            {
+                if (observer.Handle != IntPtr.Zero)
+                {
+                    observer.ReleaseHandle();
+                }
+
+                observer.AssignHandle(textBox.Handle);
+            }
+        }
+        else
+        {
+            _textBoxSelectionWindows.Add(textBox, new SelectionObserverWindow(textBox, textBox.Handle));
+        }
+    }
+
+    /// <summary>
+    ///  The native anchor of a selection set by <c>EM_SETSEL</c> is its first parameter.
+    /// </summary>
+    private static void RecordSelectionAnchor(Control control, IntPtr selectionStartParameter)
+    {
+        int anchor = unchecked((int)(long)selectionStartParameter);
+        if (anchor >= 0)
+        {
+            SetAnchor(control, anchor);
         }
     }
 
@@ -395,7 +462,11 @@ public static class TextBoxWordBreakExtensions
         int selectionStart = GetSelectionStart(control);
         int selectionLength = GetSelectionLength(control);
 
-        (int anchor, int caret) = ResolveAnchorAndCaret(control, selectionStart, selectionLength, left);
+        // Without Shift the native control navigates from the selection end whatever its direction
+        // and the pressed key, so the active end must not be used.
+        (int anchor, int caret) = extend
+            ? ResolveAnchorAndCaret(control, selectionStart, selectionLength, left)
+            : (selectionStart, selectionStart + selectionLength);
         int target = left ? FindPreviousBoundary(text, caret) : FindNextBoundary(text, caret);
 
         e.Handled = true;
@@ -709,6 +780,12 @@ public static class TextBoxWordBreakExtensions
 
             switch (m.Msg)
             {
+                case NativeMethods.EM_SETSEL:
+                {
+                    RecordSelectionAnchor(_comboBox, m.WParam);
+                    break;
+                }
+
                 case NativeMethods.WM_LBUTTONDBLCLK:
                 {
                     (int Start, int Length) word = SelectWordAt(_comboBox, _comboBox.Text, CharIndexFromPosition(m.LParam));
@@ -768,7 +845,32 @@ public static class TextBoxWordBreakExtensions
         }
     }
 
-#pragma warning disable S3218 // TestAccessor mirrors private members under their original names so tests read naturally.
+    /// <summary>
+    ///  Observes <c>EM_SETSEL</c> sent to a text box so selections made outside the tracked key and
+    ///  mouse paths (Select All from the context menu, programmatic selection) refresh the anchor.
+    /// </summary>
+    private sealed class SelectionObserverWindow : NativeWindow
+    {
+        private readonly TextBoxBase _textBox;
+
+        public SelectionObserverWindow(TextBoxBase textBox, IntPtr handle)
+        {
+            _textBox = textBox;
+            AssignHandle(handle);
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+
+            if (m.Msg == NativeMethods.EM_SETSEL)
+            {
+                RecordSelectionAnchor(_textBox, m.WParam);
+            }
+        }
+    }
+
+#pragma warning disable S3218 // TestAccessor
     internal static class TestAccessor
     {
         public static int FindPreviousBoundary(string text, int position) =>

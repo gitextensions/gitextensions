@@ -79,12 +79,13 @@ public sealed class TextBoxWordBreakExtensionsTests
     [Test]
     public void SelectAll_then_CtrlShiftLeft_shrinks_the_selection_in_TextBox()
     {
-        using TextBox textBox = new() { Text = "foo/bar" };
+        using Form form = new();
+        TextBox textBox = new() { Text = "foo/bar" };
+        form.Controls.Add(textBox);
         _ = textBox.Handle;
-        textBox.EnableProperWordBoundaries();
+        form.EnableProperWordBoundaries();
 
         textBox.SelectionStart = 7;
-        TextBoxWordBreakExtensions.TestAccessor.HandleKeyDown(textBox, new KeyEventArgs(Keys.Control | Keys.A));
         textBox.SelectAll();
         TextBoxWordBreakExtensions.TestAccessor.HandleKeyDown(textBox, new KeyEventArgs(Keys.Control | Keys.Shift | Keys.Left));
 
@@ -94,16 +95,39 @@ public sealed class TextBoxWordBreakExtensionsTests
     [Test]
     public void SelectAll_then_CtrlShiftLeft_shrinks_the_selection_in_ComboBox()
     {
-        using ComboBox comboBox = new() { Text = "foo/bar" };
+        using Form form = new();
+        ComboBox comboBox = new() { Text = "foo/bar" };
+        form.Controls.Add(comboBox);
         _ = comboBox.Handle;
-        comboBox.EnableProperWordBoundaries();
+        form.EnableProperWordBoundaries();
 
         comboBox.SelectionStart = 7;
-        TextBoxWordBreakExtensions.TestAccessor.HandleKeyDown(comboBox, new KeyEventArgs(Keys.Control | Keys.A));
         comboBox.SelectAll();
         TextBoxWordBreakExtensions.TestAccessor.HandleKeyDown(comboBox, new KeyEventArgs(Keys.Control | Keys.Shift | Keys.Left));
 
         (comboBox.SelectionStart, comboBox.SelectionLength).Should().Be((0, 4));
+
+        TextBoxWordBreakExtensions.TestAccessor.HandleKeyDown(comboBox, new KeyEventArgs(Keys.Control | Keys.Shift | Keys.Right));
+
+        (comboBox.SelectionStart, comboBox.SelectionLength).Should().Be((0, 7));
+    }
+
+    [TestCase(Keys.Left, 4)]
+    [TestCase(Keys.Right, 8)]
+    public void CtrlArrow_without_shift_navigates_from_the_end_of_a_backward_selection(Keys key, int expectedCaret)
+    {
+        using Form form = new();
+        TextBox textBox = new() { Text = "foo bar baz" };
+        form.Controls.Add(textBox);
+        _ = textBox.Handle;
+        form.EnableProperWordBoundaries();
+
+        textBox.Select(7, 0);
+        TextBoxWordBreakExtensions.TestAccessor.HandleKeyDown(textBox, new KeyEventArgs(Keys.Control | Keys.Shift | Keys.Left));
+        (textBox.SelectionStart, textBox.SelectionLength).Should().Be((4, 3));
+        TextBoxWordBreakExtensions.TestAccessor.HandleKeyDown(textBox, new KeyEventArgs(Keys.Control | key));
+
+        (textBox.SelectionStart, textBox.SelectionLength).Should().Be((expectedCaret, 0));
     }
 
     [Test]
