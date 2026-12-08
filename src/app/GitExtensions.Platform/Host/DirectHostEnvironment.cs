@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using GitExtensions.Platform.Distribution;
 
 namespace GitExtensions.Platform.Host;
 
@@ -20,8 +19,12 @@ public sealed class DirectHostEnvironment : IHostEnvironment
     private readonly Func<string, bool> _isExecutable;
     private readonly HostQuery _query;
 
-    public DirectHostEnvironment(OperatingSystemFamily os)
-        : this(os, Environment.GetEnvironmentVariable, IsExecutableFile, HostProcess.QueryAsync)
+    public DirectHostEnvironment()
+        : this(
+            AppPlatform.IsWindows ? OperatingSystemFamily.Windows : AppPlatform.IsMacOS ? OperatingSystemFamily.MacOS : OperatingSystemFamily.Linux,
+            Environment.GetEnvironmentVariable,
+            IsExecutableFile,
+            HostProcess.QueryAsync)
     {
     }
 
@@ -36,8 +39,6 @@ public sealed class DirectHostEnvironment : IHostEnvironment
         _isExecutable = isExecutable;
         _query = query;
     }
-
-    public HostBridge Bridge => HostBridge.Direct;
 
     public async Task<HostProgram?> LocateAsync(string name, IReadOnlyCollection<string>? flatpakAppIds = null, CancellationToken cancellationToken = default)
     {

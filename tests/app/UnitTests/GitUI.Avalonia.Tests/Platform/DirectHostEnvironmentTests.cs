@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using CommonTestUtils;
-using GitExtensions.Platform.Distribution;
 using GitExtensions.Platform.Host;
 
 namespace GitExtensionsTests;
@@ -115,7 +114,7 @@ public sealed class DirectHostEnvironmentTests
     [Test]
     public void CreateStartInfo_should_start_the_program_directly_with_its_prefix_arguments_and_environment()
     {
-        DirectHostEnvironment host = new(OperatingSystemFamily.Linux);
+        DirectHostEnvironment host = new();
 
         ProcessStartInfo startInfo = host.CreateStartInfo(
             new HostProgram("/usr/bin/flatpak", ["run", "org.gnome.Meld"]),
@@ -134,18 +133,17 @@ public sealed class DirectHostEnvironmentTests
     [Test]
     public void HostPath_and_ShareFile_should_return_paths_unchanged()
     {
-        DirectHostEnvironment host = new(CurrentOs());
+        DirectHostEnvironment host = new();
         string path = Path.Combine(Path.GetTempPath(), "file.txt");
 
         host.HostPath(path).Should().Be(path);
         host.ShareFile(path).Should().Be(path);
-        host.Bridge.Should().Be(HostBridge.Direct);
     }
 
     [Test]
     public async Task Launch_should_start_the_host_program()
     {
-        DirectHostEnvironment host = new(CurrentOs());
+        DirectHostEnvironment host = new();
         HostProgram? git = await host.LocateAsync("git");
         git.Should().NotBeNull();
 

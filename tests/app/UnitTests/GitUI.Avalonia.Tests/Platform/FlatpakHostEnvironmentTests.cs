@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using CommonTestUtils;
-using GitExtensions.Platform.Distribution;
 using GitExtensions.Platform.Host;
 
 namespace GitExtensionsTests;
@@ -101,7 +100,6 @@ public sealed class FlatpakHostEnvironmentTests
         startInfo.ArgumentList.Should().Equal(
             "--host", "--watch-bus", "--directory=/home/user/repo", "--env=GIT_TERMINAL_PROMPT=0", "--env=EMPTY=",
             "/usr/bin/flatpak", "run", "org.gnome.Meld", "--diff", "a b");
-        CreateHost().Bridge.Should().Be(HostBridge.FlatpakSpawn);
     }
 
     [Test]
