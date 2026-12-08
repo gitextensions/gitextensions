@@ -2361,6 +2361,10 @@
     "basedOn": "9129931492b88f5d5ebece0d869df70e438a1fc3",
     "notes": "2026-10-03 batch75 verified working-tree evidence based on a7cc57b0c52c939d8034c164cf78a4a63032d928: Repository-tree logical underlined filter flags are independent of the single highlighted caret. Source breadth-first search, raw native Info/InfoText color boundary and horizontal/Shift-wheel/vertical-only visibility behavior are covered by consumer-specific regressions. FileStatusList selection is not globally substituted. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Evidence: eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/verification.json. Full six-axis parity remains incomplete. The shared stash read leaves the dispatcher and the latest reload alone publishes its rows."
   },
+  "src/app/GitUI/LeftPanel/WorktreeFolderNode.cs": {
+    "status": "unported",
+    "plannedIn": "P8.6i"
+  },
   "src/app/GitUI/LeftPanel/WorktreeNode.cs": {
     "twin": "src/app/GitUI.Avalonia/LeftPanel/WorktreeNode.cs",
     "status": "functional",
