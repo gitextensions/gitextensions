@@ -16,6 +16,8 @@ public static class LinuxAskPass
     private const string CoreAskPass = "core.askPass";
     private const string TerminalPromptVariable = "GIT_TERMINAL_PROMPT";
     private static bool? _hasInheritedAskPass;
+    private static string? _installedLauncher;
+    private static bool _terminalPromptOverridden;
 
     /// <summary>
     ///  Detects an explicit askpass before the application's Git environment is initialized.
@@ -59,9 +61,11 @@ public static class LinuxAskPass
             string path = CreateLauncher(runtime, git, executable, entryAssembly);
             AppDomain.CurrentDomain.ProcessExit += (_, _) => RemoveLauncher(path);
             Environment.SetEnvironmentVariable(AskPassVariable, path);
+            _installedLauncher = path;
             if (Environment.GetEnvironmentVariable(TerminalPromptVariable) is null)
             {
                 Environment.SetEnvironmentVariable(TerminalPromptVariable, "0");
+                _terminalPromptOverridden = true;
             }
 
             return true;
@@ -70,6 +74,19 @@ public static class LinuxAskPass
         {
             Trace.TraceWarning($"Could not install the Git credential prompt: {exception.Message}");
             return false;
+        }
+    }
+
+    internal static void RestoreTerminalEnvironment(IDictionary<string, string?> environment)
+    {
+        if (_installedLauncher is not null && environment.TryGetValue(AskPassVariable, out string? current)
+            && string.Equals(current, _installedLauncher, StringComparison.Ordinal))
+        {
+            environment.Remove(AskPassVariable);
+            if (_terminalPromptOverridden)
+            {
+                environment.Remove(TerminalPromptVariable);
+            }
         }
     }
 
@@ -97,6 +114,9 @@ public static class LinuxAskPass
                 configured=$({{GitProcessEnvironment.QuoteForShell(git)}} config --get {{CoreAskPass}} 2>/dev/null) || configured=
                 if [ -n "$configured" ] && [ "$configured" != "$0" ]; then
                     exec "$configured" "$@"
+                fi
+                if [ "${{{GitProcessEnvironment.MayUnlockKeyring}}:-1}" = 0 ]; then
+                    exit 1
                 fi
                 exec {{app}} --git-askpass "$@"
                 """;

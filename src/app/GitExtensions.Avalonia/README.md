@@ -280,11 +280,12 @@ Outside Flatpak on Linux, Git Extensions can open its credential prompt through 
 launcher under the desktop session's XDG runtime directory. The launcher honors the user's
 configured Git askpass and uses the application prompt as the fallback.
 
-Flatpak keeps the configured Git executable selection. For HTTPS Git operations, both
-bundled Git and host Git use the configured host credential helpers by default; **Settings →
-Paths → Credentials** can switch to built-in storage that the desktop's Secret portal unlocks.
-The built-in storage also answers when the host has no helper or cannot be reached. Git
-Extensions shows a prompt for the username and password or token if no store supplies credentials.
+By default, Git uses the configured credential helpers. On Linux the application can use
+libsecret for built-in storage. Outside Flatpak, libsecret uses the desktop's system keyring.
+In Flatpak, it uses the sandbox keyring unlocked by the Secret portal. Both bundled and
+host Git in Flatpak can use the host credential helpers or built-in storage. The built-in
+storage also answers when a host helper cannot be reached. Git Extensions prompts for a
+username and password or token when the selected helper supplies no credential.
 Other command-dialog
 executables can use the host terminal when the host-shell option is enabled.
 

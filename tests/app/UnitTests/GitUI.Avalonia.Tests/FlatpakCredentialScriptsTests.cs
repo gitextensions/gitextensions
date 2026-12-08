@@ -17,6 +17,8 @@ public sealed class FlatpakCredentialScriptsTests
     [TestCase("host-git-builtin")]
     [TestCase("host-git-no-helper")]
     [TestCase("host-git-helper")]
+    [TestCase("host-git-no-env-leak")]
+    [TestCase("host-git-no-env-leak")]
     public async Task Credential_wrappers_should_use_the_selected_storage_and_fall_back_to_the_built_in_one(string scenario)
     {
         string root = Path.Combine(Path.GetTempPath(), "GitExtensions.Credential-" + Guid.NewGuid().ToString("N"));
@@ -39,6 +41,11 @@ public sealed class FlatpakCredentialScriptsTests
             request.ArgumentList.Add(Path.GetFullPath(Path.Combine(source, "..", "..", "..", "..", "eng", "avalonia", "flatpak")));
             request.ArgumentList.Add(git!);
             request.ArgumentList.Add(scenario);
+            if (OperatingSystem.IsLinux())
+            {
+                request.Environment["GITEXTENSIONS_REAL_HELPER"] = Path.Combine(AppContext.BaseDirectory, "GitExtensions.Avalonia.dll");
+            }
+
             using Process process = Process.Start(request)!;
             process.StandardInput.Close();
             Task<string> output = process.StandardOutput.ReadToEndAsync();

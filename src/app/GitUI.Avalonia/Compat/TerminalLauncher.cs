@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Git;
 
 namespace GitUI.Compat;
 
@@ -117,6 +118,7 @@ internal sealed class TerminalLauncher : ITerminalLauncher
                 }
 
                 SanitizeLinuxEnvironment(startInfo.Environment);
+                GitProcessEnvironment.RestoreTerminalEnvironment(startInfo.Environment);
                 if (_isFlatpak())
                 {
                     FlatpakHost.ForwardToHost(startInfo);
