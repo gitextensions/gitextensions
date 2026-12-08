@@ -361,6 +361,13 @@ public class RevisionGraphTests
     }
 
     [Test]
+    public async Task MainRootStaysInMainLaneAboveUnrelatedDevHistory()
+    {
+        // main's root is above dev's first node, so the dev lane is still reserved there
+        await VerifyGraphLayoutAsync(" d1 d2:d1 d3:d2:dev m1 m2:m1 m3:m2:main ");
+    }
+
+    [Test]
     public async Task DevGetsTheSecondLane()
     {
         await VerifyGraphLayoutAsync(" 1  m:1:main d:1:dev 3:1  4:3 ");

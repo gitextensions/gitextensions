@@ -543,34 +543,26 @@ public class RevisionGraph : IRevisionGraphRowProvider
             RevisionGraphRevision revision = orderedNodesCache[nextIndex];
             RevisionGraphSegment[] revisionStartSegments = revision.GetStartSegments();
 
-            // Identify segments with a reserved lane, i.e. along the first parent chain from a node with a reserved lane.
-            if (revisionStartSegments.Length > 0)
-            {
-                RevisionGraphSegment firstStartSegment = revisionStartSegments[0];
-                firstStartSegment.ReservedLaneIndex = int.MaxValue;
+            // Reserved lane is propagated along the first parent chain from a node with a reserved lane.
 
-                if (revisionGoesInReservedLane)
+            if (reservedLaneForIndex.Count > 0 && !revisionGoesInReservedLane && nextIndex > 0)
+            {
+                laneForCurrentRevision = int.MaxValue;
+                foreach (RevisionGraphSegment prevRowSegment in _orderedRowCache[nextIndex - 1].Segments)
                 {
-                    // First parent segment gets the node's reserved lane
-                    firstStartSegment.ReservedLaneIndex = laneForCurrentRevision;
-                }
-                else if (nextIndex > 0)
-                {
-                    int count = _orderedRowCache[nextIndex - 1].Segments.Count;
-                    for (int i = 0; i < count; i++)
+                    if (prevRowSegment.Parent == revision && prevRowSegment.ReservedLaneIndex < laneForCurrentRevision)
                     {
-                        RevisionGraphSegment prevRowSegment = _orderedRowCache[nextIndex - 1].Segments[i];
-                        if (prevRowSegment.Parent == revision)
-                        {
-                            // Inherit reserved lane from segment ending in the node
-                            if (prevRowSegment.ReservedLaneIndex < firstStartSegment.ReservedLaneIndex)
-                            {
-                                firstStartSegment.ReservedLaneIndex = laneForCurrentRevision = prevRowSegment.ReservedLaneIndex;
-                                revisionGoesInReservedLane = true;
-                            }
-                        }
+                        // Inherit the (leftmost) reserved lane from segment ending in the node
+                        revisionGoesInReservedLane = true;
+                        laneForCurrentRevision = prevRowSegment.ReservedLaneIndex;
                     }
                 }
+            }
+
+            if (revisionStartSegments.Length > 0)
+            {
+                // Propagate the reserved lane to the first parent segment
+                revisionStartSegments[0].ReservedLaneIndex = revisionGoesInReservedLane ? laneForCurrentRevision : int.MaxValue;
             }
 
             if (orderSegments)
