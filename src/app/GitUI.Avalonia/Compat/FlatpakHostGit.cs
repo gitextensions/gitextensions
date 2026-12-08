@@ -9,6 +9,7 @@ using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Git;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -28,6 +29,8 @@ public static class FlatpakHostGit
 
     public static void InitializeEnvironment()
     {
+        GitProcessEnvironment.ApplyCredentialSettings(FlatpakCredentials.UseBuiltInStorage.Value);
+
         if (!_isFlatpak())
         {
             return;
@@ -215,7 +218,7 @@ internal sealed class HostGitMessages : ITranslate
     private readonly TranslationString _credentialsNote = new("Host Git and host credential helpers run outside the sandbox. The host helpers and the built-in storage keep separate credentials; switching copies nothing.");
     private readonly TranslationString _noHostCredentialHelper = new("No credential helper is configured on the host. The built-in credential storage is used instead.");
     private readonly TranslationString _hostCredentialsUnavailable = new("Host credential helpers cannot be reached. The built-in credential storage is used instead.");
-    private readonly TranslationString _credentialsInMemory = new("No Secret portal is available. Credentials are kept in memory for one hour and are never saved.");
+    private readonly TranslationString _keyringUnavailable = new("The keyring is unavailable. Credentials are not saved.");
     private readonly TranslationString _forgetCredentials = new("Forget saved credentials");
     private readonly TranslationString _forgetCredentialsQuestion = new("Erase every credential saved in the built-in storage? Credentials kept by host helpers are not affected.");
     private readonly TranslationString _forgetCredentialsFailed = new("The saved credentials could not be erased.");
@@ -231,7 +234,7 @@ internal sealed class HostGitMessages : ITranslate
     internal string CredentialsNote => _credentialsNote.Text;
     internal string NoHostCredentialHelper => _noHostCredentialHelper.Text;
     internal string HostCredentialsUnavailable => _hostCredentialsUnavailable.Text;
-    internal string CredentialsInMemory => _credentialsInMemory.Text;
+    internal string KeyringUnavailable => _keyringUnavailable.Text;
     internal string ForgetCredentials => _forgetCredentials.Text;
     internal string ForgetCredentialsQuestion => _forgetCredentialsQuestion.Text;
     internal string ForgetCredentialsFailed => _forgetCredentialsFailed.Text;
