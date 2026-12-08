@@ -326,6 +326,51 @@ public class RevisionGraphTests
     }
 
     [Test]
+    public void Add_should_invalidate_the_graph_only_for_the_first_ref_of_a_reserved_lane()
+    {
+        // No reordering look-ahead, so that rows can be cached up to the last added revision
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = true;
+
+        IGitModule module = Substitute.For<IGitModule>();
+        ObjectId[] ids = [.. Enumerable.Range(0, 4).Select(_ => ObjectId.Random())];
+        RevisionGraph graph = new();
+
+        AddRevision(0, "main");
+        CacheAll();
+
+        // Another ref for the main lane, below its first node: the reserved lanes are not changed
+        AddRevision(1, "main-old").Should().BeFalse();
+        graph.GetSegmentsForRow(0).Should().NotBeNull();
+        CacheAll();
+
+        // The first ref for the dev lane: the reserved lanes are changed
+        AddRevision(2, "dev").Should().BeTrue();
+        graph.GetSegmentsForRow(0).Should().BeNull();
+        CacheAll();
+
+        // No reserved lane ref
+        AddRevision(3, "feature").Should().BeFalse();
+        graph.GetSegmentsForRow(0).Should().NotBeNull();
+
+        bool AddRevision(int index, string branchName)
+        {
+            GitRevision revision = new(ids[index])
+            {
+                Subject = $"{index}",
+                ParentIds = index + 1 < ids.Length ? [ids[index + 1]] : [],
+                Refs = [new GitRef(module, ids[index], $"{GitRefName.RefsHeadsPrefix}{branchName}", remote: "")]
+            };
+            return graph.Add(revision);
+        }
+
+        void CacheAll()
+        {
+            graph.CacheTo(graph.Count - 1, graph.Count - 1);
+            graph.GetSegmentsForRow(graph.Count - 1).Should().NotBeNull();
+        }
+    }
+
+    [Test]
     public async Task MainGetsTheLeftmostLane_AddedConcurrentlyWithCacheTo([Values] bool mergeGraphLanesHavingCommonParent)
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;

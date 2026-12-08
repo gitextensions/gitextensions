@@ -99,6 +99,12 @@ public class RevisionGraph : IRevisionGraphRowProvider
     /// </summary>
     private readonly List<RevisionGraphSegment> _segmentsSelectedForReservedLane = [];
 
+    /// <summary>
+    ///  The priorities of the reserved lane names matched by the refs of the added revisions.
+    ///  Only accessed by <see cref="Add"/> (on the loading thread) and <see cref="Clear"/>.
+    /// </summary>
+    private readonly HashSet<int> _addedReservedLanePriorities = [];
+
     private int _straightenDiagonalsLookAhead => Config.StraightenGraphDiagonals ? _straightenLanesLookAhead / 2 : 0;
 
     /// <summary>
@@ -122,6 +128,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
         _firstIndexForReservedLane = [];
         _firstIndexForReservedLaneInvalidCount = 0;
         _segmentsSelectedForReservedLane.Clear();
+        _addedReservedLanePriorities.Clear();
         Config = new();
     }
 
@@ -367,11 +374,20 @@ public class RevisionGraph : IRevisionGraphRowProvider
             }
         }
 
-        bool hasReservedLaneRef = revision.Refs.Count > 0 && LanePriorities(revision.Refs).Any();
+        // A revision is added below the existing revisions. So, its refs change the reserved lanes only
+        // if they match a reserved lane name which has not been matched before.
+        bool hasReservedLaneRef = false;
+        if (revision.Refs.Count > 0)
+        {
+            foreach (int priority in LanePriorities(revision.Refs).Values)
+            {
+                hasReservedLaneRef |= _addedReservedLanePriorities.Add(priority);
+            }
+        }
+
         if (hasReservedLaneRef)
         {
-            // The revision has a ref which matches a reserved lane name.
-            // This typically affects the layout of reserved lanes, so invalidate the whole graph.
+            // This affects the lane indexes and the placeholders from the first row, so invalidate the whole graph.
             minExistingScore = 0;
         }
 
