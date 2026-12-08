@@ -43,6 +43,14 @@ if [[ -n ${FLATPAK_ID:-} ]]; then
     # The built-in credential storage answers when it is selected or the host has no helper.
     arguments+=("--env=GITEXTENSIONS_CREDENTIAL_APP_ID=$FLATPAK_ID" "--env=GITEXTENSIONS_CREDENTIAL_STORE=${GITEXTENSIONS_CREDENTIAL_STORE:-host}")
 fi
+# Keep the user's Git config entries and remove the application credential overrides.
+config_start=${GITEXTENSIONS_CREDENTIAL_CONFIG_START:-}
+if [[ $config_start =~ ^[0-9]{1,9}$ ]] && [[ $config_start = 0 || $config_start != 0* ]] &&
+    [[ ${GIT_CONFIG_COUNT:-} = "$((config_start + 2))" ]]; then
+    unset "GIT_CONFIG_KEY_$config_start" "GIT_CONFIG_VALUE_$config_start"
+    unset "GIT_CONFIG_KEY_$((config_start + 1))" "GIT_CONFIG_VALUE_$((config_start + 1))"
+    export GIT_CONFIG_COUNT=$config_start
+fi
 while IFS= read -r name; do
     case "$name" in
         GIT_EXEC_PATH|GIT_TEMPLATE_DIR) continue;;
@@ -85,7 +93,7 @@ while IFS= read -r name; do
             ;;
     esac
     case "$name" in
-        GIT_*|GCM_*|DFT_*|SSH_ASKPASS|SSH_ASKPASS_REQUIRE|SSH_AUTH_SOCK|HOME|TERM|LANG|LANGUAGE|LC_*|DISPLAY|TMPDIR)
+        GIT_*|GCM_*|DFT_*|GITEXTENSIONS_KEYRING_MAY_UNLOCK|SSH_ASKPASS|SSH_ASKPASS_REQUIRE|SSH_AUTH_SOCK|HOME|TERM|LANG|LANGUAGE|LC_*|DISPLAY|TMPDIR)
             arguments+=("--env=$name=${!name}")
             ;;
     esac
