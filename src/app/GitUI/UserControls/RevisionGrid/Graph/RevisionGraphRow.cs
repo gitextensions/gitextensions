@@ -185,8 +185,11 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
                 // *
                 if (_mergeGraphLanesHavingCommonParent)
                 {
-                    foreach ((RevisionGraphSegment? otherSegment, Lane lane) in _segmentLanes.Reverse())
+                    for (int i = _segmentLanes.Count - 1; i >= 0; i--)
                     {
+                        RevisionGraphSegment otherSegment = Segments[i];
+                        Lane lane = _segmentLanes[otherSegment];
+
                         // If there is another segment with the same parent, and it is not this row's revision, merge into one lane.
                         if (lane.Index != _revisionLane && otherSegment.Parent == segment.Parent
                             && (!otherSegment.IsReservedLanePlaceholder || segment.MayUseReservedLane))
