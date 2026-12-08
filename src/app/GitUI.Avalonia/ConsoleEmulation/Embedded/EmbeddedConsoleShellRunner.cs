@@ -153,7 +153,7 @@ internal sealed class EmbeddedConsoleShellRunner : IConsoleShellRunner, IDisposa
         {
             int cols = _terminal.Terminal.Cols;
             int rows = _terminal.Terminal.Rows;
-            if (_hostShell is not null && FlatpakShellSettings.IsFlatpak() && FlatpakShellSettings.UseHostShell.Value)
+            if (_hostShell is not null && FlatpakShellSettings.IsFlatpak && FlatpakShellSettings.UseHostShell.Value)
             {
                 try
                 {

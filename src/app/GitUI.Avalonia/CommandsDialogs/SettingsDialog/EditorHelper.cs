@@ -1,5 +1,6 @@
 using System.Reflection;
 using GitCommands;
+using GitExtensions.Platform;
 using GitUI.Compat;
 
 namespace GitUI.CommandsDialogs.SettingsDialog;
@@ -36,7 +37,7 @@ public static class EditorHelper
 
     internal static string GetBuiltInEditorCommand()
     {
-        if (FlatpakEnvironment.IsFlatpak())
+        if (AppPlatform.IsFlatpak)
         {
             // Cross-platform constraint: the saved editor must also run from the host's Git, including host-private temporary files.
             return FlatpakToolEnvironment.GetBuiltInEditorCommand();

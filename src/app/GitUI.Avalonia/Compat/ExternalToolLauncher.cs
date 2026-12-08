@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using GitCommands;
 using GitExtensions.Extensibility;
+using GitExtensions.Platform;
 
 namespace GitUI.Compat;
 
@@ -17,7 +18,7 @@ public sealed class ExternalToolLauncher
     private readonly Func<ProcessStartInfo, Process?> _startProcess;
 
     public ExternalToolLauncher()
-        : this(FlatpakEnvironment.IsFlatpak, FlatpakHost.Default.ResolveExecutable,
+        : this(static () => AppPlatform.IsFlatpak, FlatpakHost.Default.ResolveExecutable,
             (command, directory) => new Executable(command, directory))
     {
     }

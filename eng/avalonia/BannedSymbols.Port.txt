@@ -1,0 +1,1 @@
+T:GitUI.Compat.FlatpakEnvironment; Use AppPlatform.IsFlatpak instead

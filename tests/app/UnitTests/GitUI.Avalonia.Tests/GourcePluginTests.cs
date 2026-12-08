@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.Design;
+using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
@@ -21,6 +21,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Platform;
 using GitExtensions.Plugins.Gource;
 using GitExtUtils;
 using GitUI;
@@ -221,7 +222,7 @@ public sealed class GourcePluginTests
         accessor.GourcePath.ValueOrDefault(settings).Should().Be(missingPath);
 
         _messageBoxes.Result = WinFormsShims.DialogResult.Yes;
-        bool confined = FlatpakEnvironment.IsFlatpak();
+        bool confined = AppPlatform.IsFlatpak;
         string confirmedPath = confined ? missingPath : string.Empty;
         accessor.ResetMissingConfiguredPath(null, missingPath).Should().Be(confirmedPath);
         accessor.GourcePath.ValueOrDefault(settings).Should().Be(confirmedPath);
