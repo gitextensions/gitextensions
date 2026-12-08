@@ -22,11 +22,10 @@ using PhoneticRuleCollection = List<PhoneticRule>;
 /// The WordDictionary class contains all the logic for managing the word list.
 /// </summary>
 [ToolboxBitmap(typeof(WordDictionary), "Dictionary.bmp")]
-public partial class WordDictionary : Component
+public sealed partial class WordDictionary : Component
 {
     private string _dictionaryFile = Thread.CurrentThread.CurrentCulture.Name + ".dic";
     private int _maxStripLength = -1;
-    private int _combineSuffixEntryCount;
     private Container _components;
 
     [GeneratedRegex(@"[^\s]+")]
@@ -326,64 +325,40 @@ public partial class WordDictionary : Component
 
         // every candidate is a word with an affix removed and some strip chars added
         int maxLength = word.Length + _maxStripLength;
-        int scratchLength = maxLength + _maxStripLength;
+        int scratchLength = maxLength + maxLength + _maxStripLength;
         Span<char> scratch = scratchLength <= 256 ? stackalloc char[256] : new char[scratchLength];
 
-        // Step 3 Remove suffix, Search BaseWords
-        // save suffixed words (fixed stride of maxLength) for use when removing prefix
-        int combineCapacity = _combineSuffixEntryCount;
-        Span<char> suffixChars = combineCapacity * maxLength <= 2048 ? stackalloc char[combineCapacity * maxLength] : new char[combineCapacity * maxLength];
-        Span<int> suffixLengths = combineCapacity <= 128 ? stackalloc int[combineCapacity] : new int[combineCapacity];
-        int suffixCount = 0;
+        // a prefix is removed from a candidate with its suffix removed, so both are needed at the same time
+        Span<char> suffixScratch = scratch[..maxLength];
+        Span<char> prefixScratch = scratch[maxLength..];
 
+        // Step 3 Remove suffix, Search BaseWords
         foreach (AffixRule rule in SuffixRules.Values)
         {
             foreach (AffixEntry entry in rule.AffixEntries)
             {
-                int length = AffixUtility.RemoveSuffix(word, entry, scratch);
+                int length = AffixUtility.RemoveSuffix(word, entry, suffixScratch);
                 if (length < 0)
                 {
                     continue;
                 }
 
-                ReadOnlySpan<char> tempWord = scratch[..length];
+                ReadOnlySpan<char> tempWord = suffixScratch[..length];
                 if (HasAffixKey(baseWords, tempWord, rule.Name[0]))
                 {
                     return true; // word found
                 }
 
-                if (rule.AllowCombine)
+                // check if it is a word after prefix is removed, instead of keeping the word with the suffix removed
+                if (rule.AllowCombine && HasPrefixedBaseWord(baseWords, tempWord, prefixScratch))
                 {
-                    // saving word to check if it is a word after prefix is removed
-                    tempWord.CopyTo(suffixChars[(suffixCount * maxLength)..]);
-                    suffixLengths[suffixCount] = length;
-                    suffixCount++;
+                    return true; // word found
                 }
             }
         }
 
         // Step 4 Remove Prefix, Search BaseWords
-        foreach (AffixRule rule in PrefixRules.Values)
-        {
-            foreach (AffixEntry entry in rule.AffixEntries)
-            {
-                if (HasPrefixedBaseWord(baseWords, word, entry, rule.Name[0], scratch))
-                {
-                    return true; // word found
-                }
-
-                for (int i = 0; i < suffixCount; i++)
-                {
-                    ReadOnlySpan<char> suffixWord = suffixChars.Slice(i * maxLength, suffixLengths[i]);
-                    if (HasPrefixedBaseWord(baseWords, suffixWord, entry, rule.Name[0], scratch))
-                    {
-                        return true; // word found
-                    }
-                }
-            }
-        }
-
-        return false;
+        return HasPrefixedBaseWord(baseWords, word, prefixScratch);
     }
 
     private static bool HasAffixKey(Dictionary<string, Word>.AlternateLookup<ReadOnlySpan<char>> baseWords, ReadOnlySpan<char> word, char affixKey)
@@ -392,15 +367,24 @@ public partial class WordDictionary : Component
         return baseWords.TryGetValue(word, out Word? baseWord) && baseWord.AffixKeys.Contains(affixKey);
     }
 
-    private static bool HasPrefixedBaseWord(
+    private bool HasPrefixedBaseWord(
         Dictionary<string, Word>.AlternateLookup<ReadOnlySpan<char>> baseWords,
         ReadOnlySpan<char> word,
-        AffixEntry entry,
-        char affixKey,
         Span<char> scratch)
     {
-        int length = AffixUtility.RemovePrefix(word, entry, scratch);
-        return length >= 0 && HasAffixKey(baseWords, scratch[..length], affixKey);
+        foreach (AffixRule rule in PrefixRules.Values)
+        {
+            foreach (AffixEntry entry in rule.AffixEntries)
+            {
+                int length = AffixUtility.RemovePrefix(word, entry, scratch);
+                if (length >= 0 && HasAffixKey(baseWords, scratch[..length], rule.Name[0]))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private void EnsureAffixLimits()
@@ -419,21 +403,14 @@ public partial class WordDictionary : Component
             }
         }
 
-        int combineSuffixEntryCount = 0;
         foreach (AffixRule rule in SuffixRules.Values)
         {
             foreach (AffixEntry entry in rule.AffixEntries)
             {
                 maxStripLength = Math.Max(maxStripLength, entry.StripCharacters.Length);
             }
-
-            if (rule.AllowCombine)
-            {
-                combineSuffixEntryCount += rule.AffixEntries.Count;
-            }
         }
 
-        _combineSuffixEntryCount = combineSuffixEntryCount;
         _maxStripLength = maxStripLength;
     }
 #nullable restore

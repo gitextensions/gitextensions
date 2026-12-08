@@ -8,6 +8,13 @@ namespace GitUITests.SpellChecker;
 [TestFixture]
 public sealed class SpellingTests
 {
+    // more combinable suffixes than fit in the stack buffers of a lookup
+    private const int LargeAffixEntryCount = 5000;
+
+    private const int LookupCount = 100;
+
+    private const long AllocationBudgetInBytes = 1024;
+
     // a word longer than the stack buffers used by the span based lookups
     private static readonly string _longWord = new('a', 300);
 
@@ -136,6 +143,47 @@ public sealed class SpellingTests
 
         _spelling.FindWord((_longWord + "z").AsSpan(), out foundWord).Should().BeFalse();
         foundWord.Should().BeNull();
+    }
+
+    [TestCase(true, "walk", true)]
+    [TestCase(true, "walks", true)]
+    [TestCase(true, "rewalk", true)]
+    [TestCase(true, "rewalks", true)] // prefix and suffix
+    [TestCase(true, "qwks", false)] // suffix without base word
+    [TestCase(true, "reqwks", false)]
+    [TestCase(false, "walks", true)]
+    [TestCase(false, "rewalks", false)]
+    [TestCase(false, "qwks", false)]
+    public void FindWord_should_find_only_known_words_with_large_affix_dictionary(bool hasPrefixRules, string word, bool expected)
+    {
+        using WordDictionary dictionary = CreateLargeAffixDictionary(_dictionaryFolder, hasPrefixRules);
+        using Spelling spelling = new() { Dictionary = dictionary };
+
+        spelling.FindWord(word.AsSpan(), out string? foundWord).Should().Be(expected);
+        foundWord.Should().Be(expected ? word : null);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void FindWord_should_not_allocate_for_unknown_word_with_large_affix_dictionary(bool hasPrefixRules)
+    {
+        using WordDictionary dictionary = CreateLargeAffixDictionary(_dictionaryFolder, hasPrefixRules);
+        using Spelling spelling = new() { Dictionary = dictionary };
+
+        // the first lookups do the allocations that are only needed once
+        spelling.FindWord("walkz".AsSpan(), out _);
+        spelling.FindWord("qwks".AsSpan(), out _);
+
+        long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < LookupCount; i++)
+        {
+            spelling.FindWord("walkz".AsSpan(), out _);
+            spelling.FindWord("qwks".AsSpan(), out _);
+        }
+
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
+
+        allocated.Should().BeLessThan(AllocationBudgetInBytes);
     }
 
     [TestCase("walk")]
@@ -315,6 +363,36 @@ public sealed class SpellingTests
     public int EditDistance_should_count_non_ascii_chars(string source, string target, bool positionPriority)
     {
         return _spelling.EditDistance(source, target, positionPriority);
+    }
+
+    private static WordDictionary CreateLargeAffixDictionary(string dictionaryFolder, bool hasPrefixRules)
+    {
+        string dictionaryFile = $"large-affix-{hasPrefixRules}.dic";
+        File.WriteAllLines(Path.Combine(dictionaryFolder, dictionaryFile), CreateLargeAffixDictionaryLines(hasPrefixRules), new UTF8Encoding(false));
+
+        WordDictionary dictionary = new() { DictionaryFolder = dictionaryFolder, DictionaryFile = dictionaryFile };
+        dictionary.Initialize();
+        return dictionary;
+    }
+
+    private static List<string> CreateLargeAffixDictionaryLines(bool hasPrefixRules)
+    {
+        List<string> lines = [];
+        if (hasPrefixRules)
+        {
+            lines.AddRange(["[Prefix]", "A Y 1", "A   0     re         .", ""]);
+        }
+
+        lines.AddRange(["[Suffix]", $"S Y {LargeAffixEntryCount + 1}", "S   0     s          [^sxzhy]"]);
+
+        // suffixes that never match the tested words
+        for (int i = 0; i < LargeAffixEntryCount; i++)
+        {
+            lines.Add($"S   0     x{i}          .");
+        }
+
+        lines.AddRange(["", "[Words]", "walk/SA"]);
+        return lines;
     }
 
     private static void InEachCulture(Action<string> test)
