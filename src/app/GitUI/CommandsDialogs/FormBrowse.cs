@@ -2808,7 +2808,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 return;
             }
 
-            if (_dashboard?.Visible is not true)
+            if (_dashboard?.Visible is not true && !RightSplitContainer.Panel2Collapsed)
             {
                 // Native terminal windows can flicker when an ancestor is composited.
                 SetWindowCompositing(enabled: false);
@@ -2882,7 +2882,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return !Application.IsDarkModeEnabled;
         }
 
-        return _consoleTabPage is null || CommitInfoTabControl.SelectedTab != _consoleTabPage;
+        return RightSplitContainer.Panel2Collapsed || _consoleTabPage is null || CommitInfoTabControl.SelectedTab != _consoleTabPage;
     }
 
     public void ChangeTerminalActiveFolder(string path)
@@ -2970,7 +2970,14 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void RefreshSplitViewLayout()
     {
+        if (AppSettings.ShowSplitViewLayout && _dashboard?.Visible is not true
+            && _consoleTabPage is not null && CommitInfoTabControl.SelectedTab == _consoleTabPage)
+        {
+            SetWindowCompositing(enabled: false);
+        }
+
         RightSplitContainer.Panel2Collapsed = !AppSettings.ShowSplitViewLayout;
+        SetWindowCompositing(ShouldCompositeWindow());
         DiagnosticsClient.TrackEvent("Layout change",
             new Dictionary<string, string> { { nameof(AppSettings.ShowSplitViewLayout), AppSettings.ShowSplitViewLayout.ToString() } });
 
@@ -3184,6 +3191,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         public SplitterManager SplitterManager => _form._splitterManager;
         public TabPage TreeTabPage => _form.TreeTabPage;
         public FilterToolBar ToolStripFilters => _form.ToolStripFilters;
+        public ToolStripButton ToggleSplitViewLayout => _form.toggleSplitViewLayout;
         public CommitInfo.CommitInfo RevisionInfo => _form.RevisionInfo;
         public TabPage CommitInfoTabPage => _form.CommitInfoTabPage;
 

@@ -67,7 +67,9 @@ public class FormBrowseTests
     public void WindowCompositing_should_be_disabled_for_terminal_and_modal_dialogs()
     {
         bool showConsoleTab = AppSettings.ShowConEmuTab;
+        bool showSplitViewLayout = AppSettings.ShowSplitViewLayout;
         AppSettings.ShowConEmuTab.Value = true;
+        AppSettings.ShowSplitViewLayout.Value = true;
 
         try
         {
@@ -96,6 +98,26 @@ public class FormBrowseTests
                     tabs.SelectedTab = terminalTab;
                     IsWindowComposited(form).Should().BeFalse();
 
+                    ToolStripButton toggleSplitView = form.GetTestAccessor().ToggleSplitViewLayout;
+                    toggleSplitView.PerformClick();
+                    try
+                    {
+                        tabs.SelectedTab.Should().BeSameAs(terminalTab);
+                        terminalTab.Visible.Should().BeFalse();
+                        IsWindowComposited(form).Should().BeTrue();
+
+                        tabs.SelectedTab = initialTab;
+                        tabs.SelectedTab = terminalTab;
+                        IsWindowComposited(form).Should().BeTrue();
+                    }
+                    finally
+                    {
+                        toggleSplitView.PerformClick();
+                    }
+
+                    terminalTab.Visible.Should().BeTrue();
+                    IsWindowComposited(form).Should().BeFalse();
+
                     tabs.SelectedTab = initialTab;
                     IsWindowComposited(form).Should().BeTrue();
 
@@ -115,6 +137,7 @@ public class FormBrowseTests
         finally
         {
             AppSettings.ShowConEmuTab.Value = showConsoleTab;
+            AppSettings.ShowSplitViewLayout.Value = showSplitViewLayout;
         }
     }
 
