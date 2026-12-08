@@ -131,6 +131,11 @@ public class RevisionGraph : IRevisionGraphRowProvider
     /// </summary>
     public int Count { get; private set; }
 
+    /// <summary>
+    /// <see langword="true"/> if all revisions have been added, i.e. <see cref="Count"/> is final.
+    /// </summary>
+    public bool IsLoadingCompleted => _loadingCompleted;
+
     public bool OnlyFirstParent { get; set; }
     public ObjectId HeadId { get; set; }
 

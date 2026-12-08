@@ -222,9 +222,9 @@ internal sealed class RevisionGraphColumnProvider : ColumnProvider, IDisposable
         // Renders the row into the slot if the row and the rows it depends on are available.
         bool TryRenderRow(int row, int slot)
         {
-            // The segments in the next row are needed to render the lower half of the row (unless it is the last row)
-            if (_revisionGraph.GetSegmentsForRow(row) is null
-                || (row + 1 < _revisionGraph.Count && _revisionGraph.GetSegmentsForRow(row + 1) is null))
+            // Check IsLoadingCompleted before reading Count, which is final then
+            int? finalRowCount = _revisionGraph.IsLoadingCompleted ? _revisionGraph.Count : null;
+            if (!GraphRenderer.CanDrawItem(_revisionGraph.Config, row, finalRowCount, _revisionGraph.GetSegmentsForRow))
             {
                 return false;
             }
@@ -308,6 +308,11 @@ internal sealed class RevisionGraphColumnProvider : ColumnProvider, IDisposable
         internal RevisionGraphColumnProvider RevisionGraphColumnProvider { get; }
 
         internal GraphCache GraphCache => RevisionGraphColumnProvider._graphRenderCache;
+
+        /// <summary>
+        ///  The width of the rendered graph. If it changes, the render cache is reset.
+        /// </summary>
+        internal int ColumnWidth => RevisionGraphColumnProvider._columnWidth;
 
         internal HoverHighlightCalculator.TestAccessor HoverHighlight
             => RevisionGraphColumnProvider._hoverHighlight.GetTestAccessor();
