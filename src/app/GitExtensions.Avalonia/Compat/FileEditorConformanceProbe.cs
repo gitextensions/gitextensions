@@ -4,6 +4,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
+using GitExtensions.Platform;
 using GitExtensions.Shims.WinForms;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;
@@ -18,7 +19,7 @@ internal static class FileEditorConformanceProbe
     {
         string? report = Environment.GetEnvironmentVariable("GITEXTENSIONS_FILEEDITOR_CONFORMANCE_REPORT");
         string? text = Environment.GetEnvironmentVariable("GITEXTENSIONS_FILEEDITOR_CONFORMANCE_TEXT");
-        if (!FlatpakEnvironment.IsFlatpak() || string.IsNullOrEmpty(report) || string.IsNullOrEmpty(text))
+        if (!AppPlatform.IsFlatpak || string.IsNullOrEmpty(report) || string.IsNullOrEmpty(text))
         {
             return;
         }
