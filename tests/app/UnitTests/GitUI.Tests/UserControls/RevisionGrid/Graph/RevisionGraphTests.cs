@@ -20,7 +20,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = false;
         AppSettings.StraightenGraphDiagonals.Value = false;
-        AppSettings.ReservedLanesBranchNames = "main[^/]*|master[^/]*;dev[^/]*";
+        AppSettings.ReservedLanesBranchNames.Value = "main[^/]*|master[^/]*;dev[^/]*";
     }
 
     private void Setup(bool mergeGraphLanesHavingCommonParent, bool finishLoading = false, IEnumerable<GitRevision>? revisions = null)
@@ -234,7 +234,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        AppSettings.ReservedLanesBranchNames = "A;B;C;D";
+        AppSettings.ReservedLanesBranchNames.Value = "A;B;C;D";
         await VerifyGraphLayoutAsync(" 1  2:1  3:1,2  4:1:D  5:3 6:5:B 7:5:A 8:1:C ");
     }
 
@@ -355,7 +355,7 @@ public class RevisionGraphTests
     [Test]
     public async Task IsolatedNodeInTopRowDoesNotCrash([Values("main;dev", "dev;main")] string reservedLanes)
     {
-        AppSettings.ReservedLanesBranchNames = reservedLanes;
+        AppSettings.ReservedLanesBranchNames.Value = reservedLanes;
 
         await VerifyGraphLayoutAsync(" 1 2:1 3:2:dev 4:3 5::main ");
     }
@@ -426,7 +426,7 @@ public class RevisionGraphTests
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
 
-        AppSettings.ReservedLanesBranchNames = "A;B;C;D";
+        AppSettings.ReservedLanesBranchNames.Value = "A;B;C;D";
         await VerifyGraphLayoutAsync(" 1 2:1 3:2 4:2,3 5:1:C 6:4 7:6 8:6,7 9:8:A 10:1:B 11:1:D ");
     }
 
@@ -445,7 +445,7 @@ public class RevisionGraphTests
     [Test]
     public async Task OnlyBranchesGetReservedLanes()
     {
-        AppSettings.ReservedLanesBranchNames = "A.*;B.*;C.*;D.*";
+        AppSettings.ReservedLanesBranchNames.Value = "A.*;B.*;C.*;D.*";
         await VerifyGraphLayoutAsync(" 1::A(local)  2::refs/remotes/origin/B  3::refs/tags/C(tag)  4::refs/stash/D  5::E ");
     }
 
@@ -455,7 +455,7 @@ public class RevisionGraphTests
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
 
-        AppSettings.ReservedLanesBranchNames = "A;B;C;D";
+        AppSettings.ReservedLanesBranchNames.Value = "A;B;C;D";
         await VerifyGraphLayoutAsync(" 1 2:1 A:2:A D:A:D 3:2 4:3 b:1 B:b:B 5:b C:5:C 6:4 7:6 ");
     }
 
@@ -465,7 +465,7 @@ public class RevisionGraphTests
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
 
-        AppSettings.ReservedLanesBranchNames = "A;B;C;D";
+        AppSettings.ReservedLanesBranchNames.Value = "A;B;C;D";
         await VerifyGraphLayoutAsync(" 1 2:1 3:1 4:2 A:3:A D:A:D 5:4 6:1 B:6:B C:6:C 7:5 ");
     }
 
@@ -475,7 +475,7 @@ public class RevisionGraphTests
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
 
-        AppSettings.ReservedLanesBranchNames = "A;B;C";
+        AppSettings.ReservedLanesBranchNames.Value = "A;B;C";
         await VerifyGraphLayoutAsync(" 1 2:1:C 3:1:B 4:1:A ");
     }
 
@@ -486,14 +486,14 @@ public class RevisionGraphTests
         AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
 
         // Lane C is reserved until bottom of graph and should be empty also after reserved lanes A,B have collapsed to common history
-        AppSettings.ReservedLanesBranchNames = "A;B;C;D";
+        AppSettings.ReservedLanesBranchNames.Value = "A;B;C;D";
         await VerifyGraphLayoutAsync(" 1 c:1:C  2:1   3:1 4:1,3    5:4 6:4,5   7:2  8:6,7 b:8:B  a:8,b:A  d:a:D ");
     }
 
     [Test]
     public async Task MergesCanUseReservedLaneBeforeFirstNode_1()
     {
-        AppSettings.ReservedLanesBranchNames = "A;B;C";
+        AppSettings.ReservedLanesBranchNames.Value = "A;B;C";
         await VerifyGraphLayoutAsync(" 1 2:1 3:1 4:1 5:3:B 6:2 7:4 8:6,5:A 9:7:C");
     }
 
@@ -502,7 +502,7 @@ public class RevisionGraphTests
         [Values("A;B;C", "A;C;B", "B;A;C", "B;C;A", "C;A;B", "C;B;A", "A;B", "B;A", "B;C", "C;B", "B")] string reservedLanes)
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
-        AppSettings.ReservedLanesBranchNames = reservedLanes;
+        AppSettings.ReservedLanesBranchNames.Value = reservedLanes;
 
         // Reserved lane B is merged into A and C.
         // When MergeGraphLanesHavingCommonParent is true, both merges should use B's lane above B.
@@ -515,7 +515,7 @@ public class RevisionGraphTests
         [Values("A;B;C", "A;C;B", "B;A;C", "B;C;A", "C;A;B", "C;B;A")] string reservedLanes)
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = false;
-        AppSettings.ReservedLanesBranchNames = reservedLanes;
+        AppSettings.ReservedLanesBranchNames.Value = reservedLanes;
 
         // When A is on the next line above, the merge from B to A does not actually occupy B's lane.
         // So, we can let the merge to C use B's lane.
@@ -529,7 +529,7 @@ public class RevisionGraphTests
         [Values("A;B;C", "A;C;B", "B;A;C", "B;C;A", "C;A;B", "C;B;A")] string reservedLanes)
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeCommonParent;
-        AppSettings.ReservedLanesBranchNames = reservedLanes;
+        AppSettings.ReservedLanesBranchNames.Value = reservedLanes;
 
         string commitSpecs = " 1 2:1 3:1:C 4:1:B  _i:4 _w:_i " + (withLaterMerge ? " 5:2,4:A" : "");
 

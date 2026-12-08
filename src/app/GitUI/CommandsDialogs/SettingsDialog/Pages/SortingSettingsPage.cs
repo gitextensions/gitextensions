@@ -82,7 +82,7 @@ public partial class SortingSettingsPage : SettingsPageWithHeader
         AppSettings.RefsSortBy.Value = (GitRefsSortBy)_NO_TRANSLATE_cmbBranchesSortBy.SelectedIndex;
         AppSettings.PrioritizedBranchNames.Value = txtPrioBranchNames.Text;
         AppSettings.PrioritizedRemoteNames.Value = txtPrioRemoteNames.Text;
-        AppSettings.ReservedLanesBranchNames = txtReservedLanesBranchNames.Text;
+        AppSettings.ReservedLanesBranchNames.Value = txtReservedLanesBranchNames.Text;
 
         ResourceManager.TranslatedStrings.Reinitialize();
         TranslatedStrings.Reinitialize();
