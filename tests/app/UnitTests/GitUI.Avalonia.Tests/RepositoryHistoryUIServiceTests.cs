@@ -139,6 +139,7 @@ public sealed class RepositoryHistoryUIServiceTests
         string path = Path.Join(Path.GetTempPath(), $"GitExtensions.RepositoryHistory-{Guid.NewGuid():N}");
         string gitDirectory = Path.Join(path, ".git");
         Directory.CreateDirectory(gitDirectory);
+        File.WriteAllText(Path.Join(gitDirectory, "HEAD"), "ref: refs/heads/main\n");
         IGitExecutor executor = Substitute.For<IGitExecutor>();
         executor.WorkingDir.Returns(path);
         executor.GetGitDirectory().Returns(gitDirectory);
@@ -433,6 +434,7 @@ public sealed class RepositoryHistoryUIServiceTests
         string path = Path.Join(Path.GetTempPath(), $"GitExtensions.RepositoryModifiers-{Guid.NewGuid():N}");
         string gitDirectory = Path.Join(path, ".git");
         Directory.CreateDirectory(gitDirectory);
+        File.WriteAllText(Path.Join(gitDirectory, "HEAD"), "ref: refs/heads/main\n");
         IGitExecutor executor = Substitute.For<IGitExecutor>();
         executor.WorkingDir.Returns(path);
         executor.GetGitDirectory().Returns(gitDirectory);

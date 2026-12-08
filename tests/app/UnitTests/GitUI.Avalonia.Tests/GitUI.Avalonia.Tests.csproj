@@ -43,8 +43,6 @@
              Link="CommandsDialogs\FormAddSubmoduleTests.cs" />
     <Compile Include="..\GitUI.Tests\CommandsDialogs\BrowseDialog\ReleaseVersionTests.cs"
              Link="CommandsDialogs\BrowseDialog\ReleaseVersionTests.cs" />
-    <Compile Include="..\GitUI.Tests\LeftPanel\WorktreeTreeTests.cs"
-             Link="LeftPanel\WorktreeTreeTests.cs" />
     <Compile Include="..\GitUI.Tests\UserControls\FileStatusListTests.cs"
              Link="UserControls\FileStatusListTests.cs" />
     <Compile Include="..\GitUI.Tests\UserControls\FileStatusDiffCalculatorTests.cs"

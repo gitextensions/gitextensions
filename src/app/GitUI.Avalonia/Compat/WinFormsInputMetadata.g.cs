@@ -707,7 +707,7 @@ internal static class WinFormsInputMetadata
             ["GitUI.CommandsDialogs.FormPush"] =
             [
                 new("AddRemote", 2, null, null),
-                new("BranchGrid", 0, null, null),
+                new("BranchGrid", 2, null, null),
                 new("BranchTab", 0, null, null),
                 new("ForcePushBranches", 1, null, null),
                 new("ForcePushOptionPanel", 0, null, null),
@@ -5505,7 +5505,7 @@ internal static class WinFormsInputMetadata
             ["GitUI.CommandsDialogs.FormPush"] =
             [
                 new("AddRemote", ["Top", "Right"], null, null, null, null, null, null, null, false, false),
-                new("BranchGrid", null, "Fill", null, null, null, null, null, null, false, false),
+                new("BranchGrid", null, "Fill", null, new Avalonia.Thickness(0, 0, 0, 0), null, null, null, null, false, false),
                 new("BranchTab", null, null, null, null, new Avalonia.Thickness(3, 3, 3, 3), null, null, null, false, false),
                 new("ForcePushBranches", null, null, true, null, null, null, null, null, false, false),
                 new("ForcePushOptionPanel", null, null, true, new Avalonia.Thickness(0, 0, 0, 0), null, null, null, null, false, false),
