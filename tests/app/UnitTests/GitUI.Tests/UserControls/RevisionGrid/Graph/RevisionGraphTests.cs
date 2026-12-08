@@ -523,6 +523,28 @@ public class RevisionGraphTests
     }
 
     [Test]
+    public async Task MergesCanUseReservedLaneBeforeFirstNode_SelectionChangedByLaterRef([Values] bool mergeGraphLanesHavingCommonParent)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.ReservedLanesBranchNames.Value = "A;B;C";
+
+        // Reserved lane B is merged into C. Then A, which also merges B, is added above B and C.
+        // So B moves from the first to the second lane and the merge from B to A is selected instead.
+        // The previous selection must not keep its reserved lane.
+        // The older history p0..p54 lets the row cache be built during loading also if graph crossings are reduced (which needs a look-ahead).
+        string olderHistory = string.Join(" ", Enumerable.Range(0, 55).Select(i => i == 0 ? "p0" : $"p{i}:p{i - 1}"));
+        await VerifyGraphLayoutAsync($" {olderHistory} 1:p54 2:1 3:1 4:1 5:3:B 6:2 7:4 9:7,5:C ", onLoadingProgress: (graph, commitCount, loadingCompleted) =>
+        {
+            if (!loadingCompleted && graph.Count == commitCount)
+            {
+                GitRevision a = new(ObjectId.Random()) { Subject = "8", ParentIds = [GetObjectId(graph, "6"), GetObjectId(graph, "5")] };
+                a.Refs = [new GitRef(Substitute.For<IGitModule>(), a.ObjectId, $"{GitRefName.RefsHeadsPrefix}A", remote: "")];
+                graph.Add(a);
+            }
+        });
+    }
+
+    [Test]
     public async Task ArtificialCommitsCanUseReservedLaneBeforeFirstNode(
         [Values] bool mergeCommonParent,
         [Values] bool withLaterMerge,

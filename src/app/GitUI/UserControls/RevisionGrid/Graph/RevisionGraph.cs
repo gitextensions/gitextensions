@@ -93,6 +93,12 @@ public class RevisionGraph : IRevisionGraphRowProvider
     /// </summary>
     private int _firstIndexForReservedLaneInvalidCount;
 
+    /// <summary>
+    ///  The merge segments which have been selected to use a reserved lane above the lane's first node.
+    ///  Their selection is undone before selecting again.
+    /// </summary>
+    private readonly List<RevisionGraphSegment> _segmentsSelectedForReservedLane = [];
+
     private int _straightenDiagonalsLookAhead => Config.StraightenGraphDiagonals ? _straightenLanesLookAhead / 2 : 0;
 
     /// <summary>
@@ -115,6 +121,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
         _orderedRowCacheStraightenedCompletely = false;
         _firstIndexForReservedLane = [];
         _firstIndexForReservedLaneInvalidCount = 0;
+        _segmentsSelectedForReservedLane.Clear();
         Config = new();
     }
 
@@ -1168,6 +1175,15 @@ public class RevisionGraph : IRevisionGraphRowProvider
         // is furthest counter-clockwise in the graph.
         void SelectSegmentsInReservedLane()
         {
+            // Undo the previous selection, which may be outdated by changed reserved lanes
+            foreach (RevisionGraphSegment segment in _segmentsSelectedForReservedLane)
+            {
+                segment.ReservedLaneIndex = int.MaxValue;
+                segment.MayUseReservedLane = false;
+            }
+
+            _segmentsSelectedForReservedLane.Clear();
+
             if (_firstIndexForReservedLane.Length == 0)
             {
                 return;
@@ -1229,12 +1245,15 @@ public class RevisionGraph : IRevisionGraphRowProvider
                     foreach (RevisionGraphSegment segment in segments)
                     {
                         segment.MayUseReservedLane = true;
+                        _segmentsSelectedForReservedLane.Add(segment);
                     }
                 }
                 else if (segments.Length > 0)
                 {
                     // Allow segment with most counter-clockwise child node
-                    segments.MinBy(Key)!.ReservedLaneIndex = lane;
+                    RevisionGraphSegment segment = segments.MinBy(Key)!;
+                    segment.ReservedLaneIndex = lane;
+                    _segmentsSelectedForReservedLane.Add(segment);
                 }
 
                 int Key(RevisionGraphSegment segment)
