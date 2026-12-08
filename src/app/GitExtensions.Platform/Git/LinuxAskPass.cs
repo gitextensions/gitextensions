@@ -15,21 +15,22 @@ public static class LinuxAskPass
     private const string AskPassVariable = "GIT_ASKPASS";
     private const string CoreAskPass = "core.askPass";
     private const string TerminalPromptVariable = "GIT_TERMINAL_PROMPT";
+    private static bool? _hasInheritedAskPass;
 
     /// <summary>
     ///  Detects an explicit askpass before the application's Git environment is initialized.
     /// </summary>
-    public static bool HasInheritedAskPass
-        => Environment.GetEnvironmentVariable(AskPassVariable) is not null
+    public static void CaptureInheritedEnvironment()
+        => _hasInheritedAskPass = Environment.GetEnvironmentVariable(AskPassVariable) is not null
             || Environment.GetEnvironmentVariable("SSH_ASKPASS") is not null;
 
     /// <summary>
     ///  Adds the application prompt as the fallback when the user has no explicit askpass.
     /// </summary>
     /// <returns>Whether the launcher was installed.</returns>
-    public static async Task<bool> InitializeAsync(string git, bool hasInheritedAskPass)
+    public static async Task<bool> InitializeAsync(string git)
     {
-        if (!OperatingSystem.IsLinux() || AppPlatform.IsFlatpak || hasInheritedAskPass
+        if (!OperatingSystem.IsLinux() || AppPlatform.IsFlatpak || _hasInheritedAskPass == true
             || Environment.GetEnvironmentVariable(AskPassVariable) is not null
             || Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR") is not { Length: > 0 } runtime
             || !Path.IsPathFullyQualified(runtime) || !Directory.Exists(runtime)
@@ -83,17 +84,17 @@ public static class LinuxAskPass
         string path = Path.Combine(instance, "askpass");
         try
         {
-            string app = Quote(executable);
+            string app = GitProcessEnvironment.QuoteForShell(executable);
             if (!string.IsNullOrEmpty(entryAssembly))
             {
-                app += " " + Quote(entryAssembly);
+                app += " " + GitProcessEnvironment.QuoteForShell(entryAssembly);
             }
 
             // Git executes GIT_ASKPASS directly. Recheck core.askPass in Git's working directory
             // so a repository override added after startup still has priority.
             string script = $$"""
                 #!/bin/sh
-                configured=$({{Quote(git)}} config --get {{CoreAskPass}} 2>/dev/null) || configured=
+                configured=$({{GitProcessEnvironment.QuoteForShell(git)}} config --get {{CoreAskPass}} 2>/dev/null) || configured=
                 if [ -n "$configured" ] && [ "$configured" != "$0" ]; then
                     exec "$configured" "$@"
                 fi
@@ -129,8 +130,6 @@ public static class LinuxAskPass
             Trace.TraceWarning($"Could not remove the Git credential prompt: {exception.Message}");
         }
     }
-
-    private static string Quote(string value) => "'" + value.Replace("'", "'\"'\"'", StringComparison.Ordinal) + "'";
 
     internal static class TestAccessor
     {
