@@ -286,11 +286,11 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
     }
 
     /// <summary>
-    ///  Returns true if the lane may be moved to the right.
+    ///  Returns true if the lane may be moved to the right by <paramref name="by"/> lanes using <see cref="MoveLanesRight(int, int)"/>.
     ///  Return false if moving the lane is not allowed because this would move the revision node,
     ///  which is fixed in a reserved lane.
     /// </summary>
-    public bool LaneMayBeMoved(int lane)
+    public bool LaneMayBeMoved(int lane, int by = 1)
     {
         BuildSegmentLanes();
         if (!_revisionLaneIsFixed || _revisionLane < lane)
@@ -299,13 +299,9 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
             return true;
         }
 
-        if (_gaps is not null && _gaps.Any(gap => gap > lane && gap < _revisionLane))
-        {
-            // ok, lane shift is absorbed by a gap before the revision lane
-            return true;
-        }
-
-        return false;
+        // Each step of the move uses up the next gap to the right. The revision node stays only if all steps are absorbed by gaps before it.
+        int gapsBeforeRevisionLane = _gaps?.Count(gap => gap > lane && gap < _revisionLane) ?? 0;
+        return gapsBeforeRevisionLane >= by;
     }
 
     public void MoveLanesRight(int fromLane, int by)

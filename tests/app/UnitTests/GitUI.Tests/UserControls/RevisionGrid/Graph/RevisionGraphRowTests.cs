@@ -106,4 +106,33 @@ public class RevisionGraphRowTests
         revisionGraphRow.GetLaneForSegment(_segment1).Index.Should().Be(expectedLane1);
         revisionGraphRow.GetLaneForSegment(_segment2).Index.Should().Be(expectedLane2);
     }
+
+    [TestCase(0, 1, true)] // the gap at lane 1 absorbs the move
+    [TestCase(0, 2, false)] // the second step would move the revision node
+    [TestCase(2, 1, false)] // the lane of the revision node itself
+    [TestCase(3, 1, false)]
+    [TestCase(4, 2, true)] // right of the revision node
+    public void LaneMayBeMoved_should_return_whether_the_fixed_revision_node_stays(int lane, int by, bool expected)
+    {
+        // Lanes: 0: _segment1, 1: gap, 2: _segment2, 3: revision node (fixed)
+        RevisionGraphRow revisionGraphRow = CreateRowWithFixedRevisionLaneAndGap();
+        revisionGraphRow.GetCurrentRevisionLane().Should().Be(3);
+
+        revisionGraphRow.LaneMayBeMoved(lane, by).Should().Be(expected);
+
+        // Verify the prediction by actually moving the lanes in a new row
+        RevisionGraphRow movedRow = CreateRowWithFixedRevisionLaneAndGap();
+        movedRow.MoveLanesRight(lane, by);
+        (movedRow.GetCurrentRevisionLane() == 3).Should().Be(expected);
+
+        RevisionGraphRow CreateRowWithFixedRevisionLaneAndGap()
+        {
+            RevisionGraphRevision revision = new(ObjectId.Random(), guessScore: 0);
+            RevisionGraphSegment revisionSegment = new(parent: new(ObjectId.Random(), guessScore: 0), child: revision);
+            RevisionGraphRow row = new(revision, [_segment1, _segment2, revisionSegment], mergeGraphLanesHavingCommonParent: true, revisionLaneIsFixed: true);
+            row.GetCurrentRevisionLane().Should().Be(2);
+            row.MoveLanesRight(1);
+            return row;
+        }
+    }
 }

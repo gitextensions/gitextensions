@@ -1099,7 +1099,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
                                 return false;
                             }
 
-                            if (!endRow.LaneMayBeMoved(endLane.Index))
+                            if (!endRow.LaneMayBeMoved(endLane.Index, moveBy))
                             {
                                 return false;
                             }
