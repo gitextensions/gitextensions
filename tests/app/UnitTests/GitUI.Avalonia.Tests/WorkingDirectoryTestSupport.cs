@@ -32,6 +32,9 @@ internal static class WorkingDirectoryTestSupport
         string root = Path.Join(Path.GetTempPath(), "WorkingDirectoryTests-" + Guid.NewGuid().ToString("N"));
         string path = Path.Join(root, name);
         Directory.CreateDirectory(Path.Join(path, ".git"));
+
+        // A Git directory counts as a repository only once it has a HEAD.
+        File.WriteAllText(Path.Join(path, ".git", "HEAD"), "ref: refs/heads/main\n");
         Directories.Add(root);
         return path;
     }
