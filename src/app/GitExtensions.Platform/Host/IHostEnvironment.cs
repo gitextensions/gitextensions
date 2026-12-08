@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using GitExtensions.Platform.Distribution;
 
 namespace GitExtensions.Platform.Host;
 
@@ -9,8 +8,6 @@ namespace GitExtensions.Platform.Host;
 /// </summary>
 public interface IHostEnvironment
 {
-    HostBridge Bridge { get; }
-
     /// <summary>
     ///  Finds a program on the host: an absolute path, or a name on the host <c>PATH</c> (plus Homebrew on macOS).
     ///  On Linux, when the name is not on the <c>PATH</c>, the first installed Flatpak application among

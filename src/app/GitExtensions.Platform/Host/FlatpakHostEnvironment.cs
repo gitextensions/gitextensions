@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using GitExtensions.Platform.Distribution;
 
 namespace GitExtensions.Platform.Host;
 
@@ -42,8 +41,6 @@ public sealed class FlatpakHostEnvironment : IHostEnvironment
         _query = query;
         _spawnPath = spawnPath;
     }
-
-    public HostBridge Bridge => HostBridge.FlatpakSpawn;
 
     public async Task<HostProgram?> LocateAsync(string name, IReadOnlyCollection<string>? flatpakAppIds = null, CancellationToken cancellationToken = default)
     {
