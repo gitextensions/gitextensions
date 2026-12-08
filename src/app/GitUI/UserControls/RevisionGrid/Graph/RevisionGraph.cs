@@ -1019,9 +1019,10 @@ public class RevisionGraph : IRevisionGraphRowProvider
                         IRevisionGraphRow nextRow = localOrderedRowCache[currentIndex + 1];
                         int nextLane = nextRow.GetLaneForSegment(segmentOrAncestor).Index;
                         int deltaNext = currentLane - nextLane;
-                        if (nextLane >= 0 && Math.Sign(deltaNext) == Math.Sign(deltaPrev) && Math.Abs(deltaNext + deltaPrev) >= 3 && !IsPrevLaneDiagonal(Math.Sign(deltaPrev)) && !IsNextLaneDiagonal())
+                        int moveBy = deltaNext < 0 ? -deltaNext : deltaPrev;
+                        if (nextLane >= 0 && Math.Sign(deltaNext) == Math.Sign(deltaPrev) && Math.Abs(deltaNext + deltaPrev) >= 3 && !IsPrevLaneDiagonal(Math.Sign(deltaPrev)) && !IsNextLaneDiagonal()
+                            && currentRow.LaneMayBeMoved(currentLane, moveBy))
                         {
-                            int moveBy = deltaNext < 0 ? -deltaNext : deltaPrev;
                             currentRow.MoveLanesRight(currentLane, moveBy);
                             currentLane += moveBy;
                             moved = true;

@@ -545,6 +545,19 @@ public class RevisionGraphTests
     }
 
     [Test]
+    public async Task ReservedLaneNodeIsNotMovedByJoiningMultiLaneCrossings([Values] bool mergeGraphLanesHavingCommonParent)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.StraightenGraphDiagonals.Value = true;
+        AppSettings.ReservedLanesBranchNames.Value = "A;B;C";
+
+        // Joining the multi-lane crossings must not move the node c1 out of the reserved lane C.
+        // (Moving it made the straightening loop endlessly, too.)
+        await VerifyGraphLayoutAsync(" 0 1:0:C 2:1,0 3:0:A 4:3,0:B 8:4 ")
+            .WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
+    [Test]
     public async Task ArtificialCommitsCanUseReservedLaneBeforeFirstNode(
         [Values] bool mergeCommonParent,
         [Values] bool withLaterMerge,
@@ -1007,6 +1020,17 @@ public class RevisionGraphTests
             IRevisionGraphRow row = graph.GetSegmentsForRow(rowIndex)!;
             List<int> usedLanes = row.Segments.Select(s => row.GetLaneForSegment(s).Index).Append(row.GetCurrentRevisionLane()).Distinct().ToList();
             row.GetLaneCount().Should().Be(usedLanes.Max() + 1);
+        }
+
+        // Verify that nodes in a reserved lane stay in it (e.g. are not moved by straightening)
+        for (int rowIndex = 0; rowIndex < graph.GetCachedCount(); ++rowIndex)
+        {
+            IRevisionGraphRow row = graph.GetSegmentsForRow(rowIndex)!;
+            RevisionGraphSegment? firstParentSegment = row.Segments.FirstOrDefault(s => s.Child == row.Revision && s.Parent == row.Revision.Parents.FirstOrDefault());
+            if (firstParentSegment?.ReservedLaneIndex < int.MaxValue)
+            {
+                row.GetCurrentRevisionLane().Should().Be(firstParentSegment.ReservedLaneIndex, $"row {rowIndex} ({row.Revision.GitRevision?.Subject}) is in a reserved lane");
+            }
         }
 
         if (!new RevisionGraphConfig().ReduceGraphCrossings)
