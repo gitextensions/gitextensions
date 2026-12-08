@@ -167,11 +167,11 @@ public sealed class FlatpakCredentialsTests
     [TestCase(true, 44, 0, false, "noHelper")]
     [TestCase(true, 1, 0, false, "unavailable")]
     [TestCase(false, 0, 0, false, "unavailable")]
-    [TestCase(true, 45, 3, false, "noHelper+memory")]
+    [TestCase(true, 45, 3, false, "noHelper+keyring")]
     [TestCase(true, 0, 3, false, null)]
     [TestCase(true, 0, 0, true, null)]
-    [TestCase(true, 0, 3, true, "memory")]
-    [TestCase(false, 0, 3, true, "memory")]
+    [TestCase(true, 0, 3, true, "keyring")]
+    [TestCase(false, 0, 3, true, "keyring")]
     public async Task Status_should_describe_the_storage_that_actually_answers(
         bool hostAccess, int hostHelpers, int store, bool builtIn, string? expected)
     {
@@ -183,8 +183,8 @@ public sealed class FlatpakCredentialsTests
         {
             "noHelper" => messages.NoHostCredentialHelper,
             "unavailable" => messages.HostCredentialsUnavailable,
-            "memory" => messages.CredentialsInMemory,
-            "noHelper+memory" => $"{messages.NoHostCredentialHelper} {messages.CredentialsInMemory}",
+            "keyring" => messages.KeyringUnavailable,
+            "noHelper+keyring" => $"{messages.NoHostCredentialHelper} {messages.KeyringUnavailable}",
             _ => null,
         });
         if (builtIn)

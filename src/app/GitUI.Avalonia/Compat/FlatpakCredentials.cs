@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using GitCommands;
 using GitCommands.Settings;
+using GitExtensions.Platform.Credentials;
 
 namespace GitUI.Compat;
 
@@ -17,7 +18,7 @@ internal static class FlatpakCredentials
     private const int HostHelperMissingExitCode = 45;
 
     private static Func<ProcessStartInfo, Task<(int ExitCode, string Output, string Error)>> _query = FlatpakHost.QueryAsync;
-    private static Func<string, Task<int>> _store = action => FlatpakCredentialStore.RunAsync(action, TextReader.Null, TextWriter.Null);
+    private static Func<string, Task<int>> _store = CredentialHelperApplication.RunSettingsActionAsync;
     private static Task<bool>? _hostAccess;
 
     /// <summary>
@@ -104,7 +105,7 @@ internal static class FlatpakCredentials
     }
 
     internal static async Task<string?> GetStoreStatusAsync(Func<string, Task<int>> store, HostGitMessages messages)
-        => await store("probe") == FlatpakCredentialStore.UnavailableExitCode ? messages.CredentialsInMemory : null;
+        => await store("probe") != (int)CredentialStoreStatus.Available ? messages.KeyringUnavailable : null;
 
     /// <summary>
     ///  Erases every credential in the built-in storage. Host helpers are not touched.

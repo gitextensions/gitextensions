@@ -66,22 +66,15 @@ bundled and host Git:
   host in their usual environment, including helpers that use the host keyring. Host-Git mode
   runs those helpers directly. A configured helper that has no entry for the remote is not
   replaced: Git asks in the Git Extensions prompt and the helper stores the answer.
-- **Built-in credential storage**. Git runs the application itself as its credential helper
-  (`GitExtensions.Avalonia --git-credential`). Credentials are kept in
-  `~/.var/app/<app-id>/data/GitExtensions/credentials`, a private file encrypted with AES-GCM.
-  The key is derived from the secret that the desktop's Secret portal keeps for the application
-  in the user's keyring (gnome-keyring, KWallet or oo7, as the desktop configures), so the file
-  is unreadable without the unlocked keyring. The application never receives access to the
-  host keyring itself (`org.freedesktop.secrets`). Host Git reaches the storage by starting the
-  installed application again, like the password prompt. "Forget saved credentials" erases
-  only this storage.
+- **Built-in credential storage**. Git starts the application as its credential helper
+  (`GitExtensions.Avalonia --git-credential`). Libsecret keeps the encrypted keyring in
+  `~/.var/app/<app-id>/data/keyrings/default.keyring` and uses the desktop Secret portal
+  to unlock it. Host Git reaches the same keyring through the installed application.
+  **Forget saved credentials** removes entries written by Git Extensions.
 
-The built-in storage also answers when host helpers are selected but cannot be used: no host
-helper is configured, host Git is missing, or the host-command permission was withdrawn. Without
-a Secret portal, credentials are kept in memory by `git credential-cache` for one hour while the
-application runs, and nothing is written to disk. Settings states which of these applies. The two
-stores are separate; switching copies nothing. Git asks for a username and a password or token
-in the Git Extensions prompt when no store has an answer, and cancelling ends the attempt.
+The built-in storage also answers when host helpers are selected and unavailable. If the
+keyring cannot be opened, Git asks again the next time it needs the credential. Cancelling
+the Git Extensions prompt ends the operation.
 
 Without the host-command permission (`flatpak override --user
 --no-talk-name=org.freedesktop.Flatpak <app-id>`), Settings disables the host Git and host

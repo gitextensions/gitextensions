@@ -55,23 +55,6 @@ public sealed class XdgDesktopPortal : IXdgDesktopPortal
         }
     }
 
-    /// <summary>
-    ///  Asks the Secret portal to write this application's master secret to <paramref name="destination"/>.
-    ///  The secret is the same on every call while the application stays installed.
-    /// </summary>
-    /// <returns><see langword="true"/> when the portal wrote the secret.</returns>
-    internal static async Task<bool> RetrieveSecretAsync(SafeHandle destination, TimeSpan timeout)
-    {
-        using DBusConnection connection = await ConnectAsync();
-        MessageWriter writer = connection.GetMessageWriter();
-        writer.WriteMethodCallHeader(Destination, DesktopPath, "org.freedesktop.portal.Secret", "RetrieveSecret", "ha{sv}");
-        writer.WriteHandle(destination);
-        MessageBuffer message = WriteOptionsAndCreateMessage(connection, writer, ask: null, out string requestPath);
-
-        // Unlocking the desktop keyring may wait for the user, so the answer gets more time than a launch.
-        return await WaitForResponseAsync(connection, message, requestPath).WaitAsync(timeout) == 0;
-    }
-
     internal static async Task<Dictionary<string, Dictionary<string, VariantValue>>> ReadSettingsAsync(string[] namespaces)
     {
         using DBusConnection connection = await ConnectAsync();

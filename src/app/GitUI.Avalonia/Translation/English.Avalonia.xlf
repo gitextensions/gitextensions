@@ -46,8 +46,8 @@
         <source>Host credential helpers cannot be reached. The built-in credential storage is used instead.</source>
         <target />
       </trans-unit>
-      <trans-unit id="_credentialsInMemory.Text">
-        <source>No Secret portal is available. Credentials are kept in memory for one hour and are never saved.</source>
+      <trans-unit id="_keyringUnavailable.Text">
+        <source>The keyring is unavailable. Credentials are not saved.</source>
         <target />
       </trans-unit>
       <trans-unit id="_forgetCredentials.Text">

@@ -25,15 +25,27 @@ chmod +x "$root/package/libexec/git-core/git"
 bash "$sources/gitextensions-install-tools.sh" "$root/package" >/dev/null
 rm -f "$root/bundled.log"
 
-# The application's built-in storage: records each request and answers from a fixed entry.
+# Record the wrapper protocol and use the real Linux helper when it is available.
 cat > "$root/package/bin/GitExtensions.Avalonia" <<SH
 #!/bin/bash
 [[ \${1:-} = --git-credential ]] || exit 2
 request=\$(cat)
 printf '%s\n%s\n--\n' "\$2" "\$request" >> "$root/store.log"
+if [[ -n \${GITEXTENSIONS_REAL_HELPER:-} ]]; then
+    printf '%s\n\n' "\$request" | exec "\$GITEXTENSIONS_TEST_DOTNET" "\$GITEXTENSIONS_REAL_HELPER" "\$@"
+fi
 if [[ \$2 = get ]]; then printf 'username=builtin-user\npassword=builtin-pass\n'; fi
 SH
 chmod +x "$root/package/bin/GitExtensions.Avalonia"
+
+if [[ -n ${GITEXTENSIONS_REAL_HELPER:-} ]]; then
+    export SECRET_BACKEND=file SECRET_FILE_TEST_PATH="$root/test.keyring" SECRET_FILE_TEST_PASSWORD=disposable-keyring
+    export GITEXTENSIONS_KEYRING_MAY_UNLOCK=1 GITEXTENSIONS_TEST_DOTNET
+    GITEXTENSIONS_TEST_DOTNET=$(command -v dotnet)
+    "$GITEXTENSIONS_TEST_DOTNET" "$GITEXTENSIONS_REAL_HELPER" --git-credential probe
+    printf 'protocol=https\nhost=example.com\nusername=builtin-user\npassword=builtin-pass\n\n' \
+        | "$GITEXTENSIONS_TEST_DOTNET" "$GITEXTENSIONS_REAL_HELPER" --git-credential store
+fi
 
 export GITEXTENSIONS_FLATPAK_PREFIX="$root/package" GITEXTENSIONS_FLATPAK_SPAWN="$root/spawn" FLATPAK_ID=org.example.Test
 export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=
@@ -124,16 +136,29 @@ bridge-no-helper|bridge-denied|bridge-no-host-git)
     grep -Fx 'get' "$root/store.log"
     grep -Fx 'host=example.com' "$root/store.log"
     ;;
-host-git-builtin|host-git-no-helper|host-git-helper)
+host-git-builtin|host-git-no-helper|host-git-helper|host-git-no-env-leak)
     case "$scenario" in
     host-git-builtin) export GITEXTENSIONS_CREDENTIAL_STORE=builtin; host_helper 'echo password=host-pass';;
     host-git-helper) host_helper 'echo username=host-user; echo password=host-pass';;
+    host-git-no-env-leak)
+        host_helper 'echo username=host-user; echo password=host-pass'
+        export GITEXTENSIONS_CREDENTIAL_CONFIG_START=1 GIT_CONFIG_COUNT=3
+        export GIT_CONFIG_KEY_0=core.abbrev GIT_CONFIG_VALUE_0=12
+        export GIT_CONFIG_KEY_1=credential.helper GIT_CONFIG_VALUE_1=
+        export GIT_CONFIG_KEY_2=credential.helper GIT_CONFIG_VALUE_2='!exit 41'
+        ;;
     esac
     export GITEXTENSIONS_HOST_GIT_SELECTED=1
     fill
     tr '\0' '\n' < "$root/host.log" > "$root/host.txt"
     helper='credential.helper=!flatpak run --command=GitExtensions.Avalonia org.example.Test --git-credential'
-    if [[ $scenario = host-git-helper ]]; then
+    if [[ $scenario = host-git-helper || $scenario = host-git-no-env-leak ]]; then
+        if [[ $scenario = host-git-no-env-leak ]]; then
+            tr '\0' '\n' < "$root/spawn.log" > "$root/spawn.txt"
+            grep -Fx -- '--env=GIT_CONFIG_COUNT=1' "$root/spawn.txt"
+            grep -Fx -- '--env=GIT_CONFIG_KEY_0=core.abbrev' "$root/spawn.txt"
+            ! grep -E 'GIT_CONFIG_(KEY|VALUE)_[12]=' "$root/spawn.txt"
+        fi
         grep -Fx 'password=host-pass' "$root/output"
         test ! -e "$root/store.log"
         ! grep -Fx "$helper" "$root/host.txt"

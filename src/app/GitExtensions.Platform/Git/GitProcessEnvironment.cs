@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using GitExtensions.Platform.Credentials;
 
 namespace GitExtensions.Platform.Git;
@@ -8,6 +9,10 @@ namespace GitExtensions.Platform.Git;
 /// </summary>
 public static class GitProcessEnvironment
 {
+    private const string ConfigCount = "GIT_CONFIG_COUNT";
+    private static readonly Lock _sync = new();
+    private static Dictionary<string, string?>? _savedOverrides;
+
     /// <summary>
     ///  Marks the index of the application's first credential configuration override.
     /// </summary>
@@ -46,8 +51,84 @@ public static class GitProcessEnvironment
         overrides.Add($"GIT_CONFIG_VALUE_{first}", string.Empty);
         overrides.Add($"GIT_CONFIG_KEY_{second}", "credential.helper");
         overrides.Add($"GIT_CONFIG_VALUE_{second}", command);
-        overrides.Add("GIT_CONFIG_COUNT", (start + 2).ToString(CultureInfo.InvariantCulture));
+        overrides.Add(ConfigCount, (start + 2).ToString(CultureInfo.InvariantCulture));
         return overrides;
+    }
+
+    /// <summary>
+    ///  Applies the Linux credential preference to Git processes started by the application.
+    /// </summary>
+    public static void ApplyCredentialSettings(bool useBuiltInStorage)
+    {
+        if (!AppPlatform.IsLinux || Assembly.GetEntryAssembly()?.GetName().Name != "GitExtensions.Avalonia")
+        {
+            return;
+        }
+
+        lock (_sync)
+        {
+            // Non-dialog Git operations inherit the noninteractive policy. Process dialogs
+            // override it only for the child they start.
+            Environment.SetEnvironmentVariable(MayUnlockKeyring, "0");
+            if (_savedOverrides is not null)
+            {
+                RestoreOverrides(_savedOverrides);
+                _savedOverrides = null;
+            }
+
+            IReadOnlyDictionary<string, string> overrides = BuildCredentialOverrides(useBuiltInStorage,
+                Environment.GetEnvironmentVariable(ConfigCount), Environment.ProcessPath, Assembly.GetEntryAssembly()?.Location,
+                Environment.GetEnvironmentVariable("APPIMAGE"));
+            if (overrides.Count == 0)
+            {
+                return;
+            }
+
+            _savedOverrides = overrides.Keys.ToDictionary(key => key, Environment.GetEnvironmentVariable, StringComparer.Ordinal);
+            foreach ((string name, string value) in overrides)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+        }
+    }
+
+    /// <summary>
+    ///  Restores the user's credential configuration for a separate terminal session.
+    /// </summary>
+    public static void RestoreTerminalEnvironment(IDictionary<string, string?> environment)
+    {
+        lock (_sync)
+        {
+            if (_savedOverrides is not null)
+            {
+                foreach ((string name, string? value) in _savedOverrides)
+                {
+                    if (value is null)
+                    {
+                        environment.Remove(name);
+                    }
+                    else
+                    {
+                        environment[name] = value;
+                    }
+                }
+            }
+        }
+
+        LinuxAskPass.RestoreTerminalEnvironment(environment);
+        environment.Remove(MayUnlockKeyring);
+    }
+
+    private static void RestoreOverrides(Dictionary<string, string?> previous)
+    {
+        Environment.SetEnvironmentVariable(ConfigCount, previous[ConfigCount]);
+        foreach ((string name, string? value) in previous)
+        {
+            if (name != ConfigCount)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+        }
     }
 
     private static string? BuildHelperCommand(string? processPath, string? entryAssembly, string? appImage)
