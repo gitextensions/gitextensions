@@ -81,6 +81,7 @@ public sealed class Executable : IExecutable
         private readonly ProcessOperation _logOperation;
         private readonly Task _outputErrDrainTask = Task.CompletedTask;
         private readonly Task _outputStdDrainTask = Task.CompletedTask;
+        private readonly TimeSpan _outDrainTimeout = TimeSpan.FromMilliseconds(500);
         private readonly Process _process;
         private readonly bool _redirectInput;
         private readonly bool _redirectOutput;
@@ -331,8 +332,8 @@ public sealed class Executable : IExecutable
         {
             int exitCode = await _exitTaskCompletionSource.Task.ConfigureAwait(continueOnCapturedContext: false);
             await Task.WhenAll(
-                _outputStdDrainTask.WaitAsync(TimeSpan.FromMilliseconds(500), _cancellationToken),
-                _outputErrDrainTask.WaitAsync(TimeSpan.FromMilliseconds(500), _cancellationToken))
+                _outputStdDrainTask.WaitAsync(_outDrainTimeout, _cancellationToken),
+                _outputErrDrainTask.WaitAsync(_outDrainTimeout, _cancellationToken))
                 .ConfigureAwait(continueOnCapturedContext: false);
             return exitCode;
         }
@@ -401,8 +402,8 @@ public sealed class Executable : IExecutable
                 try
                 {
                     await Task.WhenAll(_processExitTask ?? Task.CompletedTask,
-                        _outputErrDrainTask.WaitAsync(TimeSpan.FromMilliseconds(500), _cancellationToken),
-                        _outputStdDrainTask.WaitAsync(TimeSpan.FromMilliseconds(500), _cancellationToken))
+                        _outputErrDrainTask.WaitAsync(_outDrainTimeout, _cancellationToken),
+                        _outputStdDrainTask.WaitAsync(_outDrainTimeout, _cancellationToken))
                         .ConfigureAwait(continueOnCapturedContext: false);
                 }
                 catch (OperationCanceledException) when (_cancellationToken.IsCancellationRequested)
@@ -424,7 +425,7 @@ public sealed class Executable : IExecutable
                     _logOperation.NotifyDisposed();
                 }
             }
-            catch (Exception)
+            catch
             {
                 // give up
             }
