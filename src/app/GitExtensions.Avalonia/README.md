@@ -276,6 +276,10 @@ Process dialogs use the configured terminal when **Use Console Emulator for cons
 command dialogs** is enabled under **Advanced** settings. Choose Plain text in Console style or
 turn the option off to use redirected output. With the option off, the output uses the application's
 monospace font setting. Redirected output also takes over if a terminal cannot start.
+Outside Flatpak on Linux, Git Extensions can open its credential prompt through a private
+launcher under the desktop session's XDG runtime directory. The launcher honors the user's
+configured Git askpass and uses the application prompt as the fallback.
+
 Flatpak keeps the configured Git executable selection. For HTTPS Git operations, both
 bundled Git and host Git use the configured host credential helpers by default; **Settings →
 Paths → Credentials** can switch to built-in storage that the desktop's Secret portal unlocks.

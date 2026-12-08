@@ -259,4 +259,9 @@
     <Compile Remove="$(RepoRoot)\CommonAssemblyInfo.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <AdditionalFiles Include="$(RepoRoot)\eng\avalonia\BannedSymbols.Port.txt" Visible="false" />
+    <ProjectReference Include="..\GitExtensions.Platform\GitExtensions.Platform.csproj" />
+  </ItemGroup>
+
 </Project>

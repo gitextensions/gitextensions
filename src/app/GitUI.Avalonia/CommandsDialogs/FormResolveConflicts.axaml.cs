@@ -11,6 +11,7 @@ using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Platform;
 using GitExtUtils;
 using GitUI.Compat;
 using GitUI.HelperDialogs;
@@ -755,7 +756,7 @@ public partial class FormResolveConflicts : GitModuleForm
                     return;
                 }
 
-                if (res.ExitCode == 69 && FlatpakEnvironment.IsFlatpak())
+                if (res.ExitCode == 69 && AppPlatform.IsFlatpak)
                 {
                     MessageBoxes.FailedToRunShell(this, _mergetoolPath, new PlatformNotSupportedException(res.AllOutput));
                     return;

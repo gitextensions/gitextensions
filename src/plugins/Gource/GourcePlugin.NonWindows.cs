@@ -6,6 +6,7 @@ using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Settings;
+using GitExtensions.Platform;
 using GitExtensions.Plugins.Gource.Properties;
 using GitUI;
 using GitUI.Compat;
@@ -135,7 +136,7 @@ public class GourcePlugin : GitPluginBase, IGitPluginForRepository
     private string ResetMissingConfiguredPath(IWin32Window? owner, string pathToGource)
     {
         // Cross-platform constraint: validate configured host executables at launch inside Flatpak.
-        if (!string.IsNullOrEmpty(pathToGource) && !FlatpakEnvironment.IsFlatpak() && !File.Exists(pathToGource))
+        if (!string.IsNullOrEmpty(pathToGource) && !AppPlatform.IsFlatpak && !File.Exists(pathToGource))
         {
             DialogResult result = MessageBoxes.Show(
                 owner,

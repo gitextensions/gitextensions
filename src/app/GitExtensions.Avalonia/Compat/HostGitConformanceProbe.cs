@@ -15,6 +15,7 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.BuildServerIntegration;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
+using GitExtensions.Platform;
 using GitUI;
 using GitUI.BuildServerIntegration;
 using GitUI.CommandsDialogs;
@@ -32,7 +33,7 @@ internal static class HostGitConformanceProbe
     internal static void StartIfRequested(IClassicDesktopStyleApplicationLifetime desktop, GitUICommands commands)
     {
         string? report = Environment.GetEnvironmentVariable("GITEXTENSIONS_HOST_GIT_CONFORMANCE_REPORT");
-        if (!FlatpakEnvironment.IsFlatpak() || string.IsNullOrWhiteSpace(report) || desktop.MainWindow is not { } main)
+        if (!AppPlatform.IsFlatpak || string.IsNullOrWhiteSpace(report) || desktop.MainWindow is not { } main)
         {
             return;
         }
@@ -42,7 +43,7 @@ internal static class HostGitConformanceProbe
 
     private static async Task RunAsync(IClassicDesktopStyleApplicationLifetime desktop, GitUICommands commands, Window main, string reportPath)
     {
-        Dictionary<string, object?> report = new() { ["confined"] = FlatpakEnvironment.IsFlatpak(), ["passed"] = false };
+        Dictionary<string, object?> report = new() { ["confined"] = AppPlatform.IsFlatpak, ["passed"] = false };
         List<string> warnings = [];
         bool fallback = Environment.GetEnvironmentVariable("GITEXTENSIONS_HOST_GIT_EXPECT_FALLBACK") == "1";
         using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((window, eventArgs) =>

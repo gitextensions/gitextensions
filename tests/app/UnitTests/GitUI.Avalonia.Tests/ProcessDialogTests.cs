@@ -19,6 +19,7 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Platform;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
@@ -1390,7 +1391,7 @@ public sealed class ProcessDialogTests
     public async Task FormProcess_should_honor_the_Flatpak_terminal_setting(bool useHost)
     {
         string? fixture = Environment.GetEnvironmentVariable("GITEXTENSIONS_FLATPAK_PTY_TEST_ROOT");
-        if (!FlatpakEnvironment.IsFlatpak() || string.IsNullOrEmpty(fixture))
+        if (!AppPlatform.IsFlatpak || string.IsNullOrEmpty(fixture))
         {
             Assert.Ignore("The installed Flatpak PTY fixture supplies an isolated host bus and PATH.");
         }

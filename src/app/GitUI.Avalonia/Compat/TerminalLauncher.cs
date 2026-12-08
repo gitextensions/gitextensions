@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using GitExtensions.Platform;
 
 namespace GitUI.Compat;
 
@@ -25,7 +26,7 @@ internal sealed class TerminalLauncher : ITerminalLauncher
             ResolveExecutable,
             _startDefaultProcess,
             GetCurrentPlatform(),
-            FlatpakEnvironment.IsFlatpak,
+            static () => AppPlatform.IsFlatpak,
             executable => PlatformToolLocator.Current.Find(executable))
     {
     }
@@ -209,7 +210,7 @@ internal sealed class TerminalLauncher : ITerminalLauncher
 
     private static string? ResolveExecutable(string executable)
     {
-        if (FlatpakEnvironment.IsFlatpak())
+        if (AppPlatform.IsFlatpak)
         {
             return FlatpakHost.Default.ResolveExecutable(executable);
         }

@@ -132,4 +132,9 @@
     <Compile Include="..\BugReporter.Avalonia\Program.cs" Link="BugReporter\Program.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <AdditionalFiles Include="$(RepoRoot)\eng\avalonia\BannedSymbols.Port.txt" Visible="false" />
+    <ProjectReference Include="..\GitExtensions.Platform\GitExtensions.Platform.csproj" />
+  </ItemGroup>
+
 </Project>

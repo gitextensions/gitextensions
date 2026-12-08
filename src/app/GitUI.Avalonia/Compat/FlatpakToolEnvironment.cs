@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using GitCommands.DiffMergeTools;
+using GitExtensions.Platform;
 
 namespace GitUI.Compat;
 
@@ -14,7 +15,7 @@ public static class FlatpakToolEnvironment
     internal const string ErrorVariable = "GITEXTENSIONS_HOST_TOOLS_ERROR";
 
     public static Task<bool> InitializeAsync()
-        => InitializeAsync(FlatpakEnvironment.IsFlatpak(), Environment.GetEnvironmentVariable,
+        => InitializeAsync(AppPlatform.IsFlatpak, Environment.GetEnvironmentVariable,
             Environment.SetEnvironmentVariable, FlatpakHost.QueryAsync);
 
     public static string GetBuiltInEditorCommand()

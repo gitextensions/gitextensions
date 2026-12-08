@@ -8,6 +8,7 @@ using Avalonia.LogicalTree;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Platform;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -18,7 +19,7 @@ namespace GitUI.Compat;
 /// </summary>
 public static class FlatpakHostGit
 {
-    private static Func<bool> _isFlatpak = FlatpakEnvironment.IsFlatpak;
+    private static Func<bool> _isFlatpak = static () => AppPlatform.IsFlatpak;
     private static Func<string> _launcherPath = () => Path.Combine(AppContext.BaseDirectory, "gitextensions-host-git");
     private static Func<string> _bundledPath = () => Path.Combine(AppContext.BaseDirectory, "git");
     private static Func<ProcessStartInfo, Task<(int ExitCode, string Output, string Error)>> _query = FlatpakHost.QueryAsync;
