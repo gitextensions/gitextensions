@@ -47,7 +47,7 @@ public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
             cboConsoleEmulator.Items.Add(emulator);
         }
 
-        if (FlatpakShellSettings.IsFlatpak())
+        if (FlatpakShellSettings.IsFlatpak)
         {
             // The host shell is a Flatpak-only option. Insert it after the original Console settings.
             using EmbeddedConsoleMessages messages = EmbeddedConsoleMessages.GetTranslated();

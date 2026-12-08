@@ -10,6 +10,8 @@ using GitCommands.Git;
 using GitExtensions.Compat;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform;
+using GitExtensions.Platform.Git;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;
@@ -31,6 +33,7 @@ internal static class Program
         AppSettings.SetDocumentationBaseUrl(AppSettings.ProductVersion);
         return true;
     });
+    private static bool _hasInheritedAskPass;
 
     /// <summary>
     /// The main entry point for the application.
@@ -43,12 +46,12 @@ internal static class Program
             return StartDesktop(BuildBugReportApp, args) ?? 1;
         }
 
-        if (args is [GitCredentialPromptApplication.Command, string prompt] && FlatpakEnvironment.IsFlatpak())
+        if (args is [GitCredentialPromptApplication.Command, string prompt] && AppPlatform.IsLinux)
         {
             return StartDesktop(() => CreateAvaloniaAppBuilder(() => new GitCredentialPromptApplication(prompt)), args) ?? 1;
         }
 
-        if (args is [FlatpakCredentialStore.Command, string credentialAction] && FlatpakEnvironment.IsFlatpak())
+        if (args is [FlatpakCredentialStore.Command, string credentialAction] && AppPlatform.IsFlatpak)
         {
             return FlatpakCredentialStore.Run(credentialAction);
         }
@@ -57,6 +60,8 @@ internal static class Program
         {
             return LinuxLauncherShell.RunDesktopAction(desktopAction);
         }
+
+        _hasInheritedAskPass = AppPlatform.IsLinux && LinuxAskPass.HasInheritedAskPass;
 
         // is this exception caused by the configuration?
         if (StartupSettingsRepair.Detect() is { } settingsRepair)
@@ -163,6 +168,7 @@ internal static class Program
         string? userPluginsPath = UserPluginsDirectory.GetPath(AppSettings.LocalApplicationDataPath.Value);
         ManagedExtensibility.Initialise(userPluginsPath: userPluginsPath);
         AppSettings.LoadSettings();
+        DispatcherPump.Wait(() => LinuxAskPass.InitializeAsync(AppSettings.GitCommand, _hasInheritedAskPass));
         FlatpakHostGit.InitializeEnvironment();
         AvaloniaThemeSettings.ApplyAppSettings();
         AvaloniaFontSettings.ApplyAppSettings();

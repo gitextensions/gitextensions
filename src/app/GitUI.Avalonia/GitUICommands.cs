@@ -10,6 +10,7 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Settings;
+using GitExtensions.Platform;
 using GitExtensions.Shims.WinForms;
 using GitExtUtils;
 using GitUI.CommandsDialogs;
@@ -1909,7 +1910,7 @@ public sealed class GitUICommands : IGitUICommands
 
         // The shared install directory can belong to WinForms. Match the portable command that configured this editor.
         string currentCommand = CommandsDialogs.SettingsDialog.EditorHelper.GetBuiltInEditorCommand();
-        string? appHostCommand = FlatpakEnvironment.IsFlatpak()
+        string? appHostCommand = AppPlatform.IsFlatpak
             ? null
             : CommandsDialogs.SettingsDialog.EditorHelper.FormatBuiltInEditorCommand(processPath: null, entryAssembly: null);
         if (coreEditor is not null && (string.Equals(coreEditor, currentCommand, comparison)

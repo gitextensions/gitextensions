@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using GitCommands;
 using GitCommands.DiffMergeTools;
 using GitExtensions.Extensibility.Configurations;
+using GitExtensions.Platform;
 
 namespace GitUI.Compat;
 
@@ -60,10 +61,10 @@ public sealed class PlatformToolLocator
 
     internal PlatformToolLocator(TerminalPlatform platform)
         : this(platform, File.Exists,
-            FlatpakEnvironment.IsFlatpak() ? FlatpakHost.Default.ResolveExecutable : FindOnPath,
-            FlatpakEnvironment.IsFlatpak() ? ListHostFlatpakApps : ListFlatpakApps,
+            AppPlatform.IsFlatpak ? FlatpakHost.Default.ResolveExecutable : FindOnPath,
+            AppPlatform.IsFlatpak ? ListHostFlatpakApps : ListFlatpakApps,
             ["/Applications", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Applications")],
-            ["/opt/homebrew/bin", "/usr/local/bin"], FlatpakEnvironment.IsFlatpak())
+            ["/opt/homebrew/bin", "/usr/local/bin"], AppPlatform.IsFlatpak)
     {
     }
 

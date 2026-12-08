@@ -1,5 +1,6 @@
-﻿using Avalonia.Media;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using GitExtensions.Platform;
 
 namespace GitUI.Compat;
 
@@ -193,7 +194,7 @@ internal sealed class FreedesktopAssociatedFileIconSource : IAssociatedFileIconS
         string dataDirectories = Environment.GetEnvironmentVariable("XDG_DATA_DIRS")
             ?? "/usr/local/share:/usr/share";
         directories.AddRange(dataDirectories.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries));
-        if (FlatpakEnvironment.IsFlatpak())
+        if (AppPlatform.IsFlatpak)
         {
             directories.Add("/run/host/usr/local/share");
             directories.Add("/run/host/usr/share");

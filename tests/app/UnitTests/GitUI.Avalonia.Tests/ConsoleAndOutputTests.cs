@@ -19,6 +19,7 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.ParityCapture;
+using GitExtensions.Platform;
 using GitExtUtils;
 using GitExtUtils.GitUI.Theming;
 using GitUI;
@@ -661,7 +662,7 @@ public sealed class ConsoleAndOutputTests
     [TestCase(true, true)]
     public async Task StartShell_should_apply_the_Flatpak_shell_setting_and_fall_back_when_denied(bool useHost, bool denied)
     {
-        bool isActuallyConfined = FlatpakEnvironment.IsFlatpak();
+        bool isActuallyConfined = AppPlatform.IsFlatpak;
         Func<bool> wasFlatpak = FlatpakShellSettings.TestAccessor.IsFlatpak;
         FlatpakShellSettings.TestAccessor.IsFlatpak = static () => true;
         AppSettings.ConEmuTerminal.Value = "bash";
@@ -751,7 +752,7 @@ public sealed class ConsoleAndOutputTests
     public async Task StartShell_should_run_host_job_control_without_python_and_fall_back_when_access_is_revoked()
     {
         string? fixture = Environment.GetEnvironmentVariable("GITEXTENSIONS_FLATPAK_PTY_TEST_ROOT");
-        if (!FlatpakEnvironment.IsFlatpak() || string.IsNullOrEmpty(fixture))
+        if (!AppPlatform.IsFlatpak || string.IsNullOrEmpty(fixture))
         {
             Assert.Ignore("The installed Flatpak PTY fixture supplies an isolated host bus and PATH.");
         }

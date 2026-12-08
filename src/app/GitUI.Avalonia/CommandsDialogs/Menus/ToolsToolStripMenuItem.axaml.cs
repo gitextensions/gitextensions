@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using GitCommands;
 using GitExtensions.Extensibility;
+using GitExtensions.Platform;
 using GitExtUtils;
 using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.Compat;
@@ -148,7 +149,7 @@ internal partial class ToolsToolStripMenuItem : ToolStripMenuItemEx
         {
             UICommands.GetRequiredService<ITerminalLauncher>().Launch(UICommands.Module.WorkingDir);
         }
-        catch (PlatformNotSupportedException exception) when (FlatpakEnvironment.IsFlatpak())
+        catch (PlatformNotSupportedException exception) when (AppPlatform.IsFlatpak)
         {
             MessageBoxes.FailedToRunShell(OwnerForm, "Git bash", exception);
         }
