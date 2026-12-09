@@ -89,11 +89,11 @@ credential smoke in a private Wayland session:
 bash eng/avalonia/flatpak/https-credentials-smoke.sh /tmp/gitextensions-flatpak-credentials
 ```
 
-The smoke needs Xvfb and xdotool. It clones from a disposable loopback Git server with bundled
+The smoke uses OpenSSL, Xvfb and xdotool. It clones from a disposable HTTPS loopback server with bundled
 Git and with host Git: through a host-only helper, through the built-in storage when the host has
-no helper and when it is selected, again after forgetting, and with the prompt cancelled. It also
-clones without the host-command permission and, with the in-memory cache, without a Secret
-portal, checking that the token is written nowhere. A small test Secret backend
+no helper and when it is selected, by fetching in a fresh Git invocation, again after forgetting, and with the prompt cancelled. It also checks that removing the host-command permission uses bundled Git and that credentials
+are requested again when the Secret portal is unavailable. It checks that legacy store files are
+removed and that no test token is written in plaintext. A small test Secret backend
 (`secret-portal-fixture.py`) stands in for the desktop's keyring behind the session's portal.
 
 Settings → Paths offers an optional host-Git launcher; bundled Git remains the default.

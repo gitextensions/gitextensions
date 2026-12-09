@@ -56,7 +56,11 @@ chmod 700 "$helper_dir/git-credential-ge-smoke-host"
 export PATH="$helper_dir:$PATH"
 export GITEXTENSIONS_AUTH_FIXTURE_TOKEN
 GITEXTENSIONS_AUTH_FIXTURE_TOKEN=$(python3 -c 'import secrets; print(secrets.token_urlsafe(20))')
-python3 "$script_dir/https-credential-fixture.py" "$fixture/repos" "$fixture/port" "$evidence/http.jsonl" &
+(umask 077
+ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=127.0.0.1' \
+     -addext 'subjectAltName=IP:127.0.0.1' -keyout "$fixture/git-test.key" -out "$fixture/git-test.pem" 2>"$evidence/tls.log")
+python3 "$script_dir/https-credential-fixture.py" "$fixture/repos" "$fixture/port" "$evidence/http.jsonl" \
+    "$fixture/git-test.pem" "$fixture/git-test.key" &
 server_pid=$!
 
 # The test Secret backend is offered to the session's portal; a desktop keyring takes its place in use.
@@ -85,7 +89,7 @@ evidence=$2
 app=$3
 script_dir=$4
 host_home=$5
-url="http://127.0.0.1:$(< "$fixture/port")/private.git"
+url="https://127.0.0.1:$(< "$fixture/port")/private.git"
 weston=$(sed -n 's/.*x11 output .* window id \([0-9]*\).*/\1/p' "$evidence/weston.log" | head -n1)
 [[ -n "$weston" ]]
 xdotool windowfocus --sync "$weston"
@@ -94,7 +98,7 @@ flatpak run --user --command=sh "$app" -c '
     flatpak-spawn --host /bin/sh -c "command -v git-credential-ge-smoke-host"
 ' >"$evidence/host-helper-location.txt"
 app_data="$HOME/.var/app/$app/data"
-store_file="$app_data/GitExtensions/credentials"
+store_file="$app_data/keyrings/default.keyring"
 
 portal_pid=
 cloning=
@@ -120,7 +124,7 @@ clone_repo()
     local target=0
     if [[ $mode == host ]]; then target=1; fi
     timeout -k 3 40 flatpak run --user "$@" --command=/app/bin/git --env=GIT_CONFIG_NOSYSTEM=1 \
-        --env="GIT_CONFIG_GLOBAL=$fixture/$config.gitconfig" --env="GITEXTENSIONS_HOST_GIT_SELECTED=$target" \
+        --env="GIT_SSL_CAINFO=$fixture/git-test.pem" --env="GIT_CONFIG_GLOBAL=$fixture/$config.gitconfig" --env="GITEXTENSIONS_HOST_GIT_SELECTED=$target" \
         --env="GITEXTENSIONS_CREDENTIAL_STORE=$store" \
         "$app" clone "$url" "$fixture/$name" >"$evidence/$name.log" 2>&1
     git -C "$fixture/$name" rev-parse HEAD | cmp "$evidence/expected-head.txt"
@@ -169,6 +173,12 @@ portal_requests()
 }
 
 start_portal
+legacy="$app_data/GitExtensions"
+mkdir -p "$legacy"
+touch "$legacy/credentials" "$legacy/credentials.lock" "$legacy/credentials.new"
+forget
+[[ ! -e "$legacy/credentials" && ! -e "$legacy/credentials.lock" && ! -e "$legacy/credentials.new" ]]
+printf 'legacy-store removed=passed\n' | tee -a "$evidence/results.txt"
 for mode in bundled host; do
     forget
     # A configured host helper answers; the built-in storage is never opened.
@@ -178,15 +188,23 @@ for mode in bundled host; do
 
     # No host helper: the built-in storage takes the prompted credentials and answers next time.
     clone_with_prompt "$mode" host empty "$mode-fallback"
-    [[ -s "$store_file" ]] && ! grep -qF -- "$GITEXTENSIONS_AUTH_FIXTURE_TOKEN" "$store_file"
+    [[ -s "$store_file" ]]
+    if grep -qF -- "$GITEXTENSIONS_AUTH_FIXTURE_TOKEN" "$store_file"; then exit 1; fi
     clone_repo "$mode" host empty "$mode-fallback-stored"
-
-    # The built-in choice ignores the configured host helper and uses the stored credentials.
-    clone_repo "$mode" builtin host "$mode-builtin"
 
     # Forget erases only the built-in storage: the next built-in clone prompts again.
     forget
     clone_with_prompt "$mode" builtin host "$mode-forgotten"
+
+    # A fresh Git invocation fetches from the TLS repository with the stored credential.
+    target=0
+    if [[ $mode == host ]]; then target=1; fi
+    timeout -k 3 40 flatpak run --user --command=/app/bin/git --env=GIT_CONFIG_NOSYSTEM=1 \
+        --env="GIT_SSL_CAINFO=$fixture/git-test.pem" --env="GIT_CONFIG_GLOBAL=$fixture/host.gitconfig" \
+        --env="GITEXTENSIONS_HOST_GIT_SELECTED=$target" --env=GITEXTENSIONS_CREDENTIAL_STORE=builtin \
+        --env=GIT_ASKPASS=/bin/false --env=GIT_TERMINAL_PROMPT=0 \
+        "$app" -C "$fixture/$mode-forgotten" fetch origin >"$evidence/$mode-fetch.log" 2>&1
+    git -C "$fixture/$mode-forgotten" rev-parse FETCH_HEAD | cmp "$evidence/expected-head.txt"
 
     forget
     clone_repo "$mode" builtin empty "$mode-cancel" &
@@ -197,7 +215,7 @@ for mode in bundled host; do
     wait "$cloning" || cancelled=$?
     cloning=
     [[ $cancelled == 128 && ! -d "$fixture/$mode-cancel/.git" ]]
-    printf '%s helper=passed fallback=passed builtin=passed forget=passed cancel=%s\n' "$mode" "$cancelled" | tee -a "$evidence/results.txt"
+    printf '%s helper=passed fallback=passed builtin=passed fetch=passed forget=passed cancel=%s\n' "$mode" "$cancelled" | tee -a "$evidence/results.txt"
 done
 
 # Without the host-command permission both Git choices use bundled Git and the built-in storage.
@@ -207,7 +225,7 @@ clone_repo bundled host host denied-stored --no-talk-name=org.freedesktop.Flatpa
 grep -F 'Using the bundled Git' "$evidence/denied-first.log" >/dev/null
 printf 'no-host-permission bundled=passed builtin=passed\n' | tee -a "$evidence/results.txt"
 
-# Without a Secret portal nothing is written to disk; the credentials stay in memory.
+# Without a Secret portal, consecutive invocations both ask for credentials.
 kill "$portal_pid"
 wait "$portal_pid" 2>/dev/null || true
 portal_pid=
@@ -216,30 +234,16 @@ rm -f -- "$store_file"
 status=0
 flatpak run --user --command=GitExtensions.Avalonia "$app" --git-credential probe </dev/null >/dev/null 2>&1 || status=$?
 [[ $status == 3 ]]
-# The in-memory cache lives as long as the sandbox instance, as it does while the application runs.
-timeout -k 3 60 flatpak run --user --command=sh --env=GIT_CONFIG_NOSYSTEM=1 --env="GIT_CONFIG_GLOBAL=$fixture/empty.gitconfig" \
-    --env=GITEXTENSIONS_HOST_GIT_SELECTED=0 --env=GITEXTENSIONS_CREDENTIAL_STORE=builtin "$app" \
-    -c '/app/bin/git clone "$1" "$2" && /app/bin/git clone "$1" "$3"' sh "$url" "$fixture/no-portal-first" "$fixture/no-portal-cached" \
-    >"$evidence/no-portal.log" 2>&1 &
-cloning=$!
-username_prompt=$(wait_for_prompt)
-accept fixture-user
-wait_for_prompt "$username_prompt" >/dev/null
-accept "$GITEXTENSIONS_AUTH_FIXTURE_TOKEN"
-wait "$cloning"
-cloning=
-git -C "$fixture/no-portal-cached" rev-parse HEAD | cmp "$evidence/expected-head.txt"
-grep -rlF -- "$GITEXTENSIONS_AUTH_FIXTURE_TOKEN" "$HOME/.var/app/$app" "$fixture" >"$evidence/no-portal-written.txt" || true
-[[ ! -e "$store_file" && ! -s "$evidence/no-portal-written.txt" ]]
-forget
-status=0
-clone_repo bundled builtin empty no-portal-forgotten &
+clone_with_prompt bundled builtin empty no-portal-first
+clone_repo bundled builtin empty no-portal-second &
 cloning=$!
 wait_for_prompt >/dev/null
 xdotool key Escape
+status=0
 wait "$cloning" || status=$?
 cloning=
-[[ $status == 128 ]]
-printf 'no-portal cache=passed disk=unchanged\n' | tee -a "$evidence/results.txt"
+grep -rlF -- "$GITEXTENSIONS_AUTH_FIXTURE_TOKEN" "$HOME/.var/app/$app" "$fixture" >"$evidence/no-portal-written.txt" || true
+[[ $status == 128 && ! -e "$store_file" && ! -s "$evidence/no-portal-written.txt" ]]
+printf 'no-portal requested-again=passed disk=unchanged\n' | tee -a "$evidence/results.txt"
 (cd "$fixture" && sha256sum --check "$evidence/config-before.sha256") >"$evidence/config-preserved.txt"
 SESSION
