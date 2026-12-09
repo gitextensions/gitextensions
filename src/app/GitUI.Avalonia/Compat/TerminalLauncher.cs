@@ -243,10 +243,3 @@ internal sealed class TerminalLauncher : ITerminalLauncher
         }
     }
 }
-
-internal enum TerminalPlatform
-{
-    Linux,
-    Windows,
-    MacOS,
-}
