@@ -522,6 +522,12 @@
     "basedOn": "9129931492b88f5d5ebece0d869df70e438a1fc3",
     "notes": "Same translated information, tri-state enable/show-result controls, server selector, and custom-settings content area in a compact scrollable layout. AppVeyor now supplies the first native portable settings control; the remaining adapters land incrementally. P8.6i progress 65 restores original comments only where the owning declaration and following statement already match, and records exact unavoidable WinForms/Avalonia native-control field signature substitutions as visible reviewed deviations; all retained gaps remain measured. P8.6i progress 66 moves exact WinForms Designer-generated comments, nullable event-handler annotations, and paired framework event-wiring facts into drift-checked visible reviewed deviations; handwritten comments and unmatched behavior remain measured gaps. P8.6i progress 67 classifies exact WinForms Designer-generated lifecycle omissions, required Avalonia-only seams, and approved framework signature substitutions through schema-4 drift-checked deviations, and restores 18 original handler identities where Avalonia permits them; all remaining differences stay measured."
   },
+  "src/plugins/BackgroundFetch/BackgroundFetchPlugin.cs": {
+    "twin": "src/plugins/BackgroundFetch.Avalonia/BackgroundFetchPlugin.NonWindows.cs",
+    "status": "functional",
+    "basedOn": "ae47bb2a679b4cb3991c915160e14926458fb67b",
+    "notes": "The portable plugin routes scheduled fetch and recursive submodule fetch through BackgroundGit. Only Linux suppresses authentication prompts and keyring unlocking. Windows and macOS use the shared executable."
+  },
   "src/plugins/BuildServerIntegration/AppVeyorIntegration/Settings/AppVeyorSettingsUserControl.cs": {
     "twin": "src/plugins/BuildServerIntegration/AppVeyorIntegration/Settings/AppVeyorSettingsUserControl.axaml.cs",
     "status": "functional",
