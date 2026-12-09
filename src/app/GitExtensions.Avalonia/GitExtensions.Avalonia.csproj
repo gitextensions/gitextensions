@@ -38,7 +38,7 @@
     <ProjectReference Include="..\..\plugins\AutoCompileSubmodules\GitExtensions.Plugins.AutoCompileSubmodules.csproj"
                       ReferenceOutputAssembly="false"
                       AdditionalProperties="BuildAvalonia=true" />
-    <ProjectReference Include="..\..\plugins\BackgroundFetch\GitExtensions.Plugins.BackgroundFetch.csproj"
+    <ProjectReference Include="..\..\plugins\BackgroundFetch.Avalonia\GitExtensions.Plugins.BackgroundFetch.Avalonia.csproj"
                       ReferenceOutputAssembly="false"
                       AdditionalProperties="BuildAvalonia=true" />
     <ProjectReference Include="..\..\plugins\CreateLocalBranches\GitExtensions.Plugins.CreateLocalBranches.csproj"
