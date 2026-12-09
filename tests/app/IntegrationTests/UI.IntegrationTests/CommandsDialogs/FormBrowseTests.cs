@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using System.ComponentModel.Design;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using CommonTestUtils;
@@ -88,15 +89,23 @@ public class FormBrowseTests
             RunFormTest(
                 form =>
                 {
+                    Control contentPanel = form.GetTestAccessor().ContentPanel;
                     form.Activate();
-                    IsWindowComposited(form).Should().BeTrue();
+                    IsWindowComposited(form).Should().BeFalse();
+                    IsWindowComposited(contentPanel).Should().BeTrue();
+
+                    RecreateHandle(contentPanel);
+                    IsWindowComposited(contentPanel).Should().BeTrue();
 
                     TabControl tabs = form.GetTestAccessor().CommitInfoTabControl;
                     TabPage? initialTab = tabs.SelectedTab;
                     initialTab.Should().NotBeNull();
                     TabPage terminalTab = tabs.TabPages.Cast<TabPage>().Single(tab => tab.ImageKey == "Console");
                     tabs.SelectedTab = terminalTab;
-                    IsWindowComposited(form).Should().BeFalse();
+                    IsWindowComposited(contentPanel).Should().BeFalse();
+
+                    RecreateHandle(contentPanel);
+                    IsWindowComposited(contentPanel).Should().BeFalse();
 
                     ToolStripButton toggleSplitView = form.GetTestAccessor().ToggleSplitViewLayout;
                     toggleSplitView.PerformClick();
@@ -104,11 +113,11 @@ public class FormBrowseTests
                     {
                         tabs.SelectedTab.Should().BeSameAs(terminalTab);
                         terminalTab.Visible.Should().BeFalse();
-                        IsWindowComposited(form).Should().BeTrue();
+                        IsWindowComposited(contentPanel).Should().BeTrue();
 
                         tabs.SelectedTab = initialTab;
                         tabs.SelectedTab = terminalTab;
-                        IsWindowComposited(form).Should().BeTrue();
+                        IsWindowComposited(contentPanel).Should().BeTrue();
                     }
                     finally
                     {
@@ -116,21 +125,21 @@ public class FormBrowseTests
                     }
 
                     terminalTab.Visible.Should().BeTrue();
-                    IsWindowComposited(form).Should().BeFalse();
+                    IsWindowComposited(contentPanel).Should().BeFalse();
 
                     tabs.SelectedTab = initialTab;
-                    IsWindowComposited(form).Should().BeTrue();
+                    IsWindowComposited(contentPanel).Should().BeTrue();
 
                     using Form dialog = new();
-                    bool? dialogOwnerComposited = null;
+                    bool? contentPanelComposited = null;
                     dialog.Shown += (_, _) =>
                     {
-                        dialogOwnerComposited = IsWindowComposited(form);
+                        contentPanelComposited = IsWindowComposited(contentPanel);
                         dialog.Close();
                     };
                     dialog.ShowDialog(form);
-                    dialogOwnerComposited.Should().BeFalse();
-                    IsWindowComposited(form).Should().BeTrue();
+                    contentPanelComposited.Should().BeFalse();
+                    IsWindowComposited(contentPanel).Should().BeTrue();
                 },
                 commands);
         }
@@ -141,12 +150,12 @@ public class FormBrowseTests
         }
     }
 
-    private static bool IsWindowComposited(Form form)
+    private static bool IsWindowComposited(Control control)
     {
         const int extendedStyleIndex = -20;
         const int compositedStyle = 0x02000000;
         Marshal.SetLastPInvokeError(0);
-        int style = GetWindowLong(form.Handle, extendedStyleIndex);
+        int style = GetWindowLong(control.Handle, extendedStyleIndex);
         if (style == 0 && Marshal.GetLastPInvokeError() != 0)
         {
             throw new Win32Exception(Marshal.GetLastPInvokeError());
@@ -157,6 +166,13 @@ public class FormBrowseTests
 
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
     private static extern int GetWindowLong(nint window, int index);
+
+    private static void RecreateHandle(Control control)
+    {
+        MethodInfo method = typeof(Control).GetMethod("RecreateHandle", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("Control.RecreateHandle was not found.");
+        method.Invoke(control, null);
+    }
 
     [Test]
     public void Filters_should_behave_as_expected()

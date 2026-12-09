@@ -227,6 +227,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private readonly IShellProvider _shellProvider;
     private IConsoleShellRunner? _terminal;
     private Dashboard? _dashboard;
+    private bool _windowCompositingRequested;
     private bool _windowIsActive;
     private bool _isFileHistoryMode;
     private bool _fileBlameHistoryLeftPanelStartupState;
@@ -265,6 +266,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         _isFileHistoryMode = args.IsFileHistoryMode;
         InitializeComponent();
+        toolPanel.ContentPanel.HandleCreated += (_, _) => SetWindowCompositing(_windowCompositingRequested);
 
         _repositoryHistoryUIService = commands.GetRequiredService<IRepositoryHistoryUIService>();
 
@@ -596,7 +598,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         _windowIsActive = false;
 
-        // An inactive composited owner can prevent its modal dialogs from responding.
+        // Avoid unresponsive modal dialogs while the owner is inactive.
         SetWindowCompositing(enabled: false);
 
         bool formDeactivatedByOwnModalDialog = ActiveForm is not null;
@@ -648,20 +650,6 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         UICommands.BrowseRepo = this;
 
         base.OnUICommandsChanged(e);
-    }
-
-    protected override CreateParams CreateParams
-    {
-        get
-        {
-            CreateParams createParams = base.CreateParams;
-            if (_windowIsActive && ShouldCompositeWindow())
-            {
-                createParams.ExStyle |= (int)WINDOW_EX_STYLE.WS_EX_COMPOSITED;
-            }
-
-            return createParams;
-        }
     }
 
     protected override void WndProc(ref Message m)
@@ -2838,12 +2826,14 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void SetWindowCompositing(bool enabled)
     {
-        if (!IsHandleCreated)
+        _windowCompositingRequested = enabled && _windowIsActive;
+        if (!toolPanel.ContentPanel.IsHandleCreated)
         {
             return;
         }
 
-        HWND hwnd = (HWND)Handle;
+        // Compositing the top-level window can cause black flashes on mixed-DPI displays.
+        HWND hwnd = (HWND)toolPanel.ContentPanel.Handle;
         Marshal.SetLastPInvokeError(0);
         int style = PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
         if (style == 0 && Marshal.GetLastPInvokeError() != 0)
@@ -2851,7 +2841,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             throw new Win32Exception(Marshal.GetLastPInvokeError());
         }
 
-        int newStyle = enabled && _windowIsActive
+        int newStyle = _windowCompositingRequested
             ? style | (int)WINDOW_EX_STYLE.WS_EX_COMPOSITED
             : style & ~(int)WINDOW_EX_STYLE.WS_EX_COMPOSITED;
         if (newStyle == style)
@@ -3181,6 +3171,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         public FullBleedTabControl CommitInfoTabControl => _form.CommitInfoTabControl;
+        public Control ContentPanel => _form.toolPanel.ContentPanel;
         public TabPage DiffTabPage => _form.DiffTabPage;
         public RepoObjectsTree RepoObjectsTree => _form.repoObjectsTree;
         public RevisionDiffControl RevisionDiffControl => _form.revisionDiff;
