@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using GitExtensions.Platform;
 using NWayland.Interop;
 using NWayland.Protocols.Wayland;
 
@@ -25,7 +26,7 @@ internal static partial class LinuxDesktopBackend
             Environment.GetEnvironmentVariable("DISPLAY"),
             CheckWayland,
             CanOpenX11,
-            Environment.GetEnvironmentVariable("FLATPAK_ID"));
+            AppPlatform.IsFlatpak ? Environment.GetEnvironmentVariable("FLATPAK_ID") : null);
 
     /// <summary>
     ///  Prefers a usable Wayland compositor and falls back to a usable X11 display.

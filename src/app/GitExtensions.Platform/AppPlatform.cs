@@ -1,5 +1,7 @@
 using System.Runtime.Versioning;
 using GitExtensions.Platform.Host;
+using GitExtensions.Shims.WinForms;
+using GitUI.Compat;
 
 namespace GitExtensions.Platform;
 
@@ -37,6 +39,15 @@ public static class AppPlatform
     ///  Finds, starts and shares files with host programs across the sandbox boundary when there is one.
     /// </summary>
     public static IHostEnvironment Host => Volatile.Read(ref _services).Host;
+
+    internal static IDesktopIntegration CreateDesktopIntegration(
+        Func<bool> isLinux,
+        IXdgDesktopPortal portal,
+        Func<string, OsShellLaunchKind, Task<bool>> launchThroughFramework)
+        => isLinux() ? portal : new NativeDesktopIntegration(launchThroughFramework);
+
+    internal static T CreateTaskbarIntegration<T>(Func<T> windows, Func<T> mac, Func<T> linux, Func<T> unsupported)
+        => IsWindows ? windows() : IsMacOS ? mac() : IsLinux ? linux() : unsupported();
 
     private static Services CreateServices(bool isFlatpak)
         => new(isFlatpak, isFlatpak ? new FlatpakHostEnvironment() : new DirectHostEnvironment());
