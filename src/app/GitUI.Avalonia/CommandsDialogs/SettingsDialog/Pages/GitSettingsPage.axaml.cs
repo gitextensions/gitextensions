@@ -7,6 +7,7 @@ using GitCommands;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Platform;
 using GitExtensions.Platform.Credentials;
+using GitExtensions.Platform.Host;
 using GitExtensions.Platform.Terminal;
 using GitUI.Compat;
 using ResourceManager;
@@ -146,7 +147,7 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
             [
                 new FilePickerFileType("Git")
                 {
-                    Patterns = AppPlatform.IsWindows ? ["git.exe", "git.cmd"] : ["git"],
+                    Patterns = ExecutableFilePatterns.For("git", includeWindowsCommandScript: true),
                 },
                 FilePickerFileTypes.All,
             ],
