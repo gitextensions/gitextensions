@@ -149,7 +149,7 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
                     //              |/       <-- segment.Parent == Revision => LaneSharing: ExclusiveOrPrimary, DifferentStart,     Entire
                     // prev end     *        <-- this.Revision                 CenterLane:  _revisionLane
                     LaneSharing laneSharing;
-                    if (latestEnd is null || latestEnd.IsReservedLanePlaceholder)
+                    if (latestEnd is null)
                     {
                         segment.IsSecondarySharedLaneAtLeastSinceScore = int.MaxValue;
                         laneSharing = LaneSharing.ExclusiveOrPrimary;
@@ -159,7 +159,10 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
                         laneSharing = SecondarySharing(segment, null, Revision.Score);
                     }
 
-                    latestEnd = segment;
+                    if (!segment.IsReservedLanePlaceholder)
+                    {
+                        latestEnd = segment;
+                    }
 
                     return new Lane(_revisionLane, laneSharing);
                 }

@@ -613,6 +613,17 @@ public class RevisionGraphTests
     }
 
     [Test]
+    public async Task PlaceholderAfterIncomingSegmentDoesNotMakeTheNextSegmentPrimary([Values] bool mergeGraphLanesHavingCommonParent)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.ReservedLanesBranchNames.Value = "A;B";
+
+        // In the row of 0, the placeholder of B comes after the segment from 2 (reserved lane A).
+        // Only the first visible segment ending at 0 may be ExclusiveOrPrimary, not also the one from 1.
+        await VerifyGraphLayoutAsync(" 0::B 1:0 2:0:A ");
+    }
+
+    [Test]
     public async Task ArtificialCommitsCanUseReservedLaneBeforeFirstNode(
         [Values] bool mergeCommonParent,
         [Values] bool withLaterMerge,
