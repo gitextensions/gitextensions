@@ -9,9 +9,8 @@ namespace GitUI.Compat;
 /// <summary>
 ///  Minimal client for the freedesktop OpenURI portal.
 /// </summary>
-public interface IXdgDesktopPortal
+public interface IXdgDesktopPortal : IDesktopIntegration
 {
-    Task<bool> TryLaunchAsync(string target, OsShellLaunchKind kind);
 }
 
 /// <summary>
