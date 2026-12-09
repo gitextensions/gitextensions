@@ -1,6 +1,7 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using GitExtensions.Platform;
 
 namespace GitUI.Compat;
 
@@ -103,7 +104,7 @@ internal class WinFormsSingleLineTextBlock : TextBlock
     private static double GetCarriageReturnAdvance(TextRunProperties properties, GlyphTypeface glyphTypeface)
     {
         Typeface typeface = properties.Typeface;
-        if (OperatingSystem.IsWindows())
+        if (AppPlatform.IsWindows)
         {
             return WinFormsTextMeasurer.MeasureSize(typeface.FontFamily, typeface.Style,
                 typeface.Weight, properties.FontRenderingEmSize, "\r").Width;

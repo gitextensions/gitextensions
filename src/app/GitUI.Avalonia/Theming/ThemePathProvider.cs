@@ -1,4 +1,5 @@
 using GitCommands;
+using GitExtensions.Platform;
 using GitExtUtils.GitUI.Theming;
 
 namespace GitUI.Theming;
@@ -34,7 +35,7 @@ public class ThemePathProvider : IThemePathProvider
         UserThemesDirectory = string.Equals(
             appDirectory,
             userDirectory,
-            OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+            AppPlatform.IsWindows || AppPlatform.IsMacOS
                 ? StringComparison.OrdinalIgnoreCase
                 : StringComparison.Ordinal)
             ? null

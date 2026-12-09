@@ -6,6 +6,7 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Settings;
+using GitExtensions.Platform;
 using GitUI.CommandsDialogs.SettingsDialog;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;
 using GitUI.CommandsDialogs.SettingsDialog.Plugins;
@@ -186,7 +187,7 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
             SettingsPageBase.Create<HotkeysSettingsPage>(this, serviceProvider),
             GitExtensionsSettingsGroup.GetPageReference(),
             Images.Hotkey);
-        if (OperatingSystem.IsWindows())
+        if (AppPlatform.IsWindows)
         {
             settingsTreeView.AddSettingsPage(
                 SettingsPageBase.Create<ShellExtensionSettingsPage>(this, serviceProvider),
@@ -343,7 +344,7 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
             _commonLogic.GitConfigSettingsSet.Save();
             _commonLogic.DistributedSettingsSet.Save();
 
-            if (OperatingSystem.IsWindows())
+            if (AppPlatform.IsWindows)
             {
                 FormFixHome.CheckHomePath();
             }

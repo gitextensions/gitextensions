@@ -3,6 +3,7 @@ using System.Text;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform;
 using GitExtUtils;
 using GitUI;
 using Microsoft.VisualStudio.Threading;
@@ -112,7 +113,7 @@ public partial class ReleaseNotesGeneratorForm : GitExtensionsFormBase
         GitUIEventArgs gitUiCommands = _gitUiCommands ?? throw new InvalidOperationException($"{nameof(ReleaseNotesGeneratorForm)} was constructed incorrectly.");
         string result = gitUiCommands.GitModule.GitExecutable.GetOutput(args);
 
-        if (OperatingSystem.IsWindows())
+        if (AppPlatform.IsWindows)
         {
             result = string.Join(Environment.NewLine, result.Split([Environment.NewLine], StringSplitOptions.None).SelectMany(line => line.Split('\n')));
         }

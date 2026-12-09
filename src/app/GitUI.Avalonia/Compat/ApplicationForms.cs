@@ -5,6 +5,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using GitExtensions.Platform;
 
 namespace GitUI.Compat;
 
@@ -65,7 +66,7 @@ public static class ApplicationForms
         get
         {
             IEnumerable<Window> windows = GetWindows();
-            if (_activeWindowForTesting is null && !OperatingSystem.IsWindows())
+            if (_activeWindowForTesting is null && !AppPlatform.IsWindows)
             {
                 return windows.FirstOrDefault(window => window.IsActive);
             }

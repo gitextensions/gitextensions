@@ -56,7 +56,7 @@ internal static class Program
             return GitStartupEnvironment.RunCredentialHelper(credentialAction);
         }
 
-        if (OperatingSystem.IsLinux() && args is [LinuxLauncherActions.Argument, string desktopAction])
+        if (AppPlatform.IsLinux && args is [LinuxLauncherActions.Argument, string desktopAction])
         {
             return LinuxLauncherShell.RunDesktopAction(desktopAction);
         }
@@ -111,7 +111,7 @@ internal static class Program
         AppBuilder builder = AppBuilder.Configure(createApplication)
             .UsePlatformDetect();
 
-        if (OperatingSystem.IsLinux())
+        if (AppPlatform.IsLinux)
         {
             (LinuxDesktopBackend.Backend backend, string? diagnostic) = LinuxDesktopBackend.Select();
             if (backend == LinuxDesktopBackend.Backend.Unavailable)
@@ -195,7 +195,7 @@ internal static class Program
     {
         try
         {
-            if (OperatingSystem.IsWindows())
+            if (AppPlatform.IsWindows)
             {
                 FormFixHome.CheckHomePath();
             }
@@ -299,7 +299,7 @@ internal static class Program
             // while parsing command line arguments, it unescapes " incorrectly
             // https://github.com/gitextensions/gitextensions/issues/3489
             // On Unix a trailing quote in argv belongs to the repository path.
-            string dirArg = OperatingSystem.IsWindows() ? args[2].TrimEnd('"') : args[2];
+            string dirArg = AppPlatform.IsWindows ? args[2].TrimEnd('"') : args[2];
             if (!string.IsNullOrWhiteSpace(dirArg))
             {
                 if (!Directory.Exists(dirArg))
@@ -337,12 +337,12 @@ internal static class Program
             workingDir = FindWorkingDirectory(Environment.CurrentDirectory);
         }
 
-        return OperatingSystem.IsWindows() ? workingDir : workingDir.EnsureTrailingPathSeparator();
+        return AppPlatform.IsWindows ? workingDir : workingDir.EnsureTrailingPathSeparator();
 
         static string? FindWorkingDirectory(string? path)
         {
             // The shared Windows-oriented Git lookup trims a terminal space on Unix.
-            if (!OperatingSystem.IsWindows() && Directory.Exists(path))
+            if (!AppPlatform.IsWindows && Directory.Exists(path))
             {
                 path = Path.GetFullPath(path).EnsureTrailingPathSeparator();
             }
@@ -408,7 +408,7 @@ internal static class Program
             FilePickerOpenOptions options = new()
             {
                 AllowMultiple = false,
-                FileTypeFilter = OperatingSystem.IsWindows()
+                FileTypeFilter = AppPlatform.IsWindows
                     ?
                     [
                         new FilePickerFileType("git.exe") { Patterns = ["git.exe"] },

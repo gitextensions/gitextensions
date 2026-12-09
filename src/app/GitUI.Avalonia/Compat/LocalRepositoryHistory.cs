@@ -1,5 +1,6 @@
 using GitCommands;
 using GitCommands.UserRepositoryHistory;
+using GitExtensions.Platform;
 
 namespace GitUI.Compat;
 
@@ -9,7 +10,7 @@ internal static class LocalRepositoryHistory
 
     internal static ILocalRepositoryManager Manager => _manager;
 
-    internal static StringComparer PathComparer => OperatingSystem.IsWindows()
+    internal static StringComparer PathComparer => AppPlatform.IsWindows
         ? StringComparer.CurrentCultureIgnoreCase
         : StringComparer.Ordinal;
 
@@ -24,7 +25,7 @@ internal static class LocalRepositoryHistory
 
         public Task<IList<Repository>> AddAsMostRecentAsync(string repositoryPath)
         {
-            if (OperatingSystem.IsWindows())
+            if (AppPlatform.IsWindows)
             {
                 return WriteAsync(() => manager.AddAsMostRecentAsync(repositoryPath));
             }
@@ -56,7 +57,7 @@ internal static class LocalRepositoryHistory
 
         public Task<IList<Repository>> AssignCategoryAsync(Repository repository, string? category)
         {
-            if (OperatingSystem.IsWindows())
+            if (AppPlatform.IsWindows)
             {
                 return WriteAsync(() => manager.AssignCategoryAsync(repository, category));
             }
@@ -87,7 +88,7 @@ internal static class LocalRepositoryHistory
 
         public Task<IList<Repository>> RemoveFavouriteAsync(string repositoryPath)
         {
-            if (OperatingSystem.IsWindows())
+            if (AppPlatform.IsWindows)
             {
                 return WriteAsync(() => manager.RemoveFavouriteAsync(repositoryPath));
             }
@@ -99,7 +100,7 @@ internal static class LocalRepositoryHistory
 
         public Task<IList<Repository>> RemoveRecentAsync(string repositoryPath)
         {
-            if (OperatingSystem.IsWindows())
+            if (AppPlatform.IsWindows)
             {
                 return WriteAsync(() => manager.RemoveRecentAsync(repositoryPath));
             }
