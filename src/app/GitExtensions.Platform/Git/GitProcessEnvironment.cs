@@ -124,23 +124,19 @@ public static class GitProcessEnvironment
             }
         }
 
-        LinuxAskPass.RestoreTerminalEnvironment(environment);
+        GitAskPass.RestoreInheritedEnvironment(environment);
         environment.Remove(MayUnlockKeyring);
     }
 
     internal static void RestorePtyEnvironment(IDictionary<string, string> environment)
     {
-        if (!AppPlatform.IsLinux)
-        {
-            return;
-        }
-
+        StringComparer comparer = AppPlatform.IsWindows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
         Dictionary<string, string?> inherited = Environment.GetEnvironmentVariables()
-            .Cast<DictionaryEntry>().ToDictionary(entry => (string)entry.Key, entry => (string?)entry.Value, StringComparer.Ordinal);
-        Dictionary<string, string?> restored = new(inherited, StringComparer.Ordinal);
+            .Cast<DictionaryEntry>().ToDictionary(entry => (string)entry.Key, entry => (string?)entry.Value, comparer);
+        Dictionary<string, string?> restored = new(inherited, comparer);
         RestoreTerminalEnvironment(restored);
 
-        foreach (string name in inherited.Keys.Union(restored.Keys, StringComparer.Ordinal))
+        foreach (string name in inherited.Keys.Union(restored.Keys, comparer))
         {
             restored.TryGetValue(name, out string? value);
             if (!string.Equals(inherited.GetValueOrDefault(name), value, StringComparison.Ordinal))

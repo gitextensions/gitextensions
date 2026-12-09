@@ -10,6 +10,7 @@ using GitCommands;
 using GitCommands.Git.Extensions;
 using GitCommands.Logging;
 using GitExtensions.Extensibility;
+using GitExtensions.Platform.Git;
 using GitExtUtils;
 using GitUI.Compat;
 using Microsoft;
@@ -84,6 +85,9 @@ public sealed class PlainTextConsoleCommandRunner : UserControl, IPlainTextConso
     }
 
     public Control Control => this;
+
+    // The portable plain-text control also hosts an interactive shell outside process dialogs.
+    internal bool IsInteractiveShell { get; init; }
 
     public event EventHandler<ConsoleOutputEventArgs>? CommandOutputReceived;
 
@@ -184,6 +188,11 @@ public sealed class PlainTextConsoleCommandRunner : UserControl, IPlainTextConso
             foreach ((string name, string value) in envVariables)
             {
                 startInfo.EnvironmentVariables[name] = value;
+            }
+
+            if (IsInteractiveShell)
+            {
+                GitProcessEnvironment.RestoreTerminalEnvironment(startInfo.Environment);
             }
 
             Process process = new() { StartInfo = startInfo };
