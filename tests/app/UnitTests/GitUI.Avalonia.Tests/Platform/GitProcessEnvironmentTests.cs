@@ -38,23 +38,51 @@ public sealed class GitProcessEnvironmentTests
     }
 
     [AvaloniaTest]
-    public void Execute_should_suppress_authentication_prompts_only_in_the_background_child()
+    public void Execute_should_suppress_authentication_prompts_only_in_the_linux_background_child()
     {
-        string? parentAskPass = Environment.GetEnvironmentVariable("GIT_ASKPASS");
-        string? parentUnlock = Environment.GetEnvironmentVariable(GitProcessEnvironment.MayUnlockKeyring);
+        Dictionary<string, string> inherited = new()
+        {
+            ["GIT_ASKPASS"] = "fixture-askpass",
+            ["GIT_TERMINAL_PROMPT"] = "1",
+            ["GCM_INTERACTIVE"] = "auto",
+            ["SSH_ASKPASS_REQUIRE"] = "prefer",
+            [GitProcessEnvironment.MayUnlockKeyring] = "1",
+        };
+        var previous = inherited.Keys.ToDictionary(key => key, Environment.GetEnvironmentVariable);
+        const string readEnvironment = "!printf '%s\\n' \"$GIT_ASKPASS:$GIT_TERMINAL_PROMPT:$GCM_INTERACTIVE:$SSH_ASKPASS_REQUIRE:$GITEXTENSIONS_KEYRING_MAY_UNLOCK\"";
         GitArgumentBuilder command = new("ge-test-auth-environment")
         {
-            new GitConfigItem("alias.ge-test-auth-environment", """
-                !case ${GIT_ASKPASS-unset}:$GIT_TERMINAL_PROMPT:$SSH_ASKPASS_REQUIRE:$GITEXTENSIONS_KEYRING_MAY_UNLOCK in
-                :0:never:0) exit 0;; *) exit 42;; esac
-                """.ReplaceLineEndings(" ")),
+            new GitConfigItem("alias.ge-test-auth-environment", readEnvironment),
         };
 
-        ExecutionResult result = BackgroundGit.Execute(new Executable(AppSettings.GitCommand), command);
+        try
+        {
+            foreach ((string name, string value) in inherited)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
 
-        result.ExitedSuccessfully.Should().BeTrue(result.AllOutput);
-        Environment.GetEnvironmentVariable("GIT_ASKPASS").Should().Be(parentAskPass);
-        Environment.GetEnvironmentVariable(GitProcessEnvironment.MayUnlockKeyring).Should().Be(parentUnlock);
+            Executable git = new(AppSettings.GitCommand);
+            ExecutionResult ordinary = git.Execute(command);
+            ExecutionResult scheduled = BackgroundGit.Execute(git, command);
+
+            ordinary.StandardOutput.Trim().Should().StartWith("fixture-askpass:1:auto:").And.EndWith(":1");
+            scheduled.StandardOutput.Trim().Should().Be(OperatingSystem.IsLinux() ? ":0:never:never:0" : ordinary.StandardOutput.Trim());
+            foreach (string name in inherited.Keys)
+            {
+                if (name != "SSH_ASKPASS_REQUIRE")
+                {
+                    Environment.GetEnvironmentVariable(name).Should().Be(inherited[name]);
+                }
+            }
+        }
+        finally
+        {
+            foreach ((string name, string? value) in previous)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+        }
     }
 
     [TestCase(false)]

@@ -149,7 +149,7 @@ public class BackgroundFetchPlugin : GitPluginBase, IGitPluginForRepository
 
             try
             {
-                // The portable host leaves interactive authentication enabled for user actions.
+                // On Linux, only scheduled fetches suppress interactive authentication and keyring unlock.
                 BackgroundGit.Execute(_currentGitUiCommands!.Module.GitExecutable, args).ThrowIfErrorExit();
             }
             catch

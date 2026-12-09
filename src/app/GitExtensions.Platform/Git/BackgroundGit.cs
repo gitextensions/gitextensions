@@ -2,22 +2,23 @@ using System.Diagnostics;
 using System.Text;
 using GitCommands;
 using GitCommands.Logging;
-using GitCommands.Utils;
 using GitExtensions.Extensibility;
 using GitUI;
 
 namespace GitExtensions.Platform.Git;
 
 /// <summary>
-///  Runs the Git commands issued by the Background Fetch schedule without interactive authentication.
+///  Runs scheduled Background Fetch commands with Linux-specific authentication settings.
 /// </summary>
 public static class BackgroundGit
 {
     /// <summary>
-    ///  Runs a Git command with the repository's executable and a noninteractive child environment.
+    ///  Runs a Git command with a noninteractive child environment on Linux.
     /// </summary>
     public static ExecutionResult Execute(IExecutable executable, ArgumentString arguments)
-        => ThreadHelper.JoinableTaskFactory.Run(() => ExecuteAsync(executable, arguments));
+        => AppPlatform.IsLinux
+            ? ThreadHelper.JoinableTaskFactory.Run(() => ExecuteAsync(executable, arguments))
+            : executable.Execute(arguments);
 
     private static async Task<ExecutionResult> ExecuteAsync(IExecutable executable, ArgumentString arguments)
     {
@@ -68,13 +69,6 @@ public static class BackgroundGit
             ["SSH_ASKPASS_REQUIRE"] = "never",
         };
 
-        if (start.Environment.TryGetValue("WSLENV", out string? current) && !string.IsNullOrEmpty(current))
-        {
-            overrides["WSLENV"] = current;
-        }
-
-        string[] forwarded = [.. overrides.Keys.Where(key => key != "WSLENV")];
-        overrides.ForwardEnvironmentVariableToWsl(start.WorkingDirectory, forwarded);
         foreach ((string key, string value) in overrides)
         {
             start.Environment[key] = value;
