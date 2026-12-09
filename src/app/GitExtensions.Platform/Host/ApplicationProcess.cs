@@ -1,10 +1,14 @@
 using System.Diagnostics;
+using GitCommands;
 using GitExtensions.Platform.Git;
 
 namespace GitExtensions.Platform.Host;
 
 internal static class ApplicationProcess
 {
+    internal static string? ScriptExecutable
+        => OperatingSystem.IsWindows() ? AppSettings.GetGitExtensionsFullPath() : Environment.ProcessPath;
+
     internal static ProcessStartInfo CreateStartInfo(string executable, string[] commandLine, IEnumerable<string> arguments)
     {
         ProcessStartInfo start = new(executable) { UseShellExecute = false };

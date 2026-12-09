@@ -1,4 +1,5 @@
 using GitCommands;
+using GitExtensions.Platform.Host;
 using GitUI.Compat;
 
 namespace GitUI.CommandsDialogs;

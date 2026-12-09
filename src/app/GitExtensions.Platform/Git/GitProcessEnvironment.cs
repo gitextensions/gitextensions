@@ -160,6 +160,9 @@ public static class GitProcessEnvironment
 
     internal static void ConfigureSsh(string path) => GitSshHelpers.SetGitSshEnvironmentVariable(path);
 
+    internal static string FilterPatchFileModeWarnings(string output, Func<string, bool> matchesWarning)
+        => OperatingSystem.IsWindows() ? output.RemoveLines(matchesWarning) : output;
+
     private static void RestoreOverrides(Dictionary<string, string?> previous)
     {
         Environment.SetEnvironmentVariable(ConfigCount, previous[ConfigCount]);

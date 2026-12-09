@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using GitCommands.Config;
 using GitExtensions.Extensibility.Configurations;
-using GitExtensions.Platform;
+using GitExtensions.Platform.Credentials;
 using GitUIPluginInterfaces.BuildServerIntegration;
 
 namespace GitUI.BuildServerIntegration;
@@ -11,9 +11,8 @@ namespace GitUI.BuildServerIntegration;
 internal static class LegacyBuildServerCredentialStore
 {
     private static readonly ExternalIO DefaultIO = new(
-        () => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IsolatedStorage"),
-        Unprotect,
-        static () => AppPlatform.IsWindows);
+        WindowsLegacyCredentialStorage.GetRoot,
+        WindowsLegacyCredentialStorage.Unprotect);
 
     // parity-scaffolding: isolate only external platform, filesystem-root and decryption I/O in the current test flow.
     private static readonly AsyncLocal<ExternalIO?> TestIO = new();
@@ -21,13 +20,7 @@ internal static class LegacyBuildServerCredentialStore
     internal static BuildServerCredentials? Get(string buildServerUniqueKey)
     {
         ExternalIO io = TestIO.Value ?? DefaultIO;
-        if (!io.IsSupported())
-        {
-            return null;
-        }
-
-        string root = io.Root();
-        if (!Directory.Exists(root))
+        if (io.Root() is not string root || !Directory.Exists(root))
         {
             return null;
         }
@@ -145,23 +138,13 @@ internal static class LegacyBuildServerCredentialStore
     private static bool IsLink(string path)
         => Directory.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
 
-    private static byte[] Unprotect(byte[] protectedData)
-    {
-        if (!AppPlatform.IsWindows)
-        {
-            throw new PlatformNotSupportedException("Original encrypted credentials require Windows data protection.");
-        }
-
-        return ProtectedData.Unprotect(protectedData, null, DataProtectionScope.CurrentUser);
-    }
-
-    private sealed record ExternalIO(Func<string> Root, Func<byte[], byte[]> Unprotect, Func<bool> IsSupported);
+    private sealed record ExternalIO(Func<string?> Root, Func<byte[], byte[]> Unprotect);
 
     // parity-scaffolding: replace only external I/O for the real legacy-reader and watcher path.
     internal readonly struct TestAccessor
     {
         internal static IDisposable UseExternalIO(Func<string> root, Func<byte[], byte[]> unprotect, Func<bool> isSupported)
-            => new ExternalIOScope(new ExternalIO(root, unprotect, isSupported));
+            => new ExternalIOScope(new ExternalIO(() => isSupported() ? root() : null, unprotect));
     }
 
     // parity-scaffolding: restore the exact prior external I/O context after each regression.

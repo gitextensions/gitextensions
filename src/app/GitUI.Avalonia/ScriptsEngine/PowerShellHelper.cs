@@ -1,6 +1,6 @@
 using GitCommands;
 using GitExtensions.Extensibility;
-using GitExtensions.Platform;
+using GitExtensions.Platform.Terminal;
 
 namespace GitUI.ScriptsEngine;
 
@@ -18,5 +18,5 @@ public static class PowerShellHelper
     }
 
     internal static string GetExecutableName()
-        => AppPlatform.IsWindows ? "powershell.exe" : "pwsh";
+        => ShellCatalog.GetDefaultPowerShellExecutable();
 }

@@ -14,6 +14,7 @@ using GitExtensions.Platform;
 using GitExtensions.Platform.Credentials;
 using GitExtensions.Platform.Desktop;
 using GitExtensions.Platform.Git;
+using GitExtensions.Platform.Host;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;
@@ -62,7 +63,7 @@ internal static class Program
             return GitStartupEnvironment.RunCredentialHelper(credentialAction);
         }
 
-        if (AppPlatform.IsLinux && args is [LinuxLauncherActions.Argument, string desktopAction])
+        if (LinuxLauncherNative.GetDesktopAction(args) is { } desktopAction)
         {
             return LinuxLauncherShell.RunDesktopAction(desktopAction);
         }
@@ -300,7 +301,7 @@ internal static class Program
             // while parsing command line arguments, it unescapes " incorrectly
             // https://github.com/gitextensions/gitextensions/issues/3489
             // On Unix a trailing quote in argv belongs to the repository path.
-            string dirArg = AppPlatform.IsWindows ? args[2].TrimEnd('"') : args[2];
+            string dirArg = FileSystemPath.FromCommandLineArgument(args[2]);
             if (!string.IsNullOrWhiteSpace(dirArg))
             {
                 if (!Directory.Exists(dirArg))
@@ -338,15 +339,12 @@ internal static class Program
             workingDir = FindWorkingDirectory(Environment.CurrentDirectory);
         }
 
-        return AppPlatform.IsWindows ? workingDir : workingDir.EnsureTrailingPathSeparator();
+        return FileSystemPath.EnsureWorkingDirectorySeparator(workingDir);
 
         static string? FindWorkingDirectory(string? path)
         {
             // The shared Windows-oriented Git lookup trims a terminal space on Unix.
-            if (!AppPlatform.IsWindows && Directory.Exists(path))
-            {
-                path = Path.GetFullPath(path).EnsureTrailingPathSeparator();
-            }
+            path = FileSystemPath.ProtectWorkingDirectory(path, normalizeExistingUnixPath: true);
 
             return GitModule.TryFindGitWorkingDir(path);
         }

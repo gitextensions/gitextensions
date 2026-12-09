@@ -23,7 +23,7 @@ using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
-using GitExtensions.Platform;
+using GitExtensions.Platform.Git;
 using GitExtUtils;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;
@@ -1999,11 +1999,9 @@ public partial class FileViewer : GitModuleControl
             throwOnErrorExit: false,
             cancellationToken: CancellationToken.None);
         string output = result.AllOutput.Trim();
-        if (AppPlatform.IsWindows)
-        {
-            // remove file mode warnings
-            output = output.RemoveLines(FileModeWarningRegex.IsMatch);
-        }
+
+        // remove file mode warnings
+        output = GitProcessEnvironment.FilterPatchFileModeWarnings(output, FileModeWarningRegex.IsMatch);
 
         if (!result.ExitedSuccessfully
             && (patchUpdateDiff || !MergeConflictHandler.HandleMergeConflicts(UICommands, GetOwner(), false, false)))

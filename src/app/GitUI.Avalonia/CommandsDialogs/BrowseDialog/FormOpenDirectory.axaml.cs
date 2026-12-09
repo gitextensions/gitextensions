@@ -4,6 +4,7 @@ using Avalonia.Input;
 using GitCommands;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform.Host;
 using GitExtUtils;
 using GitUI.Compat;
 using ResourceManager;

@@ -1,5 +1,5 @@
 using GitCommands;
-using GitExtensions.Platform;
+using GitExtensions.Platform.Host;
 using GitExtUtils.GitUI.Theming;
 
 namespace GitUI.Theming;
@@ -31,13 +31,10 @@ public class ThemePathProvider : IThemePathProvider
 
         // in portable version appDirectory and userDirectory are same,
         // hence we don't have a separate directory for user themes
-        // Path identity is case-sensitive on Linux and case-insensitive on Windows and default macOS volumes.
-        UserThemesDirectory = string.Equals(
+        // The macOS theme directories use the volume's conventional case-insensitive comparison.
+        UserThemesDirectory = FileSystemPath.AreSameThemeDirectory(
             appDirectory,
-            userDirectory,
-            AppPlatform.IsWindows || AppPlatform.IsMacOS
-                ? StringComparison.OrdinalIgnoreCase
-                : StringComparison.Ordinal)
+            userDirectory)
             ? null
             : Path.Join(userDirectory!, Subdirectory);
 

@@ -1,4 +1,3 @@
-using GitExtensions.Platform;
 using GitExtensions.Platform.Terminal;
 using Porta.Pty;
 
@@ -17,9 +16,7 @@ internal sealed class EmbeddedConsoleEmulator : IConsoleEmulator
         }
     }
 
-    public bool IsSupportedInCurrentEnvironment => AppPlatform.IsLinux
-        || AppPlatform.IsMacOS
-        || AppPlatform.IsWindowsVersionAtLeast(10, 0, 17763);
+    public bool IsSupportedInCurrentEnvironment => EmbeddedShellProcess.IsAvailable;
 
     public IReadOnlyCollection<string> AvailableThemes => EmbeddedConsoleTheme.Names;
 

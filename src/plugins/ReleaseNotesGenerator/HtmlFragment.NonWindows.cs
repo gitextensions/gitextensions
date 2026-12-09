@@ -5,7 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
-using GitExtensions.Platform;
+using GitExtensions.Platform.Desktop;
 using GitUI;
 
 namespace GitExtensions.Plugins.ReleaseNotesGenerator;
@@ -19,12 +19,7 @@ internal partial class HtmlFragment
     [GeneratedRegex(@"(?<key>[a-zA-Z]+):(?<val>.+?)[\r\n]", RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture)]
     private static partial Regex HtmlRegex { get; }
 
-    private static readonly DataFormat<string> HtmlStringFormat = DataFormat.CreateStringPlatformFormat(
-        AppPlatform.IsWindows
-            ? "HTML Format"
-            : AppPlatform.IsMacOS
-                ? "public.html"
-                : "text/html");
+    private static readonly DataFormat<string> HtmlStringFormat = DataFormat.CreateStringPlatformFormat(ClipboardHtml.Data.Identifier);
     private static readonly DataFormat<byte[]> LinuxHtmlFormat = DataFormat.CreateBytesPlatformFormat("text/html");
 
     #region Read and decode from clipboard
@@ -41,7 +36,7 @@ internal partial class HtmlFragment
     public static HtmlFragment FromClipboard()
     {
         Avalonia.Input.Platform.IClipboard clipboard = GetClipboard();
-        string? rawClipboardText = AppPlatform.IsLinux
+        string? rawClipboardText = ClipboardHtml.Data.Format == ClipboardHtmlFormat.Utf8Bytes
             ? Decode(ThreadHelper.JoinableTaskFactory.Run(() => clipboard.TryGetValueAsync(LinuxHtmlFormat)))
             : ThreadHelper.JoinableTaskFactory.Run(() => clipboard.TryGetValueAsync(HtmlStringFormat));
         return new HtmlFragment(rawClipboardText ?? throw new FormatException("No HTML data specified"));
@@ -235,7 +230,7 @@ internal partial class HtmlFragment
         // character must be escaped.
 
         // Back patch offsets
-        string richHtml = AppPlatform.IsWindows
+        string richHtml = ClipboardHtml.Data.Format == ClipboardHtmlFormat.WindowsHeader
             ? CreateHtmlFormatClipboardText(htmlFragment, sourceUri)
             : htmlFragment;
 
@@ -243,7 +238,7 @@ internal partial class HtmlFragment
         // http://stackoverflow.com/questions/13332377/how-to-set-html-text-in-clipboard
         DataTransferItem item = new();
         item.SetText(htmlFragment);
-        if (AppPlatform.IsLinux)
+        if (ClipboardHtml.Data.Format == ClipboardHtmlFormat.Utf8Bytes)
         {
             // Cross-platform constraint: X11 serves custom MIME text reliably only as raw UTF-8 bytes.
             item.Set(LinuxHtmlFormat, Encoding.UTF8.GetBytes(richHtml));

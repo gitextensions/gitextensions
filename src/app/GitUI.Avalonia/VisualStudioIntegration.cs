@@ -12,7 +12,6 @@ using Microsoft.VisualStudio.Threading;
 
 namespace GitUI;
 
-[SupportedOSPlatform("windows")]
 internal static class VisualStudioIntegration
 {
     private const uint E_FAIL = 0x8000_4005;
@@ -22,7 +21,7 @@ internal static class VisualStudioIntegration
     {
         ThreadHelper.FileAndForget(async () =>
         {
-            string vswhere = VisualStudioDiscovery.VsWherePath();
+            string? vswhere = VisualStudioDiscovery.VsWherePath();
             if (!File.Exists(vswhere))
             {
                 return;
@@ -48,6 +47,7 @@ internal static class VisualStudioIntegration
         // just create the static instance
     }
 
+    [SupportedOSPlatform("windows")]
     public static void OpenFile(string filePath, int lineNumber = 0)
     {
         // Avalonia's desktop lifetime supplies the active form and its fallback owner.
@@ -89,6 +89,7 @@ internal static class VisualStudioIntegration
         });
     }
 
+    [SupportedOSPlatform("windows")]
     private static bool TryOpenFileInRunningInstance(string filePath, int lineNumber = 0)
     {
         // When opening the context menu, we disable this item if the file does not exist.
@@ -108,6 +109,7 @@ internal static class VisualStudioIntegration
 
     private static string? _devEnvPath;
 
+    [SupportedOSPlatform("windows")]
     private static IEnumerable<DTE> GetVisualStudioInstances()
     {
         // The DTE object must be retrieved from the main thread. Otherwise it denies to get DTE.MainWindow.HWnd sometimes.
@@ -116,6 +118,7 @@ internal static class VisualStudioIntegration
         return VisualStudioAutomation.GetVisualStudioInstances(NativeMethods.GetRunningObjectTable, NativeMethods.CreateBindCtx);
     }
 
+    [SupportedOSPlatform("windows")]
     private static class NativeMethods
     {
         public static bool SetForegroundWindow(IntPtr hwnd) => VisualStudioAutomation.SetForegroundWindow(hwnd);

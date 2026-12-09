@@ -1,9 +1,7 @@
 using GitCommands;
 using GitCommands.UserRepositoryHistory;
-using GitExtensions.Platform;
-using GitExtensions.Platform.Host;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Host;
 
 internal static class LocalRepositoryHistory
 {
@@ -24,7 +22,7 @@ internal static class LocalRepositoryHistory
 
         public Task<IList<Repository>> AddAsMostRecentAsync(string repositoryPath)
         {
-            if (AppPlatform.IsWindows)
+            if (OperatingSystem.IsWindows())
             {
                 return WriteAsync(() => manager.AddAsMostRecentAsync(repositoryPath));
             }
@@ -56,7 +54,7 @@ internal static class LocalRepositoryHistory
 
         public Task<IList<Repository>> AssignCategoryAsync(Repository repository, string? category)
         {
-            if (AppPlatform.IsWindows)
+            if (OperatingSystem.IsWindows())
             {
                 return WriteAsync(() => manager.AssignCategoryAsync(repository, category));
             }
@@ -87,7 +85,7 @@ internal static class LocalRepositoryHistory
 
         public Task<IList<Repository>> RemoveFavouriteAsync(string repositoryPath)
         {
-            if (AppPlatform.IsWindows)
+            if (OperatingSystem.IsWindows())
             {
                 return WriteAsync(() => manager.RemoveFavouriteAsync(repositoryPath));
             }
@@ -99,7 +97,7 @@ internal static class LocalRepositoryHistory
 
         public Task<IList<Repository>> RemoveRecentAsync(string repositoryPath)
         {
-            if (AppPlatform.IsWindows)
+            if (OperatingSystem.IsWindows())
             {
                 return WriteAsync(() => manager.RemoveRecentAsync(repositoryPath));
             }

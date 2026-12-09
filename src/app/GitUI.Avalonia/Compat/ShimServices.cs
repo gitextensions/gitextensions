@@ -1,5 +1,4 @@
 ﻿using Avalonia.Controls.ApplicationLifetimes;
-using GitExtensions.Platform;
 using GitExtensions.Platform.Desktop;
 using GitExtensions.Shims.WinForms;
 
@@ -21,7 +20,7 @@ public static class ShimServices
         ShimHost.TaskDialogHost = new AvaloniaTaskDialogHost();
         ShimHost.Clipboard = new AvaloniaClipboard(desktop);
         ShimHost.FolderPicker = new AvaloniaFolderPicker(desktop);
-        ShimHost.OsShell = new AvaloniaOsShell(desktop, portal, isLinux ?? (static () => AppPlatform.IsLinux));
+        ShimHost.OsShell = new AvaloniaOsShell(desktop, portal, isLinux);
         ShimHost.TextMeasurer = new AvaloniaTextMeasurer();
         ShimHost.IconExtractor = new AssociatedFileIconExtractor();
     }

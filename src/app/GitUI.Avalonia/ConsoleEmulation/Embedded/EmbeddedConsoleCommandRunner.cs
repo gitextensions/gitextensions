@@ -9,7 +9,6 @@ using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Logging;
 using GitExtensions.Extensibility;
-using GitExtensions.Platform;
 using GitExtensions.Platform.Terminal;
 using GitUI.ConsoleEmulation.PlainText;
 using Iciclecreek.Terminal;
@@ -117,18 +116,8 @@ internal sealed partial class EmbeddedConsoleCommandRunner : IConsoleCommandRunn
         Dictionary<string, string> environment = new(envVariables, envVariables.Comparer);
         environment.TryAdd("TERM", "xterm-256color");
         environment.TryAdd("COLORTERM", "truecolor");
-        bool windows = AppPlatform.IsWindows;
-        PtyOptions options = new()
-        {
-            App = command,
-            CommandLine = windows ? [arguments] : ParseArguments(arguments),
-            VerbatimCommandLine = windows,
-            Cwd = string.IsNullOrEmpty(workDir) ? Environment.CurrentDirectory : Path.GetFullPath(workDir),
-            Cols = _terminal.Terminal.Cols,
-            Rows = _terminal.Terminal.Rows,
-            UseAsyncIo = true,
-            Environment = environment,
-        };
+        PtyOptions options = EmbeddedShellProcess.CreateCommandOptions(command, arguments, workDir,
+            _terminal.Terminal.Cols, _terminal.Terminal.Rows, environment);
 
         IPtyConnection connection;
         try
@@ -284,74 +273,6 @@ internal sealed partial class EmbeddedConsoleCommandRunner : IConsoleCommandRunn
 
     private void Fallback_CommandProcessExited(object? sender, ConsoleProcessExitEventArgs e)
         => CommandProcessExited?.Invoke(this, e);
-
-    // ProcessStartInfo uses Windows-style quoting on Unix, where Porta requires the separate arguments.
-    private static string[] ParseArguments(string arguments)
-    {
-        List<string> result = [];
-        StringBuilder argument = new();
-        bool inQuotes = false;
-        bool started = false;
-        int backslashes = 0;
-
-        for (int index = 0; index < arguments.Length; index++)
-        {
-            char current = arguments[index];
-            if (current == '\\')
-            {
-                started = true;
-                backslashes++;
-                continue;
-            }
-
-            if (current == '"')
-            {
-                started = true;
-                argument.Append('\\', backslashes / 2);
-                if (backslashes % 2 != 0)
-                {
-                    argument.Append('"');
-                }
-                else if (inQuotes && index + 1 < arguments.Length && arguments[index + 1] == '"')
-                {
-                    argument.Append('"');
-                    index++;
-                }
-                else
-                {
-                    inQuotes = !inQuotes;
-                }
-
-                backslashes = 0;
-                continue;
-            }
-
-            argument.Append('\\', backslashes);
-            backslashes = 0;
-            if (!inQuotes && current is ' ' or '\t')
-            {
-                if (started)
-                {
-                    result.Add(argument.ToString());
-                    argument.Clear();
-                    started = false;
-                }
-            }
-            else
-            {
-                argument.Append(current);
-                started = true;
-            }
-        }
-
-        if (started)
-        {
-            argument.Append('\\', backslashes);
-            result.Add(argument.ToString());
-        }
-
-        return [.. result];
-    }
 
     private sealed partial class CommandOutput(Action<string> publish)
     {

@@ -4,6 +4,7 @@ using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform.Host;
 using GitExtUtils;
 using GitUI.Compat;
 using ResourceManager;

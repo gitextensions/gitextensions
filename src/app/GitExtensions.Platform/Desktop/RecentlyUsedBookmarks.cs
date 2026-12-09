@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
+using GitExtensions.Platform.Host;
 
 namespace GitExtensions.Platform.Desktop;
 
@@ -43,7 +44,7 @@ internal static class RecentlyUsedBookmarks
         string fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
 
         // Uri trims terminal whitespace unless the implicit file path ends in a separator.
-        string href = char.IsWhiteSpace(fullPath[^1])
+        string href = FileSystemPath.HasSignificantTrailingWhitespace(fullPath)
             ? new Uri(fullPath + Path.DirectorySeparatorChar).AbsoluteUri[..^1]
             : new Uri(fullPath).AbsoluteUri;
         string stamp = now.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'", CultureInfo.InvariantCulture);

@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -7,7 +7,7 @@ using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtensions.Platform;
+using GitExtensions.Platform.Terminal;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;
 using Form = Avalonia.Controls.Window;
@@ -157,15 +157,7 @@ internal sealed class UIReporter : IBugReporter
         // in : git config --global -add safe.directory 'd:/folder/to/repo with space in name'
         // out: git config --global -add safe.directory "d:/folder/to/repo with space in name"
         static string ReplaceRepoPathQuotes(string command)
-        {
-            if (!AppPlatform.IsWindows || !command.EndsWith('\''))
-            {
-                return command;
-            }
-
-            int quoteIndex = command.IndexOf('\'');
-            return quoteIndex < 0 ? command : @$"{command[..quoteIndex]}""{command[(quoteIndex + 1)..^1]}""";
-        }
+            => ShellCatalog.ReplaceRepoPathQuotes(command);
     }
 
     private static TaskDialogPage CreateErrorReport(Exception exception, string rootError, StringBuilder text, OperationInfo operationInfo)
