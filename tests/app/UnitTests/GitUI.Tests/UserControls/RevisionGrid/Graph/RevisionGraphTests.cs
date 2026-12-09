@@ -635,6 +635,17 @@ public class RevisionGraphTests
     }
 
     [Test]
+    public async Task MovingNodeToItsReservedLaneDoesNotMoveOtherReservedLanes([Values] bool mergeGraphLanesHavingCommonParent)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.StraightenGraphDiagonals.Value = true;
+        AppSettings.ReservedLanesBranchNames.Value = "A;B;C;D";
+
+        // Node 4 is moved right to B's lane. This must not move C's lane (5->1) and D's placeholder.
+        await VerifyGraphLayoutAsync(" 0::D 1 4::B 5:1:C 6::A ");
+    }
+
+    [Test]
     public async Task ArtificialCommitsCanUseReservedLaneBeforeFirstNode(
         [Values] bool mergeCommonParent,
         [Values] bool withLaterMerge,
@@ -1107,6 +1118,18 @@ public class RevisionGraphTests
             if (firstParentSegment?.ReservedLaneIndex < int.MaxValue)
             {
                 row.GetCurrentRevisionLane().Should().Be(firstParentSegment.ReservedLaneIndex, $"row {rowIndex} ({row.Revision.GitRevision?.Subject}) is in a reserved lane");
+            }
+
+            // Segments passing the row in a reserved lane (including placeholders) stay in it, e.g. when the node is moved to its lane.
+            // Exception: With MergeGraphLanesHavingCommonParent, segments may be merged into the lane of another segment with the same parent.
+            foreach (RevisionGraphSegment segment in row.Segments)
+            {
+                if (segment.ReservedLaneIndex < int.MaxValue && segment.Child != row.Revision && segment.Parent != row.Revision
+                    && !row.GetSegmentsForIndex(row.GetLaneForSegment(segment).Index).Any(other => other != segment && other.Parent == segment.Parent))
+                {
+                    row.GetLaneForSegment(segment).Index.Should().Be(segment.ReservedLaneIndex,
+                        $"row {rowIndex} ({row.Revision.GitRevision?.Subject}) is crossed by {segment.Child?.GitRevision?.Subject ?? "placeholder"}->{segment.Parent.GitRevision?.Subject} in a reserved lane");
+                }
             }
         }
 

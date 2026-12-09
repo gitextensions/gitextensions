@@ -135,4 +135,18 @@ public class RevisionGraphRowTests
             return row;
         }
     }
+
+    [Test]
+    public void Revision_node_should_be_placed_at_minimumRevisionLane_without_moving_the_lanes_to_its_right()
+    {
+        RevisionGraphRevision revision = new(ObjectId.Random(), guessScore: 0);
+        RevisionGraphSegment revisionSegment = new(parent: new(ObjectId.Random(), guessScore: 0), child: revision);
+        RevisionGraphSegment placeholder = new(parent: new(ObjectId.Random(), guessScore: 0), child: null!) { ReservedLaneIndex = 2 };
+
+        RevisionGraphRow row = new(revision, [revisionSegment, placeholder], mergeGraphLanesHavingCommonParent: false, revisionLaneIsFixed: true, minimumRevisionLane: 1);
+
+        row.GetCurrentRevisionLane().Should().Be(1);
+        row.GetLaneForSegment(placeholder).Index.Should().Be(2);
+        row.GetLaneCount().Should().Be(3);
+    }
 }

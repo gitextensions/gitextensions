@@ -26,12 +26,16 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
 {
     private static readonly Lane _noLane = new(Index: -1, LaneSharing.ExclusiveOrPrimary);
 
-    public RevisionGraphRow(RevisionGraphRevision revision, IReadOnlyList<RevisionGraphSegment> segments, bool mergeGraphLanesHavingCommonParent, bool revisionLaneIsFixed = false)
+    /// <param name="minimumRevisionLane">The leftmost lane for the revision node, e.g. its reserved lane.
+    ///  The lanes skipped to reach it are left as gaps, without moving the lanes to the right of the node.</param>
+    public RevisionGraphRow(RevisionGraphRevision revision, IReadOnlyList<RevisionGraphSegment> segments, bool mergeGraphLanesHavingCommonParent,
+        bool revisionLaneIsFixed = false, int minimumRevisionLane = 0)
     {
         Revision = revision;
         Segments = segments;
         _mergeGraphLanesHavingCommonParent = mergeGraphLanesHavingCommonParent;
         _revisionLaneIsFixed = revisionLaneIsFixed;
+        _minimumRevisionLane = minimumRevisionLane;
     }
 
     public RevisionGraphRevision Revision { get; }
@@ -41,6 +45,8 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
     private readonly bool _mergeGraphLanesHavingCommonParent;
 
     private readonly bool _revisionLaneIsFixed;
+
+    private readonly int _minimumRevisionLane;
 
     /// <summary>
     /// This dictionary contains a cached list of all segments and the lane index the segment is in for this row.
@@ -96,7 +102,7 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
 
             if (_revisionLane < 0)
             {
-                _revisionLane = CreateLane();
+                _revisionLane = CreateRevisionLane();
             }
 
             return;
@@ -117,7 +123,7 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
                     // The current segment starts at the revision of this row. Store the revision lane.
                     if (_revisionLane < 0)
                     {
-                        _revisionLane = CreateLane();
+                        _revisionLane = CreateRevisionLane();
                     }
 
                     segment.IsSecondarySharedLaneAtLeastSinceScore = int.MaxValue;
@@ -140,7 +146,7 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
                     // The current segment ends at the revision of this row. Store the revision lane.
                     if (_revisionLane < 0)
                     {
-                        _revisionLane = CreateLane();
+                        _revisionLane = CreateRevisionLane();
                     }
 
                     // prev start   | | *                                 prev StartLane:   0                   1                   2
@@ -263,6 +269,19 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
             int CreateLane()
             {
                 return _laneCount++;
+            }
+
+            int CreateRevisionLane()
+            {
+                int lane = CreateLane();
+                while (lane < _minimumRevisionLane)
+                {
+                    // Leave a gap, as if the node had been moved right by MoveLanesRight()
+                    (_gaps ??= []).Add(lane);
+                    lane = CreateLane();
+                }
+
+                return lane;
             }
         }
     }

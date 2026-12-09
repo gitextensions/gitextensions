@@ -737,16 +737,13 @@ public class RevisionGraph : IRevisionGraphRowProvider
                 _ => s.ReservedLaneIndex
             })];
 
-            RevisionGraphRow row = new(revision, segments, Config.MergeGraphLanesHavingCommonParent, revisionGoesInReservedLane);
-
-            // Prevent the revision node appearing too far left (may happen on lane reuse)
+            // Prevent the revision node appearing too far left (may happen on lane reuse).
+            // The row puts the node there without moving the lanes to its right, which may be reserved lanes.
             int minimumLane = revisionGoesInReservedLane
                 ? laneForCurrentRevision
                 : segments.Where(s => s.IsReservedLanePlaceholder).Select(s => s.ReservedLaneIndex + 1).Append(0).Max();
 
-            row.MoveLanesRight(row.GetCurrentRevisionLane(), minimumLane - row.GetCurrentRevisionLane());
-
-            _orderedRowCache.Add(row);
+            _orderedRowCache.Add(new RevisionGraphRow(revision, segments, Config.MergeGraphLanesHavingCommonParent, revisionGoesInReservedLane, minimumLane));
         }
 
         // Straightening does not apply to the first and the last row. The single node there shall not be moved.
