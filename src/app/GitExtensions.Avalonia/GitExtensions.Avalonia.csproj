@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!-- Cross-platform Avalonia entry point. -->
-    <!-- The Windows apphost is also the askpass program. Git and OpenSSH redirect its stdout. -->
+    <!-- The askpass apphost inherits the GUI subsystem and writes to redirected stdout. -->
     <OutputType>WinExe</OutputType>
     <StartupObject>GitExtensions.Program</StartupObject>
     <IsPublishable>true</IsPublishable>
@@ -11,6 +11,19 @@
     <RootNamespace>GitExtensions</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+
+  <!-- Git and OpenSSH pass only the prompt argument. A second apphost gives that invocation its own identity. -->
+  <Target Name="AddAskPassAppHost"
+          BeforeTargets="AssignTargetPaths"
+          DependsOnTargets="_GetAppHostPaths"
+          Condition="'$(UseAppHost)' == 'true' and '$(PublishSingleFile)' != 'true'">
+    <ItemGroup Condition="'$(AppHostIntermediatePath)' != ''">
+      <None Include="$(AppHostIntermediatePath)"
+            Link="$(AssemblyName).AskPass$(_NativeExecutableExtension)"
+            CopyToOutputDirectory="PreserveNewest"
+            CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <Content Include="$(RepoRoot)setup\assets\Dictionaries\*.dic"

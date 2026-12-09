@@ -277,9 +277,10 @@ Process dialogs use the configured terminal when **Use Console Emulator for cons
 command dialogs** is enabled under **Advanced** settings. Choose Plain text in Console style or
 turn the option off to use redirected output. With the option off, the output uses the application's
 monospace font setting. Redirected output also takes over if a terminal cannot start.
-On Windows, macOS and Linux outside Flatpak, Git Extensions supplies its executable as the
-fallback askpass for Git and OpenSSH. Git keeps its normal precedence for `GIT_ASKPASS` and
-`core.askPass`, and Git Extensions preserves an inherited custom `SSH_ASKPASS`. If a Windows
+On Windows, macOS and Linux outside Flatpak, Git Extensions ships a companion askpass apphost
+for Git and OpenSSH. Ordinary launches use the main executable. Git keeps its normal precedence
+for `GIT_ASKPASS` and `core.askPass`. Git Extensions preserves an inherited custom `SSH_ASKPASS`
+and restores the user's original value in terminals. If a Windows
 Git Extensions installation supplies `GitExtSshAskPass.exe`, the shared Git launcher still uses
 that helper. PuTTY keeps its own prompts. Flatpak uses its packaged credential prompt.
 
