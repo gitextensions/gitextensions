@@ -3950,13 +3950,13 @@
     "twin": "src/app/GitUI.Avalonia/Shells/BashShell.cs",
     "status": "functional",
     "basedOn": "1cf12ebc43bbc81a9bafe1178d38624be2024011",
-    "notes": "Preserves the descriptor name, icon, Git Bash preference, bash/sh fallback, login command line, and change-directory behavior. Linux/macOS resolve suffix-free bash/sh and skip Windows drive-path conversion."
+    "notes": "Preserves the descriptor name, icon, Git Bash preference, bash/sh fallback, login command line, and change-directory behavior. Linux/macOS resolve suffix-free bash/sh and skip Windows drive-path conversion. The platform shell catalog resolves executable names and formats the host-specific directory change. The descriptor retains its original name and icon."
   },
   "src/app/GitUI/Shells/CmdShell.cs": {
     "twin": "src/app/GitUI.Avalonia/Shells/CmdShell.cs",
     "status": "functional",
     "basedOn": "1cf12ebc43bbc81a9bafe1178d38624be2024011",
-    "notes": "Preserves the original cmd descriptor and remains explicitly unavailable when cmd.exe is absent off Windows."
+    "notes": "Preserves the original cmd descriptor and remains explicitly unavailable when cmd.exe is absent off Windows. The platform shell catalog resolves the executable. The descriptor retains its native name, icon and directory command."
   },
   "src/app/GitUI/Shells/IShellDescriptor.cs": {
     "twin": "src/app/GitUI.Avalonia/Shells/IShellDescriptor.cs",
@@ -3974,13 +3974,13 @@
     "twin": "src/app/GitUI.Avalonia/Shells/PowerShellShell.cs",
     "status": "functional",
     "basedOn": "1cf12ebc43bbc81a9bafe1178d38624be2024011",
-    "notes": "Preserves the original descriptor while resolving the suffix-free powershell executable on Linux/macOS."
+    "notes": "Preserves the original descriptor while resolving the suffix-free powershell executable on Linux/macOS. The platform shell catalog resolves the native executable. The descriptor retains its original name, icon and directory command."
   },
   "src/app/GitUI/Shells/PwshShell.cs": {
     "twin": "src/app/GitUI.Avalonia/Shells/PwshShell.cs",
     "status": "functional",
     "basedOn": "1cf12ebc43bbc81a9bafe1178d38624be2024011",
-    "notes": "Preserves the original descriptor while resolving the suffix-free pwsh executable on Linux/macOS."
+    "notes": "Preserves the original descriptor while resolving the suffix-free pwsh executable on Linux/macOS. The platform shell catalog resolves the native executable. The descriptor retains its original name, icon and directory command."
   },
   "src/app/GitUI/Shells/ShellDescriptor.cs": {
     "twin": "src/app/GitUI.Avalonia/Shells/ShellDescriptor.cs",
@@ -3992,7 +3992,7 @@
     "twin": "src/app/GitUI.Avalonia/Shells/ShellProvider.cs",
     "status": "functional",
     "basedOn": "f8b5d7d7aa1a62643224dff6b0cb9ec0399c140b",
-    "notes": "Preserves descriptor order and fallback lookup. The portable fallback returns cmd.exe on Windows or the configured SHELL (then /bin/sh) on Unix-like systems rather than referencing Windows-only ConEmuConstants."
+    "notes": "Preserves descriptor order and fallback lookup. The portable fallback returns cmd.exe on Windows or the configured SHELL (then /bin/sh) on Unix-like systems rather than referencing Windows-only ConEmuConstants. The provider retains the UI shell descriptors. The platform shell catalog supplies the native fallback command."
   },
   "src/app/GitUI/SpellChecker/TextBoxHelper.cs": {
     "status": "windowsOnly",

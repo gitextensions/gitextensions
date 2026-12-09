@@ -65,7 +65,6 @@ internal sealed class TerminalLauncher : ITerminalLauncher
             throw new PlatformNotSupportedException("A shell executable cannot open a graphical terminal on this platform.");
         }
 
-        // throwOnErrorExit would redirect the output
         _startProcess(new ProcessStartInfo
         {
             FileName = executablePath,
