@@ -581,10 +581,34 @@ if ($needsFilter -and [string]::IsNullOrWhiteSpace($focusedFilter)) { throw 'Thi
 
 # Marks each leg to run, skip or reuse.
 $priorRuns = Get-PriorRuns
+$retryFlatpak = $null
+if ($Level -eq 'Exit' -and $IncludeFlatpak -and -not $Only -and -not $NoReuse -and $env:GITEXTENSIONS_RETRY_FLATPAK_EXIT) {
+    $retryFlatpak = $priorRuns | Where-Object {
+        $_.id -eq $env:GITEXTENSIONS_RETRY_FLATPAK_EXIT -and $_.level -eq 'Exit' -and
+        $_.status -eq 'failed' -and -not $_.partial -and -not $_.commentOnly
+    } | Select-Object -First 1
+    if (-not $retryFlatpak -or @($retryFlatpak.legs | Where-Object status -NE 'passed').Count -ne 1 -or
+        -not @($retryFlatpak.legs | Where-Object { $_.name -eq 'flatpak' -and $_.status -eq 'failed' }).Count) {
+        throw 'A Flatpak retry needs a full Exit receipt in which only the Flatpak leg failed.'
+    }
+
+    $retryChanges = Get-ChangedPaths $retryFlatpak.tree $tree
+    if ($null -eq $retryChanges -or @($retryChanges | Where-Object { $_ -notmatch '^eng/avalonia/(gate\.ps1$|flatpak/)' }).Count) {
+        throw 'A Flatpak retry can reuse evidence only when changes are limited to the Flatpak harness and gate.'
+    }
+}
+
 foreach ($leg in $legs) {
     $leg | Add-Member -NotePropertyName Reused -NotePropertyValue $null -Force
     if (-not $leg.PSObject.Properties['Skip']) { $leg | Add-Member -NotePropertyName Skip -NotePropertyValue $null -Force }
     if (-not $leg.PSObject.Properties['TestFilter']) { $leg | Add-Member -NotePropertyName TestFilter -NotePropertyValue $null -Force }
+    if ($retryFlatpak -and $leg.Name -ne 'flatpak') {
+        $prior = @($retryFlatpak.legs | Where-Object { $_.name -eq $leg.Name -and $_.status -eq 'passed' -and $_.filter -eq $leg.TestFilter })
+        if ($prior.Count -ne 1) { throw "The Exit retry has no matching passed $($leg.Name) leg." }
+        $leg.Reused = [pscustomobject]@{ run = $retryFlatpak.id; result = $prior[0] }
+        continue
+    }
+
     if ($leg.Skip -or $CommentOnly -or $NoReuse -or $Only -or $Level -ne 'Batch') { continue }
     foreach ($run in $priorRuns) {
         if ($run.commentOnly) { continue }
