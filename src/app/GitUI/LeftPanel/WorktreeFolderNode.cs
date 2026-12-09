@@ -27,15 +27,16 @@ internal sealed class WorktreeFolderNode(Tree tree, string fullPath, string disp
     }
 
     internal bool HasWorktreesToDelete()
-        => Nodes.DepthEnumerator<WorktreeNode>().Any(node => GetKeptReason(node) is null);
+        => GetWorktreesToDelete().ToDelete.Count > 0;
 
     /// <summary>
     ///  Gets the paths of the worktrees to delete and the worktrees to keep with the reason:
-    ///  the main and the current worktree, missing ones (which Prune removes) and locked ones.
+    ///  the main and the current worktree, locked ones, missing ones (which Prune removes),
+    ///  and those whose directory contains a worktree which is kept.
     /// </summary>
     internal (IReadOnlyList<string> ToDelete, IReadOnlyList<string> Kept) GetWorktreesToDelete()
     {
-        List<string> toDelete = [];
+        List<WorktreeNode> toDelete = [];
         List<string> kept = [];
         foreach (WorktreeNode node in Nodes.DepthEnumerator<WorktreeNode>())
         {
@@ -45,22 +46,39 @@ internal sealed class WorktreeFolderNode(Tree tree, string fullPath, string disp
             }
             else
             {
-                toDelete.Add(node.Worktree.Path);
+                toDelete.Add(node);
             }
         }
 
-        return (toDelete, kept);
+        // Deleting a worktree deletes its directory with everything in it, which must not take along a worktree which
+        // is kept (or not in this folder). A worktree inside a nested one is inside the outer one too, so one pass is enough.
+        List<WorktreeNode> protectedWorktrees = [.. Tree.DepthEnumerator<WorktreeNode>().Where(node => !node.Worktree.IsDeleted && !toDelete.Contains(node))];
+        List<string> toDeletePaths = [];
+        foreach (WorktreeNode node in toDelete)
+        {
+            if (protectedWorktrees.FirstOrDefault(other => GitUICommands.IsInWorktreeDirectory(other.Worktree.Path, node.Worktree.Path)) is WorktreeNode inner)
+            {
+                kept.Add(string.Format(TranslatedStrings.WorktreeKeptContains, node.Worktree.Path, inner.Worktree.Path));
+            }
+            else
+            {
+                toDeletePaths.Add(node.Worktree.Path);
+            }
+        }
+
+        return (toDeletePaths, kept);
     }
 
     private static string? GetKeptReason(WorktreeNode node)
     {
+        // Locked comes before missing: a worktree on an unplugged drive is both, and Prune keeps it while it is locked.
         GitWorktree worktree = node.Worktree;
         return worktree.IsMain ? string.Format(TranslatedStrings.WorktreeKeptMain, worktree.Path)
             : node.IsCurrent ? string.Format(TranslatedStrings.WorktreeKeptCurrent, worktree.Path)
+            : worktree.IsLocked && worktree.LockReason is null ? string.Format(TranslatedStrings.WorktreeKeptLocked, worktree.Path)
+            : worktree.IsLocked ? string.Format(TranslatedStrings.WorktreeKeptLockedWithReason, worktree.Path, worktree.LockReason)
             : worktree.IsDeleted ? string.Format(TranslatedStrings.WorktreeKeptMissing, worktree.Path)
-            : !worktree.IsLocked ? null
-            : worktree.LockReason is null ? string.Format(TranslatedStrings.WorktreeKeptLocked, worktree.Path)
-            : string.Format(TranslatedStrings.WorktreeKeptLockedWithReason, worktree.Path, worktree.LockReason);
+            : null;
     }
 
     protected override string DisplayText()
