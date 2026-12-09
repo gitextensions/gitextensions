@@ -624,6 +624,17 @@ public class RevisionGraphTests
     }
 
     [Test]
+    public async Task PlaceholderIsNotMergedIntoAnotherReservedLane()
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = true;
+        AppSettings.ReservedLanesBranchNames.Value = "A;C";
+
+        // Above 0, the placeholder of C must stay in its reserved lane,
+        // not be merged into the lane of the segment from 2 (reserved lane A) just because both end at 0.
+        await VerifyGraphLayoutAsync(" 0::C 1 2:0 3:1,0 4:2:A ");
+    }
+
+    [Test]
     public async Task ArtificialCommitsCanUseReservedLaneBeforeFirstNode(
         [Values] bool mergeCommonParent,
         [Values] bool withLaterMerge,

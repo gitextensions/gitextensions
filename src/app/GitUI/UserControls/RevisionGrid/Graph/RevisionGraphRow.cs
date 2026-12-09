@@ -208,7 +208,7 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
                         Lane lane = _segmentLanes[otherSegment];
 
                         // If there is another segment with the same parent, and it is not this row's revision, merge into one lane.
-                        if (lane.Index != _revisionLane && otherSegment.Parent == segment.Parent
+                        if (lane.Index != _revisionLane && otherSegment.Parent == segment.Parent && !segment.IsReservedLanePlaceholder
                             && (lane.Index == placeholderLane) == usePlaceholderLane)
                         {
                             return new Lane(lane.Index, SecondarySharing(segment, otherSegment, Revision.Score));
