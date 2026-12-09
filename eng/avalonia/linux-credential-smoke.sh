@@ -34,7 +34,7 @@ app="$PWD/artifacts/Debug/bin/GitExtensions.Avalonia/net10.0/GitExtensions.Avalo
 "$app" --git-credential probe >"$evidence/probe.log" 2>&1
 export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0=
 export GIT_CONFIG_KEY_1=credential.helper GIT_CONFIG_VALUE_1="!\"$app\" --git-credential"
-export GITEXTENSIONS_KEYRING_MAY_UNLOCK=1
+unset GITEXTENSIONS_KEYRING_MAY_UNLOCK
 export GITEXTENSIONS_AUTH_FIXTURE_TOKEN
 GITEXTENSIONS_AUTH_FIXTURE_TOKEN=$(python3 -c 'import secrets; print(secrets.token_urlsafe(20))')
 export GIT_TERMINAL_PROMPT=0

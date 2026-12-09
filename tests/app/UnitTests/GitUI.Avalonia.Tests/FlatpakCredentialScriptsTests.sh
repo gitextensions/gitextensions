@@ -40,7 +40,8 @@ chmod +x "$root/package/bin/GitExtensions.Avalonia"
 
 if [[ -n ${GITEXTENSIONS_REAL_HELPER:-} ]]; then
     export SECRET_BACKEND=file SECRET_FILE_TEST_PATH="$root/test.keyring" SECRET_FILE_TEST_PASSWORD=disposable-keyring
-    export GITEXTENSIONS_KEYRING_MAY_UNLOCK=1 GITEXTENSIONS_TEST_DOTNET
+    unset GITEXTENSIONS_KEYRING_MAY_UNLOCK
+    export GITEXTENSIONS_TEST_DOTNET
     GITEXTENSIONS_TEST_DOTNET=$(command -v dotnet)
     "$GITEXTENSIONS_TEST_DOTNET" "$GITEXTENSIONS_REAL_HELPER" --git-credential probe
     printf 'protocol=https\nhost=example.com\nusername=builtin-user\npassword=builtin-pass\n\n' \

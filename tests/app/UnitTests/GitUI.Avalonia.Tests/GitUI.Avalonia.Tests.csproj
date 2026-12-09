@@ -95,7 +95,7 @@
     <ProjectReference Include="..\..\..\..\src\app\GitExtensions.Avalonia\GitExtensions.Avalonia.csproj" />
     <ProjectReference Include="..\..\..\..\src\app\GitExtensions.Platform\GitExtensions.Platform.csproj" />
     <ProjectReference Include="..\..\..\..\src\plugins\AutoCompileSubmodules\GitExtensions.Plugins.AutoCompileSubmodules.csproj" />
-    <ProjectReference Include="..\..\..\..\src\plugins\BackgroundFetch\GitExtensions.Plugins.BackgroundFetch.csproj" />
+    <ProjectReference Include="..\..\..\..\src\plugins\BackgroundFetch.Avalonia\GitExtensions.Plugins.BackgroundFetch.Avalonia.csproj" />
     <ProjectReference Include="..\..\..\..\src\plugins\BuildServerIntegration\AppVeyorIntegration\GitExtensions.Plugins.AppVeyorIntegration.csproj" />
     <ProjectReference Include="..\..\..\..\src\plugins\BuildServerIntegration\AzureDevOpsIntegration\GitExtensions.Plugins.AzureDevOpsIntegration.csproj" />
     <ProjectReference Include="..\..\..\..\src\plugins\BuildServerIntegration\GitHubActionsIntegration\GitExtensions.Plugins.GitHubActionsIntegration.csproj" />
