@@ -730,7 +730,12 @@ public class RevisionGraph : IRevisionGraphRowProvider
 
             // Ensure that all segments with a reserved lane are first, in the correct order.
             // The exception is incoming merges (from a reserved lane), which should stay in order at the revision node.
-            segments = [.. segments.OrderBy(s => s.IsIncomingMergeTo(revision) ? int.MaxValue : s.ReservedLaneIndex)];
+            // Segments ending in a reserved lane node belong in the node's lane, also if they come from another reserved lane.
+            segments = [.. segments.OrderBy(s => s switch {
+                _ when s.IsIncomingMergeTo(revision) => int.MaxValue,
+                _ when revisionGoesInReservedLane && s.Parent == revision => laneForCurrentRevision,
+                _ => s.ReservedLaneIndex
+            })];
 
             RevisionGraphRow row = new(revision, segments, Config.MergeGraphLanesHavingCommonParent, revisionGoesInReservedLane);
 
