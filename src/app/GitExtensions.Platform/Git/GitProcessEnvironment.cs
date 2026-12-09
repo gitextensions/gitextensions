@@ -4,7 +4,6 @@ using System.Reflection;
 using GitCommands;
 using GitCommands.Utils;
 using GitExtensions.Platform.Credentials;
-using GitUI.Compat;
 
 namespace GitExtensions.Platform.Git;
 

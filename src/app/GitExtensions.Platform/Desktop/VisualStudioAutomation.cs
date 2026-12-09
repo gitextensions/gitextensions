@@ -3,8 +3,9 @@ using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using System.Runtime.Versioning;
 using EnvDTE;
+using GitUI;
 
-namespace GitUI;
+namespace GitExtensions.Platform.Desktop;
 
 [SupportedOSPlatform("windows")]
 internal static class VisualStudioAutomation

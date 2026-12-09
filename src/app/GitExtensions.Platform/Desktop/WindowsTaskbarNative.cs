@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using GitCommands.Utils;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Desktop;
 
 internal readonly record struct WindowsTaskbarButton(uint Id, nint Icon, bool Enabled, string Tooltip);
 

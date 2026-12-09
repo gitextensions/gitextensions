@@ -1,8 +1,7 @@
 using System.Reflection;
 using GitCommands;
-using GitExtensions.Platform;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Host;
 
 internal static class BuiltInEditor
 {

@@ -2,9 +2,8 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using GitCommands.DiffMergeTools;
-using GitExtensions.Platform;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Host;
 
 /// <summary>
 ///  Installs sandbox-local launch proxies and host-visible temporary storage without changing saved Git settings.

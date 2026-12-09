@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Desktop;
 using ResourceManager;
 
 namespace GitUI.Compat;

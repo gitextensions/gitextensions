@@ -12,6 +12,7 @@ using GitCommands.Settings;
 using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Host;
 using GitUI.Compat;
 using GitUI.Properties;
 using Microsoft;

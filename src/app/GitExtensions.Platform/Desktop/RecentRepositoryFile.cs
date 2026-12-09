@@ -1,6 +1,6 @@
 using GitExtensions.Extensibility;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Desktop;
 
 internal static class RecentRepositoryFile
 {

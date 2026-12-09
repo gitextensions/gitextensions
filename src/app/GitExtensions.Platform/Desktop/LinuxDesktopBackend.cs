@@ -1,9 +1,8 @@
 using System.Runtime.InteropServices;
-using GitExtensions.Platform;
 using NWayland.Interop;
 using NWayland.Protocols.Wayland;
 
-namespace GitExtensions.Compat;
+namespace GitExtensions.Platform.Desktop;
 
 /// <summary>
 ///  Chooses a desktop backend before Avalonia initializes its platform services.

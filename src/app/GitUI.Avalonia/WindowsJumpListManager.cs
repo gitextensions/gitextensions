@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using GitCommands;
 using GitCommands.UserRepositoryHistory;
+using GitExtensions.Platform.Desktop;
 using GitUI.Compat;
 using Microsoft;
 using WinFormsShims = GitExtensions.Shims.WinForms;

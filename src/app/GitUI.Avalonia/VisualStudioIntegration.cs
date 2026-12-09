@@ -6,6 +6,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using EnvDTE;
 using GitCommands;
 using GitExtensions.Extensibility;
+using GitExtensions.Platform.Desktop;
 using GitUI.Compat;
 using Microsoft.VisualStudio.Threading;
 

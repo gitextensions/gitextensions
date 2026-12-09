@@ -22,6 +22,8 @@ using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Host;
+using GitExtensions.Platform.Terminal;
 using GitExtensions.Plugins.Gource;
 using GitExtUtils;
 using GitUI;
@@ -473,12 +475,14 @@ public sealed class GourcePluginTests
     [Test]
     public void Avalonia_build_graph_should_include_every_bundled_plugin_project()
     {
+        const string WinFormsBackgroundFetchProject = "src/plugins/BackgroundFetch/GitExtensions.Plugins.BackgroundFetch.csproj";
         string repositoryRoot = FindRepositoryRoot();
         string[] expected = Directory.GetFiles(
                 Path.Join(repositoryRoot, "src", "plugins"),
                 "*.csproj",
                 SearchOption.AllDirectories)
             .Select(path => NormalizeRelativePath(repositoryRoot, path))
+            .Where(path => path != WinFormsBackgroundFetchProject)
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 

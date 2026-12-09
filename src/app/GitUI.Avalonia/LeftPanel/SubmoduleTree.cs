@@ -4,6 +4,7 @@ using GitCommands;
 using GitCommands.Submodules;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform.Host;
 using GitExtUtils;
 using GitUI.Compat;
 using TreeNode = Avalonia.Controls.TreeViewItem;

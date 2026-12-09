@@ -1,4 +1,4 @@
-namespace GitUI.ConsoleEmulation.Embedded;
+namespace GitExtensions.Platform.Terminal;
 
 internal static class ShellStartup
 {

@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using GitExtensions.Platform.Desktop;
 using GitUI.UserControls;
 using Color = Avalonia.Media.Color;
 

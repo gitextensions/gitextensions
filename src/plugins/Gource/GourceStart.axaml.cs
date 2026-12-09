@@ -3,6 +3,7 @@ using Avalonia.Platform.Storage;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Host;
 using GitExtUtils;
 using GitUI;
 using GitUI.Avatars;

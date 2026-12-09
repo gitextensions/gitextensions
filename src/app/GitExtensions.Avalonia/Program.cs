@@ -12,6 +12,7 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Platform;
 using GitExtensions.Platform.Credentials;
+using GitExtensions.Platform.Desktop;
 using GitExtensions.Platform.Git;
 using GitExtUtils;
 using GitUI;

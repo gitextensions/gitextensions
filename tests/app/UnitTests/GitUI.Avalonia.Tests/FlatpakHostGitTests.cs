@@ -10,6 +10,8 @@ using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.Extensibility.Translations.Xliff;
+using GitExtensions.Platform.Host;
+using GitExtensions.Platform.Terminal;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;

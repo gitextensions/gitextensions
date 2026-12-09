@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using Tmds.DBus.Protocol;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Desktop;
 
 /// <summary>
 /// The state a Linux launcher shows for the application.

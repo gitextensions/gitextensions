@@ -14,6 +14,7 @@ using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform.Desktop;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;

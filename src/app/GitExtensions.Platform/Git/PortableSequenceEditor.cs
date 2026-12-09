@@ -1,4 +1,6 @@
-namespace GitUI.Compat;
+using GitExtensions.Platform.Host;
+
+namespace GitExtensions.Platform.Git;
 
 /// <summary>
 ///  Keeps the original first-pick edit/reword operation portable to the macOS system tools.

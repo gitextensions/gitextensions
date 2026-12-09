@@ -1,6 +1,6 @@
 using GitExtensions.Shims.WinForms;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Desktop;
 
 public interface IDesktopIntegration
 {
