@@ -284,6 +284,10 @@ internal sealed class UIReporter : IBugReporter
                 }
             }
         }
+        else if (exception.InnerException is { } innerException)
+        {
+            return GetFileName(innerException);
+        }
         else
         {
             fileName = "unknown";
