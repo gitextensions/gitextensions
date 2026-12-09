@@ -21,6 +21,7 @@ public static class ServiceContainerRegistry
 {
     public static void RegisterServices(ServiceContainer serviceContainer)
     {
+        PlatformToolLocator.ConfigureApplicationDiscovery(() => !Avalonia.Controls.Design.IsDesignMode);
         ScriptsManager scriptsManager = new();
         OutputHistoryModel outputHistoryModel = new(AppSettings.OutputHistoryDepth);
         serviceContainer.GetRequiredService<ISubscribableTraceListener>().TraceReceived += (in string message) =>
