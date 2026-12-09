@@ -1,10 +1,28 @@
 using System.Runtime.InteropServices;
+using GitCommands;
 
 namespace GitExtensions.Platform.Desktop;
 
 internal static unsafe partial class MacDockNative
 {
     private const string ObjectiveC = "/usr/lib/libobjc.A.dylib";
+
+    // Windows lists ten recent items in a jump list by default.
+    private const int RecentLimit = 10;
+
+    internal static IReadOnlyList<string> GetRecentFiles()
+    {
+        string recentFolder = Path.Join(AppSettings.ApplicationDataPath.Value!, "Recent");
+        if (!Directory.Exists(recentFolder))
+        {
+            return [];
+        }
+
+        return Directory.EnumerateFiles(recentFolder, "*.gitext")
+            .OrderByDescending(File.GetLastWriteTimeUtc)
+            .Take(RecentLimit)
+            .ToArray();
+    }
 
     internal static void SetApplicationIconImage(byte[]? image)
     {

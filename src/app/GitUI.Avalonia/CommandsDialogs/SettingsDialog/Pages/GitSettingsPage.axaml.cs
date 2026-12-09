@@ -6,6 +6,7 @@ using Avalonia.Platform.Storage;
 using GitCommands;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Credentials;
 using GitUI.Compat;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -108,9 +109,9 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
             int tabIndex = pathsGrid.GetLogicalDescendants().OfType<Control>().Where(control => control.Focusable)
                 .Select(KeyboardNavigation.GetTabIndex).DefaultIfEmpty(0).Max();
             _credentials = new CredentialOptions(this, pathsGrid, messages, tabIndex, messages.GitCredentialHelpers,
-                messages.SystemKeyring, note: null, FlatpakCredentials.UseBuiltInStorage,
-                builtIn => FlatpakCredentials.GetSystemStatusAsync(builtIn, messages),
-                FlatpakCredentials.ForgetBuiltInCredentialsAsync);
+                messages.SystemKeyring, note: null, CredentialStorageSettings.UseBuiltInStorage,
+                builtIn => CredentialStorageSettings.GetSystemStatusAsync(builtIn, messages.CredentialStatus),
+                CredentialStorageSettings.ForgetBuiltInCredentialsAsync);
         }
 
         if (AppPlatform.IsWindows)

@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
-using GitExtensions.Platform;
 using GitExtensions.Platform.Desktop;
 using ResourceManager;
 
@@ -15,7 +14,6 @@ internal static class WindowsCloseRequests
     // Win32 reserves the low four bits of WM_SYSCOMMAND for system use.
     internal const int SystemCommandMask = 0xfff0;
 
-    private const string CloseAllMessageName = "Global.GitExtensions.CloseAllInstances";
     private static readonly ConditionalWeakTable<TopLevel, List<Win32Properties.CustomWndProcHookCallback>> InstalledHooks = new();
 
     // parity-scaffolding: substitute native message registration and hook I/O, never form or modal state.
@@ -31,8 +29,7 @@ internal static class WindowsCloseRequests
     private static Action<uint>? _broadcastForTesting;
 
     internal static uint RegisterMessage()
-        => _registerForTesting?.Invoke(CloseAllMessageName)
-            ?? (AppPlatform.IsWindows ? WindowsDesktopMessages.RegisterMessage(CloseAllMessageName) : 0);
+        => _registerForTesting?.Invoke(WindowsDesktopMessages.CloseAllMessageName) ?? WindowsDesktopMessages.RegisterCloseAll();
 
     /// <summary>
     /// Posts the close-all request to every top-level window, so every running instance closes.
@@ -43,15 +40,9 @@ internal static class WindowsCloseRequests
         {
             _broadcastForTesting(message);
         }
-        else if (AppPlatform.IsWindows)
-        {
-            WindowsDesktopMessages.Broadcast(message);
-        }
         else
         {
-            // Cross-platform constraint: other platforms have no broadcast window message, so the request
-            // reaches the windows of this instance only.
-            CloseInstalledWindows();
+            WindowsDesktopMessages.BroadcastCloseAll(message, CloseInstalledWindows);
         }
     }
 

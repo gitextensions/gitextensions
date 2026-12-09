@@ -91,9 +91,6 @@ internal sealed class TaskbarManager
 
 internal sealed class ThumbnailToolBarManager
 {
-    private const uint CommandMessage = 0x0111;
-    private const int ThumbnailButtonClicked = 0x1800;
-
     private uint _nextButtonId = 1;
 
     /// <summary>
@@ -102,13 +99,8 @@ internal sealed class ThumbnailToolBarManager
     /// </summary>
     internal static bool DispatchClick(IReadOnlyList<ThumbnailToolBarButton> buttons, uint message, nint wordParameter)
     {
-        if (message != CommandMessage || ((int)((long)wordParameter >> 16) & 0xffff) != ThumbnailButtonClicked)
-        {
-            return false;
-        }
-
-        uint id = (uint)((long)wordParameter & 0xffff);
-        if (buttons.FirstOrDefault(button => button.Id == id) is not { } clicked)
+        if (WindowsDesktopMessages.GetThumbnailButtonId(message, wordParameter) is not uint id
+            || buttons.FirstOrDefault(button => button.Id == id) is not { } clicked)
         {
             return false;
         }

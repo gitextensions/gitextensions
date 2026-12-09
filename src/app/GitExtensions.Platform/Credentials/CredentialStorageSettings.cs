@@ -2,17 +2,20 @@ using System.ComponentModel;
 using System.Diagnostics;
 using GitCommands;
 using GitCommands.Settings;
-using GitExtensions.Platform.Credentials;
 using GitExtensions.Platform.Host;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Credentials;
+
+internal sealed record CredentialStatusMessages(
+    string NoHostCredentialHelper,
+    string HostCredentialsUnavailable,
+    string LibSecretMissing,
+    string KeyringUnavailable);
 
 /// <summary>
-///  Chooses where Git credentials are kept inside Flatpak: the host's credential helpers or the
-///  package's own storage, whose key the Secret portal supplies. The Git wrappers in the package
-///  read the choice and fall back to the built-in storage when the host cannot answer.
+///  Manages the Linux preference for Git's configured helpers or libsecret and checks their availability.
 /// </summary>
-internal static class FlatpakCredentials
+internal static class CredentialStorageSettings
 {
     internal const string StoreEnvironmentVariable = "GITEXTENSIONS_CREDENTIAL_STORE";
     private const int HostGitMissingExitCode = 44;
@@ -23,7 +26,7 @@ internal static class FlatpakCredentials
     private static Task<bool>? _hostAccess;
 
     /// <summary>
-    ///  Whether Git uses the package's built-in credential storage instead of the host's helpers.
+    ///  Whether Git uses libsecret for built-in credential storage.
     /// </summary>
     internal static BooleanSetting UseBuiltInStorage { get; } = new(new AppSettingsPath("Credentials"), nameof(UseBuiltInStorage), defaultValue: false);
 
@@ -56,7 +59,7 @@ internal static class FlatpakCredentials
     /// <summary>
     ///  Describes what the selected storage will actually do, or returns null when it works as chosen.
     /// </summary>
-    internal static async Task<string?> GetStatusAsync(bool builtInStorage, HostGitMessages messages)
+    internal static async Task<string?> GetStatusAsync(bool builtInStorage, CredentialStatusMessages messages)
     {
         string? hostStatus = null;
         if (!builtInStorage)
@@ -75,7 +78,7 @@ internal static class FlatpakCredentials
     internal static async Task<string?> GetHostStatusAsync(
         Func<ProcessStartInfo, Task<(int ExitCode, string Output, string Error)>> query,
         bool hostAccess,
-        HostGitMessages messages)
+        CredentialStatusMessages messages)
     {
         if (!hostAccess)
         {
@@ -105,10 +108,10 @@ internal static class FlatpakCredentials
         }
     }
 
-    internal static Task<string?> GetSystemStatusAsync(bool builtIn, HostGitMessages messages)
+    internal static Task<string?> GetSystemStatusAsync(bool builtIn, CredentialStatusMessages messages)
         => builtIn ? GetStoreStatusAsync(_store, messages) : Task.FromResult<string?>(null);
 
-    internal static async Task<string?> GetStoreStatusAsync(Func<string, Task<int>> store, HostGitMessages messages)
+    internal static async Task<string?> GetStoreStatusAsync(Func<string, Task<int>> store, CredentialStatusMessages messages)
     {
         try
         {

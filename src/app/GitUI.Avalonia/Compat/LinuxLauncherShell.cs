@@ -25,16 +25,11 @@ internal sealed class LinuxLauncherShell : ITaskbarShell
 {
     internal const string PackageDesktopId = LinuxLauncherNative.PackageDesktopId;
 
-    private readonly Action<string, LauncherEntryUpdate> _sendUpdate;
+    private readonly LinuxLauncherEntry _entry;
     private readonly Func<string> _recentlyUsedFile;
     private readonly string _desktopId;
     private readonly string _openCommand;
     private readonly Action<Action<string>, Func<long>> _startActions;
-    private readonly object _gate = new();
-    private TaskbarProgressBarState _progressState;
-    private double _progress;
-    private bool _urgent;
-    private LauncherEntryUpdate? _sent;
     private Window? _iconWindow;
     private WindowIcon? _originalIcon;
     private List<ThumbnailToolBarButton> _buttons = [];
@@ -59,7 +54,7 @@ internal sealed class LinuxLauncherShell : ITaskbarShell
         string openCommand,
         Action<Action<string>, Func<long>> startActions)
     {
-        _sendUpdate = sendUpdate;
+        _entry = new LinuxLauncherEntry(desktopId, sendUpdate);
         _recentlyUsedFile = recentlyUsedFile;
         _desktopId = desktopId;
         _openCommand = openCommand;
@@ -113,44 +108,17 @@ internal sealed class LinuxLauncherShell : ITaskbarShell
     public void DestroyIcon(nint icon) => throw new PlatformNotSupportedException();
 
     public void SetProgressState(nint windowHandle, TaskbarProgressBarState state)
-    {
-        lock (_gate)
-        {
-            _progressState = state;
-            if (state == TaskbarProgressBarState.NoProgress)
-            {
-                _progress = 0;
-            }
-
-            SendUpdate();
-        }
-    }
+        => _entry.SetProgressState(state);
 
     public void SetProgressValue(nint windowHandle, ulong completed, ulong total)
-    {
-        lock (_gate)
-        {
-            // Like the Windows taskbar, a value shows a normal bar unless an error or paused state is set.
-            if (_progressState is not (TaskbarProgressBarState.Error or TaskbarProgressBarState.Paused))
-            {
-                _progressState = TaskbarProgressBarState.Normal;
-            }
-
-            _progress = total == 0 ? 0 : Math.Clamp((double)completed / total, 0, 1);
-            SendUpdate();
-        }
-    }
+        => _entry.SetProgressValue(completed, total);
 
     public void SetOverlayIcon(nint windowHandle, TaskbarIcon? icon, string description)
     {
         byte[]? overlay = icon?.PngData;
 
         // A launcher entry cannot show the status dot, so a status other than clean requests attention.
-        lock (_gate)
-        {
-            _urgent = overlay is not null && !ShowsCleanStatus(overlay);
-            SendUpdate();
-        }
+        _entry.SetUrgency(overlay is not null && !ShowsCleanStatus(overlay));
 
         OnUIThread(() => SetWindowIcon(windowHandle, overlay));
     }
@@ -279,21 +247,6 @@ internal sealed class LinuxLauncherShell : ITaskbarShell
             _actionsStarted = true;
             _startActions(InvokeAction, () => LastActivation);
         }
-    }
-
-    private void SendUpdate()
-    {
-        LauncherEntryUpdate update = new(
-            _progress,
-            ProgressVisible: _progressState is TaskbarProgressBarState.Normal or TaskbarProgressBarState.Error or TaskbarProgressBarState.Paused,
-            _urgent);
-        if (_sent == update)
-        {
-            return;
-        }
-
-        _sent = update;
-        _sendUpdate($"application://{_desktopId}.desktop", update);
     }
 
     private void SetWindowIcon(nint windowHandle, byte[]? overlay)

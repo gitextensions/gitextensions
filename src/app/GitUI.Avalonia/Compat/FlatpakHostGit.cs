@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -9,8 +7,8 @@ using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Credentials;
 using GitExtensions.Platform.Git;
-using GitExtensions.Platform.Host;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -22,15 +20,14 @@ namespace GitUI.Compat;
 public static class FlatpakHostGit
 {
     private static Func<bool> _isFlatpak = static () => AppPlatform.IsFlatpak;
-    private static Func<string> _launcherPath = () => Path.Combine(AppContext.BaseDirectory, "gitextensions-host-git");
-    private static Func<string> _bundledPath = () => Path.Combine(AppContext.BaseDirectory, "git");
-    private static Func<ProcessStartInfo, Task<(int ExitCode, string Output, string Error)>> _query = FlatpakHost.QueryAsync;
+    private static Func<string> _launcherPath = static () => FlatpakGit.LauncherPath;
+    private static Func<string> _bundledPath = static () => FlatpakGit.BundledPath;
 
     public static string LauncherPath => _launcherPath();
 
     public static void InitializeEnvironment()
     {
-        GitProcessEnvironment.ApplyCredentialSettings(FlatpakCredentials.UseBuiltInStorage.Value);
+        GitProcessEnvironment.ApplyCredentialSettings(CredentialStorageSettings.UseBuiltInStorage.Value);
 
         if (!_isFlatpak())
         {
@@ -38,17 +35,8 @@ public static class FlatpakHostGit
         }
 
         using HostGitMessages messages = HostGitMessages.GetTranslated();
-        InitializeEnvironment(messages, Environment.SetEnvironmentVariable);
-        SetSelection(IsLauncher(AppSettings.GitCommandValue));
-    }
-
-    internal static void InitializeEnvironment(HostGitMessages messages, Action<string, string?> setEnvironment)
-    {
-        setEnvironment("GITEXTENSIONS_HOST_GIT_MIN_VERSION", GitVersion.LastSupportedVersion.ToString());
-        setEnvironment("GITEXTENSIONS_HOST_GIT_MISSING_MESSAGE", messages.Missing);
-        setEnvironment("GITEXTENSIONS_HOST_GIT_OLD_MESSAGE", messages.Old);
-        setEnvironment("GITEXTENSIONS_HOST_GIT_UNAVAILABLE_MESSAGE", messages.Unavailable);
-        FlatpakCredentials.InitializeEnvironment(setEnvironment);
+        FlatpakGit.InitializeEnvironment(messages.HostGit);
+        FlatpakGit.SetSelection(IsLauncher(AppSettings.GitCommandValue));
     }
 
     public static Task NotifyIfFallingBackAsync()
@@ -62,36 +50,11 @@ public static class FlatpakHostGit
         }
 
         using HostGitMessages messages = HostGitMessages.GetTranslated();
-        string? message = await GetFallbackMessageAsync(_query, messages);
+        string? message = await FlatpakGit.GetFallbackMessageAsync(messages.HostGit);
         if (message is not null)
         {
             MessageBoxes.Show(owner: null, message, TranslatedStrings.Warning,
                 WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Warning);
-        }
-    }
-
-    internal static async Task<string?> GetFallbackMessageAsync(
-        Func<ProcessStartInfo, Task<(int ExitCode, string Output, string Error)>> query,
-        HostGitMessages messages)
-    {
-        ProcessStartInfo request = new("/bin/sh");
-        request.ArgumentList.Add("-c");
-        request.ArgumentList.Add("command -v git >/dev/null 2>&1 || exit 44; exec git --version");
-        FlatpakHost.ForwardToHost(request);
-        try
-        {
-            (int exitCode, string output, _) = await query(request);
-            return exitCode switch
-            {
-                44 => messages.Missing,
-                0 => new GitVersion(output) < GitVersion.LastSupportedVersion ? messages.Old : null,
-                _ => messages.Unavailable,
-            };
-        }
-        catch (Exception exception) when (exception is Win32Exception or IOException or PlatformNotSupportedException)
-        {
-            Trace.TraceWarning(exception.ToString());
-            return messages.Unavailable;
         }
     }
 
@@ -120,13 +83,13 @@ public static class FlatpakHostGit
         CredentialOptions.AddRow(grid, option);
         InputAccessibility.Apply(option);
         TextBlock hostAccess = CredentialOptions.CreateNote("_NO_TRANSLATE_lblHostAccess",
-            string.Format(messages.HostAccessMissing, Environment.GetEnvironmentVariable("FLATPAK_ID")));
+            string.Format(messages.HostAccessMissing, FlatpakGit.ApplicationId));
         hostAccess.IsVisible = false;
         CredentialOptions.AddRow(grid, hostAccess);
         CredentialOptions credentials = new(owner, grid, messages, optionTabIndex, messages.HostCredentialHelpers,
-            messages.SandboxKeyring, messages.CredentialsNote, FlatpakCredentials.UseBuiltInStorage,
-            builtIn => FlatpakCredentials.GetStatusAsync(builtIn, messages),
-            FlatpakCredentials.ForgetBuiltInCredentialsAsync);
+            messages.SandboxKeyring, messages.CredentialsNote, CredentialStorageSettings.UseBuiltInStorage,
+            builtIn => CredentialStorageSettings.GetStatusAsync(builtIn, messages.CredentialStatus),
+            CredentialStorageSettings.ForgetBuiltInCredentialsAsync);
         bool synchronizing = false;
         option.IsCheckedChanged += (_, _) =>
         {
@@ -138,13 +101,13 @@ public static class FlatpakHostGit
             if (option.IsChecked == true)
             {
                 InitializeEnvironment();
-                SetSelection(true);
+                FlatpakGit.SetSelection(true);
                 command.Text = LauncherPath;
                 owner.InvokeAndForget(() => NotifyIfFallingBackAsync(command.Text));
             }
             else
             {
-                SetSelection(false);
+                FlatpakGit.SetSelection(false);
                 if (IsLauncher(command.Text))
                 {
                     command.Text = _bundledPath();
@@ -155,12 +118,12 @@ public static class FlatpakHostGit
         {
             synchronizing = true;
             option.IsChecked = IsLauncher(command.Text);
-            SetSelection(IsLauncher(AppSettings.GitCommandValue));
+            FlatpakGit.SetSelection(IsLauncher(AppSettings.GitCommandValue));
             synchronizing = false;
         };
         owner.InvokeAndForget(async () =>
         {
-            if (await FlatpakCredentials.HasHostAccessAsync())
+            if (await CredentialStorageSettings.HasHostAccessAsync())
             {
                 return;
             }
@@ -176,9 +139,6 @@ public static class FlatpakHostGit
 
     private static bool IsLauncher(string? command)
         => string.Equals(command, LauncherPath, StringComparison.Ordinal);
-
-    private static void SetSelection(bool selected)
-        => Environment.SetEnvironmentVariable("GITEXTENSIONS_HOST_GIT_SELECTED", selected ? "1" : "0");
 
     // parity-scaffolding: substitutes only package/platform and host-service answers for settings wiring tests.
     internal static class TestAccessor
@@ -199,12 +159,6 @@ public static class FlatpakHostGit
         {
             get => _bundledPath;
             set => _bundledPath = value;
-        }
-
-        internal static Func<ProcessStartInfo, Task<(int ExitCode, string Output, string Error)>> Query
-        {
-            get => _query;
-            set => _query = value;
         }
     }
 }
@@ -248,6 +202,10 @@ internal sealed class HostGitMessages : ITranslate
     internal string ForgetCredentials => _forgetCredentials.Text;
     internal string ForgetCredentialsQuestion => _forgetCredentialsQuestion.Text;
     internal string ForgetCredentialsFailed => _forgetCredentialsFailed.Text;
+
+    internal CredentialStatusMessages CredentialStatus => new(NoHostCredentialHelper, HostCredentialsUnavailable, LibSecretMissing, KeyringUnavailable);
+
+    internal FlatpakGitMessages HostGit => new(Missing, Old, Unavailable);
 
     internal static HostGitMessages GetTranslated()
     {

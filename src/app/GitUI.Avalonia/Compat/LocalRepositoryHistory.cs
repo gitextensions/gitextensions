@@ -1,6 +1,7 @@
 using GitCommands;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Host;
 
 namespace GitUI.Compat;
 
@@ -10,9 +11,7 @@ internal static class LocalRepositoryHistory
 
     internal static ILocalRepositoryManager Manager => _manager;
 
-    internal static StringComparer PathComparer => AppPlatform.IsWindows
-        ? StringComparer.CurrentCultureIgnoreCase
-        : StringComparer.Ordinal;
+    internal static StringComparer PathComparer => FileSystemPath.Comparer;
 
     internal static Task SaveRecentAnchorsAsync(IReadOnlyDictionary<string, Repository.RepositoryAnchor> anchors)
         => _manager.SaveRecentAnchorsAsync(anchors);
@@ -135,7 +134,7 @@ internal static class LocalRepositoryHistory
             => WriteAsync(() => manager.RemoveInvalidRepositoriesAsync(predicate));
 
         private static Repository? Find(IEnumerable<Repository> history, string path)
-            => history.FirstOrDefault(repository => string.Equals(repository.Path, path, StringComparison.Ordinal));
+            => history.FirstOrDefault(repository => FileSystemPath.Comparer.Equals(repository.Path, path));
 
         private Task<IList<Repository>> UpdateHistoryAsync(
             Func<Task<IList<Repository>>> load,

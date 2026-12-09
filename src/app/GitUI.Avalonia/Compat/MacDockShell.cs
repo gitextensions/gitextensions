@@ -1,10 +1,8 @@
-using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
-using GitCommands;
 using GitExtensions.Platform.Desktop;
-using GitExtensions.Platform.Git;
+using GitExtensions.Platform.Host;
 
 namespace GitUI.Compat;
 
@@ -17,9 +15,6 @@ namespace GitUI.Compat;
 // and the Dock tile image are its equivalents.
 internal sealed class MacDockShell : ITaskbarShell
 {
-    // Windows lists ten recent items in a jump list by default.
-    private const int RecentLimit = 10;
-
     private readonly Action<byte[]?> _setTileImage;
     private readonly Action<string> _openRecent;
     private NativeMenu? _menu;
@@ -80,7 +75,7 @@ internal sealed class MacDockShell : ITaskbarShell
     }
 
     public void RefreshJumpList(string? applicationId, JumpListKnownCategoryType knownCategory)
-        => OnUIThread(() => SetRecentItems(knownCategory == JumpListKnownCategoryType.Recent ? GetRecentFiles() : []));
+        => OnUIThread(() => SetRecentItems(knownCategory == JumpListKnownCategoryType.Recent ? MacDockNative.GetRecentFiles() : []));
 
     // The Dock menu lists the recent repository files themselves, and writing one makes it the newest.
     public void AddToRecent(string path)
@@ -120,20 +115,6 @@ internal sealed class MacDockShell : ITaskbarShell
             _overlay = overlay;
             UpdateTile();
         });
-    }
-
-    private static IReadOnlyList<string> GetRecentFiles()
-    {
-        string recentFolder = Path.Join(AppSettings.ApplicationDataPath.Value!, "Recent");
-        if (!Directory.Exists(recentFolder))
-        {
-            return [];
-        }
-
-        return Directory.EnumerateFiles(recentFolder, "*.gitext")
-            .OrderByDescending(File.GetLastWriteTimeUtc)
-            .Take(RecentLimit)
-            .ToArray();
     }
 
     private static void OnUIThread(Action action)
@@ -237,16 +218,6 @@ internal sealed class MacDockShell : ITaskbarShell
     private static void OpenRepository(string path)
     {
         // Like the original's repository file association, a recent repository opens in a new instance.
-        ProcessStartInfo start = new(Environment.ProcessPath!) { UseShellExecute = false };
-        GitAskPass.RestoreInheritedEnvironment(start.Environment);
-        if (Path.GetFileNameWithoutExtension(start.FileName) == "dotnet")
-        {
-            // A framework-dependent run names the application assembly before its own arguments.
-            start.ArgumentList.Add(Environment.GetCommandLineArgs()[0]);
-        }
-
-        start.ArgumentList.Add("openrepo");
-        start.ArgumentList.Add(path);
-        Process.Start(start)?.Dispose();
+        ApplicationProcess.Start("openrepo", path);
     }
 }
