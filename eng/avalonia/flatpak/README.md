@@ -66,7 +66,7 @@ bundled and host Git:
   host in their usual environment, including helpers that use the host keyring. Host-Git mode
   runs those helpers directly. A configured helper that has no entry for the remote is not
   replaced: Git asks in the Git Extensions prompt and the helper stores the answer.
-- **Built-in credential storage**. Git starts the application as its credential helper
+- **Built-in storage (sandbox keyring)**. Git starts the application as its credential helper
   (`GitExtensions.Avalonia --git-credential`). Libsecret keeps the encrypted keyring in
   `~/.var/app/<app-id>/data/keyrings/default.keyring` and uses the desktop Secret portal
   to unlock it. Host Git reaches the same keyring through the installed application.

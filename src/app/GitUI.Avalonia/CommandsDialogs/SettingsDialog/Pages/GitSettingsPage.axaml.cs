@@ -1,7 +1,11 @@
-﻿using Avalonia.Controls;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Platform.Storage;
 using GitCommands;
 using GitExtensions.Extensibility.Settings;
+using GitExtensions.Platform;
 using GitUI.Compat;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -18,8 +22,8 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
     private readonly TranslationString _envIsSetToString = new("{0} is set to: {1}");
     private readonly TranslationString _envIsNotSetString = new("{0} is not set.");
 
-    // The Flatpak-only credential choice, attached beside the host Git option.
-    private FlatpakCredentialOptions? _flatpakCredentials;
+    // Cross-platform constraint: the built-in keyring is offered on Linux.
+    private CredentialOptions? _credentials;
 
     public GitSettingsPage()
         : this(EmptyServiceProvider.Instance)
@@ -64,7 +68,7 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
             environmentValue) + additionalText;
         GitPath.Text = AppSettings.GitCommandValue;
         LinuxToolsDir.Text = AppSettings.LinuxToolsDir;
-        _flatpakCredentials?.SettingsToPage();
+        _credentials?.SettingsToPage();
 
         base.SettingsToPage();
         return;
@@ -81,7 +85,7 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
             AppSettings.LinuxToolsDir = LinuxToolsDir.Text ?? string.Empty;
         }
 
-        _flatpakCredentials?.PageToSettings();
+        _credentials?.PageToSettings();
         base.PageToSettings();
     }
 
@@ -97,7 +101,18 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
 
     private void ConfigurePlatformControls()
     {
-        _flatpakCredentials = FlatpakHostGit.Attach(this, GitPath);
+        _credentials = FlatpakHostGit.Attach(this, GitPath);
+        if (_credentials is null && AppPlatform.IsLinux && !Design.IsDesignMode && GitPath.Parent is Grid pathsGrid)
+        {
+            using HostGitMessages messages = HostGitMessages.GetTranslated();
+            int tabIndex = pathsGrid.GetLogicalDescendants().OfType<Control>().Where(control => control.Focusable)
+                .Select(KeyboardNavigation.GetTabIndex).DefaultIfEmpty(0).Max();
+            _credentials = new CredentialOptions(this, pathsGrid, messages, tabIndex, messages.GitCredentialHelpers,
+                messages.SystemKeyring, note: null, FlatpakCredentials.UseBuiltInStorage,
+                builtIn => FlatpakCredentials.GetSystemStatusAsync(builtIn, messages),
+                FlatpakCredentials.ForgetBuiltInCredentialsAsync);
+        }
+
         if (OperatingSystem.IsWindows())
         {
             return;

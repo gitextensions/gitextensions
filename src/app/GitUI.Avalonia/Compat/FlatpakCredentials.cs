@@ -24,7 +24,7 @@ internal static class FlatpakCredentials
     /// <summary>
     ///  Whether Git uses the package's built-in credential storage instead of the host's helpers.
     /// </summary>
-    internal static BooleanSetting UseBuiltInStorage { get; } = new(new AppSettingsPath(nameof(FlatpakCredentials)), nameof(UseBuiltInStorage), defaultValue: false);
+    internal static BooleanSetting UseBuiltInStorage { get; } = new(new AppSettingsPath("Credentials"), nameof(UseBuiltInStorage), defaultValue: false);
 
     internal static void InitializeEnvironment(Action<string, string?> setEnvironment)
         => setEnvironment(StoreEnvironmentVariable, UseBuiltInStorage.Value ? "builtin" : "host");
@@ -104,8 +104,26 @@ internal static class FlatpakCredentials
         }
     }
 
+    internal static Task<string?> GetSystemStatusAsync(bool builtIn, HostGitMessages messages)
+        => builtIn ? GetStoreStatusAsync(_store, messages) : Task.FromResult<string?>(null);
+
     internal static async Task<string?> GetStoreStatusAsync(Func<string, Task<int>> store, HostGitMessages messages)
-        => await store("probe") != (int)CredentialStoreStatus.Available ? messages.KeyringUnavailable : null;
+    {
+        try
+        {
+            return (CredentialStoreStatus)await store("probe") switch
+            {
+                CredentialStoreStatus.Available => null,
+                CredentialStoreStatus.LibraryUnavailable => messages.LibSecretMissing,
+                _ => messages.KeyringUnavailable,
+            };
+        }
+        catch (Exception exception) when (exception is Win32Exception or IOException or UnauthorizedAccessException or PlatformNotSupportedException)
+        {
+            Trace.TraceWarning(exception.ToString());
+            return messages.KeyringUnavailable;
+        }
+    }
 
     /// <summary>
     ///  Erases every credential in the built-in storage. Host helpers are not touched.

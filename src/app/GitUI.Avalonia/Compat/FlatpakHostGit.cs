@@ -94,7 +94,7 @@ public static class FlatpakHostGit
         }
     }
 
-    internal static FlatpakCredentialOptions? Attach(Control owner, TextBox command)
+    internal static CredentialOptions? Attach(Control owner, TextBox command)
     {
         if (Design.IsDesignMode || !_isFlatpak())
         {
@@ -116,13 +116,16 @@ public static class FlatpakHostGit
             .Select(KeyboardNavigation.GetTabIndex).DefaultIfEmpty(0).Max();
         int optionTabIndex = lastTabIndex == int.MaxValue ? lastTabIndex : lastTabIndex + 1;
         KeyboardNavigation.SetTabIndex(option, optionTabIndex);
-        FlatpakCredentialOptions.AddRow(grid, option);
+        CredentialOptions.AddRow(grid, option);
         InputAccessibility.Apply(option);
-        TextBlock hostAccess = FlatpakCredentialOptions.CreateNote("_NO_TRANSLATE_lblHostAccess",
+        TextBlock hostAccess = CredentialOptions.CreateNote("_NO_TRANSLATE_lblHostAccess",
             string.Format(messages.HostAccessMissing, Environment.GetEnvironmentVariable("FLATPAK_ID")));
         hostAccess.IsVisible = false;
-        FlatpakCredentialOptions.AddRow(grid, hostAccess);
-        FlatpakCredentialOptions credentials = new(owner, grid, messages, optionTabIndex);
+        CredentialOptions.AddRow(grid, hostAccess);
+        CredentialOptions credentials = new(owner, grid, messages, optionTabIndex, messages.HostCredentialHelpers,
+            messages.SandboxKeyring, messages.CredentialsNote, FlatpakCredentials.UseBuiltInStorage,
+            builtIn => FlatpakCredentials.GetStatusAsync(builtIn, messages),
+            FlatpakCredentials.ForgetBuiltInCredentialsAsync);
         bool synchronizing = false;
         option.IsCheckedChanged += (_, _) =>
         {
@@ -214,7 +217,10 @@ internal sealed class HostGitMessages : ITranslate
     private readonly TranslationString _hostAccessMissing = new("Needs host access. Grant it with: flatpak override --user --talk-name=org.freedesktop.Flatpak {0}");
     private readonly TranslationString _credentials = new("Credentials:");
     private readonly TranslationString _hostCredentialHelpers = new("Host credential helpers");
-    private readonly TranslationString _builtInCredentials = new("Built-in credential storage");
+    private readonly TranslationString _sandboxKeyring = new("Built-in storage (sandbox keyring)");
+    private readonly TranslationString _systemKeyring = new("Built-in storage (system keyring)");
+    private readonly TranslationString _gitCredentialHelpers = new("Git's own credential helpers");
+    private readonly TranslationString _libSecretMissing = new("The system keyring library (libsecret) is not installed; credentials are not saved.");
     private readonly TranslationString _credentialsNote = new("Host Git and host credential helpers run outside the sandbox. The host helpers and the built-in storage keep separate credentials; switching copies nothing.");
     private readonly TranslationString _noHostCredentialHelper = new("No credential helper is configured on the host. The built-in credential storage is used instead.");
     private readonly TranslationString _hostCredentialsUnavailable = new("Host credential helpers cannot be reached. The built-in credential storage is used instead.");
@@ -230,7 +236,10 @@ internal sealed class HostGitMessages : ITranslate
     internal string HostAccessMissing => _hostAccessMissing.Text;
     internal string Credentials => _credentials.Text;
     internal string HostCredentialHelpers => _hostCredentialHelpers.Text;
-    internal string BuiltInCredentials => _builtInCredentials.Text;
+    internal string SandboxKeyring => _sandboxKeyring.Text;
+    internal string SystemKeyring => _systemKeyring.Text;
+    internal string GitCredentialHelpers => _gitCredentialHelpers.Text;
+    internal string LibSecretMissing => _libSecretMissing.Text;
     internal string CredentialsNote => _credentialsNote.Text;
     internal string NoHostCredentialHelper => _noHostCredentialHelper.Text;
     internal string HostCredentialsUnavailable => _hostCredentialsUnavailable.Text;
