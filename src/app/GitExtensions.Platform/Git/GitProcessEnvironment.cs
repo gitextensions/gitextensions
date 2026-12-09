@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Globalization;
 using System.Reflection;
 using GitExtensions.Platform.Credentials;
@@ -117,6 +118,29 @@ public static class GitProcessEnvironment
 
         LinuxAskPass.RestoreTerminalEnvironment(environment);
         environment.Remove(MayUnlockKeyring);
+    }
+
+    internal static void RestorePtyEnvironment(IDictionary<string, string> environment)
+    {
+        if (!AppPlatform.IsLinux)
+        {
+            return;
+        }
+
+        Dictionary<string, string?> inherited = Environment.GetEnvironmentVariables()
+            .Cast<DictionaryEntry>().ToDictionary(entry => (string)entry.Key, entry => (string?)entry.Value, StringComparer.Ordinal);
+        Dictionary<string, string?> restored = new(inherited, StringComparer.Ordinal);
+        RestoreTerminalEnvironment(restored);
+
+        foreach (string name in inherited.Keys.Union(restored.Keys, StringComparer.Ordinal))
+        {
+            restored.TryGetValue(name, out string? value);
+            if (!string.Equals(inherited.GetValueOrDefault(name), value, StringComparison.Ordinal))
+            {
+                // Porta.Pty uses an empty override to remove an inherited variable.
+                environment[name] = value ?? string.Empty;
+            }
+        }
     }
 
     private static void RestoreOverrides(Dictionary<string, string?> previous)

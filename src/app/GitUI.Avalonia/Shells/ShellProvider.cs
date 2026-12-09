@@ -1,3 +1,5 @@
+using GitExtensions.Platform.Terminal;
+
 namespace GitUI.Shells;
 
 public class ShellProvider : IShellProvider
@@ -17,9 +19,7 @@ public class ShellProvider : IShellProvider
         {
             // Fallback to default if ExecutableCommandLine is not set
             // Cross-platform constraint: the Avalonia console does not reference ConEmu, so use the platform console shell.
-            return OperatingSystem.IsWindows()
-                ? "cmd.exe"
-                : Environment.GetEnvironmentVariable("SHELL") ?? "/bin/sh";
+            return ShellCatalog.GetFallbackCommandLine();
         }
 
         return shell.ExecutableCommandLine;

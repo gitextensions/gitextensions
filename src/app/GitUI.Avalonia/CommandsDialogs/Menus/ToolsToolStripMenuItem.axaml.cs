@@ -135,7 +135,7 @@ internal partial class ToolsToolStripMenuItem : ToolStripMenuItemEx
             {
                 Validates.NotNull(shell.ExecutablePath);
 
-                UICommands.GetRequiredService<ITerminalLauncher>().LaunchShell(UICommands.Module.WorkingDir, shell.ExecutablePath);
+                UICommands.GetRequiredService<ITerminalLauncher>().LaunchShell(UICommands.Module.WorkingDir, shell.ExecutablePath); // throwOnErrorExit would redirect the output
             }
             catch (Exception exception)
             {

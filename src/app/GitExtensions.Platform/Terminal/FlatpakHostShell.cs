@@ -35,7 +35,7 @@ internal sealed partial class FlatpakHostShell(
             if (selectedShell is "powershell" or "pwsh")
             {
                 options.App = selectedShell;
-                options.CommandLine = ["-NoLogo", "-NoExit", "-Command", EmbeddedShell.PowerShellStartup.ReplaceLineEndings("\n")];
+                options.CommandLine = ["-NoLogo", "-NoExit", "-Command", ShellStartup.PowerShellStartup.ReplaceLineEndings("\n")];
                 try
                 {
                     return (await spawn(options, null, cancellationToken), "powershell");
@@ -84,7 +84,7 @@ internal sealed partial class FlatpakHostShell(
         SafeFileHandle handle = new(descriptor, ownsHandle: true);
         try
         {
-            RandomAccess.Write(handle, Encoding.UTF8.GetBytes(EmbeddedShell.BashStartup.ReplaceLineEndings("\n")), fileOffset: 0);
+            RandomAccess.Write(handle, Encoding.UTF8.GetBytes(ShellStartup.BashStartup.ReplaceLineEndings("\n")), fileOffset: 0);
             return handle;
         }
         catch
