@@ -1,4 +1,5 @@
 using GitCommands;
+using GitExtensions.Platform.Terminal;
 using GitUI.Properties;
 
 namespace GitUI.Shells;
@@ -11,12 +12,7 @@ public class PowerShellShell : ShellDescriptor
         Icon = Images.powershell;
 
         // Cross-platform constraint: retain the original choice while accepting a suffix-free executable off Windows.
-        ExecutableName = OperatingSystem.IsWindows() ? "powershell.exe" : "powershell";
-        if (PathUtil.TryFindShellPath(ExecutableName, out string? exePath))
-        {
-            ExecutablePath = exePath;
-            ExecutableCommandLine = exePath.Quote();
-        }
+        (ExecutableName, ExecutablePath, ExecutableCommandLine) = ShellCatalog.Locate(Name);
     }
 
     public override string GetChangeDirCommand(string path) => $"cd {path.QuoteNE()}";

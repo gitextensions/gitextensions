@@ -95,6 +95,7 @@ children that have been re-parented.
 On macOS, the build compiles a small native launcher that creates the process group before
 executing Git. The launcher preserves the command PID and redirected streams so cancellation
 uses the same process-tree behavior as Linux.
+Interactive terminal sessions on Linux use the inherited Git credential configuration.
 Tools > Git bash opens an external terminal in the repository directory. Linux uses the
 `TERMINAL` environment variable when set, then `xdg-terminal-exec` to honor the desktop's
 configured default terminal, followed by `x-terminal-emulator`, GNOME Terminal, Konsole, or

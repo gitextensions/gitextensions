@@ -26,4 +26,9 @@
     <ProjectReference Include="..\GitCommands\GitCommands.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageVersion Include="Porta.Pty" Version="2.2.4" />
+    <PackageReference Include="Porta.Pty" />
+  </ItemGroup>
+
 </Project>

@@ -1,4 +1,5 @@
 using GitCommands;
+using GitExtensions.Platform.Terminal;
 using GitUI.Properties;
 
 namespace GitUI.Shells;
@@ -10,12 +11,7 @@ public class CmdShell : ShellDescriptor
         Name = "cmd";
         Icon = Images.cmd;
 
-        ExecutableName = "cmd.exe";
-        if (PathUtil.TryFindShellPath(ExecutableName, out string? exePath))
-        {
-            ExecutablePath = exePath;
-            ExecutableCommandLine = exePath.Quote();
-        }
+        (ExecutableName, ExecutablePath, ExecutableCommandLine) = ShellCatalog.Locate(Name, windowsOnly: true);
     }
 
     public override string GetChangeDirCommand(string path) => $"cd /D {path.QuoteNE()}";
