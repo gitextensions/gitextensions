@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -7,6 +6,7 @@ using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform.Host;
 using GitExtensions.Platform.Terminal;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;
@@ -261,17 +261,7 @@ internal sealed class UIReporter : IBugReporter
     private static void RestartGE()
     {
         // Skipping the 1st parameter that, starting from .NET, contains the path to application dll (instead of exe)
-        ProcessStartInfo pi = new(Environment.ProcessPath!)
-        {
-            WorkingDirectory = Environment.CurrentDirectory,
-            UseShellExecute = false,
-        };
-        foreach (string argument in Environment.GetCommandLineArgs().Skip(1))
-        {
-            pi.ArgumentList.Add(argument);
-        }
-
-        Process.Start(pi);
+        ApplicationProcess.Restart();
         Environment.Exit(0);
     }
 
