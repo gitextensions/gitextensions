@@ -5,6 +5,8 @@ using Avalonia.LogicalTree;
 using CommonTestUtils;
 using GitCommands;
 using GitCommands.Settings;
+using GitExtensions.Platform.Credentials;
+using GitExtensions.Platform.Git;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;
@@ -15,7 +17,7 @@ namespace GitExtensionsTests;
 
 [TestFixture]
 [NonParallelizable]
-public sealed class FlatpakCredentialsTests
+public sealed class CredentialStorageSettingsTests
 {
     private Func<bool> _isFlatpak = null!;
     private Func<string, Task<int>> _store = null!;
@@ -32,11 +34,11 @@ public sealed class FlatpakCredentialsTests
     {
         Avalonia.Threading.AvaloniaSynchronizationContext.InstallIfNeeded();
         _isFlatpak = FlatpakHostGit.TestAccessor.IsFlatpak;
-        _hostGitQuery = FlatpakHostGit.TestAccessor.Query;
-        _store = FlatpakCredentials.TestAccessor.Store;
-        _query = FlatpakCredentials.TestAccessor.Query;
-        _builtIn = FlatpakCredentials.UseBuiltInStorage.Value;
-        _storeEnvironment = Environment.GetEnvironmentVariable(FlatpakCredentials.StoreEnvironmentVariable);
+        _hostGitQuery = FlatpakGit.TestAccessor.Query;
+        _store = CredentialStorageSettings.TestAccessor.Store;
+        _query = CredentialStorageSettings.TestAccessor.Query;
+        _builtIn = CredentialStorageSettings.UseBuiltInStorage.Value;
+        _storeEnvironment = Environment.GetEnvironmentVariable(CredentialStorageSettings.StoreEnvironmentVariable);
         _requests.Clear();
         _previousContext = ThreadHelper.HasJoinableTaskContext ? ThreadHelper.JoinableTaskContext : null;
         _context = new JoinableTaskContext();
@@ -47,11 +49,11 @@ public sealed class FlatpakCredentialsTests
     public void TearDown()
     {
         FlatpakHostGit.TestAccessor.IsFlatpak = _isFlatpak;
-        FlatpakHostGit.TestAccessor.Query = _hostGitQuery;
-        FlatpakCredentials.TestAccessor.Store = _store;
-        FlatpakCredentials.TestAccessor.Query = _query;
-        FlatpakCredentials.UseBuiltInStorage.Value = _builtIn;
-        Environment.SetEnvironmentVariable(FlatpakCredentials.StoreEnvironmentVariable, _storeEnvironment);
+        FlatpakGit.TestAccessor.Query = _hostGitQuery;
+        CredentialStorageSettings.TestAccessor.Store = _store;
+        CredentialStorageSettings.TestAccessor.Query = _query;
+        CredentialStorageSettings.UseBuiltInStorage.Value = _builtIn;
+        Environment.SetEnvironmentVariable(CredentialStorageSettings.StoreEnvironmentVariable, _storeEnvironment);
         ThreadHelper.JoinableTaskContext = _previousContext!;
         _context.Dispose();
     }
@@ -61,7 +63,7 @@ public sealed class FlatpakCredentialsTests
     /// </summary>
     private void Answer(bool hostAccess = true, int hostHelpers = 0, int store = 0)
     {
-        FlatpakCredentials.TestAccessor.Query = request =>
+        CredentialStorageSettings.TestAccessor.Query = request =>
         {
             string command = request.FileName == "/usr/bin/flatpak-spawn"
                 ? string.Join(' ', request.ArgumentList.SkipWhile(argument => argument.StartsWith("--", StringComparison.Ordinal)))
@@ -75,7 +77,7 @@ public sealed class FlatpakCredentialsTests
             };
             return Task.FromResult((exitCode, string.Empty, string.Empty));
         };
-        FlatpakCredentials.TestAccessor.Store = action =>
+        CredentialStorageSettings.TestAccessor.Store = action =>
         {
             _requests.Add($"store {action}");
             return Task.FromResult(store);
@@ -138,21 +140,21 @@ public sealed class FlatpakCredentialsTests
     public void Built_in_storage_should_use_the_new_key_without_migrating_the_old_one()
     {
         using AppSettingsTestScope scope = new();
-        BooleanSetting legacy = new(new AppSettingsPath("FlatpakCredentials"), nameof(FlatpakCredentials.UseBuiltInStorage), defaultValue: false);
+        BooleanSetting legacy = new(new AppSettingsPath("FlatpakCredentials"), nameof(CredentialStorageSettings.UseBuiltInStorage), defaultValue: false);
         legacy.Value = true;
 
-        FlatpakCredentials.UseBuiltInStorage.Value.Should().BeFalse();
-        FlatpakCredentials.UseBuiltInStorage.Value = true;
+        CredentialStorageSettings.UseBuiltInStorage.Value.Should().BeFalse();
+        CredentialStorageSettings.UseBuiltInStorage.Value = true;
         legacy.Value = false;
 
-        FlatpakCredentials.UseBuiltInStorage.Value.Should().BeTrue();
+        CredentialStorageSettings.UseBuiltInStorage.Value.Should().BeTrue();
     }
 
     [AvaloniaTest]
     public void Credential_choice_should_save_the_app_setting_and_reach_the_Git_wrappers()
     {
         FlatpakHostGit.TestAccessor.IsFlatpak = () => true;
-        FlatpakCredentials.UseBuiltInStorage.Value = false;
+        CredentialStorageSettings.UseBuiltInStorage.Value = false;
         Answer();
         using GitSettingsPage page = CreatePage();
         RadioButton host = Find<RadioButton>(page, "_NO_TRANSLATE_rbHostCredentials");
@@ -163,25 +165,25 @@ public sealed class FlatpakCredentialsTests
 
         builtIn.IsChecked = true;
         forget.IsVisible.Should().BeTrue();
-        FlatpakCredentials.UseBuiltInStorage.Value.Should().BeFalse("the choice applies only when the page is saved");
+        CredentialStorageSettings.UseBuiltInStorage.Value.Should().BeFalse("the choice applies only when the page is saved");
         page.SaveSettings();
-        FlatpakCredentials.UseBuiltInStorage.Value.Should().BeTrue();
+        CredentialStorageSettings.UseBuiltInStorage.Value.Should().BeTrue();
         FlatpakHostGit.InitializeEnvironment();
-        Environment.GetEnvironmentVariable(FlatpakCredentials.StoreEnvironmentVariable).Should().Be("builtin");
+        Environment.GetEnvironmentVariable(CredentialStorageSettings.StoreEnvironmentVariable).Should().Be("builtin");
 
         page.LoadSettings();
         builtIn.IsChecked.Should().BeTrue();
         host.IsChecked = true;
         page.SaveSettings();
         FlatpakHostGit.InitializeEnvironment();
-        Environment.GetEnvironmentVariable(FlatpakCredentials.StoreEnvironmentVariable).Should().Be("host");
+        Environment.GetEnvironmentVariable(CredentialStorageSettings.StoreEnvironmentVariable).Should().Be("host");
     }
 
     [AvaloniaTest]
     public void Missing_host_permission_should_disable_the_host_choices_and_name_the_override()
     {
         FlatpakHostGit.TestAccessor.IsFlatpak = () => true;
-        FlatpakCredentials.UseBuiltInStorage.Value = false;
+        CredentialStorageSettings.UseBuiltInStorage.Value = false;
         Answer(hostAccess: false);
         using GitSettingsPage page = CreatePage();
         using HostGitMessages messages = new();
@@ -211,7 +213,7 @@ public sealed class FlatpakCredentialsTests
         Answer(hostAccess, hostHelpers, store);
         using HostGitMessages messages = new();
         // The fixture installs the UI synchronization context, which no dispatcher pumps in a plain test.
-        string? status = await Task.Run(() => FlatpakCredentials.GetStatusAsync(builtIn, messages)).ConfigureAwait(false);
+        string? status = await Task.Run(() => CredentialStorageSettings.GetStatusAsync(builtIn, messages.CredentialStatus)).ConfigureAwait(false);
         status.Should().Be(expected switch
         {
             "noHelper" => messages.NoHostCredentialHelper,
@@ -231,9 +233,9 @@ public sealed class FlatpakCredentialsTests
     public async Task Forget_should_erase_only_the_built_in_storage()
     {
         Answer();
-        (await Task.Run(FlatpakCredentials.ForgetBuiltInCredentialsAsync).ConfigureAwait(false)).Should().BeTrue();
+        (await Task.Run(CredentialStorageSettings.ForgetBuiltInCredentialsAsync).ConfigureAwait(false)).Should().BeTrue();
         _requests.Should().Equal("store forget");
         Answer(store: 1);
-        (await Task.Run(FlatpakCredentials.ForgetBuiltInCredentialsAsync).ConfigureAwait(false)).Should().BeFalse();
+        (await Task.Run(CredentialStorageSettings.ForgetBuiltInCredentialsAsync).ConfigureAwait(false)).Should().BeFalse();
     }
 }

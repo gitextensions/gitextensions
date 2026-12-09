@@ -4,6 +4,7 @@ using Avalonia.Controls.Chrome;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Styling;
+using GitExtensions.Platform.Desktop;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;
@@ -40,10 +41,12 @@ public sealed class LinuxWindowChromeTests
             ["org.freedesktop.appearance"] = new() { ["color-scheme"] = 1u },
         };
 
-        LinuxWindowChrome.GetButtonLayout(desktop).Should().Be("close:minimize,maximize");
-        LinuxWindowChrome.GetThemeVariant(desktop).Should().Be(ThemeVariant.Dark);
-        LinuxWindowChrome.GetButtonLayout([]).Should().Be(LinuxCaptionPanel.DefaultButtonLayout);
-        LinuxWindowChrome.GetThemeVariant([]).Should().Be(ThemeVariant.Default);
+        LinuxWindowAppearance appearance = LinuxWindowAppearance.Parse(desktop);
+        appearance.ButtonLayout.Should().Be("close:minimize,maximize");
+        LinuxWindowChrome.GetThemeVariant(appearance.ColorScheme).Should().Be(ThemeVariant.Dark);
+        LinuxWindowAppearance defaults = LinuxWindowAppearance.Parse([]);
+        defaults.ButtonLayout.Should().BeNull();
+        LinuxWindowChrome.GetThemeVariant(defaults.ColorScheme).Should().Be(ThemeVariant.Default);
     }
 
     [AvaloniaTest]
