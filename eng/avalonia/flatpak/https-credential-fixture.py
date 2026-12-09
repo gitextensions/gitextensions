@@ -2,12 +2,13 @@ import base64
 import hmac
 import json
 import os
+import ssl
 import subprocess
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-root, readiness, observations = map(Path, sys.argv[1:])
+root, readiness, observations, certificate, key = map(Path, sys.argv[1:])
 expected = b"Basic " + base64.b64encode(("fixture-user:" + os.environ["GITEXTENSIONS_AUTH_FIXTURE_TOKEN"]).encode("ascii"))
 
 
@@ -63,5 +64,8 @@ class GitHandler(BaseHTTPRequestHandler):
 
 
 with ThreadingHTTPServer(("127.0.0.1", 0), GitHandler) as server:
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    tls.load_cert_chain(certificate, key)
+    server.socket = tls.wrap_socket(server.socket, server_side=True)
     readiness.write_text(str(server.server_port), encoding="ascii")
     server.serve_forever()
