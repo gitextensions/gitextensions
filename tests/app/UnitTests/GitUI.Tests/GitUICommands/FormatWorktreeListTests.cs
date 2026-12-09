@@ -9,7 +9,7 @@ public sealed class FormatWorktreeListTests
     {
         string[] items = ["a", "b", "c"];
 
-        GitUICommands.FormatWorktreeList(items, maxItems: 3, "\n").Should().Be("a\nb\nc");
+        GitUICommands.TestAccessor.FormatWorktreeList(items, maxItems: 3, "\n").Should().Be("a\nb\nc");
     }
 
     [Test]
@@ -17,7 +17,7 @@ public sealed class FormatWorktreeListTests
     {
         string[] items = ["a", "b", "c", "d", "e"];
 
-        GitUICommands.FormatWorktreeList(items, maxItems: 3, "\n\n")
+        GitUICommands.TestAccessor.FormatWorktreeList(items, maxItems: 3, "\n\n")
             .Should().Be($"a\n\nb\n\n{string.Format(TranslatedStrings.WorktreesMore, 3)}");
     }
 }

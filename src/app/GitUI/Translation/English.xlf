@@ -10975,6 +10975,10 @@ Yes, I allow telemetry!</source>
         <source>Worktree directory does not exist: {0}</source>
         <target />
       </trans-unit>
+      <trans-unit id="_worktreeKeptContains.Text">
+        <source>{0} (contains the kept worktree {1})</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_worktreeKeptCurrent.Text">
         <source>{0} (current worktree)</source>
         <target />
@@ -10995,12 +10999,20 @@ Yes, I allow telemetry!</source>
         <source>{0} (missing, use Prune worktrees)</source>
         <target />
       </trans-unit>
+      <trans-unit id="_worktreeKeptOtherRepository.Text">
+        <source>{0} (its .git file does not point into this repository)</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_worktreeLocked.Text">
         <source>Locked</source>
         <target />
       </trans-unit>
       <trans-unit id="_worktreeLockedWithReason.Text">
         <source>Locked: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_worktreeNotListed.Text">
+        <source>git no longer lists it as a worktree</source>
         <target />
       </trans-unit>
       <trans-unit id="_worktreePrunable.Text">
