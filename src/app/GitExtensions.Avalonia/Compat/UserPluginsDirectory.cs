@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Security;
+using GitExtensions.Platform;
 
 namespace GitExtensions.Compat;
 
@@ -11,20 +12,20 @@ internal static class UserPluginsDirectory
     public static string? GetPath(string? localApplicationDataPath)
         => GetPath(
             localApplicationDataPath,
-            Environment.GetEnvironmentVariable("FLATPAK_ID"),
+            AppPlatform.IsFlatpak,
             Environment.GetEnvironmentVariable("XDG_DATA_HOME"),
             EnsureAccessible,
             TraceFailure);
 
     private static string? GetPath(
         string? localApplicationDataPath,
-        string? flatpakId,
+        bool isFlatpak,
         string? xdgDataHome,
         Action<string> ensureAccessible,
         Action<string> traceFailure)
     {
         string? applicationDataPath = localApplicationDataPath;
-        if (!string.IsNullOrWhiteSpace(flatpakId))
+        if (isFlatpak)
         {
             if (string.IsNullOrWhiteSpace(xdgDataHome))
             {
@@ -72,13 +73,13 @@ internal static class UserPluginsDirectory
     {
         public string? GetPath(
             string? localApplicationDataPath,
-            string? flatpakId,
+            bool isFlatpak,
             string? xdgDataHome,
             Action<string> ensureAccessible,
             Action<string> traceFailure)
             => UserPluginsDirectory.GetPath(
                 localApplicationDataPath,
-                flatpakId,
+                isFlatpak,
                 xdgDataHome,
                 ensureAccessible,
                 traceFailure);

@@ -5,6 +5,7 @@ using GitCommands;
 using GitCommands.Utils;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Platform;
 using GitUI.Avatars;
 using GitUI.Compat;
 using ResourceManager;
@@ -151,7 +152,7 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
 
     private void ConfigurePlatformControls()
     {
-        chkShowCurrentBranchInVisualStudio.IsVisible = OperatingSystem.IsWindows();
+        chkShowCurrentBranchInVisualStudio.IsVisible = AppPlatform.IsWindows;
     }
 
     private void PopulateLanguages()

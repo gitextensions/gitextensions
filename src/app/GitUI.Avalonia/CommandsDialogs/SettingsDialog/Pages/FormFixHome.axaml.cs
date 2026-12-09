@@ -1,5 +1,6 @@
 ﻿using Avalonia.Controls;
 using GitCommands;
+using GitExtensions.Platform;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -38,7 +39,7 @@ public sealed partial class FormFixHome : GitExtensionsFormBase
         AcceptButton = ok;
         InitializeComplete();
 
-        if (!OperatingSystem.IsWindows())
+        if (!AppPlatform.IsWindows)
         {
             label51.IsVisible = false;
             _NO_TRANSLATE_portableHomeDescription.Text = PortableHomeDescription;

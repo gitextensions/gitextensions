@@ -478,7 +478,7 @@ public partial class FormResolveConflicts : GitModuleForm
 
     private bool TryMergeWithScript(string fileName, string? baseFileName, string? localFileName, string? remoteFileName)
     {
-        if (!OperatingSystem.IsWindows())
+        if (!AppPlatform.IsWindows)
         {
             return false;
         }
@@ -844,7 +844,7 @@ public partial class FormResolveConflicts : GitModuleForm
                 }
             }
 
-            if (OperatingSystem.IsWindows() && _mergetoolCmd is not null)
+            if (AppPlatform.IsWindows && _mergetoolCmd is not null)
             {
                 // This only works when on Windows....
                 const string executablePattern = ".exe";

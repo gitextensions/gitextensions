@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using GitCommands;
+using GitExtensions.Platform;
 using GitUI.Compat;
 using GitUI.ConsoleEmulation.PlainText;
 using Iciclecreek.Terminal;
@@ -268,7 +269,7 @@ internal sealed class EmbeddedConsoleShellRunner : IConsoleShellRunner, IDisposa
             _atPrompt = false;
         }
 
-        if (OperatingSystem.IsWindows() && _shell?.IsBash == true && e.Key == Key.C && e.KeyModifiers == KeyModifiers.Control
+        if (AppPlatform.IsWindows && _shell?.IsBash == true && e.Key == Key.C && e.KeyModifiers == KeyModifiers.Control
             && _terminal.Terminal.Win32InputMode && !_terminal.Terminal.Selection.HasSelection)
         {
             // Git Bash foreground jobs receive ETX, including when ConPTY advertises Win32 key records.

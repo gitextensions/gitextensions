@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using GitExtensions.Platform;
 using Point = Avalonia.Point;
 
 namespace GitUI.Compat;
@@ -72,7 +73,7 @@ public sealed class DashboardTextBlock : WinFormsControls.Label
             new Typeface(FontFamily, FontStyle, FontWeight), PaintEmSize, Foreground,
             textAlignment: TextAlignment, flowDirection: FlowDirection);
         _paintBaseline = _paintLayout.TextLines.Count == 0 ? 0 : _paintLayout.TextLines[0].Baseline;
-        if (OperatingSystem.IsWindows() && TryGetNativeAscent(out int ascent))
+        if (AppPlatform.IsWindows && TryGetNativeAscent(out int ascent))
         {
             _paintBaseline = ascent;
         }

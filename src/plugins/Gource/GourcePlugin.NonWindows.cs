@@ -43,7 +43,7 @@ public class GourcePlugin : GitPluginBase, IGitPluginForRepository
         DefaultProxyCredentials = CredentialCache.DefaultCredentials
     });
 
-    internal static bool ShouldOfferAutomaticDownload => OperatingSystem.IsWindows();
+    internal static bool ShouldOfferAutomaticDownload => AppPlatform.IsWindows;
 
     public GourcePlugin() : base(true)
     {

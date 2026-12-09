@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
+using GitExtensions.Platform;
 using ResourceManager;
 
 namespace GitUI.Compat;
@@ -30,7 +31,7 @@ internal static class WindowsCloseRequests
 
     internal static uint RegisterMessage()
         => _registerForTesting?.Invoke(CloseAllMessageName)
-            ?? (OperatingSystem.IsWindows() ? WindowsDesktopMessages.RegisterMessage(CloseAllMessageName) : 0);
+            ?? (AppPlatform.IsWindows ? WindowsDesktopMessages.RegisterMessage(CloseAllMessageName) : 0);
 
     /// <summary>
     /// Posts the close-all request to every top-level window, so every running instance closes.
@@ -41,7 +42,7 @@ internal static class WindowsCloseRequests
         {
             _broadcastForTesting(message);
         }
-        else if (OperatingSystem.IsWindows())
+        else if (AppPlatform.IsWindows)
         {
             WindowsDesktopMessages.Broadcast(message);
         }

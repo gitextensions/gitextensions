@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using GitExtensions.Platform;
 using GitUI;
 
 namespace GitExtensions.Plugins.ReleaseNotesGenerator;
@@ -19,9 +20,9 @@ internal partial class HtmlFragment
     private static partial Regex HtmlRegex { get; }
 
     private static readonly DataFormat<string> HtmlStringFormat = DataFormat.CreateStringPlatformFormat(
-        OperatingSystem.IsWindows()
+        AppPlatform.IsWindows
             ? "HTML Format"
-            : OperatingSystem.IsMacOS()
+            : AppPlatform.IsMacOS
                 ? "public.html"
                 : "text/html");
     private static readonly DataFormat<byte[]> LinuxHtmlFormat = DataFormat.CreateBytesPlatformFormat("text/html");
@@ -40,7 +41,7 @@ internal partial class HtmlFragment
     public static HtmlFragment FromClipboard()
     {
         Avalonia.Input.Platform.IClipboard clipboard = GetClipboard();
-        string? rawClipboardText = OperatingSystem.IsLinux()
+        string? rawClipboardText = AppPlatform.IsLinux
             ? Decode(ThreadHelper.JoinableTaskFactory.Run(() => clipboard.TryGetValueAsync(LinuxHtmlFormat)))
             : ThreadHelper.JoinableTaskFactory.Run(() => clipboard.TryGetValueAsync(HtmlStringFormat));
         return new HtmlFragment(rawClipboardText ?? throw new FormatException("No HTML data specified"));
@@ -234,7 +235,7 @@ internal partial class HtmlFragment
         // character must be escaped.
 
         // Back patch offsets
-        string richHtml = OperatingSystem.IsWindows()
+        string richHtml = AppPlatform.IsWindows
             ? CreateHtmlFormatClipboardText(htmlFragment, sourceUri)
             : htmlFragment;
 
@@ -242,7 +243,7 @@ internal partial class HtmlFragment
         // http://stackoverflow.com/questions/13332377/how-to-set-html-text-in-clipboard
         DataTransferItem item = new();
         item.SetText(htmlFragment);
-        if (OperatingSystem.IsLinux())
+        if (AppPlatform.IsLinux)
         {
             // Cross-platform constraint: X11 serves custom MIME text reliably only as raw UTF-8 bytes.
             item.Set(LinuxHtmlFormat, Encoding.UTF8.GetBytes(richHtml));

@@ -8,6 +8,7 @@ using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform;
 using GitExtensions.Platform.Ssh;
 using GitExtUtils;
 using GitUI.Compat;
@@ -263,7 +264,7 @@ public sealed partial class FormClone : GitExtensionsDialog
             string dirTo = Path.Combine(destination, _NO_TRANSLATE_NewDirectory.Text ?? string.Empty);
 
             // A trailing separator protects literal spaces from the shared URI and clone argument normalization.
-            bool needsTrailingSeparator = !OperatingSystem.IsWindows() && char.IsWhiteSpace(dirTo[^1]);
+            bool needsTrailingSeparator = !AppPlatform.IsWindows && char.IsWhiteSpace(dirTo[^1]);
 
             // this will fail if the path is anyhow invalid
             string repositoryPath = needsTrailingSeparator
@@ -305,7 +306,7 @@ public sealed partial class FormClone : GitExtensionsDialog
             string from = GetFromText();
 
             // A separator preserves literal Unix source whitespace through the shared clone argument trim.
-            bool preserveSourceWhitespace = !OperatingSystem.IsWindows() && Path.IsPathFullyQualified(from)
+            bool preserveSourceWhitespace = !AppPlatform.IsWindows && Path.IsPathFullyQualified(from)
                 && char.IsWhiteSpace(from[^1]);
             bool literalSourceFile = preserveSourceWhitespace && File.Exists(from);
             string sourcePath = preserveSourceWhitespace && (literalSourceFile || Directory.Exists(from))

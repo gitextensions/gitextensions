@@ -16,22 +16,22 @@ namespace GitExtensionsTests;
 [NonParallelizable]
 public sealed class RuntimeFontProbeTests
 {
-    [TestCase(null, true, null)]
-    [TestCase("", true, null)]
-    [TestCase(" ", true, null)]
-    [TestCase("fonts.json", false, null)]
-    [TestCase("fonts.json", true, "org.gitextensions.GitExtensions")]
+    [TestCase(null, true, false)]
+    [TestCase("", true, false)]
+    [TestCase(" ", true, false)]
+    [TestCase("fonts.json", false, false)]
+    [TestCase("fonts.json", true, true)]
     public void IsSupportedRequest_should_leave_ordinary_or_confined_startup_untouched(
-        string? reportPath, bool isLinux, string? flatpakId)
+        string? reportPath, bool isLinux, bool isFlatpak)
     {
-        RuntimeFontProbe.IsSupportedRequest(reportPath, isLinux, flatpakId).Should().BeFalse();
+        RuntimeFontProbe.IsSupportedRequest(reportPath, isLinux, isFlatpak).Should().BeFalse();
     }
 
-    [TestCase(null)]
-    [TestCase("")]
-    public void IsSupportedRequest_should_accept_only_an_explicit_unconfined_Linux_report(string? flatpakId)
+    [TestCase(false)]
+    [TestCase(true)]
+    public void IsSupportedRequest_should_accept_only_an_explicit_unconfined_Linux_report(bool isFlatpak)
     {
-        RuntimeFontProbe.IsSupportedRequest("fonts.json", isLinux: true, flatpakId).Should().BeTrue();
+        RuntimeFontProbe.IsSupportedRequest("fonts.json", isLinux: true, isFlatpak).Should().Be(!isFlatpak);
     }
 
     [TestCase(false, false, "Regular")]

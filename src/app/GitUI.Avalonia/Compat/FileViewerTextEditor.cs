@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
+using GitExtensions.Platform;
 using Size = Avalonia.Size;
 
 namespace GitUI.Compat;
@@ -118,7 +119,7 @@ internal sealed class FileViewerTextEditor : ThemeAwareTextEditor
                     double pageHeight = viewportHeight;
                     double pageLineHeight = lineHeight;
                     double inclusiveMaximum = 0;
-                    if (OperatingSystem.IsWindows())
+                    if (AppPlatform.IsWindows)
                     {
                         // The native scrollbar maximum is inclusive and measured in device pixels.
                         double scale = WinFormsTextMeasurer.GetRenderScaling(this);

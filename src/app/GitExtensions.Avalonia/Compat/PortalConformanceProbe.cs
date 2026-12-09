@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using GitExtensions.Platform;
 using GitExtensions.Shims.WinForms;
 using GitUI.Compat;
 using Tmds.DBus.Protocol;
@@ -54,7 +55,7 @@ internal sealed class PortalConformanceProbe
         string? reportPath = Environment.GetEnvironmentVariable(ReportPathEnvironmentVariable);
         string? expectedMode = Environment.GetEnvironmentVariable(ExpectedModeEnvironmentVariable);
         string? fixturePath = Environment.GetEnvironmentVariable(FixturePathEnvironmentVariable);
-        if (!IsSupportedRequest(reportPath, expectedMode, fixturePath, OperatingSystem.IsLinux())
+        if (!IsSupportedRequest(reportPath, expectedMode, fixturePath, AppPlatform.IsLinux)
             || desktop.MainWindow is not { } mainWindow)
         {
             return;

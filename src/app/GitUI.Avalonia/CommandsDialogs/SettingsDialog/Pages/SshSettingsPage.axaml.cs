@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using GitCommands;
 using GitExtensions.Extensibility.Settings;
+using GitExtensions.Platform;
 using GitExtensions.Platform.Git;
 using GitExtensions.Platform.Ssh;
 using GitUI.Compat;
@@ -136,7 +137,7 @@ public sealed partial class SshSettingsPage : SettingsPageWithHeader
 
     public bool AutoFindPuttyPaths()
     {
-        if (!OperatingSystem.IsWindows())
+        if (!AppPlatform.IsWindows)
         {
             return false;
         }
@@ -198,8 +199,8 @@ public sealed partial class SshSettingsPage : SettingsPageWithHeader
     private void EnableSshOptions()
     {
         bool useOther = Other.IsChecked == true;
-        bool usePutty = Putty.IsChecked == true && OperatingSystem.IsWindows();
-        Putty.IsVisible = OperatingSystem.IsWindows();
+        bool usePutty = Putty.IsChecked == true && AppPlatform.IsWindows;
+        Putty.IsVisible = AppPlatform.IsWindows;
         groupBox2.IsVisible = usePutty;
         OtherSsh.IsEnabled = useOther;
         OtherSshBrowse.IsEnabled = useOther;

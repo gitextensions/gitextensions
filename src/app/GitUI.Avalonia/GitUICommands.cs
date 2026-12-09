@@ -109,7 +109,7 @@ public sealed class GitUICommands : IGitUICommands
 
     public void StartBatchFileProcessDialog(string batchFile)
     {
-        bool useWindowsBatch = OperatingSystem.IsWindows();
+        bool useWindowsBatch = AppPlatform.IsWindows;
         string extension = useWindowsBatch ? ".cmd" : ".sh";
         string tempFile = Path.Join(Path.GetTempPath(), $"GitExtensions-{Guid.NewGuid():N}{extension}");
 
@@ -1906,7 +1906,7 @@ public sealed class GitUICommands : IGitUICommands
     {
         GitConfigSettings globalSettings = new(new Executable(AppSettings.GitCommand), GitSettingLevel.Global);
         string? coreEditor = globalSettings.GetValue("core.editor");
-        StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        StringComparison comparison = FileSystemPath.Comparison;
 
         // The shared install directory can belong to WinForms. Match the portable command that configured this editor.
         string currentCommand = CommandsDialogs.SettingsDialog.EditorHelper.GetBuiltInEditorCommand();
@@ -2106,7 +2106,7 @@ public sealed class GitUICommands : IGitUICommands
         }
 
         // Windows can expose the same worktree under an 8.3 alias. Resolve only the existing root.
-        if (OperatingSystem.IsWindows() && new FormFileHistoryController().TryGetExactPath(
+        if (AppPlatform.IsWindows && new FormFileHistoryController().TryGetExactPath(
             Path.TrimEndingDirectorySeparator(Module.WorkingDir), out string? exactWorkingDirectory))
         {
             string exactPrefix = exactWorkingDirectory.ToPosixPath().EnsureTrailingPathSeparator(posix: true);
@@ -2306,7 +2306,7 @@ public sealed class GitUICommands : IGitUICommands
     public IGitUICommands WithWorkingDirectory(string? workingDirectory)
     {
         // The shared path normalizer uses a URI, which trims terminal whitespace before decoding a Unix path.
-        if (!OperatingSystem.IsWindows() && workingDirectory is { Length: > 0 }
+        if (!AppPlatform.IsWindows && workingDirectory is { Length: > 0 }
             && char.IsWhiteSpace(workingDirectory[^1]) && Directory.Exists(workingDirectory))
         {
             workingDirectory = Path.GetFullPath(workingDirectory).EnsureTrailingPathSeparator();

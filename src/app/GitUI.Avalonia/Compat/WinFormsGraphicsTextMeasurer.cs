@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
+using GitExtensions.Platform;
 using Size = Avalonia.Size;
 
 namespace GitUI.Compat;
@@ -45,7 +46,7 @@ internal static class WinFormsGraphicsTextMeasurer
         int style = (fontWeight >= FontWeight.Bold ? 1 : 0) | (fontStyle == FontStyle.Italic ? 2 : 0);
         float points = (float)(fontSizeDip * PointsPerInch / NativeDpi);
         MeasurementKey key = new(value, fontFamily.Name, points, style);
-        if (OperatingSystem.IsWindows() && IsNativeDpiContext())
+        if (AppPlatform.IsWindows && IsNativeDpiContext())
         {
             lock (CacheLock)
             {
@@ -109,7 +110,7 @@ internal static class WinFormsGraphicsTextMeasurer
     {
         int style = (fontWeight >= FontWeight.Bold ? 1 : 0) | (fontStyle == FontStyle.Italic ? 2 : 0);
         MeasurementKey key = new(string.Empty, fontFamily.Name, (float)(fontSize * PointsPerInch / NativeDpi), style);
-        if (OperatingSystem.IsWindows() && IsNativeDpiContext()
+        if (AppPlatform.IsWindows && IsNativeDpiContext()
             && TryMeasureNativeSize(key, out Size measured, measureFontHeight: true))
         {
             return (int)measured.Height;

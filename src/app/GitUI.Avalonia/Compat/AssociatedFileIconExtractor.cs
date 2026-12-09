@@ -1,4 +1,5 @@
 ﻿using Avalonia.Media;
+using GitExtensions.Platform;
 using GitExtensions.Shims.WinForms;
 
 namespace GitUI.Compat;
@@ -26,11 +27,11 @@ internal sealed class AssociatedFileIconExtractor : IIconExtractor
             : null;
 
     private static IAssociatedFileIconSource CreateSource()
-        => OperatingSystem.IsWindows()
+        => AppPlatform.IsWindows
             ? new WindowsAssociatedFileIconSource()
-            : OperatingSystem.IsMacOS()
+            : AppPlatform.IsMacOS
                 ? new MacAssociatedFileIconSource()
-                : OperatingSystem.IsLinux()
+                : AppPlatform.IsLinux
                     ? new FreedesktopAssociatedFileIconSource()
                     : NullAssociatedFileIconSource.Instance;
 }

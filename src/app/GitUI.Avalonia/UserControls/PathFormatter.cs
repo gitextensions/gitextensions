@@ -4,6 +4,7 @@ using System.Text;
 using Avalonia;
 using Avalonia.Media;
 using GitCommands;
+using GitExtensions.Platform;
 using GitExtUtils;
 
 using Size = Avalonia.Size;
@@ -129,7 +130,7 @@ internal sealed class PathFormatter
 
             if (truncatePathMethod == TruncatePathMethod.Compact)
             {
-                if (!OperatingSystem.IsWindows())
+                if (!AppPlatform.IsWindows)
                 {
                     return CompactPath(path, length - 1);
                 }

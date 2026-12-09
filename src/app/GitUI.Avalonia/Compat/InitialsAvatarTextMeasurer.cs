@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Media;
+using GitExtensions.Platform;
 using Size = Avalonia.Size;
 
 namespace GitUI.Compat;
@@ -24,7 +25,7 @@ internal static class InitialsAvatarTextMeasurer
     {
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(family);
-        if (OperatingSystem.IsWindows() && TryMeasureNative(value, family.Name, points, imageSize, out Size measured))
+        if (AppPlatform.IsWindows && TryMeasureNative(value, family.Name, points, imageSize, out Size measured))
         {
             return measured;
         }
@@ -56,7 +57,7 @@ internal static class InitialsAvatarTextMeasurer
     {
         measured = default;
         drawingMetrics = default;
-        if (!OperatingSystem.IsWindows())
+        if (!AppPlatform.IsWindows)
         {
             return false;
         }

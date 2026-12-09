@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform;
 using GitExtUtils;
 using GitUI.Compat;
 using GitUI.Compat.WinFormsControls;
@@ -233,7 +234,7 @@ partial class FormBrowse
         MenuFlyout menu = (MenuFlyout)userShell.Flyout!;
         menu.Items.Clear();
 
-        if (!OperatingSystem.IsWindows())
+        if (!AppPlatform.IsWindows)
         {
             // A Unix desktop launches its configured graphical terminal through the platform
             // launcher. Individual shell executables are not themselves terminal windows.

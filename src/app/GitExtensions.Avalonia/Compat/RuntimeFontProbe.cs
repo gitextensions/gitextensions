@@ -8,6 +8,7 @@ using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
+using GitExtensions.Platform;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensions.Compat;
@@ -42,13 +43,13 @@ internal sealed class RuntimeFontProbe
             (_, _) => WriteReport());
     }
 
-    internal static bool IsSupportedRequest(string? reportPath, bool isLinux, string? flatpakId)
-        => !string.IsNullOrWhiteSpace(reportPath) && isLinux && string.IsNullOrWhiteSpace(flatpakId);
+    internal static bool IsSupportedRequest(string? reportPath, bool isLinux, bool isFlatpak)
+        => !string.IsNullOrWhiteSpace(reportPath) && isLinux && !isFlatpak;
 
     internal static void StartIfRequested(IClassicDesktopStyleApplicationLifetime desktop)
     {
         string? reportPath = Environment.GetEnvironmentVariable(ReportPathEnvironmentVariable);
-        if (!IsSupportedRequest(reportPath, OperatingSystem.IsLinux(), Environment.GetEnvironmentVariable("FLATPAK_ID"))
+        if (!IsSupportedRequest(reportPath, AppPlatform.IsLinux, AppPlatform.IsFlatpak)
             || desktop.MainWindow is not { } mainWindow)
         {
             return;

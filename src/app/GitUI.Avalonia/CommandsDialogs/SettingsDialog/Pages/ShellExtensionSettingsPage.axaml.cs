@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using GitCommands;
+using GitExtensions.Platform;
 using GitUI.CommandsDialogs.SettingsDialog.ShellExtension;
 using ResourceManager;
 
@@ -162,7 +163,7 @@ public partial class ShellExtensionSettingsPage : SettingsPageWithHeader
 
     private void UpdateRegistrationStatus()
     {
-        gbExplorerIntegration.IsEnabled = OperatingSystem.IsWindows() && ShellExtensionManager.FilesExist();
+        gbExplorerIntegration.IsEnabled = AppPlatform.IsWindows && ShellExtensionManager.FilesExist();
         RegisterButton.IsEnabled = gbExplorerIntegration.IsEnabled && !ShellExtensionManager.IsRegistered();
         UnregisterButton.IsEnabled = gbExplorerIntegration.IsEnabled && ShellExtensionManager.IsRegistered();
     }

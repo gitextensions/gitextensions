@@ -1,3 +1,4 @@
+using GitExtensions.Platform;
 using Porta.Pty;
 
 namespace GitUI.ConsoleEmulation.Embedded;
@@ -15,9 +16,9 @@ internal sealed class EmbeddedConsoleEmulator : IConsoleEmulator
         }
     }
 
-    public bool IsSupportedInCurrentEnvironment => OperatingSystem.IsLinux()
-        || OperatingSystem.IsMacOS()
-        || OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763);
+    public bool IsSupportedInCurrentEnvironment => AppPlatform.IsLinux
+        || AppPlatform.IsMacOS
+        || AppPlatform.IsWindowsVersionAtLeast(10, 0, 17763);
 
     public IReadOnlyCollection<string> AvailableThemes => EmbeddedConsoleTheme.Names;
 

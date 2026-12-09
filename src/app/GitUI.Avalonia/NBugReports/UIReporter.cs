@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;
 using Form = Avalonia.Controls.Window;
@@ -157,7 +158,7 @@ internal sealed class UIReporter : IBugReporter
         // out: git config --global -add safe.directory "d:/folder/to/repo with space in name"
         static string ReplaceRepoPathQuotes(string command)
         {
-            if (!OperatingSystem.IsWindows() || !command.EndsWith('\''))
+            if (!AppPlatform.IsWindows || !command.EndsWith('\''))
             {
                 return command;
             }

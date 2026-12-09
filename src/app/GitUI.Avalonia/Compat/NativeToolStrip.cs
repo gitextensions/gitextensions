@@ -14,6 +14,7 @@ using Avalonia.Media;
 using Avalonia.Metadata;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using GitExtensions.Platform;
 using Color = Avalonia.Media.Color;
 using Size = Avalonia.Size;
 
@@ -522,7 +523,7 @@ public sealed class NativeToolStrip : Control, IDisposable
                     string text = button.Classes.Contains("gitextensions-icon-only") ? string.Empty : button.Content as string ?? string.Empty;
                     string display = TranslationCompat.GetConvertMnemonics(button)
                         ? AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(text) : text;
-                    string measuredCaption = OperatingSystem.IsWindows() ? display.Replace("&", "&&", StringComparison.Ordinal) : display;
+                    string measuredCaption = AppPlatform.IsWindows ? display.Replace("&", "&&", StringComparison.Ordinal) : display;
                     Size measured = display.Length == 0 ? default
                         : WinFormsTextMeasurer.MeasureTextRenderer(button, measuredCaption);
                     double imageSize = button.Icon is null ? 0 : ItemImageSize;

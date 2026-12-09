@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using GitCommands;
 using GitExtensions.Extensibility;
+using GitExtensions.Platform;
 using GitExtensions.Platform.Ssh;
 
 namespace GitUI.Infrastructure;
@@ -18,7 +19,7 @@ public static class PuttyHelpers
     /// <exception cref="COMException">The method was not called on the UI thread.</exception>
     public static void StartPageant(string workingDirectory)
     {
-        if (!OperatingSystem.IsWindows())
+        if (!AppPlatform.IsWindows)
         {
             return;
         }
@@ -39,7 +40,7 @@ public static class PuttyHelpers
     /// <exception cref="COMException">The method was not called on the UI thread.</exception>
     public static void StartPuttygen(string workingDirectory)
     {
-        if (!OperatingSystem.IsWindows())
+        if (!AppPlatform.IsWindows)
         {
             return;
         }
@@ -67,7 +68,7 @@ public static class PuttyHelpers
     /// <exception cref="COMException">The method was not called on the UI thread.</exception>
     public static bool StartPageantIfConfigured(Func<string?> sshKeyFileLoader)
     {
-        if (!OperatingSystem.IsWindows())
+        if (!AppPlatform.IsWindows)
         {
             return false;
         }
