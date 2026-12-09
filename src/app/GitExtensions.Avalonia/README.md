@@ -453,6 +453,20 @@ sources are compiled directly from `src/app/GitUI` as links. `src/app/GitExtensi
 provides headless stand-ins for the few Windows Forms types referenced by the shared
 engine projects.
 
+## Packaging Git and credentials
+
+Ship Git 2.43.0 or newer, or declare it as a dependency for native packages. On Windows
+and macOS, Git continues to use the configured credential helpers. A Windows installer,
+portable package, or MSIX uses the same Git helper policy, as does the macOS application bundle.
+A sandboxed Mac App Store package is outside the current build targets.
+
+On Linux, make the libsecret runtime available for the optional built-in keyring
+(libsecret-1-0 on Debian and Ubuntu, libsecret on RPM distributions). A desktop Secret
+Service provides the keyring for unconfined packages, including AppImage and classic
+snap. The Flatpak runtime includes libsecret and uses the XDG Secret portal to unlock
+its own keyring. Retain the desktop portal and GTK backend for the Flatpak interaction
+routes. Strict snap confinement is outside the current build targets.
+
 ## Notes for contributors
 
 - Changes must not break the Windows Forms application; both user interfaces are built and
