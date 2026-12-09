@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
 using System.Runtime.Versioning;
 using Avalonia.Controls.ApplicationLifetimes;
+using EnvDTE;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitUI.Compat;
@@ -12,6 +14,7 @@ namespace GitUI;
 [SupportedOSPlatform("windows")]
 internal static class VisualStudioIntegration
 {
+    private const uint E_FAIL = 0x8000_4005;
     private const uint RPC_E_CALL_REJECTED = 0x8001_0001;
 
     static VisualStudioIntegration()
@@ -86,9 +89,39 @@ internal static class VisualStudioIntegration
     }
 
     private static bool TryOpenFileInRunningInstance(string filePath, int lineNumber = 0)
-        => VisualStudioAutomation.TryOpenFileInRunningInstance(filePath, lineNumber);
+    {
+        // When opening the context menu, we disable this item if the file does not exist.
+        // So, we should not experience this situation in practice (barring some exotic race conditions).
+        IEnumerable<DTE> instances = GetVisualStudioInstances();
+
+        // Open the file
+        Action<DTE> openFile = dte => dte.ExecuteCommand("File.OpenFile", filePath);
+        Action<DTE>? goToLine = lineNumber > 0 ? dte => dte.ExecuteCommand("Edit.GoTo", lineNumber.ToString()) : null;
+
+        // Bring the Visual Studio window to the front of the desktop
+        Func<IntPtr, bool> setForegroundWindow = NativeMethods.SetForegroundWindow;
+        return VisualStudioAutomation.TryOpenFileInRunningInstance(filePath, instances, openFile, goToLine, E_FAIL, setForegroundWindow);
+    }
 
     public static bool IsVisualStudioInstalled => _devEnvPath is not null;
 
     private static string? _devEnvPath;
+
+    private static IEnumerable<DTE> GetVisualStudioInstances()
+    {
+        // The DTE object must be retrieved from the main thread. Otherwise it denies to get DTE.MainWindow.HWnd sometimes.
+        // Some ROT objects require elevated permissions.
+        // Display name example: "!VisualStudio.DTE.16.0:73424"
+        return VisualStudioAutomation.GetVisualStudioInstances(NativeMethods.GetRunningObjectTable, NativeMethods.CreateBindCtx);
+    }
+
+    private static class NativeMethods
+    {
+        public static bool SetForegroundWindow(IntPtr hwnd) => VisualStudioAutomation.SetForegroundWindow(hwnd);
+
+        public static void CreateBindCtx(int reserved, out IBindCtx ppbc) => VisualStudioAutomation.CreateBindCtx(reserved, out ppbc);
+
+        public static int GetRunningObjectTable(int reserved, out IRunningObjectTable prot)
+            => VisualStudioAutomation.GetRunningObjectTable(reserved, out prot);
+    }
 }

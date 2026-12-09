@@ -88,7 +88,11 @@ public static class PuttyHelpers
 
         // ensure pageant is loaded, so we can wait for loading a key in the next command
         // otherwise we'll stuck there waiting until pageant exits
-        PuttyTools.StartAgentIfNeeded(pageantExecutable, AppSettings.Pageant);
+        if (!IsPageantRunning())
+        {
+            // NOTE we leave the process to dangle here
+            PuttyTools.StartAgent(pageantExecutable);
+        }
 
         string? sshKeyFile = sshKeyFileLoader();
         if (string.IsNullOrWhiteSpace(sshKeyFile))
@@ -99,6 +103,8 @@ public static class PuttyHelpers
         ThrowIfFileNotFound(sshKeyFile, $"'{sshKeyFile}'", TranslatedStrings.ErrorSshKeyNotFound);
 
         return PuttyTools.LoadKey(pageantExecutable, sshKeyFile);
+
+        static bool IsPageantRunning() => PuttyTools.IsAgentRunning(AppSettings.Pageant);
     }
 
     private static void ThrowIfFileNotFound(string filePath, string errorMessage, string? heading = null)

@@ -7,11 +7,8 @@ namespace GitExtensions.Platform.Terminal;
 /// </summary>
 public static class ShellCatalog
 {
-    internal static (string Name, string? Path, string? CommandLine) LocateBash()
+    internal static (string Name, string? Path, string? CommandLine) LocateBash(string gitBashExe, string bashExe, string posixShellExe)
     {
-        const string gitBashExe = "git-bash.exe"; // Bash with git in the path, should generally be in the git dir
-        const string bashExe = "bash.exe"; // Fallback to generic bash, should generally be in the git bin dir
-        const string posixShellExe = "sh.exe"; // Fallback to SH
         string gitBashExecutable = AppPlatform.IsWindows ? gitBashExe : "bash";
         string[] shellExecutableNames = AppPlatform.IsWindows ? [bashExe, posixShellExe] : ["bash", "sh"];
 
@@ -41,21 +38,14 @@ public static class ShellCatalog
 
     internal static string GetBashChangeDirCommand(string path)
     {
-        try
+        DirectoryInfo directoryInfo = new(path);
+        if (directoryInfo.Exists)
         {
-            DirectoryInfo directoryInfo = new(path);
-            if (directoryInfo.Exists)
-            {
-                // Cross-platform constraint: only Git Bash requires conversion from a Windows drive path.
-                string posixPath = AppPlatform.IsWindows
-                    ? "/" + directoryInfo.FullName.ToPosixPath().Remove(1, 1)
-                    : directoryInfo.FullName;
-                return $"cd {posixPath.QuoteNE()}";
-            }
-        }
-        catch
-        {
-            // no-op
+            // Cross-platform constraint: only Git Bash requires conversion from a Windows drive path.
+            string posixPath = AppPlatform.IsWindows
+                ? "/" + directoryInfo.FullName.ToPosixPath().Remove(1, 1)
+                : directoryInfo.FullName;
+            return $"cd {posixPath.QuoteNE()}";
         }
 
         return string.Empty;
