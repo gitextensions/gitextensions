@@ -1,7 +1,7 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using GitCommands;
 using GitExtensions.Extensibility;
+using GitExtensions.Platform.Ssh;
 
 namespace GitUI.Infrastructure;
 
@@ -28,7 +28,7 @@ public static class PuttyHelpers
 
         ThrowIfFileNotFound(AppSettings.Pageant, $"'{AppSettings.Pageant}'\r\n\r\n{TranslatedStrings.ErrorSshPuTTYInstalled}");
 
-        new Executable(AppSettings.Pageant, workingDirectory).Start();
+        PuttyTools.StartUtility(AppSettings.Pageant, workingDirectory);
     }
 
     /// <summary>
@@ -49,7 +49,7 @@ public static class PuttyHelpers
 
         ThrowIfFileNotFound(AppSettings.Puttygen, $"'{AppSettings.Puttygen}'\r\n\r\n{TranslatedStrings.ErrorSshPuTTYInstalled}");
 
-        new Executable(AppSettings.Puttygen, workingDirectory).Start();
+        PuttyTools.StartUtility(AppSettings.Puttygen, workingDirectory);
     }
 
     /// <summary>
@@ -75,7 +75,7 @@ public static class PuttyHelpers
         // Exceptions must be thrown from the UI thread, otherwise we'll crash the app.
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        if (!GitSshHelpers.IsPlink)
+        if (!PuttyTools.IsPlink)
         {
             throw new UserExternalOperationException(TranslatedStrings.ErrorSshPuTTYWhereConfigure,
                 new ExternalOperationException(innerException: new Exception(TranslatedStrings.ErrorSshPuTTYNotConfigured)));
@@ -87,12 +87,7 @@ public static class PuttyHelpers
 
         // ensure pageant is loaded, so we can wait for loading a key in the next command
         // otherwise we'll stuck there waiting until pageant exits
-        if (!IsPageantRunning())
-        {
-            // NOTE we leave the process to dangle here
-            IProcess process = pageantExecutable.Start();
-            process.WaitForInputIdle();
-        }
+        PuttyTools.StartAgentIfNeeded(pageantExecutable, AppSettings.Pageant);
 
         string? sshKeyFile = sshKeyFileLoader();
         if (string.IsNullOrWhiteSpace(sshKeyFile))
@@ -102,20 +97,7 @@ public static class PuttyHelpers
 
         ThrowIfFileNotFound(sshKeyFile, $"'{sshKeyFile}'", TranslatedStrings.ErrorSshKeyNotFound);
 
-        return pageantExecutable.RunCommand(sshKeyFile.Quote(), throwOnErrorExit: false);
-
-        static bool IsPageantRunning()
-        {
-            string pageantProcName = Path.GetFileNameWithoutExtension(AppSettings.Pageant);
-            Process[] processes = Process.GetProcessesByName(pageantProcName);
-            bool running = processes.Length != 0;
-            foreach (Process p in processes)
-            {
-                p.Dispose();
-            }
-
-            return running;
-        }
+        return PuttyTools.LoadKey(pageantExecutable, sshKeyFile);
     }
 
     private static void ThrowIfFileNotFound(string filePath, string errorMessage, string? heading = null)
