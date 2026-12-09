@@ -2,10 +2,8 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using GitCommands;
 using GitExtensions.Extensibility;
-using GitExtensions.Platform;
-using GitExtensions.Platform.Host;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Host;
 
 /// <summary>
 ///  Retains native process argument handling while crossing the explicitly granted Flatpak host boundary.

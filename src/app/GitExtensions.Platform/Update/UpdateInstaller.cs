@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using GitUI.Compat;
+using GitExtensions.Platform.Host;
 
 namespace GitExtensions.Platform.Update;
 

@@ -1,6 +1,6 @@
 using GitExtensions.Shims.WinForms;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Desktop;
 
 internal sealed class NativeDesktopIntegration(Func<string, OsShellLaunchKind, Task<bool>> launchThroughFramework) : IDesktopIntegration
 {

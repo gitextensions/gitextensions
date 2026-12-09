@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using GitExtensions.Platform.Desktop;
 using GitUI.Properties;
 using Color = Avalonia.Media.Color;
 

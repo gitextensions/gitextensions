@@ -1,4 +1,5 @@
 using GitExtensions.Platform;
+using GitExtensions.Platform.Terminal;
 using Porta.Pty;
 
 namespace GitUI.ConsoleEmulation.Embedded;

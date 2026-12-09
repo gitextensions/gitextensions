@@ -8,6 +8,8 @@ using GitCommands.DiffMergeTools;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform.Host;
+using GitExtensions.Platform.Terminal;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;

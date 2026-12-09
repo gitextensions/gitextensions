@@ -1,7 +1,7 @@
 ﻿using GitCommands;
 using GitExtensions.Extensibility;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Desktop;
 
 // parity-scaffolding: substitute external I/O while exercising the original static initialization path.
 internal static class VisualStudioDiscovery

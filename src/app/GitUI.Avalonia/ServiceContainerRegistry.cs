@@ -2,6 +2,8 @@ using System.ComponentModel.Design;
 using GitCommands;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform.Host;
+using GitExtensions.Platform.Terminal;
 using GitExtUtils;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog.DashboardControl;

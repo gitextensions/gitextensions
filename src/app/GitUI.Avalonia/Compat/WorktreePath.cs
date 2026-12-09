@@ -1,5 +1,6 @@
 using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform.Host;
 
 namespace GitUI.Compat;
 

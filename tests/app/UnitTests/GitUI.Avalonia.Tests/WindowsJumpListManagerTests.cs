@@ -8,6 +8,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using GitCommands;
 using GitCommands.UserRepositoryHistory;
+using GitExtensions.Platform.Desktop;
 using GitUI;
 using GitUI.Compat;
 using NSubstitute;

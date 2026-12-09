@@ -6,6 +6,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Desktop;
 
 namespace GitUI.Compat;
 

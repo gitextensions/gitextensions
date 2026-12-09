@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform.Host;
 using GitUI.Compat;
 
 namespace GitUI;

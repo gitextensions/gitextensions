@@ -1,8 +1,6 @@
 using System.Diagnostics;
-using GitExtensions.Platform;
-using GitExtensions.Platform.Host;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Host;
 
 /// <summary>
 ///  Resolves and launches host executables through Flatpak's explicitly granted host-command service.

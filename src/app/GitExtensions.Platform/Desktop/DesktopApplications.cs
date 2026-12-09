@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Desktop;
 
 internal static partial class DesktopApplications
 {

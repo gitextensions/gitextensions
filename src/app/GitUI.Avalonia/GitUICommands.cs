@@ -11,6 +11,8 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Desktop;
+using GitExtensions.Platform.Host;
 using GitExtensions.Shims.WinForms;
 using GitExtUtils;
 using GitUI.CommandsDialogs;

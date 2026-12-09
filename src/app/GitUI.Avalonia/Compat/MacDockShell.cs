@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using GitCommands;
+using GitExtensions.Platform.Desktop;
 
 namespace GitUI.Compat;
 

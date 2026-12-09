@@ -1,9 +1,8 @@
 using System.Diagnostics;
 using System.Xml;
-using GitExtensions.Platform;
 using Tmds.DBus.Protocol;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Desktop;
 
 internal static class LinuxLauncherNative
 {

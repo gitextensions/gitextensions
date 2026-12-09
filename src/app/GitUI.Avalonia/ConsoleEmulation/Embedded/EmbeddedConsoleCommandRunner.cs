@@ -10,6 +10,7 @@ using GitCommands;
 using GitCommands.Logging;
 using GitExtensions.Extensibility;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Terminal;
 using GitUI.ConsoleEmulation.PlainText;
 using Iciclecreek.Terminal;
 using Porta.Pty;

@@ -1,8 +1,8 @@
 using System.Diagnostics;
-using GitExtensions.Platform;
 using GitExtensions.Platform.Git;
+using GitExtensions.Platform.Host;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Terminal;
 
 internal interface ITerminalLauncher
 {

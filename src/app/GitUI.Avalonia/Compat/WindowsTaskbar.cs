@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media.Imaging;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Desktop;
 
 namespace GitUI.Compat;
 

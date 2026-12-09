@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Avalonia.Controls.ApplicationLifetimes;
+using GitExtensions.Platform.Desktop;
 using GitExtensions.Shims.WinForms;
 using GitUI.Compat;
 using NSubstitute;

@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using GitExtensions.Platform.Desktop;
 
 namespace GitUI.Compat;
 

@@ -3,6 +3,7 @@ using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Desktop;
 using Tmds.DBus.Protocol;
 
 namespace GitUI.Compat;

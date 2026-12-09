@@ -5,6 +5,7 @@ using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
+using GitExtensions.Platform.Host;
 using GitExtUtils;
 using GitUI.Compat;
 using GitUI.HelperDialogs;

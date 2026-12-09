@@ -24,6 +24,7 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Host;
 using GitExtUtils;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;

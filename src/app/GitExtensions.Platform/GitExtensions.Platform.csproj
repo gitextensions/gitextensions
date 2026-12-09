@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- Port-only platform layer: how the application was installed and how it reaches the host.
+    <!-- Port-only desktop, process, Git and credential services for the Avalonia application.
          No UI and no Avalonia references, so the credential helper mode and tests can use it
          without starting a UI. Part of GitExtensions.Avalonia.slnx only. -->
     <TargetFramework>net10.0</TargetFramework>

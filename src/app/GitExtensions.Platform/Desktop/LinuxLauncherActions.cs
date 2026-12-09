@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using Tmds.DBus.Protocol;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Desktop;
 
 /// <summary>
 /// Delivers the desktop-file actions (Commit, Push, Pull, Close all) to running instances over the

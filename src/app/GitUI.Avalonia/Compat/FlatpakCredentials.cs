@@ -3,6 +3,7 @@ using System.Diagnostics;
 using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Platform.Credentials;
+using GitExtensions.Platform.Host;
 
 namespace GitUI.Compat;
 

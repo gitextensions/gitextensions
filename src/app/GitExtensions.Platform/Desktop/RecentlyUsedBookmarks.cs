@@ -3,7 +3,7 @@ using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Desktop;
 
 /// <summary>
 /// Records recently used items in the freedesktop.org desktop bookmark file (<c>recently-used.xbel</c>),

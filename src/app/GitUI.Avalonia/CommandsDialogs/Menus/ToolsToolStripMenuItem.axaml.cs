@@ -3,6 +3,7 @@ using Avalonia.Input;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Terminal;
 using GitExtUtils;
 using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.Compat;

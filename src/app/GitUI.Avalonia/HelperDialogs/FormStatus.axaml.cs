@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform.Desktop;
 using GitExtensions.Shims.WinForms;
 using GitExtUtils;
 using GitUI.Compat;
