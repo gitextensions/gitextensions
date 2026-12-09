@@ -17,14 +17,14 @@ public sealed class AvaloniaOsShell : IOsShell
     private readonly IDesktopIntegration _integration;
 
     public AvaloniaOsShell(IClassicDesktopStyleApplicationLifetime desktop, IXdgDesktopPortal portal)
-        : this(desktop, portal, static () => AppPlatform.IsLinux)
+        : this(desktop, portal, isLinux: null)
     {
     }
 
     internal AvaloniaOsShell(
         IClassicDesktopStyleApplicationLifetime desktop,
         IXdgDesktopPortal portal,
-        Func<bool> isLinux)
+        Func<bool>? isLinux)
     {
         _desktop = desktop;
         _integration = AppPlatform.CreateDesktopIntegration(isLinux, portal, LaunchThroughFrameworkAsync);

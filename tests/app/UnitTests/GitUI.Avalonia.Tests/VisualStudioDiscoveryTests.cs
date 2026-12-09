@@ -15,6 +15,11 @@ namespace GitExtensionsTests;
 [NonParallelizable]
 public sealed class VisualStudioDiscoveryTests
 {
+    [Test]
+    [Platform(Exclude = "Win")]
+    public void Installer_path_should_be_unavailable_off_Windows()
+        => VisualStudioDiscovery.VsWherePath().Should().BeNull();
+
     [AvaloniaTest]
     [TestCase(false, false)]
     [TestCase(true, false)]

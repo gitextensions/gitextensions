@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.Reactive.Disposables;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -20,6 +21,27 @@ internal static class RegistryTestIsolation
     private static IReadOnlyDictionary<string, string>? _ownerSnapshot;
 
     internal static string? SettingsKeyName => OperatingSystem.IsWindows() ? _settings?.Name : null;
+
+    [SupportedOSPlatform("windows")]
+    internal static IDisposable UseInstallDirectory(string path)
+    {
+        const string valueName = "InstallDir";
+        RegistryKey settings = _settings ?? throw new InvalidOperationException("The Windows test registry was not initialized.");
+        object? original = settings.GetValue(valueName, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+        RegistryValueKind originalKind = original is null ? RegistryValueKind.Unknown : settings.GetValueKind(valueName);
+        AppSettings.SetInstallDir(path);
+        return Disposable.Create(() =>
+        {
+            if (original is null)
+            {
+                settings.DeleteValue(valueName, throwOnMissingValue: false);
+            }
+            else
+            {
+                settings.SetValue(valueName, original, originalKind);
+            }
+        });
+    }
 
     [ModuleInitializer]
     internal static void Initialize()
