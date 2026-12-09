@@ -20,6 +20,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Desktop;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;

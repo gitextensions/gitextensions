@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using CommonTestUtils;
-using GitUI.Compat;
+using GitExtensions.Platform.Host;
 
 namespace GitExtensionsTests;
 

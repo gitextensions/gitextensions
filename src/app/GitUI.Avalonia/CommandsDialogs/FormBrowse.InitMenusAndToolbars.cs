@@ -7,6 +7,7 @@ using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Terminal;
 using GitExtUtils;
 using GitUI.Compat;
 using GitUI.Compat.WinFormsControls;

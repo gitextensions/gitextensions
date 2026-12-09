@@ -1,5 +1,6 @@
 using System.Text;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Terminal;
 using GitUI.Shells;
 using Porta.Pty;
 using XTerm.Input;

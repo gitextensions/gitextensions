@@ -3,6 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using GitExtensions.Compat;
+using GitExtensions.Platform.Host;
 using GitUI;
 using GitUI.Compat;
 using Microsoft.VisualStudio.Threading;

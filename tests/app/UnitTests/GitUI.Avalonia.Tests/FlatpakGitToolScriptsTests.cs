@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using Avalonia.Headless.NUnit;
 using CommonTestUtils;
 using GitCommands;
+using GitExtensions.Platform.Host;
 using GitUI.Compat;
 using GitUI.Editor;
 

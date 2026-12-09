@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Host;
 
 internal sealed class TemporaryFileExport : IDisposable
 {

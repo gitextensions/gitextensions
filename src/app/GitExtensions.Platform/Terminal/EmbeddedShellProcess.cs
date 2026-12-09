@@ -1,9 +1,8 @@
 using GitCommands;
 using GitExtensions.Platform.Git;
-using GitExtensions.Platform.Terminal;
 using Porta.Pty;
 
-namespace GitUI.ConsoleEmulation.Embedded;
+namespace GitExtensions.Platform.Terminal;
 
 internal static class EmbeddedShellProcess
 {

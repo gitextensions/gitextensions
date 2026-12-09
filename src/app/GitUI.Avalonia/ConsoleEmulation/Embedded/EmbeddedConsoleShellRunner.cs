@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Terminal;
 using GitUI.Compat;
 using GitUI.ConsoleEmulation.PlainText;
 using Iciclecreek.Terminal;

@@ -1,11 +1,11 @@
 using System.Diagnostics;
 using System.Text;
-using GitUI.Compat;
+using GitUI;
 using Microsoft.Win32.SafeHandles;
 using Porta.Pty;
 using Tmds.DBus.Protocol;
 
-namespace GitUI.ConsoleEmulation.Embedded;
+namespace GitExtensions.Platform.Terminal;
 
 internal sealed class FlatpakHostCommand(
     LinuxPty terminal,

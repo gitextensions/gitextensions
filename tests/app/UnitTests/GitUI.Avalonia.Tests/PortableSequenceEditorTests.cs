@@ -2,9 +2,10 @@ using Avalonia.Headless.NUnit;
 using CommonTestUtils;
 using GitCommands;
 using GitExtensions.Extensibility;
+using GitExtensions.Platform.Git;
+using GitExtensions.Platform.Host;
 using GitExtUtils;
 using GitUI;
-using GitUI.Compat;
 using Microsoft.VisualStudio.Threading;
 
 namespace GitExtensionsTests;

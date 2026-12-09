@@ -5,7 +5,7 @@ using Microsoft.Win32.SafeHandles;
 using Porta.Pty;
 using Tmds.DBus.Protocol;
 
-namespace GitUI.ConsoleEmulation.Embedded;
+namespace GitExtensions.Platform.Terminal;
 
 internal sealed partial class FlatpakHostShell(
     Func<PtyOptions, SafeFileHandle?, CancellationToken, Task<IPtyConnection>> spawn)
