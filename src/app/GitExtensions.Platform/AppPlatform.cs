@@ -46,9 +46,6 @@ public static class AppPlatform
         Func<string, OsShellLaunchKind, Task<bool>> launchThroughFramework)
         => isLinux() ? portal : new NativeDesktopIntegration(launchThroughFramework);
 
-    internal static T CreateTaskbarIntegration<T>(Func<T> windows, Func<T> mac, Func<T> linux, Func<T> unsupported)
-        => IsWindows ? windows() : IsMacOS ? mac() : IsLinux ? linux() : unsupported();
-
     /// <summary>
     ///  Whether Windows is at least the requested version.
     /// </summary>

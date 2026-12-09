@@ -78,6 +78,11 @@ public sealed class LibSecretCredentialStoreTests
     {
         if (!PathUtil.TryFindFullPath("secret-tool", out string? toolPath))
         {
+            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITEXTENSIONS_GATE_RESULTS")))
+            {
+                Assert.Fail("The Linux gate requires secret-tool to verify libsecret interoperability.");
+            }
+
             Assert.Ignore("The optional secret-tool CLI seeds an external record for this interoperability test.");
             return;
         }
