@@ -4,7 +4,6 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Platform;
-using GitExtensions.Platform.Git;
 using GitExtensions.Platform.Ssh;
 using GitExtensions.Shims.WinForms;
 using GitUI.ConsoleEmulation;
@@ -67,12 +66,6 @@ Do you want to register the host's fingerprint and restart the process?");
     protected override void BeforeProcessStart()
     {
         _restart = false;
-
-        // This dialog starts an explicitly requested remote operation.
-        if (AppPlatform.IsLinux)
-        {
-            ProcessEnvVariables[GitProcessEnvironment.MayUnlockKeyring] = "1";
-        }
 
         // PuTTY recovery is Windows-only; other platforms keep their OpenSSH process input.
         Plink = PuttyTools.IsPlink;

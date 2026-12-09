@@ -27,7 +27,7 @@ public static class GitProcessEnvironment
     public const string CredentialConfigStart = "GITEXTENSIONS_CREDENTIAL_CONFIG_START";
 
     /// <summary>
-    ///  Allows a credential helper launched by an interactive operation to unlock the keyring.
+    ///  Suppresses keyring unlocking when set to zero on an unattended Git process.
     /// </summary>
     public const string MayUnlockKeyring = "GITEXTENSIONS_KEYRING_MAY_UNLOCK";
 
@@ -73,11 +73,13 @@ public static class GitProcessEnvironment
             return;
         }
 
+        ApplyCredentialSettingsCore(useBuiltInStorage);
+    }
+
+    private static void ApplyCredentialSettingsCore(bool useBuiltInStorage)
+    {
         lock (_sync)
         {
-            // Non-dialog Git operations inherit the noninteractive policy. Process dialogs
-            // override it only for the child they start.
-            Environment.SetEnvironmentVariable(MayUnlockKeyring, "0");
             if (_savedOverrides is not null)
             {
                 RestoreOverrides(_savedOverrides);
@@ -195,6 +197,11 @@ public static class GitProcessEnvironment
         }
 
         return $"!{command} {CredentialService.Command}";
+    }
+
+    internal static class TestAccessor
+    {
+        internal static void ApplyCredentialSettings(bool useBuiltInStorage) => ApplyCredentialSettingsCore(useBuiltInStorage);
     }
 
     internal static string QuoteForShell(string value) => "'" + value.Replace("'", "'\"'\"'", StringComparison.Ordinal) + "'";
