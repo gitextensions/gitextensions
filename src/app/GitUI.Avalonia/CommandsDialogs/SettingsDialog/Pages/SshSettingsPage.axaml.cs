@@ -1,8 +1,10 @@
-﻿using System.Runtime.Versioning;
+using System.Runtime.Versioning;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using GitCommands;
 using GitExtensions.Extensibility.Settings;
+using GitExtensions.Platform.Git;
+using GitExtensions.Platform.Ssh;
 using GitUI.Compat;
 using Microsoft.Win32;
 
@@ -46,7 +48,7 @@ public sealed partial class SshSettingsPage : SettingsPageWithHeader
         {
             OpenSSH.IsChecked = true;
         }
-        else if (OperatingSystem.IsWindows() && GitSshHelpers.IsPlink)
+        else if (PuttyTools.IsPlink)
         {
             Putty.IsChecked = true;
         }
@@ -76,7 +78,7 @@ public sealed partial class SshSettingsPage : SettingsPageWithHeader
                 : OtherSsh.Text ?? string.Empty;
 
         // Set persistent settings as well as the env var used by Git
-        GitSshHelpers.SetGitSshEnvironmentVariable(path);
+        GitProcessEnvironment.ConfigureSsh(path);
         AppSettings.SshPath = path;
         base.PageToSettings();
     }

@@ -3,6 +3,7 @@ using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform.Ssh;
 using GitExtUtils;
 using GitUI.HelperDialogs;
 using GitUI.Infrastructure;
@@ -286,7 +287,7 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
     private void EnsurePageant(string remote)
     {
         // Pageant is Windows-only. OpenSSH uses the native credential route on other platforms.
-        if (OperatingSystem.IsWindows() && GitSshHelpers.IsPlink)
+        if (PuttyTools.IsPlink)
         {
             PuttyHelpers.StartPageantIfConfigured(() => Module.GetPuttyKeyFileForRemote(remote));
         }

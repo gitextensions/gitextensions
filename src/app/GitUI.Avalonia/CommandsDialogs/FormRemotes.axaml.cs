@@ -13,6 +13,7 @@ using GitCommands.Remotes;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform.Ssh;
 using GitExtUtils;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Compat;
@@ -509,7 +510,7 @@ Inactive remote is completely invisible to git.");
                 $" Either {nameof(PreselectRemoteOnLoad)} or {nameof(PreselectLocalOnLoad)}");
         }
 
-        pnlMgtPuttySsh.IsVisible = OperatingSystem.IsWindows() && GitSshHelpers.IsPlink;
+        pnlMgtPuttySsh.IsVisible = PuttyTools.IsPlink;
 
         // if Putty SSH isn't enabled, reduce the minimum height of the form
         MinHeight = pnlMgtPuttySsh.IsVisible ? 361 : 270;

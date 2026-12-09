@@ -1,6 +1,6 @@
-using System.Text;
 using GitCommands;
 using GitExtensions.Extensibility;
+using GitExtensions.Platform.Ssh;
 
 namespace GitUI.Infrastructure;
 
@@ -70,50 +70,13 @@ public sealed class Plink
         return ThreadHelper.JoinableTaskFactory.Run(() => ConnectAsync(host));
     }
 
-    public async Task<bool> ConnectAsync(string host)
-    {
-        host = GetPlinkCompatibleUrl(host);
-
-        string args = $"/k \"\"{AppSettings.Plink}\" -T {host}\"";
-
-        using IProcess process = _executable.Start(args, createWindow: true, redirectInput: false, redirectOutput: false, outputEncoding: null);
-        return await process.WaitForExitAsync() == 0;
-    }
+    public Task<bool> ConnectAsync(string host)
+        => PuttyTools.ConnectAsync(_executable, AppSettings.Plink, host);
 
     /// <summary>
     /// Transforms the given input Url to make it compatible with Plink, if necessary
     /// </summary>
-    internal static string GetPlinkCompatibleUrl(string inputUrl)
-    {
-        // We don't need putty for http:// links and git@... urls are already usable.
-        // But ssh:// urls can cause problems
-        if (!inputUrl.StartsWith("ssh") || !Uri.IsWellFormedUriString(inputUrl, UriKind.Absolute))
-        {
-            return inputUrl.Quote();
-        }
-
-        // Turn ssh://user@host/path into user@host:path, which works better
-        Uri uri = new(inputUrl, UriKind.Absolute);
-
-        StringBuilder fixedUrl = new();
-
-        if (!uri.IsDefaultPort)
-        {
-            fixedUrl.Append("-P ").Append(uri.Port).Append(' ');
-        }
-
-        fixedUrl.Append('"');
-
-        if (!string.IsNullOrEmpty(uri.UserInfo))
-        {
-            fixedUrl.Append(uri.UserInfo).Append('@');
-        }
-
-        fixedUrl.Append(uri.Host).Append(':').Append(uri.LocalPath, 1, uri.LocalPath.Length - 1)
-            .Append('"');
-
-        return fixedUrl.ToString();
-    }
+    internal static string GetPlinkCompatibleUrl(string inputUrl) => PuttyTools.GetPlinkCompatibleUrl(inputUrl);
 
     private static void ThrowIfFileNotFound(string filePath, string errorMessage, string? heading = null)
     {

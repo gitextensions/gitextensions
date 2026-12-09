@@ -23,6 +23,7 @@ using GitCommands.Utils;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Platform.Git;
 using GitExtUtils;
 using GitUI.Avatars;
 using GitUI.BuildServerIntegration;
@@ -4435,11 +4436,8 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
         using FormProcess formProcess = new(UICommands, arguments: rebaseCmd, Module.WorkingDir, input: null, useDialogSettings: true);
 
-        const string envVarNameGitSequenceEditor = "GIT_SEQUENCE_EDITOR";
-
         // Cross-platform constraint: macOS sed does not accept the original GNU in-place/address syntax.
-        formProcess.ProcessEnvVariables.Add(envVarNameGitSequenceEditor, PortableSequenceEditor.GetCommand(command));
-        formProcess.ProcessEnvVariables.ForwardEnvironmentVariableToWsl(Module.WorkingDir, envVarNameGitSequenceEditor);
+        GitProcessEnvironment.ConfigureSequenceEditor(formProcess.ProcessEnvVariables, Module.WorkingDir, command);
 
         formProcess.ShowDialog(GetOwner());
         ReloadCurrentView();

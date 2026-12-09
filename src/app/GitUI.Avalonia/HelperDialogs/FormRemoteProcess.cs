@@ -5,6 +5,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Platform;
 using GitExtensions.Platform.Git;
+using GitExtensions.Platform.Ssh;
 using GitExtensions.Shims.WinForms;
 using GitUI.ConsoleEmulation;
 using GitUI.Infrastructure;
@@ -74,7 +75,7 @@ Do you want to register the host's fingerprint and restart the process?");
         }
 
         // PuTTY recovery is Windows-only; other platforms keep their OpenSSH process input.
-        Plink = OperatingSystem.IsWindows() && GitSshHelpers.IsPlink;
+        Plink = PuttyTools.IsPlink;
         base.BeforeProcessStart();
     }
 

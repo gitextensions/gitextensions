@@ -1,7 +1,10 @@
 using System.Collections;
 using System.Globalization;
 using System.Reflection;
+using GitCommands;
+using GitCommands.Utils;
 using GitExtensions.Platform.Credentials;
+using GitUI.Compat;
 
 namespace GitExtensions.Platform.Git;
 
@@ -10,6 +13,10 @@ namespace GitExtensions.Platform.Git;
 /// </summary>
 public static class GitProcessEnvironment
 {
+    internal const string PresetEditor = "GIT_EDITOR";
+    internal const string VisualEditor = "VISUAL";
+    internal const string AmbientEditor = "EDITOR";
+
     private const string ConfigCount = "GIT_CONFIG_COUNT";
     private static readonly Lock _sync = new();
     private static Dictionary<string, string?>? _savedOverrides;
@@ -142,6 +149,19 @@ public static class GitProcessEnvironment
             }
         }
     }
+
+    internal static string? GetEditor(string variable) => Environment.GetEnvironmentVariable(variable);
+
+    internal static void SetAmbientEditor(string command) => Environment.SetEnvironmentVariable(AmbientEditor, command);
+
+    internal static void ConfigureSequenceEditor(Dictionary<string, string> environment, string workingDirectory, string command)
+    {
+        const string variable = "GIT_SEQUENCE_EDITOR";
+        environment.Add(variable, PortableSequenceEditor.GetCommand(command));
+        environment.ForwardEnvironmentVariableToWsl(workingDirectory, variable);
+    }
+
+    internal static void ConfigureSsh(string path) => GitSshHelpers.SetGitSshEnvironmentVariable(path);
 
     private static void RestoreOverrides(Dictionary<string, string?> previous)
     {

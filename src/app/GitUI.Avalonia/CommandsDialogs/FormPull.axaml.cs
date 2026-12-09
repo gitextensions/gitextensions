@@ -9,6 +9,7 @@ using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Platform.Ssh;
 using GitExtUtils;
 using GitUI.Compat;
 using GitUI.HelperDialogs;
@@ -936,7 +937,7 @@ public sealed partial class FormPull : GitExtensionsDialog
 
     private void LoadPuttyKey()
     {
-        if (!GitSshHelpers.IsPlink)
+        if (!PuttyTools.IsPlink)
         {
             return;
         }
