@@ -3,6 +3,7 @@ using System.Configuration;
 using System.Diagnostics;
 using System.Xml;
 using GitCommands;
+using GitExtensions.Platform.Git;
 using GitExtensions.Shims.WinForms;
 
 namespace GitExtensions.Compat;
@@ -135,6 +136,7 @@ internal sealed class StartupSettingsRepair
     internal static ProcessStartInfo CreateRestartStartInfo(string executable, string[] commandLine)
     {
         ProcessStartInfo start = new(executable) { UseShellExecute = false };
+        GitAskPass.RestoreInheritedEnvironment(start.Environment);
 
         // The managed entry assembly is argv[0] when the executable is the .NET host.
         int firstArgument = Path.GetFileNameWithoutExtension(executable).Equals("dotnet", StringComparison.OrdinalIgnoreCase) ? 0 : 1;
