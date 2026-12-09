@@ -64,13 +64,14 @@ python3 "$script_dir/https-credential-fixture.py" "$fixture/repos" "$fixture/por
 server_pid=$!
 
 # The test Secret backend is offered to the session's portal; a desktop keyring takes its place in use.
-mkdir -p "$portal_dir/portals" "$XDG_CONFIG_HOME/xdg-desktop-portal"
+mkdir -p "$portal_dir/portals"
 cp /usr/share/xdg-desktop-portal/portals/*.portal "$portal_dir/portals/"
-printf '[portal]\nDBusName=org.freedesktop.impl.portal.desktop.gitextensionstest\nInterfaces=org.freedesktop.impl.portal.Secret\n' \
+printf '[portal]\nDBusName=org.freedesktop.impl.portal.desktop.gitextensionstest\nInterfaces=org.freedesktop.impl.portal.Secret;\n' \
     >"$portal_dir/portals/gitextensionstest.portal"
-printf '[preferred]\ndefault=gtk\norg.freedesktop.impl.portal.Secret=gitextensionstest\n' \
-    >"$XDG_CONFIG_HOME/xdg-desktop-portal/portals.conf"
+printf '[preferred]\ndefault=gtk;\norg.freedesktop.impl.portal.Secret=gitextensionstest;\n' \
+    >"$portal_dir/portals/gitextensions-test-portals.conf"
 export XDG_DESKTOP_PORTAL_DIR="$portal_dir/portals"
+export XDG_CURRENT_DESKTOP=GitExtensions-Test
 
 export WAYLAND_DISPLAY=ge-credential-smoke
 weston --backend=x11-backend.so --renderer=pixman --debug --idle-time=0 \
@@ -93,16 +94,13 @@ url="https://127.0.0.1:$(< "$fixture/port")/private.git"
 weston=$(sed -n 's/.*x11 output .* window id \([0-9]*\).*/\1/p' "$evidence/weston.log" | head -n1)
 [[ -n "$weston" ]]
 xdotool windowfocus --sync "$weston"
-flatpak run --user --command=sh "$app" -c '
-    if command -v git-credential-ge-smoke-host; then exit 1; fi
-    flatpak-spawn --host /bin/sh -c "command -v git-credential-ge-smoke-host"
-' >"$evidence/host-helper-location.txt"
 app_data="$HOME/.var/app/$app/data"
 store_file="$app_data/keyrings/default.keyring"
 
 portal_pid=
+frontend_pid=
 cloning=
-trap 'for pid in "$cloning" "$portal_pid"; do if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi; done' EXIT
+trap 'for pid in "$cloning" "$frontend_pid" "$portal_pid"; do if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi; done' EXIT
 
 start_portal()
 {
@@ -173,6 +171,19 @@ portal_requests()
 }
 
 start_portal
+# Start the frontend in this session so it reads this session's portal directory.
+# D-Bus activation may otherwise start it with a different environment.
+/usr/libexec/xdg-desktop-portal --verbose >"$evidence/desktop-portal.log" 2>&1 &
+frontend_pid=$!
+gdbus wait --session --timeout 8 org.freedesktop.portal.Desktop
+gdbus call --session --timeout 8 --dest org.freedesktop.portal.Desktop \
+    --object-path /org/freedesktop/portal/desktop --method org.freedesktop.DBus.Properties.Get \
+    org.freedesktop.portal.Secret version >"$evidence/portal-version.txt"
+grep -Fq 'uint32 1' "$evidence/portal-version.txt"
+flatpak run --user --command=sh "$app" -c '
+    if command -v git-credential-ge-smoke-host; then exit 1; fi
+    flatpak-spawn --host /bin/sh -c "command -v git-credential-ge-smoke-host"
+' >"$evidence/host-helper-location.txt"
 legacy="$app_data/GitExtensions"
 mkdir -p "$legacy"
 touch "$legacy/credentials" "$legacy/credentials.lock" "$legacy/credentials.new"
