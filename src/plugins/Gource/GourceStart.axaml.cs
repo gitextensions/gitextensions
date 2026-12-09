@@ -149,7 +149,8 @@ public partial class GourceStart : ResourceManager.GitExtensionsFormBase
 
         await Task.WhenAll(authors.Select(DownloadImageAsync));
 
-        return gourceAvatarsDir;
+        // Cross-platform constraint: the host Gource process needs the host path to the avatar directory.
+        return ExternalToolLauncher.Current.ShareDirectory(gourceAvatarsDir);
 
         async Task DownloadImageAsync((string email, string name) author)
         {
