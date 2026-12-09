@@ -20,6 +20,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.ParityCapture;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Git;
 using GitExtUtils;
 using GitExtUtils.GitUI.Theming;
 using GitUI;
@@ -652,6 +653,28 @@ public sealed class ConsoleAndOutputTests
         finally
         {
             host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [Platform("Linux")]
+    public async Task Embedded_shell_should_clear_the_application_keyring_policy_from_the_interactive_session()
+    {
+        const string variable = GitProcessEnvironment.MayUnlockKeyring;
+        string? previous = Environment.GetEnvironmentVariable(variable);
+        Environment.SetEnvironmentVariable(variable, "0");
+        try
+        {
+            (EmbeddedShell shell, PtyOptions options) = await EmbeddedShell.CreateAsync(_shellHome.FullName, 80, 24, CancellationToken.None);
+            using (shell)
+            {
+                options.Environment.Should().Contain(variable, string.Empty);
+                Environment.GetEnvironmentVariable(variable).Should().Be("0");
+            }
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, previous);
         }
     }
 
