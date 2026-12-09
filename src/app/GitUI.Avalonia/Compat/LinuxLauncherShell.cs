@@ -1,21 +1,13 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Xml;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using GitUI.UserControls;
-using Tmds.DBus.Protocol;
 using Color = Avalonia.Media.Color;
 
 namespace GitUI.Compat;
-
-/// <summary>
-/// The state a Linux launcher shows for the application.
-/// </summary>
-internal readonly record struct LauncherEntryUpdate(double Progress, bool ProgressVisible, bool Urgent);
 
 /// <summary>
 /// Carries the Windows taskbar features to Linux launchers through the cross-desktop routes that exist:
@@ -30,7 +22,7 @@ internal readonly record struct LauncherEntryUpdate(double Progress, bool Progre
 // Cross-platform constraint: Linux has no thumbnail toolbar, jump list or overlay icon.
 internal sealed class LinuxLauncherShell : ITaskbarShell
 {
-    internal const string PackageDesktopId = "com.github.gitextensions.GitExtensions.Avalonia";
+    internal const string PackageDesktopId = LinuxLauncherNative.PackageDesktopId;
 
     private readonly Action<string, LauncherEntryUpdate> _sendUpdate;
     private readonly Func<string> _recentlyUsedFile;
@@ -52,10 +44,10 @@ internal sealed class LinuxLauncherShell : ITaskbarShell
     internal LinuxLauncherShell()
         : this(
             LauncherEntrySignal.Send,
-            GetRecentlyUsedFile,
+            LinuxLauncherNative.GetRecentlyUsedFile,
             DesktopId,
-            GetOpenCommand(),
-            StartActions)
+            LinuxLauncherNative.GetOpenCommand(),
+            LinuxLauncherNative.StartActions)
     {
     }
 
@@ -74,7 +66,7 @@ internal sealed class LinuxLauncherShell : ITaskbarShell
     }
 
     /// <summary>Gets the desktop file name, without its extension, that names this application.</summary>
-    internal static string DesktopId => Environment.GetEnvironmentVariable("FLATPAK_ID") ?? PackageDesktopId;
+    internal static string DesktopId => LinuxLauncherNative.DesktopId;
 
     /// <summary>Gets when a window with the buttons was last activated, in UTC ticks.</summary>
     internal long LastActivation => Interlocked.Read(ref _lastActivation);
@@ -112,24 +104,7 @@ internal sealed class LinuxLauncherShell : ITaskbarShell
     }
 
     public void AddToRecent(string path)
-    {
-        // The repository file holds the working directory; the launcher opens that directory with Browse.
-        string? workingDir = RecentRepositoryFile.ReadWorkingDirectory(path);
-        if (workingDir is null)
-        {
-            return;
-        }
-
-        try
-        {
-            RecentlyUsedBookmarks.AddDirectory(_recentlyUsedFile(), workingDir, Path.GetFileNameWithoutExtension(path), _desktopId, _openCommand, DateTime.UtcNow);
-        }
-        catch (XmlException exception)
-        {
-            // Another application's damaged file is left as it is.
-            Trace.WriteLine(exception.Message, nameof(AddToRecent));
-        }
-    }
+        => LinuxLauncherNative.AddToRecent(path, _recentlyUsedFile, _desktopId, _openCommand);
 
     // Launcher state carries no images, so no native icon handle exists.
     public nint CreateIcon(byte[] pngData, int size) => throw new PlatformNotSupportedException();
@@ -217,37 +192,7 @@ internal sealed class LinuxLauncherShell : ITaskbarShell
     /// Forwards a desktop action from the process the action started, then lets that process end. When
     /// no instance is running, the action starts the application instead, except Close all.
     /// </summary>
-    internal static int RunDesktopAction(string action)
-    {
-        bool delivered = false;
-        if (DBusAddress.Session is { } address)
-        {
-            try
-            {
-#pragma warning disable VSTHRD002
-                delivered = LinuxLauncherActions.ForwardAsync(address, DesktopId, action).GetAwaiter().GetResult();
-#pragma warning restore VSTHRD002
-            }
-            catch (Exception exception)
-            {
-                Trace.WriteLine(exception.Message, nameof(RunDesktopAction));
-            }
-        }
-
-        if (!delivered && action != LinuxLauncherActions.CloseAll)
-        {
-            ProcessStartInfo start = new(Environment.ProcessPath!) { UseShellExecute = false };
-            if (Path.GetFileNameWithoutExtension(start.FileName) == "dotnet")
-            {
-                // A framework-dependent run names the application assembly before its own arguments.
-                start.ArgumentList.Add(Environment.GetCommandLineArgs()[0]);
-            }
-
-            Process.Start(start)?.Dispose();
-        }
-
-        return 0;
-    }
+    internal static int RunDesktopAction(string action) => LinuxLauncherNative.RunDesktopAction(action);
 
     /// <summary>
     /// Gets whether an overlay icon shows the clean working-directory color. The opaque dot pixels carry
@@ -287,60 +232,6 @@ internal sealed class LinuxLauncherShell : ITaskbarShell
         }
 
         return opaque > 0 && cleanPixels * 2 > opaque;
-    }
-
-    private static void StartActions(Action<string> invoke, Func<long> lastActivation)
-    {
-        if (DBusAddress.Session is not { } address)
-        {
-            return;
-        }
-
-        string desktopId = DesktopId;
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                // The connection answers for the rest of the process.
-                _ = await LinuxLauncherActions.StartAsync(address, desktopId, invoke, lastActivation);
-            }
-            catch (Exception exception)
-            {
-                // A session without a bus keeps working without desktop actions.
-                Trace.WriteLine(exception.Message, nameof(StartActions));
-            }
-        });
-    }
-
-    private static string GetRecentlyUsedFile()
-    {
-        // A Flatpak's own data directory is private, so the host launcher's file is written through the
-        // host file system grant.
-        string? dataHome = Environment.GetEnvironmentVariable(
-            Environment.GetEnvironmentVariable("FLATPAK_ID") is null ? "XDG_DATA_HOME" : "HOST_XDG_DATA_HOME");
-        if (string.IsNullOrEmpty(dataHome))
-        {
-            dataHome = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share");
-        }
-
-        return Path.Join(dataHome, "recently-used.xbel");
-    }
-
-    private static string GetOpenCommand()
-    {
-        if (Environment.GetEnvironmentVariable("FLATPAK_ID") is { } flatpakId)
-        {
-            return $"flatpak run {flatpakId} browse %f";
-        }
-
-        string? executable = Environment.ProcessPath;
-        if (Path.GetFileNameWithoutExtension(executable) == "dotnet")
-        {
-            // The framework-dependent application is the first argument of the current host.
-            return $"\"{executable}\" \"{Environment.GetCommandLineArgs()[0]}\" browse %f";
-        }
-
-        return $"\"{executable}\" browse %f";
     }
 
     private static void OnUIThread(Action action)
@@ -435,69 +326,6 @@ internal sealed class LinuxLauncherShell : ITaskbarShell
             _iconWindow.Icon = _originalIcon;
             _iconWindow = null;
             _originalIcon = null;
-        }
-    }
-
-    /// <summary>
-    /// Sends launcher updates on the session bus, in order and without blocking the caller.
-    /// </summary>
-    private static class LauncherEntrySignal
-    {
-        private const string ObjectPath = "/com/canonical/unity/launcherentry/gitextensions";
-        private const string Interface = "com.canonical.Unity.LauncherEntry";
-        private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(8);
-        private static readonly object Gate = new();
-        private static Task _tail = Task.CompletedTask;
-        private static DBusConnection? _connection;
-
-        internal static void Send(string applicationUri, LauncherEntryUpdate update)
-        {
-            lock (Gate)
-            {
-                _tail = _tail.ContinueWith(_ => SendAsync(applicationUri, update), TaskScheduler.Default).Unwrap();
-            }
-        }
-
-        private static async Task SendAsync(string applicationUri, LauncherEntryUpdate update)
-        {
-            try
-            {
-                _connection ??= await ConnectAsync();
-                MessageWriter writer = _connection.GetMessageWriter();
-                writer.WriteSignalHeader(null, ObjectPath, Interface, "Update", "sa{sv}");
-                writer.WriteString(applicationUri);
-                writer.WriteDictionary(new Dictionary<string, VariantValue>
-                {
-                    ["progress"] = update.Progress,
-                    ["progress-visible"] = update.ProgressVisible,
-                    ["urgent"] = update.Urgent,
-                });
-                _connection.TrySendMessage(writer.CreateMessage());
-            }
-            catch (Exception exception)
-            {
-                // A session without a bus or launcher keeps working without launcher state.
-                Trace.WriteLine(exception.Message, nameof(LauncherEntrySignal));
-                _connection?.Dispose();
-                _connection = null;
-            }
-        }
-
-        private static async Task<DBusConnection> ConnectAsync()
-        {
-            string address = DBusAddress.Session
-                ?? throw new InvalidOperationException("No D-Bus session address is available.");
-            DBusConnection connection = new(new DBusConnectionOptions(address) { AutoConnect = false });
-            try
-            {
-                await connection.ConnectAsync().AsTask().WaitAsync(ConnectTimeout);
-                return connection;
-            }
-            catch
-            {
-                connection.Dispose();
-                throw;
-            }
         }
     }
 }

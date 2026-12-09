@@ -1,10 +1,11 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Runtime.Loader;
 using System.Text;
 using Avalonia.Headless.NUnit;
 using GitExtensions.Extensibility;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 
@@ -38,8 +39,9 @@ public sealed class VisualStudioDiscoveryTests
             .FirstOrDefault(assembly => AssemblyName.ReferenceMatchesDefinition(assembly.GetName(), name));
         try
         {
+            Assembly platform = context.LoadFromAssemblyPath(typeof(VisualStudioDiscovery).Assembly.Location);
+            Type boundary = platform.GetType(typeof(VisualStudioDiscovery).FullName!, throwOnError: true)!;
             Assembly assembly = context.LoadFromAssemblyPath(typeof(FormBrowse).Assembly.Location);
-            Type boundary = assembly.GetType("GitUI.Compat.VisualStudioDiscovery", throwOnError: true)!;
             TaskCompletionSource locationRead = new(TaskCreationOptions.RunContinuationsAsynchronously);
             boundary.GetField("VsWherePath", BindingFlags.Static | BindingFlags.NonPublic)!
                 .SetValue(null, (Func<string>)(() =>

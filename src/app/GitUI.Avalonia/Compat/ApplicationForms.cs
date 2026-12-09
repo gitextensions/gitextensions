@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -71,7 +70,7 @@ public static class ApplicationForms
                 return windows.FirstOrDefault(window => window.IsActive);
             }
 
-            nint activeWindow = _activeWindowForTesting?.Invoke() ?? GetActiveWindow();
+            nint activeWindow = _activeWindowForTesting?.Invoke() ?? WindowsDesktopMessages.GetActiveWindow();
             return activeWindow == 0
                 ? null
                 : windows.FirstOrDefault(window => GetHandle(window) == activeWindow);
@@ -122,9 +121,6 @@ public static class ApplicationForms
         => Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
             ? desktop.Windows.Concat(OpenWindows).Distinct()
             : OpenWindows;
-
-    [DllImport("user32.dll", ExactSpelling = true)]
-    private static extern nint GetActiveWindow();
 
     // parity-scaffolding: replaces only native window handles and the native active-window query.
     internal readonly struct TestAccessor
