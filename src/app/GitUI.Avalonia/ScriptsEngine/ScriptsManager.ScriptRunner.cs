@@ -6,7 +6,7 @@ using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
-using GitExtensions.Platform;
+using GitExtensions.Platform.Host;
 using GitExtUtils;
 using GitUI.HelperDialogs;
 
@@ -352,9 +352,8 @@ partial class ScriptsManager
             if (IsGitExtensionsCommand(originalCommand))
             {
                 // The shared executable-path guard expects a Windows application name.
-                return AppPlatform.IsWindows
-                    ? AppSettings.GetGitExtensionsFullPath()
-                    : Environment.ProcessPath ?? throw new ExternalOperationException(originalCommand, string.Empty, AppContext.BaseDirectory);
+                return ApplicationProcess.ScriptExecutable
+                    ?? throw new ExternalOperationException(originalCommand, string.Empty, AppContext.BaseDirectory);
             }
 
             // Prefix should be {plugin:pluginname},{plugin=pluginname}

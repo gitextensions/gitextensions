@@ -125,13 +125,15 @@ internal partial class ToolsToolStripMenuItem : ToolStripMenuItemEx
     // Cross-platform constraint: a confined app cannot execute a host terminal.
     private void gitBashToolStripMenuItem_Click(object? sender, EventArgs e)
     {
-        if (AppPlatform.IsWindows)
+        IShellDescriptor? selected = gitBashToolStripMenuItem.Tag as IShellDescriptor;
+        TerminalMenuAction action = TerminalLauncher.SelectMenuAction(selected is not null, fallbackOnWindows: false);
+        if (action == TerminalMenuAction.Ignore)
         {
-            if (gitBashToolStripMenuItem.Tag is not IShellDescriptor shell)
-            {
-                return;
-            }
+            return;
+        }
 
+        if (action == TerminalMenuAction.OpenShell && selected is { } shell)
+        {
             try
             {
                 Validates.NotNull(shell.ExecutablePath);

@@ -11,6 +11,13 @@ internal interface ITerminalLauncher
     void LaunchShell(string workingDirectory, string executablePath);
 }
 
+internal enum TerminalMenuAction
+{
+    Ignore,
+    OpenTerminal,
+    OpenShell,
+}
+
 internal sealed class TerminalLauncher : ITerminalLauncher
 {
     private static Action<ProcessStartInfo> _startDefaultProcess = startInfo => Process.Start(startInfo);
@@ -46,6 +53,18 @@ internal sealed class TerminalLauncher : ITerminalLauncher
         _startProcess = startProcess;
         _locateTool = locateTool ?? (_ => null);
         _platform = platform;
+    }
+
+    internal static TerminalMenuAction SelectMenuAction(bool hasShell, bool fallbackOnWindows)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return TerminalMenuAction.OpenTerminal;
+        }
+
+        return hasShell ? TerminalMenuAction.OpenShell
+            : fallbackOnWindows ? TerminalMenuAction.OpenTerminal
+            : TerminalMenuAction.Ignore;
     }
 
     public void Launch(string workingDirectory)

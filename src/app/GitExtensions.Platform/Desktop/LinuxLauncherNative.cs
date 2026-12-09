@@ -13,6 +13,9 @@ internal static class LinuxLauncherNative
         ? Environment.GetEnvironmentVariable("FLATPAK_ID") ?? PackageDesktopId
         : PackageDesktopId;
 
+    internal static string? GetDesktopAction(string[] arguments)
+        => OperatingSystem.IsLinux() && arguments is [LinuxLauncherActions.Argument, string action] ? action : null;
+
     internal static void StartActions(Action<string> invoke, Func<long> lastActivation)
     {
         if (DBusAddress.Session is not { } address)

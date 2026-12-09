@@ -273,6 +273,33 @@ public sealed class PlatformToolLocator
     private static bool HasConfiguredPath(IConfigValueStore? settings, string name, DiffMergeToolType type)
         => HasSetting(settings, name, type, "path") || HasSetting(settings, name, DiffMergeToolType.Merge, "path");
 
+    internal static string? FindWindowsMergeScript(
+        string fileName, IReadOnlyDictionary<string, string> mergeScripts, Func<string?> applicationExecutable)
+    {
+        if (!OperatingSystem.IsWindows() || Path.GetExtension(fileName)?.ToLower() is not { Length: > 1 } extension
+            || !mergeScripts.TryGetValue(extension, out string? script))
+        {
+            return null;
+        }
+
+        string file = Path.Join(Path.GetDirectoryName(applicationExecutable()), "Diff-Scripts", script);
+        return File.Exists(file) ? file : null;
+    }
+
+    internal static (string? Executable, string? Command) SplitMergeCommand(string? executable, string? command)
+    {
+        if (!OperatingSystem.IsWindows() || command is null)
+        {
+            return (executable, command);
+        }
+
+        const string executablePattern = ".exe";
+        int index = command.IndexOf(executablePattern);
+        return index < 0
+            ? (executable, command)
+            : (command[..(index + executablePattern.Length + 1)].Trim('"', ' '), command[(index + executablePattern.Length + 1)..]);
+    }
+
     internal static string? GetArguments(string? executable, string? command)
     {
         if (string.IsNullOrWhiteSpace(executable) || string.IsNullOrWhiteSpace(command))

@@ -1,4 +1,5 @@
 using GitCommands;
+using GitExtensions.Platform.Host;
 
 namespace GitExtensions.Platform.Terminal;
 
@@ -36,6 +37,22 @@ public static class ShellCatalog
     internal static string GetFallbackCommandLine()
         => AppPlatform.IsWindows ? "cmd.exe" : Environment.GetEnvironmentVariable("SHELL") ?? "/bin/sh";
 
+    internal static string GetDefaultPowerShellExecutable() => OperatingSystem.IsWindows() ? "powershell.exe" : "pwsh";
+
+    internal static string GetCommandPrompt() => Environment.GetEnvironmentVariable("COMSPEC") ?? "cmd.exe";
+
+    internal static bool IsPlainShellAvailable() => OperatingSystem.IsWindows() || File.Exists(GetPlainShellExecutable());
+
+    internal static (string Executable, string Arguments, Dictionary<string, string> Environment) GetPlainShell()
+        => OperatingSystem.IsWindows()
+            ? (GetCommandPrompt(), "/D /Q", [])
+            : (GetPlainShellExecutable(), "-i", new Dictionary<string, string> { ["TERM"] = "dumb" });
+
+    internal static string GetPlainChangeDirectoryCommand(string path)
+        => (OperatingSystem.IsWindows() ? $"cd /d \"{path}\"" : $"cd {PlatformToolLocator.QuoteShell(path)}") + Environment.NewLine;
+
+    internal static string FormatEnvironmentVariable(string name) => OperatingSystem.IsWindows() ? $"%{name}%" : $"${name}";
+
     internal static string GetBashChangeDirCommand(string path)
     {
         DirectoryInfo directoryInfo = new(path);
@@ -49,5 +66,22 @@ public static class ShellCatalog
         }
 
         return string.Empty;
+    }
+
+    internal static string ReplaceRepoPathQuotes(string command)
+    {
+        if (!OperatingSystem.IsWindows() || !command.EndsWith('\''))
+        {
+            return command;
+        }
+
+        int quoteIndex = command.IndexOf('\'');
+        return quoteIndex < 0 ? command : @$"{command[..quoteIndex]}""{command[(quoteIndex + 1)..^1]}""";
+    }
+
+    private static string GetPlainShellExecutable()
+    {
+        string? shell = Environment.GetEnvironmentVariable("SHELL");
+        return !string.IsNullOrWhiteSpace(shell) && File.Exists(shell) ? shell : "/bin/sh";
     }
 }

@@ -10,6 +10,7 @@ using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Platform.Git;
+using GitExtensions.Platform.Host;
 using GitUI.Compat;
 using Microsoft;
 using Microsoft.Win32;
@@ -104,24 +105,14 @@ public sealed class CommonLogic : Translate, IDisposable
         /// <returns>registry value or empty string in case of error</returns>
     [SupportedOSPlatform("windows")]
     public static string GetRegistryValue(RegistryKey root, string subkey, string? key = null)
-    {
-        string? value = null;
-        try
-        {
-            using RegistryKey? registryKey = root.OpenSubKey(subkey, writable: false);
-            value = registryKey?.GetValue(key) as string;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            MessageBoxes.Show(
-                _cantReadRegistry.Text,
-                TranslatedStrings.Error,
-                WinFormsShims.MessageBoxButtons.OK,
-                WinFormsShims.MessageBoxIcon.Error);
-        }
+        => WindowsRegistry.ReadString(root, subkey, key, ReportRegistryAccessError);
 
-        return value ?? string.Empty;
-    }
+    internal static void ReportRegistryAccessError()
+        => MessageBoxes.Show(
+            _cantReadRegistry.Text,
+            TranslatedStrings.Error,
+            WinFormsShims.MessageBoxButtons.OK,
+            WinFormsShims.MessageBoxIcon.Error);
 
     public string? GetGlobalEditor()
     {

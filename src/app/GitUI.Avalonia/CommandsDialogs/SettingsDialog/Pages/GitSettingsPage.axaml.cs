@@ -7,6 +7,7 @@ using GitCommands;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Platform;
 using GitExtensions.Platform.Credentials;
+using GitExtensions.Platform.Terminal;
 using GitUI.Compat;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -75,7 +76,7 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
         return;
 
         static string FormatEnvironmentName(string name)
-            => AppPlatform.IsWindows ? $"%{name}%" : $"${name}";
+            => ShellCatalog.FormatEnvironmentVariable(name);
     }
 
     protected override void PageToSettings()

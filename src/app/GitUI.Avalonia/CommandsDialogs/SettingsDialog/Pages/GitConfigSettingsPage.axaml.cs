@@ -11,7 +11,7 @@ using GitCommands.DiffMergeTools;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Settings;
-using GitExtensions.Platform;
+using GitExtensions.Platform.Credentials;
 using GitExtensions.Platform.Host;
 using GitUI.Compat;
 using GitUI.Properties;
@@ -259,49 +259,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
     }
 
     private IReadOnlyList<string> GetCredentialHelpers()
-    {
-        const string gitCredentialHelperPrefix = "git-credential-";
-        List<string> helpers = [];
-        if (AppPlatform.IsWindows)
-        {
-            helpers.AddRange(PathUtil.IsWslPath(Module?.WorkingDir)
-                ? FindGitCredentialHelpers().Select(path => path.ToWslPath().Replace(" ", @"\ "))
-                : FindGitCredentialHelpers().Select(GetCredentialHelperName));
-        }
-
-        helpers.AddRange(["oauth", "store", "cache"]);
-        return helpers.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-
-        static IEnumerable<string> FindGitCredentialHelpers()
-        {
-            try
-            {
-                string? gitDir = Path.GetDirectoryName(AppSettings.GitCommand);
-                if (gitDir?.EndsWith("bin", StringComparison.OrdinalIgnoreCase) is true)
-                {
-                    gitDir = Path.GetDirectoryName(gitDir);
-                }
-
-                return !Directory.Exists(gitDir)
-                    ? []
-                    : Directory.GetFiles(gitDir, $"{gitCredentialHelperPrefix}*.exe", SearchOption.AllDirectories)
-                        .Where(path => !path.Contains("git-credential-helper-selector", StringComparison.OrdinalIgnoreCase));
-            }
-            catch (Exception exception)
-            {
-                Trace.Write(exception);
-                return [];
-            }
-        }
-
-        static string GetCredentialHelperName(string path)
-        {
-            string name = Path.GetFileNameWithoutExtension(path);
-            return name.StartsWith(gitCredentialHelperPrefix, StringComparison.OrdinalIgnoreCase)
-                ? name[gitCredentialHelperPrefix.Length..]
-                : path;
-        }
-    }
+        => GitCredentialHelpers.GetAvailable(Module?.WorkingDir);
 
 #pragma warning disable VSTHRD200 // Preserve the original browser method name while awaiting the native picker.
     private async Task BrowseDiffMergeTool(DiffMergeToolType toolType)

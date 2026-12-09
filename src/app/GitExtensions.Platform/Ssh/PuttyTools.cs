@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.Text;
 using GitCommands;
 using GitExtensions.Extensibility;
+using GitExtensions.Platform.Host;
+using Microsoft.Win32;
 
 namespace GitExtensions.Platform.Ssh;
 
@@ -11,6 +13,68 @@ namespace GitExtensions.Platform.Ssh;
 internal static class PuttyTools
 {
     internal static bool IsPlink => OperatingSystem.IsWindows() && GitSshHelpers.IsPlink;
+
+    internal static void StartUtility(Func<string> getValidatedExecutable, string workingDirectory)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        StartUtility(getValidatedExecutable(), workingDirectory);
+    }
+
+    internal static PuttyAgentMode GetAgentMode(Action validateContext)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return PuttyAgentMode.Unavailable;
+        }
+
+        validateContext();
+        return IsPlink ? PuttyAgentMode.Configured : PuttyAgentMode.NotConfigured;
+    }
+
+    internal static IEnumerable<string> GetInstallDirectories(Action reportAccessError)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            yield break;
+        }
+
+        string? configured = Environment.GetEnvironmentVariable("GITEXT_PUTTY");
+        if (!string.IsNullOrEmpty(configured))
+        {
+            yield return configured;
+        }
+
+        string? programFiles = Environment.GetEnvironmentVariable("ProgramFiles");
+        string? programFilesX86 = Environment.Is64BitOperatingSystem
+            ? Environment.GetEnvironmentVariable("ProgramFiles(x86)")
+            : null;
+        if (!string.IsNullOrEmpty(programFiles))
+        {
+            yield return Path.Join(programFiles, "PuTTY");
+            yield return Path.Join(programFiles, "TortoiseGit", "bin");
+            yield return Path.Join(programFiles, "TortoiseSvn", "bin");
+        }
+
+        if (!string.IsNullOrEmpty(programFilesX86))
+        {
+            yield return Path.Join(programFilesX86, "PuTTY");
+            yield return Path.Join(programFilesX86, "TortoiseGit", "bin");
+            yield return Path.Join(programFilesX86, "TortoiseSvn", "bin");
+        }
+
+        string? registryLocation = WindowsRegistry.ReadString(
+            Registry.LocalMachine,
+            "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\PuTTY_is1",
+            "InstallLocation", reportAccessError);
+        if (!string.IsNullOrEmpty(registryLocation))
+        {
+            yield return registryLocation;
+        }
+    }
 
     internal static void StartUtility(string executable, string workingDirectory)
         => new Executable(executable, workingDirectory).Start();
@@ -79,4 +143,11 @@ internal static class PuttyTools
             .Append('"');
         return fixedUrl.ToString();
     }
+}
+
+internal enum PuttyAgentMode
+{
+    Unavailable,
+    NotConfigured,
+    Configured,
 }

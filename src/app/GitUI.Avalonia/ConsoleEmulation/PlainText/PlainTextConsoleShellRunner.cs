@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
-using GitExtensions.Platform;
+using GitExtensions.Platform.Terminal;
 using GitUI.Compat;
 
 namespace GitUI.ConsoleEmulation.PlainText;
@@ -50,14 +50,7 @@ internal sealed class PlainTextConsoleShellRunner : IConsoleShellRunner, IDispos
         _control.Children.Add(_commandInput);
     }
 
-    internal static bool IsShellAvailable
-    {
-        get
-        {
-            string shell = GetShellExecutable();
-            return AppPlatform.IsWindows || File.Exists(shell);
-        }
-    }
+    internal static bool IsShellAvailable => ShellCatalog.IsPlainShellAvailable();
 
     public Control Control => _control;
 
@@ -70,10 +63,7 @@ internal sealed class PlainTextConsoleShellRunner : IConsoleShellRunner, IDispos
             return;
         }
 
-        string command = AppPlatform.IsWindows
-            ? $"cd /d \"{path}\""
-            : $"cd '{path.Replace("'", "'\"'\"'")}'";
-        _commandRunner.WriteCommandProcessInput(command + Environment.NewLine);
+        _commandRunner.WriteCommandProcessInput(ShellCatalog.GetPlainChangeDirectoryCommand(path));
     }
 
     public void FocusTerminal()
@@ -88,11 +78,7 @@ internal sealed class PlainTextConsoleShellRunner : IConsoleShellRunner, IDispos
             return;
         }
 
-        string shell = GetShellExecutable();
-        string arguments = AppPlatform.IsWindows ? "/D /Q" : "-i";
-        Dictionary<string, string> environment = AppPlatform.IsWindows
-            ? []
-            : new Dictionary<string, string> { ["TERM"] = "dumb" };
+        (string shell, string arguments, Dictionary<string, string> environment) = ShellCatalog.GetPlainShell();
         _commandRunner.StartCommand(shell, arguments, workDir, environment);
         IsShellRunning = true;
         FocusTerminal();
@@ -111,17 +97,6 @@ internal sealed class PlainTextConsoleShellRunner : IConsoleShellRunner, IDispos
         _commandRunner.CommandProcessExited -= CommandRunner_CommandProcessExited;
         _commandRunner.Dispose();
         IsShellRunning = false;
-    }
-
-    private static string GetShellExecutable()
-    {
-        if (AppPlatform.IsWindows)
-        {
-            return Environment.GetEnvironmentVariable("COMSPEC") ?? "cmd.exe";
-        }
-
-        string? shell = Environment.GetEnvironmentVariable("SHELL");
-        return !string.IsNullOrWhiteSpace(shell) && File.Exists(shell) ? shell : "/bin/sh";
     }
 
     private void CommandInput_KeyDown(object? sender, KeyEventArgs e)

@@ -479,34 +479,15 @@ public partial class FormResolveConflicts : GitModuleForm
 
     private bool TryMergeWithScript(string fileName, string? baseFileName, string? localFileName, string? remoteFileName)
     {
-        if (!AppPlatform.IsWindows)
-        {
-            return false;
-        }
-
         try
         {
-            string? extension = Path.GetExtension(fileName)?.ToLower();
-            if (extension?.Length <= 1)
+            if (PlatformToolLocator.FindWindowsMergeScript(fileName, _mergeScripts, () => WinFormsShims.Application.ExecutablePath) is { } script
+                && MessageBoxes.Show(this, string.Format(_uskUseCustomMergeScript.Text, Path.GetFileName(script)),
+                                _uskUseCustomMergeScriptCaption.Text, WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Question) ==
+                    WinFormsShims.DialogResult.Yes)
             {
-                return false;
-            }
-
-            string dir = Path.Join(Path.GetDirectoryName(WinFormsShims.Application.ExecutablePath)!, "Diff-Scripts").EnsureTrailingPathSeparator();
-            if (Directory.Exists(dir))
-            {
-                if (_mergeScripts.TryGetValue(extension!, out string? mergeScript) &&
-                    File.Exists(Path.Join(dir!, mergeScript)))
-                {
-                    if (MessageBoxes.Show(this, string.Format(_uskUseCustomMergeScript.Text, mergeScript),
-                                        _uskUseCustomMergeScriptCaption.Text, WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Question) ==
-                        WinFormsShims.DialogResult.Yes)
-                    {
-                        UseMergeWithScript(fileName, Path.Join(dir, mergeScript), baseFileName, localFileName, remoteFileName);
-
-                        return true;
-                    }
-                }
+                UseMergeWithScript(fileName, script, baseFileName, localFileName, remoteFileName);
+                return true;
             }
         }
         catch (Exception ex)
@@ -845,17 +826,8 @@ public partial class FormResolveConflicts : GitModuleForm
                 }
             }
 
-            if (AppPlatform.IsWindows && _mergetoolCmd is not null)
-            {
-                // This only works when on Windows....
-                const string executablePattern = ".exe";
-                int idx = _mergetoolCmd.IndexOf(executablePattern);
-                if (idx >= 0)
-                {
-                    _mergetoolPath = _mergetoolCmd[..(idx + executablePattern.Length + 1)].Trim('\"', ' ');
-                    _mergetoolCmd = _mergetoolCmd[(idx + executablePattern.Length + 1)..];
-                }
-            }
+            // This only works when on Windows....
+            (_mergetoolPath, _mergetoolCmd) = PlatformToolLocator.SplitMergeCommand(_mergetoolPath, _mergetoolCmd);
 
             // Avalonia: Unix tools and Flatpak app commands include their executable without the Windows .exe suffix.
             _mergetoolCmd = PlatformToolLocator.GetArguments(_mergetoolPath, _mergetoolCmd);

@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices;
 using GitCommands;
 using GitExtensions.Extensibility;
-using GitExtensions.Platform;
 using GitExtensions.Platform.Ssh;
 
 namespace GitUI.Infrastructure;
@@ -19,17 +18,14 @@ public static class PuttyHelpers
     /// <exception cref="COMException">The method was not called on the UI thread.</exception>
     public static void StartPageant(string workingDirectory)
     {
-        if (!AppPlatform.IsWindows)
-        {
-            return;
-        }
-
         // Exceptions must be thrown from the UI thread, otherwise we'll crash the app.
-        ThreadHelper.ThrowIfNotOnUIThread();
-
-        ThrowIfFileNotFound(AppSettings.Pageant, $"'{AppSettings.Pageant}'\r\n\r\n{TranslatedStrings.ErrorSshPuTTYInstalled}");
-
-        PuttyTools.StartUtility(AppSettings.Pageant, workingDirectory);
+        PuttyTools.StartUtility(() =>
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            string path = AppSettings.Pageant;
+            ThrowIfFileNotFound(path, $"'{path}'\r\n\r\n{TranslatedStrings.ErrorSshPuTTYInstalled}");
+            return path;
+        }, workingDirectory);
     }
 
     /// <summary>
@@ -40,17 +36,14 @@ public static class PuttyHelpers
     /// <exception cref="COMException">The method was not called on the UI thread.</exception>
     public static void StartPuttygen(string workingDirectory)
     {
-        if (!AppPlatform.IsWindows)
-        {
-            return;
-        }
-
         // Exceptions must be thrown from the UI thread, otherwise we'll crash the app.
-        ThreadHelper.ThrowIfNotOnUIThread();
-
-        ThrowIfFileNotFound(AppSettings.Puttygen, $"'{AppSettings.Puttygen}'\r\n\r\n{TranslatedStrings.ErrorSshPuTTYInstalled}");
-
-        PuttyTools.StartUtility(AppSettings.Puttygen, workingDirectory);
+        PuttyTools.StartUtility(() =>
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            string path = AppSettings.Puttygen;
+            ThrowIfFileNotFound(path, $"'{path}'\r\n\r\n{TranslatedStrings.ErrorSshPuTTYInstalled}");
+            return path;
+        }, workingDirectory);
     }
 
     /// <summary>
@@ -68,15 +61,14 @@ public static class PuttyHelpers
     /// <exception cref="COMException">The method was not called on the UI thread.</exception>
     public static bool StartPageantIfConfigured(Func<string?> sshKeyFileLoader)
     {
-        if (!AppPlatform.IsWindows)
+        // Exceptions must be thrown from the UI thread, otherwise we'll crash the app.
+        PuttyAgentMode agent = PuttyTools.GetAgentMode(() => ThreadHelper.ThrowIfNotOnUIThread());
+        if (agent == PuttyAgentMode.Unavailable)
         {
             return false;
         }
 
-        // Exceptions must be thrown from the UI thread, otherwise we'll crash the app.
-        ThreadHelper.ThrowIfNotOnUIThread();
-
-        if (!PuttyTools.IsPlink)
+        if (agent != PuttyAgentMode.Configured)
         {
             throw new UserExternalOperationException(TranslatedStrings.ErrorSshPuTTYWhereConfigure,
                 new ExternalOperationException(innerException: new Exception(TranslatedStrings.ErrorSshPuTTYNotConfigured)));

@@ -41,10 +41,10 @@ public static class AppPlatform
     public static IHostEnvironment Host => Volatile.Read(ref _services).Host;
 
     internal static IDesktopIntegration CreateDesktopIntegration(
-        Func<bool> isLinux,
+        Func<bool>? isLinux,
         IXdgDesktopPortal portal,
         Func<string, OsShellLaunchKind, Task<bool>> launchThroughFramework)
-        => isLinux() ? portal : new NativeDesktopIntegration(launchThroughFramework);
+        => (isLinux?.Invoke() ?? IsLinux) ? portal : new NativeDesktopIntegration(launchThroughFramework);
 
     /// <summary>
     ///  Whether Windows is at least the requested version.

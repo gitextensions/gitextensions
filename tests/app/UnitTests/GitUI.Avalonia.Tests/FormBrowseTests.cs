@@ -42,6 +42,7 @@ using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.ParityCapture;
 using GitExtensions.Platform.Desktop;
+using GitExtensions.Platform.Host;
 using GitExtensions.Plugins.AutoCompileSubmodules;
 using GitExtensions.Plugins.BackgroundFetch;
 using GitExtensions.Plugins.DeleteUnusedBranches;
