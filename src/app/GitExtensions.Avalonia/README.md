@@ -441,6 +441,9 @@ project. After an intended rendering change, regenerate the images by running th
 once with the environment variable `GITEXT_UPDATE_GOLDEN_IMAGES=1`, review the new
 images, and commit them.
 
+The Linux gate requires the `secret-tool` CLI to verify that Git Extensions can read credentials
+written by another libsecret client. On Debian and Ubuntu, install `libsecret-tools`.
+
 Windows runtime validation through the Exit gate requires PowerShell hosted on
 .NET 10 or later. It tests the registry boundary before launching the application,
 then uses a disposable process-local HKCU hive. It compares the user's real Git

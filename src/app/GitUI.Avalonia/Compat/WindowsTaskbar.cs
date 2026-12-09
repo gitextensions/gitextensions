@@ -14,13 +14,10 @@ namespace GitUI.Compat;
 // Linux launchers.
 internal sealed class TaskbarManager
 {
-#pragma warning disable CA1416 // AppPlatform invokes each native shell factory only on its supported operating system.
-    private static ITaskbarShell _shell = AppPlatform.CreateTaskbarIntegration<ITaskbarShell>(
-        static () => new WindowsTaskbarShell(),
-        static () => new MacDockShell(),
-        static () => new LinuxLauncherShell(),
-        static () => new UnsupportedTaskbarShell());
-#pragma warning restore CA1416
+    private static ITaskbarShell _shell = AppPlatform.IsWindows ? new WindowsTaskbarShell()
+        : AppPlatform.IsMacOS ? new MacDockShell()
+        : AppPlatform.IsLinux ? new LinuxLauncherShell()
+        : new UnsupportedTaskbarShell();
     private string? _applicationId;
 
     private TaskbarManager()
