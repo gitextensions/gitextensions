@@ -18,18 +18,19 @@ internal static class PuttyTools
     internal static bool LoadKey(IExecutable pageant, string key)
         => pageant.RunCommand(key.Quote(), throwOnErrorExit: false);
 
-    internal static void StartAgentIfNeeded(IExecutable pageant, string pageantPath)
+    internal static void StartAgent(IExecutable pageant)
+    {
+        IProcess process = pageant.Start();
+        process.WaitForInputIdle();
+    }
+
+    internal static bool IsAgentRunning(string pageantPath)
     {
         string name = Path.GetFileNameWithoutExtension(pageantPath);
         Process[] processes = Process.GetProcessesByName(name);
         try
         {
-            if (processes.Length == 0)
-            {
-                // NOTE we leave the process to dangle here
-                IProcess process = pageant.Start();
-                process.WaitForInputIdle();
-            }
+            return processes.Length != 0;
         }
         finally
         {

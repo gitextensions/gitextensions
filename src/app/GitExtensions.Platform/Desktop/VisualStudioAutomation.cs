@@ -9,9 +9,17 @@ namespace GitUI;
 [SupportedOSPlatform("windows")]
 internal static class VisualStudioAutomation
 {
-    private const uint E_FAIL = 0x8000_4005;
+    internal delegate int GetRunningObjectTableCallback(int reserved, out IRunningObjectTable table);
 
-    internal static bool TryOpenFileInRunningInstance(string filePath, int lineNumber = 0)
+    internal delegate void CreateBindContextCallback(int reserved, out IBindCtx context);
+
+    internal static bool TryOpenFileInRunningInstance(
+        string filePath,
+        IEnumerable<DTE> instances,
+        Action<DTE> openFile,
+        Action<DTE>? goToLine,
+        uint noLineError,
+        Func<IntPtr, bool> setForegroundWindow)
     {
         if (!File.Exists(filePath))
         {
@@ -20,28 +28,28 @@ internal static class VisualStudioAutomation
             return false;
         }
 
-        foreach (DTE dte in GetVisualStudioInstances())
+        foreach (DTE dte in instances)
         {
             ProjectItem projectItem = dte.Solution.FindProjectItem(filePath);
 
             if (projectItem is not null)
             {
                 // Open the file
-                dte.ExecuteCommand("File.OpenFile", filePath);
-                if (lineNumber > 0)
+                openFile(dte);
+                if (goToLine is not null)
                 {
                     try
                     {
-                        dte.ExecuteCommand("Edit.GoTo", lineNumber.ToString());
+                        goToLine(dte);
                     }
-                    catch (COMException exception) when ((uint)exception.HResult == E_FAIL)
+                    catch (COMException exception) when ((uint)exception.HResult == noLineError)
                     {
                         Debug.WriteLine(exception);
                     }
                 }
 
                 // Bring the Visual Studio window to the front of the desktop
-                NativeMethods.SetForegroundWindow(dte.MainWindow.HWnd);
+                setForegroundWindow(dte.MainWindow.HWnd);
 
                 return true;
             }
@@ -50,12 +58,13 @@ internal static class VisualStudioAutomation
         return false;
     }
 
-    private static IEnumerable<DTE> GetVisualStudioInstances()
+    internal static IEnumerable<DTE> GetVisualStudioInstances(
+        GetRunningObjectTableCallback getRunningObjectTable, CreateBindContextCallback createBindContext)
     {
         // The DTE object must be retrieved from the main thread. Otherwise it denies to get DTE.MainWindow.HWnd sometimes.
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        int retVal = NativeMethods.GetRunningObjectTable(0, out IRunningObjectTable rot);
+        int retVal = getRunningObjectTable(0, out IRunningObjectTable rot);
 
         if (retVal != 0)
         {
@@ -70,7 +79,7 @@ internal static class VisualStudioAutomation
 
         while (enumMoniker.Next(count, moniker, pceltFetched: IntPtr.Zero) == 0)
         {
-            NativeMethods.CreateBindCtx(reserved: 0, out IBindCtx bindCtx);
+            createBindContext(reserved: 0, out IBindCtx bindCtx);
 
             string? displayName = null;
 
@@ -95,6 +104,13 @@ internal static class VisualStudioAutomation
             }
         }
     }
+
+    internal static bool SetForegroundWindow(IntPtr hwnd) => NativeMethods.SetForegroundWindow(hwnd);
+
+    internal static void CreateBindCtx(int reserved, out IBindCtx ppbc) => NativeMethods.CreateBindCtx(reserved, out ppbc);
+
+    internal static int GetRunningObjectTable(int reserved, out IRunningObjectTable prot)
+        => NativeMethods.GetRunningObjectTable(reserved, out prot);
 
     private static class NativeMethods
     {

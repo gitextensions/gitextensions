@@ -76,7 +76,14 @@ public sealed class Plink
     /// <summary>
     /// Transforms the given input Url to make it compatible with Plink, if necessary
     /// </summary>
-    internal static string GetPlinkCompatibleUrl(string inputUrl) => PuttyTools.GetPlinkCompatibleUrl(inputUrl);
+    internal static string GetPlinkCompatibleUrl(string inputUrl)
+    {
+        // We don't need putty for http:// links and git@... urls are already usable.
+        // But ssh:// urls can cause problems
+
+        // Turn ssh://user@host/path into user@host:path, which works better
+        return PuttyTools.GetPlinkCompatibleUrl(inputUrl);
+    }
 
     private static void ThrowIfFileNotFound(string filePath, string errorMessage, string? heading = null)
     {
