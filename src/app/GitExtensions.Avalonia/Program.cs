@@ -42,12 +42,17 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (GitAskPass.GetPrompt(args) is { } askPassPrompt)
+        {
+            return StartDesktop(() => CreateAvaloniaAppBuilder(() => new GitCredentialPromptApplication(askPassPrompt)), args) ?? 1;
+        }
+
         if (args.FirstOrDefault() == AvaloniaBugReportProcess.Command)
         {
             return StartDesktop(BuildBugReportApp, args) ?? 1;
         }
 
-        if (args is [GitCredentialPromptApplication.Command, string prompt] && AppPlatform.IsLinux)
+        if (args is [GitCredentialPromptApplication.Command, string prompt] && AppPlatform.IsFlatpak)
         {
             return StartDesktop(() => CreateAvaloniaAppBuilder(() => new GitCredentialPromptApplication(prompt)), args) ?? 1;
         }
@@ -62,10 +67,7 @@ internal static class Program
             return LinuxLauncherShell.RunDesktopAction(desktopAction);
         }
 
-        if (AppPlatform.IsLinux)
-        {
-            LinuxAskPass.CaptureInheritedEnvironment();
-        }
+        GitAskPass.Initialize();
 
         // is this exception caused by the configuration?
         if (StartupSettingsRepair.Detect() is { } settingsRepair)
@@ -221,8 +223,6 @@ internal static class Program
                 desktop.Shutdown(-1);
                 return;
             }
-
-            GitStartupEnvironment.Initialize();
 
             if (args.Length <= 1)
             {

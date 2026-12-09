@@ -65,12 +65,14 @@ internal sealed class TerminalLauncher : ITerminalLauncher
             throw new PlatformNotSupportedException("A shell executable cannot open a graphical terminal on this platform.");
         }
 
-        _startProcess(new ProcessStartInfo
+        ProcessStartInfo startInfo = new()
         {
             FileName = executablePath,
             WorkingDirectory = workingDirectory,
             UseShellExecute = false,
-        });
+        };
+        GitProcessEnvironment.RestoreTerminalEnvironment(startInfo.Environment);
+        _startProcess(startInfo);
     }
 
     private ProcessStartInfo CreateStartInfo(string workingDirectory)
@@ -117,13 +119,13 @@ internal sealed class TerminalLauncher : ITerminalLauncher
                 }
 
                 SanitizeLinuxEnvironment(startInfo.Environment);
-                GitProcessEnvironment.RestoreTerminalEnvironment(startInfo.Environment);
-                if (_isFlatpak())
-                {
-                    FlatpakHost.ForwardToHost(startInfo);
-                }
-
                 break;
+        }
+
+        GitProcessEnvironment.RestoreTerminalEnvironment(startInfo.Environment);
+        if (_platform == TerminalPlatform.Linux && _isFlatpak())
+        {
+            FlatpakHost.ForwardToHost(startInfo);
         }
 
         return startInfo;

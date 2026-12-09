@@ -23,7 +23,7 @@ internal sealed class PlainTextConsoleShellRunner : IConsoleShellRunner, IDispos
 
     internal PlainTextConsoleShellRunner(ConsoleEmulatorSettings settings)
     {
-        _commandRunner = new PlainTextConsoleCommandRunner(settings);
+        _commandRunner = new PlainTextConsoleCommandRunner(settings) { IsInteractiveShell = true };
         _commandRunner.CommandOutputReceived += CommandRunner_CommandOutputReceived;
         _commandRunner.CommandProcessExited += CommandRunner_CommandProcessExited;
         _commandInput = new TextBox
