@@ -4,6 +4,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.LogicalTree;
 using CommonTestUtils;
 using GitCommands;
+using GitCommands.Settings;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;
@@ -108,11 +109,43 @@ public sealed class FlatpakCredentialsTests
         => page.GetLogicalDescendants().OfType<T>().Single(control => control.Name == name);
 
     [AvaloniaTest]
-    public void Credential_choice_should_appear_only_inside_Flatpak()
+    public void Credential_choice_should_use_the_system_keyring_on_unconfined_Linux()
     {
         FlatpakHostGit.TestAccessor.IsFlatpak = () => false;
+        Answer(store: 4);
         using GitSettingsPage page = CreatePage();
-        page.GetLogicalDescendants().OfType<RadioButton>().Should().NotContain(control => control.Name!.Contains("Credentials"));
+        if (OperatingSystem.IsLinux())
+        {
+            RadioButton helpers = Find<RadioButton>(page, "_NO_TRANSLATE_rbHostCredentials");
+            RadioButton builtIn = Find<RadioButton>(page, "_NO_TRANSLATE_rbBuiltInCredentials");
+            helpers.Content.Should().Be("Git's own credential helpers");
+            builtIn.Content.Should().Be("Built-in storage (system keyring)");
+            builtIn.IsChecked = true;
+            TextBlock status = Find<TextBlock>(page, "_NO_TRANSLATE_lblCredentialStatus");
+            WaitFor(() => status.IsVisible);
+            status.Text.Should().Be("The system keyring library (libsecret) is not installed; credentials are not saved.");
+            _requests.Should().Contain("store probe").And.NotContain(request => request.StartsWith("/bin/", StringComparison.Ordinal));
+        }
+        else
+        {
+            page.GetLogicalDescendants().OfType<RadioButton>().Select(control => control.Name).OfType<string>()
+                .Should().NotContain(name => name.Contains("Credentials"));
+            _requests.Should().BeEmpty();
+        }
+    }
+
+    [Test]
+    public void Built_in_storage_should_use_the_new_key_without_migrating_the_old_one()
+    {
+        using AppSettingsTestScope scope = new();
+        BooleanSetting legacy = new(new AppSettingsPath("FlatpakCredentials"), nameof(FlatpakCredentials.UseBuiltInStorage), defaultValue: false);
+        legacy.Value = true;
+
+        FlatpakCredentials.UseBuiltInStorage.Value.Should().BeFalse();
+        FlatpakCredentials.UseBuiltInStorage.Value = true;
+        legacy.Value = false;
+
+        FlatpakCredentials.UseBuiltInStorage.Value.Should().BeTrue();
     }
 
     [AvaloniaTest]

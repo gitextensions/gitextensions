@@ -30,8 +30,20 @@
         <source>Host credential helpers</source>
         <target />
       </trans-unit>
-      <trans-unit id="_builtInCredentials.Text">
-        <source>Built-in credential storage</source>
+      <trans-unit id="_sandboxKeyring.Text">
+        <source>Built-in storage (sandbox keyring)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_systemKeyring.Text">
+        <source>Built-in storage (system keyring)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_gitCredentialHelpers.Text">
+        <source>Git's own credential helpers</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_libSecretMissing.Text">
+        <source>The system keyring library (libsecret) is not installed; credentials are not saved.</source>
         <target />
       </trans-unit>
       <trans-unit id="_credentialsNote.Text">
