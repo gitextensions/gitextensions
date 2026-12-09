@@ -155,7 +155,14 @@ public sealed class LibSecretCredentialStoreTests
         request.Environment["SECRET_BACKEND"] = "file";
         request.Environment["SECRET_FILE_TEST_PATH"] = Path.Combine(_directory, "test.keyring");
         request.Environment["SECRET_FILE_TEST_PASSWORD"] = "disposable-keyring";
-        request.Environment[GitProcessEnvironment.MayUnlockKeyring] = mayUnlock ? "1" : "0";
+        if (mayUnlock)
+        {
+            request.Environment.Remove(GitProcessEnvironment.MayUnlockKeyring);
+        }
+        else
+        {
+            request.Environment[GitProcessEnvironment.MayUnlockKeyring] = "0";
+        }
     }
 
     private static async Task<(int Code, string Output)> ExecuteAsync(ProcessStartInfo request, string input)

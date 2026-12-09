@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <UseWindowsForms>false</UseWindowsForms>
+    <UseGitExtensionsShims>true</UseGitExtensionsShims>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <RootNamespace>GitExtensions.Plugins.BackgroundFetch</RootNamespace>
+    <AssemblyName>GitExtensions.Plugins.BackgroundFetch</AssemblyName>
+    <BaseOutputPath>$([MSBuild]::NormalizeDirectory('$(ArtifactsBinDir)', 'GitExtensions.Avalonia', 'net10.0', 'Plugins', 'BackgroundFetch'))</BaseOutputPath>
+    <OutputPath>$(BaseOutputPath)</OutputPath>
+    <OutDir>$(BaseOutputPath)</OutDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="$(RepoRoot)\CommonAssemblyInfo.cs" />
+    <Compile Include="..\..\app\GitExtUtils\Validates.cs" Link="Validates.cs" />
+    <Compile Include="..\..\app\GitUI.Avalonia\Properties\CommonAssemblyInfoAvalonia.cs" Link="Properties\CommonAssemblyInfoAvalonia.cs" />
+    <Compile Include="..\BackgroundFetch\Properties\AssemblyInfo.cs" Link="Properties\AssemblyInfo.cs" />
+    <Compile Include="..\BackgroundFetch\Properties\Resources.NonWindows.cs" Link="Properties\Resources.NonWindows.cs" />
+    <EmbeddedResource Include="..\BackgroundFetch\Resources\IconBackgroundFetch.png"
+                      LogicalName="GitExtensions.Plugins.BackgroundFetch.IconBackgroundFetch.png" />
+    <PackageReference Include="System.Reactive" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\app\GitExtensions.Platform\GitExtensions.Platform.csproj">
+      <Private>false</Private>
+    </ProjectReference>
+  </ItemGroup>
+
+</Project>
