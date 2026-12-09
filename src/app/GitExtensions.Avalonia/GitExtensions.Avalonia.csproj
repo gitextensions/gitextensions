@@ -2,7 +2,8 @@
 
   <PropertyGroup>
     <!-- Cross-platform Avalonia entry point. -->
-    <OutputType>Exe</OutputType>
+    <!-- The Windows apphost is also the askpass program. Git and OpenSSH redirect its stdout. -->
+    <OutputType>WinExe</OutputType>
     <StartupObject>GitExtensions.Program</StartupObject>
     <IsPublishable>true</IsPublishable>
     <TargetFramework>net10.0</TargetFramework>

@@ -1,3 +1,4 @@
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -24,7 +25,7 @@ internal sealed class GitCredentialPromptApplication(string prompt) : Applicatio
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            desktop.MainWindow = CreatePrompt(prompt, Console.WriteLine, desktop.Shutdown);
+            desktop.MainWindow = CreatePrompt(prompt, response => WriteResponse(Console.OpenStandardOutput(), response), desktop.Shutdown);
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -32,13 +33,32 @@ internal sealed class GitCredentialPromptApplication(string prompt) : Applicatio
 
     internal static Window CreatePrompt(string prompt, Action<string> writeResponse, Action<int> shutdown)
     {
+        bool isConfirmation = prompt.Contains("(yes/no", StringComparison.OrdinalIgnoreCase);
         TextBox txtResponse = new()
         {
             Name = nameof(txtResponse),
             PasswordChar = IsUsernamePrompt(prompt) ? default : '\u25cf',
         };
-        Button btnOK = new() { Content = TranslatedStrings.OK, IsDefault = true, MinWidth = 75 };
-        Button btnCancel = new() { Content = TranslatedStrings.Cancel, IsCancel = true, MinWidth = 75 };
+        Button btnOK = new() { Content = isConfirmation ? TranslatedStrings.Yes : TranslatedStrings.OK, IsDefault = true, MinWidth = 75 };
+        Button btnCancel = new() { Content = isConfirmation ? TranslatedStrings.No : TranslatedStrings.Cancel, IsCancel = !isConfirmation, MinWidth = 75 };
+        StackPanel panel = new()
+        {
+            Margin = new Thickness(16),
+            Spacing = 12,
+            Children = { new TextBlock { Text = prompt, TextWrapping = TextWrapping.Wrap } },
+        };
+        if (!isConfirmation)
+        {
+            panel.Children.Add(txtResponse);
+        }
+
+        panel.Children.Add(new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Spacing = 8,
+            Children = { btnOK, btnCancel },
+        });
         Window window = new()
         {
             Title = "Git Extensions",
@@ -48,33 +68,40 @@ internal sealed class GitCredentialPromptApplication(string prompt) : Applicatio
             CanResize = false,
             CanMinimize = false,
             CanMaximize = false,
-            Content = new StackPanel
-            {
-                Margin = new Thickness(16),
-                Spacing = 12,
-                Children =
-                {
-                    new TextBlock { Text = prompt, TextWrapping = TextWrapping.Wrap },
-                    txtResponse,
-                    new StackPanel
-                    {
-                        Orientation = Orientation.Horizontal,
-                        HorizontalAlignment = HorizontalAlignment.Right,
-                        Spacing = 8,
-                        Children = { btnOK, btnCancel },
-                    },
-                },
-            },
+            Content = panel,
         };
 
         int status = 1;
-        window.Opened += (_, _) => txtResponse.Focus();
+        window.Opened += (_, _) =>
+        {
+            if (isConfirmation)
+            {
+                btnOK.Focus();
+            }
+            else
+            {
+                txtResponse.Focus();
+            }
+        };
         window.Closed += (_, _) => shutdown(status);
-        btnCancel.Click += (_, _) => window.Close();
-        btnOK.Click += (_, _) =>
+        btnCancel.Click += (_, _) =>
+        {
+            if (isConfirmation)
+            {
+                Respond("no");
+            }
+            else
+            {
+                window.Close();
+            }
+        };
+        btnOK.Click += (_, _) => Respond(isConfirmation ? "yes" : txtResponse.Text ?? string.Empty);
+
+        return window;
+
+        void Respond(string response)
         {
             // Git's askpass protocol receives the answer on stdout as one line.
-            string response = txtResponse.Text ?? string.Empty;
             if (response.AsSpan().IndexOfAny('\r', '\n') < 0)
             {
                 writeResponse(response);
@@ -83,11 +110,23 @@ internal sealed class GitCredentialPromptApplication(string prompt) : Applicatio
 
             txtResponse.Clear();
             window.Close();
-        };
-
-        return window;
+        }
     }
 
     private static bool IsUsernamePrompt(string prompt)
         => prompt.StartsWith("Username for ", StringComparison.Ordinal) || prompt.StartsWith("Username:", StringComparison.Ordinal);
+
+    private static void WriteResponse(Stream output, string response)
+    {
+        // The console code page can corrupt a password before Git receives it.
+        using StreamWriter writer = new(output, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), leaveOpen: true);
+        writer.NewLine = "\n";
+        writer.WriteLine(response);
+    }
+
+    internal static class TestAccessor
+    {
+        internal static void WriteResponse(Stream output, string response)
+            => GitCredentialPromptApplication.WriteResponse(output, response);
+    }
 }

@@ -277,9 +277,11 @@ Process dialogs use the configured terminal when **Use Console Emulator for cons
 command dialogs** is enabled under **Advanced** settings. Choose Plain text in Console style or
 turn the option off to use redirected output. With the option off, the output uses the application's
 monospace font setting. Redirected output also takes over if a terminal cannot start.
-Outside Flatpak on Linux, Git Extensions can open its credential prompt through a private
-launcher under the desktop session's XDG runtime directory. The launcher honors the user's
-configured Git askpass and uses the application prompt as the fallback.
+On Windows, macOS and Linux outside Flatpak, Git Extensions supplies its executable as the
+fallback askpass for Git and OpenSSH. Git keeps its normal precedence for `GIT_ASKPASS` and
+`core.askPass`, and Git Extensions preserves an inherited custom `SSH_ASKPASS`. If a Windows
+Git Extensions installation supplies `GitExtSshAskPass.exe`, the shared Git launcher still uses
+that helper. PuTTY keeps its own prompts. Flatpak uses its packaged credential prompt.
 
 By default, Git uses the configured credential helpers. On Linux the application can use
 libsecret for built-in storage through **Settings → Paths → Credentials**. Outside Flatpak,

@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Platform.Desktop;
+using GitExtensions.Platform.Git;
 
 namespace GitUI.Compat;
 
@@ -237,6 +238,7 @@ internal sealed class MacDockShell : ITaskbarShell
     {
         // Like the original's repository file association, a recent repository opens in a new instance.
         ProcessStartInfo start = new(Environment.ProcessPath!) { UseShellExecute = false };
+        GitAskPass.RestoreInheritedEnvironment(start.Environment);
         if (Path.GetFileNameWithoutExtension(start.FileName) == "dotnet")
         {
             // A framework-dependent run names the application assembly before its own arguments.
