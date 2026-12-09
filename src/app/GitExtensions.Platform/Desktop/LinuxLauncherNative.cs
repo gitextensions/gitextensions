@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Xml;
+using GitExtensions.Platform.Host;
 using Tmds.DBus.Protocol;
 
 namespace GitExtensions.Platform.Desktop;
@@ -85,14 +86,7 @@ internal static class LinuxLauncherNative
 
         if (!delivered && action != LinuxLauncherActions.CloseAll)
         {
-            ProcessStartInfo start = new(Environment.ProcessPath!) { UseShellExecute = false };
-            if (Path.GetFileNameWithoutExtension(start.FileName) == "dotnet")
-            {
-                // A framework-dependent run names the application assembly before its own arguments.
-                start.ArgumentList.Add(Environment.GetCommandLineArgs()[0]);
-            }
-
-            Process.Start(start)?.Dispose();
+            ApplicationProcess.Start();
         }
 
         return 0;

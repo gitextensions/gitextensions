@@ -10,6 +10,7 @@ using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.Extensibility.Translations.Xliff;
+using GitExtensions.Platform.Git;
 using GitExtensions.Platform.Host;
 using GitExtensions.Platform.Terminal;
 using GitUI;
@@ -54,8 +55,8 @@ public sealed class FlatpakHostGitTests
         _isFlatpak = FlatpakHostGit.TestAccessor.IsFlatpak;
         _launcherPath = FlatpakHostGit.TestAccessor.LauncherPath;
         _bundledPath = FlatpakHostGit.TestAccessor.BundledPath;
-        _query = FlatpakHostGit.TestAccessor.Query;
-        FlatpakHostGit.TestAccessor.Query = _ => Task.FromResult((0, "git version 2.53.0", string.Empty));
+        _query = FlatpakGit.TestAccessor.Query;
+        FlatpakGit.TestAccessor.Query = _ => Task.FromResult((0, "git version 2.53.0", string.Empty));
         _previousContext = ThreadHelper.HasJoinableTaskContext ? ThreadHelper.JoinableTaskContext : null;
         _context = new JoinableTaskContext();
         ThreadHelper.JoinableTaskContext = _context;
@@ -68,7 +69,7 @@ public sealed class FlatpakHostGitTests
         FlatpakHostGit.TestAccessor.IsFlatpak = _isFlatpak;
         FlatpakHostGit.TestAccessor.LauncherPath = _launcherPath;
         FlatpakHostGit.TestAccessor.BundledPath = _bundledPath;
-        FlatpakHostGit.TestAccessor.Query = _query;
+        FlatpakGit.TestAccessor.Query = _query;
         foreach ((string name, string? value) in _environment)
         {
             Environment.SetEnvironmentVariable(name, value);
@@ -100,7 +101,7 @@ public sealed class FlatpakHostGitTests
         FlatpakHostGit.TestAccessor.LauncherPath = () => host;
         FlatpakHostGit.TestAccessor.BundledPath = () => bundled!;
         int queries = 0;
-        FlatpakHostGit.TestAccessor.Query = _ =>
+        FlatpakGit.TestAccessor.Query = _ =>
         {
             queries++;
             return Task.FromResult((0, "git version 2.53.0", string.Empty));
@@ -150,12 +151,12 @@ public sealed class FlatpakHostGitTests
     public async Task Fallback_notice_should_follow_the_original_minimum_version_and_host_service_result(int status, string version, string? expected)
     {
         using HostGitMessages messages = new();
-        string? result = await FlatpakHostGit.GetFallbackMessageAsync(request =>
+        string? result = await FlatpakGit.GetFallbackMessageAsync(request =>
         {
             request.FileName.Should().Be("/usr/bin/flatpak-spawn");
             request.ArgumentList.Should().Contain("--host").And.Contain("--watch-bus");
             return Task.FromResult((status, version, string.Empty));
-        }, messages);
+        }, messages.HostGit);
 
         result.Should().Be(expected switch
         {
