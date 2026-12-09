@@ -25,8 +25,20 @@ release ships".
 | [app-release.yml](../../../.github/workflows/app-release.yml) | **Release wrapper.** On `v[0-9]*` tags. Calls the core with `release=true`, then submits artifacts to SignPath. See [release-pipeline](release-pipeline.md). |
 | [git.yml](../../../.github/workflows/git.yml) | Blocks merge while `fixup!`/`squash!` commits are present. |
 | [cla-check.yml](../../../.github/workflows/cla-check.yml) | Verifies the contributor sign-off in `contributors.txt`; publishes a `CLA` commit status. |
-| [pr-automation.yml](../../../.github/workflows/pr-automation.yml) · [pr-check-stale.yml](../../../.github/workflows/pr-check-stale.yml) · [label-lifecycle.yml](../../../.github/workflows/label-lifecycle.yml) | PR triage, stale handling, label lifecycle. |
+| [pr-automation.yml](../../../.github/workflows/pr-automation.yml) · [pr-check-stale.yml](../../../.github/workflows/pr-check-stale.yml) · [label-lifecycle.yml](../../../.github/workflows/label-lifecycle.yml) · [label-review-submitted.yml](../../../.github/workflows/label-review-submitted.yml) | PR triage, stale handling, label lifecycle. Fork reviews capture identifiers with a read-only token; `workflow_run` applies labels from the default branch after resolving the review via the API. No fork code is checked out or executed. |
 | `labeler-*.yml` | ML-based PR/issue labeling (train / predict / cache / promote). |
+
+Same-repository reviews use the submitted event directly, including follow-up reviews by the
+same person. Only fork reviews use the trusted `workflow_run` handoff described below.
+Ordinary comment/push label rules are unchanged.
+Artifact IDs MUST be checked against the review author and GitHub's run association. If the
+association is absent, only a unique branch with a matching current head is accepted.
+The artifact review MUST also be the reviewer's only submitted review by run creation time;
+multiple prior submissions cannot be tied to a specific trigger and require manual labeling.
+Ambiguous or changed targets log a warning and leave labels alone; manual labeling may be
+needed. This permission fix does not reconstruct history or guarantee event ordering, so
+closely timed activity can leave a stale triage label. Label removals tolerate an already-absent
+label (HTTP 404) but propagate all other errors.
 
 ## How CI runs (`app-build.yml`)
 
@@ -48,6 +60,7 @@ release ships".
 
 ## Hard rules
 
+- Label lifecycle script regression tests: `node --test .github/workflows/tests/label-lifecycle.test.cjs`.
 - Before pushing: build clean, run `dotnet test`, and run `update-loc.cmd` if any UI string changed.
 - **NEVER** leave `fixup!`/`squash!` commits on a PR branch destined for merge — rebase/autosquash locally.
 - Don't disable or weaken these workflows to make a PR pass; fix the underlying issue.
