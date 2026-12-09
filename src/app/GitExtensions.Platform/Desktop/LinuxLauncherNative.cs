@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Xml;
+using GitExtensions.Platform;
 using Tmds.DBus.Protocol;
 
 namespace GitUI.Compat;
@@ -8,7 +9,9 @@ internal static class LinuxLauncherNative
 {
     internal const string PackageDesktopId = "com.github.gitextensions.GitExtensions.Avalonia";
 
-    internal static string DesktopId => Environment.GetEnvironmentVariable("FLATPAK_ID") ?? PackageDesktopId;
+    internal static string DesktopId => AppPlatform.IsFlatpak
+        ? Environment.GetEnvironmentVariable("FLATPAK_ID") ?? PackageDesktopId
+        : PackageDesktopId;
 
     internal static void StartActions(Action<string> invoke, Func<long> lastActivation)
     {
@@ -38,7 +41,7 @@ internal static class LinuxLauncherNative
         // A Flatpak's own data directory is private, so the host launcher's file is written through the
         // host file system grant.
         string? dataHome = Environment.GetEnvironmentVariable(
-            Environment.GetEnvironmentVariable("FLATPAK_ID") is null ? "XDG_DATA_HOME" : "HOST_XDG_DATA_HOME");
+            AppPlatform.IsFlatpak ? "HOST_XDG_DATA_HOME" : "XDG_DATA_HOME");
         if (string.IsNullOrEmpty(dataHome))
         {
             dataHome = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share");
@@ -49,9 +52,9 @@ internal static class LinuxLauncherNative
 
     internal static string GetOpenCommand()
     {
-        if (Environment.GetEnvironmentVariable("FLATPAK_ID") is { } flatpakId)
+        if (AppPlatform.IsFlatpak)
         {
-            return $"flatpak run {flatpakId} browse %f";
+            return $"flatpak run {DesktopId} browse %f";
         }
 
         string? executable = Environment.ProcessPath;

@@ -11,6 +11,7 @@ using GitCommands.DiffMergeTools;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Settings;
+using GitExtensions.Platform;
 using GitUI.Compat;
 using GitUI.Properties;
 using Microsoft;
@@ -260,7 +261,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
     {
         const string gitCredentialHelperPrefix = "git-credential-";
         List<string> helpers = [];
-        if (OperatingSystem.IsWindows())
+        if (AppPlatform.IsWindows)
         {
             helpers.AddRange(PathUtil.IsWslPath(Module?.WorkingDir)
                 ? FindGitCredentialHelpers().Select(path => path.ToWslPath().Replace(" ", @"\ "))

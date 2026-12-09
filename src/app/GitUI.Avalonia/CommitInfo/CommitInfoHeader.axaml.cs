@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform;
 using GitExtUtils;
 using GitUI.Compat;
 using GitUIPluginInterfaces;
@@ -34,7 +35,7 @@ public partial class CommitInfoHeader : GitModuleControl
         rtbRevisionHeader.PointerPressed += rtbRevisionHeader_MouseDown;
         InitializeComplete();
 
-        TabbedHeaderLabelFormatter labelFormatter = new(singleTab: !OperatingSystem.IsWindows());
+        TabbedHeaderLabelFormatter labelFormatter = new(singleTab: !AppPlatform.IsWindows);
         TabbedHeaderRenderStyleProvider headerRenderer = new();
 
         _commitDataManager = new CommitDataManager(() => Module);
@@ -65,7 +66,7 @@ public partial class CommitInfoHeader : GitModuleControl
             rtbRevisionHeader.Clear();
 
             // Non-Windows text shaping uses one measured tab stop for the translated labels.
-            rtbRevisionHeader.SetXHTMLText(header, alignLabelColumn: !OperatingSystem.IsWindows());
+            rtbRevisionHeader.SetXHTMLText(header, alignLabelColumn: !AppPlatform.IsWindows);
             rtbRevisionHeader.SelectionStart = 0; // scroll up
             rtbRevisionHeader.SelectionEnd = 0;   // scroll up
 

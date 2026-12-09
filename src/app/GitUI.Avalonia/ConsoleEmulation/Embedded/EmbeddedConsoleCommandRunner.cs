@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Logging;
 using GitExtensions.Extensibility;
+using GitExtensions.Platform;
 using GitUI.ConsoleEmulation.PlainText;
 using Iciclecreek.Terminal;
 using Porta.Pty;
@@ -115,7 +116,7 @@ internal sealed partial class EmbeddedConsoleCommandRunner : IConsoleCommandRunn
         Dictionary<string, string> environment = new(envVariables, envVariables.Comparer);
         environment.TryAdd("TERM", "xterm-256color");
         environment.TryAdd("COLORTERM", "truecolor");
-        bool windows = OperatingSystem.IsWindows();
+        bool windows = AppPlatform.IsWindows;
         PtyOptions options = new()
         {
             App = command,

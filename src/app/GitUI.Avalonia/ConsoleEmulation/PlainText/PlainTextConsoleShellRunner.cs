@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using GitExtensions.Platform;
 using GitUI.Compat;
 
 namespace GitUI.ConsoleEmulation.PlainText;
@@ -54,7 +55,7 @@ internal sealed class PlainTextConsoleShellRunner : IConsoleShellRunner, IDispos
         get
         {
             string shell = GetShellExecutable();
-            return OperatingSystem.IsWindows() || File.Exists(shell);
+            return AppPlatform.IsWindows || File.Exists(shell);
         }
     }
 
@@ -69,7 +70,7 @@ internal sealed class PlainTextConsoleShellRunner : IConsoleShellRunner, IDispos
             return;
         }
 
-        string command = OperatingSystem.IsWindows()
+        string command = AppPlatform.IsWindows
             ? $"cd /d \"{path}\""
             : $"cd '{path.Replace("'", "'\"'\"'")}'";
         _commandRunner.WriteCommandProcessInput(command + Environment.NewLine);
@@ -88,8 +89,8 @@ internal sealed class PlainTextConsoleShellRunner : IConsoleShellRunner, IDispos
         }
 
         string shell = GetShellExecutable();
-        string arguments = OperatingSystem.IsWindows() ? "/D /Q" : "-i";
-        Dictionary<string, string> environment = OperatingSystem.IsWindows()
+        string arguments = AppPlatform.IsWindows ? "/D /Q" : "-i";
+        Dictionary<string, string> environment = AppPlatform.IsWindows
             ? []
             : new Dictionary<string, string> { ["TERM"] = "dumb" };
         _commandRunner.StartCommand(shell, arguments, workDir, environment);
@@ -114,7 +115,7 @@ internal sealed class PlainTextConsoleShellRunner : IConsoleShellRunner, IDispos
 
     private static string GetShellExecutable()
     {
-        if (OperatingSystem.IsWindows())
+        if (AppPlatform.IsWindows)
         {
             return Environment.GetEnvironmentVariable("COMSPEC") ?? "cmd.exe";
         }

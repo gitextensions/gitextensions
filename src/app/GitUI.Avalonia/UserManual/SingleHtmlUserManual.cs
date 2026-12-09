@@ -1,4 +1,5 @@
 using GitCommands;
+using GitExtensions.Platform;
 
 namespace GitUI.UserManual;
 
@@ -7,7 +8,7 @@ public class SingleHtmlUserManual : IProvideUserManual
     private static string? _location;
 
     public static string Location => _location ??= ResolveLocation(
-        AppContext.BaseDirectory, () => OperatingSystem.IsWindows() ? AppSettings.GetInstallDir() : null);
+        AppContext.BaseDirectory, () => AppPlatform.IsWindows ? AppSettings.GetInstallDir() : null);
 
     private readonly string _anchorName;
 

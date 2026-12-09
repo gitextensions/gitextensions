@@ -4,6 +4,7 @@ using System.Text;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
+using GitExtensions.Platform;
 using AvaloniaSize = Avalonia.Size;
 
 namespace GitUI.Compat;
@@ -31,7 +32,7 @@ internal static class WinFormsTextMeasurer
     {
         // TextRenderer's glyph overhang margins use the current font height, not a
         // screenshot offset. Reuse the same GDI metric as native measurement on Windows.
-        if (OperatingSystem.IsWindows()
+        if (AppPlatform.IsWindows
             && TryMeasureWithGdi(fontFamily, fontStyle, fontWeight, fontSize, "0", true, true,
                 out _, out Avalonia.Thickness padding, out _))
         {
@@ -134,7 +135,7 @@ internal static class WinFormsTextMeasurer
 
         // Ref labels measure with NoPadding alone but paint with NoPrefix. Keep this
         // separate from the literal single-line route used by other controls.
-        if (OperatingSystem.IsWindows()
+        if (AppPlatform.IsWindows
             && TryMeasureWithGdi(owner.FontFamily, owner.FontStyle, owner.FontWeight,
                 owner.FontSize, value, false, false, out AvaloniaSize size, out _, out _, parsePrefixes: true))
         {
@@ -174,7 +175,7 @@ internal static class WinFormsTextMeasurer
     public static double GetTabCaptionMinimumWidth(TextBlock owner)
     {
         // The native tab reserves six average-width characters even for an empty caption.
-        if (OperatingSystem.IsWindows()
+        if (AppPlatform.IsWindows
             && TryMeasureWithGdi(owner.FontFamily, owner.FontStyle, owner.FontWeight,
                 owner.FontSize, "0", true, false, out _, out _, out double averageWidth)
             && averageWidth > 0)
@@ -203,7 +204,7 @@ internal static class WinFormsTextMeasurer
             return default;
         }
 
-        if (OperatingSystem.IsWindows()
+        if (AppPlatform.IsWindows
             && TryMeasureWithGdi(
                 fontFamily,
                 fontStyle,

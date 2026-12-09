@@ -13,6 +13,7 @@ using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Platform;
 using GitExtUtils;
 using GitUI;
 using Microsoft.VisualStudio.Threading;
@@ -474,7 +475,7 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
             return;
         }
 
-        string command = GenerateCommand(_gitObjects, OperatingSystem.IsWindows());
+        string command = GenerateCommand(_gitObjects, AppPlatform.IsWindows);
         if (MessageBoxes.Show(
                 this,
                 _areYouSureToDelete.Text,

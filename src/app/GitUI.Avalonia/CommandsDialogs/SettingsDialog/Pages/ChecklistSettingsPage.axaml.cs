@@ -8,6 +8,7 @@ using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Platform;
 using GitExtensions.Platform.Ssh;
 using GitExtUtils.GitUI.Theming;
 using GitUI.CommandsDialogs.SettingsDialog.ShellExtension;
@@ -349,7 +350,7 @@ public sealed partial class ChecklistSettingsPage : SettingsPageWithHeader
             yield return CheckDiffToolConfiguration;
             yield return CheckTranslationConfigSettings;
 
-            if (OperatingSystem.IsWindows())
+            if (AppPlatform.IsWindows)
             {
                 foreach (Func<bool> check in WindowsChecks(this))
                 {
@@ -554,7 +555,7 @@ public sealed partial class ChecklistSettingsPage : SettingsPageWithHeader
 
     private bool CheckGitExtensionRegistrySettings()
     {
-        if (!OperatingSystem.IsWindows())
+        if (!AppPlatform.IsWindows)
         {
             return true;
         }
@@ -582,7 +583,7 @@ public sealed partial class ChecklistSettingsPage : SettingsPageWithHeader
 
     private bool CheckGitExtensionsInstall()
     {
-        if (!OperatingSystem.IsWindows())
+        if (!AppPlatform.IsWindows)
         {
             return true;
         }

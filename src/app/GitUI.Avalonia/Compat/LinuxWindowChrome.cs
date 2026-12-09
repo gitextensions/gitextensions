@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using GitExtensions.Platform;
 using Tmds.DBus.Protocol;
 
 namespace GitUI.Compat;
@@ -16,7 +17,7 @@ public static class LinuxWindowChrome
 
     public static void Install(Application application)
     {
-        if (!OperatingSystem.IsLinux())
+        if (!AppPlatform.IsLinux)
         {
             return;
         }

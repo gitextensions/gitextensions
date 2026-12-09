@@ -11,6 +11,7 @@ using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
+using GitExtensions.Platform;
 using GitExtUtils;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
@@ -857,7 +858,7 @@ partial class FileStatusList
 
     private void OpenInVisualStudio_Click(object sender, EventArgs e)
     {
-        if (OperatingSystem.IsWindows()
+        if (AppPlatform.IsWindows
             && VisualStudioIntegration.IsVisualStudioInstalled
             && GetSelectedAbsolutePath() is string itemName)
         {
@@ -1368,7 +1369,7 @@ partial class FileStatusList
         tsmiSaveAs.IsVisible = _revisionDiffController.ShouldShowMenuSaveAs(selectionInfo);
         tsmiShowInFolder.IsVisible = _revisionDiffController.ShouldShowMenuShowInFolder(selectionInfo);
         tsmiEditWorkingDirectoryFile.IsVisible = _revisionDiffController.ShouldShowMenuEditWorkingDirectoryFile(selectionInfo);
-        tsmiOpenInVisualStudio.IsVisible = OperatingSystem.IsWindows()
+        tsmiOpenInVisualStudio.IsVisible = AppPlatform.IsWindows
             && commands is not null
             && VisualStudioIntegration.IsVisualStudioInstalled
             && tsmiEditWorkingDirectoryFile.IsVisible;

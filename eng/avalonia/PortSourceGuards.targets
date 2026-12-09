@@ -1,0 +1,80 @@
+<Project>
+
+  <UsingTask TaskName="PreparePortSourceGuards"
+             TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <LinkedSources ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <PortablePluginSources ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <AnalyzerConfigPath ParameterType="System.String" Required="true" />
+      <RepoRoot ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        // Global analyzer configuration sections use absolute source paths.
+        var config = new StringBuilder("is_global = true\n");
+        var root = Path.GetFullPath(RepoRoot).Replace('\\', '/').TrimEnd('/') + "/";
+        var upstream = new Regex(@"^(?:src/app/(?:GitUI|GitExtensions|GitExtUtils|GitCommands|ResourceManager|BugReporter)/|src/plugins/|externals/)");
+        foreach (var source in LinkedSources ?? Array.Empty<Microsoft.Build.Framework.ITaskItem>())
+        {
+            var path = source.GetMetadata("FullPath").Replace('\\', '/');
+            if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase)
+                || !upstream.IsMatch(path.Substring(root.Length))
+                || path.EndsWith(".NonWindows.cs", StringComparison.Ordinal)
+                || path.EndsWith(".axaml.cs", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            config.AppendLine().Append('[').Append(path).AppendLine("]");
+            config.AppendLine("dotnet_diagnostic.RS0030.severity = none");
+        }
+
+        var contents = config.ToString();
+        if (!File.Exists(AnalyzerConfigPath) || File.ReadAllText(AnalyzerConfigPath) != contents)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(AnalyzerConfigPath));
+            File.WriteAllText(AnalyzerConfigPath, contents);
+        }
+
+        // Shared plugin project files cannot take port-only analyzer inputs. Check just their
+        // Avalonia and portable files as part of building the Avalonia application.
+        var banned = new Regex(@"\b(?:OperatingSystem\s*\.\s*Is[A-Z][A-Za-z0-9_]*|FlatpakEnvironment)\b");
+        foreach (var source in PortablePluginSources ?? Array.Empty<Microsoft.Build.Framework.ITaskItem>())
+        {
+            var path = source.GetMetadata("FullPath");
+            int lineNumber = 0;
+            foreach (var line in File.ReadLines(path))
+            {
+                lineNumber++;
+                var match = banned.Match(line);
+                if (match.Success)
+                {
+                    Log.LogError(null, "GEPORT001", null, path, lineNumber, match.Index + 1,
+                        lineNumber, match.Index + match.Length + 1, "Use AppPlatform to query the platform.");
+                }
+            }
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="PreparePortSourceGuards" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_PortAnalyzerConfigPath>$(IntermediateOutputPath)PortLinkedSources.globalconfig</_PortAnalyzerConfigPath>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PortLinkedSources Include="@(Compile)" Condition="'%(Compile.Link)' != ''" />
+      <_PortablePluginSources Include="$(RepoRoot)src/plugins/**/*.NonWindows.cs;$(RepoRoot)src/plugins/**/*.axaml.cs"
+                              Exclude="$(RepoRoot)src/plugins/**/bin/**;$(RepoRoot)src/plugins/**/obj/**"
+                              Condition="'$(MSBuildProjectName)' == 'GitExtensions.Avalonia'" />
+      <EditorConfigFiles Include="$(_PortAnalyzerConfigPath)" />
+    </ItemGroup>
+    <PreparePortSourceGuards LinkedSources="@(_PortLinkedSources)" PortablePluginSources="@(_PortablePluginSources)"
+                             AnalyzerConfigPath="$(_PortAnalyzerConfigPath)" RepoRoot="$(RepoRoot)" />
+  </Target>
+
+</Project>
