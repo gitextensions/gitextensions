@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
+using GitExtensions.Platform;
 using GitExtensions.Shims.WinForms;
 
 namespace GitUI.Compat;
@@ -12,11 +13,10 @@ namespace GitUI.Compat;
 public sealed class AvaloniaOsShell : IOsShell
 {
     private readonly IClassicDesktopStyleApplicationLifetime _desktop;
-    private readonly IXdgDesktopPortal _portal;
-    private readonly Func<bool> _isLinux;
+    private readonly IDesktopIntegration _integration;
 
     public AvaloniaOsShell(IClassicDesktopStyleApplicationLifetime desktop, IXdgDesktopPortal portal)
-        : this(desktop, portal, OperatingSystem.IsLinux)
+        : this(desktop, portal, static () => AppPlatform.IsLinux)
     {
     }
 
@@ -26,30 +26,17 @@ public sealed class AvaloniaOsShell : IOsShell
         Func<bool> isLinux)
     {
         _desktop = desktop;
-        _portal = portal;
-        _isLinux = isLinux;
+        _integration = AppPlatform.CreateDesktopIntegration(isLinux, portal, LaunchThroughFrameworkAsync);
     }
 
     public bool TryLaunch(string target, OsShellLaunchKind kind)
         => DispatcherPump.Wait(() => TryLaunchAsync(target, kind));
 
-    internal async Task<bool> TryLaunchAsync(string target, OsShellLaunchKind kind)
+    internal Task<bool> TryLaunchAsync(string target, OsShellLaunchKind kind)
+        => _integration.TryLaunchAsync(target, kind);
+
+    private async Task<bool> LaunchThroughFrameworkAsync(string target, OsShellLaunchKind kind)
     {
-        if (_isLinux())
-        {
-            return await _portal.TryLaunchAsync(target, kind);
-        }
-
-        if (kind == OsShellLaunchKind.ShowInDirectory)
-        {
-            return await NativeFileReveal.RevealAsync(target);
-        }
-
-        if (kind == OsShellLaunchKind.OpenDirectory && OperatingSystem.IsWindows())
-        {
-            return await NativeFileReveal.OpenFolderOnWindowsAsync(target);
-        }
-
         TopLevel? topLevel = _desktop.MainWindow;
         if (topLevel is null)
         {

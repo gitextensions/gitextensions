@@ -18,6 +18,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Match the protocol library already brought in by Avalonia.Wayland. -->
+    <PackageVersion Include="NWayland" Version="0.11.0" />
+    <PackageReference Include="EnvDTE" />
+    <PackageReference Include="NWayland" />
+    <PackageReference Include="Tmds.DBus.Protocol" />
     <ProjectReference Include="..\GitCommands\GitCommands.csproj" />
   </ItemGroup>
 
