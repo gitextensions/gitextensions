@@ -8,6 +8,7 @@ using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Platform.Ssh;
 using GitExtUtils.GitUI.Theming;
 using GitUI.CommandsDialogs.SettingsDialog.ShellExtension;
 using GitUI.Compat;
@@ -155,7 +156,7 @@ public sealed partial class ChecklistSettingsPage : SettingsPageWithHeader
 
     private void SshConfig_Click(object? sender, EventArgs e)
     {
-        if (GitSshHelpers.IsPlink)
+        if (PuttyTools.IsPlink)
         {
             if (SshSettingsPage is null)
             {
@@ -412,7 +413,7 @@ public sealed partial class ChecklistSettingsPage : SettingsPageWithHeader
     private bool CheckSSHSettings()
     {
         SshConfig.IsVisible = true;
-        if (GitSshHelpers.IsPlink)
+        if (PuttyTools.IsPlink)
         {
             return RenderSettingSetUnset(
                 () => !File.Exists(AppSettings.Plink)

@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
@@ -16,6 +16,7 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Platform.Ssh;
 using GitUI.Compat;
 using GitUI.HelperDialogs;
 using GitUI.Infrastructure;
@@ -977,7 +978,7 @@ public sealed partial class FormPush : GitModuleForm
 
     private void StartPageant(string? remote)
     {
-        if (GitSshHelpers.IsPlink)
+        if (PuttyTools.IsPlink)
         {
             PuttyHelpers.StartPageantIfConfigured(() => Module.GetPuttyKeyFileForRemote(remote));
         }
