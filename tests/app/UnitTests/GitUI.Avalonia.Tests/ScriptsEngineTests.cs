@@ -16,6 +16,7 @@ using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Platform.Git;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
@@ -40,6 +41,7 @@ public sealed class ScriptsEngineTests
     [TestCase("{gitextensions}", "browse -- \"path with spaces\"", false)]
     [TestCase("GitEx", "", false)]
     [TestCase("{gitextensions}", "browse -- \"path with spaces\"", true)]
+    [TestCase("{GitExtensions}", "commit", true, TestName = "GitExtensions_script_with_one_argument_should_start_the_application")]
     public void Application_script_command_should_keep_the_managed_entry_assembly_when_needed(string command, string arguments, bool overrideApplicationPath)
     {
         using AppSettingsTestScope settings = new();
@@ -71,16 +73,24 @@ public sealed class ScriptsEngineTests
 
         using InitializedTestForm owner = new();
         owner.Show();
+        const string askPassMarker = "GITEXTENSIONS_ASKPASS";
+        string? previousMarker = Environment.GetEnvironmentVariable(askPassMarker);
         try
         {
+            Environment.SetEnvironmentVariable(askPassMarker, "1");
             appSettings.ApplicationExecutablePath = configuredPath;
             ScriptInfo script = new() { Name = "Restart Git Extensions", Command = command, Arguments = arguments };
             ScriptsManager.ScriptRunner.RunScript(script, owner, commands, ScriptOptionsProviderBase.Default).Should().BeTrue();
 
             runner.Received(1).StartCommand(executable, expectedArguments, module.WorkingDir, Arg.Any<Dictionary<string, string>>());
+            if (arguments == "commit")
+            {
+                GitAskPass.TestAccessor.GetPrompt(executable, arguments).Should().BeNull();
+            }
         }
         finally
         {
+            Environment.SetEnvironmentVariable(askPassMarker, previousMarker);
             appSettings.ApplicationExecutablePath = originalPath;
             owner.Close();
         }

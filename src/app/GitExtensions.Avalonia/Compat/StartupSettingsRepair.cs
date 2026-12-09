@@ -126,15 +126,10 @@ internal sealed class StartupSettingsRepair
             => messages.Show(owner: null, text, Caption, MessageBoxButtons.OK, MessageBoxIcon.Error, MessageBoxDefaultButton.Button1);
     }
 
-    internal static void Restart()
-    {
-        string executable = Environment.ProcessPath ?? throw new InvalidOperationException("Could not find the Git Extensions executable.");
-        ProcessStartInfo start = CreateRestartStartInfo(executable, Environment.GetCommandLineArgs());
-        using Process process = Process.Start(start) ?? throw new InvalidOperationException("Could not restart Git Extensions.");
-    }
+    internal static void Restart() => ApplicationProcess.Restart();
 
     internal static ProcessStartInfo CreateRestartStartInfo(string executable, string[] commandLine)
-        => ApplicationProcess.CreateStartInfo(executable, commandLine, commandLine.Skip(1));
+        => ApplicationProcess.CreateRestartStartInfo(executable, commandLine);
 
     private static XmlException? ReadXmlError(string file)
     {

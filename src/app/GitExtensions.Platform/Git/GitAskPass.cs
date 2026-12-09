@@ -1,4 +1,4 @@
-using System.Reflection;
+using GitExtensions.Platform.Host;
 
 namespace GitExtensions.Platform.Git;
 
@@ -9,18 +9,34 @@ internal static class GitAskPass
 {
     private const string Marker = "GITEXTENSIONS_ASKPASS";
     private const string SshAskPass = "SSH_ASKPASS";
+    private const string OriginalSshAskPass = "GITEXTENSIONS_ORIGINAL_SSH_ASKPASS";
     private static bool _captured;
     private static string? _inheritedSshAskPass;
 
     internal static string? GetPrompt(string[] args)
-        => args is [string prompt] && Environment.GetEnvironmentVariable(Marker) == "1" ? prompt : null;
+        => GetPrompt(Environment.ProcessPath, args);
 
     internal static void Initialize()
-        => Initialize(Environment.ProcessPath, Assembly.GetEntryAssembly()?.Location, Environment.GetEnvironmentVariable("APPIMAGE"));
+    {
+        string executable = Path.Combine(AppContext.BaseDirectory, ExecutableName);
+        Initialize(File.Exists(executable) ? executable : null);
+    }
+
+    private static string ExecutableName => AppPlatform.IsWindows
+        ? "GitExtensions.Avalonia.AskPass.exe"
+        : "GitExtensions.Avalonia.AskPass";
+
+    private static string? GetPrompt(string? processPath, string[] args)
+        => args is [string prompt]
+            && Environment.GetEnvironmentVariable(Marker) == "1"
+            && FileSystemPath.Comparer.Equals(Path.GetFileName(processPath), ExecutableName)
+                ? prompt
+                : null;
 
     internal static void RestoreInheritedEnvironment(IDictionary<string, string?> environment)
     {
         environment.Remove(Marker);
+        environment.Remove(OriginalSshAskPass);
         if (!_captured)
         {
             return;
@@ -36,57 +52,44 @@ internal static class GitAskPass
         }
     }
 
-    private static void Initialize(string? processPath, string? entryAssembly, string? appImage)
+    private static void Initialize(string? executable)
     {
         if (AppPlatform.IsFlatpak)
         {
             return;
         }
 
-        // Capture before the shared Git startup can assign its own SSH_ASKPASS.
-        _inheritedSshAskPass = Environment.GetEnvironmentVariable(SshAskPass);
+        // The marker identifies a saved value even when the original variable was absent.
+        _inheritedSshAskPass = Environment.GetEnvironmentVariable(Marker) == "1"
+            ? Environment.GetEnvironmentVariable(OriginalSshAskPass)
+            : Environment.GetEnvironmentVariable(SshAskPass);
         _captured = true;
+        Environment.SetEnvironmentVariable(OriginalSshAskPass, _inheritedSshAskPass);
+        Environment.SetEnvironmentVariable(Marker, "1");
+
+        // Git checks GIT_ASKPASS and core.askPass before falling back to SSH_ASKPASS.
         if (!string.IsNullOrEmpty(_inheritedSshAskPass)
             && (AppPlatform.IsWindows || _inheritedSshAskPass != "ssh-askpass"))
         {
-            return;
+            executable = _inheritedSshAskPass;
         }
 
-        string? executable = GetExecutable(processPath, entryAssembly, appImage);
-        if (executable is not null)
-        {
-            // Git checks GIT_ASKPASS and core.askPass before falling back to SSH_ASKPASS.
-            Environment.SetEnvironmentVariable(SshAskPass, executable);
-            Environment.SetEnvironmentVariable(Marker, "1");
-        }
-    }
-
-    private static string? GetExecutable(string? processPath, string? entryAssembly, string? appImage)
-    {
-        if (!string.IsNullOrEmpty(appImage))
-        {
-            return appImage;
-        }
-
-        if (!string.Equals(Path.GetFileNameWithoutExtension(processPath), "dotnet", StringComparison.OrdinalIgnoreCase))
-        {
-            return processPath;
-        }
-
-        // Git and OpenSSH accept an executable path only. Find the native app host for a DLL launch.
-        string? appHost = Path.ChangeExtension(entryAssembly, AppPlatform.IsWindows ? ".exe" : null);
-        return File.Exists(appHost) ? appHost : null;
+        Environment.SetEnvironmentVariable(SshAskPass, executable ?? _inheritedSshAskPass);
     }
 
     internal static class TestAccessor
     {
-        internal static IDisposable Initialize(string? processPath, string? entryAssembly = null, string? appImage = null)
+        internal static string? GetPrompt(string? processPath, params string[] args)
+            => GitAskPass.GetPrompt(processPath, args);
+
+        internal static IDisposable Initialize(string? executable)
         {
-            bool captured = _captured;
-            string? inherited = _inheritedSshAskPass;
-            GitAskPass.Initialize(processPath, entryAssembly, appImage);
-            return new RestoreCapture(captured, inherited);
+            IDisposable restore = Capture();
+            GitAskPass.Initialize(executable);
+            return restore;
         }
+
+        internal static IDisposable Capture() => new RestoreCapture(_captured, _inheritedSshAskPass);
     }
 
     private sealed class RestoreCapture(bool captured, string? inherited) : IDisposable

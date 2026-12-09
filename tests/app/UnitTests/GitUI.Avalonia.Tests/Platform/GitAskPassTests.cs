@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.Versioning;
 using Avalonia.Headless.NUnit;
 using CommonTestUtils;
@@ -5,7 +6,10 @@ using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Platform;
 using GitExtensions.Platform.Git;
+using GitExtensions.Platform.Host;
+using GitExtensions.Platform.Terminal;
 using GitExtUtils;
+using GitUI.Compat;
 
 namespace GitExtensionsTests;
 
@@ -15,16 +19,19 @@ public sealed class GitAskPassTests
 {
     private const string Marker = "GITEXTENSIONS_ASKPASS";
     private const string SshAskPass = "SSH_ASKPASS";
+    private const string OriginalSshAskPass = "GITEXTENSIONS_ORIGINAL_SSH_ASKPASS";
     private const string GitAskPassVariable = "GIT_ASKPASS";
+    private static string AskPassExecutable => OperatingSystem.IsWindows() ? "GitExtensions.Avalonia.AskPass.exe" : "GitExtensions.Avalonia.AskPass";
     private Dictionary<string, string?> _environment = null!;
 
     [SetUp]
     public void SetUp()
     {
-        string[] names = [Marker, SshAskPass, GitAskPassVariable, "SSH_ASKPASS_REQUIRE", "PATH", "HOME", "TERM", "DISPLAY"];
+        string[] names = [Marker, SshAskPass, OriginalSshAskPass, GitAskPassVariable, "SSH_ASKPASS_REQUIRE", "PATH", "HOME", "TERM", "DISPLAY"];
         _environment = names.ToDictionary(name => name, Environment.GetEnvironmentVariable);
         Environment.SetEnvironmentVariable(Marker, null);
         Environment.SetEnvironmentVariable(SshAskPass, null);
+        Environment.SetEnvironmentVariable(OriginalSshAskPass, null);
     }
 
     [TearDown]
@@ -36,26 +43,24 @@ public sealed class GitAskPassTests
         }
     }
 
-    [TestCase(null, null, false)]
-    [TestCase(null, "fixture-git-askpass", false)]
-    [TestCase("fixture-ssh-askpass", null, false)]
-    [TestCase("ssh-askpass", "fixture-git-askpass", false)]
-    [TestCase(null, null, true)]
+    [TestCase(null, null)]
+    [TestCase(null, "fixture-git-askpass")]
+    [TestCase("fixture-ssh-askpass", null)]
+    [TestCase("ssh-askpass", "fixture-git-askpass")]
     public void Initialize_should_preserve_user_programs_and_restore_the_terminal_environment(
-        string? inheritedSsh, string? inheritedGit, bool useAppImage)
+        string? inheritedSsh, string? inheritedGit)
     {
         using IDisposable platform = AppPlatform.GetTestAccessor().Replace(isFlatpak: false);
         Environment.SetEnvironmentVariable(SshAskPass, inheritedSsh);
         Environment.SetEnvironmentVariable(GitAskPassVariable, inheritedGit);
 
-        string application = Path.GetFullPath("mounted/GitExtensions.Avalonia");
-        string? appImage = useAppImage ? Path.GetFullPath("Git Extensions.AppImage") : null;
-        using IDisposable capture = GitAskPass.TestAccessor.Initialize(application, appImage: appImage);
+        string application = Path.GetFullPath(Path.Combine("mounted", AskPassExecutable));
+        using IDisposable capture = GitAskPass.TestAccessor.Initialize(application);
 
         bool useFallback = inheritedSsh is null || (!OperatingSystem.IsWindows() && inheritedSsh == "ssh-askpass");
-        Environment.GetEnvironmentVariable(SshAskPass).Should().Be(useFallback ? appImage ?? application : inheritedSsh);
+        Environment.GetEnvironmentVariable(SshAskPass).Should().Be(useFallback ? application : inheritedSsh);
         Environment.GetEnvironmentVariable(GitAskPassVariable).Should().Be(inheritedGit);
-        Environment.GetEnvironmentVariable(Marker).Should().Be(useFallback ? "1" : null);
+        Environment.GetEnvironmentVariable(Marker).Should().Be("1");
 
         Dictionary<string, string?> terminal = new()
         {
@@ -67,6 +72,7 @@ public sealed class GitAskPassTests
         terminal.GetValueOrDefault(SshAskPass).Should().Be(inheritedSsh);
         terminal.GetValueOrDefault(GitAskPassVariable).Should().Be(inheritedGit);
         terminal.Should().NotContainKey(Marker);
+        terminal.Should().NotContainKey(OriginalSshAskPass);
     }
 
     [Test]
@@ -79,16 +85,92 @@ public sealed class GitAskPassTests
         Environment.GetEnvironmentVariable(Marker).Should().BeNull();
     }
 
-    [Test]
-    public void GetPrompt_should_require_the_marker_and_exactly_one_argument()
+    [TestCase("Password for 'https://example.test': ")]
+    [TestCase("Enter passphrase for key '/home/test/.ssh/id_ed25519': ")]
+    [TestCase("Are you sure you want to continue connecting (yes/no/[fingerprint])? ")]
+    public void GetPrompt_should_require_the_askpass_apphost_and_exactly_one_marked_argument(string prompt)
     {
-        const string prompt = "Password for 'https://example.test': ";
-        GitAskPass.GetPrompt([prompt]).Should().BeNull();
+        GitAskPass.TestAccessor.GetPrompt(AskPassExecutable, prompt).Should().BeNull();
 
         Environment.SetEnvironmentVariable(Marker, "1");
-        GitAskPass.GetPrompt([]).Should().BeNull();
-        GitAskPass.GetPrompt(["openrepo", prompt]).Should().BeNull();
-        GitAskPass.GetPrompt([prompt]).Should().Be(prompt);
+        GitAskPass.TestAccessor.GetPrompt(AskPassExecutable).Should().BeNull();
+        GitAskPass.TestAccessor.GetPrompt(AskPassExecutable, "openrepo", prompt).Should().BeNull();
+        GitAskPass.TestAccessor.GetPrompt(AskPassExecutable, prompt).Should().Be(prompt);
+        GitAskPass.TestAccessor.GetPrompt("GitExtensions.Avalonia", prompt).Should().BeNull();
+    }
+
+    [Test]
+    public void Initialize_should_use_the_built_askpass_apphost()
+    {
+        using IDisposable platform = AppPlatform.GetTestAccessor().Replace(isFlatpak: false);
+        using IDisposable capture = GitAskPass.TestAccessor.Capture();
+        GitAskPass.Initialize();
+
+        string? askPass = Environment.GetEnvironmentVariable(SshAskPass);
+        askPass.Should().Be(Path.Combine(AppContext.BaseDirectory, AskPassExecutable));
+        File.Exists(askPass).Should().BeTrue();
+    }
+
+    [TestCase("browse")]
+    [TestCase("a repository")]
+    public void Restart_should_keep_single_arguments_and_clean_the_child_environment(string argument)
+    {
+        string executable = Path.GetFullPath("GitExtensions.Avalonia");
+        using IDisposable capture = GitAskPass.TestAccessor.Initialize(AskPassExecutable);
+
+        ProcessStartInfo restart = ApplicationProcess.CreateRestartStartInfo(executable, ["GitExtensions.Avalonia.dll", argument]);
+
+        restart.ArgumentList.Should().Equal(argument);
+        restart.WorkingDirectory.Should().Be(Environment.CurrentDirectory);
+        restart.Environment.Should().NotContainKeys(Marker, SshAskPass, OriginalSshAskPass);
+        GitAskPass.TestAccessor.GetPrompt(restart.FileName, restart.ArgumentList.ToArray()).Should().BeNull();
+    }
+
+    [Test]
+    public void Bug_reporter_should_inherit_the_user_askpass_without_the_application_marker()
+    {
+        const string original = "fixture-ssh-askpass";
+        Environment.SetEnvironmentVariable(SshAskPass, original);
+        using IDisposable capture = GitAskPass.TestAccessor.Initialize(AskPassExecutable);
+        Environment.SetEnvironmentVariable(SshAskPass, "effective-child-askpass");
+        Action<ProcessStartInfo>? previous = AvaloniaBugReportProcess.TestAccessor.StartProcess;
+        ProcessStartInfo? launched = null;
+        try
+        {
+            AvaloniaBugReportProcess.TestAccessor.StartProcess = start => launched = start;
+            AvaloniaBugReportProcess.Start("report");
+        }
+        finally
+        {
+            AvaloniaBugReportProcess.TestAccessor.StartProcess = previous;
+        }
+
+        ProcessStartInfo reporter = launched.Should().BeOfType<ProcessStartInfo>().Subject;
+        reporter.ArgumentList.TakeLast(2).Should().Equal("--bugreport", "report");
+        reporter.Environment[SshAskPass].Should().Be(original);
+        reporter.Environment.Should().NotContainKeys(Marker, OriginalSshAskPass);
+    }
+
+    [TestCase(null)]
+    [TestCase("fixture-ssh-askpass")]
+    [TestCase("ssh-askpass")]
+    public void Terminal_should_restore_the_original_askpass_in_a_relaunched_instance(string? original)
+    {
+        Environment.SetEnvironmentVariable(SshAskPass, original);
+        using IDisposable parent = GitAskPass.TestAccessor.Initialize(AskPassExecutable);
+        // A shared Windows launcher can change SSH_ASKPASS before launching the next instance.
+        Environment.SetEnvironmentVariable(SshAskPass, "effective-child-askpass");
+        using IDisposable child = GitAskPass.TestAccessor.Initialize(AskPassExecutable);
+
+        ProcessStartInfo? launched = null;
+        TerminalLauncher launcher = new(_ => null, executable => executable, start => launched = start,
+            OperatingSystem.IsWindows() ? TerminalPlatform.Windows : TerminalPlatform.Linux);
+        launcher.Launch(Path.GetTempPath());
+
+        IDictionary<string, string?> terminal = launched.Should().BeOfType<ProcessStartInfo>().Subject.Environment;
+        terminal.TryGetValue(SshAskPass, out string? restored);
+        restored.Should().Be(original);
+        terminal.Should().NotContainKeys(Marker, OriginalSshAskPass);
     }
 
     [AvaloniaTest]
@@ -110,7 +192,7 @@ public sealed class GitAskPassTests
 
             using IDisposable installation = RegistryTestIsolation.UseInstallDirectory(directory);
             AppSettings.GetInstallDir().Should().Be(directory);
-            string application = Path.Combine(directory, "GitExtensions.Avalonia.exe");
+            string application = Path.Combine(directory, AskPassExecutable);
             using IDisposable capture = GitAskPass.TestAccessor.Initialize(application);
             GitArgumentBuilder readAskPass = new("ge-test-read-askpass")
             {

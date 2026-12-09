@@ -9,6 +9,9 @@ internal static class ApplicationProcess
     internal static string? ScriptExecutable
         => OperatingSystem.IsWindows() ? AppSettings.GetGitExtensionsFullPath() : Environment.ProcessPath;
 
+    internal static ProcessStartInfo CreateStartInfo(params string[] arguments)
+        => CreateStartInfo(GetExecutable(), Environment.GetCommandLineArgs(), arguments);
+
     internal static ProcessStartInfo CreateStartInfo(string executable, string[] commandLine, IEnumerable<string> arguments)
     {
         ProcessStartInfo start = new(executable) { UseShellExecute = false };
@@ -27,9 +30,24 @@ internal static class ApplicationProcess
         return start;
     }
 
-    internal static void Start(params string[] arguments)
+    internal static ProcessStartInfo CreateRestartStartInfo(string executable, string[] commandLine)
     {
-        string executable = Environment.ProcessPath ?? throw new InvalidOperationException("Could not find the Git Extensions executable.");
-        using Process? process = Process.Start(CreateStartInfo(executable, Environment.GetCommandLineArgs(), arguments));
+        ProcessStartInfo start = CreateStartInfo(executable, commandLine, commandLine.Skip(1));
+        start.WorkingDirectory = Environment.CurrentDirectory;
+        return start;
     }
+
+    internal static void Restart()
+        => Start(CreateRestartStartInfo(GetExecutable(), Environment.GetCommandLineArgs()));
+
+    internal static void Start(params string[] arguments)
+        => Start(CreateStartInfo(arguments));
+
+    internal static void Start(ProcessStartInfo start)
+    {
+        using Process process = Process.Start(start) ?? throw new InvalidOperationException("Could not start Git Extensions.");
+    }
+
+    private static string GetExecutable()
+        => Environment.ProcessPath ?? throw new InvalidOperationException("Could not find the Git Extensions executable.");
 }
