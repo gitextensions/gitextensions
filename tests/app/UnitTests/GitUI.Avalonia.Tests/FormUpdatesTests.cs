@@ -14,6 +14,7 @@ using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Platform.Update;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
@@ -52,7 +53,7 @@ public sealed class FormUpdatesTests
         form.linkDirectDownload.IsVisible.Should().BeTrue();
         GetField<string>(form, "_updateUrl").Should().Contain("GitExtensions-");
         form.btnUpdateNow.IsVisible.Should().Be(
-            CanInstall(OperatingSystem.IsWindows(), AppSettings.IsPortable()));
+            OperatingSystem.IsWindows() && !AppSettings.IsPortable());
         accessor.linkRequiredNetRuntime.IsVisible.Should().Be(OperatingSystem.IsWindows());
         if (OperatingSystem.IsWindows())
         {
@@ -100,10 +101,10 @@ public sealed class FormUpdatesTests
     [AvaloniaTest]
     public void Update_install_policy_should_never_launch_the_windows_installer_on_other_hosts()
     {
-        CanInstall(isWindows: true, isPortable: false).Should().BeTrue();
-        CanInstall(isWindows: true, isPortable: true).Should().BeFalse();
-        CanInstall(isWindows: false, isPortable: false).Should().BeFalse();
-        CanInstall(isWindows: false, isPortable: true).Should().BeFalse();
+        UpdateInstaller.CanInstallUpdate(isWindows: true, isPortable: false).Should().BeTrue();
+        UpdateInstaller.CanInstallUpdate(isWindows: true, isPortable: true).Should().BeFalse();
+        UpdateInstaller.CanInstallUpdate(isWindows: false, isPortable: false).Should().BeFalse();
+        UpdateInstaller.CanInstallUpdate(isWindows: false, isPortable: true).Should().BeFalse();
     }
 
     [AvaloniaTest]
@@ -228,10 +229,6 @@ public sealed class FormUpdatesTests
         typeof(FormUpdates).GetField("_loadReleases", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(form, loadReleases);
         return form;
     }
-
-    private static bool CanInstall(bool isWindows, bool isPortable)
-        => (bool)typeof(FormUpdates).GetMethod("CanInstallUpdate", BindingFlags.NonPublic | BindingFlags.Static)!
-            .Invoke(null, [isWindows, isPortable])!;
 
     private static TaskManager GetOperations(FormUpdates form) => GetField<TaskManager>(form, "_operations");
 

@@ -8,6 +8,7 @@ using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform.Ssh;
 using GitExtUtils;
 using GitUI.Compat;
 using GitUI.HelperDialogs;
@@ -413,13 +414,13 @@ public sealed partial class FormClone : GitExtensionsDialog
     {
         this.InvokeAndForget(() =>
         {
-            if (!IsVisible || !LoadSSHKey.IsVisible || !GitSshHelpers.IsPlink)
+            if (!IsVisible || !LoadSSHKey.IsVisible || !PuttyTools.IsPlink)
             {
                 return;
             }
 
             string? sshKeyFile = BrowseForPrivateKey.Browse(this);
-            if (!GitSshHelpers.IsPlink)
+            if (!PuttyTools.IsPlink)
             {
                 return;
             }
@@ -432,7 +433,7 @@ public sealed partial class FormClone : GitExtensionsDialog
 
     private void FormCloneLoad(object sender, EventArgs e)
     {
-        LoadSSHKey.IsVisible = OperatingSystem.IsWindows() && GitSshHelpers.IsPlink;
+        LoadSSHKey.IsVisible = PuttyTools.IsPlink;
     }
 
     private void FromSelectedIndexChanged(object sender, EventArgs e)
@@ -583,7 +584,7 @@ public sealed partial class FormClone : GitExtensionsDialog
             }
 
             // The portable dialog uses PuTTY recovery only for the configured Windows Plink client.
-            bool plink = OperatingSystem.IsWindows() && GitSshHelpers.IsPlink;
+            bool plink = PuttyTools.IsPlink;
             RemoteActionResult<IReadOnlyList<IGitRef>> branchList;
             if (string.IsNullOrWhiteSpace(errorOutput))
             {

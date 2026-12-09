@@ -9,6 +9,7 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
+using GitExtensions.Platform.Git;
 using GitUI.Compat;
 using Microsoft;
 using Microsoft.Win32;
@@ -22,8 +23,8 @@ namespace GitUI.CommandsDialogs.SettingsDialog;
 /// </summary>
 public sealed class CommonLogic : Translate, IDisposable
 {
-    internal const string PresetGitEditorEnvVariableName = "GIT_EDITOR";
-    internal const string AmbientGitEditorEnvVariableName = "EDITOR";
+    internal const string PresetGitEditorEnvVariableName = GitProcessEnvironment.PresetEditor;
+    internal const string AmbientGitEditorEnvVariableName = GitProcessEnvironment.AmbientEditor;
 
     private static readonly TranslationString _cantReadRegistry =
         new("Git Extensions has insufficient permissions to check the registry.");
@@ -128,10 +129,10 @@ public sealed class CommonLogic : Translate, IDisposable
 
         IEnumerable<string?> GetEditorOptions()
         {
-            yield return Environment.GetEnvironmentVariable(PresetGitEditorEnvVariableName);
+            yield return GitProcessEnvironment.GetEditor(PresetGitEditorEnvVariableName);
             yield return GitConfigSettingsSet.GlobalSettings.GetValue("core.editor");
-            yield return Environment.GetEnvironmentVariable("VISUAL");
-            yield return Environment.GetEnvironmentVariable(AmbientGitEditorEnvVariableName);
+            yield return GitProcessEnvironment.GetEditor(GitProcessEnvironment.VisualEditor);
+            yield return GitProcessEnvironment.GetEditor(AmbientGitEditorEnvVariableName);
         }
     }
 

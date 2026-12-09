@@ -2,6 +2,7 @@ using System.Runtime.Versioning;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform.Git;
 using Microsoft.Win32;
 
 namespace GitUI.CommandsDialogs.SettingsDialog;
@@ -32,7 +33,7 @@ public class CheckSettingsLogic
     {
         if (string.IsNullOrEmpty(commonLogic.GetGlobalEditor()))
         {
-            Environment.SetEnvironmentVariable(CommonLogic.AmbientGitEditorEnvVariableName, EditorHelper.GetBuiltInEditorCommand());
+            GitProcessEnvironment.SetAmbientEditor(EditorHelper.GetBuiltInEditorCommand());
         }
 
         return true;
