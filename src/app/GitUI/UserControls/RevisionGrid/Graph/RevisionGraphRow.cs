@@ -185,6 +185,20 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
                 // *
                 if (_mergeGraphLanesHavingCommonParent)
                 {
+                    // Check for a placeholder segment matching this segment's parent.
+                    int placeholderLane = -1;
+                    bool usePlaceholderLane = false;
+                    foreach ((RevisionGraphSegment? otherSegment, Lane lane) in _segmentLanes)
+                    {
+                        if (otherSegment.IsReservedLanePlaceholder && otherSegment.Parent == segment.Parent)
+                        {
+                            // If segment may use the reserved lane, it should, otherwise it may not
+                            placeholderLane = lane.Index;
+                            usePlaceholderLane = segment.MayUseReservedLane;
+                            break;
+                        }
+                    }
+
                     for (int i = _segmentLanes.Count - 1; i >= 0; i--)
                     {
                         RevisionGraphSegment otherSegment = Segments[i];
@@ -192,7 +206,7 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
 
                         // If there is another segment with the same parent, and it is not this row's revision, merge into one lane.
                         if (lane.Index != _revisionLane && otherSegment.Parent == segment.Parent
-                            && (!otherSegment.IsReservedLanePlaceholder || segment.MayUseReservedLane))
+                            && (lane.Index == placeholderLane) == usePlaceholderLane)
                         {
                             return new Lane(lane.Index, SecondarySharing(segment, otherSegment, Revision.Score));
                         }

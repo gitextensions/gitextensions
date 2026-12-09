@@ -568,6 +568,16 @@ public class RevisionGraphTests
     }
 
     [Test]
+    public async Task MergeFromReservedNodeFollowsCorrectLane([Values] bool mergeGraphLanesHavingCommonParent)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.StraightenGraphDiagonals.Value = true;
+        AppSettings.ReservedLanesBranchNames.Value = "A;B;C;D";
+
+        await VerifyGraphLayoutAsync(" 1::A 2 3 4:1 5:1 6:4,1 7::D 8:5:C 9:7,6:B ");
+    }
+
+    [Test]
     public async Task MergesCanUseReservedLaneBeforeFirstNode_SelectionChangedByLaterRef([Values] bool mergeGraphLanesHavingCommonParent)
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
