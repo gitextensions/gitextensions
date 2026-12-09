@@ -1,3 +1,4 @@
+using GitExtensions.Platform.Desktop;
 using GitUI.Compat;
 
 namespace GitUI;

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using GitCommands.Git.Extensions;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Host;
 using GitUI.Compat;
 
 namespace GitExtensions.Compat;

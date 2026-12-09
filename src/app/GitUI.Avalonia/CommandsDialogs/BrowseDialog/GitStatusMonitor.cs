@@ -6,6 +6,7 @@ using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Host;
 using GitUI.Compat;
 using GitUI.NBugReports;
 using Microsoft.VisualStudio.Threading;

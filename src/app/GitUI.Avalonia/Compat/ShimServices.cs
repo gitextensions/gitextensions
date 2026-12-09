@@ -1,5 +1,6 @@
 ﻿using Avalonia.Controls.ApplicationLifetimes;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Desktop;
 using GitExtensions.Shims.WinForms;
 
 namespace GitUI.Compat;

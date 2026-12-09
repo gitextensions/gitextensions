@@ -4,7 +4,7 @@ using GitExtensions.Shims.WinForms;
 using Microsoft.Win32.SafeHandles;
 using Tmds.DBus.Protocol;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Desktop;
 
 /// <summary>
 ///  Minimal client for the freedesktop OpenURI portal.

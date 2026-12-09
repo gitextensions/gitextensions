@@ -1,4 +1,4 @@
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Terminal;
 
 internal enum TerminalPlatform
 {

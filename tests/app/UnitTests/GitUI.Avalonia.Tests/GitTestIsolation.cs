@@ -1,3 +1,5 @@
+using GitExtensions.Platform.Host;
+using GitExtensions.Platform.Terminal;
 using GitExtensions.Shims.WinForms;
 using GitUI.Compat;
 

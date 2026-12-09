@@ -21,6 +21,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtensions.ParityCapture;
 using GitExtensions.Platform;
 using GitExtensions.Platform.Git;
+using GitExtensions.Platform.Terminal;
 using GitExtUtils;
 using GitExtUtils.GitUI.Theming;
 using GitUI;

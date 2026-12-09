@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Terminal;
 
 // Porta.Pty 2.2.4 opens a PTY and forks its child in one operation. Flatpak starts
 // its own process, so it needs a Linux pair whose slave has no controlling session yet.

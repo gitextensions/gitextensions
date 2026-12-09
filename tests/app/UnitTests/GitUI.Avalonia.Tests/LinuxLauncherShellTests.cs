@@ -10,6 +10,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Desktop;
 using GitUI;
 using GitUI.Compat;
 using GitUI.UserControls;

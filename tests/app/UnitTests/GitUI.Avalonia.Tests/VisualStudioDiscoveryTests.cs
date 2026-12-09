@@ -3,9 +3,9 @@ using System.Runtime.Loader;
 using System.Text;
 using Avalonia.Headless.NUnit;
 using GitExtensions.Extensibility;
+using GitExtensions.Platform.Desktop;
 using GitUI;
 using GitUI.CommandsDialogs;
-using GitUI.Compat;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 

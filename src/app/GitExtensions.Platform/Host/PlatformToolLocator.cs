@@ -2,9 +2,9 @@ using System.Diagnostics;
 using GitCommands;
 using GitCommands.DiffMergeTools;
 using GitExtensions.Extensibility.Configurations;
-using GitExtensions.Platform;
+using GitExtensions.Platform.Terminal;
 
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Host;
 
 /// <summary>
 ///  An executable and its literal prefix arguments in the host's command namespace.

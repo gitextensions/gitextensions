@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Avalonia.Controls;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Desktop;
 
 namespace GitUI.Compat;
 

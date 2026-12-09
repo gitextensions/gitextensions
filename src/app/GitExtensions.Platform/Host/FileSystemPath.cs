@@ -1,4 +1,4 @@
-namespace GitUI.Compat;
+namespace GitExtensions.Platform.Host;
 
 internal static class FileSystemPath
 {
