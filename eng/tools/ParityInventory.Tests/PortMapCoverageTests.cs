@@ -14,6 +14,16 @@ public sealed class PortMapCoverageTests
     private static readonly string[] ClassificationStatuses = ["unported", "windowsOnly"];
 
     [Test]
+    public void Repository_portmap_should_track_the_portable_Background_Fetch_copy()
+    {
+        RepositoryInventory inventory = RepositoryInventory.Read();
+
+        PortMapEntry entry = inventory.PortMapEntries.Single(property => property.Name == "src/plugins/BackgroundFetch/BackgroundFetchPlugin.cs");
+
+        entry.Value.GetProperty("twin").GetString().Should().Be("src/plugins/BackgroundFetch.Avalonia/BackgroundFetchPlugin.NonWindows.cs");
+    }
+
+    [Test]
     public void Repository_portmap_should_classify_every_GitUI_CSharp_source()
     {
         RepositoryInventory inventory = RepositoryInventory.Read();
