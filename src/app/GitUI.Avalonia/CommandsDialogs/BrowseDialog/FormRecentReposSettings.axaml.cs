@@ -11,6 +11,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.UserRepositoryHistory;
+using GitExtensions.Platform.Host;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Compat;
 using GitUI.Theming;

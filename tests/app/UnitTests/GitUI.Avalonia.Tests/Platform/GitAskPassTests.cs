@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using Avalonia.Headless.NUnit;
 using CommonTestUtils;
 using GitCommands;
@@ -94,11 +95,11 @@ public sealed class GitAskPassTests
     [TestCase(false)]
     [TestCase(true)]
     [Platform("Win")]
+    [SupportedOSPlatform("windows")]
     public void Initialize_should_allow_the_shared_Git_launcher_to_use_an_installed_helper(bool helperExists)
     {
         using IDisposable platform = AppPlatform.GetTestAccessor().Replace(isFlatpak: false);
         string directory = Directory.CreateTempSubdirectory("GitExtensions.AskPass-").FullName;
-        string? previousInstallDir = AppSettings.GetInstallDir();
         try
         {
             string legacyHelper = Path.Combine(directory, "GitExtSshAskPass.exe");
@@ -107,7 +108,7 @@ public sealed class GitAskPassTests
                 File.WriteAllText(legacyHelper, string.Empty);
             }
 
-            AppSettings.SetInstallDir(directory);
+            using IDisposable installation = RegistryTestIsolation.UseInstallDirectory(directory);
             AppSettings.GetInstallDir().Should().Be(directory);
             string application = Path.Combine(directory, "GitExtensions.Avalonia.exe");
             using IDisposable capture = GitAskPass.TestAccessor.Initialize(application);
@@ -122,7 +123,6 @@ public sealed class GitAskPassTests
         }
         finally
         {
-            AppSettings.SetInstallDir(previousInstallDir ?? string.Empty);
             TestDirectory.Delete(directory);
         }
     }

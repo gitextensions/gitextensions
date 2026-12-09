@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using GitCommands;
+using GitExtensions.Platform.Credentials;
+using GitExtensions.Platform.Git;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs.SettingsDialog;
@@ -38,6 +40,35 @@ public sealed class CheckSettingsLogicTests
         }
 
         TestDirectory.Delete(_directory);
+    }
+
+    [Test]
+    public void GetAvailable_should_discover_helpers_in_the_configured_Windows_Git_installation()
+    {
+        string gitDirectory = Path.Combine(_directory, "bin");
+        Directory.CreateDirectory(gitDirectory);
+        string git = Path.Combine(gitDirectory, "git.exe");
+        File.WriteAllText(git, string.Empty);
+        File.WriteAllText(Path.Combine(gitDirectory, "git-credential-fixture.exe"), string.Empty);
+        AppSettings.GitCommandValue = git;
+
+        IReadOnlyList<string> helpers = GitCredentialHelpers.GetAvailable(workingDirectory: null);
+
+        helpers.Contains("fixture").Should().Be(OperatingSystem.IsWindows());
+        helpers.Should().Contain(["oauth", "store", "cache"]);
+    }
+
+    [Test]
+    public void GetWindowsInstallDirectory_should_read_the_shared_installation_on_Windows()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            GitInstallation.GetWindowsInstallDirectory().Should().BeNull();
+            return;
+        }
+
+        using IDisposable installation = RegistryTestIsolation.UseInstallDirectory(_directory);
+        GitInstallation.GetWindowsInstallDirectory().Should().Be(_directory);
     }
 
     [Test]

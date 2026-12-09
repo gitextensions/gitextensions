@@ -19,6 +19,7 @@ using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Platform.Host;
 using GitExtUtils;
 using GitUI.Compat;
 using GitUI.Properties;
