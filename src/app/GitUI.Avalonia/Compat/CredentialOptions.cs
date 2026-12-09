@@ -3,27 +3,44 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using GitCommands.Settings;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.Compat;
 
 /// <summary>
-///  The Flatpak-only credential choice on the Git paths page, below the host Git option.
+///  The credential choice on the Linux Git paths page.
 /// </summary>
-internal sealed class FlatpakCredentialOptions
+internal sealed class CredentialOptions
 {
     private readonly Control _owner;
+    private readonly BooleanSetting _useBuiltInStorage;
     private readonly HostGitMessages _messages;
+    private readonly Func<bool, Task<string?>> _getStatus;
+    private readonly Func<Task<bool>> _forget;
     private readonly RadioButton _hostCredentials;
     private readonly RadioButton _builtInCredentials;
     private readonly Button _forgetCredentials;
     private readonly TextBlock _status;
     private int _statusRequest;
 
-    internal FlatpakCredentialOptions(Control owner, Grid grid, HostGitMessages messages, int tabIndex)
+    internal CredentialOptions(
+        Control owner,
+        Grid grid,
+        HostGitMessages messages,
+        int tabIndex,
+        string gitHelpers,
+        string builtInStorage,
+        string? note,
+        BooleanSetting useBuiltInStorage,
+        Func<bool, Task<string?>> getStatus,
+        Func<Task<bool>> forget)
     {
         _owner = owner;
         _messages = messages;
+        _useBuiltInStorage = useBuiltInStorage;
+        _getStatus = getStatus;
+        _forget = forget;
         TextBlock caption = new()
         {
             Name = "_NO_TRANSLATE_lblCredentials",
@@ -33,15 +50,15 @@ internal sealed class FlatpakCredentialOptions
         _hostCredentials = new()
         {
             Name = "_NO_TRANSLATE_rbHostCredentials",
-            Content = messages.HostCredentialHelpers,
-            GroupName = "FlatpakCredentials",
+            Content = gitHelpers,
+            GroupName = "Credentials",
             IsChecked = true,
         };
         _builtInCredentials = new()
         {
             Name = "_NO_TRANSLATE_rbBuiltInCredentials",
-            Content = messages.BuiltInCredentials,
-            GroupName = "FlatpakCredentials",
+            Content = builtInStorage,
+            GroupName = "Credentials",
         };
         _forgetCredentials = new()
         {
@@ -59,7 +76,11 @@ internal sealed class FlatpakCredentialOptions
         _status = CreateNote("_NO_TRANSLATE_lblCredentialStatus", string.Empty);
         AddRow(grid, choice);
         AddRow(grid, _status);
-        AddRow(grid, CreateNote("_NO_TRANSLATE_lblCredentialNote", messages.CredentialsNote));
+        if (!string.IsNullOrEmpty(note))
+        {
+            AddRow(grid, CreateNote("_NO_TRANSLATE_lblCredentialNote", note));
+        }
+
         _status.IsVisible = false;
         foreach (Control control in new Control[] { _hostCredentials, _builtInCredentials, _forgetCredentials })
         {
@@ -96,14 +117,14 @@ internal sealed class FlatpakCredentialOptions
 
     internal void SettingsToPage()
     {
-        bool builtIn = FlatpakCredentials.UseBuiltInStorage.Value;
+        bool builtIn = _useBuiltInStorage.Value;
         _builtInCredentials.IsChecked = builtIn;
         _hostCredentials.IsChecked = !builtIn;
         UpdateStatus();
     }
 
     internal void PageToSettings()
-        => FlatpakCredentials.UseBuiltInStorage.Value = _builtInCredentials.IsChecked == true;
+        => _useBuiltInStorage.Value = _builtInCredentials.IsChecked == true;
 
     /// <summary>
     ///  Keeps the host choice visible but unavailable when the host-command permission is withdrawn.
@@ -121,7 +142,7 @@ internal sealed class FlatpakCredentialOptions
         int request = ++_statusRequest;
         _owner.InvokeAndForget(async () =>
         {
-            string? status = await FlatpakCredentials.GetStatusAsync(builtIn, _messages);
+            string? status = await _getStatus(builtIn);
             if (request != _statusRequest)
             {
                 return;
@@ -141,7 +162,7 @@ internal sealed class FlatpakCredentialOptions
             return;
         }
 
-        if (!await FlatpakCredentials.ForgetBuiltInCredentialsAsync())
+        if (!await _forget())
         {
             MessageBoxes.Show(owner, _messages.ForgetCredentialsFailed, TranslatedStrings.Error,
                 WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);

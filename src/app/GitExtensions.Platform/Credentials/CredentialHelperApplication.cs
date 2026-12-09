@@ -61,7 +61,7 @@ public static class CredentialHelperApplication
             return (int)CredentialStoreStatus.KeyringUnavailable;
         }
 
-        string? executable = Environment.GetEnvironmentVariable("APPIMAGE") ?? Environment.ProcessPath;
+        string? executable = Environment.GetEnvironmentVariable("APPIMAGE") is { Length: > 0 } appImage ? appImage : Environment.ProcessPath;
         if (string.IsNullOrEmpty(executable))
         {
             return (int)CredentialStoreStatus.KeyringUnavailable;

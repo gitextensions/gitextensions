@@ -171,7 +171,6 @@ internal static class Program
         string? userPluginsPath = UserPluginsDirectory.GetPath(AppSettings.LocalApplicationDataPath.Value);
         ManagedExtensibility.Initialise(userPluginsPath: userPluginsPath);
         AppSettings.LoadSettings();
-        GitStartupEnvironment.Initialize();
         FlatpakHostGit.InitializeEnvironment();
         AvaloniaThemeSettings.ApplyAppSettings();
         AvaloniaFontSettings.ApplyAppSettings();
@@ -221,6 +220,8 @@ internal static class Program
                 desktop.Shutdown(-1);
                 return;
             }
+
+            GitStartupEnvironment.Initialize();
 
             if (args.Length <= 1)
             {
