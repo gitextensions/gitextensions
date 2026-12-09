@@ -152,6 +152,7 @@ run_runtime_smokes()
                 eng/avalonia/linux-runtime-smoke.sh "$backend" "$evidence_root/$backend"
         fi
     done
+    bash eng/avalonia/linux-credential-smoke.sh "$evidence_root/credentials-unconfined"
 }
 
 run_flatpak_smoke()

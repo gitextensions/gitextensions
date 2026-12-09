@@ -319,10 +319,11 @@ function Read-InventorySummary([string]$Inventory) {
 function Assert-FlatpakCredentialEvidence([string]$Directory) {
     $resultsPath = Join-Path $Directory 'results.txt'
     $expected = @(
-        'bundled helper=passed fallback=passed builtin=passed forget=passed cancel=128'
-        'host helper=passed fallback=passed builtin=passed forget=passed cancel=128'
+        'legacy-store removed=passed'
+        'bundled helper=passed fallback=passed builtin=passed fetch=passed forget=passed cancel=128'
+        'host helper=passed fallback=passed builtin=passed fetch=passed forget=passed cancel=128'
         'no-host-permission bundled=passed builtin=passed'
-        'no-portal cache=passed disk=unchanged')
+        'no-portal requested-again=passed disk=unchanged')
     if (-not (Test-Path -LiteralPath $resultsPath -PathType Leaf) -or
         ((@(Get-Content -LiteralPath $resultsPath) -join '|') -cne ($expected -join '|'))) {
         throw "Incomplete Flatpak credential smoke evidence: $resultsPath"
