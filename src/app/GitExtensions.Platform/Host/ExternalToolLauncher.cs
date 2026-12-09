@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Host;
 
 namespace GitUI.Compat;
 
@@ -18,7 +19,7 @@ public sealed class ExternalToolLauncher
     private readonly Func<ProcessStartInfo, Process?> _startProcess;
 
     public ExternalToolLauncher()
-        : this(static () => AppPlatform.IsFlatpak, FlatpakHost.Default.ResolveExecutable,
+        : this(static () => AppPlatform.IsFlatpak, ResolveHostExecutable,
             (command, directory) => new Executable(command, directory))
     {
     }
@@ -75,6 +76,24 @@ public sealed class ExternalToolLauncher
         (string executable, string translatedArguments) = PrepareLaunch(command, arguments);
         arguments = translatedArguments;
         return _createExecutable(executable, workingDirectory);
+    }
+
+    public string ShareDirectory(string path)
+    {
+        IHostEnvironment host = AppPlatform.Host;
+        if (host.HostPath(path) is string hostPath)
+        {
+            return hostPath;
+        }
+
+        throw new HostUnavailableException($"The host cannot see the directory {path}.");
+    }
+
+    private static string? ResolveHostExecutable(string executable)
+    {
+#pragma warning disable VSTHRD002 // Host queries do not capture an application dispatcher.
+        return AppPlatform.Host.LocateAsync(executable).GetAwaiter().GetResult()?.Executable;
+#pragma warning restore VSTHRD002
     }
 
     private (string Executable, string Arguments) PrepareLaunch(string command, string arguments)

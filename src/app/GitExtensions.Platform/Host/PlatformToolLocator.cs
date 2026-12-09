@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using Avalonia.Controls;
 using GitCommands;
 using GitCommands.DiffMergeTools;
 using GitExtensions.Extensibility.Configurations;
@@ -18,6 +17,7 @@ public sealed record LocatedTool(string Executable, IReadOnlyList<string> Prefix
 public sealed class PlatformToolLocator
 {
     private static PlatformToolLocator _current = new();
+    private static Func<bool> _canListApps = static () => true;
     private static readonly Dictionary<string, string[]> FlatpakIds = new(StringComparer.Ordinal)
     {
         ["code"] = ["com.visualstudio.code", "com.vscodium.codium"],
@@ -69,6 +69,9 @@ public sealed class PlatformToolLocator
     }
 
     public static PlatformToolLocator Current => _current;
+
+    // The view host disables external discovery in the designer.
+    internal static void ConfigureApplicationDiscovery(Func<bool> canListApps) => _canListApps = canListApps;
 
     internal PlatformToolLocator(
         TerminalPlatform platform,
@@ -319,7 +322,7 @@ public sealed class PlatformToolLocator
 
     private static IReadOnlyCollection<string> ListFlatpakApps(string flatpak)
     {
-        if (Design.IsDesignMode || !File.Exists(flatpak))
+        if (!_canListApps() || !File.Exists(flatpak))
         {
             return [];
         }
