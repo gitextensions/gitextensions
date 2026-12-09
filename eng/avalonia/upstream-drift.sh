@@ -40,9 +40,9 @@ if ! git rev-parse --verify --quiet "$upstream_ref" > /dev/null; then
     exit 1
 fi
 
-changed="$(git diff --name-status "$last_sync..$upstream_ref" -- \
+changed="$(git diff --no-renames --name-status "$last_sync..$upstream_ref" -- \
     'src/app/GitUI' 'src/app/GitCommands' 'src/app/GitExtUtils' 'src/app/GitExtensions.Extensibility' \
-    'src/app/GitUIPluginInterfaces' 'src/app/ResourceManager' 'src/app/GitExtensions' \
+    'src/app/GitUIPluginInterfaces' 'src/app/ResourceManager' 'src/app/GitExtensions' 'src/plugins' \
     'Directory.Build.props' 'Directory.Build.targets' 'Directory.Packages.props')"
 
 CHANGED="$changed" PORTMAP="$portmap" LAST="$last_sync" REF="$upstream_ref" python3 - <<'EOF'

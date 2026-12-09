@@ -288,8 +288,9 @@ In Flatpak, it uses the sandbox keyring unlocked by the Secret portal. Both bund
 host Git in Flatpak can use the host credential helpers or built-in storage. The built-in
 storage also answers when a host helper cannot be reached. Git Extensions prompts for a
 username and password or token when the selected helper supplies no credential. An operation
-you start can unlock the keyring or show a credential prompt. The Background Fetch plugin's
-automatic runs do not open the application's prompt or unlock the built-in keyring.
+you start can unlock the keyring or show a credential prompt. On Linux, automatic Background Fetch
+runs suppress interactive authentication and keyring unlocking. On Windows and macOS, Background
+Fetch uses the ordinary Git environment.
 Other command-dialog
 executables can use the host terminal when the host-shell option is enabled.
 

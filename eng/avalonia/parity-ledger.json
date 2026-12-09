@@ -46467,6 +46467,19 @@
       }
     },
     {
+      "source": "src/plugins/BackgroundFetch/BackgroundFetchPlugin.cs",
+      "twin": "src/plugins/BackgroundFetch.Avalonia/BackgroundFetchPlugin.NonWindows.cs",
+      "complete": false,
+      "axes": {
+        "structural": { "status": "partial", "verifiedOn": "2026-12-09", "commit": "7ad37590056acb759d590ffd1599cb9ec670ace5", "evidence": ["eng/avalonia/portmap.json"], "platforms": [], "findingCount": 0, "note": "The portable project copies the original plugin and tracks its source for upstream drift." },
+        "functional": { "status": "partial", "verifiedOn": "2026-12-09", "commit": "7ad37590056acb759d590ffd1599cb9ec670ace5", "evidence": ["tests/app/UnitTests/GitUI.Avalonia.Tests/Platform/GitProcessEnvironmentTests.cs"], "platforms": [], "findingCount": 0, "note": "Scheduled command environment has targeted regression coverage. Live plugin scheduling remains open." },
+        "visual": { "status": "notApplicable", "verifiedOn": "2026-12-09", "commit": "7ad37590056acb759d590ffd1599cb9ec670ace5", "evidence": [], "platforms": [], "findingCount": 0, "note": "The scheduled command runner has no view." },
+        "themingAndColor": { "status": "notApplicable", "verifiedOn": "2026-12-09", "commit": "7ad37590056acb759d590ffd1599cb9ec670ace5", "evidence": [], "platforms": [], "findingCount": 0, "note": "The scheduled command runner has no color settings." },
+        "behavioralState": { "status": "unverified", "verifiedOn": "2026-12-09", "commit": "7ad37590056acb759d590ffd1599cb9ec670ace5", "evidence": [], "platforms": [], "findingCount": 0, "note": "Live timer and repository-open scheduling have no parity evidence." },
+        "platform": { "status": "unverified", "verifiedOn": "2026-12-09", "commit": "7ad37590056acb759d590ffd1599cb9ec670ace5", "evidence": [], "platforms": [], "findingCount": 0, "note": "Native plugin behavior remains open on all desktop targets." }
+      }
+    },
+    {
       "source": "src/plugins/BuildServerIntegration/AppVeyorIntegration/Settings/AppVeyorSettingsUserControl.Designer.cs",
       "twin": "src/plugins/BuildServerIntegration/AppVeyorIntegration/Settings/AppVeyorSettingsUserControl.axaml",
       "complete": false,
