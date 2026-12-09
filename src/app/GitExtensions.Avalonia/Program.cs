@@ -407,13 +407,9 @@ internal static class Program
             FilePickerOpenOptions options = new()
             {
                 AllowMultiple = false,
-                FileTypeFilter = AppPlatform.IsWindows
-                    ?
-                    [
-                        new FilePickerFileType("git.exe") { Patterns = ["git.exe"] },
-                        new FilePickerFileType("git.cmd") { Patterns = ["git.cmd"] },
-                    ]
-                    : [new FilePickerFileType("git") { Patterns = ["git"] }],
+                FileTypeFilter = ExecutableFilePatterns.For("git", includeWindowsCommandScript: true)
+                    .Select(pattern => new FilePickerFileType(pattern) { Patterns = [pattern] })
+                    .ToArray(),
             };
             return NativePicker.PickPathAsync(owner, options, initialDirectory: null);
         }
