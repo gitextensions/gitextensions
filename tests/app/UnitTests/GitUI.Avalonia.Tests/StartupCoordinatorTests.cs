@@ -158,14 +158,10 @@ public sealed class StartupCoordinatorTests
     [TestCase(true)]
     public async Task Missing_git_find_action_should_apply_the_selected_executable_before_retrying(bool pickExecutable)
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            Assert.Ignore("This fixture validates the original Windows executable filters.");
-        }
-
         using AppSettingsTestScope settings = new();
         AppSettings.CheckSettings = true;
-        string executable = Path.Combine(Path.GetTempPath(), "Git Extensions", "git.exe");
+        string[] executableNames = OperatingSystem.IsWindows() ? ["git.exe", "git.cmd"] : ["git"];
+        string executable = Path.Combine(Path.GetTempPath(), "Git Extensions", executableNames[0]);
         IStorageFile pickedFile = Substitute.For<IStorageFile>();
         pickedFile.Path.Returns(new Uri(executable));
         IStorageProvider storage = Substitute.For<IStorageProvider>();
@@ -193,7 +189,8 @@ public sealed class StartupCoordinatorTests
         observer.Failure.Should().BeNull();
         solveCalls.Should().Be(2);
         await storage.Received(1).OpenFilePickerAsync(Arg.Is<FilePickerOpenOptions>(options =>
-            options.FileTypeFilter!.SelectMany(type => type.Patterns!).SequenceEqual(new[] { "git.exe", "git.cmd" })));
+            options.FileTypeFilter!.Select(type => type.Name).SequenceEqual(executableNames)
+            && options.FileTypeFilter!.All(type => type.Patterns!.SequenceEqual(new[] { type.Name }))));
     }
 
     [Test]

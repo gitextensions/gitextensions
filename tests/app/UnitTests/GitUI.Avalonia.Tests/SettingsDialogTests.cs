@@ -2774,6 +2774,14 @@ public sealed class SettingsDialogTests
             Dispatcher.UIThread.RunJobs();
             string expected = change == "detached" ? originalPath : pickedPath;
             target.Text.Should().Be(expected);
+            if (git)
+            {
+                string[] executableNames = OperatingSystem.IsWindows() ? ["git.exe", "git.cmd"] : ["git"];
+                await provider.Received(1).OpenFilePickerAsync(Arg.Is<FilePickerOpenOptions>(options =>
+                    options.FileTypeFilter != null && options.FileTypeFilter.Count == 2
+                    && options.FileTypeFilter[0].Patterns!.SequenceEqual(executableNames)
+                    && options.FileTypeFilter[1] == FilePickerFileTypes.All));
+            }
         }
         finally
         {
