@@ -324,20 +324,35 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
     /// <summary>
     ///  Returns true if the lane may be moved to the right by <paramref name="by"/> lanes using <see cref="MoveLanesRight(int, int)"/>.
     ///  Return false if moving the lane is not allowed because this would move the revision node,
-    ///  which is fixed in a reserved lane.
+    ///  which is fixed in a reserved lane, or a segment in its reserved lane (e.g. a placeholder).
     /// </summary>
     public bool LaneMayBeMoved(int lane, int by = 1)
     {
         BuildSegmentLanes();
-        if (!_revisionLaneIsFixed || _revisionLane < lane)
+        if (by <= 0)
         {
-            // ok, no fixed revision lane to the right of the moved lane
             return true;
         }
 
-        // Each step of the move uses up the next gap to the right. The revision node stays only if all steps are absorbed by gaps before it.
-        int gapsBeforeRevisionLane = _gaps?.Count(gap => gap > lane && gap < _revisionLane) ?? 0;
-        return gapsBeforeRevisionLane >= by;
+        // Each step of the move uses up the next gap to the right.
+        // So the lanes from 'lane' up to the by-th gap to the right are moved.
+        int[] gapsToTheRight = _gaps is null ? [] : [.. _gaps.Where(gap => gap > lane).Order()];
+        int endOfMovedLanes = by <= gapsToTheRight.Length ? gapsToTheRight[by - 1] : int.MaxValue;
+
+        if (_revisionLaneIsFixed && _revisionLane >= lane && _revisionLane < endOfMovedLanes)
+        {
+            return false;
+        }
+
+        foreach ((RevisionGraphSegment segment, Lane segmentLane) in _segmentLanes!)
+        {
+            if (segment.ReservedLaneIndex == segmentLane.Index && segmentLane.Index >= lane && segmentLane.Index < endOfMovedLanes)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public void MoveLanesRight(int fromLane, int by)

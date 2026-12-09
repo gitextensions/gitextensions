@@ -646,6 +646,18 @@ public class RevisionGraphTests
     }
 
     [Test]
+    public async Task DiagonalStraighteningDoesNotMoveReservedLanes([Values] bool mergeGraphLanesHavingCommonParent)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.StraightenGraphDiagonals.Value = true;
+        AppSettings.ReservedLanesBranchNames.Value = "A;B";
+
+        // Diagonal straightening below 4 must not move A's lane (its placeholder and the merge 4->0 using it) and B's lane (5->2).
+        // That made A's and B's lanes cross.
+        await VerifyGraphLayoutAsync(" 0::A 1:0 2 3 4:1,0 5:2:B 6 7:5 8:4 9:6 10:7 ");
+    }
+
+    [Test]
     public async Task ArtificialCommitsCanUseReservedLaneBeforeFirstNode(
         [Values] bool mergeCommonParent,
         [Values] bool withLaterMerge,

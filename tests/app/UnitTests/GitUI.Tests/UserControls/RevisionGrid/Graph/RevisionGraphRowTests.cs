@@ -136,6 +136,36 @@ public class RevisionGraphRowTests
         }
     }
 
+    [TestCase(0, 1, true)] // the gap at lane 1 absorbs the move
+    [TestCase(0, 2, false)] // the second step would move the placeholder
+    [TestCase(2, 1, false)] // the revision node (not fixed) would push the placeholder
+    [TestCase(3, 1, false)] // the lane of the placeholder itself
+    [TestCase(4, 1, true)] // right of the placeholder
+    public void LaneMayBeMoved_should_return_whether_a_segment_in_its_reserved_lane_stays(int lane, int by, bool expected)
+    {
+        // Lanes: 0: _segment1, 1: gap, 2: revision node (not fixed), 3: placeholder in its reserved lane 3
+        RevisionGraphRow revisionGraphRow = CreateRowWithPlaceholderAndGap(out RevisionGraphSegment placeholder);
+
+        revisionGraphRow.LaneMayBeMoved(lane, by).Should().Be(expected);
+
+        // Verify the prediction by actually moving the lanes in a new row
+        RevisionGraphRow movedRow = CreateRowWithPlaceholderAndGap(out RevisionGraphSegment movedPlaceholder);
+        movedRow.MoveLanesRight(lane, by);
+        (movedRow.GetLaneForSegment(movedPlaceholder).Index == 3).Should().Be(expected);
+
+        RevisionGraphRow CreateRowWithPlaceholderAndGap(out RevisionGraphSegment placeholder)
+        {
+            RevisionGraphRevision revision = new(ObjectId.Random(), guessScore: 0);
+            RevisionGraphSegment revisionSegment = new(parent: new(ObjectId.Random(), guessScore: 0), child: revision);
+            placeholder = new(parent: new(ObjectId.Random(), guessScore: 0), child: null!) { ReservedLaneIndex = 3 };
+            RevisionGraphRow row = new(revision, [_segment1, revisionSegment, placeholder], mergeGraphLanesHavingCommonParent: false, minimumRevisionLane: 2);
+            row.GetLaneForSegment(_segment1).Index.Should().Be(0);
+            row.GetCurrentRevisionLane().Should().Be(2);
+            row.GetLaneForSegment(placeholder).Index.Should().Be(3);
+            return row;
+        }
+    }
+
     [Test]
     public void Revision_node_should_be_placed_at_minimumRevisionLane_without_moving_the_lanes_to_its_right()
     {
