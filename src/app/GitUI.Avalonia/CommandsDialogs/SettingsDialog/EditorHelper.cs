@@ -1,4 +1,5 @@
 using GitCommands;
+using GitExtensions.Platform;
 using GitUI.Compat;
 
 namespace GitUI.CommandsDialogs.SettingsDialog;
@@ -7,7 +8,7 @@ public static class EditorHelper
 {
     public static string[] GetEditors()
     {
-        if (!OperatingSystem.IsWindows())
+        if (!AppPlatform.IsWindows)
         {
             return
             [

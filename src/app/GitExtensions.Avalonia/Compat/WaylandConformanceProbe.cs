@@ -9,6 +9,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using GitExtensions.Platform;
 
 namespace GitExtensions.Compat;
 
@@ -86,7 +87,7 @@ internal sealed class WaylandConformanceProbe
         string? x11ReportPath = Environment.GetEnvironmentVariable(X11ReportPathEnvironmentVariable);
         string? x11Display = Environment.GetEnvironmentVariable("DISPLAY");
         string? backend = SelectBackend(
-            OperatingSystem.IsLinux(),
+            AppPlatform.IsLinux,
             waylandReportPath,
             waylandDisplay,
             x11ReportPath,

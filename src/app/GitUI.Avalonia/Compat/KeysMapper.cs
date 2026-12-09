@@ -1,4 +1,5 @@
 ﻿using Avalonia.Input;
+using GitExtensions.Platform;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.Compat;
@@ -7,7 +8,7 @@ namespace GitUI.Compat;
 internal static class KeysMapper
 {
     public static KeyGesture? ToKeyGesture(WinFormsShims.Keys? keyData)
-        => ToKeyGesture(keyData, OperatingSystem.IsMacOS());
+        => ToKeyGesture(keyData, AppPlatform.IsMacOS);
 
     // parity-scaffolding: Verifies the macOS Command projection on Windows and Linux test hosts.
     internal static KeyGesture? ToKeyGesture(WinFormsShims.Keys? keyData, bool useMetaForControl)

@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using GitExtensions.Platform;
 using Point = Avalonia.Point;
 using Size = Avalonia.Size;
 
@@ -203,7 +204,7 @@ internal sealed class DashboardLinkLabel : WinFormsControls.LinkLabel
     }
 
     private static uint GetHoverSetting(uint setting, uint fallback)
-        => OperatingSystem.IsWindows() && SystemParametersInfo(setting, 0, out uint value, 0) && value > 0
+        => AppPlatform.IsWindows && SystemParametersInfo(setting, 0, out uint value, 0) && value > 0
             ? value : fallback;
 
     private Rect GetCaptionBounds(bool includeOverhang)

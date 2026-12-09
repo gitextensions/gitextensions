@@ -11,6 +11,7 @@ using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.VisualTree;
+using GitExtensions.Platform;
 using AvaloniaToolTip = Avalonia.Controls.ToolTip;
 using Point = Avalonia.Point;
 using Size = Avalonia.Size;
@@ -348,7 +349,7 @@ internal sealed class NativeToolStripSplitContent : Panel
         }
 
         string display = TranslationCompat.GetConvertMnemonics(owner) ? AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(text) : text;
-        string measuredCaption = OperatingSystem.IsWindows() ? display.Replace("&", "&&", StringComparison.Ordinal) : display;
+        string measuredCaption = AppPlatform.IsWindows ? display.Replace("&", "&&", StringComparison.Ordinal) : display;
         Size measured = WinFormsTextMeasurer.MeasureTextRenderer(owner, measuredCaption);
         if (display.Length == 0)
         {

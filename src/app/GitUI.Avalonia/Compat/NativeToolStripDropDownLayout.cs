@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using GitExtensions.Platform;
 using Size = Avalonia.Size;
 
 namespace GitUI.Compat;
@@ -39,7 +40,7 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
 
         // ToolStrip has its own default menu font, not the enclosing Form's ambient font.
         // A real native-strip owner or an authored local/conditional font still takes precedence.
-        FontFamily defaultFamily = OperatingSystem.IsWindows() ? new FontFamily("Segoe UI") : FontManager.Current.DefaultFontFamily;
+        FontFamily defaultFamily = AppPlatform.IsWindows ? new FontFamily("Segoe UI") : FontManager.Current.DefaultFontFamily;
         _defaultFontValues = SetFont(owner, defaultFamily, 12, FontStyle.Normal, FontWeight.Normal);
         _defaultFontValues.AddRange(SetFont(filter, defaultFamily, 12, FontStyle.Normal, FontWeight.Normal));
         owner.PropertyChanged += OnPropertyChanged;
@@ -148,7 +149,7 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
 
     internal static Size MeasureSourceText(TemplatedControl owner, string text)
     {
-        if (OperatingSystem.IsWindows())
+        if (AppPlatform.IsWindows)
         {
             return WinFormsTextMeasurer.MeasureTextRenderer(owner, text);
         }

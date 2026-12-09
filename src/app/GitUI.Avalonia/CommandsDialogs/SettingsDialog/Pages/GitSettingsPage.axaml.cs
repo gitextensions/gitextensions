@@ -74,13 +74,13 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
         return;
 
         static string FormatEnvironmentName(string name)
-            => OperatingSystem.IsWindows() ? $"%{name}%" : $"${name}";
+            => AppPlatform.IsWindows ? $"%{name}%" : $"${name}";
     }
 
     protected override void PageToSettings()
     {
         AppSettings.GitCommandValue = GitPath.Text ?? string.Empty;
-        if (OperatingSystem.IsWindows())
+        if (AppPlatform.IsWindows)
         {
             AppSettings.LinuxToolsDir = LinuxToolsDir.Text ?? string.Empty;
         }
@@ -113,7 +113,7 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
                 FlatpakCredentials.ForgetBuiltInCredentialsAsync);
         }
 
-        if (OperatingSystem.IsWindows())
+        if (AppPlatform.IsWindows)
         {
             return;
         }
@@ -144,7 +144,7 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
             [
                 new FilePickerFileType("Git")
                 {
-                    Patterns = OperatingSystem.IsWindows() ? ["git.exe", "git.cmd"] : ["git"],
+                    Patterns = AppPlatform.IsWindows ? ["git.exe", "git.cmd"] : ["git"],
                 },
                 FilePickerFileTypes.All,
             ],
@@ -178,7 +178,7 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
 
     private void LinuxToolsDir_TextChanged(object? sender, EventArgs e)
     {
-        if (!IsLoadingSettings && OperatingSystem.IsWindows())
+        if (!IsLoadingSettings && AppPlatform.IsWindows)
         {
             // If user pastes text or types in the box be sure to validate and save in the settings.
             CheckSettingsLogic.SolveLinuxToolsDir(LinuxToolsDir.Text?.Trim());

@@ -83,7 +83,7 @@ public sealed class PluginDiscoveryTests
 
         string? path = UserPluginsDirectory.GetTestAccessor().GetPath(
             "local-data",
-            flatpakId: null,
+            isFlatpak: false,
             xdgDataHome: null,
             path => throw new UnauthorizedAccessException($"Denied {path}"),
             diagnostics.Add);
@@ -102,7 +102,7 @@ public sealed class PluginDiscoveryTests
 
         string? path = UserPluginsDirectory.GetTestAccessor().GetPath(
             null,
-            flatpakId: null,
+            isFlatpak: false,
             xdgDataHome: null,
             _ => throw new AssertionException("No directory should be accessed."),
             diagnostics.Add);
@@ -120,7 +120,7 @@ public sealed class PluginDiscoveryTests
 
         string? path = UserPluginsDirectory.GetTestAccessor().GetPath(
             localApplicationDataPath: "portable-install",
-            flatpakId: "com.github.gitextensions.GitExtensions.Avalonia.Devel",
+            isFlatpak: true,
             xdgDataHome: "/sandbox/data",
             accessedPaths.Add,
             _ => throw new AssertionException("No diagnostic should be written."));
@@ -137,7 +137,7 @@ public sealed class PluginDiscoveryTests
 
         string? path = UserPluginsDirectory.GetTestAccessor().GetPath(
             localApplicationDataPath: "host-local-data",
-            flatpakId: "com.github.gitextensions.GitExtensions.Avalonia.Devel",
+            isFlatpak: true,
             xdgDataHome: null,
             _ => throw new AssertionException("No directory should be accessed."),
             diagnostics.Add);

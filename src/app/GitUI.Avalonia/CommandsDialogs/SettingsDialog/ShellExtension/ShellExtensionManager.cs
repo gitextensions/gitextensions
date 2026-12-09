@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Reflection;
 using GitCommands;
 using GitExtensions.Extensibility;
+using GitExtensions.Platform;
 using Microsoft.Win32;
 
 namespace GitUI.CommandsDialogs.SettingsDialog.ShellExtension;
@@ -30,7 +31,7 @@ public static class ShellExtensionManager
         /// <returns><see langword="true"/> if the extension is registered; otherwise <see langword="false"/>.</returns>
     public static bool IsRegistered()
     {
-        if (!OperatingSystem.IsWindows())
+        if (!AppPlatform.IsWindows)
         {
             return false;
         }

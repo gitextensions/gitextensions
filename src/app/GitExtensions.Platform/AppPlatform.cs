@@ -49,6 +49,13 @@ public static class AppPlatform
     internal static T CreateTaskbarIntegration<T>(Func<T> windows, Func<T> mac, Func<T> linux, Func<T> unsupported)
         => IsWindows ? windows() : IsMacOS ? mac() : IsLinux ? linux() : unsupported();
 
+    /// <summary>
+    ///  Whether Windows is at least the requested version.
+    /// </summary>
+    [SupportedOSPlatformGuard("windows")]
+    public static bool IsWindowsVersionAtLeast(int major, int minor = 0, int build = 0, int revision = 0)
+        => OperatingSystem.IsWindowsVersionAtLeast(major, minor, build, revision);
+
     private static Services CreateServices(bool isFlatpak)
         => new(isFlatpak, isFlatpak ? new FlatpakHostEnvironment() : new DirectHostEnvironment());
 

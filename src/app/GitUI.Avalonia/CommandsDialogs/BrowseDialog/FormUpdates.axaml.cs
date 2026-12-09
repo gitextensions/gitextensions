@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Platform;
 using GitExtensions.Platform.Update;
 using GitExtUtils;
 using GitUI.Compat;
@@ -231,7 +232,7 @@ public partial class FormUpdates : GitExtensionsDialog
         linkChangeLog.IsVisible = true;
         linkDirectDownload.IsVisible = true;
 
-        if (OperatingSystem.IsWindows()
+        if (AppPlatform.IsWindows
             && UpdateRequired(
                 _requiredNetRuntimeVersion,
                 UserEnvironmentInformation.GetDotnetDesktopRuntimeVersions()))
@@ -290,7 +291,7 @@ public partial class FormUpdates : GitExtensionsDialog
 
     private void DisplayNetRuntimeLink(string format, Version requiredNetRuntimeVersion)
     {
-        if (requiredNetRuntimeVersion is null || !OperatingSystem.IsWindows())
+        if (requiredNetRuntimeVersion is null || !AppPlatform.IsWindows)
         {
             linkRequiredDotNetRuntime.IsVisible = false;
             return;

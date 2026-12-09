@@ -2,6 +2,7 @@ using System.Runtime.Versioning;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform;
 using GitExtensions.Platform.Git;
 using Microsoft.Win32;
 
@@ -41,7 +42,7 @@ public class CheckSettingsLogic
 
     public static bool SolveLinuxToolsDir(string? possibleNewPath = null)
     {
-        if (!OperatingSystem.IsWindows())
+        if (!AppPlatform.IsWindows)
         {
             AppSettings.LinuxToolsDir = string.Empty;
             return true;
@@ -137,9 +138,9 @@ public class CheckSettingsLogic
     public static bool SolveGitExtensionsDir()
         => SolveGitExtensionsDir(
             AppContext.BaseDirectory,
-            () => OperatingSystem.IsWindows() ? AppSettings.GetInstallDir() : null,
+            () => AppPlatform.IsWindows ? AppSettings.GetInstallDir() : null,
             AppSettings.SetInstallDir,
-            portableWindows: OperatingSystem.IsWindows() && AppSettings.IsPortable());
+            portableWindows: AppPlatform.IsWindows && AppSettings.IsPortable());
 
     internal static bool SolveGitExtensionsDir(
         string appDirectory, Func<string?> getInstallDirectory, Action<string> setInstallDirectory, bool portableWindows)
@@ -164,7 +165,7 @@ public class CheckSettingsLogic
 
     public static bool SolveGitCommand(string? possibleNewPath = null)
     {
-        IEnumerable<string> candidates = OperatingSystem.IsWindows()
+        IEnumerable<string> candidates = AppPlatform.IsWindows
             ? GetWindowsCommandLocations(possibleNewPath)
             : GetPortableCommandLocations(possibleNewPath);
 

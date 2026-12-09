@@ -3,6 +3,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using GitExtensions.Platform;
 
 namespace GitUI.Compat.WinFormsControls;
 
@@ -475,7 +476,7 @@ public class MenuStripEx : MenuStrip
                 if (item.Header is null or string)
                 {
                     string text = AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(item.Header as string ?? string.Empty);
-                    if (OperatingSystem.IsWindows())
+                    if (AppPlatform.IsWindows)
                     {
                         text = text.Replace("&", "&&", StringComparison.Ordinal);
                     }

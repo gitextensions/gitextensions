@@ -1,6 +1,7 @@
 using Avalonia.Interactivity;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform;
 using GitExtUtils;
 using GitUI.Compat;
 
@@ -14,8 +15,8 @@ internal partial class CopyPathsToolStripMenuItem : ToolStripMenuItemEx
     {
         InitializeComponent();
 
-        copyFullPathsWslToolStripMenuItem.IsVisible = OperatingSystem.IsWindows();
-        copyFullPathsCygwinToolStripMenuItem.IsVisible = OperatingSystem.IsWindows();
+        copyFullPathsWslToolStripMenuItem.IsVisible = AppPlatform.IsWindows;
+        copyFullPathsCygwinToolStripMenuItem.IsVisible = AppPlatform.IsWindows;
         Click += CopyFullPathsNativeToolStripMenuItem_Click;
         copyRelativePathsPosixToolStripMenuItem.Click += CopyRelativePathsPosixToolStripMenuItem_Click;
         copyRelativePathsNativeToolStripMenuItem.Click += CopyRelativePathsNativeToolStripMenuItem_Click;

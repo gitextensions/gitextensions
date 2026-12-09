@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Avalonia.Controls;
+using GitExtensions.Platform;
 
 namespace GitUI.Compat;
 
@@ -16,9 +17,9 @@ internal static class NativeApplicationChooser
     private static Func<ProcessStartInfo, Task<bool>> _startApplication = DesktopApplications.StartApplicationAsync;
 
     internal static Task<bool> OpenAsync(TopLevel owner, string target)
-        => OperatingSystem.IsWindows()
+        => AppPlatform.IsWindows
             ? Task.FromResult(OpenOnWindows(owner, target))
-            : OperatingSystem.IsMacOS()
+            : AppPlatform.IsMacOS
                 ? OpenOnMacOSAsync(owner, target)
                 : Task.FromResult(false);
 

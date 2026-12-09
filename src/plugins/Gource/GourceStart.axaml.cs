@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Avalonia.Platform.Storage;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform;
 using GitExtUtils;
 using GitUI;
 using GitUI.Avatars;
@@ -180,7 +181,7 @@ public partial class GourceStart : ResourceManager.GitExtensionsFormBase
         {
             FileTypeFilter =
             [
-                new FilePickerFileType("Gource") { Patterns = OperatingSystem.IsWindows() ? ["gource.exe"] : ["gource"] },
+                new FilePickerFileType("Gource") { Patterns = AppPlatform.IsWindows ? ["gource.exe"] : ["gource"] },
             ],
         };
         string? selectedPath = NativePicker.PickPath(this, options, Path.GetDirectoryName(GourcePath.Text));

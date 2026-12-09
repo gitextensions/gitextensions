@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Media;
 using GitCommands;
+using GitExtensions.Platform;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.Compat;
@@ -17,7 +18,7 @@ public static class AvaloniaFontSettings
     /// <summary>Replaces the Windows design-time monospace defaults before any view is created.</summary>
     public static void InstallPlatformDefaults(Application application)
     {
-        if (OperatingSystem.IsWindows())
+        if (AppPlatform.IsWindows)
         {
             return;
         }
@@ -68,7 +69,7 @@ public static class AvaloniaFontSettings
         => resourcePrefix is "GitExtensionsFixedWidth" or "GitExtensionsMonospace";
 
     internal static FontFamily GetMonospaceFontFamily(string fontName)
-        => new(!OperatingSystem.IsWindows() && string.Equals(fontName, WinFormsDefaultMonospaceFontName, StringComparison.OrdinalIgnoreCase)
+        => new(!AppPlatform.IsWindows && string.Equals(fontName, WinFormsDefaultMonospaceFontName, StringComparison.OrdinalIgnoreCase)
             ? GetPlatformMonospaceFontName()
             : fontName);
 
@@ -79,5 +80,5 @@ public static class AvaloniaFontSettings
         => (float)(deviceIndependentPixels / DeviceIndependentPixelsPerPoint);
 
     private static string GetPlatformMonospaceFontName()
-        => OperatingSystem.IsMacOS() ? "Menlo" : "DejaVu Sans Mono";
+        => AppPlatform.IsMacOS ? "Menlo" : "DejaVu Sans Mono";
 }

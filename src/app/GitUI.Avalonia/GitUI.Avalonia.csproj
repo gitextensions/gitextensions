@@ -261,4 +261,6 @@
     <ProjectReference Include="..\GitExtensions.Platform\GitExtensions.Platform.csproj" />
   </ItemGroup>
 
+  <Import Project="$(RepoRoot)eng/avalonia/PortSourceGuards.targets" />
+
 </Project>

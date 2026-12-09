@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using GitCommands.Config;
 using GitExtensions.Extensibility.Configurations;
+using GitExtensions.Platform;
 using GitUIPluginInterfaces.BuildServerIntegration;
 
 namespace GitUI.BuildServerIntegration;
@@ -12,7 +13,7 @@ internal static class LegacyBuildServerCredentialStore
     private static readonly ExternalIO DefaultIO = new(
         () => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IsolatedStorage"),
         Unprotect,
-        OperatingSystem.IsWindows);
+        static () => AppPlatform.IsWindows);
 
     // parity-scaffolding: isolate only external platform, filesystem-root and decryption I/O in the current test flow.
     private static readonly AsyncLocal<ExternalIO?> TestIO = new();
@@ -146,7 +147,7 @@ internal static class LegacyBuildServerCredentialStore
 
     private static byte[] Unprotect(byte[] protectedData)
     {
-        if (!OperatingSystem.IsWindows())
+        if (!AppPlatform.IsWindows)
         {
             throw new PlatformNotSupportedException("Original encrypted credentials require Windows data protection.");
         }

@@ -1749,7 +1749,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     // Cross-platform constraint: a confined app cannot execute a host terminal.
     private void userShell_Click(object? sender, EventArgs e)
     {
-        if (OperatingSystem.IsWindows()
+        if (AppPlatform.IsWindows
             && (sender as Control)?.Tag is IShellDescriptor shell
             && shell.ExecutablePath is { } executablePath)
         {

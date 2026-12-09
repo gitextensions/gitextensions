@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using GitExtensions.Platform;
 
 namespace GitUI.Compat;
 
@@ -82,7 +83,7 @@ internal sealed class NativeTreeScrollAdapter
         // Windows exposes the source setting directly. Avalonia's platform settings
         // provide no cross-desktop wheel-lines preference; other platforms use the
         // documented three-line substitute, rather than guessing a desktop's setting.
-        return OperatingSystem.IsWindows() && SystemParametersInfo(0x68, 0, out uint lines, 0)
+        return AppPlatform.IsWindows && SystemParametersInfo(0x68, 0, out uint lines, 0)
             ? unchecked((int)lines) : PortableWheelScrollLines;
     }
 

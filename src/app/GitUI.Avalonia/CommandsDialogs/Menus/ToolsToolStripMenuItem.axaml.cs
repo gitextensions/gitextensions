@@ -35,7 +35,7 @@ internal partial class ToolsToolStripMenuItem : ToolStripMenuItemEx
         startAuthenticationAgentToolStripMenuItem.Click += StartAuthenticationAgentToolStripMenuItemClick;
         generateOrImportKeyToolStripMenuItem.Click += GenerateOrImportKeyToolStripMenuItemClick;
 
-        if (!OperatingSystem.IsWindows())
+        if (!AppPlatform.IsWindows)
         {
             toolStripSeparator6.IsVisible = false;
             PuTTYToolStripMenuItem.IsVisible = false;
@@ -124,7 +124,7 @@ internal partial class ToolsToolStripMenuItem : ToolStripMenuItemEx
     // Cross-platform constraint: a confined app cannot execute a host terminal.
     private void gitBashToolStripMenuItem_Click(object? sender, EventArgs e)
     {
-        if (OperatingSystem.IsWindows())
+        if (AppPlatform.IsWindows)
         {
             if (gitBashToolStripMenuItem.Tag is not IShellDescriptor shell)
             {

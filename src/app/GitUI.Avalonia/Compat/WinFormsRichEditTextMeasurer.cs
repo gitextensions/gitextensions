@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Avalonia.Media;
+using GitExtensions.Platform;
 
 namespace GitUI.Compat;
 
@@ -16,11 +17,11 @@ internal static class WinFormsRichEditTextMeasurer
     ///  Shares LOGFONT conversions for one synchronous layout or content update.
     /// </summary>
     internal static IDisposable? BeginFontMeasurementBatch(TextBlock owner)
-        => OperatingSystem.IsWindows() ? _fontBatch = new FontMeasurementBatch(owner, _fontBatch) : null;
+        => AppPlatform.IsWindows ? _fontBatch = new FontMeasurementBatch(owner, _fontBatch) : null;
 
     public static double GetLineHeight(TextBlock owner)
     {
-        if (OperatingSystem.IsWindows() && TryMeasureNativeFont(owner, null, owner.FontSize, out int height, out _, out _))
+        if (AppPlatform.IsWindows && TryMeasureNativeFont(owner, null, owner.FontSize, out int height, out _, out _))
         {
             return height;
         }
@@ -36,7 +37,7 @@ internal static class WinFormsRichEditTextMeasurer
 
         // Keep the framework's font fallback and complex-script shaping. The native
         // advance boundary below is for directly represented, left-to-right characters.
-        return OperatingSystem.IsWindows()
+        return AppPlatform.IsWindows
             && text.All(character => character is >= ' ' and <= '~')
             && TryMeasureNativeFont(owner, text, fontSize ?? owner.FontSize, out _, out advances, out _);
     }
@@ -44,7 +45,7 @@ internal static class WinFormsRichEditTextMeasurer
     public static bool TryGetTextWidth(TextBlock owner, string text, out double width)
     {
         width = 0;
-        if (!OperatingSystem.IsWindows()
+        if (!AppPlatform.IsWindows
             || !TryMeasureNativeFont(owner, text, owner.FontSize, out _, out int[] advances, out _))
         {
             return false;
@@ -56,7 +57,7 @@ internal static class WinFormsRichEditTextMeasurer
 
     public static double GetFontSize(TextBlock owner, bool rtfRoundTrip = false)
     {
-        if (!OperatingSystem.IsWindows()
+        if (!AppPlatform.IsWindows
             || !TryMeasureNativeFont(owner, null, owner.FontSize, out _, out _, out int nativeEmSize))
         {
             return owner.FontSize;
