@@ -29,7 +29,8 @@ internal static class WinFormsGraphicsTextMeasurer
         FontFamily fontFamily,
         FontStyle fontStyle,
         FontWeight fontWeight,
-        double fontSizeDip)
+        double fontSizeDip,
+        double renderScale = 1)
     {
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(fontFamily);
@@ -45,8 +46,9 @@ internal static class WinFormsGraphicsTextMeasurer
 
         int style = (fontWeight >= FontWeight.Bold ? 1 : 0) | (fontStyle == FontStyle.Italic ? 2 : 0);
         float points = (float)(fontSizeDip * PointsPerInch / NativeDpi);
-        MeasurementKey key = new(value, fontFamily.Name, points, style);
-        if (AppPlatform.IsWindows && IsNativeDpiContext())
+        int dpi = (int)Math.Round(NativeDpi * renderScale);
+        MeasurementKey key = new(value, fontFamily.Name, points, style, dpi);
+        if (AppPlatform.IsWindows && IsMatchingDpiContext(dpi))
         {
             lock (CacheLock)
             {
@@ -109,8 +111,8 @@ internal static class WinFormsGraphicsTextMeasurer
     public static int GetFontHeight(FontFamily fontFamily, FontStyle fontStyle, FontWeight fontWeight, double fontSize)
     {
         int style = (fontWeight >= FontWeight.Bold ? 1 : 0) | (fontStyle == FontStyle.Italic ? 2 : 0);
-        MeasurementKey key = new(string.Empty, fontFamily.Name, (float)(fontSize * PointsPerInch / NativeDpi), style);
-        if (AppPlatform.IsWindows && IsNativeDpiContext()
+        MeasurementKey key = new(string.Empty, fontFamily.Name, (float)(fontSize * PointsPerInch / NativeDpi), style, NativeDpi);
+        if (AppPlatform.IsWindows && IsMatchingDpiContext(NativeDpi)
             && TryMeasureNativeSize(key, out Size measured, measureFontHeight: true))
         {
             return (int)measured.Height;
@@ -146,7 +148,7 @@ internal static class WinFormsGraphicsTextMeasurer
                 || GdipCreateFromHDC(deviceContext, out graphics) != 0
                 || GdipGetDpiX(graphics, out float dpiX) != 0
                 || GdipGetDpiY(graphics, out float dpiY) != 0
-                || dpiX != NativeDpi || dpiY != NativeDpi
+                || dpiX != key.Dpi || dpiY != key.Dpi
                 || GdipCreateFontFamilyFromName(key.Family, 0, out family) != 0
                 || GdipCreateFont(family, key.Points, key.Style, UnitPoint, out font) != 0)
             {
@@ -155,7 +157,7 @@ internal static class WinFormsGraphicsTextMeasurer
 
             if (measureFontHeight)
             {
-                if (GdipGetFontHeightGivenDPI(font, NativeDpi, out float height) != 0 || !float.IsFinite(height) || height <= 0)
+                if (GdipGetFontHeightGivenDPI(font, key.Dpi, out float height) != 0 || !float.IsFinite(height) || height <= 0)
                 {
                     return false;
                 }
@@ -175,7 +177,8 @@ internal static class WinFormsGraphicsTextMeasurer
                 return false;
             }
 
-            size = new Size(bounds.Width, bounds.Height);
+            double dip = (double)NativeDpi / key.Dpi;
+            size = new Size(bounds.Width * dip, bounds.Height * dip);
             return true;
         }
         finally
@@ -204,7 +207,7 @@ internal static class WinFormsGraphicsTextMeasurer
         }
     }
 
-    private static bool IsNativeDpiContext()
+    private static bool IsMatchingDpiContext(int dpi)
     {
         nint deviceContext = GetDC(0);
         if (deviceContext == 0)
@@ -215,9 +218,9 @@ internal static class WinFormsGraphicsTextMeasurer
         try
         {
             // Check the actual DC before cache lookup as well as before measurement.
-            // A later non-96 context must not reuse a previous native-96 result.
-            return GetDeviceCaps(deviceContext, LogicalPixelsX) == NativeDpi
-                && GetDeviceCaps(deviceContext, LogicalPixelsY) == NativeDpi;
+            // The cached native measurement belongs to the same DPI as the request.
+            return GetDeviceCaps(deviceContext, LogicalPixelsX) == dpi
+                && GetDeviceCaps(deviceContext, LogicalPixelsY) == dpi;
         }
         finally
         {
@@ -271,7 +274,7 @@ internal static class WinFormsGraphicsTextMeasurer
     [DllImport("gdi32.dll")]
     private static extern int GetDeviceCaps(nint deviceContext, int index);
 
-    private readonly record struct MeasurementKey(string Value, string Family, float Points, int Style);
+    private readonly record struct MeasurementKey(string Value, string Family, float Points, int Style, int Dpi);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NativeRectangle
