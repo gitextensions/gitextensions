@@ -245,11 +245,7 @@ public sealed class WorktreeTreeTests
     [TestCase("SYSTEMROOT")]
     [TestCase("HOME")]
     public void FillTree_should_abbreviate_a_full_path_in_a_special_folder(string variable)
-    {
-        string? previousFolder = Environment.GetEnvironmentVariable(variable);
-        string folder = Path.Combine(Path.GetPathRoot(Path.GetTempPath())!, $"ge-worktree-variable-{Guid.NewGuid():N}");
-        Environment.SetEnvironmentVariable(variable, folder);
-        try
+        => WithFolderVariable(variable, folder =>
         {
             string path = Path.Combine(folder, "tool", "session", "one");
             FillTree(Main, Worktree(Main, "main"), Worktree(path, "one"));
@@ -257,23 +253,19 @@ public sealed class WorktreeTreeTests
             DumpTree().Should().Equal(
                 "project (main)",
                 $"%{variable}%{Sep}tool{Sep}session{Sep}one (one)");
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(variable, previousFolder);
-        }
-    }
+        });
 
     [AvaloniaTest]
     public void FillTree_should_not_abbreviate_a_folder_which_only_starts_like_a_special_folder()
-    {
-        string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "-other", "one");
-        FillTree(Main, Worktree(Main, "main"), Worktree(path, "one"));
+        => WithFolderVariable("USERPROFILE", folder =>
+        {
+            string path = Path.Combine(folder + "-other", "one");
+            FillTree(Main, Worktree(Main, "main"), Worktree(path, "one"));
 
-        DumpTree().Should().Equal(
-            "project (main)",
-            $"{path} (one)");
-    }
+            DumpTree().Should().Equal(
+                "project (main)",
+                $"{path} (one)");
+        });
 
     [AvaloniaTest]
     public void FillTree_should_show_the_current_worktree_in_bold_and_expand_its_folders()
@@ -524,6 +516,21 @@ public sealed class WorktreeTreeTests
         }
 
         return windowsPath.Replace("D:", "/other-volume", StringComparison.Ordinal).Replace('\\', '/');
+    }
+
+    private static void WithFolderVariable(string variable, Action<string> test)
+    {
+        string? previousFolder = Environment.GetEnvironmentVariable(variable);
+        string folder = Path.Combine(Path.GetPathRoot(Path.GetTempPath())!, $"ge-worktree-variable-{Guid.NewGuid():N}");
+        Environment.SetEnvironmentVariable(variable, folder);
+        try
+        {
+            test(folder);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, previousFolder);
+        }
     }
 
     private void FillTree(string workingDir, params GitWorktree[] worktrees)
