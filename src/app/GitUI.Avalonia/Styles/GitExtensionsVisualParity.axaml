@@ -1330,10 +1330,8 @@
       <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeTabArrowDisabledBrush}" />
     </Style>
   </Style>
-  <!-- FormBrowse's native TabControl paints the unused header strip with Window despite
-       its Control BackColor. Its 96-DPI display rectangle begins 29 DIPs below the header.
-       Scope these template parts to FormBrowse: File History shares the tab class. -->
-  <Style Selector="Window.gitextensions-browse-window TabControl.gitextensions-workspace-tabs">
+  <!-- Browse and File History use the same WinForms tab control and native tab metrics. -->
+  <Style Selector="TabControl.gitextensions-workspace-tabs">
     <Setter Property="Template">
       <ControlTemplate>
         <DockPanel>
@@ -1380,7 +1378,7 @@
       </ControlTemplate>
     </Setter>
   </Style>
-  <Style Selector="Window.gitextensions-browse-window TabControl.gitextensions-workspace-tabs[TabStripPlacement=Top] /template/ ItemsPresenter#PART_ItemsPresenter">
+  <Style Selector="TabControl.gitextensions-workspace-tabs[TabStripPlacement=Top] /template/ ItemsPresenter#PART_ItemsPresenter">
     <!-- Fluent's active top-placement margin overrides the template's source inset.
          Retain its page-overlap allowance while restoring the native first-tab inset. -->
     <Setter Property="Margin" Value="2,0,0,2" />
@@ -1388,7 +1386,7 @@
   <!-- Keep ControlDpiExtensions' source TabItem padding (8,6). Native padding includes the
        outline; subtract the framework border rather than adding it to the allocation.
        The selected outline overpaints its fixed allocation without reflowing its siblings. -->
-  <Style Selector="Window.gitextensions-browse-window TabItem.gitextensions-workspace-tab">
+  <Style Selector="TabControl.gitextensions-workspace-tabs TabItem.gitextensions-workspace-tab">
     <!-- The native selected outline extends beyond its fixed header slot. Keep the
          owner pane's clip, but do not clip that overpainting inside each TabItem. -->
     <Setter Property="ClipToBounds" Value="False" />
@@ -1426,18 +1424,18 @@
       </ControlTemplate>
     </Setter>
   </Style>
-  <Style Selector="Window.gitextensions-browse-window TabItem.gitextensions-workspace-tab:selected /template/ Border#PART_LayoutRoot">
+  <Style Selector="TabControl.gitextensions-workspace-tabs TabItem.gitextensions-workspace-tab:selected /template/ Border#PART_LayoutRoot">
     <!-- Native tabs overpaint two DIPs beyond their fixed allocation. Compensating padding
          keeps the icon/caption fixed horizontally while the complete selected tab rises. -->
     <Setter Property="Margin" Value="-2,0,-2,0" />
     <Setter Property="Padding" Value="9,5" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsBrowseTabSelectedBackgroundBrush}" />
   </Style>
-  <Style Selector="Window.gitextensions-browse-window TabItem.gitextensions-workspace-tab:not(:disabled)">
+  <Style Selector="TabControl.gitextensions-workspace-tabs TabItem.gitextensions-workspace-tab:not(:disabled)">
     <!-- Native enabled tab captions retain ControlText independently of selected/hover state. -->
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsSourceControlTextBrush}" />
   </Style>
-  <Style Selector="Window.gitextensions-browse-window TabItem.gitextensions-workspace-tab:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="TabControl.gitextensions-workspace-tabs TabItem.gitextensions-workspace-tab:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="TextElement.Foreground" Value="{Binding $parent[TabItem].Foreground}" />
   </Style>
   <!-- RichEdit's automatic link foreground follows the native theme, not Fluent's blue link palette. -->

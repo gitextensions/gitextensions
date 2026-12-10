@@ -8,6 +8,7 @@
         xmlns:revisionGrid="clr-namespace:GitUI.UserControls.RevisionGrid"
         xmlns:blame="clr-namespace:GitUI.Blame"
         xmlns:editor="clr-namespace:GitUI.Editor"
+        xmlns:commandsDialogs="using:GitUI.CommandsDialogs"
         x:Class="GitUI.CommandsDialogs.FormFileHistory"
         Width="748" Height="444"
         MinWidth="299" MinHeight="198"
@@ -155,7 +156,7 @@
                     Height="6"
                     ResizeDirection="Rows" />
 
-      <TabControl x:Name="tabControl1"
+      <commandsDialogs:FullBleedTabControl x:Name="tabControl1"
                   Grid.Row="2"
                   Padding="0"
                   Classes="gitextensions-workspace-tabs">
@@ -185,7 +186,7 @@
             <blame:BlameControl x:Name="Blame" />
           </Grid>
         </wf:TabPage>
-      </TabControl>
+      </commandsDialogs:FullBleedTabControl>
     </wf:SplitContainer>
   </Grid>
 </Window>
