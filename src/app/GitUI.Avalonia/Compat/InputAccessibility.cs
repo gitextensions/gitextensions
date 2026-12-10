@@ -190,10 +190,14 @@ internal static class InputAccessibility
             AutomationProperties.SetAutomationId(control, control.Name);
         }
 
-        string? text = GetText(control);
-        if (string.IsNullOrWhiteSpace(AutomationProperties.GetName(control))
-            && AutomationProperties.GetLabeledBy(control) is null
-            && IsActionable(control))
+        string? labelText = AutomationProperties.GetLabeledBy(control) switch
+        {
+            TextBlock textBlock => textBlock.Text,
+            Control label => GetText(label),
+            _ => null,
+        };
+        string? text = string.IsNullOrWhiteSpace(labelText) ? GetText(control) : labelText;
+        if (string.IsNullOrWhiteSpace(AutomationProperties.GetName(control)) && IsActionable(control))
         {
             string name = !string.IsNullOrWhiteSpace(text)
                 ? AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(text)
