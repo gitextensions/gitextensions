@@ -637,6 +637,9 @@ public class RevisionGraph : IRevisionGraphRowProvider
                     segmentsForNode = [];
                 }
 
+                // Derive the lane infos of the start segments from a real incoming segment rather than from a placeholder
+                bool nodeHasIncomingSegment = previousRevisionGraphRow.Segments.Any(s => s.Parent == revision && !s.IsReservedLanePlaceholder);
+
                 // Loop through all segments that do not end in the previous row
                 int prevRevisionSegmentCount = previousRevisionGraphRow.Segments.Count;
                 for (int prevRevisionSegmentIndex = 0; prevRevisionSegmentIndex < prevRevisionSegmentCount; ++prevRevisionSegmentIndex)
@@ -691,7 +694,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
                                 startSegment.LaneInfo = segment.LaneInfo;
                             }
                         }
-                        else
+                        else if (!segment.IsReservedLanePlaceholder || !nodeHasIncomingSegment)
                         {
                             startSegment.LaneInfo ??= segment.LaneInfo is null
                                     ? new LaneInfo(startSegment, prevSegment, nextSegment)
