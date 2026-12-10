@@ -761,7 +761,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
         loadingCompleted = loadingCompleted && lastToCacheRowIndex == lastOrderedNodeIndex;
         int straightenLanesStartIndex = Math.Max(1, startIndex - _straightenLanesLookAhead);
         int straightenLanesLastIndex = loadingCompleted ? lastToCacheRowIndex - 1 : lastToCacheRowIndex - _straightenLanesLookAhead;
-        StraightenLanes(straightenLanesStartIndex, straightenLanesLastIndex, lastLookAheadIndex: lastToCacheRowIndex, _orderedRowCache, Config.StraightenGraphSegmentsLimit, _firstIndexForReservedLane);
+        StraightenLanes(straightenLanesStartIndex, straightenLanesLastIndex, lastLookAheadIndex: lastToCacheRowIndex, _orderedRowCache, Config.StraightenGraphSegmentsLimit);
 
         int straightenDiagonalsLookAhead = _straightenDiagonalsLookAhead;
         if (straightenDiagonalsLookAhead > 0)
@@ -842,7 +842,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
                 })];
         }
 
-        static void StraightenLanes(int startIndex, int lastStraightenIndex, int lastLookAheadIndex, IReadOnlyList<RevisionGraphRow> localOrderedRowCache, int straightenGraphSegmentsLimit, int[] firstIndexForReservedLane)
+        static void StraightenLanes(int startIndex, int lastStraightenIndex, int lastLookAheadIndex, IReadOnlyList<RevisionGraphRow> localOrderedRowCache, int straightenGraphSegmentsLimit)
         {
             // Try to detect this:
             // | | |<-- previous lane
@@ -901,12 +901,6 @@ public class RevisionGraph : IRevisionGraphRowProvider
                     }
 
                     int straightenedCurrentLane = currentLane + 1;
-
-                    while (firstIndexForReservedLane.Length > straightenedCurrentLane && firstIndexForReservedLane[straightenedCurrentLane] > currentIndex)
-                    {
-                        // Skip across reserved lane
-                        ++straightenedCurrentLane;
-                    }
 
                     int lookAheadLane = currentLane;
                     RevisionGraphSegment segmentOrAncestor = currentRow.FirstParentOrSelf(revisionGraphSegment);
