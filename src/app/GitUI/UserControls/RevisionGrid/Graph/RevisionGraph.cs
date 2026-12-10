@@ -1224,6 +1224,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
                 .ToDictionary(x => orderedNodesCache[x.firstRowIndex], x => x.lane);
 
             List<RevisionGraphSegment> mergesFromReservedLane = [];
+            Dictionary<RevisionGraphSegment, int> childRowIndexByMerge = [];
             int workRowIndex = -1;
             int headRowIndex = -1;
             int maxIndex = Math.Min(orderedNodesCount, _firstIndexForReservedLane.Max() + 1);
@@ -1235,6 +1236,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
                     if (laneForReservedRevision.ContainsKey(segment.Parent) && segment.IsIncomingMerge)
                     {
                         mergesFromReservedLane.Add(segment);
+                        childRowIndexByMerge[segment] = i;
                     }
                 }
 
@@ -1255,7 +1257,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
                 RevisionGraphSegment[] segments = mergesFromReservedLane
                     .Where(s => laneForReservedRevision[s.Parent] == lane
                         && // ignore merges from one row to the next: they cross lanes without occupying any lane
-                            orderedNodesCache[orderedNodesCache.IndexOf(s.Child) + 1] != s.Parent)
+                            orderedNodesCache[childRowIndexByMerge[s] + 1] != s.Parent)
                     .ToArray();
 
                 if (workRowIndex != -1 && headRowIndex != -1 && _firstIndexForReservedLane[lane] == headRowIndex && segments.Length == 0)
@@ -1286,7 +1288,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
 
                 int Key(RevisionGraphSegment segment)
                 {
-                    int childRowIndex = orderedNodesCache.IndexOf(segment.Child);
+                    int childRowIndex = childRowIndexByMerge[segment];
                     if (reservedLaneForIndex.TryGetValue(childRowIndex, out int laneForChild) && laneForChild < lane)
                     {
                         // Child lane is to the left: Prefer lower rows
