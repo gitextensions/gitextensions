@@ -2105,6 +2105,17 @@
                 <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemIGT" />
                 <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemChevron" />
               </Grid.ColumnDefinitions>
+              <Border Grid.Column="1"
+                      Name="PART_NativeCheckBackground"
+                      Width="20"
+                      Height="20"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center"
+                      Background="{DynamicResource GitExtensionsMenuCheckBackgroundBrush}"
+                      BorderBrush="{DynamicResource GitExtensionsNativeMenuSelectedBorderBrush}"
+                      BorderThickness="1"
+                      IsHitTestVisible="False"
+                      IsVisible="False" />
               <ContentControl Grid.Column="0"
                               Name="PART_ToggleIconPresenter"
                               IsVisible="False"
@@ -2696,6 +2707,23 @@
     <!-- ToolStrip paints its one-pixel border over the item canvas instead of reserving a
          separate leading/top layout inset. -->
     <Setter Property="Margin" Value="-1,1,0,1" />
+  </Style>
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu MenuItem /template/ ContentControl#PART_ToggleIconPresenter">
+    <!-- The default ToolStripDropDownMenu uses its image margin for checks as well as icons. -->
+    <Setter Property="Grid.Column" Value="1" />
+  </Style>
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu MenuItem /template/ ContentControl#PART_ToggleIconPresenter,
+                   ContextMenu.gitextensions-toolstrip-context-menu MenuItem /template/ ContentControl#PART_IconPresenter">
+    <!-- Center the source 16-DIP image within ToolStripDropDownMenu's 24-DIP image margin. -->
+    <Setter Property="Margin" Value="4,0" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="RenderTransform" Value="{x:Null}" />
+  </Style>
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu MenuItem:checked:toggle:not(.gitextensions-menu-command-toggle) /template/ Border#PART_NativeCheckBackground,
+                   ContextMenu.gitextensions-toolstrip-context-menu MenuItem:checked:radio:not(.gitextensions-menu-command-toggle) /template/ Border#PART_NativeCheckBackground">
+    <!-- ProfessionalRenderer draws the check background in the image margin. -->
+    <Setter Property="IsVisible" Value="True" />
   </Style>
   <Style Selector="MenuFlyoutPresenter">
     <Setter Property="MaxWidth" Value="Infinity" />
