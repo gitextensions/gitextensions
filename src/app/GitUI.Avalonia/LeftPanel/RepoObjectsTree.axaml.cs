@@ -316,7 +316,12 @@ public sealed partial class RepoObjectsTree : GitModuleControl
 
     // Native tree state uses the stable node name/path, not its changing branch/status text.
     internal static string GetNodeIdentity(NodeBase node)
-        => $"{node.GetType().Name}:{(node is SubmoduleNode submodule ? submodule.Info.Path : node.SearchText)}";
+        => $"{node.GetType().Name}:{node switch
+        {
+            SubmoduleNode submodule => submodule.Info.Path,
+            WorktreeFolderNode folder => folder.Directory,
+            _ => node.SearchText,
+        }}";
 
     internal TreeSelectionState CaptureSelectionState(NodeBase root)
     {
@@ -552,10 +557,11 @@ public sealed partial class RepoObjectsTree : GitModuleControl
 
     public void SelectGitRef(string gitRef)
     {
+        // Worktree folders are shown like branch folders, but they are not refs.
         BaseRevisionNode? node = _rootNodes
             .SelectMany(tree => tree.DescendantsAndSelf())
             .OfType<BaseRevisionNode>()
-            .FirstOrDefault(revisionNode => revisionNode.FullPath == gitRef);
+            .FirstOrDefault(revisionNode => revisionNode is not WorktreeFolderNode && revisionNode.FullPath == gitRef);
         if (node is null)
         {
             return;
@@ -1131,6 +1137,8 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         public Avalonia.Controls.ContextMenu ContextMenu => _repoObjectsTree.menuMain;
         public TreeView TreeView => _repoObjectsTree.treeMain;
         public Tree BisectTree => _repoObjectsTree._bisectTree;
+        public WorktreeTree WorktreeTree => _repoObjectsTree._worktreeTree;
+        public Tree TagTree => _repoObjectsTree._tagTree;
 
         public void AddTree(Tree tree) => _repoObjectsTree.AddTree(tree);
 

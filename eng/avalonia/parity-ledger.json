@@ -30333,6 +30333,7 @@
           "verifiedOn": "2026-12-01",
           "commit": "36cd1e29fc0a16aaa84637c9fd99887ed23e2fb8",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20261217/report.md#wave-2--worktree-folders",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/windows-product.trx",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/linux-product.trx",
@@ -31146,6 +31147,7 @@
           "verifiedOn": "2026-12-02",
           "commit": "3292abf4d586cb26586c85d2fbd8f3f618fad852",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20261217/report.md#wave-2--worktree-folders",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/types/GitUI.LeftPanel.Tree.functional-findings.json",
@@ -31230,6 +31232,93 @@
           "platforms": [],
           "findingCount": 0,
           "note": "Windows and WSL headless build gates do not prove Windows, Wayland, X11, Flatpak, and macOS runtime parity. 2026-10-03 batch75: Repository-tree logical underlined filter flags are independent of the single highlighted caret. Source breadth-first search, raw native Info/InfoText color boundary and horizontal/Shift-wheel/vertical-only visibility behavior are covered by consumer-specific regressions. FileStatusList selection is not globally substituted. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-04 batch78: The original owner update/selection-suppression boundary is preserved around async UI node capture, rebuild, same-identity restoration and reveal. Loading, awaiting, cancellation and UI access checks are unchanged. Transient deletion fallback cannot erase logical filters or activate nodes during owner reconstruction; ordinary deletion resumes afterward. Exact async owner regression and existing ref-resort test remain in the product gate; full physical/state/platform coverage remains open. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-04 bounded Browse-threading verification dependency, working-tree basis 98c70f00101020b60e923810afa1767f4d21db90: isolated design-mode construction uses a private ExclusiveTaskRunner/TaskManager/JoinableTaskContext because the previewer has not performed the runtime ThreadHelper bootstrap. The non-design branch retains ThreadHelper.CreateExclusiveTaskRunner unchanged. This construction guard is confined to the Avalonia twin; it does not modify repository-tree behavior or initialize the global runtime context in a preview. Actual Previewability regression outcomes and coverage limitations are recorded in eng/avalonia/parity-evidence/browse-threading-2026-10-04/verification.json; this note does not assert a test or official IDE-preview pass. Historical source/visual/theming/state/platform findings and uncaptured states remain open in their original owners; no complete axis/component claim."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI/LeftPanel/WorktreeFolderNode.cs",
+      "twin": "src/app/GitUI.Avalonia/LeftPanel/WorktreeFolderNode.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "verified",
+          "verifiedOn": "2026-12-10",
+          "commit": "b6a49e5f3de61d05137e42bf8dfc1897c477fa78",
+          "evidence": [
+            "src/app/GitUI/LeftPanel/WorktreeFolderNode.cs",
+            "src/app/GitUI.Avalonia/LeftPanel/WorktreeFolderNode.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The twin retains the original class, members, order and comments. The recorded commit is the base of the working-tree comparison."
+        },
+        "functional": {
+          "status": "partial",
+          "verifiedOn": "2026-12-10",
+          "commit": "b6a49e5f3de61d05137e42bf8dfc1897c477fa78",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/LeftPanel/WorktreeTreeTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs",
+            "eng/avalonia/parity-evidence/run-20261217/report.md#wave-2--worktree-folders"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Coverage includes folder grouping, compaction, directory identity and the folder versus ref and worktree action routes."
+        },
+        "visual": {
+          "status": "partial",
+          "verifiedOn": "2026-12-10",
+          "commit": "b6a49e5f3de61d05137e42bf8dfc1897c477fa78",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261217/report.md#wave-2--worktree-folders"
+          ],
+          "platforms": [
+            "windows",
+            "linux-x11"
+          ],
+          "findingCount": 0,
+          "note": "Native Windows and X11 comparisons at 100% and 150% cover the branch-folder icon, text, indentation and expansion affordance."
+        },
+        "themingAndColor": {
+          "status": "unverified",
+          "verifiedOn": "2026-12-10",
+          "commit": "b6a49e5f3de61d05137e42bf8dfc1897c477fa78",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261217/report.md#wave-2--worktree-folders"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The folder inherits the existing branch-folder palette. The complete theme matrix remains open."
+        },
+        "behavioralState": {
+          "status": "partial",
+          "verifiedOn": "2026-12-10",
+          "commit": "b6a49e5f3de61d05137e42bf8dfc1897c477fa78",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/LeftPanel/WorktreeTreeTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs",
+            "eng/avalonia/parity-evidence/run-20261217/report.md#wave-2--worktree-folders"
+          ],
+          "platforms": [
+            "windows",
+            "linux-x11"
+          ],
+          "findingCount": 0,
+          "note": "Folder expansion and selection use directory identity across refresh."
+        },
+        "platform": {
+          "status": "partial",
+          "verifiedOn": "2026-12-10",
+          "commit": "b6a49e5f3de61d05137e42bf8dfc1897c477fa78",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261217/report.md#wave-2--worktree-folders"
+          ],
+          "platforms": [
+            "windows",
+            "linux-x11"
+          ],
+          "findingCount": 0,
+          "note": "The run report records the checks performed on each platform and scale."
         }
       }
     },
@@ -31326,6 +31415,7 @@
           "verifiedOn": "2026-12-02",
           "commit": "3292abf4d586cb26586c85d2fbd8f3f618fad852",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20261217/report.md#wave-2--worktree-folders",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/types/GitUI.LeftPanel.WorktreeTree.functional-findings.json",
