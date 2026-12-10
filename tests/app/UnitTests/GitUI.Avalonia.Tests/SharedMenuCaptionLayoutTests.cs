@@ -17,6 +17,49 @@ namespace GitExtensionsTests;
 public sealed class SharedMenuCaptionLayoutTests
 {
     [AvaloniaTest]
+    public void ContextMenuStrip_should_share_one_column_for_icons_and_checks()
+    {
+        MenuItem iconItem = new() { Header = "Copy", Icon = new Border { Width = 16, Height = 16 } };
+        MenuItem checkedItem = new() { Header = "Word wrap", ToggleType = MenuItemToggleType.CheckBox, IsChecked = true };
+        ContextMenuStrip menu = new()
+        {
+            Classes = { "gitextensions-toolstrip-context-menu" },
+            Items = { iconItem, checkedItem },
+        };
+        Button target = new() { Content = "Editor", ContextMenu = menu };
+        Window window = new() { Content = target, Width = 400, Height = 250 };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            Point location = target.TranslatePoint(new Rect(target.Bounds.Size).Center, window)!.Value;
+            window.MouseDown(location, MouseButton.Right);
+            window.MouseUp(location, MouseButton.Right);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            menu.IsOpen.Should().BeTrue();
+
+            ContentControl icon = iconItem.GetVisualDescendants().OfType<ContentControl>().Single(control => control.Name == "PART_IconPresenter");
+            ContentControl check = checkedItem.GetVisualDescendants().OfType<ContentControl>().Single(control => control.Name == "PART_ToggleIconPresenter");
+            icon.IsVisible.Should().BeTrue();
+            check.IsVisible.Should().BeTrue();
+            check.Bounds.X.Should().Be(icon.Bounds.X);
+            Grid.GetColumn(check).Should().Be(Grid.GetColumn(icon));
+
+            Border checkBackground = checkedItem.GetVisualDescendants().OfType<Border>().Single(control => control.Name == "PART_NativeCheckBackground");
+            checkBackground.IsVisible.Should().BeTrue();
+            checkBackground.Background.Should().NotBeNull();
+            checkBackground.Bounds.Center.Should().Be(check.Bounds.Center);
+            checkedItem.IsChecked = false;
+            checkBackground.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(1.0)]
     [TestCase(1.25)]
     [TestCase(1.5)]
