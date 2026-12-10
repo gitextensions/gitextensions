@@ -179,6 +179,8 @@ internal abstract class Tree : NodeBase, IDisposable
                     // preserve the native IgnoreSelectionChangedEvent rebuild boundary.
                     OwnerControl.UpdateNodes(() =>
                     {
+                        OnNodesReplacing();
+
                         // remember multi-selected nodes
                         TreeSelectionState selected = OwnerControl.CaptureSelectionState(this);
                         Nodes.Clear();
@@ -222,6 +224,12 @@ internal abstract class Tree : NodeBase, IDisposable
         PostFillTreeViewNode(firstTime);
     }
 
+    // Called on the UI thread when the reloaded nodes are about to replace Nodes, while the TreeView still shows the old ones.
+    // A good place to remember state of the old nodes that PostFillTreeViewNode restores.
+    protected virtual void OnNodesReplacing()
+    {
+    }
+
     // Called after the TreeView has been populated from Nodes. A good place to update properties
     // of the TreeViewNode, such as it's name (TreeViewNode.Text), Expand/Collapse state, and
     // to set selected node (TreeViewNode.TreeView.SelectedNode).
@@ -242,6 +250,30 @@ internal abstract class Tree : NodeBase, IDisposable
         if (node is not null)
         {
             OwnerControl.EnsureVerticallyVisible(node);
+        }
+    }
+
+    // Not named GetTestAccessor, which derived trees use for their own.
+    internal TreeTestAccessor GetTreeTestAccessor()
+        => new(this);
+
+    internal readonly struct TreeTestAccessor(Tree tree)
+    {
+        /// <summary>
+        ///  Replaces the nodes like <see cref="ReloadNodesDetached"/> does once they are loaded.
+        /// </summary>
+        public void ReplaceNodes(Nodes newNodes, bool firstTime)
+        {
+            Tree owner = tree;
+            owner.OwnerControl.UpdateNodes(() =>
+            {
+                owner.OnNodesReplacing();
+                TreeSelectionState selected = owner.OwnerControl.CaptureSelectionState(owner);
+                owner.Nodes.Clear();
+                owner.Nodes.AddNodes(newNodes);
+                owner.FillTreeViewNode(originalSelectedNodeFullNamePath: null, firstTime);
+                owner.OwnerControl.RestoreSelectionState(owner, selected);
+            });
         }
     }
 }
