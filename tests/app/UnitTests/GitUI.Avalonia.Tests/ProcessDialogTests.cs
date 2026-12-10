@@ -1011,6 +1011,116 @@ public sealed class ProcessDialogTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    public void FormRemoteProcess_should_retry_successfully_after_consent_for_the_original_host_key_wording()
+    {
+        CheckHostKeyFailure(
+            "The server's host key is not cached in the registry.\n",
+            expectRetry: true);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void FormRemoteProcess_should_finish_without_prompting_for_plink_085_host_key_wording()
+    {
+        CheckHostKeyFailure(
+            """
+            The host key is not cached for this server:
+              127.0.0.1 (port 59698)
+            You have no guarantee that the server is the computer you
+            think it is.
+            The server's rsa2 key fingerprint is:
+              ssh-rsa 2048 SHA256:Jd07zA8pwJWOacpoji8bMUNZMumOSjKlTdzPfwatFAw
+            Connection abandoned.
+            FATAL ERROR: Cannot confirm a host key in batch mode
+
+            """,
+            expectRetry: false);
+    }
+
+    private void CheckHostKeyFailure(string output, bool expectRetry)
+    {
+        const string remoteUrl = "ssh://parity@127.0.0.1:59698/repository";
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog.Value = false;
+        IConsoleCommandRunner runner = Substitute.For<IConsoleCommandRunner, IDisposable>();
+        runner.Control.Returns(new Border());
+        IConsoleEmulatorsRegistry registry = Substitute.For<IConsoleEmulatorsRegistry>();
+        registry.CreateCommandController().Returns(runner);
+        _serviceContainer.RemoveService(typeof(IConsoleEmulatorsRegistry));
+        _serviceContainer.AddService(registry);
+
+        int starts = 0;
+        runner.When(value => value.StartCommand(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Dictionary<string, string>>()))
+            .Do(_ =>
+            {
+                starts++;
+                if (starts == 2)
+                {
+                    Dispatcher.UIThread.Post(() => runner.CommandProcessExited += Raise.EventWith(runner, new ConsoleProcessExitEventArgs(0)));
+                }
+            });
+
+        using InitializedTestForm owner = new();
+        using FormRemoteProcess form = new(CreateCommands(Path.GetTempPath()), "version");
+        form.SetUrlTryingToConnect(remoteUrl);
+        using IDisposable host = DialogTestSupport.UseNativeMessageBoxes();
+        int prompts = 0;
+        using IDisposable observe = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            prompts++;
+            dialog.Owner.Should().BeSameAs(form);
+            dialog.AnswerMessageBox(accept: true);
+        });
+
+        List<string> connections = [];
+        Func<string, bool> originalConnect = FormRemoteProcess.TestAccessor.ConnectHost;
+        FormRemoteProcess.TestAccessor.ConnectHost = url =>
+        {
+            prompts.Should().Be(1);
+            connections.Add(url);
+            return true;
+        };
+
+        try
+        {
+            owner.Show();
+            form.Show(owner);
+            form.Plink = true;
+            runner.CommandOutputReceived += Raise.EventWith(runner, new ConsoleOutputEventArgs(output));
+            runner.CommandProcessExited += Raise.EventWith(runner, new ConsoleProcessExitEventArgs(1));
+            Stopwatch timeout = Stopwatch.StartNew();
+            while (!form.GetOkButton().IsEnabled && timeout.Elapsed < TimeSpan.FromSeconds(5))
+            {
+                Dispatcher.UIThread.RunJobs();
+                Thread.Sleep(10);
+            }
+
+            form.GetOkButton().IsEnabled.Should().BeTrue();
+            if (expectRetry)
+            {
+                prompts.Should().Be(1);
+                connections.Should().Equal(remoteUrl);
+                starts.Should().Be(2);
+                form.ErrorOccurred().Should().BeFalse();
+            }
+            else
+            {
+                prompts.Should().Be(0);
+                connections.Should().BeEmpty();
+                starts.Should().Be(1);
+                form.ErrorOccurred().Should().BeTrue();
+                form.GetOutputString().Should().Contain("FATAL ERROR: Cannot confirm a host key in batch mode");
+            }
+        }
+        finally
+        {
+            FormRemoteProcess.TestAccessor.ConnectHost = originalConnect;
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [Platform(Include = "Win")]
     [NonParallelizable]
     public void Remote_process_input_should_reject_the_host_key_and_finish_without_restarting()
