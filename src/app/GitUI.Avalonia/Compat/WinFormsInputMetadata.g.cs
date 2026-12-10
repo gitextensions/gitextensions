@@ -738,7 +738,10 @@ internal static class WinFormsInputMetadata
                 new("label2", 0, null, null),
                 new("labelFrom", 0, null, null),
                 new("labelTo", 1, null, null),
+                new("lblBranchFilter", 0, null, null),
                 new("tableLayoutPanel1", 1, null, null),
+                new("tlpnlMultipleBranches", 0, null, null),
+                new("txtBranchFilter", 1, null, null),
             ],
             ["GitUI.CommandsDialogs.FormRebase"] =
             [
@@ -3007,10 +3010,13 @@ internal static class WinFormsInputMetadata
                 new("label2", "Label"),
                 new("labelFrom", "Label"),
                 new("labelTo", "Label"),
+                new("lblBranchFilter", "Label"),
                 new("menuPushSelection", "ContextMenuStrip"),
                 new("selectAllToolStripMenuItem", "ToolStripMenuItem"),
                 new("selectTrackedToolStripMenuItem", "ToolStripMenuItem"),
                 new("tableLayoutPanel1", "TableLayoutPanel"),
+                new("tlpnlMultipleBranches", "TableLayoutPanel"),
+                new("txtBranchFilter", "TextBox"),
                 new("unselectAllToolStripMenuItem", "ToolStripMenuItem"),
             ],
             ["GitUI.CommandsDialogs.FormRebase"] =
@@ -5536,7 +5542,10 @@ internal static class WinFormsInputMetadata
                 new("label2", ["Left"], null, true, new Avalonia.Thickness(0, 0, 0, 0), null, null, null, null, false, false),
                 new("labelFrom", null, null, true, null, null, null, null, null, false, false),
                 new("labelTo", null, null, true, new Avalonia.Thickness(4, 3, 2, 0), null, "MiddleCenter", null, null, false, false),
+                new("lblBranchFilter", null, "Left", true, null, null, "MiddleLeft", null, null, false, false),
                 new("tableLayoutPanel1", ["Top", "Left", "Right"], null, true, null, null, null, null, null, false, false),
+                new("tlpnlMultipleBranches", null, "Fill", null, null, null, null, null, null, false, false),
+                new("txtBranchFilter", ["Left", "Right"], null, null, new Avalonia.Thickness(3, 3, 0, 5), null, null, null, null, false, false),
             ],
             ["GitUI.CommandsDialogs.FormRebase"] =
             [

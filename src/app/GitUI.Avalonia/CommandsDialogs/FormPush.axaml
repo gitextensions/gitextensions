@@ -147,10 +147,22 @@
       <wf:TabPage x:Name="MultipleBranchTab"
                   Classes="gitextensions-dialog-tab"
                   Header="Push multiple branches">
-        <Grid Margin="4"
-              Grid.IsSharedSizeScope="True"
-              RowDefinitions="Auto,*">
-          <Grid HorizontalAlignment="Left">
+        <wf:TableLayoutPanel x:Name="tlpnlMultipleBranches"
+                             Margin="3"
+                             Grid.IsSharedSizeScope="True"
+                             ColumnDefinitions="Auto,*"
+                             RowDefinitions="Auto,Auto,*">
+          <Label x:Name="lblBranchFilter"
+                 Classes="gitextensions-dialog-label"
+                 Margin="3,0"
+                 VerticalAlignment="Center"
+                 Content="F_ilter branches:"
+                 Target="{Binding #txtBranchFilter}" />
+          <TextBox x:Name="txtBranchFilter"
+                   Grid.Column="1"
+                   Margin="3,3,0,5"
+                   AutomationProperties.LabeledBy="{Binding #lblBranchFilter}" />
+          <Grid Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Left">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="*" />
@@ -160,22 +172,22 @@
               <ColumnDefinition Width="Auto" SharedSizeGroup="DeleteColumn" />
             </Grid.ColumnDefinitions>
             <wf:DataGridViewTextBoxColumn x:Name="LocalColumn"
-                    Padding="4,3"
-                    BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
+                    Padding="3,2"
+                    BorderBrush="{DynamicResource GitExtensionsKnownColorControlDarkBrush}"
                     BorderThickness="1">
               <TextBlock Text="Local Branch" />
             </wf:DataGridViewTextBoxColumn>
             <wf:DataGridViewTextBoxColumn x:Name="RemoteColumn"
                     Grid.Column="1"
-                    Padding="4,3"
-                    BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
+                    Padding="3,2"
+                    BorderBrush="{DynamicResource GitExtensionsKnownColorControlDarkBrush}"
                     BorderThickness="0,1,1,1">
               <TextBlock Text="Remote Branch" />
             </wf:DataGridViewTextBoxColumn>
             <wf:DataGridViewTextBoxColumn x:Name="NewColumn"
                     Grid.Column="2"
-                    Padding="4,3"
-                    BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
+                    Padding="3,2"
+                    BorderBrush="{DynamicResource GitExtensionsKnownColorControlDarkBrush}"
                     BorderThickness="0,1,1,1">
               <TextBlock Text="Ahead/Behind" />
             </wf:DataGridViewTextBoxColumn>
@@ -183,10 +195,11 @@
                     Grid.Column="3"
                     Background="{StaticResource GitExtensionsTransparentBrush}"
                     Text="Push"
-                    Padding="4,3"
-                    BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
+                    Padding="3,2"
+                    BorderBrush="{DynamicResource GitExtensionsKnownColorControlDarkBrush}"
                     BorderThickness="0,1,1,1">
               <wf:DataGridViewCheckBoxColumn.ContextMenu>
+                <!-- contextMenuStripPush -->
                 <wf:ContextMenuStrip x:Name="menuPushSelection" Placement="Pointer">
                   <MenuItem x:Name="unselectAllToolStripMenuItem"
                             Header="Unselect all" />
@@ -200,28 +213,32 @@
             </wf:DataGridViewCheckBoxColumn>
             <wf:DataGridViewCheckBoxColumn x:Name="ForceColumn"
                     Grid.Column="4"
-                    Padding="4,3"
-                    BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
+                    Padding="3,2"
+                    BorderBrush="{DynamicResource GitExtensionsKnownColorControlDarkBrush}"
                     BorderThickness="0,1,1,1">
               <TextBlock Text="Force" />
             </wf:DataGridViewCheckBoxColumn>
             <wf:DataGridViewCheckBoxColumn x:Name="DeleteColumn"
                     Grid.Column="5"
-                    Padding="4,3"
-                    BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
+                    Padding="3,2"
+                    BorderBrush="{DynamicResource GitExtensionsKnownColorControlDarkBrush}"
                     BorderThickness="0,1,1,1">
               <TextBlock Text="Delete Remote Branch" />
             </wf:DataGridViewCheckBoxColumn>
           </Grid>
           <wf:DataGridView x:Name="BranchGrid"
                            Classes="gitextensions-dense-items"
-                           Grid.Row="1"
+                           Grid.Row="2"
+                           Grid.ColumnSpan="2"
                            BorderThickness="0"
                            Padding="0"
                            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                            ScrollViewer.AllowAutoHide="False"
-                           Background="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
-        </Grid>
+                           Background="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
+          <Border Grid.Row="1" Grid.RowSpan="2" Grid.ColumnSpan="2"
+                  BorderThickness="1" BorderBrush="{DynamicResource GitExtensionsKnownColorControlDarkBrush}"
+                  IsHitTestVisible="False" />
+        </wf:TableLayoutPanel>
       </wf:TabPage>
     </TabControl>
 

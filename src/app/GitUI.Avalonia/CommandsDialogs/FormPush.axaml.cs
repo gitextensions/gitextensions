@@ -148,6 +148,8 @@ public sealed partial class FormPush : GitModuleForm
         // Avalonia renders the header outside the list's visual tree.
         PushColumn.PointerReleased += BranchGrid_ColumnHeaderMouseClick;
         InitializeComplete();
+
+        txtBranchFilter.TextChanged += (_, _) => UpdateBranchFilter();
     }
 
     /// <summary>
@@ -1022,6 +1024,39 @@ public sealed partial class FormPush : GitModuleForm
 
     private DataTable? _branchTable;
 
+    /// <summary>
+    ///  Filters the branch view by a literal substring of either branch name.
+    /// </summary>
+    private static void ApplyBranchFilter(DataView branches, string filter)
+    {
+        if (filter.Length == 0)
+        {
+            branches.RowFilter = string.Empty;
+            return;
+        }
+
+        string literal = string.Concat(filter.Select(character => character switch
+        {
+            '\'' => "''",
+            '[' or ']' or '*' or '%' => $"[{character}]",
+            _ => character.ToString()
+        }));
+
+        branches.RowFilter = $"{LocalColumnName} LIKE '%{literal}%' OR {RemoteColumnName} LIKE '%{literal}%'";
+    }
+
+    private void UpdateBranchFilter()
+    {
+        if (_branchTable is not null)
+        {
+            DataView branches = _branchTable.DefaultView;
+            ApplyBranchFilter(branches, txtBranchFilter.Text ?? string.Empty);
+
+            // The Avalonia item template consumes the original DataRows from the filtered view.
+            BranchGrid.ItemsSource = branches.Cast<DataRowView>().Select(branch => branch.Row).ToArray();
+        }
+    }
+
     private void UpdateMultiBranchView()
     {
         BranchGrid.ItemsSource = null;
@@ -1034,6 +1069,7 @@ public sealed partial class FormPush : GitModuleForm
         _branchTable.Columns.Add(ForceColumnName, typeof(bool));
         _branchTable.Columns.Add(DeleteColumnName, typeof(bool));
         _branchTable.ColumnChanged += BranchTable_ColumnChanged;
+        UpdateBranchFilter();
         if (_selectedRemote?.Name is null)
         {
             return;
@@ -1163,8 +1199,7 @@ public sealed partial class FormPush : GitModuleForm
 
             _branchTable.EndLoadData();
 
-            // Avalonia's list consumes the data rows through its native item template.
-            BranchGrid.ItemsSource = _branchTable.Rows.Cast<DataRow>().ToArray();
+            UpdateBranchFilter();
             BranchGrid.IsEnabled = true;
         }
     }
@@ -1231,6 +1266,7 @@ public sealed partial class FormPush : GitModuleForm
         if (TabControlTagBranch.SelectedItem == MultipleBranchTab)
         {
             UpdateMultiBranchView();
+            txtBranchFilter.Focus();
         }
         else if (TabControlTagBranch.SelectedItem == TagTab)
         {
@@ -1284,12 +1320,31 @@ public sealed partial class FormPush : GitModuleForm
         grid.Children.Add(remote);
         grid.Children.Add(ahead);
 
-        local.TextChanged += (_, _) => row[LocalColumnName] = local.Text ?? string.Empty;
+        // A read-only Avalonia editor can report its initial empty text after the template is attached.
+        if (!remoteOnly)
+        {
+            local.TextChanged += (_, _) => row[LocalColumnName] = local.Text ?? string.Empty;
+        }
+
         remote.TextChanged += (_, _) => row[RemoteColumnName] = remote.Text ?? string.Empty;
 
         AddCheckBox(3, PushColumnName, !remoteOnly);
         AddCheckBox(4, ForceColumnName, !remoteOnly);
         AddCheckBox(5, DeleteColumnName, enabled: true);
+
+        // The item template draws cell edges independently of the action controls, including hidden ones.
+        for (int column = 0; column < grid.ColumnDefinitions.Count; column++)
+        {
+            Border separator = new()
+            {
+                BorderBrush = LocalColumn.BorderBrush,
+                BorderThickness = new Thickness(column == 0 ? 1 : 0, 0, 1, 0),
+                IsHitTestVisible = false,
+            };
+            Grid.SetColumn(separator, column);
+            grid.Children.Add(separator);
+        }
+
         return new Border
         {
             BorderBrush = LocalColumn.BorderBrush,
@@ -1418,7 +1473,7 @@ public sealed partial class FormPush : GitModuleForm
     {
         // Necessary to end the edit mode of the Cell.
         // Avalonia's action controls commit each change before a bulk action runs.
-        foreach (DataRow row in _branchTable?.Rows.Cast<DataRow>() ?? [])
+        foreach (DataRow row in BranchGrid.Items.OfType<DataRow>())
         {
             // The local source is required for Push. Only the explicit Delete cell may remove a remote-only branch.
             if (!string.IsNullOrWhiteSpace(row.Field<string>(LocalColumnName)))
@@ -1539,12 +1594,22 @@ public sealed partial class FormPush : GitModuleForm
             _form = form;
         }
 
+        public TextBox BranchFilter => _form.txtBranchFilter;
+
+        public Label BranchFilterLabel => _form.lblBranchFilter;
+
+        public DataGridView BranchGrid => _form.BranchGrid;
+
         public CheckBox ckForceWithLease => _form.ckForceWithLease;
 
         public CheckBox ForcePushBranches => _form.ForcePushBranches;
 
         public CheckBox ForcePushTags => _form.ForcePushTags;
 
+        public static void ApplyBranchFilter(DataView branches, string filter) => FormPush.ApplyBranchFilter(branches, filter);
+
         public ForcePushOptions GetForcePushOption() => _form.GetForcePushOption();
+
+        public void SelectMultipleBranchTab() => _form.TabControlTagBranch.SelectedItem = _form.MultipleBranchTab;
     }
 }

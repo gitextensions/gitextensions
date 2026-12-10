@@ -8,6 +8,38 @@ namespace GitExtensions.ParityInventory.Tests;
 [Category("P0_8A")]
 public sealed class CommentParityTests
 {
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Run_should_find_designer_section_comment_on_named_markup_control(bool keepComment)
+    {
+        using InventoryFixture fixture = new();
+        fixture.WriteOriginal("Widget.Designer.cs", """
+            namespace Sample;
+            public partial class Widget
+            {
+                private Menu menuSelection;
+                private void InitializeComponent()
+                {
+                    // contextMenuStripSelection
+                    menuSelection = new Menu();
+                }
+            }
+            """);
+        string comment = keepComment ? "<!-- contextMenuStripSelection -->" : string.Empty;
+        fixture.WriteTwin("Widget.axaml", $$"""
+            <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                         x:Class="Sample.Widget">
+              {{comment}}
+              <Menu x:Name="menuSelection" />
+            </UserControl>
+            """);
+
+        InventoryReport report = fixture.Run();
+
+        report.Findings.Count(item => item.Code == "comment.missing" && item.OriginalValue == "contextMenuStripSelection")
+            .Should().Be(keepComment ? 0 : 1);
+    }
+
     [Test]
     public void Run_should_match_a_minimal_rewrite_before_removed_neighbors()
     {

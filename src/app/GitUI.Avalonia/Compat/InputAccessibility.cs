@@ -191,7 +191,9 @@ internal static class InputAccessibility
         }
 
         string? text = GetText(control);
-        if (string.IsNullOrWhiteSpace(AutomationProperties.GetName(control)) && IsActionable(control))
+        if (string.IsNullOrWhiteSpace(AutomationProperties.GetName(control))
+            && AutomationProperties.GetLabeledBy(control) is null
+            && IsActionable(control))
         {
             string name = !string.IsNullOrWhiteSpace(text)
                 ? AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(text)

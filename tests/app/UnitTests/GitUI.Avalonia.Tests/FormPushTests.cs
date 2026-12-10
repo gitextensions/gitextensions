@@ -1,6 +1,8 @@
 using System.ComponentModel.Design;
+using System.Data;
 using System.Reflection;
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
@@ -8,6 +10,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
@@ -26,6 +29,7 @@ using GitUI.ScriptsEngine;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using SkiaSharp;
 using SourceDataGridView = GitUI.Compat.WinFormsControls.DataGridView;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -34,6 +38,11 @@ namespace GitExtensionsTests;
 [TestFixture]
 public sealed class FormPushTests
 {
+    private const string LocalBranch = "feature/filter-local";
+    private const string PushColumn = "PushColumn";
+    private const string RemoteBranch = "archive/filter-remote";
+    private const string RemoteColumn = "Remote";
+
     private ServiceContainer _serviceContainer = null!;
     private string _bareRemoteDirectory = null!;
     private string _workingDirectory = null!;
@@ -108,6 +117,7 @@ public sealed class FormPushTests
         translation.Received(1).AddTranslationItem(nameof(FormPush), "BranchTab", "Text", "Push branches");
         translation.Received(1).AddTranslationItem(nameof(FormPush), "TagTab", "Text", "Push tags");
         translation.Received(1).AddTranslationItem(nameof(FormPush), "MultipleBranchTab", "Text", "Push multiple branches");
+        translation.Received(1).AddTranslationItem(nameof(FormPush), "lblBranchFilter", "Text", "F&ilter branches:");
         translation.Received(1).AddTranslationItem(nameof(FormPush), "ForcePushBranches", "Text", "F&orce push");
         translation.Received(1).AddTranslationItem(nameof(FormPush), "ForcePushTags", "Text", "&Force push");
         translation.Received(1).AddTranslationItem(nameof(FormPush), "ReplaceTrackingReference", "Text", "R&eplace tracking reference");
@@ -138,6 +148,120 @@ public sealed class FormPushTests
         form.FindControl<Border>("PushOptionsPanel")!.IsVisible.Should().BeFalse(
             "the original Designer starts with the advanced options collapsed");
         form.Close();
+    }
+
+    [AvaloniaTest]
+    [TestCase("Push")]
+    [TestCase("Force")]
+    public void BranchFilter_should_find_local_and_remote_branches_and_preserve_checked_actions(string actionColumn)
+    {
+        const string localColumn = "Local";
+        const string deleteColumn = "Delete";
+
+        GitModule module = CreateRepositoryAndRemote();
+        CreateTestBranches(module);
+        FormPush form = new(new GitUICommands(_serviceContainer, module));
+        form.Show();
+        try
+        {
+            FormPush.TestAccessor accessor = form.GetTestAccessor();
+            accessor.SelectMultipleBranchTab();
+            Dispatcher.UIThread.RunJobs();
+            SourceDataGridView grid = accessor.BranchGrid;
+            int unfilteredCount = grid.Items.Count;
+            accessor.BranchFilter.IsFocused.Should().BeTrue();
+
+            SetFilter("TER-lo");
+            accessor.BranchFilterLabel.IsEffectivelyVisible.Should().BeTrue();
+            ControlAutomationPeer.CreatePeerForElement(accessor.BranchFilter)!.GetName().Should()
+                .Be(((string)accessor.BranchFilterLabel.Content!).Replace("_", string.Empty));
+            DataRow local = grid.Items.Cast<DataRow>().Should().ContainSingle().Which;
+            local[localColumn].Should().Be(LocalBranch);
+            CheckAction(actionColumn);
+
+            SetFilter("TER-re");
+            DataRow remote = grid.Items.Cast<DataRow>().Should().ContainSingle().Which;
+            remote[RemoteColumn].Should().Be(RemoteBranch);
+            CheckAction(deleteColumn);
+
+            SetFilter("no-such-branch");
+            grid.Items.Should().BeEmpty();
+
+            accessor.BranchFilter.Clear();
+            Dispatcher.UIThread.RunJobs();
+            grid.Items.Should().HaveCount(unfilteredCount);
+            grid.Items.Cast<DataRow>().Single(row => Equals(row[localColumn], LocalBranch))[actionColumn].Should().Be(true);
+            DataRow clearedRemote = grid.Items.Cast<DataRow>().Single(row => Equals(row[RemoteColumn], RemoteBranch));
+            clearedRemote[deleteColumn].Should().Be(true);
+            clearedRemote.IsNull(localColumn).Should().BeTrue();
+
+            void CheckAction(string column)
+            {
+                grid.UpdateLayout();
+                grid.GetVisualDescendants().OfType<CheckBox>()
+                    .Single(checkBox => Equals(checkBox.Tag, column)).IsChecked = true;
+            }
+
+            void SetFilter(string filter)
+            {
+                accessor.BranchFilter.Text = filter;
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void BranchGrid_should_draw_row_and_column_separators_through_remote_only_actions()
+    {
+        GitModule module = CreateRepositoryAndRemote();
+        CreateTestBranches(module);
+        FormPush form = new(new GitUICommands(_serviceContainer, module));
+        form.Show();
+        try
+        {
+            FormPush.TestAccessor accessor = form.GetTestAccessor();
+            accessor.SelectMultipleBranchTab();
+            SourceDataGridView grid = accessor.BranchGrid;
+            DataRow remoteOnly = grid.Items.Cast<DataRow>().Single(row => Equals(row[RemoteColumn], RemoteBranch));
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            grid.ScrollIntoView(remoteOnly);
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            using Bitmap frame = form.CaptureRenderedFrame()!;
+            using MemoryStream stream = new();
+            frame.Save(stream, PngBitmapEncoderOptions.Default);
+            stream.Position = 0;
+            using SKBitmap pixels = SKBitmap.Decode(stream);
+
+            Grid row = grid.GetVisualDescendants().OfType<Grid>().Single(item => ReferenceEquals(item.DataContext, remoteOnly) && item.ColumnDefinitions.Count == 6);
+            Border rowBorder = row.GetVisualParent<Border>()!;
+            double left = row.ColumnDefinitions.Take(3).Sum(column => column.ActualWidth);
+            Rect cell = new(row.TranslatePoint(new Point(left, 0), form)!.Value,
+                new Size(row.ColumnDefinitions[3].ActualWidth, rowBorder.Bounds.Height));
+            Rect viewport = new(grid.TranslatePoint(default, form)!.Value, grid.Bounds.Size);
+            viewport.Intersect(cell).Size.Should().Be(cell.Size, $"both edges of {PushColumn} must be in view");
+
+            int middleX = (int)cell.Center.X;
+            int middleY = (int)cell.Center.Y;
+            SKColor interior = pixels.GetPixel(middleX, middleY);
+            pixels.GetPixel((int)cell.Right - 1, middleY).Should().NotBe(interior, "the column separator must remain visible");
+            pixels.GetPixel(middleX, (int)cell.Bottom - 1).Should().NotBe(interior, "the row separator must remain visible");
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    private static void CreateTestBranches(GitModule module)
+    {
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { LocalBranch });
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("update-ref") { $"refs/remotes/origin/{RemoteBranch}", "HEAD" });
     }
 
     [AvaloniaTest]

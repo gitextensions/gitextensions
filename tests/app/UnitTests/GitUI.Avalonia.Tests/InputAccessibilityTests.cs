@@ -51,7 +51,7 @@ public sealed class InputAccessibilityTests
                 Path.Combine(repositoryRoot, "src", "plugins", "Gource")),
         ]));
         WinFormsInputMetadata.ByType.Should().HaveCount(143);
-        WinFormsInputMetadata.ByType.Values.Sum(controls => controls.Count).Should().Be(1547);
+        WinFormsInputMetadata.ByType.Values.Sum(controls => controls.Count).Should().Be(1550);
         WinFormsInputMetadata.ByType["GitUI.CommandsDialogs.FormSettings"]
             .Single(control => control.FieldName == "label10")
             .TabIndex.Should().Be(19);

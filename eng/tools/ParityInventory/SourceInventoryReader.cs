@@ -1,4 +1,5 @@
 ﻿using System.Text.RegularExpressions;
+using System.Xml;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -1271,6 +1272,24 @@ internal static class SourceInventoryReader
 
         MutablePart part = new(relativePath);
         part.DesignerProperties.AddRange(DesignerPropertyInventory.FromMarkup(rootElement, relativePath));
+        foreach (XComment comment in rootElement.DescendantNodes().OfType<XComment>())
+        {
+            string text = comment.Value.Trim();
+            if (SyntaxFacts.IsValidIdentifier(text) && comment.NextNode is XElement element && element.Attribute(x + "Name") is not null)
+            {
+                part.Comments.Add(new CommentEntry
+                {
+                    Part = part.Path,
+                    Anchor = "method:InitializeComponent()",
+                    Placement = "body",
+                    Order = part.Comments.Count,
+                    Kind = "singleLine",
+                    Line = ((IXmlLineInfo)comment).LineNumber,
+                    Text = text,
+                });
+            }
+        }
+
         Dictionary<XElement, string> menuNames = [];
         foreach (XElement element in rootElement.DescendantsAndSelf())
         {
