@@ -522,7 +522,10 @@ public class RevisionGraph : IRevisionGraphRowProvider
             return;
         }
 
-        if (firstIndexForReservedLaneInvalidCount > 0)
+        // Recompute the reserved lanes also if the row cache is restarted: The row indexes may be outdated
+        // without an invalidation, e.g. if a CacheTo() running concurrently with Clear() computed them for the cleared graph.
+        bool recomputeReservedLanes = firstIndexForReservedLaneInvalidCount > 0 || startIndex == 0;
+        if (recomputeReservedLanes)
         {
             // Collect all refs for known revisions
             IReadOnlyList<IGitRef> refs = orderedNodesCache
@@ -557,8 +560,8 @@ public class RevisionGraph : IRevisionGraphRowProvider
             .ToDictionary(x => x.firstIndex, x => x.priority);
 
         // The selection is stored in the segments, so it needs to be repeated only
-        // if the reserved lanes have been recomputed or the row cache is restarted, not when the row cache is extended.
-        if (firstIndexForReservedLaneInvalidCount > 0 || startIndex == 0)
+        // if the reserved lanes have been recomputed, not when the row cache is extended.
+        if (recomputeReservedLanes)
         {
             SelectSegmentsInReservedLane();
         }

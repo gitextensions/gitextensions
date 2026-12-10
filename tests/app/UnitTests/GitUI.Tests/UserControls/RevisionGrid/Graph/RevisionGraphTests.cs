@@ -392,6 +392,53 @@ public class RevisionGraphTests
     }
 
     [Test]
+    public void ReservedLanesOfClearedGraphAreNotUsedForNewGraph([Values] bool mergeGraphLanesHavingCommonParent)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+
+        RevisionGraph graph = new();
+        AddRevisions(graph, ("o1", [], null), ("o2", ["o1"], null), ("o3", ["o2"], "main"));
+        graph.LoadingCompleted();
+
+        // The graph is cleared and reloaded (without a reserved lane) while CacheTo() of the old graph is still running.
+        // The old CacheTo() then computes the reserved lanes of the old graph.
+        graph.GetTestAccessor().CacheTo(graph.Count - 1, graph.Count - 1, afterOrderedNodesCacheAcquired: () =>
+        {
+            graph.Clear();
+            AddRevisions(graph, ("n1", [], null), ("n2", ["n1"], null));
+            graph.LoadingCompleted();
+        });
+
+        int lastRowIndex = graph.Count - 1;
+        graph.CacheTo(lastRowIndex, lastRowIndex);
+
+        graph.GetCachedCount().Should().Be(2);
+        for (int rowIndex = 0; rowIndex < graph.Count; ++rowIndex)
+        {
+            IRevisionGraphRow row = graph.GetSegmentsForRow(rowIndex)!;
+            row.Segments.Should().NotContain(segment => segment.IsReservedLanePlaceholder, $"the new graph has no reserved lanes (row {rowIndex})");
+            row.GetCurrentRevisionLane().Should().Be(0);
+        }
+
+        static void AddRevisions(RevisionGraph graph, params (string Subject, string[] Parents, string? Branch)[] specs)
+        {
+            // The revisions are added newest first, like in the log
+            Dictionary<string, ObjectId> ids = specs.ToDictionary(spec => spec.Subject, _ => ObjectId.Random());
+            foreach ((string subject, string[] parents, string? branch) in specs.Reverse())
+            {
+                ObjectId id = ids[subject];
+                GitRevision revision = new(id) { Subject = subject, ParentIds = [.. parents.Select(parent => ids[parent])] };
+                if (branch is not null)
+                {
+                    revision.Refs = [new GitRef(Substitute.For<IGitModule>(), id, $"{GitRefName.RefsHeadsPrefix}{branch}", remote: "")];
+                }
+
+                graph.Add(revision);
+            }
+        }
+    }
+
+    [Test]
     public async Task MainGetsTheLeftmostLane_WithIsolatedNodes()
     {
         await VerifyGraphLayoutAsync(" 1  2::main  3 ");
