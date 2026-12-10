@@ -50,18 +50,32 @@ public sealed class RevisionGridViewportTests
     }
 
     [AvaloniaTest]
-    public void Revision_navigation_should_show_a_complete_first_row_while_revealing_the_selected_commit()
+    [TestCase(false, 1.0)]
+    [TestCase(true, 1.0)]
+    [TestCase(true, 1.25)]
+    [TestCase(true, 1.5)]
+    public void Revision_navigation_should_show_a_complete_first_row_while_revealing_the_selected_commit(bool selectBeforeShowing, double scale)
     {
         RevisionGridControl control = new();
         GitRevision[] revisions = CreateRevisions(40).ToArray();
         control.GetNativeTestAccessor().SetRevisions(revisions);
         Window window = new() { Width = 900, Height = 163, Content = control };
+        if (selectBeforeShowing)
+        {
+            control.SetSelectedRevision(revisions[20].ObjectId).Should().BeTrue();
+        }
+
         window.Show();
+        window.SetRenderScaling(scale);
         try
         {
             Settle(window);
-            control.SetSelectedRevision(revisions[20].ObjectId).Should().BeTrue();
-            Settle(window);
+            if (!selectBeforeShowing)
+            {
+                control.SetSelectedRevision(revisions[20].ObjectId).Should().BeTrue();
+                Settle(window);
+            }
+
             FindScrollViewer(control).Offset.Y.Should().BeGreaterThan(0);
             ScrollContentPresenter viewport = FindViewport(control);
             ListBoxItem selected = control._gridView.ContainerFromItem(revisions[20]).Should().BeOfType<ListBoxItem>().Subject;
