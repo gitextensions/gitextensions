@@ -491,11 +491,17 @@ public class RevisionGraph : IRevisionGraphRowProvider
         int orderedNodesCount = orderedNodesCache.Length;
         int lastOrderedNodeIndex = orderedNodesCount - 1;
         bool loadingCompleted = _loadingCompleted;
-        _orderedRowCache.Capacity = orderedNodesCount;
         if (IsRowCacheDirty(orderedNodesCache, invalidFromScore))
         {
             _orderedRowCacheStraightenedCompletely = false;
             _orderedRowCache.Clear();
+        }
+
+        // The row cache can still contain more rows than the graph has nodes, e.g. rows of a cleared graph
+        // built by a CacheTo() that was running concurrently with Clear(). Setting a smaller capacity would throw.
+        if (_orderedRowCache.Capacity < orderedNodesCount)
+        {
+            _orderedRowCache.Capacity = orderedNodesCount;
         }
 
         int maxLastToCacheRowIndex = lastOrderedNodeIndex - (loadingCompleted || !orderSegments ? 0 : _orderSegmentsLookAhead);
