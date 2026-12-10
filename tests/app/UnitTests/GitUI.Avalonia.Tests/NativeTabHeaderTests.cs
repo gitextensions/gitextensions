@@ -197,4 +197,24 @@ public sealed class NativeTabHeaderTests
             form.Close();
         }
     }
+
+    [AvaloniaTest]
+    public void File_History_should_use_the_shared_workspace_tab_header()
+    {
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        using FormFileHistory form = new();
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        form.UpdateLayout();
+
+        TabControl tabs = form.FindControl<TabControl>("tabControl1")!;
+        TabItem diff = form.FindControl<TabItem>("DiffTab")!;
+        diff.GetVisualDescendants().OfType<NativeTabHeaderPanel>().Should().ContainSingle();
+        diff.Padding.Should().Be(new Thickness(8, 6));
+        Rect header = diff.Bounds;
+
+        tabs.SelectedItem = diff;
+        Dispatcher.UIThread.RunJobs();
+        diff.Bounds.Should().Be(header);
+    }
 }

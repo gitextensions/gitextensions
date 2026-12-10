@@ -108,6 +108,31 @@ public sealed class DiffPatchDialogTests
     }
 
     [AvaloniaTest]
+    public async Task FormDiff_should_move_focus_to_the_first_file_when_the_diff_loads()
+    {
+        using GitModuleTestHelper repository = new(nameof(DiffPatchDialogTests));
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand("commit --allow-empty --quiet -m base").Should().BeTrue();
+        ObjectId first = module.GetCurrentCheckout();
+        repository.CreateRepoFile("work.txt", "changed\n");
+        module.GitExecutable.RunCommand("add -- work.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m changed").Should().BeTrue();
+        (IGitUICommands commands, _) = CreateCommands();
+        commands.Module.Returns(module);
+
+        using FormDiff form = new(commands, first, module.GetCurrentCheckout(), "BASE", "Compare");
+        FileStatusList files = form.FindControl<FileStatusList>("DiffFiles")!;
+        form.Show();
+        await WaitUntilAsync(() => files.SelectedItem?.Item.Name == "work.txt");
+        form.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+
+        Control? focused = form.FindFocusedControl();
+        (focused is TreeViewItem or ListBoxItem).Should().BeTrue("the selected file should own the native keyboard focus");
+        files.FocusedItem.Should().BeSameAs(files.SelectedItem);
+    }
+
+    [AvaloniaTest]
     [TestCase(false, false)]
     [TestCase(true, false)]
     [TestCase(true, true)]
