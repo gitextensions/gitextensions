@@ -240,7 +240,8 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
                 Lane result = new(CreateLane(), LaneSharing.ExclusiveOrPrimary);
                 while (segment.ReservedLaneIndex < int.MaxValue && result.Index < segment.ReservedLaneIndex)
                 {
-                    // Push segment with reserved lane to the correct lane
+                    // Push segment with reserved lane to the correct lane, leaving a gap
+                    (_gaps ??= []).Add(result.Index);
                     result = new(CreateLane(), LaneSharing.ExclusiveOrPrimary);
                 }
 
@@ -413,5 +414,19 @@ public sealed class RevisionGraphRow : IRevisionGraphRow
         }
 
         return Segments.FirstOrDefault(s => s.Child == Revision, defaultValue: segment);
+    }
+
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor(RevisionGraphRow row)
+    {
+        public IReadOnlySet<int> Gaps
+        {
+            get
+            {
+                row.BuildSegmentLanes();
+                return row._gaps ?? [];
+            }
+        }
     }
 }

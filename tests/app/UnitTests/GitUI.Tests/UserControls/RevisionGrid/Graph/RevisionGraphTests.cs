@@ -1166,7 +1166,17 @@ public class RevisionGraphTests
         {
             IRevisionGraphRow row = graph.GetSegmentsForRow(rowIndex)!;
             List<int> usedLanes = row.Segments.Select(s => row.GetLaneForSegment(s).Index).Append(row.GetCurrentRevisionLane()).Distinct().ToList();
+            IReadOnlySet<int> gaps = ((RevisionGraphRow)row).GetTestAccessor().Gaps;
             row.GetLaneCount().Should().Be(usedLanes.Max() + 1);
+
+            // Unused lanes must be gaps, so that MoveLanesRight() stops at them
+            int[] unusedLanes = [.. Enumerable.Range(0, row.GetLaneCount()).Except(usedLanes)];
+            foreach (int unusedLane in unusedLanes)
+            {
+                gaps.Should().Contain(unusedLane, $"row {rowIndex} ({row.Revision.GitRevision?.Subject}) has unused lane {unusedLane}");
+            }
+
+            gaps.Should().BeInAscendingOrder();
         }
 
         // Verify that nodes in a reserved lane stay in it (e.g. are not moved by straightening)
