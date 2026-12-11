@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:wf="using:GitUI.Compat.WinFormsControls"
              xmlns:winFormsEvents="using:GitUI.Compat.WinFormsEvents"
              x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.SshSettingsPage">
   <UserControl.Styles>
@@ -32,7 +33,7 @@
                      Grid.Row="0"
                      GroupName="SshClient"
                      Content="PuTTY" />
-        <TextBlock x:Name="label18"
+        <wf:Label x:Name="label18"
                    Grid.Row="0"
                    Grid.RowSpan="2"
                    Grid.Column="1"
@@ -41,6 +42,7 @@
                    Background="{DynamicResource GitExtensionsKnownColorInfoBrush}"
                    Foreground="{DynamicResource GitExtensionsKnownColorInfoTextBrush}"
                    VerticalAlignment="Center"
+                   TrimTrailingLineBreaks="True"
                    Text="OpenSSH is a commandline tool. PuTTY is more userfriendly to use for windows users,&#xA;but requires the PuTTY authentication client to run  in the background.&#xA;When OpenSSH is used, command line dialogs are shown!&#xA;"
                    TextWrapping="Wrap" />
         <winFormsEvents:RadioButton x:Name="OpenSSH"
