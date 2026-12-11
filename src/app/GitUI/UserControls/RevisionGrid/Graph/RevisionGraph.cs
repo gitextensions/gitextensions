@@ -590,6 +590,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
             RevisionGraphSegment[] revisionStartSegments = revision.GetStartSegments();
 
             // Reserved lane is propagated along the first parent chain from a node with a reserved lane.
+            // The propagation stops if revisionGoesInReservedLane; a new chain starts there.
 
             if (reservedLaneForIndex.Count > 0 && !revisionGoesInReservedLane && nextIndex > 0)
             {
