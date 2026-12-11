@@ -205,6 +205,7 @@ internal static class WinFormsToolStripMenuSizer
         private readonly Dictionary<MenuItem, ItemScope> _items = [];
         private readonly bool _hadPresenterClass;
         private MenuFlyoutPresenter? _presenter;
+        private IDisposable? _transientEscape;
         private MenuItem? _disabledSelection;
         private IDisposable? _showModeValue;
         private Key? _handledOpenKey;
@@ -298,6 +299,11 @@ internal static class WinFormsToolStripMenuSizer
                 _presenter = presenter;
                 presenter.AddHandler(InputElement.PointerMovedEvent, OnPointerMoved, RoutingStrategies.Bubble, handledEventsToo: true);
                 presenter.PointerExited += OnPointerExited;
+
+                if (_flyout.ShowMode == FlyoutShowMode.Transient)
+                {
+                    _transientEscape = MenuPopup.HandleEscapeFromOwner(_owner, presenter, DismissTransientMenu);
+                }
             }
         }
 
@@ -333,6 +339,17 @@ internal static class WinFormsToolStripMenuSizer
                 DropDownButton dropDown => ReferenceEquals(dropDown.Flyout, _flyout),
                 _ => false,
             };
+
+        private bool DismissTransientMenu()
+        {
+            if (!_flyout.IsOpen || !OwnsFlyout())
+            {
+                return false;
+            }
+
+            _flyout.Hide();
+            return true;
+        }
 
         private void OnOwnerKeyDown(object? sender, KeyEventArgs args)
         {
@@ -449,6 +466,9 @@ internal static class WinFormsToolStripMenuSizer
 
         private void DetachPresenter()
         {
+            _transientEscape?.Dispose();
+            _transientEscape = null;
+
             ClearDisabledSelection();
             if (_presenter is MenuFlyoutPresenter presenter)
             {
