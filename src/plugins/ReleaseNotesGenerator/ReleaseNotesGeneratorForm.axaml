@@ -9,9 +9,13 @@
         Title="Release Notes Generator" CanMinimize="False">
   <Grid RowDefinitions="154,*">
     <Grid Margin="12,6,7,0"
-          ColumnDefinitions="192,162,*"
           ColumnSpacing="10"
           RowDefinitions="32,32,32,*">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" MinWidth="192" />
+        <ColumnDefinition Width="162" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
       <TextBlock x:Name="label2"
                  VerticalAlignment="Center"
                  Text="Commit expression &quot;From&quot; (excluding):" />
@@ -91,6 +95,7 @@
         </StackPanel>
 
         <TextBox x:Name="textBoxResult"
+                 Classes="gitextensions-native-readonly-edit"
                  Grid.Row="1"
                  AcceptsReturn="True"
                  AcceptsTab="True"
@@ -115,7 +120,7 @@
                       Height="25"
                       HorizontalAlignment="Left"
                       Content="original output" />
-              <TextBlock x:Name="label8"
+              <TextBlock x:Name="label8" Classes="gitextensions-native-disabled-caption"
                          Grid.Column="1"
                          VerticalAlignment="Center"
                          Text="as is" />
@@ -129,7 +134,7 @@
                       Height="25"
                       HorizontalAlignment="Left"
                       Content="as text table (tabs)" />
-              <TextBlock x:Name="label9"
+              <TextBlock x:Name="label9" Classes="gitextensions-native-disabled-caption"
                          Grid.Column="1"
                          VerticalAlignment="Center"
                          Text="separate columns with tabs" />
@@ -143,7 +148,7 @@
                       Height="25"
                       HorizontalAlignment="Left"
                       Content="as text table (spaces)" />
-              <TextBlock x:Name="label10"
+              <TextBlock x:Name="label10" Classes="gitextensions-native-disabled-caption"
                          Grid.Column="1"
                          VerticalAlignment="Center"
                          Text="separate columns with spaces" />
@@ -157,7 +162,7 @@
                       Height="25"
                       HorizontalAlignment="Left"
                       Content="as HTML table" />
-              <TextBlock x:Name="label11"
+              <TextBlock x:Name="label11" Classes="gitextensions-native-disabled-caption"
                          Grid.Column="1"
                          VerticalAlignment="Top"
                          Text="Clipboard will contain HTML code (plain text) and HTML format&#10;which can be pasted to programs like MS Word or LibreOffice Writer."

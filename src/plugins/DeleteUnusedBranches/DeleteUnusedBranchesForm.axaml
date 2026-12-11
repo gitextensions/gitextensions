@@ -99,65 +99,70 @@
       <Border x:Name="pnlBranchesArea"
               Grid.Row="2"
               Margin="3,0"
-              Classes="gitextensions-section">
-        <Grid RowDefinitions="Auto,*">
-          <Grid ColumnDefinitions="50,180,175,120,*">
-            <Border x:Name="_NO_TRANSLATE_deleteDataGridViewCheckBoxColumn"
-                    Padding="6,2"
-                    BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-                    BorderThickness="0,0,1,1">
-              <CheckBox x:Name="checkBoxHeaderCell"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center" />
-            </Border>
-            <!-- Avalonia headers need a background for pointer input across the whole cell. -->
-            <Border x:Name="nameDataGridViewTextBoxColumn"
-                    Grid.Column="1"
-                    Background="Transparent"
-                    Padding="6,4"
-                    BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-                    BorderThickness="0,0,1,1">
-              <TextBlock FontWeight="SemiBold" Text="Name" />
-            </Border>
-            <Border x:Name="dateDataGridViewTextBoxColumn"
-                    Grid.Column="2"
-                    Background="Transparent"
-                    Padding="6,4"
-                    BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-                    BorderThickness="0,0,1,1">
-              <TextBlock FontWeight="SemiBold" Text="Last activity" />
-            </Border>
-            <Border x:Name="Author"
-                    Grid.Column="3"
-                    Background="Transparent"
-                    Padding="6,4"
-                    BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-                    BorderThickness="0,0,1,1">
-              <TextBlock FontWeight="SemiBold" Text="Last author" />
-            </Border>
-            <Border x:Name="Message"
-                    Grid.Column="4"
-                    Padding="6,4"
-                    BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-                    BorderThickness="0,0,0,1">
-              <TextBlock FontWeight="SemiBold" Text="Last message" />
-            </Border>
-          </Grid>
+              BorderBrush="{DynamicResource GitExtensionsDataGridViewGridLineBrush}"
+              BorderThickness="1">
+        <Grid>
+          <ScrollViewer Classes="gitextensions-data-grid-viewport">
+            <Grid RowDefinitions="Auto,*" Grid.IsSharedSizeScope="True">
+              <Grid Background="{DynamicResource GitExtensionsWindowBackgroundBrush}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="BranchCheck" />
+                  <ColumnDefinition Width="Auto" MinWidth="100" SharedSizeGroup="BranchName" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="BranchDate" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="BranchAuthor" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border x:Name="_NO_TRANSLATE_deleteDataGridViewCheckBoxColumn"
+                        Padding="6,2"
+                        BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
+                        BorderThickness="0,0,1,1">
+                  <CheckBox x:Name="checkBoxHeaderCell"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+                </Border>
+                <!-- Avalonia headers need a background for pointer input across the whole cell. -->
+                <Border x:Name="nameDataGridViewTextBoxColumn"
+                        Grid.Column="1"
+                        Background="Transparent"
+                        Padding="6,4"
+                        BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
+                        BorderThickness="0,0,1,1">
+                  <TextBlock FontWeight="SemiBold" Text="Name" />
+                </Border>
+                <Border x:Name="dateDataGridViewTextBoxColumn"
+                        Grid.Column="2"
+                        Background="Transparent"
+                        Padding="6,4"
+                        BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
+                        BorderThickness="0,0,1,1">
+                  <TextBlock FontWeight="SemiBold" Text="Last activity" />
+                </Border>
+                <Border x:Name="Author"
+                        Grid.Column="3"
+                        Background="Transparent"
+                        Padding="6,4"
+                        BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
+                        BorderThickness="0,0,1,1">
+                  <TextBlock FontWeight="SemiBold" Text="Last author" />
+                </Border>
+                <Border x:Name="Message"
+                        Grid.Column="4"
+                        Padding="6,4"
+                        BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
+                        BorderThickness="0,0,0,1">
+                  <TextBlock FontWeight="SemiBold" Text="Last message" />
+                </Border>
+              </Grid>
 
-          <ListBox x:Name="BranchesGrid"
-                   Grid.Row="1"
-                   SelectionMode="Single">
-            <ListBox.Styles>
-              <Style Selector="ListBoxItem">
-                <Setter Property="Padding" Value="0" />
-                <Setter Property="MinHeight" Value="24" />
-                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-              </Style>
-            </ListBox.Styles>
-          </ListBox>
+              <ListBox x:Name="BranchesGrid"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                       Classes="gitextensions-data-grid-rows gitextensions-dense-items"
+                       Grid.Row="1"
+                       SelectionMode="Single" />
+            </Grid>
+          </ScrollViewer>
 
           <Border x:Name="imgLoading"
-                  Grid.RowSpan="2"
                   Background="{DynamicResource GitExtensionsPanelBackgroundBrush}"
                   IsVisible="False">
             <ProgressBar Width="220"

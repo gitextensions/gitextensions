@@ -31,41 +31,53 @@
       <Grid x:Name="tableLayoutPanel1"
             RowDefinitions="*,Auto"
             RowSpacing="6">
-        <Grid RowDefinitions="Auto,*">
-          <Grid ColumnDefinitions="2*,100,140,*">
-            <Border x:Name="Path"
-                    Padding="6,4"
-                    BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-                    BorderThickness="0,0,1,1">
-              <TextBlock Text="Path" FontWeight="SemiBold" />
-            </Border>
-            <Border x:Name="Type"
-                    Grid.Column="1"
-                    Padding="6,4"
-                    BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-                    BorderThickness="0,0,1,1">
-              <TextBlock Text="Type" FontWeight="SemiBold" />
-            </Border>
-            <Border x:Name="Branch"
-                    Grid.Column="2"
-                    Padding="6,4"
-                    BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-                    BorderThickness="0,0,1,1">
-              <TextBlock Text="Branch" FontWeight="SemiBold" />
-            </Border>
-            <Border x:Name="Sha1"
-                    Grid.Column="3"
-                    Padding="6,4"
-                    BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-                    BorderThickness="0,0,0,1">
-              <TextBlock Text="SHA-1" FontWeight="SemiBold" />
-            </Border>
-          </Grid>
+        <Border BorderBrush="{DynamicResource GitExtensionsDataGridViewGridLineBrush}"
+                BorderThickness="1">
+          <ScrollViewer Classes="gitextensions-data-grid-viewport">
+            <Grid RowDefinitions="Auto,*" Grid.IsSharedSizeScope="True">
+              <Grid Background="{DynamicResource GitExtensionsWindowBackgroundBrush}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="WorktreePath" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="WorktreeType" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="WorktreeBranch" />
+                  <ColumnDefinition Width="*" MinWidth="90" />
+                </Grid.ColumnDefinitions>
+                <Border x:Name="Path"
+                        Padding="6,4"
+                        BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
+                        BorderThickness="0,0,1,1">
+                  <TextBlock Text="Path" FontWeight="SemiBold" />
+                </Border>
+                <Border x:Name="Type"
+                        Grid.Column="1"
+                        Padding="6,4"
+                        BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
+                        BorderThickness="0,0,1,1">
+                  <TextBlock Text="Type" FontWeight="SemiBold" />
+                </Border>
+                <Border x:Name="Branch"
+                        Grid.Column="2"
+                        Padding="6,4"
+                        BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
+                        BorderThickness="0,0,1,1">
+                  <TextBlock Text="Branch" FontWeight="SemiBold" />
+                </Border>
+                <Border x:Name="Sha1"
+                        Grid.Column="3"
+                        Padding="6,4"
+                        BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
+                        BorderThickness="0,0,0,1">
+                  <TextBlock Text="SHA-1" FontWeight="SemiBold" />
+                </Border>
+              </Grid>
 
-          <ListBox x:Name="Worktrees"
-                   Classes="gitextensions-stretch-items"
-                   Grid.Row="1" />
-        </Grid>
+              <ListBox x:Name="Worktrees"
+                       Classes="gitextensions-dense-items gitextensions-data-grid-rows gitextensions-control-light-grid"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                       Grid.Row="1" />
+            </Grid>
+          </ScrollViewer>
+        </Border>
 
         <StackPanel x:Name="flowLayoutPanel1"
                     Grid.Row="1"

@@ -859,6 +859,9 @@
   <Style Selector="TextBox[AcceptsReturn=True]">
     <Setter Property="VerticalContentAlignment" Value="Top" />
   </Style>
+  <Style Selector="TextBox.gitextensions-native-edit:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
+  </Style>
   <Style Selector="TextBox.gitextensions-stash-message">
     <Setter Property="Padding" Value="0" />
   </Style>
@@ -899,7 +902,12 @@
   <Style Selector="ContentControl.gitextensions-settings-scope:disabled TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
   </Style>
+  <Style Selector="DatePicker.gitextensions-native-disabled-edit:disabled /template/ Button#PART_FlyoutButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDisabledEditBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeDisabledEditBorderBrush}" />
+  </Style>
   <Style Selector="ContentControl.gitextensions-settings-scope TextBox:disabled /template/ Border#PART_BorderElement,
+                   NumericUpDown.gitextensions-native-disabled-edit:disabled /template/ TextBox:disabled /template/ Border#PART_BorderElement,
                    TextBox.gitextensions-native-disabled-edit:disabled /template/ Border#PART_BorderElement,
                    TextBox.gitextensions-native-readonly-edit[IsReadOnly=True] /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDisabledEditBackgroundBrush}" />
@@ -1132,7 +1140,6 @@
     <Setter Property="Margin" Value="0,3" />
   </Style>
   <Style Selector="RadioButton">
-    <Setter Property="Height" Value="19" />
     <Setter Property="MinHeight" Value="19" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -1142,7 +1149,7 @@
     <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Grid ColumnDefinitions="13,*">
+        <Grid x:Name="PART_RadioContent" ColumnDefinitions="13,*">
           <Border x:Name="PART_Indicator"
                   Width="13"
                   Height="13"
@@ -1168,6 +1175,18 @@
         </Grid>
       </ControlTemplate>
     </Setter>
+  </Style>
+  <Style Selector="RadioButton.gitextensions-radio-surface">
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="RadioButton.gitextensions-radio-surface /template/ Grid#PART_RadioContent">
+    <Setter Property="Background" Value="{Binding $parent[RadioButton].Background}" />
+  </Style>
+  <Style Selector="RadioButton.gitextensions-radio-surface /template/ Border#PART_Indicator">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
+  </Style>
+  <Style Selector="RadioButton.gitextensions-radio-surface:checked /template/ Border#PART_Indicator">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeSelectionBackgroundBrush}" />
   </Style>
   <Style Selector="RadioButton:pointerover">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlPointerOverBackgroundBrush}" />
@@ -1809,6 +1828,23 @@
     </Setter>
   </Style>
 
+  <Style Selector=":is(UserControl).gitextensions-interactive-action">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsInteractiveActionBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsInteractiveActionForegroundBrush}" />
+  </Style>
+  <Style Selector=":is(UserControl).gitextensions-interactive-action.conflict">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsInteractiveConflictBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsInteractiveConflictForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Panel.gitextensions-process-output avaloniaEdit|TextEditor.gitextensions-plain-console-output">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeProcessOutputBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsControlBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="avaloniaEdit|TextEditor.gitextensions-native-readonly-edit[IsReadOnly=True]">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDisabledEditBackgroundBrush}" />
+  </Style>
   <Style Selector="avaloniaEdit|TextEditor.gitextensions-diff-editor">
     <Setter Property="FontFamily" Value="{DynamicResource GitExtensionsFixedWidthFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource GitExtensionsFixedWidthFontSize}" />
@@ -1889,8 +1925,18 @@
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
+  <Style Selector="ScrollViewer.gitextensions-data-grid-viewport">
+    <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+    <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="AllowAutoHide" Value="False" />
+  </Style>
   <Style Selector="ListBox.gitextensions-data-grid-rows /template/ Border#border">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorAppWorkspaceBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-data-grid-rows.gitextensions-control-light-grid /template/ Border#border">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorControlLightBrush}" />
   </Style>
   <Style Selector="TextBlock.gitextensions-data-grid-cell">
     <!-- WinForms DataGridView text starts inside the cell rather than at the header's larger inset. -->
@@ -1947,6 +1993,11 @@
             Value="{DynamicResource GitExtensionsInactiveSelectionBackgroundBrush}" />
     <Setter Property="Foreground"
             Value="{DynamicResource GitExtensionsInactiveSelectionForegroundBrush}" />
+  </Style>
+  <Style Selector="ScrollViewer.gitextensions-data-grid-viewport ListBox.gitextensions-data-grid-rows ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter,
+                   ScrollViewer.gitextensions-data-grid-viewport ListBox.gitextensions-data-grid-rows:not(:focus-within) ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsDataGridViewSelectionBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeSelectionForegroundBrush}" />
   </Style>
   <Style Selector="ListBox.gitextensions-native-list-box-selection ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter,
                    ListBox.gitextensions-native-list-box-selection ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter,
@@ -2080,6 +2131,9 @@
                    TreeView.gitextensions-native-tree TreeViewItem.diff-group-header /template/ ToggleButton#PART_ExpandCollapseChevron">
     <Setter Property="IsVisible" Value="False" />
   </Style>
+  <Style Selector="TreeView.gitextensions-native-tree TreeViewItem.gitextensions-native-highlight-node:not(:selected) /template/ ContentPresenter#PART_HeaderPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorHighlightBrush}" />
+  </Style>
   <Style Selector="TreeView.gitextensions-native-tree TreeViewItem:selected /template/ Border#PART_LayoutRoot">
     <Setter Property="Background" Value="Transparent" />
   </Style>
@@ -2183,7 +2237,8 @@
                 <ColumnDefinition Width="Auto" SharedSizeGroup="ToggleIcon" />
                 <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemIcon" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemIGT" />
+                <!-- The shortcut's right edge aligns while each row uses only its own shortcut width. -->
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemChevron" />
               </Grid.ColumnDefinitions>
               <Border Grid.Column="1"

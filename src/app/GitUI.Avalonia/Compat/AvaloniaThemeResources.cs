@@ -215,7 +215,7 @@ internal static class AvaloniaThemeResources
         DrawingColor resetMixed = DrawingColor.FromArgb(255, 255, 128);
         DrawingColor resetHard = DrawingColor.FromArgb(255, 128, 128);
         DrawingColor warningPanel = DrawingColor.FromArgb(230, 99, 99);
-        DrawingColor interactiveAction = DrawingColor.LightSkyBlue;
+        DrawingColor interactiveAction = DrawingColor.LightSkyBlue.AdaptBackColor(adaptationSettings);
         DrawingColor interactiveConflict = DrawingColor.Orange.AdaptBackColor(adaptationSettings);
         DrawingColor commitSummaryTags = DrawingColor.LightSteelBlue.AdaptBackColor(adaptationSettings);
         DrawingColor commitSummaryBranches = DrawingColor.LightSalmon.AdaptBackColor(adaptationSettings);
@@ -271,6 +271,7 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsWindowTextBrush", windowText);
         SetBrush(resources, "GitExtensionsHotkeyAssignedForegroundBrush", DrawingColor.Red.AdaptForeColor(window));
         SetBrush(resources, "GitExtensionsNativeLinkForegroundBrush", DrawingColor.Blue.AdaptForeColor(control));
+        SetBrush(resources, "GitExtensionsNativeProcessOutputBackgroundBrush", isDark ? editor : ResolveNativeSystemColor(false, KnownColor.Info));
         SetBrush(resources, "GitExtensionsWindowBackgroundBrush", window);
         SetBrush(resources, "GitExtensionsCommitEditorBackgroundBrush", commitEditorBackground);
         SetBrush(resources, "GitExtensionsTextInputBackgroundBrush", textInputBackground);

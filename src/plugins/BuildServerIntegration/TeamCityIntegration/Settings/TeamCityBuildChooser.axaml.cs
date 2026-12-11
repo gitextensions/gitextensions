@@ -2,7 +2,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media;
 using GitUI.Compat;
 using Microsoft;
 using ResourceManager;
@@ -127,16 +126,12 @@ public partial class TeamCityBuildChooser : GitExtensionsFormBase
                 treeNode.Items.RemoveAt(0);
             }
 
-            IBrush buildForeground = GetBuildForeground();
             foreach (Build build in project.Builds.OrderBy(build => build.Id))
             {
                 treeNode.Items.Add(new TreeViewItem
                 {
-                    Header = new TextBlock
-                    {
-                        Text = build.DisplayName,
-                        Foreground = buildForeground,
-                    },
+                    Classes = { "leaf-node", "gitextensions-native-highlight-node" },
+                    Header = new TextBlock { Text = build.DisplayName },
                     Tag = build,
                 });
             }
@@ -191,13 +186,4 @@ public partial class TeamCityBuildChooser : GitExtensionsFormBase
     {
         buttonOK.IsEnabled = IsBuildSelected(treeViewTeamCityProjects.SelectedItem as TreeViewItem);
     }
-
-    private IBrush GetBuildForeground()
-        => Avalonia.Application.Current?.TryGetResource(
-            "GitExtensionsSelectionBackgroundBrush",
-            ActualThemeVariant,
-            out object? resource) == true
-            && resource is IBrush brush
-                ? brush
-                : Brushes.Blue;
 }

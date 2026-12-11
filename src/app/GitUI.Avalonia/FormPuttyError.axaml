@@ -20,11 +20,13 @@
            Width="32" Height="32"
            Source="{x:Static properties:Images.Pageant}" />
     <compat:IconButton x:Name="LoadSSHKey"
+                       Classes="gitextensions-dialog-action"
                        Canvas.Left="23" Canvas.Top="86"
                        Width="140" Height="25" TabIndex="4"
                        Icon="{x:Static properties:Images.Putty}"
                        Content="Load SSH key" />
     <Button x:Name="Cancel"
+            Classes="gitextensions-dialog-action"
             Canvas.Left="252" Canvas.Top="86"
             Width="77" Height="25" TabIndex="1"
             Content="Cancel" />
@@ -34,6 +36,7 @@
            Foreground="{DynamicResource GitExtensionsKnownColorControlDarkDarkBrush}"
            Content="Please load your SSH private key" />
     <Button x:Name="Retry"
+            Classes="gitextensions-dialog-action"
             Canvas.Left="169" Canvas.Top="86"
             Width="77" Height="25" TabIndex="0"
             Content="Retry" />

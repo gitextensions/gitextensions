@@ -57,6 +57,7 @@ public sealed class PlainTextConsoleCommandRunner : UserControl, IPlainTextConso
             ShowLineNumbers = false,
             WordWrap = false,
         };
+        _editbox.Classes.Add("gitextensions-plain-console-output");
         _editbox.Options.EnableHyperlinks = true;
         _editbox.Options.EnableEmailHyperlinks = true;
         _editbox.Options.RequireControlModifierForHyperlinkClick = false;

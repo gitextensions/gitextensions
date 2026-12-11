@@ -601,13 +601,12 @@ public partial class UserRepositoriesList : GitExtensionsControl
             header.PointerEntered += (_, _) => actions.IsVisible = true;
             header.PointerExited += (_, _) => actions.IsVisible = false;
             Grid.SetColumn(actions, 2);
-            header.Children.Add(actions);
             PathIcon arrow = new()
             {
                 Width = 6,
                 Height = 6,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Margin = new Thickness(2, 0, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(0, 0, 2, 0),
                 Data = StreamGeometry.Parse(group.IsExpanded ? "M0,0 L6,0 L3,3 Z" : "M0,0 L3,3 L0,6 Z"),
             };
             arrow[!PathIcon.ForegroundProperty] = new DynamicResourceExtension("DashboardGroupHeadingBrush");
@@ -622,7 +621,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
                 MinHeight = 0,
                 MinWidth = 0,
                 Padding = default,
-                HorizontalContentAlignment = HorizontalAlignment.Left,
+                HorizontalContentAlignment = HorizontalAlignment.Right,
             };
             AutomationProperties.SetName(toggle, group.Name);
             toggle.IsCheckedChanged += (_, _) =>
@@ -637,8 +636,10 @@ public partial class UserRepositoriesList : GitExtensionsControl
                     }
                 }
             };
-            Grid.SetColumnSpan(toggle, 2);
+            Grid.SetColumnSpan(toggle, 3);
             header.Children.Add(toggle);
+            actions.Margin = new Thickness(0, 0, arrow.Width + arrow.Margin.Right, 0);
+            header.Children.Add(actions);
             return header;
         }
 

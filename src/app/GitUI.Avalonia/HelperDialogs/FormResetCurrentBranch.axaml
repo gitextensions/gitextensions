@@ -36,6 +36,7 @@
       <Grid x:Name="tableLayoutPanel2"
             RowDefinitions="42,42,42,42,42">
         <RadioButton x:Name="Soft"
+                     Classes="gitextensions-radio-surface"
                      Margin="3"
                      Padding="3,0"
                      HorizontalAlignment="Stretch"
@@ -46,6 +47,7 @@
                      IsChecked="True"
                      Content="_Soft: leave working directory and index untouched" />
         <RadioButton x:Name="Mixed"
+                     Classes="gitextensions-radio-surface"
                      Grid.Row="1"
                      Margin="3"
                      Padding="3,0"
@@ -56,6 +58,7 @@
                      Foreground="{DynamicResource GitExtensionsResetMixedForegroundBrush}"
                      Content="Mi_xed: leave working directory untouched, reset index" />
         <RadioButton x:Name="Keep"
+                     Classes="gitextensions-radio-surface"
                      Grid.Row="2"
                      Margin="3"
                      Padding="3,0"
@@ -68,6 +71,7 @@
                       TextWrapping="Wrap" />
         </RadioButton>
         <RadioButton x:Name="Merge"
+                     Classes="gitextensions-radio-surface"
                      Grid.Row="3"
                      Margin="3"
                      Padding="3,0"
@@ -80,6 +84,7 @@
                       TextWrapping="Wrap" />
         </RadioButton>
         <RadioButton x:Name="Hard"
+                     Classes="gitextensions-radio-surface"
                      Grid.Row="4"
                      Margin="3"
                      Padding="3,0"

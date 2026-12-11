@@ -4,10 +4,10 @@
         CanMinimize="False"
         CanMaximize="False"
         x:Class="GitUI.UserControls.RevisionGrid.FormRevisionFilter"
-        Width="430"
-        Height="580"
-        MinWidth="430"
-        MinHeight="580"
+        Width="408"
+        Height="527"
+        MinWidth="408"
+        MinHeight="527"
         WindowStartupLocation="CenterOwner"
         CanResize="False"
         Title="Filter">
@@ -15,17 +15,17 @@
     <StackPanel x:Name="ControlsPanel"
                 Classes="gitextensions-dialog-controls"
                 DockPanel.Dock="Bottom"
-                Margin="10,8">
+                Margin="13,8">
       <Button x:Name="Ok"
               Classes="gitextensions-dialog-action"
-              Width="91"
-              Height="25"
+              Width="75"
+              Height="23"
+              MinHeight="23"
               Content="OK" />
     </StackPanel>
 
-    <Grid x:Name="MainPanel"
-          Classes="gitextensions-dialog-main"
-          Margin="12">
+    <Border x:Name="MainPanel"
+            Classes="gitextensions-dialog-main">
       <Grid x:Name="tableLayoutPanel1"
             ColumnDefinitions="Auto,20,*"
             RowDefinitions="29,29,29,29,29,29,25,29,29,29,25,25,25,25,25,25,25">
@@ -40,7 +40,12 @@
                   VerticalAlignment="Center" />
         <DatePicker x:Name="Since"
                     Grid.Column="2"
-                    Height="25" />
+                    Classes="gitextensions-native-disabled-edit"
+                    Margin="3,0"
+                    Width="200"
+                    MinWidth="0"
+                    Height="23"
+                    HorizontalAlignment="Left" />
 
         <Label x:Name="_NO_TRANSLATE_lblUntil"
                Grid.Row="1"
@@ -56,7 +61,12 @@
         <DatePicker x:Name="Until"
                     Grid.Row="1"
                     Grid.Column="2"
-                    Height="25" />
+                    Classes="gitextensions-native-disabled-edit"
+                    Margin="3,0"
+                    Width="200"
+                    MinWidth="0"
+                    Height="23"
+                    HorizontalAlignment="Left" />
 
         <Label x:Name="_NO_TRANSLATE_lblAuthor"
                Grid.Row="2"
@@ -72,7 +82,9 @@
         <TextBox x:Name="Author"
                  Grid.Row="2"
                  Grid.Column="2"
-                 Height="25"
+                 Classes="gitextensions-native-disabled-edit"
+                 Margin="3,0"
+                 Height="23"
                  VerticalContentAlignment="Center" />
 
         <Label x:Name="_NO_TRANSLATE_lblCommitter"
@@ -89,7 +101,9 @@
         <TextBox x:Name="Committer"
                  Grid.Row="3"
                  Grid.Column="2"
-                 Height="25"
+                 Classes="gitextensions-native-disabled-edit"
+                 Margin="3,0"
+                 Height="23"
                  VerticalContentAlignment="Center" />
 
         <Label x:Name="_NO_TRANSLATE_lblMessage"
@@ -106,7 +120,9 @@
         <TextBox x:Name="Message"
                  Grid.Row="4"
                  Grid.Column="2"
-                 Height="25"
+                 Classes="gitextensions-native-disabled-edit"
+                 Margin="3,0"
+                 Height="23"
                  VerticalContentAlignment="Center" />
 
         <Label x:Name="_NO_TRANSLATE_lblDiffContent"
@@ -125,7 +141,9 @@
                  compat:TranslationCompat.TranslateToolTip="False"
                  Grid.Row="5"
                  Grid.Column="2"
-                 Height="25"
+                 Classes="gitextensions-native-disabled-edit"
+                 Margin="3,0"
+                 Height="23"
                  VerticalContentAlignment="Center" />
 
         <CheckBox x:Name="IgnoreCase"
@@ -150,8 +168,10 @@
         <NumericUpDown x:Name="_NO_TRANSLATE_CommitsLimit"
                        Grid.Row="7"
                        Grid.Column="2"
+                       Classes="gitextensions-native-disabled-edit"
+                       Margin="3,0"
                        Width="116"
-                       Height="25"
+                       Height="23"
                        HorizontalAlignment="Left"
                        Minimum="0"
                        Maximum="1000000"
@@ -172,7 +192,9 @@
         <TextBox x:Name="PathFilter"
                  Grid.Row="8"
                  Grid.Column="2"
-                 Height="25"
+                 Classes="gitextensions-native-disabled-edit"
+                 Margin="3,0"
+                 Height="23"
                  VerticalContentAlignment="Center" />
 
         <Label x:Name="_NO_TRANSLATE_lblBranches"
@@ -189,7 +211,9 @@
         <TextBox x:Name="BranchFilter"
                  Grid.Row="9"
                  Grid.Column="2"
-                 Height="25"
+                 Classes="gitextensions-native-disabled-edit"
+                 Margin="3,0"
+                 Height="23"
                  VerticalContentAlignment="Center" />
 
         <CheckBox x:Name="CurrentBranchOnlyCheck"
@@ -235,6 +259,6 @@
                   VerticalAlignment="Center"
                   Content="Simplify mer_ges" />
       </Grid>
-    </Grid>
+    </Border>
   </DockPanel>
 </Window>

@@ -89,9 +89,19 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
 
     private AvaloniaControl CreateGitObjectRow(GitObject? gitObject, INameScope? nameScope)
     {
+        // Shared auto columns mirror the WinForms grid's DisplayedCells sizing.
         Grid row = new()
         {
-            ColumnDefinitions = new ColumnDefinitions("54,*,52,100,88,103,70"),
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "LargeFileSha" },
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "LargeFileSize" },
+                new ColumnDefinition(new GridLength(100)),
+                new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "LargeFileCommitCount" },
+                new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "LargeFileLastCommit" },
+                new ColumnDefinition(new GridLength(100)),
+            },
         };
         if (gitObject is null)
         {
@@ -103,7 +113,7 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
         row.Children.Add(CreateCell(gitObject.Size, column: 2));
         row.Children.Add(CreateCell(gitObject.CompressedSize, column: 3));
         row.Children.Add(CreateCell(gitObject.CommitCount.ToString(), column: 4));
-        row.Children.Add(CreateCell(gitObject.LastCommitDate.ToString(), column: 5));
+        row.Children.Add(CreateCell(gitObject.LastCommitDate.ToString("g"), column: 5));
 
         AvaloniaCheckBox delete = new()
         {
@@ -121,10 +131,10 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
             TextBlock cell = new()
             {
                 Text = text,
-                Margin = new Avalonia.Thickness(6, 2),
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center,
             };
+            cell.Classes.Add("gitextensions-data-grid-cell");
             Grid.SetColumn(cell, column);
             return cell;
         }

@@ -51,19 +51,19 @@ internal partial class FormQuickItemSelector : GitExtensionsForm
         }
 
         List<ListBoxItem> rows = [];
-        int longestLabelLength = 0;
+        double longestItemWidth = lbxRefs.MinWidth;
         foreach (ItemData item in items)
         {
             // assume that the branch names or tags are never longer than MaxRefLength symbols long
             // if they are (sanity!) - don't resize past beyond certain limit
             string label = item.Label.Length > MaxRefLength ? item.Label[..MaxRefLength] : item.Label;
-            longestLabelLength = Math.Max(longestLabelLength, label.Length);
+            longestItemWidth = Math.Max(longestItemWidth, WinFormsTextMeasurer.Measure(lbxRefs, label));
             rows.Add(new ListBoxItem { Content = item.Label, Tag = item.Item });
         }
 
         lbxRefs.ItemsSource = rows;
 
-        // Framework constraint: Avalonia uses explicit row heights; this describes the original IntegralHeight workaround.
+        // Framework constraint: Avalonia bounds the scroll viewport using the native row measurement.
         // What is this magic number "MaxVisibleItemsWithoutScroll + 0.5"?
         //
         // We are limiting number of visible items in the listbox before enabling vscroll, this is to reduce the risk of not fitting on user's screen.
@@ -75,11 +75,12 @@ internal partial class FormQuickItemSelector : GitExtensionsForm
         //
         // To fix this, trick the listbox and set its height to show MaxVisibleItemsWithoutScroll+0.5
         // this internally forces it to re-calculates its bounds and then to calculate its preferred height.
-        lbxRefs.Height = Math.Min(items.Count, MaxVisibleItemsWithoutScroll) * 24;
+        double rowHeight = Math.Ceiling(WinFormsTextMeasurer.MeasureSize(lbxRefs, "0").Height);
+        lbxRefs.MaxHeight = (MaxVisibleItemsWithoutScroll + 0.5) * rowHeight;
 
         // resize the form to look nice
         // constrain the listbox min width, otherwise the button may not have enough space
-        lbxRefs.Width = Math.Max(150, Math.Min(700, (longestLabelLength * 7) + 28));
+        lbxRefs.Width = Math.Ceiling(longestItemWidth);
         if (selectedIndex >= 0 && selectedIndex < rows.Count)
         {
             lbxRefs.SelectedIndex = selectedIndex;

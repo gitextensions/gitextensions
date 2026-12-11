@@ -8,6 +8,7 @@
         ColumnSpacing="6"
         RowSpacing="2">
     <HyperlinkButton x:Name="ExtractLink"
+                     Classes="gitextensions-native-link-label"
                      Grid.Column="1"
                      Padding="2,0"
                      HorizontalAlignment="Left"
@@ -62,6 +63,7 @@
              Margin="3,2" />
 
     <HyperlinkButton x:Name="TokenManagementLink"
+                     Classes="gitextensions-native-link-label"
                      Grid.Row="9"
                      Grid.Column="1"
                      Padding="2,0"
