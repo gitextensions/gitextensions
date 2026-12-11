@@ -249,7 +249,24 @@ function Assert-Tests($Result, [int]$ExitCode, [int]$Expected) {
     if ($Expected -gt 0 -and $Result.total -ne $Expected) { throw "expected $Expected cases, ran $($Result.total)" }
 }
 
+function Get-ApplicationPopups([datetime]$Since) {
+    # Windows logs each hard-error dialog as System event 26, for example a child git.exe that could
+    # not start (0xc0000142). The dialog does not block the tests, so record it instead of relying on
+    # someone seeing it. The log is machine-wide: an entry can come from an unrelated process.
+    try {
+        $events = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = 26; StartTime = $Since } -ErrorAction Stop)
+    }
+    catch {
+        return @()
+    }
+
+    return @($events | Sort-Object TimeCreated | ForEach-Object {
+        [pscustomobject]@{ time = $_.TimeCreated.ToUniversalTime().ToString('o'); message = ($_.Message -replace '\s+', ' ').Trim() }
+    })
+}
+
 function Invoke-WindowsTests([string]$Name, [string]$Project, [string]$TestFilter, [int]$Expected = 0, [switch]$Avalonia) {
+    $testStart = Get-Date
     $log = Join-Path $runDirectory "$Name.log"
     $trx = Join-Path $runDirectory "$Name.trx"
     $arguments = @('test', $Project, '--no-build', '--no-restore', '--filter', $TestFilter, '--logger', "trx;LogFileName=$Name.trx", '--results-directory', $runDirectory)
@@ -278,7 +295,14 @@ function Invoke-WindowsTests([string]$Name, [string]$Project, [string]$TestFilte
         }
     }
 
+    $popups = @(Get-ApplicationPopups $testStart)
+    if ($popups.Count) {
+        $popups | ConvertTo-Json -Depth 3 -AsArray | Set-Content -LiteralPath (Join-Path $runDirectory "$Name-application-popups.json") -Encoding utf8
+        Write-Warning "$($popups.Count) Windows application popup(s) during $Name, first at $($popups[0].time): $($popups[0].message)"
+    }
+
     $result = Read-Trx $trx $exitCode
+    $result | Add-Member -NotePropertyName applicationPopups -NotePropertyValue $popups
     Assert-Tests $result $exitCode $Expected
     return $result
 }
@@ -684,7 +708,7 @@ try {
         elseif ($leg.Reused) {
             $record.status = 'passed'
             $record.reusedFrom = $leg.Reused.run
-            foreach ($key in 'total', 'passed', 'skipped', 'failed', 'inventory') {
+            foreach ($key in 'total', 'passed', 'skipped', 'failed', 'inventory', 'applicationPopups') {
                 if ($leg.Reused.result.PSObject.Properties[$key]) { $record[$key] = $leg.Reused.result.$key }
             }
             '[reuse] {0,-15} passed in {1}' -f $leg.Name, $leg.Reused.run
@@ -697,6 +721,7 @@ try {
                     foreach ($key in 'total', 'passed', 'skipped', 'failed') { $record[$key] = $result.$key }
                 }
                 if ($result -and $result.PSObject.Properties['inventory']) { $record.inventory = $result.inventory }
+                if ($result -and $result.PSObject.Properties['applicationPopups'] -and $result.applicationPopups.Count) { $record.applicationPopups = $result.applicationPopups }
                 $record.status = 'passed'
             }
             catch {
