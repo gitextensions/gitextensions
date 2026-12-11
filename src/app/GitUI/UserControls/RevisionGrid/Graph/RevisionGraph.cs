@@ -97,7 +97,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
     ///  The merge segments which have been selected to use a reserved lane above the lane's first node.
     ///  Their selection is undone before selecting again.
     /// </summary>
-    private readonly List<RevisionGraphSegment> _segmentsSelectedForReservedLane = [];
+    private List<RevisionGraphSegment> _segmentsSelectedForReservedLane = [];
 
     /// <summary>
     ///  The priorities of the reserved lane names matched by the refs of the added revisions.
@@ -127,7 +127,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
         _orderedRowCacheStraightenedCompletely = false;
         _firstIndexForReservedLane = [];
         _firstIndexForReservedLaneInvalidCount = 0;
-        _segmentsSelectedForReservedLane.Clear();
+        _segmentsSelectedForReservedLane = [];
         _addedReservedLanePriorities.Clear();
         Config = new();
     }
@@ -1214,14 +1214,13 @@ public class RevisionGraph : IRevisionGraphRowProvider
         // is furthest counter-clockwise in the graph.
         void SelectSegmentsInReservedLane()
         {
-            // Undo the previous selection, which may be outdated by changed reserved lanes
-            foreach (RevisionGraphSegment segment in _segmentsSelectedForReservedLane)
+            // Undo the previous selection, which may be outdated by changed reserved lanes.
+            // Swap the list instead of clearing it, because Clear() may replace it concurrently.
+            foreach (RevisionGraphSegment segment in Interlocked.Exchange(ref _segmentsSelectedForReservedLane, []))
             {
                 segment.ReservedLaneIndex = int.MaxValue;
                 segment.MayUseReservedLane = false;
             }
-
-            _segmentsSelectedForReservedLane.Clear();
 
             if (_firstIndexForReservedLane.Length == 0)
             {
