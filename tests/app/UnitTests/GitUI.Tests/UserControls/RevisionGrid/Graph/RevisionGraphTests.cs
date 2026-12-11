@@ -439,6 +439,61 @@ public class RevisionGraphTests
     }
 
     [Test]
+    public void ReorderBeyondCachedRowsDoesNotGiveReservedLaneTwoOwners([Values] bool mergeGraphLanesHavingCommonParent)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.ReservedLanesBranchNames.Value = "A.*";
+
+        Dictionary<string, ObjectId> ids = [];
+        RevisionGraph graph = new();
+        AddRevisions(graph, cacheBeforeReorder: true);
+        RevisionGraph expectedGraph = new();
+        AddRevisions(expectedGraph, cacheBeforeReorder: false);
+
+        VerifyGraphConsistency(graph);
+        graph.GetSegmentsForRow(0)!.Segments.Single(s => s.IsReservedLanePlaceholder).Parent.GitRevision!.Subject.Should().Be("Y");
+        AsciiGraphFor(graph).Should().Equal(AsciiGraphFor(expectedGraph));
+
+        void AddRevisions(RevisionGraph graph, bool cacheBeforeReorder)
+        {
+            // Log order, newest first. Enough commits on top so that X and Y are not cached by the first CacheTo().
+            const int topCount = 100;
+            for (int i = 0; i < topCount; ++i)
+            {
+                Add(graph, $"t{i}", i < topCount - 1 ? [$"t{i + 1}"] : []);
+            }
+
+            Add(graph, "X", ["Xp"], "A1");
+            Add(graph, "Y", ["Yp"], "A2");
+            Add(graph, "Yp", []);
+            Add(graph, "Xp", []);
+            if (cacheBeforeReorder)
+            {
+                graph.CacheTo(0, 0);
+                graph.GetSegmentsForRow(0)!.Segments.Single(s => s.IsReservedLanePlaceholder).Parent.GitRevision!.Subject.Should().Be("X");
+            }
+
+            // R is out of order: Its parent X is moved below it, so Y becomes the first revision for the reserved lane
+            Add(graph, "R", ["X"]);
+            graph.LoadingCompleted();
+            graph.CacheTo(graph.Count - 1, graph.Count - 1);
+        }
+
+        void Add(RevisionGraph graph, string subject, string[] parents, string? branch = null)
+        {
+            GitRevision revision = new(Id(subject)) { Subject = subject, ParentIds = [.. parents.Select(Id)] };
+            if (branch is not null)
+            {
+                revision.Refs = [new GitRef(Substitute.For<IGitModule>(), revision.ObjectId, $"{GitRefName.RefsHeadsPrefix}{branch}", remote: "")];
+            }
+
+            graph.Add(revision);
+        }
+
+        ObjectId Id(string subject) => ids.TryGetValue(subject, out ObjectId id) ? id : ids[subject] = ObjectId.Random();
+    }
+
+    [Test]
     public async Task MainGetsTheLeftmostLane_WithIsolatedNodes()
     {
         await VerifyGraphLayoutAsync(" 1  2::main  3 ");

@@ -563,7 +563,21 @@ public class RevisionGraph : IRevisionGraphRowProvider
         // if the reserved lanes have been recomputed, not when the row cache is extended.
         if (recomputeReservedLanes)
         {
+            HashSet<RevisionGraphSegment> previouslySelectedSegments = [.. _segmentsSelectedForReservedLane];
             SelectSegmentsInReservedLane();
+
+            // The cached rows contain the placeholders and the selected segments of the previous computation.
+            // They are outdated if nodes beyond the cached rows have been reordered such that a reserved lane has
+            // a different first revision or the selection has changed. Then restart the row cache.
+            if (startIndex > 0
+                && (!_orderedRowCache[0].Segments.Where(s => s.IsReservedLanePlaceholder).OrderBy(s => s.ReservedLaneIndex).Select(s => s.Parent)
+                        .SequenceEqual(_firstIndexForReservedLane.Select(firstIndex => orderedNodesCache[firstIndex]))
+                    || !previouslySelectedSegments.SetEquals(_segmentsSelectedForReservedLane)))
+            {
+                _orderedRowCacheStraightenedCompletely = false;
+                _orderedRowCache.Clear();
+                startIndex = 0;
+            }
         }
 
         for (int nextIndex = startIndex; nextIndex <= lastToCacheRowIndex; ++nextIndex)
