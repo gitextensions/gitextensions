@@ -1158,11 +1158,46 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    public void General_settings_should_keep_the_source_rows_and_editor_column_aligned()
+    {
+        using GeneralSettingsPage page = new();
+        CheckBox renames = page.FindControl<CheckBox>("chkFollowRenamesInFileHistory")!;
+        CheckBox exactRenames = page.FindControl<CheckBox>("chkFollowRenamesInFileHistoryExact")!;
+        ComboBox destination = page.FindControl<ComboBox>("cbDefaultCloneDestination")!;
+        Button browse = page.FindControl<Button>("btnDefaultDestinationBrowse")!;
+        ComboBox pullAction = page.FindControl<ComboBox>("cboDefaultPullAction")!;
+        NumericUpDown timeout = page.FindControl<NumericUpDown>("RevisionGridQuickSearchTimeout")!;
+        Window window = new() { Content = page.GuiControl, Width = 1000, Height = 820 };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            Point destinationOrigin = destination.TranslatePoint(default, page)!.Value;
+            Point pullOrigin = pullAction.TranslatePoint(default, page)!.Value;
+            Point timeoutOrigin = timeout.TranslatePoint(default, page)!.Value;
+            renames.TranslatePoint(default, page)!.Value.Y.Should().BeApproximately(
+                exactRenames.TranslatePoint(default, page)!.Value.Y, 1);
+            pullOrigin.X.Should().BeApproximately(destinationOrigin.X, 1);
+            timeoutOrigin.X.Should().BeApproximately(destinationOrigin.X, 1);
+            timeoutOrigin.Y.Should().BeGreaterThan(pullOrigin.Y + pullAction.Bounds.Height);
+            (browse.TranslatePoint(default, page)!.Value.X - destinationOrigin.X - destination.Bounds.Width)
+                .Should().BeInRange(0, 7);
+            timeout.FormatString.Should().Be("N0");
+            timeout.TextAlignment.Should().Be(TextAlignment.Right);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Showing_read_only_git_config_should_clear_the_editor_text_selection()
     {
         using AppSettingsTestScope settingsScope = new();
         using GitModuleTestHelper repository = new(nameof(SettingsDialogTests));
         repository.Module.SetSetting("core.editor", "editor command");
+        repository.Module.SetSetting("core.autocrlf", "false");
         using CommonLogic logic = new(repository.Module);
         GitUI.GitUICommands commands = new(EmptyServiceProvider.Instance, repository.Module);
         SettingsPageHostMock host = new(new CheckSettingsLogic(logic));
@@ -1180,6 +1215,11 @@ public sealed class SettingsDialogTests
             Border frame = combo.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "Background");
             editor.Text.Should().Be("editor command");
             page.ReadOnly.Should().BeTrue();
+            RadioButton checkedLineEnding = page.FindControl<RadioButton>("globalAutoCrlfFalse")!;
+            RadioButton uncheckedLineEnding = page.FindControl<RadioButton>("globalAutoCrlfTrue")!;
+            checkedLineEnding.IsChecked.Should().BeTrue();
+            checkedLineEnding.IsEffectivelyEnabled.Should().BeFalse();
+            checkedLineEnding.Background.Should().NotBe(uncheckedLineEnding.Background);
             frame.BorderThickness.Should().Be(new Thickness(1));
             editor.Margin.Should().Be(new Thickness(1));
             editor.SelectionStart = 0;
@@ -3869,6 +3909,9 @@ public sealed class SettingsDialogTests
             dialog.Title.Should().Be("Arguments help");
             dialog.ContentTextBox.Text.Should().Be("{WorkingDir}");
             dialog.ContentTextBox.CaretIndex.Should().Be(0);
+            dialog.ContentTextBox.TextWrapping.Should().Be(TextWrapping.Wrap);
+            ScrollViewer.GetHorizontalScrollBarVisibility(dialog.ContentTextBox)
+                .Should().Be(Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
             dialog.CaptureRenderedFrame().Should().NotBeNull();
         }
         finally

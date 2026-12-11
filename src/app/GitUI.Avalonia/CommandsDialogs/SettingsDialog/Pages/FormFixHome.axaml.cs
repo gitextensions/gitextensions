@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using GitCommands;
 using GitExtensions.Platform;
 using ResourceManager;
@@ -149,9 +149,6 @@ public sealed partial class FormFixHome : GitExtensionsFormBase
 
     private void WireEvents()
     {
-        defaultHome.IsCheckedChanged += (_, _) => UpdateOtherHomeState();
-        userprofileHome.IsCheckedChanged += (_, _) => UpdateOtherHomeState();
-        otherHome.IsCheckedChanged += (_, _) => UpdateOtherHomeState();
         otherHomeBrowse.Click += otherHomeBrowse_Click;
         ok.Click += ok_Click;
     }
@@ -308,13 +305,6 @@ public sealed partial class FormFixHome : GitExtensionsFormBase
             // Could be a security issue. Just ignore and let the user choose
             // manually.
         }
-    }
-
-    private void UpdateOtherHomeState()
-    {
-        bool enabled = otherHome.IsChecked == true;
-        otherHomeDir.IsEnabled = enabled;
-        otherHomeBrowse.IsEnabled = enabled;
     }
 
     private void ok_Click(object? sender, EventArgs e)

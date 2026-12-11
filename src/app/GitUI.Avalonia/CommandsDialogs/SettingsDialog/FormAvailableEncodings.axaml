@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="GitUI.CommandsDialogs.SettingsDialog.FormAvailableEncodings"
         Width="605"
-        Height="350"
+        Height="315"
         MinWidth="520"
         MinHeight="300"
         CanMinimize="False"
@@ -10,10 +10,9 @@
         WindowStartupLocation="CenterOwner"
         Title="Configure available encodings">
   <Grid x:Name="tableLayoutPanel1"
-        Margin="8"
+        Margin="3"
         ColumnDefinitions="*,40,*"
-        RowDefinitions="Auto,*,Auto"
-        RowSpacing="4">
+        RowDefinitions="20,*,37">
     <TextBlock x:Name="lSelectedEncodings"
                Margin="2,0"
                Text="Selected:" />
@@ -23,6 +22,8 @@
                Text="Available:" />
 
     <ListBox x:Name="ListIncludedEncodings"
+             Classes="gitextensions-settings-list-frame gitextensions-compact-list"
+             Margin="3"
              Grid.Row="1" />
     <Grid x:Name="tableLayoutPanel2"
           Grid.Row="1"
@@ -30,32 +31,38 @@
           RowDefinitions="*,30,30,*">
       <Button x:Name="ToRight"
               Grid.Row="1"
+              Classes="gitextensions-native-dialog-action"
               Margin="3"
+              HorizontalAlignment="Stretch"
               IsEnabled="False"
               Content="&gt;" />
       <Button x:Name="ToLeft"
               Grid.Row="2"
+              Classes="gitextensions-native-dialog-action"
               Margin="3"
+              HorizontalAlignment="Stretch"
               IsEnabled="False"
               Content="&lt;" />
     </Grid>
     <ListBox x:Name="ListAvailableEncodings"
+             Classes="gitextensions-settings-list-frame gitextensions-compact-list"
+             Margin="3"
              Grid.Row="1"
              Grid.Column="2" />
 
     <StackPanel x:Name="tableLayoutPanel3"
                 Grid.Row="2"
                 Grid.Column="2"
-                Margin="0,4,0,0"
+                Margin="3"
                 HorizontalAlignment="Right"
                 Orientation="Horizontal"
                 Spacing="6">
       <Button x:Name="ButtonCancel"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               IsCancel="True"
               Content="Cancel" />
       <Button x:Name="ButtonOk"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               Content="OK" />
     </StackPanel>
   </Grid>
