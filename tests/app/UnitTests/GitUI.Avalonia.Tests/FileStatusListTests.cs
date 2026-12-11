@@ -42,6 +42,37 @@ namespace GitExtensionsTests;
 public sealed class FileStatusListTests
 {
     [AvaloniaTest]
+    public void File_status_context_menu_should_use_the_original_icons_and_staging_emphasis()
+    {
+        using FileStatusList control = new();
+        ContextMenu menu = control.FindControl<ListBox>("lstFiles")!.ContextMenu!;
+        MenuItem[] entries = [.. menu.Items.OfType<MenuItem>()];
+        (string Name, IImage Source)[] commands =
+        [
+            ("tsmiResetFileTo", Images.ResetWorkingDirChanges),
+            ("tsmiOpenWithDifftool", Images.Diff),
+            ("tsmiOpenWorkingDirectoryFile", Images.EditFile),
+            ("tsmiFileHistory", Images.FileHistory),
+            ("tsmiBlame", Images.Blame),
+            ("tsmiAddFileToGitIgnore", Images.AddToGitIgnore),
+        ];
+
+        foreach ((string name, IImage source) in commands)
+        {
+            MenuItem item = entries.Single(entry => entry.Name == name);
+            Image icon = item.Icon.Should().BeOfType<Image>().Subject;
+            icon.Source.Should().BeSameAs(source);
+        }
+
+        MenuItem rename = entries.Single(entry => entry.Name == "tsmiMove");
+        rename.Icon.Should().BeOfType<Image>().Subject.Source.Should().NotBeNull();
+
+        control.BindContextMenu(() => { }, canAutoRefresh: true, stage: null, unstage: null);
+        entries.Single(entry => entry.Name == "tsmiStageFile").FontWeight.Should().Be(FontWeight.Bold);
+        entries.Single(entry => entry.Name == "tsmiUnstageFile").FontWeight.Should().Be(FontWeight.Bold);
+    }
+
+    [AvaloniaTest]
     [NonParallelizable]
     [TestCase("lstFiles", false)]
     [TestCase("lstFiles", true)]

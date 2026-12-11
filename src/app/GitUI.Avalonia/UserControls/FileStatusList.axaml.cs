@@ -158,6 +158,7 @@ public partial class FileStatusList : GitModuleControl
                 ? [relativePath.Value]
                 : SelectedItems.Select(fsi => fsi.Item.Name));
         tsmiFilterFileInGrid.Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(TranslatedStrings.FilterFileInGrid);
+        tsmiMove.Icon = new Image { Source = Images.FileStatusRenamed.AdaptLightness(), Classes = { "gitextensions-icon-16" } };
 
         cboFilterComboBox.Items.Add("^(?!.*NotThisWord)");
         cboFilterComboBox.Items.Add(@"^(?!.*\bg?tests?/)");
