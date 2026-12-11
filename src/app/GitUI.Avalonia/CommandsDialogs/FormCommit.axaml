@@ -294,11 +294,10 @@
               <compat:IconDropDownButton.Flyout>
                 <Flyout Placement="BottomEdgeAlignedRight"
                         FlyoutPresenterClasses="gitextensions-toolstrip-flyout">
-                  <Border Width="315"
+                  <Border Classes="gitextensions-toolstrip-flyout-body"
+                          Width="315"
                           Height="222"
                           Padding="0"
-                          Background="{DynamicResource GitExtensionsControlBackgroundBrush}"
-                          BorderBrush="{DynamicResource MenuFlyoutPresenterBorderBrush}"
                           BorderThickness="1">
                     <StackPanel Spacing="0">
                       <wf:ToolStripMenuItem x:Name="closeDialogAfterEachCommitToolStripMenuItem"
