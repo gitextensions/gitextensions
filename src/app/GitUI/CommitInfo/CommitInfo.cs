@@ -918,9 +918,11 @@ public partial class CommitInfo : GitModuleControl
             string[] remoteBranchRegexes = [.. branchRegexes.Select(regex => $"^{_remoteBranchPrefix}[^/]+/({regex})$")];
             string[] remoteRegexes = [.. AppSettings.PrioritizedRemoteNames.Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(regex => $"^{_remoteBranchPrefix}({regex})/")];
 
-            IReadOnlyDictionary<string, int> localBranchPriorities = branches.GetPriorityMapping(x => x, localBranchRegexes);
-            IReadOnlyDictionary<string, int> remoteBranchPriorities = branches.GetPriorityMapping(x => x, remoteBranchRegexes);
-            IReadOnlyDictionary<string, int> remotePriorities = branches.GetPriorityMapping(x => x, remoteRegexes);
+            string[] localBranches = [.. branches.Where(b => !IsRemote(b))];
+            string[] remoteBranches = [.. branches.Where(IsRemote)];
+            IReadOnlyDictionary<string, int> localBranchPriorities = localBranches.GetPriorityMapping(x => x, localBranchRegexes);
+            IReadOnlyDictionary<string, int> remoteBranchPriorities = remoteBranches.GetPriorityMapping(x => x, remoteBranchRegexes);
+            IReadOnlyDictionary<string, int> remotePriorities = remoteBranches.GetPriorityMapping(x => x, remoteRegexes);
 
             foreach (string branch in branches)
             {
@@ -942,7 +944,7 @@ public partial class CommitInfo : GitModuleControl
                 // length of "current branch" group
                 order += 1;
 
-                if (IsLocalBranch())
+                if (!IsRemote(branch))
                 {
                     if (!TryGetOrder(branch, localBranchRegexes, localBranchPriorities, out int localBranchOrder))
                     {
@@ -972,8 +974,6 @@ public partial class CommitInfo : GitModuleControl
 
                 return order;
 
-                bool IsLocalBranch() => !branch.StartsWith(_remoteBranchPrefix);
-
                 // The groups for a prioritized remote branch adds the unprioritized remotes to the regexes
                 int remotesGroupLength() => remoteRegexes.Length + 1;
 
@@ -999,6 +999,8 @@ public partial class CommitInfo : GitModuleControl
                     return order;
                 }
             }
+
+            static bool IsRemote(string branch) => branch.StartsWith(_remoteBranchPrefix);
         }
 
         public int Compare(string? a, string? b)
