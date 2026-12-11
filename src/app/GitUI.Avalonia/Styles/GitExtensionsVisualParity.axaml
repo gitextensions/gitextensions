@@ -2249,6 +2249,10 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsMenuBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsControlBorderBrush}" />
   </Style>
+  <Style Selector="MenuFlyoutPresenter.gitextensions-toolstrip-professional-menu,
+                   MenuFlyoutPresenter.gitextensions-toolstrip-professional-menu MenuItem">
+    <Setter Property="compat:NativeToolStripDropDownMenuItem.UseSystemVisualStyle" Value="False" />
+  </Style>
   <Style Selector="MenuItem.gitextensions-filter-menu:not(:pointerover) /template/ Border#PART_LayoutRoot">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsMenuRenderedBackgroundBrush}" />
   </Style>
@@ -2788,6 +2792,10 @@
                    MenuItem.gitextensions-filter-menu:not(.gitextensions-filter-menu-system-renderer):checked:radio:not(.gitextensions-menu-command-toggle) /template/ Border#PART_NativeCheckBackground">
     <!-- ProfessionalRenderer draws the check background in the image margin. -->
     <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="MenuFlyoutPresenter.gitextensions-toolstrip-professional-menu MenuItem:checked:icon /template/ ContentControl#PART_ToggleIconPresenter">
+    <!-- The Professional renderer draws the checked item's own image over the check background. -->
+    <Setter Property="IsVisible" Value="False" />
   </Style>
   <Style Selector="MenuFlyoutPresenter">
     <Setter Property="MaxWidth" Value="Infinity" />

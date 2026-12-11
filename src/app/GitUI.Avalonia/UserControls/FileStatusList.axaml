@@ -54,12 +54,18 @@
       <Separator x:Name="sepAsTree" Classes="gitextensions-toolbar-separator filestatus-toolbar-separator" />
       <compat:IconSplitButton x:Name="btnAsTree" compat:TranslationCompat.UseToolTipText="True" Classes="gitextensions-toolbar-button gitextensions-icon-only filestatus-toolbar-item" Width="32" Height="22" MinHeight="22" Margin="0,1,0,2" Icon="{x:Static properties:Images.FileTree}" ToolTip.Tip="Toggle flat list / tree">
         <compat:IconSplitButton.Flyout>
-          <compat:WinFormsMenuFlyout>
-            <MenuItem x:Name="tsmiGroupByFilePathTree" Header="Group by file _path - tree" />
+          <compat:WinFormsMenuFlyout FlyoutPresenterClasses="gitextensions-toolstrip-professional-menu">
+            <MenuItem x:Name="tsmiGroupByFilePathTree" Header="Group by file _path - tree">
+              <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.FolderClosed}" /></MenuItem.Icon>
+            </MenuItem>
             <MenuItem x:Name="tsmiGroupByFilePathFlat" Header="Group by _file path - flat" />
-            <MenuItem x:Name="tsmiGroupByFileExtensionTree" Header="Group by file _extension - tree" />
+            <MenuItem x:Name="tsmiGroupByFileExtensionTree" Header="Group by file _extension - tree">
+              <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.File}" /></MenuItem.Icon>
+            </MenuItem>
             <MenuItem x:Name="tsmiGroupByFileExtensionFlat" Header="Group by file e_xtension - flat" />
-            <MenuItem x:Name="tsmiGroupByFileStatusTree" Header="Group by file _status - tree" />
+            <MenuItem x:Name="tsmiGroupByFileStatusTree" Header="Group by file _status - tree">
+              <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.FileStatusModified}" /></MenuItem.Icon>
+            </MenuItem>
             <MenuItem x:Name="tsmiGroupByFileStatusFlat" Header="Group by file s_tatus - flat" />
             <Separator x:Name="sepListOptions" />
             <MenuItem x:Name="tsmiDenseTree" Header="_Dense tree (merge single item with its folder node)" ToggleType="CheckBox" />
@@ -85,7 +91,7 @@
       <Separator x:Name="sepOptions" Classes="gitextensions-toolbar-separator filestatus-toolbar-separator" />
       <compat:IconSplitButton x:Name="btnFindInFilesGitGrep" compat:TranslationCompat.UseToolTipText="True" Classes="gitextensions-toolbar-button gitextensions-icon-only filestatus-toolbar-item" Width="32" Height="22" MinHeight="22" Margin="0,1,0,2" Icon="{x:Static properties:Images.ViewFile}" ToolTip.Tip="Toggle 'Find in commit files using git-grep'">
         <compat:IconSplitButton.Flyout>
-          <compat:WinFormsMenuFlyout>
+          <compat:WinFormsMenuFlyout FlyoutPresenterClasses="gitextensions-toolstrip-professional-menu">
             <MenuItem x:Name="tsmiFindUsingMatchCase" Header="Match _case" ToggleType="CheckBox" />
             <MenuItem x:Name="tsmiFindUsingWholeWord" Header="Match _whole word" ToggleType="CheckBox" />
             <MenuItem x:Name="tsmiFindUsingOptions" Header="_Options">
@@ -95,9 +101,9 @@
               <MenuItem x:Name="_NO_TRANSLATE_tsmiFindUsingPerl" Header="--perl-regexp" />
             </MenuItem>
             <Separator x:Name="sepFindUsingSettings" />
-            <MenuItem x:Name="tsmiFindUsingDialog" Header="Using _dialog" ToggleType="Radio" />
-            <MenuItem x:Name="tsmiFindUsingInputBox" Header="Using _input box" ToggleType="Radio" IsChecked="True" />
-            <MenuItem x:Name="tsmiFindUsingBoth" Header="Using _both" ToggleType="Radio" />
+            <MenuItem x:Name="tsmiFindUsingDialog" Header="Using _dialog" ToggleType="CheckBox" />
+            <MenuItem x:Name="tsmiFindUsingInputBox" Header="Using _input box" ToggleType="CheckBox" IsChecked="True" />
+            <MenuItem x:Name="tsmiFindUsingBoth" Header="Using _both" ToggleType="CheckBox" />
           </compat:WinFormsMenuFlyout>
         </compat:IconSplitButton.Flyout>
       </compat:IconSplitButton>
