@@ -235,7 +235,9 @@ public sealed class FileStatusListFamilyTests
         noFiles.IsVisible.Should().BeTrue();
         Control filterRow = (Control)control.FindControl<ComboBox>("cboFilterComboBox")!.Parent!;
         filterRow.IsVisible.Should().BeFalse();
-        control.FindControl<ListBox>("lstFiles")!.IsVisible.Should().BeTrue("the WinForms list remains beneath the empty-state label");
+        ListBox files = control.FindControl<ListBox>("lstFiles")!;
+        files.IsVisible.Should().BeTrue("the WinForms list remains visible in the empty state");
+        noFiles.ZIndex.Should().BeGreaterThan(files.ZIndex, "the empty-state label paints above the list surface");
         control.FindControl<Button>("btnRefresh")!.IsEnabled.Should().BeFalse();
         control.FindControl<MenuItem>("tsmiShowSkipWorktreeFiles")!.IsEnabled.Should().BeFalse();
         control.FindControl<MenuItem>("tsmiShowUntrackedFiles")!.IsEnabled.Should().BeFalse();

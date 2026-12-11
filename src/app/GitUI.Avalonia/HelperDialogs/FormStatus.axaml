@@ -19,10 +19,13 @@
       <Button x:Name="Ok" x:FieldModifier="protected" Classes="gitextensions-dialog-action" MinHeight="23" Content="OK" />
       <Button x:Name="Abort" x:FieldModifier="protected" Classes="gitextensions-dialog-action" MinHeight="23" Content="_Abort" />
     </StackPanel>
-    <ProgressBar x:Name="ProgressBar" DockPanel.Dock="Bottom" IsIndeterminate="True" />
-    <usercontrols:PasswordInput x:Name="PasswordInput" x:FieldModifier="protected" DockPanel.Dock="Bottom" />
+    <usercontrols:PasswordInput x:Name="PasswordInput"
+                                x:FieldModifier="protected"
+                                DockPanel.Dock="Bottom"
+                                Margin="8,8,8,0" />
+    <ProgressBar x:Name="ProgressBar" DockPanel.Dock="Bottom" Height="3" IsIndeterminate="True" />
     <Panel x:Name="MainPanel">
-      <Panel x:Name="pnlOutput" x:FieldModifier="protected" />
+      <Panel x:Name="pnlOutput" x:FieldModifier="protected" Classes="gitextensions-process-output" Margin="12" />
     </Panel>
   </DockPanel>
 </Window>

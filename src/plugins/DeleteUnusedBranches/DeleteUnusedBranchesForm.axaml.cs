@@ -160,7 +160,15 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
     {
         Grid row = new()
         {
-            ColumnDefinitions = new ColumnDefinitions("50,180,175,120,*"),
+            // Shared auto columns reproduce the source grid's AllCells sizing.
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "BranchCheck" },
+                new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "BranchName" },
+                new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "BranchDate" },
+                new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "BranchAuthor" },
+                new ColumnDefinition(GridLength.Star),
+            },
         };
         if (branch is null)
         {
@@ -187,7 +195,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             TextBlock cell = new()
             {
                 Text = text,
-                Margin = new Avalonia.Thickness(6, 2),
+                Classes = { "gitextensions-data-grid-cell" },
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center,
             };

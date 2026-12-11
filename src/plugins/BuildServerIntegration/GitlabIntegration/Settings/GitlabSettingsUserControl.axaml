@@ -27,6 +27,7 @@
              Margin="2" />
 
     <HyperlinkButton x:Name="GetProjectIdLink"
+                     Classes="gitextensions-native-link-label"
                      Grid.Row="2"
                      Grid.Column="1"
                      Padding="2,0"
@@ -52,6 +53,7 @@
              Margin="2" />
 
     <HyperlinkButton x:Name="TokenManagementLink"
+                     Classes="gitextensions-native-link-label"
                      Grid.Row="5"
                      Grid.Column="1"
                      Padding="2,0"

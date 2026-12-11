@@ -86,8 +86,6 @@ public sealed partial class FormContributors : GitExtensionsForm
             {
                 TabItem tabPage = new()
                 {
-                    Margin = new Thickness(0),
-                    Padding = new Thickness(0),
                     Header = caption,
                     Content = textBox,
                 };

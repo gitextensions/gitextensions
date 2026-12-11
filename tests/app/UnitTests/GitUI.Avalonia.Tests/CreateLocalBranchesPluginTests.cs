@@ -72,19 +72,20 @@ public sealed class CreateLocalBranchesPluginTests
         form.AddTranslationItems(translation);
         form.TranslateItems(translation);
 
-        form.Width.Should().Be(518);
-        form.Height.Should().Be(79);
+        // The WinForms Designer is authored at 120 DPI. Avalonia uses 96-DPI units.
+        form.Width.Should().Be(414);
+        form.Height.Should().Be(63);
         form.CanResize.Should().BeFalse();
         TextBox remote = form.FindControl<TextBox>("_NO_TRANSLATE_Remote")!;
         TextBlock label = form.FindControl<TextBlock>("label1")!;
         Button create = form.FindControl<Button>("button1")!;
-        label.Margin.Should().Be(new Thickness(15, 11, 0, 0));
-        label.Height.Should().Be(20);
-        remote.Width.Should().Be(176);
-        remote.Height.Should().Be(27);
-        create.Width.Should().Be(377);
-        create.Height.Should().Be(30);
-        create.Margin.Should().Be(new Thickness(66, 40, 0, 0));
+        label.Margin.Should().Be(new Thickness(12, 9, 0, 0));
+        label.Height.Should().Be(16);
+        remote.Width.Should().Be(141);
+        remote.Height.Should().Be(22);
+        create.Width.Should().Be(302);
+        create.Height.Should().Be(24);
+        create.Margin.Should().Be(new Thickness(53, 32, 0, 0));
 
         translation.Received(1).AddTranslationItem(
             nameof(CreateLocalBranchesForm), "$this", "Text", "Create local tracking branches");

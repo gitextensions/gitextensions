@@ -117,6 +117,7 @@
                     Text="Top repositories" />
         </wf:Panel>
         <ListBox x:Name="TopLB"
+                 Classes="gitextensions-settings-list-frame"
                  Grid.Row="1"
                  SelectionMode="Multiple">
           <ListBox.ContextMenu>
@@ -140,6 +141,7 @@
                     Text="Recent repositories" />
         </wf:Panel>
         <ListBox x:Name="RecentLB"
+                 Classes="gitextensions-settings-list-frame"
                  Grid.Row="3"
                  SelectionMode="Multiple" />
         <wf:ColumnHeader x:Name="chdrRepository"

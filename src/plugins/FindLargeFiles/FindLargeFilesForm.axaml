@@ -16,9 +16,24 @@
 
     <Border Grid.Row="1"
             Margin="3"
-            Classes="gitextensions-section">
-      <Grid RowDefinitions="Auto,*">
-        <Grid ColumnDefinitions="54,*,52,100,88,103,70">
+            BorderBrush="{DynamicResource GitExtensionsDataGridViewGridLineBrush}"
+            BorderThickness="1">
+      <Grid RowDefinitions="Auto,*" Grid.IsSharedSizeScope="True">
+        <Grid Background="{DynamicResource GitExtensionsWindowBackgroundBrush}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" SharedSizeGroup="LargeFileSha" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="LargeFileSize" />
+            <ColumnDefinition Width="100" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="LargeFileCommitCount" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="LargeFileLastCommit" />
+            <ColumnDefinition Width="100" />
+          </Grid.ColumnDefinitions>
+          <Grid.Styles>
+            <Style Selector="TextBlock">
+              <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+          </Grid.Styles>
           <Border x:Name="sHADataGridViewTextBoxColumn"
                   Padding="6,4"
                   BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
@@ -78,17 +93,12 @@
         </Grid>
 
         <ListBox x:Name="BranchesGrid"
-                 Classes="gitextensions-read-only-rows"
+                 Classes="gitextensions-read-only-rows gitextensions-data-grid-rows gitextensions-dense-items"
                  Grid.Row="1"
                  SelectionMode="Single">
           <ListBox.Styles>
             <Style Selector="ListBox.gitextensions-read-only-rows CheckBox">
               <Setter Property="IsEnabled" Value="False" />
-            </Style>
-            <Style Selector="ListBoxItem">
-              <Setter Property="Padding" Value="0" />
-              <Setter Property="MinHeight" Value="24" />
-              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             </Style>
           </ListBox.Styles>
         </ListBox>

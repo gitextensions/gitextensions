@@ -93,11 +93,13 @@
                   VerticalAlignment="Bottom"
                   Orientation="Horizontal">
         <HyperlinkButton x:Name="linkLabel1"
+                         Classes="gitextensions-native-link-label"
                          Margin="3,0"
                          Padding="0"
                          VerticalAlignment="Top"
                          Content="Gource project" />
         <HyperlinkButton x:Name="linkLabel2"
+                         Classes="gitextensions-native-link-label"
                          Margin="3,0"
                          Padding="0"
                          VerticalAlignment="Top"

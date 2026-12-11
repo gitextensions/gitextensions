@@ -8,6 +8,7 @@
         ColumnSpacing="6"
         RowSpacing="2">
     <HyperlinkButton x:Name="lnkExtractDataFromBuildUrlCopiedInTheClipboard"
+                     Classes="gitextensions-native-link-label"
                      Grid.Column="1"
                      Margin="3,0,3,6"
                      Padding="2,0"

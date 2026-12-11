@@ -7,6 +7,7 @@
              Foreground="{DynamicResource GitExtensionsWindowTextBrush}">
   <compat:ThemeAwareTextEditor x:Name="TextBox"
                                x:FieldModifier="internal"
+                               Classes="gitextensions-native-readonly-edit"
                                Margin="0"
                                BorderThickness="2"
                                BorderBrush="{DynamicResource GitExtensionsControlBorderBrush}"

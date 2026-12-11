@@ -11,6 +11,7 @@
     <Image Classes="gitextensions-icon-16" x:Name="pictureBoxHelpIcon"
            Source="{x:Static properties:Images.GotoManual}" />
     <HyperlinkButton x:Name="linkLabelHelp"
+                     Classes="gitextensions-native-link-label"
                      Padding="0"
                      Content="Help" />
   </StackPanel>

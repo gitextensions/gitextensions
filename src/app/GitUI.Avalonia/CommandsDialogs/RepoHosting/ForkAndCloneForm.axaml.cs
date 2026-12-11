@@ -373,7 +373,7 @@ public partial class ForkAndCloneForm : GitExtensionsForm
             TextBlock cell = new()
             {
                 Text = text,
-                Margin = new Avalonia.Thickness(6, 2),
+                Classes = { "gitextensions-data-grid-cell" },
                 TextAlignment = textAlignment,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center,

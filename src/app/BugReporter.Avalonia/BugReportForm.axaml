@@ -6,8 +6,8 @@
       <Button x:Name="sendAndQuitButton" Grid.Column="2" Content="_Send and Quit" MinWidth="120" Classes="gitextensions-dialog-action" />
       <HyperlinkButton x:Name="quitButton" Grid.Column="3" Content="_Quit" Classes="gitextensions-link" Margin="4,0" Padding="4,0" />
     </controls:TableLayoutPanel>
-    <TabControl x:Name="mainTabs" SelectedIndex="0">
-      <controls:TabPage x:Name="generalTabPage" Header="General" Padding="3">
+    <TabControl x:Name="mainTabs" Classes="gitextensions-native-tabs" SelectedIndex="0">
+      <controls:TabPage x:Name="generalTabPage" Classes="gitextensions-dialog-tab" Header="General" Padding="3">
         <DockPanel>
           <controls:Panel x:Name="panel1" DockPanel.Dock="Top" Margin="0,0,0,3">
             <controls:TableLayoutPanel x:Name="tlpnlGeneral" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*">
@@ -36,14 +36,14 @@
             <controls:Label x:Name="_NO_TRANSLATE_ClrLabel" Grid.Row="2" Grid.Column="2" Text="CLR:" VerticalAlignment="Center" />
             <TextBox x:Name="clrTextBox" Grid.Row="2" Grid.Column="3" MaxLength="100" IsReadOnly="True" />
             <controls:Label x:Name="errorDescriptionLabel" Grid.Row="4" Grid.ColumnSpan="4" TextWrapping="Wrap" Text="Please add a brief description (in English) of how we can reproduce the error:" />
-            <TextBox x:Name="descriptionTextBox" Grid.Row="5" Grid.ColumnSpan="4" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" />
+            <TextBox x:Name="descriptionTextBox" Classes="gitextensions-native-edit" Grid.Row="5" Grid.ColumnSpan="4" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" />
           </controls:TableLayoutPanel>
         </DockPanel>
       </controls:TabPage>
-      <controls:TabPage x:Name="exceptionTabPage" Header="Exception" Padding="3">
+      <controls:TabPage x:Name="exceptionTabPage" Classes="gitextensions-dialog-tab" Header="Exception" Padding="3">
         <report:ExceptionDetails x:Name="exceptionDetails" Margin="6" />
       </controls:TabPage>
-      <controls:TabPage x:Name="reportContentsTabPage" Header="Report Contents">
+      <controls:TabPage x:Name="reportContentsTabPage" Classes="gitextensions-dialog-tab" Header="Report Contents">
         <StackPanel>
           <controls:Label x:Name="contentsLabel" Text="Double-click an item to open it with the associated program." />
           <Grid ColumnDefinitions="120,240,80">

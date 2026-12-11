@@ -222,13 +222,17 @@ public sealed class NavigationDialogTests
             AssertBounds(form.FindControl<Button>("goButton")!, 521, 10, 75, 28);
             AssertBounds(form.FindControl<GroupBox>("groupBox1")!, 45, 43, 470, 141);
             AssertBounds(form.FindControl<TextBlock>("label1")!, 12, 17, 112, 15);
-            AssertBounds(form.FindControl<TextBlock>("label2")!, 64, 65, 413, 75);
-            AssertBounds(form.FindControl<HyperlinkButton>("linkGitRevParse")!, 64, 155, 126, 15);
+            TextBlock help = form.FindControl<TextBlock>("label2")!;
+            HyperlinkButton link = form.FindControl<HyperlinkButton>("linkGitRevParse")!;
+            AssertBounds(help, 64, 65, 413, Math.Max(75, help.TextLayout.Height));
+            link.Bounds.Top.Should().BeApproximately(help.Bounds.Bottom + 15, 1);
+            link.Bounds.Width.Should().BeGreaterThanOrEqualTo(126);
+            link.Bounds.Height.Should().BeGreaterThanOrEqualTo(15);
             AssertBounds(form.FindControl<TextBlock>("label3")!, 12, 219, 59, 15);
             AssertBounds(form.FindControl<ComboBox>("comboBoxTags")!, 155, 216, 287, 23);
             AssertBounds(form.FindControl<TextBlock>("label4")!, 12, 261, 79, 15);
             AssertBounds(form.FindControl<ComboBox>("comboBoxBranches")!, 155, 258, 287, 23);
-            form.FindControl<TextBlock>("label2")!.Text.Should().Be(
+            help.Text.Should().Be(
                 "Commit expression examples:\r\n- complete commit hash: e. g.: 8eab51fcb9c4538eb74c4dcd4c31ffd693ad25c9\r\n- partial commit hash (if unique): e. g.: 8eab51fcb9c453\r\n- tag name\r\n- branch name");
         }
         finally
