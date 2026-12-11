@@ -3317,6 +3317,9 @@
       </ControlTemplate>
     </Setter>
   </Style>
+  <Style Selector="TextBlock.gitextensions-summary-header-text">
+    <Setter Property="MinHeight" Value="16" />
+  </Style>
   <Style Selector="TextBlock.gitextensions-list-header-text">
     <Setter Property="Margin" Value="6,3" />
   </Style>

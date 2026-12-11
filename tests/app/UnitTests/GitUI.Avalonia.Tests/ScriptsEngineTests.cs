@@ -602,13 +602,20 @@ public sealed class ScriptsEngineTests
         designer.AddTranslationItems(translation);
         translation.Received(1).AddTranslationItem(nameof(FormQuickGitRefSelector), "btnAction", "Text", "Action");
         translation.DidNotReceive().AddTranslationItem(Arg.Any<string>(), "$this", "Text", Arg.Any<string>());
-        FormQuickStringSelector selector = new();
+        using FormQuickStringSelector selector = new();
 
         selector.Init(["zeta", "alpha"]);
+        selector.Show();
+        selector.UpdateLayout();
 
         selector.FindControl<Button>("btnAction")!.Content.Should().Be("Select");
         selector.SelectedString.Should().Be("alpha");
-        selector.FindControl<ListBox>("lbxRefs")!.Height.Should().Be(48);
+        ListBox list = selector.FindControl<ListBox>("lbxRefs")!;
+        ListBoxItem[] rows = [.. list.Items.Cast<ListBoxItem>()];
+        rows.Select(row => row.Content).Should().Equal("alpha", "zeta");
+        rows.Should().OnlyContain(row => row.Bounds.Height > 0);
+        ScrollViewer scrollViewer = list.GetVisualDescendants().OfType<ScrollViewer>().Single();
+        scrollViewer.Extent.Height.Should().BeLessThanOrEqualTo(scrollViewer.Viewport.Height);
     }
 
     [AvaloniaTest]
