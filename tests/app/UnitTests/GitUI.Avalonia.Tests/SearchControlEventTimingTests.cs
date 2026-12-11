@@ -1,7 +1,11 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitUI.CommandsDialogs;
 
 namespace GitExtensionsTests;
@@ -77,6 +81,31 @@ public sealed class SearchControlEventTimingTests
             {
                 search.Text = text;
             }
+        }
+    }
+
+    [AvaloniaTest]
+    public void The_selected_candidate_should_keep_the_native_os_palette_in_dark_mode()
+    {
+        SearchControl<string> search = new(_ => [], _ => { });
+        using IDisposable lifetime = search;
+        Window window = new() { Content = search, RequestedThemeVariant = ThemeVariant.Dark };
+        ListBox results = search.FindControl<ListBox>("listBoxSearchResult")!;
+        results.ItemsSource = new[] { "portal.txt" };
+        results.SelectedIndex = 0;
+        results.IsVisible = true;
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            ContentPresenter row = results.ContainerFromIndex(0)!.GetVisualDescendants()
+                .OfType<ContentPresenter>().Single(presenter => presenter.Name == "PART_ContentPresenter");
+            row.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Color.FromRgb(0, 120, 212));
+            row.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Colors.White);
+        }
+        finally
+        {
+            window.Close();
         }
     }
 

@@ -2,90 +2,64 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:compat="using:GitUI.Compat"
         xmlns:properties="using:GitUI.Properties"
+        xmlns:wf="using:GitUI.Compat.WinFormsControls"
         CanMinimize="False"
         CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.FormMergeSubmodule"
-        Width="595"
-        Height="254"
+        Width="476"
+        Height="203"
         CanResize="False"
         WindowStartupLocation="CenterOwner"
         Title="Submodule conflict">
-  <Grid Margin="12"
-        RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto"
-        RowSpacing="6">
-    <StackPanel Orientation="Horizontal"
-                Spacing="6">
+  <!-- The source Designer records 120 DPI. Its client and row sizes are expressed here in 96-DPI units. -->
+  <wf:TableLayoutPanel Margin="12,8,8,9"
+                       ColumnDefinitions="73,*,32"
+                       RowDefinitions="30,27,29,29,29,*,25">
+    <StackPanel Grid.ColumnSpan="3"
+                Orientation="Horizontal" Spacing="8"
+                HorizontalAlignment="Center">
       <TextBlock x:Name="label2"
                  Text="There is a conflict on the submodule:" />
       <TextBlock x:Name="lbSubmodule"
                  Text="Submodule" />
     </StackPanel>
 
-    <Grid Grid.Row="1"
-          ColumnDefinitions="80,*"
-          ColumnSpacing="8">
-      <TextBlock x:Name="label1"
-                 VerticalAlignment="Center"
-                 Text="Base:" />
-      <TextBox x:Name="tbBase"
-               Grid.Column="1"
-               IsReadOnly="True" />
-    </Grid>
+    <TextBlock x:Name="label1" Grid.Row="1" VerticalAlignment="Center" Text="Base:" />
+    <TextBox x:Name="tbBase" Grid.Row="1" Grid.Column="1" Classes="gitextensions-native-readonly-edit"
+             Height="23" VerticalAlignment="Center" IsReadOnly="True" />
+    <TextBlock x:Name="label3" Grid.Row="2" VerticalAlignment="Center" Text="Local:" />
+    <TextBox x:Name="tbLocal" Grid.Row="2" Grid.Column="1" Classes="gitextensions-native-readonly-edit"
+             Height="23" VerticalAlignment="Center" IsReadOnly="True" />
+    <TextBlock x:Name="label4" Grid.Row="3" VerticalAlignment="Center" Text="Remote:" />
+    <TextBox x:Name="tbRemote" Grid.Row="3" Grid.Column="1" Classes="gitextensions-native-readonly-edit"
+             Height="23" VerticalAlignment="Center" IsReadOnly="True" />
+    <TextBlock x:Name="label5" Grid.Row="4" VerticalAlignment="Center" Text="Current:" />
+    <TextBox x:Name="tbCurrent" Grid.Row="4" Grid.Column="1" Classes="gitextensions-native-readonly-edit"
+             Height="23" VerticalAlignment="Center" IsReadOnly="True" />
+    <compat:IconButton x:Name="btRefresh" Grid.Row="4" Grid.Column="2"
+                       Classes="gitextensions-native-dialog-action gitextensions-icon-only"
+                       Width="25" Height="25" HorizontalAlignment="Right" VerticalAlignment="Center"
+                       Icon="{x:Static properties:Images.ReloadRevisions}" />
 
-    <Grid Grid.Row="2"
-          ColumnDefinitions="80,*"
-          ColumnSpacing="8">
-      <TextBlock x:Name="label3"
-                 VerticalAlignment="Center"
-                 Text="Local:" />
-      <TextBox x:Name="tbLocal"
-               Grid.Column="1"
-               IsReadOnly="True" />
-    </Grid>
-
-    <Grid Grid.Row="3"
-          ColumnDefinitions="80,*"
-          ColumnSpacing="8">
-      <TextBlock x:Name="label4"
-                 VerticalAlignment="Center"
-                 Text="Remote:" />
-      <TextBox x:Name="tbRemote"
-               Grid.Column="1"
-               IsReadOnly="True" />
-    </Grid>
-
-    <Grid Grid.Row="4"
-          ColumnDefinitions="80,*,34"
-          ColumnSpacing="8">
-      <TextBlock x:Name="label5"
-                 VerticalAlignment="Center"
-                 Text="Current:" />
-      <TextBox x:Name="tbCurrent"
-               Grid.Column="1"
-               IsReadOnly="True" />
-      <compat:IconButton x:Name="btRefresh"
-                         Classes="gitextensions-icon-only"
-                         Grid.Column="2"
-                         Width="34"
-                         Icon="{x:Static properties:Images.ReloadRevisions}" />
-    </Grid>
-
-    <Grid Grid.Row="6"
-          ColumnDefinitions="176,181,190"
-          ColumnSpacing="8">
+    <Grid Grid.Row="6" Grid.ColumnSpan="3"
+          ColumnDefinitions="141,145,*"
+          ColumnSpacing="6" Margin="3,0">
       <compat:IconButton x:Name="btOpenSubmodule"
-                         Classes="gitextensions-dialog-action"
+                         Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+                         HorizontalAlignment="Stretch"
                          Icon="{x:Static properties:Images.FolderSubmodule}"
                          Content="Open submodule"
                          IsDefault="True" />
       <Button x:Name="btCheckoutBranch"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               Grid.Column="1"
+              HorizontalAlignment="Stretch"
               Content="Checkout Branch" />
       <Button x:Name="btStageCurrent"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               Grid.Column="2"
+              HorizontalAlignment="Stretch"
               Content="Stage Current" />
     </Grid>
-  </Grid>
+  </wf:TableLayoutPanel>
 </Window>

@@ -161,8 +161,15 @@ public sealed class AboutDialogsTests
             form.ClientSize.Should().Be(new Size(601, 318));
             form.FindControl<StackPanel>("flowLayoutPanel1")!.Bounds.Should().Be(new Rect(0, 0, 157, 318));
             form.FindControl<Image>("logoPictureBox")!.Bounds.Should().Be(new Rect(12, 12, 128, 128));
-            AssertTextBounds(form.FindControl<TextBlock>("label2")!.Bounds, new Rect(12, 156, 133, 30));
-            form.FindControl<Border>("pictureDonate")!.Bounds.Should().Be(new Rect(6, 202, 145, 32));
+            TextBlock caption = form.FindControl<TextBlock>("label2")!;
+            caption.Bounds.Position.Should().Be(new Point(12, 156));
+            caption.Bounds.Width.Should().Be(133);
+            caption.Bounds.Height.Should().BeGreaterThanOrEqualTo(caption.TextLayout.Height);
+            caption.TextLayout.TextLines.Should().OnlyContain(line => !line.HasCollapsed && !line.HasOverflowed);
+            Rect donation = form.FindControl<Border>("pictureDonate")!.Bounds;
+            donation.X.Should().Be(6);
+            donation.Y.Should().Be(caption.Bounds.Bottom + 16);
+            donation.Size.Should().Be(new Size(145, 32));
             form.FindControl<Border>("panel1")!.Bounds.Should().Be(new Rect(157, 0, 444, 318));
             Border tableLayoutPanel1 = (Border)form.FindControl<Border>("panel1")!.Child!;
             tableLayoutPanel1.Bounds.Should().Be(new Rect(0, 0, 444, 318));

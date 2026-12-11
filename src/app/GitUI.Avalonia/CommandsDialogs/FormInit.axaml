@@ -38,7 +38,7 @@
       </wf:TableLayoutPanel>
 
     <HeaderedContentControl x:Name="groupBox1"
-                            Classes="gitextensions-group-box"
+                            Classes="gitextensions-group-box gitextensions-native-group-border"
                             Grid.Row="1"
                             Margin="3"
                             Height="88"

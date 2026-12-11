@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wf="using:GitUI.Compat.WinFormsControls"
         CanMinimize="False"
         CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.FormCheckoutBranch"
@@ -28,7 +29,7 @@
       <Canvas x:Name="tlpnlMain" Width="698" Height="125"
               HorizontalAlignment="Left" VerticalAlignment="Top">
         <HeaderedContentControl x:Name="localChangesGB"
-                                Classes="gitextensions-group-box"
+                                Classes="gitextensions-group-box gitextensions-native-group-border"
                                 Canvas.Top="62" Width="698" Height="55"
                                 Header="Local changes">
           <Canvas x:Name="flpnlLocalOptions"
@@ -43,28 +44,29 @@
           </Canvas>
         </HeaderedContentControl>
 
-        <Canvas x:Name="tlpnlBranches" Width="698" Height="50">
-          <RadioButton x:Name="LocalBranch" Canvas.Left="2" Canvas.Top="2"
-                       Width="93" Height="19" MinHeight="0"
+        <wf:TableLayoutPanel x:Name="tlpnlBranches"
+                             Width="698" Height="54"
+                             ColumnDefinitions="Auto,*,Auto"
+                             RowDefinitions="23,31">
+          <RadioButton x:Name="LocalBranch" Margin="2" Height="19" MinHeight="0"
                        IsChecked="True" Content="Local _branch" />
-          <RadioButton x:Name="Remotebranch" Canvas.Left="99" Canvas.Top="2"
-                       Width="551" Height="19" MinHeight="0"
+          <RadioButton x:Name="Remotebranch" Grid.Column="1"
+                       Margin="2" Padding="6,0,0,0" Height="19" MinHeight="0"
                        Content="Remote _branch" />
-          <Label x:Name="label1" Canvas.Left="3" Canvas.Top="23"
-                 Width="91" Height="27" Padding="0"
+          <Label x:Name="label1" Grid.Row="1" Margin="3,0" Padding="0"
                  Content="_Select branch" Target="{Binding #Branches}"
                  VerticalContentAlignment="Center"
                  HorizontalContentAlignment="Right" />
-          <ComboBox x:Name="Branches" Canvas.Left="100" Canvas.Top="26"
-                    Width="549" Height="23" MinHeight="0" IsEditable="True" />
-          <TextBlock x:Name="lbChanges" Canvas.Left="655" Canvas.Top="23"
-                     Width="40" Height="27" Text="="
+          <ComboBox x:Name="Branches" Grid.Row="1" Grid.Column="1"
+                    Margin="3" Height="23" MinHeight="0" HorizontalAlignment="Stretch" VerticalAlignment="Top" IsEditable="True" />
+          <TextBlock x:Name="lbChanges" Grid.Row="1" Grid.Column="2" Margin="3,0"
+                     Text="-"
                      Foreground="{DynamicResource GitExtensionsKnownColorGrayTextBrush}"
                      VerticalAlignment="Center" />
-        </Canvas>
+        </wf:TableLayoutPanel>
 
-        <Border x:Name="horLine" Canvas.Left="3" Canvas.Top="57"
-                Width="692" Height="2" Background="{DynamicResource ThemeBorderLowBrush}" />
+        <Border x:Name="horLine" Classes="gitextensions-section-separator"
+                Canvas.Left="3" Canvas.Top="57" Width="692" Height="2" />
 
         <!-- Shown while "Remote branch" is selected (RecalculateSizeConstraints). -->
         <Grid x:Name="tlpnlRemoteOptions" Canvas.Top="62" Width="698" Height="1" ColumnDefinitions="Auto,*"

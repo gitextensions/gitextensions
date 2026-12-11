@@ -115,7 +115,7 @@
                VerticalAlignment="Top" />
 
     <wf:GroupBox x:Name="groupBox1"
-                            Classes="gitextensions-group-box"
+                            Classes="gitextensions-group-box gitextensions-native-group-border"
                             Grid.Row="2"
                             Margin="3,4,3,6"
                             Header="Repository type">

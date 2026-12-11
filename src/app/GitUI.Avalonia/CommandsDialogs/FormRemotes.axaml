@@ -22,7 +22,7 @@
                   Grid.Column="1"
                   Padding="8,4,8,8">
           <wf:GroupBox x:Name="gbMgtPanel"
-                       Classes="gitextensions-group-box"
+                       Classes="gitextensions-group-box gitextensions-native-group-border"
                        Height="172"
                        Header="Create New Remote"
                        VerticalAlignment="Top">

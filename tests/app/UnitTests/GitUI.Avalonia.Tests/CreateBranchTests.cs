@@ -238,12 +238,19 @@ public sealed class CreateBranchTests
             tags.Background.Should().BeNull();
 
             control.Revision = revision;
+            host.UpdateLayout();
+            TextBlock currentHeading = control.GetVisualDescendants().OfType<TextBlock>()
+                .Single(text => text.Text == RevisionId.ToShortString());
+            currentHeading.Bounds.Width.Should().BeGreaterThanOrEqualTo(currentHeading.TextLayout.Width);
             control.Revision = null;
 
             branches.Text.Should().Be("---");
-            branches.Background.Should().BeNull();
             tags.Text.Should().Be("---");
-            tags.Background.Should().BeNull();
+            control.TryFindResource("GitExtensionsKnownColorControlBrush", control.ActualThemeVariant, out object? neutralBrush)
+                .Should().BeTrue();
+            IBrush expectedNeutral = neutralBrush.Should().BeAssignableTo<IBrush>().Which;
+            branches.Background.Should().Be(expectedNeutral);
+            tags.Background.Should().Be(expectedNeutral);
         }
         finally
         {

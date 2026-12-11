@@ -100,9 +100,18 @@ public sealed class HelpInfoDialogsTests
             Dispatcher.UIThread.RunJobs();
 
             form.ClientSize.Should().Be(new Size(394, 662));
-            form.FindControl<StackPanel>("flowLayoutPanel1")!.Bounds.Should().Be(new Rect(0, 0, 394, 662));
-            form.FindControl<TextBlock>("label1")!.Bounds.Should().Be(new Rect(3, 0, 373, 50));
-            form.FindControl<TextBlock>("_NO_TRANSLATE_commands")!.Bounds.Should().Be(new Rect(3, 50, 382, 625));
+            ScrollViewer scroll = form.GetVisualDescendants().OfType<ScrollViewer>().Single();
+            TextBlock heading = form.FindControl<TextBlock>("label1")!;
+            TextBlock commands = form.FindControl<TextBlock>("_NO_TRANSLATE_commands")!;
+            heading.Bounds.Position.Should().Be(new Point(3, 0));
+            commands.Bounds.Position.Should().Be(new Point(3, heading.Bounds.Bottom));
+            heading.Bounds.Height.Should().BeGreaterThanOrEqualTo(heading.TextLayout.Height + heading.Padding.Top + heading.Padding.Bottom);
+            commands.Bounds.Height.Should().BeGreaterThanOrEqualTo(commands.TextLayout.Height + commands.Padding.Bottom);
+            commands.TextLayout.TextLines.Should().OnlyContain(line => !line.HasCollapsed && !line.HasOverflowed);
+            scroll.ScrollToEnd();
+            Dispatcher.UIThread.RunJobs();
+            scroll.Offset.Y.Should().BeGreaterThan(0);
+            (scroll.Offset.Y + scroll.Viewport.Height).Should().BeGreaterThanOrEqualTo(commands.Bounds.Bottom);
         }
         finally
         {

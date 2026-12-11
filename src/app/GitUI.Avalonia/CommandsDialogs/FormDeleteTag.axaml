@@ -4,15 +4,14 @@
         CanMinimize="False"
         CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.FormDeleteTag"
-        Width="500" Height="210"
-        MinWidth="470" MinHeight="210"
-        MaxWidth="1000" MaxHeight="210"
+        Width="454" Height="172"
+        MinWidth="454" MinHeight="172"
         WindowStartupLocation="CenterOwner"
         Title="Delete tag">
   <Grid Classes="gitextensions-dialog-main"
-        ColumnDefinitions="Auto,*,Auto"
-        RowDefinitions="30,32,30,30,*,24"
-        ColumnSpacing="10">
+        ColumnDefinitions="110,*,75"
+        RowDefinitions="32,32,26,25,*,Auto"
+        ColumnSpacing="6">
     <TextBlock x:Name="label1"
                Classes="gitextensions-dialog-label"
                Text="Select tag" />
@@ -21,7 +20,7 @@
               HorizontalAlignment="Stretch"
               IsEditable="True" />
     <Button x:Name="Ok"
-            Classes="gitextensions-dialog-action"
+            Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
             Grid.Column="2"
             Content="Delete"
             IsDefault="True" />
@@ -52,13 +51,14 @@
           ColumnDefinitions="Auto,*"
           ColumnSpacing="6">
       <usercontrols:GotoUserManualControl x:Name="gotoUserManualControl1"
+                                          MinWidth="70"
                                           ManualSectionAnchorName="delete-tag"
                                           ManualSectionSubfolder="tag" />
       <TextBlock x:Name="label3"
                  Classes="gitextensions-dialog-label"
                  Grid.Column="1"
                  Text="(includes information about deleting tags which are already pushed)"
-                 TextTrimming="CharacterEllipsis" />
+                 TextWrapping="Wrap" />
     </Grid>
   </Grid>
 </Window>

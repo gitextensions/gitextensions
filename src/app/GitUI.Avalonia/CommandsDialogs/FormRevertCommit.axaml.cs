@@ -100,7 +100,7 @@ public partial class FormRevertCommit : GitExtensionsDialog
         // We need to hide these optional components first to get a correct base value of PreferredMinimumHeight
         parentsPanel.IsVisible = false;
         lvParentsList.ItemsSource = null;
-        double preferredMinimumHeight = Math.Max(MinHeight, PreferredMinimumHeight);
+        double preferredMinimumHeight = PreferredMinimumHeight;
 
         if (_isMerge)
         {

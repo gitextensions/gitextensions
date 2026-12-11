@@ -17,6 +17,8 @@
       <!-- Raw ToolStripRenderer system text colors do not consume custom CSS's
            configurable HighlightText/GrayText/ControlDark resources. -->
       <SolidColorBrush x:Key="GitExtensionsWorkingDirectorySelectedForegroundBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="GitExtensionsNativeListBoxSelectionBackgroundBrush" Color="#0078D4" />
+      <SolidColorBrush x:Key="GitExtensionsNativeListBoxSelectionForegroundBrush" Color="#FFFFFF" />
       <FontStyle x:Key="GitExtensionsUiFontStyle">Normal</FontStyle>
       <FontWeight x:Key="GitExtensionsUiFontWeight">Normal</FontWeight>
       <FontFamily x:Key="GitExtensionsCommitFontFamily">Segoe UI</FontFamily>
@@ -170,6 +172,7 @@
       <SolidColorBrush x:Key="GitExtensionsNativeSearchUnderlineBrush" Color="#838383" />
       <SolidColorBrush x:Key="GitExtensionsNativeSearchFocusedUnderlineBrush" Color="#0067C0" />
       <SolidColorBrush x:Key="GitExtensionsNativeLinkActiveBrush" Color="Red" />
+      <SolidColorBrush x:Key="GitExtensionsNativeLinkForegroundBrush" Color="Blue" />
       <SolidColorBrush x:Key="GitExtensionsChecklistStatusHoverBrush" Color="#C0C0FF" />
       <SolidColorBrush x:Key="GitExtensionsFileFilterRemovedBrush" Color="#FF0000" />
       <SolidColorBrush x:Key="GitExtensionsFileFilterRenamedBrush" Color="#BD7CFF" />
@@ -379,6 +382,7 @@
           <SolidColorBrush x:Key="GitExtensionsDialogControlsBackgroundBrush" Color="#EEEEEE" />
           <SolidColorBrush x:Key="GitExtensionsReadOnlyTextInputBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledEditBackgroundBrush" Color="#F0F0F0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDisabledRichEditBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewGridLineBrush" Color="#646464" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewSelectionBackgroundBrush" Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsNativeGroupBoxBorderBrush" Color="#DCDCDC" />
@@ -603,6 +607,7 @@
           <SolidColorBrush x:Key="GitExtensionsDialogControlsBackgroundBrush" Color="#383838" />
           <SolidColorBrush x:Key="GitExtensionsReadOnlyTextInputBackgroundBrush" Color="#5A5A5A" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledEditBackgroundBrush" Color="#2E2E2E" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDisabledRichEditBackgroundBrush" Color="#474747" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewGridLineBrush" Color="#282828" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewSelectionBackgroundBrush" Color="#2864B4" />
           <SolidColorBrush x:Key="GitExtensionsNativeGroupBoxBorderBrush" Color="#DCDCDC" />
@@ -864,9 +869,6 @@
   <Style Selector="TextBox.gitextensions-cleanup-preview /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsCleanupPreviewBackgroundBrush}" />
   </Style>
-  <Style Selector="TextBox.gitextensions-cleanup-path-input:disabled /template/ Border#PART_BorderElement">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
-  </Style>
   <Style Selector="ComboBox">
     <Setter Property="Theme" Value="{StaticResource GitExtensionsNativeComboBoxTheme}" />
     <Setter Property="MinHeight" Value="23" />
@@ -897,9 +899,17 @@
   <Style Selector="ContentControl.gitextensions-settings-scope:disabled TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
   </Style>
-  <Style Selector="ContentControl.gitextensions-settings-scope TextBox:disabled /template/ Border#PART_BorderElement">
+  <Style Selector="ContentControl.gitextensions-settings-scope TextBox:disabled /template/ Border#PART_BorderElement,
+                   TextBox.gitextensions-native-disabled-edit:disabled /template/ Border#PART_BorderElement,
+                   TextBox.gitextensions-native-readonly-edit[IsReadOnly=True] /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDisabledEditBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeDisabledEditBorderBrush}" />
+  </Style>
+  <Style Selector="TextBox.gitextensions-native-disabled-rich-edit:disabled /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDisabledRichEditBackgroundBrush}" />
+  </Style>
+  <Style Selector="TextBlock.gitextensions-native-disabled-caption:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeGrayTextBrush}" />
   </Style>
   <Style Selector="ContentControl.gitextensions-settings-scope Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonDisabledBackgroundBrush}" />
@@ -1474,6 +1484,9 @@
   <Style Selector="compat|XhtmlTextBlock HyperlinkButton">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsXhtmlLinkForegroundBrush}" />
   </Style>
+  <Style Selector="HyperlinkButton.gitextensions-native-link-label">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeLinkForegroundBrush}" />
+  </Style>
   <Style Selector="TabItem.gitextensions-dialog-tab">
     <Setter Property="Height" Value="27" />
     <Setter Property="MinHeight" Value="27" />
@@ -1879,6 +1892,10 @@
   <Style Selector="ListBox.gitextensions-data-grid-rows /template/ Border#border">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorAppWorkspaceBrush}" />
   </Style>
+  <Style Selector="TextBlock.gitextensions-data-grid-cell">
+    <!-- WinForms DataGridView text starts inside the cell rather than at the header's larger inset. -->
+    <Setter Property="Margin" Value="3,2" />
+  </Style>
   <Style Selector="ListBox.gitextensions-data-grid-rows ListBoxItem">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
   </Style>
@@ -1930,6 +1947,13 @@
             Value="{DynamicResource GitExtensionsInactiveSelectionBackgroundBrush}" />
     <Setter Property="Foreground"
             Value="{DynamicResource GitExtensionsInactiveSelectionForegroundBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-native-list-box-selection ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter,
+                   ListBox.gitextensions-native-list-box-selection ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                   ListBox.gitextensions-native-list-box-selection:not(:focus-within) ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <!-- The standard native LISTBOX uses the OS selection palette even in dark app themes. -->
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeListBoxSelectionBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeListBoxSelectionForegroundBrush}" />
   </Style>
   <Style Selector="ListBox.gitextensions-native-list-items ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
     <!-- NativeListView uses the platform Explorer selection rather than the revision-grid AppColor. -->
@@ -3212,6 +3236,7 @@
   </Style>
   <Style Selector="Border.gitextensions-list-header-cell">
     <Setter Property="Padding" Value="6,3" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeListHeaderBackgroundBrush}" />
     <Setter Property="BorderBrush"
             Value="{DynamicResource GitExtensionsSectionBorderBrush}" />
   </Style>
@@ -3237,14 +3262,11 @@
       </ControlTemplate>
     </Setter>
   </Style>
-  <Style Selector="TextBlock.gitextensions-summary-header-text">
-    <Setter Property="Height" Value="16" />
-  </Style>
   <Style Selector="TextBlock.gitextensions-list-header-text">
     <Setter Property="Margin" Value="6,3" />
   </Style>
   <Style Selector="Border.gitextensions-section-separator">
     <Setter Property="Background"
-            Value="{DynamicResource GitExtensionsSectionBorderBrush}" />
+            Value="{DynamicResource GitExtensionsNativeGroupBoxBorderBrush}" />
   </Style>
 </Styles>

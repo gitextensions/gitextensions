@@ -29,9 +29,18 @@ public static class WinFormsAutoSizeTextBlock
     {
         // Framework constraint: WinForms AutoSize Label uses TextRenderer's GDI overhang.
         Avalonia.Size textSize = WinFormsTextMeasurer.MeasureSize(textBlock, textBlock.Text ?? string.Empty, singleLine);
-        textBlock.Width = Math.Ceiling(textSize.Width
+        double preferredWidth = Math.Ceiling(textSize.Width
             + TextRendererOverhang
             + (includePadding ? textBlock.Padding.Left + textBlock.Padding.Right : 0));
+        if (!singleLine)
+        {
+            // Avalonia measures wrapped text in the available panel and owns its arranged height.
+            textBlock.MaxWidth = preferredWidth;
+            textBlock.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
+            return;
+        }
+
+        textBlock.Width = preferredWidth;
         if (includePadding)
         {
             textBlock.Height = Math.Ceiling(textSize.Height + textBlock.Padding.Top + textBlock.Padding.Bottom);

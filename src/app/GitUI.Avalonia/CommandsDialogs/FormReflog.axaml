@@ -4,26 +4,28 @@
         xmlns:properties="using:GitUI.Properties"
         CanMinimize="False"
         x:Class="GitUI.CommandsDialogs.FormReflog"
-        Width="782"
-        Height="555"
+        Width="626"
+        Height="444"
         MinWidth="400"
         MinHeight="200"
         WindowStartupLocation="CenterOwner"
         Title="Reflog">
-  <Grid x:Name="tableLayoutPanel1"
-        RowDefinitions="Auto,40,*">
+  <!-- The original Designer's 120-DPI client is expressed here in 96-DPI units. -->
+  <wf:TableLayoutPanel x:Name="tableLayoutPanel1" RowDefinitions="Auto,Auto,*">
     <TextBlock x:Name="lblDirtyWorkingDirectory"
                Classes="gitextensions-error-text"
                Grid.ColumnSpan="2"
                Margin="3"
                HorizontalAlignment="Center"
                TextAlignment="Center"
+               TextWrapping="Wrap"
                IsVisible="False"
                Text="Warning: you've got changes in your working directory that could be lost if you want to reset the current branch to another commit.&#10;Stash them before if you don't want to lose them." />
 
     <Grid Grid.Row="1"
           Margin="4"
-          ColumnDefinitions="370,*">
+          ColumnDefinitions="Auto,*"
+          ColumnSpacing="12">
       <StackPanel x:Name="branchesPanel"
                   Orientation="Horizontal"
                   Spacing="8">
@@ -31,7 +33,7 @@
                    VerticalAlignment="Center"
                    Text="Reference:" />
         <ComboBox x:Name="Branches"
-                  Width="272"
+                  Width="218"
                   VerticalAlignment="Center" />
       </StackPanel>
 
@@ -43,10 +45,12 @@
                    VerticalAlignment="Center"
                    Text="Display reflog for:" />
         <HyperlinkButton x:Name="linkCurrentBranch"
+                         Classes="gitextensions-native-link-label"
                          Padding="0"
                          VerticalAlignment="Center"
                          Content="(Current branch name)" />
         <HyperlinkButton x:Name="linkHead"
+                         Classes="gitextensions-native-link-label"
                          Padding="0"
                          VerticalAlignment="Center"
                          Content="HEAD" />
@@ -55,10 +59,15 @@
 
     <Border Grid.Row="2"
             Classes="gitextensions-section">
-      <Grid RowDefinitions="Auto,*">
-        <Grid ColumnDefinitions="300,180,*">
+      <Grid RowDefinitions="Auto,*" Grid.IsSharedSizeScope="True">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" SharedSizeGroup="ReflogSha" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="ReflogRef" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
           <Border x:Name="Sha"
-                  Background="{StaticResource GitExtensionsTransparentBrush}"
+                  Classes="gitextensions-list-header-cell"
                   Padding="6,4"
                   BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
                   BorderThickness="0,0,1,1">
@@ -66,7 +75,7 @@
           </Border>
           <Border x:Name="Ref"
                   Grid.Column="1"
-                  Background="{StaticResource GitExtensionsTransparentBrush}"
+                  Classes="gitextensions-list-header-cell"
                   Padding="6,4"
                   BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
                   BorderThickness="0,0,1,1">
@@ -74,7 +83,7 @@
           </Border>
           <Border x:Name="Action"
                   Grid.Column="2"
-                  Background="{StaticResource GitExtensionsTransparentBrush}"
+                  Classes="gitextensions-list-header-cell"
                   Padding="6,4"
                   BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
                   BorderThickness="0,0,0,1">
@@ -83,7 +92,7 @@
         </Grid>
 
         <ListBox x:Name="gridReflog"
-                 Classes="gitextensions-dense-items"
+                 Classes="gitextensions-dense-items gitextensions-data-grid-rows"
                  Grid.Row="1"
                  SelectionMode="Single">
           <ListBox.ContextMenu>
@@ -110,5 +119,5 @@
         </ListBox>
       </Grid>
     </Border>
-  </Grid>
+  </wf:TableLayoutPanel>
 </Window>

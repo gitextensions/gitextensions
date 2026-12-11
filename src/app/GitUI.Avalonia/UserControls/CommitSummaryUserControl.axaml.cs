@@ -97,9 +97,9 @@ public partial class CommitSummaryUserControl : GitExtensionsControl
                 labelDate.Text = "---";
                 labelMessage.Text = "---";
                 labelTags.Text = "---";
-                ClearRefAppearance(labelTags);
+                ClearRefAppearance(labelTags, "GitExtensionsKnownColorControlBrush");
                 labelBranches.Text = "---";
-                ClearRefAppearance(labelBranches);
+                ClearRefAppearance(labelBranches, "GitExtensionsKnownColorControlBrush");
             }
         }
     }
@@ -121,9 +121,17 @@ public partial class CommitSummaryUserControl : GitExtensionsControl
     }
 
     // Avalonia stores the resolved ref emphasis on the retained label until its local values are cleared.
-    private static void ClearRefAppearance(TextBlock label)
+    private static void ClearRefAppearance(TextBlock label, string? backgroundResourceKey = null)
     {
-        label.ClearValue(TextBlock.BackgroundProperty);
+        if (backgroundResourceKey is null)
+        {
+            label.ClearValue(TextBlock.BackgroundProperty);
+        }
+        else
+        {
+            label[!TextBlock.BackgroundProperty] = new DynamicResourceExtension(backgroundResourceKey);
+        }
+
         label.ClearValue(TextBlock.ForegroundProperty);
         label.ClearValue(TextBlock.FontWeightProperty);
     }

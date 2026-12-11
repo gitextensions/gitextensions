@@ -150,7 +150,15 @@ public sealed partial class FormReflog : GitModuleForm
 
     private Control CreateRefLineRow(RefLine? refLine, INameScope? nameScope)
     {
-        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("300,180,*") };
+        Grid row = new()
+        {
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "ReflogSha" },
+                new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "ReflogRef" },
+                new ColumnDefinition(GridLength.Star),
+            },
+        };
         if (refLine is null)
         {
             return row;

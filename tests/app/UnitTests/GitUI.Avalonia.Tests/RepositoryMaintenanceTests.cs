@@ -396,10 +396,10 @@ public sealed class RepositoryMaintenanceTests
             Dispatcher.UIThread.RunJobs();
             Border includeBorder = include.GetVisualDescendants()
                 .OfType<Border>().Single(border => border.Name == "PART_BorderElement");
-            form.TryFindResource("GitExtensionsWindowBackgroundBrush", form.ActualThemeVariant, out object? windowResource)
+            form.TryFindResource("GitExtensionsNativeDisabledEditBackgroundBrush", form.ActualThemeVariant, out object? disabledResource)
                 .Should().BeTrue();
             includeBorder.Background.Should().BeOfType<SolidColorBrush>().Which.Color
-                .Should().Be(windowResource.Should().BeOfType<SolidColorBrush>().Which.Color);
+                .Should().Be(disabledResource.Should().BeOfType<SolidColorBrush>().Which.Color);
 
             Button addPath = form.FindControl<Button>("AddInclusivePath")!;
             Border buttonChrome = addPath.GetVisualDescendants()
@@ -421,6 +421,14 @@ public sealed class RepositoryMaintenanceTests
 
         form.ClientSize.Should().Be(new Avalonia.Size(434, 582));
         AssertBounds(form.FindControl<HeaderedContentControl>("groupBox1"), 12, 12, 410, 100);
+        foreach (string name in new[] { "RemoveAll", "RemoveNonIgnored", "RemoveIgnored" })
+        {
+            RadioButton option = form.FindControl<RadioButton>(name)!;
+            TextBlock caption = option.GetVisualDescendants().OfType<TextBlock>().Single(text => Equals(text.Text, option.Content));
+            caption.Bounds.Width.Should().BeGreaterThanOrEqualTo(caption.TextLayout.Width);
+            caption.Bounds.Height.Should().BeGreaterThanOrEqualTo(caption.TextLayout.Height);
+        }
+
         AssertBounds(form.FindControl<CheckBox>("RemoveDirectories"), 19, 118, 183, 19);
         AssertBounds(form.FindControl<CheckBox>("CleanSubmodules"), 19, 142, 183, 19);
         AssertBounds(form.FindControl<CheckBox>("checkBoxIncludePathFilter"), 19, 167, 250, 19);
@@ -1011,6 +1019,7 @@ public sealed class RepositoryMaintenanceTests
 
         form.MinWidth.Should().Be(784);
         form.MinHeight.Should().Be(561);
+        form.ClientSize.Should().Be(new Size(784, 561));
         form.GetTestAccessor().Editor.Should().NotBeNull();
 
         form.Close();

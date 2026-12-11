@@ -15,7 +15,7 @@
       <Grid Grid.Row="1" RowDefinitions="Auto,*">
         <Grid>
           <wf:DataGridViewTextBoxColumn x:Name="FileName"
-                                        Background="{StaticResource GitExtensionsTransparentBrush}"
+                                        Classes="gitextensions-list-header-cell"
                                         Padding="4,3"
                                         BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
                                         BorderThickness="1"
@@ -28,7 +28,7 @@
             <TextBlock Text="Author" />
           </wf:DataGridViewTextBoxColumn>
         </Grid>
-        <wf:DataGridView x:Name="ConflictedFiles" Grid.Row="1" SelectionMode="Multiple" IsReadOnly="True">
+        <wf:DataGridView x:Name="ConflictedFiles" Classes="gitextensions-data-grid-rows" Grid.Row="1" SelectionMode="Multiple" IsReadOnly="True">
           <ListBox.ContextMenu>
             <wf:ContextMenuStrip x:Name="ConflictedFilesContextMenu">
               <MenuItem x:Name="OpenMergetool" Header="Open in mergetool" />
@@ -62,9 +62,9 @@
         <Image Classes="gitextensions-icon-16" x:Name="pictureBox1"
                Source="{x:Static properties:Images.Information}"
                VerticalAlignment="Center" />
-        <TextBlock x:Name="conflictDescription" Grid.Column="1" Text="Select file" VerticalAlignment="Center" />
+        <TextBlock x:Name="conflictDescription" Grid.Column="1" Text="Select file" TextWrapping="Wrap" VerticalAlignment="Center" />
         <compat:IconButton x:Name="merge"
-                           Classes="gitextensions-dialog-action"
+                           Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
                            Grid.Column="2"
                            MinWidth="130"
                            Margin="0,0,0,2"
@@ -73,10 +73,10 @@
       </Grid>
     </Grid>
     <StackPanel x:Name="flowLayoutPanel1" Grid.Column="1" Margin="8,0,0,0" Spacing="6">
-      <Button x:Name="openMergeToolBtn" Classes="gitextensions-dialog-action" MinWidth="140" HorizontalAlignment="Stretch" Content="Open in mergetool" />
-      <Button x:Name="startMergetool" Classes="gitextensions-dialog-action" MinWidth="140" HorizontalAlignment="Stretch" Content="Start mergetool" />
-      <Button x:Name="Rescan" Classes="gitextensions-dialog-action" MinWidth="140" HorizontalAlignment="Stretch" Content="Rescan merge conflicts" />
-      <Button x:Name="Reset" Classes="gitextensions-dialog-action" MinWidth="140" HorizontalAlignment="Stretch" Content="_Reset" />
+      <Button x:Name="openMergeToolBtn" Classes="gitextensions-dialog-action gitextensions-native-dialog-action" MinWidth="140" HorizontalAlignment="Stretch" Content="Open in mergetool" />
+      <Button x:Name="startMergetool" Classes="gitextensions-dialog-action gitextensions-native-dialog-action" MinWidth="140" HorizontalAlignment="Stretch" Content="Start mergetool" />
+      <Button x:Name="Rescan" Classes="gitextensions-dialog-action gitextensions-native-dialog-action" MinWidth="140" HorizontalAlignment="Stretch" Content="Rescan merge conflicts" />
+      <Button x:Name="Reset" Classes="gitextensions-dialog-action gitextensions-native-dialog-action" MinWidth="140" HorizontalAlignment="Stretch" Content="_Reset" />
       <ProgressBar x:Name="progressBar" MinHeight="24" IsVisible="False" />
     </StackPanel>
     <Grid x:Name="tableLayoutPanel1" Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*"

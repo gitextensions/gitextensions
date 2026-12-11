@@ -109,6 +109,8 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
         // minimum outer window has a 784x561 client at the native 96-DPI baseline.
         MinWidth = 784;
         MinHeight = 561;
+        Width = MinWidth;
+        Height = MinHeight;
 
         // Tooltips support for the form
         // The native controls own their attached tips and visible lifetimes.
@@ -191,7 +193,7 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
         };
         tableFooterButtons[!Panel.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsKnownColorControlLightLightBrush");
 
-        CheckBox check = new() { Content = Globalized.Strings.RefreshWorkingCopyUsingTheCurrentSettingsAndRules.Text, IsChecked = sparse.IsRefreshWorkingCopyOnSave, Width = 598, Height = 23, MinHeight = 0, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+        CheckBox check = new() { Content = Globalized.Strings.RefreshWorkingCopyUsingTheCurrentSettingsAndRules.Text, IsChecked = sparse.IsRefreshWorkingCopyOnSave, Height = 23, MinHeight = 0, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
         KeyboardNavigation.SetTabIndex(check, 0);
         check.IsCheckedChanged += delegate { sparse.IsRefreshWorkingCopyOnSave = check.IsChecked == true; };
 
@@ -199,7 +201,7 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
         Grid.SetColumn(check, 0);
         tableFooterButtons.Children.Add(check);
 
-        btnSave = new Button { Width = 75, Height = 23, Padding = new Thickness(4, 0), Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(Globalized.Strings.Save.Text), VerticalContentAlignment = VerticalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom };
+        btnSave = new Button { Width = 75, Height = 23, MinHeight = 0, Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(Globalized.Strings.Save.Text), VerticalAlignment = VerticalAlignment.Bottom, Classes = { "gitextensions-native-dialog-action" } };
         KeyboardNavigation.SetTabIndex(btnSave, 1);
         Grid.SetColumn(btnSave, 1);
         tableFooterButtons.Children.Add(btnSave);
@@ -209,7 +211,7 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
         Grid.SetColumn(spacer, 2);
         tableFooterButtons.Children.Add(spacer);
 
-        btnCancel = new Button { Width = 75, Height = 23, Padding = new Thickness(4, 0), Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(Globalized.Strings.Cancel.Text), VerticalContentAlignment = VerticalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom };
+        btnCancel = new Button { Width = 75, Height = 23, MinHeight = 0, Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(Globalized.Strings.Cancel.Text), VerticalAlignment = VerticalAlignment.Bottom, Classes = { "gitextensions-native-dialog-action" } };
         KeyboardNavigation.SetTabIndex(btnCancel, 3);
         Grid.SetColumn(btnCancel, 3);
         tableFooterButtons.Children.Add(btnCancel);
@@ -237,20 +239,21 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
     private static Control CreateViewOnOff(FormSparseWorkingCopyViewModel sparse, ToolTip tooltip)
     {
         // When disabled: hint-like panel to enable
-        Grid panelWhenDisabled = new() { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(10, 5, 10, 5) };
-        panelWhenDisabled[!Panel.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsKnownColorInfoBrush");
+        Grid panelWhenDisabled = new() { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        Border disabledHint = new() { Child = panelWhenDisabled, Padding = new Thickness(10, 5, 10, 5) };
+        disabledHint[!Border.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsKnownColorInfoBrush");
         TextBlock disabledText = new() { Text = Globalized.Strings.SparseWorkingCopySupportHasNotBeenEnabledForThisRepository.Text, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
         KeyboardNavigation.SetTabIndex(disabledText, 0);
         SetDynamicForeground(disabledText, "GitExtensionsKnownColorInfoTextBrush");
         Grid.SetColumn(disabledText, 0);
         panelWhenDisabled.Children.Add(disabledText);
-        Button btnEnable = new() { Width = 75, Height = 23, Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(Globalized.Strings.Enable.Text), HorizontalAlignment = HorizontalAlignment.Right };
+        Button btnEnable = new() { Width = 75, Height = 23, MinHeight = 0, Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(Globalized.Strings.Enable.Text), HorizontalAlignment = HorizontalAlignment.Right, Classes = { "gitextensions-native-dialog-action" } };
         KeyboardNavigation.SetTabIndex(btnEnable, 1);
         btnEnable.Click += delegate { sparse.IsSparseCheckoutEnabled = true; };
         tooltip.SetToolTip(btnEnable, string.Format(Globalized.Strings.SetsTheGitPropertyToTrueForTheLocalRepository.Text, FormSparseWorkingCopyViewModel.SettingCoreSparseCheckout));
         Grid.SetColumn(btnEnable, 1);
         panelWhenDisabled.Children.Add(btnEnable);
-        sparse.PropertyChanged += delegate { panelWhenDisabled.IsVisible = !sparse.IsSparseCheckoutEnabled; };
+        sparse.PropertyChanged += delegate { disabledHint.IsVisible = !sparse.IsSparseCheckoutEnabled; };
 
         // When-disabled case should have a separator
         Control separatorWhenDisabled = CreateViewSeparator();
@@ -268,7 +271,7 @@ public sealed class FormSparseWorkingCopy : GitModuleForm
         sparse.PropertyChanged += delegate { labelWhenEnabled.IsVisible = sparse.IsSparseCheckoutEnabled; };
 
         StackPanel panel = new() { Orientation = Orientation.Vertical };
-        panel.Children.Add(panelWhenDisabled);
+        panel.Children.Add(disabledHint);
         panel.Children.Add(separatorWhenDisabled);
         panel.Children.Add(labelWhenEnabled);
         return panel;

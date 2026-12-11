@@ -23,7 +23,6 @@
              Stretch="Uniform"
              Source="{x:Static properties:Images.GitExtensionsLogo256}" />
       <TextBlock x:Name="label2"
-                 Height="30"
                  MaxWidth="133"
                  Margin="12,4"
                  TextWrapping="Wrap"
@@ -44,6 +43,7 @@
       <Border Padding="12,24,12,12">
         <Grid RowDefinitions="19,13,8,15,13,13,139,8,*">
           <HyperlinkButton x:Name="_NO_TRANSLATE_labelProductName"
+                           Classes="gitextensions-native-link-label"
                            Grid.Row="0"
                            HorizontalAlignment="Stretch"
                            HorizontalContentAlignment="Center"
@@ -66,6 +66,7 @@
                      VerticalAlignment="Center"
                      Text="Proudly presented by Git Extensions team" />
           <HyperlinkButton x:Name="_NO_TRANSLATE_ThanksTo"
+                           Classes="gitextensions-native-link-label"
                            Grid.Row="4"
                            HorizontalAlignment="Stretch"
                            HorizontalContentAlignment="Left"
@@ -73,6 +74,7 @@
                            FontFamily="Tahoma"
                            FontSize="11" />
           <HyperlinkButton x:Name="linkLabelIcons"
+                           Classes="gitextensions-native-link-label"
                            Grid.Row="5"
                            Width="213"
                            HorizontalAlignment="Left"

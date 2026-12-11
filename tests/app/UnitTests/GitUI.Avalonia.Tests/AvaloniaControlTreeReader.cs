@@ -5468,16 +5468,17 @@ internal sealed class AvaloniaControlTreeReader
 
     private IReadOnlyList<CaptureColumn> ReadFormVerifyColumns()
     {
-        (string Name, string Type, double Width, string SortMode, string Alignment, string Header)[] columns =
+        (string Name, string Type, string SortMode, string Alignment, string Header)[] columns =
         [
-            ("columnIsLostObjectSelected", "DataGridViewCheckBoxColumn", 21, "NotSortable", "MiddleCenter", string.Empty),
-            ("columnDate", "DataGridViewTextBoxColumn", 112, "Automatic", "NotSet", "Date"),
-            ("columnType", "DataGridViewTextBoxColumn", 164, "Automatic", "NotSet", "Type"),
-            ("columnSubject", "DataGridViewTextBoxColumn", 130, "Automatic", "MiddleLeft", "Subject"),
-            ("columnAuthor", "DataGridViewTextBoxColumn", 150, "Automatic", "NotSet", "Author"),
-            ("columnHash", "DataGridViewTextBoxColumn", 60, "Automatic", "NotSet", "Hash"),
-            ("columnParent", "DataGridViewTextBoxColumn", 60, "Automatic", "NotSet", "Parent(s) hashs"),
+            ("columnIsLostObjectSelected", "DataGridViewCheckBoxColumn", "NotSortable", "MiddleCenter", string.Empty),
+            ("columnDate", "DataGridViewTextBoxColumn", "Automatic", "NotSet", "Date"),
+            ("columnType", "DataGridViewTextBoxColumn", "Automatic", "NotSet", "Type"),
+            ("columnSubject", "DataGridViewTextBoxColumn", "Automatic", "MiddleLeft", "Subject"),
+            ("columnAuthor", "DataGridViewTextBoxColumn", "Automatic", "NotSet", "Author"),
+            ("columnHash", "DataGridViewTextBoxColumn", "Automatic", "NotSet", "Hash"),
+            ("columnParent", "DataGridViewTextBoxColumn", "Automatic", "NotSet", "Parent(s) hashs"),
         ];
+        Grid header = (Grid)_root.FindControl<Border>("columnDate")!.Parent!;
         CaptureColors colors = ReadSourceDataGridColumnColors();
         return columns.Select((column, index) => new CaptureColumn
         {
@@ -5486,9 +5487,9 @@ internal sealed class AvaloniaControlTreeReader
             Type = $"System.Windows.Forms.{column.Type}",
             Index = index,
             DisplayIndex = index,
-            WidthPx = ToPixel(column.Width),
-            WidthDip = ToDecimal(column.Width),
-            Visible = true,
+            WidthPx = ToPixel(header.ColumnDefinitions[index].ActualWidth),
+            WidthDip = ToDecimal(header.ColumnDefinitions[index].ActualWidth),
+            Visible = header.ColumnDefinitions[index].ActualWidth > 0,
             Resizable = true,
             SortMode = column.SortMode,
             Alignment = column.Alignment,

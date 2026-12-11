@@ -29,7 +29,11 @@ public sealed class BranchDialogCaptureTests
             checkoutNodes["tlpnlBranches"].Anchor.Should().Equal("Top", "Left", "Right");
             checkoutNodes["tlpnlBranches"].AutoSize.Should().BeTrue();
             checkoutNodes["horLine"].ClientSizeDip.Should().Be(new CaptureSizeF { Width = 690, Height = 0 });
-            checkoutNodes["lbChanges"].Text.Should().Be("=");
+            checkoutNodes["lbChanges"].Text.Should().Be("-");
+            Grid branchLayout = checkout.FindControl<Grid>("tlpnlBranches")!;
+            ComboBox selector = checkout.FindControl<ComboBox>("Branches")!;
+            double availableWidth = branchLayout.ColumnDefinitions[1].ActualWidth - selector.Margin.Left - selector.Margin.Right;
+            selector.Bounds.Width.Should().BeApproximately(availableWidth, 1);
             CaptureNode checkoutMainLayout = ReadSurface(checkout).Root.Children
                 .SelectMany(Flatten)
                 .Single(node => node.FieldName == "tlpnlMain");
