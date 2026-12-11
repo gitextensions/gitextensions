@@ -154,7 +154,7 @@ public class TableSettingsLayout : BaseSettingsLayout
             TextBlock label = new()
             {
                 Text = caption,
-                Margin = new Avalonia.Thickness(0, 2, 0, 0),
+                Margin = new Avalonia.Thickness(0, 2, 3, 0),
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
             };
             Grid.SetRow(label, _currentRow);

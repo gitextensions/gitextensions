@@ -28,7 +28,8 @@
               BorderThickness="1"
               Background="{DynamicResource GitExtensionsWindowBackgroundBrush}">
         <Grid RowDefinitions="23,*">
-          <Grid ColumnDefinitions="222,*">
+          <Grid ColumnDefinitions="222,*"
+                Background="{DynamicResource GitExtensionsNativeListHeaderBackgroundBrush}">
             <Border Classes="gitextensions-list-header-cell" BorderThickness="0,0,1,1">
               <TextBlock x:Name="columnCommand" Text="Command" />
             </Border>

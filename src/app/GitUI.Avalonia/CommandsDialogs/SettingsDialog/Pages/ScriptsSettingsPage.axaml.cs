@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
@@ -442,7 +442,9 @@ Diff selection:
         _argumentsCheatSheet = new SimpleHelpDisplayDialog
         {
             DialogTitle = _scriptSettingsPageHelpDisplayArgumentsHelp.Text,
-            ContentText = _scriptSettingsPageHelpDisplayContent.Text.Replace("\n", Environment.NewLine),
+
+            // Avalonia treats each carriage return as a line break even when the source already uses CRLF.
+            ContentText = _scriptSettingsPageHelpDisplayContent.Text.ReplaceLineEndings(),
         };
         if (TopLevel.GetTopLevel(this) is Window owner)
         {

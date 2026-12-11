@@ -180,7 +180,7 @@
           </Border>
         </Grid>
         <ListBox x:Name="LinksGrid"
-                 Classes="gitextensions-stretch-items gitextensions-settings-list-frame"
+                 Classes="gitextensions-stretch-items gitextensions-settings-list-frame gitextensions-data-grid-rows"
                  Grid.Row="2">
           <ListBox.Styles>
             <Style Selector="ListBoxItem">
