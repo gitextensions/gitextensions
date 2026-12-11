@@ -1,7 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:compat="using:GitUI.Compat"
-        xmlns:wf="using:GitUI.Compat.WinFormsControls"
         xmlns:properties="using:GitUI.Properties"
         CanMinimize="False"
         CanMaximize="False"
@@ -24,11 +23,11 @@
                             Padding="3"
                             TabIndex="0"
                             Header="Remove untracked files from working directory">
-      <wf:TableLayoutPanel Margin="4,1,0,0" RowDefinitions="23,24,Auto">
+      <Grid Margin="4,1,0,0" RowDefinitions="23,24,Auto">
         <RadioButton x:Name="RemoveAll" MinHeight="0" VerticalAlignment="Top" TabIndex="0" IsChecked="True" Content="Remove all untracked files" />
         <RadioButton x:Name="RemoveNonIgnored" Grid.Row="1" MinHeight="0" VerticalAlignment="Top" IsTabStop="False" TabIndex="1" Content="Remove only non-ignored untracked files" />
         <RadioButton x:Name="RemoveIgnored" Grid.Row="2" MinHeight="0" VerticalAlignment="Top" IsTabStop="False" TabIndex="2" Content="Remove only ignored untracked files" />
-      </wf:TableLayoutPanel>
+      </Grid>
     </HeaderedContentControl>
 
     <CheckBox x:Name="RemoveDirectories" Margin="19,118,0,0" Width="183" Height="19" HorizontalAlignment="Left" VerticalAlignment="Top" TabIndex="1" IsChecked="True" Content="Remove untracked directories" />

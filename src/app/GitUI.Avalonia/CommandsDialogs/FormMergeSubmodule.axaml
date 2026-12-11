@@ -2,7 +2,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:compat="using:GitUI.Compat"
         xmlns:properties="using:GitUI.Properties"
-        xmlns:wf="using:GitUI.Compat.WinFormsControls"
         CanMinimize="False"
         CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.FormMergeSubmodule"
@@ -12,9 +11,9 @@
         WindowStartupLocation="CenterOwner"
         Title="Submodule conflict">
   <!-- The source Designer records 120 DPI. Its client and row sizes are expressed here in 96-DPI units. -->
-  <wf:TableLayoutPanel Margin="12,8,8,9"
-                       ColumnDefinitions="73,*,32"
-                       RowDefinitions="30,27,29,29,29,*,25">
+  <Grid Margin="12,8,8,9"
+        ColumnDefinitions="73,*,32"
+        RowDefinitions="30,27,29,29,29,*,25">
     <StackPanel Grid.ColumnSpan="3"
                 Orientation="Horizontal" Spacing="8"
                 HorizontalAlignment="Center">
@@ -61,5 +60,5 @@
               HorizontalAlignment="Stretch"
               Content="Stage Current" />
     </Grid>
-  </wf:TableLayoutPanel>
+  </Grid>
 </Window>

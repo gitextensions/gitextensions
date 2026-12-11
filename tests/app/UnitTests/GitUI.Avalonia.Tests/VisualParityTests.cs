@@ -2151,9 +2151,8 @@ public sealed class VisualParityTests
                 isDark
                     ? editor.MakeDarkerBy(-0.06)
                     : AvaloniaThemeResources.ResolveSystemColor(settings, System.Drawing.KnownColor.ControlLight)));
-        Color expectedInteractiveAction = Color.Parse("#87CEFA");
         GetResourceBrushColor(application, "GitExtensionsInteractiveActionBackgroundBrush", themeVariant)
-            .Should().Be(expectedInteractiveAction);
+            .Should().Be(ToMediaColor(System.Drawing.Color.LightSkyBlue.AdaptBackColor()));
 
         System.Drawing.Color[] blameAges =
         [
