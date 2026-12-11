@@ -11,12 +11,14 @@
     <Grid x:Name="tableLayoutPanel2" RowDefinitions="Auto,*,Auto">
       <Grid ColumnDefinitions="*,100">
         <Border x:Name="nameDataGridViewTextBoxColumn"
+                Classes="gitextensions-list-header-cell"
                 Padding="6,4"
                 BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
                 BorderThickness="0,0,1,1">
           <TextBlock Text="Name" FontWeight="SemiBold" />
         </Border>
         <Border x:Name="Status"
+                Classes="gitextensions-list-header-cell"
                 Grid.Column="1"
                 Padding="6,4"
                 BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
@@ -26,11 +28,11 @@
       </Grid>
 
       <ListBox x:Name="Submodules"
-               Classes="gitextensions-stretch-items"
+               Classes="gitextensions-stretch-items gitextensions-data-grid-rows"
                Grid.Row="1" />
 
       <Button x:Name="AddSubmodule"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               Grid.Row="2"
               Margin="4"
               Width="202"
@@ -94,17 +96,17 @@
                   Orientation="Horizontal"
                   Spacing="8">
         <compat:IconButton x:Name="SynchronizeSubmodule"
-                           Classes="gitextensions-dialog-action"
+                           Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
                            MinWidth="144"
                            Icon="{x:Static properties:Images.SubmodulesSync}"
                            Content="Synchronize" />
         <compat:IconButton x:Name="UpdateSubmodule"
-                           Classes="gitextensions-dialog-action"
+                           Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
                            MinWidth="144"
                            Icon="{x:Static properties:Images.SubmodulesUpdate}"
                            Content="Update" />
         <Button x:Name="RemoveSubmodule"
-                Classes="gitextensions-dialog-action"
+                Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
                 MinWidth="144"
                 Content="Remove" />
       </StackPanel>

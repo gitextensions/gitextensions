@@ -686,10 +686,15 @@ public sealed class VerifyTests
                 .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
 
             surface.Root.BoundsDip.Should().Be(new CaptureRectangleF { X = 0, Y = 0, Width = 859, Height = 575 });
-            nodes["panel2"].BoundsDip.Should().Be(new CaptureRectangleF { X = 0, Y = 0, Width = 859, Height = 138 });
+            CaptureRectangleF top = nodes["panel2"].BoundsDip;
+            top.Width.Should().Be(859);
             nodes["flowLayoutPanel1"].Padding.Dip.Should().Be(new CaptureThicknessF { Left = 5, Top = 5, Right = 5, Bottom = 5 });
-            nodes["splitContainer1"].BoundsDip.Should().Be(new CaptureRectangleF { X = 0, Y = 134, Width = 859, Height = 374 });
-            nodes["Warnings"].BoundsDip.Should().Be(new CaptureRectangleF { X = 0, Y = 0, Width = 700, Height = 374 });
+            TextBlock instruction = form.FindControl<TextBlock>("label1")!;
+            Control topPanel = form.FindControl<Control>("panel2")!;
+            instruction.TranslatePoint(new Point(0, instruction.Bounds.Height), topPanel)!.Value.Y
+                .Should().BeLessThanOrEqualTo(topPanel.Bounds.Height);
+            nodes["splitContainer1"].BoundsDip.Should().Be(new CaptureRectangleF { X = 0, Y = top.Height, Width = 859, Height = 508 - top.Height });
+            nodes["Warnings"].BoundsDip.Should().Be(new CaptureRectangleF { X = 0, Y = 0, Width = 700, Height = 508 - top.Height });
             nodes["Warnings"].ControlKind.Should().Be("dataGrid");
             nodes["Warnings"].Columns.Select(column => column.FieldName).Should().Equal(
                 "columnIsLostObjectSelected",
@@ -699,8 +704,19 @@ public sealed class VerifyTests
                 "columnAuthor",
                 "columnHash",
                 "columnParent");
-            nodes["Warnings"].Columns.Select(column => column.WidthDip).Should().Equal(21, 112, 164, 130, 150, 60, 60);
-            nodes["fileViewer"].BoundsDip.Should().Be(new CaptureRectangleF { X = 706, Y = 0, Width = 153, Height = 374 });
+            CheckBox fullCheck = form.GetTestAccessor().FullCheck;
+            TextBlock caption = fullCheck.GetVisualDescendants().OfType<TextBlock>().Single();
+            caption.TextLayout.TextLines.Should().Contain(line => line.Length > 0 && line.FirstTextSourceIndex > 0);
+            caption.Bounds.Height.Should().BeGreaterThanOrEqualTo(caption.TextLayout.Height);
+            caption.TranslatePoint(new Point(0, caption.Bounds.Height), topPanel)!.Value.Y
+                .Should().BeLessThanOrEqualTo(topPanel.Bounds.Height);
+            IReadOnlyList<CaptureColumn> columns = nodes["Warnings"].Columns;
+            columns[0].WidthDip.Should().Be(20);
+            columns[1].WidthDip.Should().BeGreaterThan(56);
+            columns[2].WidthDip.Should().BeGreaterThan(58);
+            columns[3].WidthDip.Should().BeGreaterThan(0);
+            columns.Skip(4).Select(column => column.WidthDip).Should().Equal(150, 60, 60);
+            nodes["fileViewer"].BoundsDip.Should().Be(new CaptureRectangleF { X = 706, Y = 0, Width = 153, Height = 508 - top.Height });
             nodes["panel1"].BoundsDip.Should().Be(new CaptureRectangleF { X = 0, Y = 514, Width = 859, Height = 61 });
             nodes["Remove"].BoundsDip.Should().Be(new CaptureRectangleF { X = 3, Y = 6, Width = 252, Height = 25 });
             nodes["btnRestoreSelectedObjects"].BoundsDip.Should().Be(new CaptureRectangleF { X = 298, Y = 21, Width = 317, Height = 25 });

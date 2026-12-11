@@ -181,11 +181,7 @@ public sealed class DeleteTagTests
     public void FormDeleteTag_should_load_defaults_and_render_at_its_minimum_size()
     {
         (IGitUICommands commands, _) = CreateCommands("v1.0");
-        FormDeleteTag form = new(commands, "v1.0")
-        {
-            Width = 470,
-            Height = 210,
-        };
+        FormDeleteTag form = new(commands, "v1.0");
         form.Show();
         try
         {
@@ -197,9 +193,12 @@ public sealed class DeleteTagTests
                 ?? throw new InvalidOperationException("Remote-delete option was not created.");
             RemotesComboboxControl remotes = form.FindControl<RemotesComboboxControl>("remotesComboboxControl1")
                 ?? throw new InvalidOperationException("Remote selector was not created.");
+            TextBlock help = form.FindControl<TextBlock>("label3")!;
 
             tags.Text.Should().Be("v1.0");
             tags.Bounds.Width.Should().BeGreaterThan(0);
+            help.Bounds.Height.Should().BeGreaterThanOrEqualTo(help.TextLayout.Height);
+            help.TextLayout.TextLines.Should().OnlyContain(line => !line.HasCollapsed && !line.HasOverflowed);
             remotes.SelectedRemote.Should().Be("origin");
             remotes.IsEnabled.Should().BeFalse();
             deleteRemote.IsChecked = true;

@@ -3,33 +3,36 @@
         xmlns:compat="using:GitUI.Compat"
         xmlns:properties="using:GitUI.Properties"
         xmlns:usercontrols="clr-namespace:GitUI.UserControls"
+        xmlns:wf="using:GitUI.Compat.WinFormsControls"
         CanMinimize="False"
         CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.FormCreateTag"
-        Width="500" Height="330"
-        MinWidth="455" MinHeight="260"
+        Width="464" Height="245"
+        MinWidth="455" MinHeight="245"
         CanResize="False"
         WindowStartupLocation="CenterOwner"
         Title="Create tag">
-  <Grid x:Name="tableLayoutPanel2"
-        Classes="gitextensions-dialog-main"
-        ColumnDefinitions="Auto,*"
-        RowDefinitions="28,32,28,28,28,*,32"
-        ColumnSpacing="10">
+  <wf:TableLayoutPanel x:Name="tableLayoutPanel2"
+                       Margin="8"
+                       ColumnDefinitions="Auto,*"
+                       RowDefinitions="28,28,28,28,28,*,32">
     <TextBlock x:Name="label1"
                Classes="gitextensions-dialog-label"
                Text="Tag name" />
     <TextBox x:Name="textBoxTagName"
-             Grid.Column="1" />
+             Grid.Column="1"
+             Height="23" Margin="3" VerticalAlignment="Center" />
 
     <TextBlock x:Name="label3"
                Grid.Row="1"
+               Classes="gitextensions-dialog-label"
                Text="Create tag at this revision"
                VerticalAlignment="Center" />
     <Grid Grid.Row="1"
           Grid.Column="1"
+          Margin="3,1"
           ColumnDefinitions="*,Auto"
-          ColumnSpacing="10">
+          ColumnSpacing="3">
       <usercontrols:CommitPickerSmallControl x:Name="commitPickerSmallControl1"
                                              MinWidth="100"
                                              MinHeight="26" />
@@ -42,30 +45,34 @@
     <CheckBox x:Name="pushTag"
               Grid.Row="2"
               Grid.Column="1"
+              Margin="3"
               Content="Push tag to '{0}'" />
 
     <ComboBox x:Name="annotate"
               compat:TranslationCompat.TranslateText="False"
               Grid.Row="3"
               Grid.Column="1"
-              Width="220"
+              Width="150" Margin="3"
               HorizontalAlignment="Left" />
 
     <TextBlock x:Name="keyIdLbl"
                Grid.Row="4"
+               Classes="gitextensions-dialog-label gitextensions-native-disabled-caption"
                IsEnabled="False"
                Text="Specific Key Id"
                VerticalAlignment="Center" />
     <TextBox x:Name="textBoxGpgKey"
              Grid.Row="4"
              Grid.Column="1"
-             Width="140"
+             Classes="gitextensions-native-disabled-edit"
+             Width="60" Height="23" Margin="3"
              HorizontalAlignment="Left"
              IsEnabled="False"
              MaxLength="16" />
 
     <TextBlock x:Name="label2"
                Grid.Row="5"
+               Classes="gitextensions-dialog-label"
                Text="Message"
                VerticalAlignment="Top" />
     <!-- A multiline TextBox keeps the shared GitTagController and all tag operations
@@ -73,19 +80,22 @@
     <TextBox x:Name="tagMessage"
              Grid.Row="5"
              Grid.Column="1"
+             Classes="gitextensions-native-disabled-rich-edit"
+             Margin="2"
              AcceptsReturn="True"
              TextWrapping="Wrap"
              VerticalContentAlignment="Top"
              IsEnabled="False" />
 
     <compat:IconButton x:Name="Ok"
-                       Classes="gitextensions-dialog-action"
+                       Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
                        Grid.Row="6"
                        Grid.Column="1"
                        MinWidth="128"
+                       Margin="3"
                        HorizontalAlignment="Right"
                        Icon="{x:Static properties:Images.TagCreate}"
                        Content="Create tag"
                        IsDefault="True" />
-  </Grid>
+  </wf:TableLayoutPanel>
 </Window>

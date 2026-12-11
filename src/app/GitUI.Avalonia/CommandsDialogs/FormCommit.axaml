@@ -189,6 +189,7 @@
                       Width="171"
                       Margin="6,6,6,0">
             <compat:IconButton x:Name="Commit"
+                               Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                                Width="171"
                                Height="26"
                                Margin="0,0,0,3"
@@ -196,6 +197,7 @@
                                Content="_Commit"
                                IsEnabled="False" />
             <compat:IconButton x:Name="CommitAndPush"
+                               Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                                compat:TranslationCompat.TranslateText="False"
                                Width="171"
                                Height="26"
@@ -228,6 +230,7 @@
                         VerticalContentAlignment="Center"
                         Content="R_eset author" />
               <compat:IconButton x:Name="ResetSoft"
+                                 Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                                  compat:TranslationCompat.ToolTipPropertyName="fileTooltip"
                                  Width="159"
                                  Height="26"
@@ -237,6 +240,7 @@
                                  ToolTip.Tip="Perform a soft reset to the previous commit; leaves working directory and index untouched" />
             </StackPanel>
             <compat:IconButton x:Name="StashStaged"
+                               Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                                Width="171"
                                Height="26"
                                Margin="0,3"
@@ -244,6 +248,7 @@
                                Content="Stas_h staged changes"
                                IsVisible="False" />
             <compat:IconButton x:Name="btnResetAllChanges"
+                               Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                                Width="171"
                                Height="26"
                                Margin="0,3"
@@ -251,6 +256,7 @@
                                Content="_Reset all changes"
                                IsEnabled="False" />
             <compat:IconButton x:Name="btnResetUnstagedChanges"
+                               Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                                Width="171"
                                Height="26"
                                Margin="0,3"

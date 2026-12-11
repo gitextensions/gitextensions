@@ -8,6 +8,7 @@
   <Grid x:Name="tableLayoutPanel1"
         ColumnDefinitions="*,Auto">
     <ComboBox x:Name="comboBoxRemotes"
+              Classes="gitextensions-native-disabled-combo"
               HorizontalAlignment="Stretch"
               IsEditable="True" />
     <compat:IconButton x:Name="buttonSelectMultipleRemotes"

@@ -17,7 +17,7 @@
                   ResizeDirection="Columns" />
     <Grid Grid.Column="2">
       <Button x:Name="Save"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               Width="75"
               Height="25"
               HorizontalAlignment="Right"

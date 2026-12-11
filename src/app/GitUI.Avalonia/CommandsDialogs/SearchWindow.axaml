@@ -14,6 +14,7 @@
         WindowStartupLocation="CenterOwner">
   <Grid x:Name="tableLayoutPanel1"
         RowDefinitions="Auto,*"
+        Width="325"
         HorizontalAlignment="Left"
         VerticalAlignment="Top">
     <Label x:Name="lblEnterFileName"

@@ -33,7 +33,7 @@ internal sealed class PatchRow : Grid
         TextBlock textBlock = new()
         {
             Text = text ?? string.Empty,
-            Margin = new Avalonia.Thickness(6, 3),
+            Margin = new Avalonia.Thickness(3, 3),
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
         };

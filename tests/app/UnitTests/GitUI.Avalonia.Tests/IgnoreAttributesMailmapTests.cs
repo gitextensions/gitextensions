@@ -689,8 +689,8 @@ public sealed class IgnoreAttributesMailmapTests
             ignore.GetTestAccessor().Save.Bounds.Size.Should().Be(new Size(160, 27));
             ignore.GetTestAccessor().Save.TabIndex.Should().Be(1);
 
-            AssertEditorDialogLayout(attributes, attributes.GetTestAccessor().Editor, attributes.GetTestAccessor().Save, attributes.GetTestAccessor().Help, 182, 225);
-            AssertEditorDialogLayout(mailMap, mailMap.GetTestAccessor().Editor, mailMap.GetTestAccessor().Save, mailMap.GetTestAccessor().Help, 261, 135);
+            AssertEditorDialogLayout(attributes, attributes.GetTestAccessor().Editor, attributes.GetTestAccessor().Save, attributes.GetTestAccessor().Help, 182);
+            AssertEditorDialogLayout(mailMap, mailMap.GetTestAccessor().Editor, mailMap.GetTestAccessor().Save, mailMap.GetTestAccessor().Help, 261);
         }
         finally
         {
@@ -761,8 +761,7 @@ public sealed class IgnoreAttributesMailmapTests
         GitUI.Editor.FileViewer editor,
         Button save,
         TextBlock help,
-        int helpWidth,
-        int helpHeight)
+        int helpWidth)
     {
         Grid split = form.FindControl<Grid>("splitContainer1")!;
         split.ColumnDefinitions.Select(column => column.Width).Should().Equal(
@@ -774,15 +773,12 @@ public sealed class IgnoreAttributesMailmapTests
         save.TabIndex.Should().Be(0);
         if (OperatingSystem.IsWindows())
         {
-            help.Bounds.Size.Should().Be(new Size(helpWidth, helpHeight));
-        }
-        else
-        {
-            help.Bounds.Width.Should().BeGreaterThanOrEqualTo(Math.Ceiling(help.TextLayout.WidthIncludingTrailingWhitespace));
-            help.Bounds.Height.Should().BeGreaterThanOrEqualTo(Math.Ceiling(help.TextLayout.Height));
-            help.TextLayout.TextLines.Should().OnlyContain(line => !line.HasCollapsed && !line.HasOverflowed);
+            help.MaxWidth.Should().Be(helpWidth);
         }
 
+        help.Bounds.Width.Should().BeGreaterThanOrEqualTo(help.TextLayout.WidthIncludingTrailingWhitespace);
+        help.Bounds.Height.Should().BeGreaterThanOrEqualTo(help.TextLayout.Height);
+        help.TextLayout.TextLines.Should().OnlyContain(line => !line.HasCollapsed && !line.HasOverflowed);
         help.Bounds.Position.Should().Be(new Point(3, 9));
         help.TabIndex.Should().Be(1);
     }

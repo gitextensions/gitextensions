@@ -27,8 +27,8 @@ namespace GitUI.CommandsDialogs;
 // Avalonia's header-plus-ListBox grid provides sortable columns and selection checkboxes.
 public partial class FormVerify : GitModuleForm
 {
-    private const string _commitColumns = "21,112,164,*,150,60,60";
-    private const string _objectColumns = "21,112,*,0,0,150,0";
+    private const string _commitColumns = "20,56,58,*,150,60,60";
+    private const string _objectColumns = "20,56,*,0,0,60,0";
     private const string _restoredObjectsTagPrefix = "LOST_FOUND_";
 
     private readonly TranslationString _removeDanglingObjectsCaption = new("Remove");
@@ -46,6 +46,8 @@ public partial class FormVerify : GitModuleForm
     // Avalonia's designer constructs views before the application initializes ThreadHelper.
     private readonly TaskManager _loadOperations = GitUI.Compat.DesignTimeTaskManager.Create();
     private readonly SortableLostObjectsList _filteredLostObjects = [];
+    private double _dateColumnWidth;
+    private double _typeColumnWidth;
     private readonly SelectAllCheckBox _selectedItemsHeader;
     private readonly IGitTagController? _gitTagController;
 
@@ -149,6 +151,7 @@ public partial class FormVerify : GitModuleForm
         timing.ConfigureTiming(ShowCommitsAndTags);
 
         Warnings.ItemTemplate = new FuncDataTemplate<LostObject>(CreateLostObjectRow, supportsRecycling: false);
+        UpdateColumnLayout();
         Warnings.SelectionChanged += Warnings_SelectionChanged;
         fileViewer.ExtraDiffArgumentsChanged += Warnings_SelectionChanged;
 
@@ -194,7 +197,7 @@ public partial class FormVerify : GitModuleForm
 
     private Control CreateLostObjectRow(LostObject? lostObject, INameScope? nameScope)
     {
-        Grid row = new() { ColumnDefinitions = new ColumnDefinitions(GetColumnLayout()) };
+        Grid row = new() { ColumnDefinitions = GetColumnLayout() };
         if (lostObject is null)
         {
             return row;
@@ -222,12 +225,16 @@ public partial class FormVerify : GitModuleForm
             TextBlock cell = new()
             {
                 Text = text,
-                Margin = new Thickness(6, 2),
+                Classes = { "gitextensions-data-grid-cell" },
                 TextTrimming = wrap ? TextTrimming.None : TextTrimming.CharacterEllipsis,
                 TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
                 VerticalAlignment = VerticalAlignment.Center,
-                FontFamily = monospace ? new FontFamily("monospace") : FontFamily.Default,
             };
+            if (monospace)
+            {
+                cell.FontFamily = new FontFamily("monospace");
+            }
+
             Grid.SetColumn(cell, column);
             return cell;
         }
@@ -615,6 +622,7 @@ public partial class FormVerify : GitModuleForm
             if (ShowOtherObjects.IsChecked == true)
             {
                 ApplySort();
+                UpdateColumnLayout();
                 RefreshRows(CurrentItem);
             }
         });
@@ -820,13 +828,36 @@ public partial class FormVerify : GitModuleForm
     private void UpdateColumnLayout()
     {
         bool showCommitColumns = ShowCommitsAndTags.IsChecked == true;
-        ((Grid)columnDate.Parent!).ColumnDefinitions = new ColumnDefinitions(GetColumnLayout());
+
+        // WinForms sizes these columns to the header and the currently visible rows.
+        _dateColumnWidth = Math.Max(56, WinFormsListViewColumnSizer.MeasureAutoSizedColumn(
+            Warnings,
+            _filteredLostObjects.Select(item => item.Date?.ToString("g")).Prepend(((TextBlock)columnDate.Child!).Text),
+            sizeToHeader: false,
+            firstColumn: false));
+        _typeColumnWidth = Math.Max(58, WinFormsListViewColumnSizer.MeasureAutoSizedColumn(
+            Warnings,
+            _filteredLostObjects.Select(item => item.RawType).Prepend(((TextBlock)columnType.Child!).Text),
+            sizeToHeader: false,
+            firstColumn: false));
+        ((Grid)columnDate.Parent!).ColumnDefinitions = GetColumnLayout();
         columnSubject.IsVisible = showCommitColumns;
         columnAuthor.IsVisible = showCommitColumns;
         columnParent.IsVisible = showCommitColumns;
     }
 
-    private string GetColumnLayout() => ShowCommitsAndTags.IsChecked == true ? _commitColumns : _objectColumns;
+    private ColumnDefinitions GetColumnLayout()
+    {
+        bool showCommitColumns = ShowCommitsAndTags.IsChecked == true;
+        ColumnDefinitions columns = new(showCommitColumns ? _commitColumns : _objectColumns);
+        columns[1].Width = new GridLength(_dateColumnWidth);
+        if (showCommitColumns)
+        {
+            columns[2].Width = new GridLength(_typeColumnWidth);
+        }
+
+        return columns;
+    }
 
     public override void AddTranslationItems(ITranslation translation)
     {
