@@ -1065,6 +1065,73 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    public void Shell_extension_checked_list_should_draw_a_check_for_cascaded_commands()
+    {
+        using ShellExtensionSettingsPage page = new();
+        ListBox entries = page.FindControl<ListBox>("_NO_TRANSLATE_chlMenuEntries")!;
+        Window window = new() { Content = page.GuiControl, Width = 890, Height = 655 };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            CheckBox entry = entries.Items.OfType<CheckBox>().First();
+            entry.IsChecked = null;
+            window.UpdateLayout();
+            Avalonia.Controls.Shapes.Path check = entry.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>()
+                .Single(part => part.Name == "PART_CheckGlyph");
+            Border indeterminate = entry.GetVisualDescendants().OfType<Border>()
+                .Single(part => part.Name == "PART_IndeterminateGlyph");
+
+            entry.IsEnabled.Should().BeTrue();
+            check.IsVisible.Should().BeTrue();
+            indeterminate.IsVisible.Should().BeFalse();
+            entry.IsChecked = false;
+            check.IsVisible.Should().BeFalse();
+            entry.IsChecked = true;
+            check.IsVisible.Should().BeTrue();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Diff_viewer_settings_should_space_plain_and_help_checkboxes_as_table_rows()
+    {
+        using DiffViewerSettingsPage page = new();
+        Window window = new() { Content = page.GuiControl, Width = 890, Height = 655 };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            StackPanel rows = page.FindControl<StackPanel>("tlpnlGeneral")!;
+            Control[] checkboxes = [.. rows.Children.Where(control => control is CheckBox or SettingsCheckBox)];
+            checkboxes.Should().NotBeEmpty();
+            checkboxes.Should().OnlyContain(control => control.Margin == new Thickness(0, 3));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Ssh_notice_should_keep_internal_line_breaks_without_a_trailing_blank_row()
+    {
+        using SshSettingsPage page = new();
+        TextBlock notice = page.FindControl<TextBlock>("label18")!;
+
+        notice.Text.Should().NotEndWith("\n");
+        notice.Text = "First translated line\r\nSecond translated line\r\n";
+        notice.Text.Should().Be("First translated line\r\nSecond translated line");
+
+        page.FindControl<RadioButton>("OpenSSH")!.IsChecked = true;
+        page.FindControl<TextBox>("OtherSsh")!.IsEnabled.Should().BeFalse();
+        page.FindControl<Button>("OtherSshBrowse")!.IsEnabled.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
     public void General_tables_should_align_the_privacy_link_with_the_clone_destination()
     {
         using GeneralSettingsPage page = new();
@@ -1107,8 +1174,11 @@ public sealed class SettingsDialogTests
             ComboBox combo = page.FindControl<ComboBox>("GlobalEditor")!;
             TextBox editor = combo.GetVisualDescendants().OfType<TextBox>()
                 .Single(part => part.Name == "PART_EditableTextBox");
+            Border frame = combo.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "Background");
             editor.Text.Should().Be("editor command");
             page.ReadOnly.Should().BeTrue();
+            frame.BorderThickness.Should().Be(new Thickness(1));
+            editor.Margin.Should().Be(new Thickness(1));
             editor.SelectionStart = 0;
             editor.SelectionEnd = editor.Text!.Length;
 
@@ -1122,6 +1192,7 @@ public sealed class SettingsDialogTests
             header.FindControl<RadioButton>("LocalRB")!.IsChecked = true;
             Dispatcher.UIThread.RunJobs();
             page.ReadOnly.Should().BeFalse();
+            editor.Margin.Should().Be(default(Thickness));
             combo.Text = "editable command";
             Dispatcher.UIThread.RunJobs();
             editor.Text.Should().Be("editable command");
@@ -2409,6 +2480,30 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    public void Revision_links_should_keep_the_category_frame_when_the_scope_is_disabled()
+    {
+        using RevisionLinksSettingsPage page = new();
+        ListBox categories = page.FindControl<ListBox>("_NO_TRANSLATE_Categories")!;
+        Window window = new() { Content = page.GuiControl, Width = 900, Height = 640 };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            categories.IsEnabled = false;
+            Border frame = categories.GetVisualDescendants().OfType<Border>()
+                .Single(part => part.Name == "border");
+
+            frame.BorderThickness.Should().Be(new Thickness(1));
+            frame.Background.Should().NotBeNull();
+            frame.BorderBrush.Should().NotBeNull();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Revision_links_settings_should_keep_edits_on_the_category_that_owned_the_fields()
     {
         using AppSettingsTestScope settingsScope = new();
@@ -2894,6 +2989,33 @@ public sealed class SettingsDialogTests
         {
             selection.TrySetResult([]);
             owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Scripts_property_arguments_should_resize_to_fit_their_content()
+    {
+        using ScriptsSettingsPage page = new();
+        TextBox arguments = page.FindControl<TextBox>("txtArguments")!;
+        Window window = new() { Content = page.GuiControl, Width = 900, Height = 710 };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            arguments.Text = "first-argument";
+            window.UpdateLayout();
+            double singleLineHeight = arguments.Bounds.Height;
+
+            arguments.Text = "first-argument\nsecond-argument\nthird-argument";
+            window.UpdateLayout();
+
+            singleLineHeight.Should().BeLessThan(arguments.MaxHeight);
+            arguments.Bounds.Height.Should().BeGreaterThan(singleLineHeight);
+            arguments.Bounds.Height.Should().BeLessThanOrEqualTo(arguments.MaxHeight);
+        }
+        finally
+        {
+            window.Close();
         }
     }
 

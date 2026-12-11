@@ -5,6 +5,7 @@
         xmlns:compat="using:GitUI.Compat"
         xmlns:converters="using:Avalonia.Controls.Converters"
         xmlns:leftpanel="using:GitUI.LeftPanel"
+        xmlns:settings="using:GitUI.UserControls.Settings"
         xmlns:media="using:Avalonia.Media">
   <Styles.Resources>
     <ResourceDictionary>
@@ -914,6 +915,13 @@
   <Style Selector="ContentControl.gitextensions-settings-scope:disabled TextBox#PART_EditableTextBox /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
   </Style>
+  <Style Selector="ContentControl.gitextensions-settings-scope:disabled ComboBox[IsEditable=True] /template/ Border#Background">
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeButtonDisabledBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="ContentControl.gitextensions-settings-scope:disabled ComboBox[IsEditable=True] /template/ TextBox#PART_EditableTextBox">
+    <Setter Property="Margin" Value="1" />
+  </Style>
   <Style Selector="ComboBox.gitextensions-native-disabled-combo:disabled /template/ Border#Background,
                    ContentControl.gitextensions-settings-scope:disabled ComboBox /template/ Border#Background,
                    TextBox.gitextensions-native-disabled-text:disabled /template/ Border#PART_BorderElement">
@@ -1097,7 +1105,20 @@
   <Style Selector="CheckBox:indeterminate:disabled /template/ Border#PART_IndeterminateGlyph">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleDisabledGlyphBrush}" />
   </Style>
-  <Style Selector="ScrollViewer.gitextensions-compact-checkboxes CheckBox">
+  <!-- WinForms CheckedListBox paints an indeterminate item with the disabled check glyph. -->
+  <Style Selector="ListBox.gitextensions-native-checked-list CheckBox:indeterminate">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-native-checked-list CheckBox:indeterminate /template/ Path#PART_CheckGlyph">
+    <Setter Property="IsVisible" Value="True" />
+    <Setter Property="Stroke" Value="{DynamicResource GitExtensionsNativeToggleDisabledGlyphBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-native-checked-list CheckBox:indeterminate /template/ Border#PART_IndeterminateGlyph">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="ScrollViewer.gitextensions-compact-checkboxes CheckBox,
+                   ScrollViewer.gitextensions-compact-checkboxes settings|SettingsCheckBox">
     <Setter Property="Margin" Value="0,3" />
   </Style>
   <Style Selector="RadioButton">
@@ -1826,6 +1847,11 @@
   </Style>
   <Style Selector="ListBox.gitextensions-stretch-items ListBoxItem">
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-settings-list-frame /template/ Border#border">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
   </Style>
   <Style Selector="ListBox.gitextensions-dense-items ListBoxItem">
     <Setter Property="MinHeight" Value="24" />
