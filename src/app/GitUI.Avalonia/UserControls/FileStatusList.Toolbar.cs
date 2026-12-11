@@ -196,9 +196,12 @@ partial class FileStatusList
 
     private void GroupByToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        if (sender is MenuItem { Tag: DiffListSortType sortType })
+        if (sender is MenuItem { Tag: DiffListSortType sortType } menuItem)
         {
             DiffListSortService.Instance.DiffListSorting = sortType;
+
+            // Avalonia's checkbox toggles on activation even when the source sort is already current.
+            menuItem.IsChecked = true;
         }
     }
 
@@ -279,7 +282,7 @@ partial class FileStatusList
                  })
         {
             item.IsChecked = Equals(item.Tag, sortType);
-            item.ToggleType = MenuItemToggleType.Radio;
+            item.ToggleType = MenuItemToggleType.CheckBox;
         }
 
         tsmiDenseTree.IsEnabled = !flatList;
@@ -420,6 +423,8 @@ partial class FileStatusList
         ((MenuFlyout)btnAsTree.Flyout!).Opening += (_, _) => UpdateToolbar();
         ((MenuFlyout)btnFindInFilesGitGrep.Flyout!).Opening += FindInFilesGitGrep_DropDownOpening;
         ((MenuFlyout)btnSettings.Flyout!).Opening += Settings_DropDownOpening;
+        WinFormsToolStripMenuSizer.ConfigureToolbarDropDown((MenuFlyout)btnAsTree.Flyout!, btnAsTree);
+        WinFormsToolStripMenuSizer.ConfigureToolbarDropDown((MenuFlyout)btnFindInFilesGitGrep.Flyout!, btnFindInFilesGitGrep);
 
         static void SetSortTag(MenuItem item, DiffListSortType sortType)
             => item.Tag = sortType;

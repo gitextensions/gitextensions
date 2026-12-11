@@ -450,7 +450,7 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
             cherryPickChanges: DiffText.CherryPickAllChanges,
             filterFileInGrid: FilterFileInGrid,
             refreshParent: RequestRefresh,
-            openInFileTreeTab_AsBlame: revisionFileTree is null ? null : OpenInFileTreeTab,
+            openInFileTreeTab_AsBlame: OpenInFileTreeTab,
             getCurrentRevision: () => _revisionGridInfo?.GetRevision(_revisionGridInfo.CurrentCheckout),
             getLineNumber: () => BlameControl.IsVisible ? BlameControl.CurrentFileLine : DiffText.CurrentFileLine,
             getSelectedText: DiffText.GetSelectedText,

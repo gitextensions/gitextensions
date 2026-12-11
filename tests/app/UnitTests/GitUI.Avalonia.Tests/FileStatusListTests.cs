@@ -74,6 +74,78 @@ public sealed class FileStatusListTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    [TestCase(true, false, true)]
+    [TestCase(true, true, false)]
+    [TestCase(false, false, false)]
+    public void File_history_should_follow_the_context_menu_default_action(bool canOpenInFileTree, bool isSubmodule, bool bold)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.OpenSubmoduleDiffInSeparateWindow.Value = true;
+        using FileStatusList control = new();
+        control.BindContextMenu(blame: null, () => { }, () => { }, () => { },
+            canOpenInFileTree ? _ => { } : null, getCurrentRevision: null, () => 0, getSelectedText: null, () => false);
+        GitItemStatus file = new("selected.txt") { IsTracked = true, IsChanged = true, IsSubmodule = isSubmodule };
+        GitRevision revision = new(ObjectId.IndexId);
+        control.SetDiffs([new FileStatusWithDescription(null, revision, string.Empty, [file])], isFileTreeMode: false);
+        Window window = new() { Width = 600, Height = 360, Content = control };
+        try
+        {
+            window.Show();
+            control.SelectedGitItem = file;
+            control.SelectedGitItem.Should().BeSameAs(file);
+            control.UpdateStatusOfMenuItems();
+
+            control.FindControl<MenuItem>("tsmiFileHistory")!.FontWeight.Should().Be(bold ? FontWeight.Bold : FontWeight.Normal);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("btnAsTree", "tsmiGroupByFilePathTree", true)]
+    [TestCase("btnFindInFilesGitGrep", "tsmiFindUsingInputBox", false)]
+    public void File_status_toolbar_popup_should_draw_the_original_checked_item(string ownerName, string itemName, bool hasIcon)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.FileStatusFindInFilesGitGrepTypeIndex.Value = 1;
+        using FileStatusList control = new() { CanUseFindInCommitFilesGitGrep = true };
+        DiffListSortType previousSort = DiffListSortService.Instance.DiffListSorting;
+        Window window = new() { Width = 600, Height = 360, Content = control };
+        SplitButton owner = control.FindControl<SplitButton>(ownerName)!;
+        MenuFlyout flyout = (MenuFlyout)owner.Flyout!;
+        try
+        {
+            DiffListSortService.Instance.DiffListSorting = DiffListSortType.FilePath;
+            window.Show();
+            flyout.ShowAt(owner);
+            Dispatcher.UIThread.RunJobs();
+
+            MenuItem item = flyout.Items.OfType<MenuItem>().Single(entry => entry.Name == itemName);
+            item.IsChecked.Should().BeTrue();
+            item.ToggleType.Should().Be(MenuItemToggleType.CheckBox);
+            item.IsSelected.Should().BeFalse();
+            NativeToolStripDropDownMenuItem.GetUseSystemVisualStyle(item).Should().BeFalse();
+            Border frame = item.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_NativeCheckBackground");
+            frame.IsVisible.Should().BeTrue();
+            (item.Icon is Image).Should().Be(hasIcon);
+            if (hasIcon)
+            {
+                item.Icon.Should().BeOfType<Image>().Subject.Source.Should().BeSameAs(Images.FolderClosed);
+            }
+        }
+        finally
+        {
+            flyout.Hide();
+            window.Close();
+            DiffListSortService.Instance.DiffListSorting = previousSort;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     [TestCase("lstFiles", false)]
     [TestCase("lstFiles", true)]
     [TestCase("tvDiffFiles", false)]
