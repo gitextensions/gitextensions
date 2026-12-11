@@ -388,7 +388,8 @@ public class RevisionGraph : IRevisionGraphRowProvider
         if (hasReservedLaneRef)
         {
             // This affects the lane indexes and the placeholders from the first row, so invalidate the whole graph.
-            minExistingScore = 0;
+            // (Scores can be negative, e.g. for the artificial commits.)
+            minExistingScore = int.MinValue;
         }
 
         _revisionByObjectId.TryAdd(revision.ObjectId, revisionGraphRevision);
