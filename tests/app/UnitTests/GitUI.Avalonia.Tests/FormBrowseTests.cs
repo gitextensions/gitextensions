@@ -11944,7 +11944,25 @@ public sealed class FormBrowseTests
         {
             await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
             TabItem outputTab = form.CommitInfoTabControl.Items.OfType<TabItem>().Single(tab => tab.Name == "OutputHistoryTab");
-            Click(form, outputTab, MouseButton.Left);
+            Avalonia.Point clickPoint = default;
+            await WaitUntilAsync(() =>
+            {
+                form.UpdateLayout();
+                Avalonia.Point center = new Rect(outputTab.Bounds.Size).Center;
+                if (outputTab.TranslatePoint(center, form) is not { } target)
+                {
+                    return false;
+                }
+
+                form.MouseMove(target);
+                form.UpdateLayout();
+                clickPoint = target;
+                Avalonia.Visual? hit = form.InputHitTest(target) as Avalonia.Visual;
+                return ReferenceEquals(hit?.GetSelfAndVisualAncestors().OfType<TabItem>().FirstOrDefault(), outputTab);
+            }, () => "the rendered Output tab header should be under the pointer");
+
+            form.MouseDown(clickPoint, MouseButton.Left);
+            form.MouseUp(clickPoint, MouseButton.Left);
             form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(outputTab);
             return outputTab.Content.Should().BeOfType<OutputHistoryControl>().Which;
         }

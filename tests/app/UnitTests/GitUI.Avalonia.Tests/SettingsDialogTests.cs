@@ -1117,14 +1117,17 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
-    public void Ssh_notice_should_keep_internal_line_breaks_without_a_trailing_blank_row()
+    public void Ssh_notice_should_keep_translation_text_without_laying_out_a_trailing_blank_row()
     {
         using SshSettingsPage page = new();
         TextBlock notice = page.FindControl<TextBlock>("label18")!;
 
-        notice.Text.Should().NotEndWith("\n");
-        notice.Text = "First translated line\r\nSecond translated line\r\n";
-        notice.Text.Should().Be("First translated line\r\nSecond translated line");
+        notice.Text.Should().EndWith("\n");
+        const string translatedText = "First translated line\r\nSecond translated line\r\n";
+        notice.Text = translatedText;
+        notice.Measure(Avalonia.Size.Infinity);
+        notice.Text.Should().Be(translatedText);
+        notice.TextLayout.TextLines.Should().HaveCount(2);
 
         page.FindControl<RadioButton>("OpenSSH")!.IsChecked = true;
         page.FindControl<TextBox>("OtherSsh")!.IsEnabled.Should().BeFalse();
