@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Reflection;
 using System.Text;
 using Avalonia;
@@ -5991,8 +5991,6 @@ internal sealed class AvaloniaControlTreeReader
                && control is Grid or Canvas
                && string.IsNullOrEmpty(control.Name))
            || control.Name == "columnsGrid"
-           || (_root.GetType().FullName == "GitUI.CommandsDialogs.FormCommit"
-               && control.Name == "toolbarCommitInlineItems")
            || control.Name == "FindInCommitFilesGitGrepPanel"
            || (control is Grid
                && string.IsNullOrEmpty(control.Name)
@@ -6025,8 +6023,7 @@ internal sealed class AvaloniaControlTreeReader
                && !control.GetLogicalDescendants().OfType<Control>().Any(descendant => descendant.Name == "lvParentsList"))
            || control.Name is "toolStripMainOverflow" or "toolStripFiltersOverflow"
            || (_root.GetType().FullName == "GitUI.CommandsDialogs.FormCommit"
-               && control.Name is "toolbarCommitOverflow" or "commitTemplatesOverflowMenuItem"
-                   or "createBranchOverflowMenuItem")
+               && control.Name == "toolbarCommitOverflow")
            || (_root.GetType().FullName == "GitUI.CommandsDialogs.FormCommit"
                && control is GridSplitter)
            || (_root.GetType().FullName == "GitUI.CommandsDialogs.FormBrowse"

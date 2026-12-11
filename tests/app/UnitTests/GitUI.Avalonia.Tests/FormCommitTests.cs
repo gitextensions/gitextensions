@@ -981,7 +981,7 @@ public sealed class FormCommitTests
             Grid splitLeft = form.FindControl<Grid>("splitLeft")!;
             Grid splitRight = form.FindControl<Grid>("splitRight")!;
             Grid tableLayoutPanel1 = form.FindControl<Grid>("tableLayoutPanel1")!;
-            Grid toolbarCommit = form.FindControl<Grid>("toolbarCommit")!;
+            NativeToolStrip toolbarCommit = form.FindControl<NativeToolStrip>("toolbarCommit")!;
             StackPanel flowCommitButtons = form.FindControl<StackPanel>("flowCommitButtons")!;
             Grid toolStripContainer = form.FindControl<Grid>("toolStripContainer1")!;
             Grid topToolStripPanel = form.FindControl<Grid>("_topPanel")!;
@@ -1042,14 +1042,15 @@ public sealed class FormCommitTests
             DropDownButton messageMenu = form.FindControl<DropDownButton>("commitMessageToolStripMenuItem")!;
             DropDownButton optionsMenu = form.FindControl<DropDownButton>("tsmiOptions")!;
             DropDownButton templatesMenu = form.FindControl<DropDownButton>("commitTemplatesToolStripMenuItem")!;
-            Grid.GetColumn(messageMenu).Should().Be(0);
-            Grid.GetColumn(optionsMenu).Should().Be(2);
+            toolbarCommit.Items.Should().Equal(messageMenu, optionsMenu, templatesMenu,
+                form.FindControl<Button>("createBranchToolStripButton")!);
+            NativeToolStrip.GetItemAlignTrailing(optionsMenu).Should().BeTrue();
             IconDropDownButton messageTool = messageMenu.Should().BeOfType<IconDropDownButton>().Which;
             messageTool.GetVisualDescendants().OfType<Image>().Should().Contain(image => image.Source == messageTool.Icon);
             optionsMenu.Should().BeOfType<IconDropDownButton>().Which.Icon.Should().BeNull();
             AssertMenuCaptionFits(messageMenu, "Commit message");
             AssertMenuCaptionFits(optionsMenu, "Options");
-            templatesMenu.GetVisualAncestors().Should().Contain(toolbarCommit);
+            templatesMenu.Parent.Should().BeSameAs(toolbarCommit);
             optionsMenu.Bounds.Width.Should().BeGreaterThan(0, "Options must remain visible before toolbar overflow items");
 
             static void AssertMenuCaptionFits(DropDownButton button, string expected)
@@ -1070,9 +1071,9 @@ public sealed class FormCommitTests
                     "the ToolStrip caption must fit before the dropdown arrow");
             }
 
-            form.FindControl<StackPanel>("toolbarCommitInlineItems")!.IsVisible.Should().BeFalse(
+            toolbarCommit.GetItemPlacement(templatesMenu).Should().Be(NativeToolStripItemPlacement.Overflow,
                 "the source ToolStrip overflows templates at the 324-DIP Designer width");
-            form.FindControl<DropDownButton>("toolbarCommitOverflow")!.IsVisible.Should().BeTrue();
+            toolbarCommit.OverflowButton.IsVisible.Should().BeTrue();
 
             flowCommitButtons.GetVisualChildren().OfType<Control>().Select(control => control.Name).Should().ContainInOrder(
                 "Commit",
@@ -1106,6 +1107,46 @@ public sealed class FormCommitTests
             semanticNodes.Should().Contain(node => node.FieldName == "_rightPanel" && node.Dock == "Right");
             semanticNodes.Should().Contain(node => node.FieldName == "_contentPanel" && node.Dock == "Fill");
             semanticNodes.Should().NotContain(node => node.FieldName == null && node.ControlKind == "split");
+        }
+        finally
+        {
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormCommit_should_keep_the_overflow_hit_target_inside_a_narrow_window()
+    {
+        FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithStagedAndUnstagedChanges()));
+        try
+        {
+            form.Show();
+            NativeToolStrip strip = form.FindControl<NativeToolStrip>("toolbarCommit")!;
+            FileStatusList unstaged = form.FindControl<FileStatusList>("Unstaged")!;
+            FileStatusList staged = form.FindControl<FileStatusList>("Staged")!;
+            await WaitForCountsAsync(unstaged, 1, staged, 1);
+
+            form.Width = 720;
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            strip.HasOverflow.Should().BeTrue();
+            Button chevron = strip.OverflowButton;
+            Point click = chevron.TranslatePoint(new Rect(chevron.Bounds.Size).Center, form)
+                ?? throw new InvalidOperationException("The overflow chevron must be attached to Commit.");
+            new Rect(form.ClientSize).Contains(click).Should().BeTrue();
+            form.MouseDown(click, MouseButton.Left);
+            form.MouseUp(click, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+
+            strip.IsOverflowOpen.Should().BeTrue();
+            strip.OverflowItems.Should().Contain(item => item.Name == "commitMessageToolStripMenuItem");
+
+            form.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Dispatcher.UIThread.RunJobs();
+
+            strip.IsOverflowOpen.Should().BeFalse();
+            form.IsVisible.Should().BeTrue();
         }
         finally
         {

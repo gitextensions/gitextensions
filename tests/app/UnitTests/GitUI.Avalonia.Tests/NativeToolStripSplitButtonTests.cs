@@ -132,6 +132,44 @@ public sealed class NativeToolStripSplitButtonTests
     }
 
     [AvaloniaTest]
+    public void Dropdown_should_close_on_escape_after_a_pointer_open()
+    {
+        NativeToolStripSplitButton button = NewButton();
+        WinFormsMenuFlyout flyout = new() { Items = { new MenuItem { Header = "Source item" } } };
+        button.Flyout = flyout;
+        WinFormsToolStripMenuSizer.ConfigureToolbarDropDown(flyout, button);
+        TextBox editor = new();
+        Window window = NewWindow(button);
+        Canvas content = (Canvas)window.Content!;
+        Canvas.SetLeft(editor, 60);
+        content.Children.Add(editor);
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            editor.Focus().Should().BeTrue();
+            Point point = Centre(button.DropDownButtonBounds);
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            flyout.IsOpen.Should().BeTrue();
+            editor.IsFocused.Should().BeTrue();
+
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Dispatcher.UIThread.RunJobs();
+
+            flyout.IsOpen.Should().BeFalse();
+            editor.IsFocused.Should().BeTrue();
+        }
+        finally
+        {
+            flyout.Hide();
+            WinFormsToolStripMenuSizer.ClearToolbarDropDown(flyout);
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false, MouseButton.Left)]
     [TestCase(true, MouseButton.Left)]
     [TestCase(false, MouseButton.Right)]

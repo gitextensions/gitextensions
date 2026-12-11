@@ -27,7 +27,7 @@ namespace GitUI.Compat;
 ///  WinForms items retain their Owner while their current parent changes to ToolStripOverflow.
 ///  The logical Items stay here; visual-only presenters move the actual controls without
 ///  cloning commands, rewriting their visibility, or losing their owner font and resources.
-///  This is the Browse toolbar adapter, not a general WinForms control emulation layer.
+///  This adapter implements the horizontal toolbar layout used by the port.
 /// </remarks>
 public sealed class NativeToolStrip : Control, IDisposable
 {
@@ -58,6 +58,7 @@ public sealed class NativeToolStrip : Control, IDisposable
     private readonly HashSet<Control> _pendingControlHostMargins = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Control, ToolTipHoverState> _toolTipHover = new(ReferenceEqualityComparer.Instance);
     private IDisposable?[] _overflowValues = [];
+    private IDisposable? _overflowEscape;
     private Button _overflowButton;
     private bool _measuring;
     private bool _disposed;
@@ -83,6 +84,8 @@ public sealed class NativeToolStrip : Control, IDisposable
         AvaloniaProperty.RegisterAttached<NativeToolStrip, Control, double>("ItemHeight", 22);
     public static readonly AttachedProperty<double> ItemPreferredHeightProperty =
         AvaloniaProperty.RegisterAttached<NativeToolStrip, Control, double>("ItemPreferredHeight", double.NaN);
+    public static readonly AttachedProperty<bool> ItemAlignTrailingProperty =
+        AvaloniaProperty.RegisterAttached<NativeToolStrip, Control, bool>("ItemAlignTrailing");
     public static readonly AttachedProperty<NativeToolStripItemOverflow> ItemOverflowProperty =
         AvaloniaProperty.RegisterAttached<NativeToolStrip, Control, NativeToolStripItemOverflow>("ItemOverflow");
     public static readonly AttachedProperty<bool> ItemIsControlHostProperty =
@@ -129,6 +132,7 @@ public sealed class NativeToolStrip : Control, IDisposable
         // A detached Popup can request IsOpen while leaving its presenter unstyled
         // and unarranged, even when its placement target has a visual root.
         LogicalChildren.Add(_popup);
+        _popup.Opened += Popup_Opened;
         _popup.Closed += Popup_Closed;
 
         _overflowButton = new Button
@@ -307,6 +311,16 @@ public sealed class NativeToolStrip : Control, IDisposable
     public static void SetItemPreferredHeight(Control control, double value) => control.SetValue(ItemPreferredHeightProperty, value);
 
     /// <summary>
+    ///  Gets whether the source item is aligned to the trailing edge of the strip.
+    /// </summary>
+    public static bool GetItemAlignTrailing(Control control) => control.GetValue(ItemAlignTrailingProperty);
+
+    /// <summary>
+    ///  Sets whether the source item is aligned to the trailing edge of the strip.
+    /// </summary>
+    public static void SetItemAlignTrailing(Control control, bool value) => control.SetValue(ItemAlignTrailingProperty, value);
+
+    /// <summary>
     ///  Gets the source overflow policy.
     /// </summary>
     public static NativeToolStripItemOverflow GetItemOverflow(Control control) => control.GetValue(ItemOverflowProperty);
@@ -420,6 +434,7 @@ public sealed class NativeToolStrip : Control, IDisposable
 
         _disposed = true;
         CloseOverflow();
+        _popup.Opened -= Popup_Opened;
         _popup.Closed -= Popup_Closed;
         _popup.Child = null;
         LogicalChildren.Remove(_popup);
@@ -608,16 +623,28 @@ public sealed class NativeToolStrip : Control, IDisposable
 
         _overflowPresenter.SetItems(_popup.IsOpen ? overflow : []);
         _mainPresenter.SetItems(HasOverflow ? [.. main, OverflowButton] : main);
-        double x = rightToLeft ? display.Right : display.Left;
+        double left = rightToLeft && HasOverflow ? Math.Max(display.Left, OverflowWidth) : display.Left;
+        double right = !rightToLeft && HasOverflow ? Math.Min(display.Right, width - OverflowWidth) : display.Right;
         foreach (Control item in main)
         {
             Thickness margin = item.Margin;
             Size source = _preferredSizes[item];
             double itemHeight = GetItemAutoSize(item) ? Math.Max(0, display.Height - margin.Top - margin.Bottom) : source.Height;
             double y = GetItemAutoSize(item) ? display.Top + margin.Top : display.Top + (int)((display.Height - itemHeight) / 2);
-            double itemX = rightToLeft ? x - margin.Right - source.Width : x + margin.Left;
+            bool alignRight = rightToLeft != GetItemAlignTrailing(item);
+            double itemX;
+            if (alignRight)
+            {
+                itemX = right - margin.Right - source.Width;
+                right = itemX - margin.Left;
+            }
+            else
+            {
+                itemX = left + margin.Left;
+                left = itemX + source.Width + margin.Right;
+            }
+
             _mainPresenter.SetBounds(item, new Rect(itemX, y, source.Width, itemHeight));
-            x = rightToLeft ? itemX - margin.Left : itemX + source.Width + margin.Right;
         }
 
         if (HasOverflow)
@@ -734,7 +761,41 @@ public sealed class NativeToolStrip : Control, IDisposable
         }
     }
 
-    private void Popup_Closed(object? sender, EventArgs e) => _overflowPresenter.SetItems([]);
+    private void Popup_Opened(object? sender, EventArgs e)
+        => _overflowEscape = MenuPopup.HandleEscapeFromOwner(this, _overflowPresenter, DismissOverflowFromOwner);
+
+    private void Popup_Closed(object? sender, EventArgs e)
+    {
+        _overflowEscape?.Dispose();
+        _overflowEscape = null;
+        _overflowPresenter.SetItems([]);
+    }
+
+    private bool DismissOverflowFromOwner()
+    {
+        if (!_popup.IsOpen)
+        {
+            return false;
+        }
+
+        foreach (Control item in OverflowItems)
+        {
+            FlyoutBase? flyout = item switch
+            {
+                DropDownButton button => button.Flyout,
+                SplitButton button => button.Flyout,
+                _ => null,
+            };
+            if (flyout is PopupFlyoutBase { IsOpen: true } child)
+            {
+                child.Hide();
+                return true;
+            }
+        }
+
+        CloseOverflow();
+        return true;
+    }
 
     private void Items_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {

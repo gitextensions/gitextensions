@@ -302,9 +302,6 @@ public sealed partial class FormCommit : GitModuleForm
         ((MenuFlyout)commitMessageToolStripMenuItem.Flyout!).Opening += CommitMessageToolStripMenuItemDropDownOpening;
         ((MenuFlyout)commitTemplatesToolStripMenuItem.Flyout!).Opening += commitTemplatesToolStripMenuItem_DropDownOpening;
         ((Flyout)tsmiOptions.Flyout!).Opening += Options_DropDownOpening;
-        commitTemplatesOverflowMenuItem.Click += (_, _) => commitTemplatesToolStripMenuItem.Flyout!.ShowAt(toolbarCommitOverflow);
-        createBranchOverflowMenuItem.Click += createBranchToolStripButton_Click;
-        toolbarCommit.SizeChanged += (_, _) => UpdateToolbarCommitOverflow();
         _commitMessageManagerOwner = new WinFormsShims.Control();
         _commitMessageManager = new CommitMessageManager(
             _commitMessageManagerOwner,
@@ -352,7 +349,6 @@ public sealed partial class FormCommit : GitModuleForm
         StageInSuperproject.IsVisible = Module.SuperprojectModule is not null;
         StageInSuperproject.IsChecked = AppSettings.StageInSuperprojectAfterCommit;
         ApplyCommitKind();
-        UpdateToolbarCommitOverflow();
         ReloadChanges();
 
         InitializeComplete();
@@ -470,8 +466,6 @@ public sealed partial class FormCommit : GitModuleForm
 
     protected override void OnShown(EventArgs e)
     {
-        UpdateToolbarCommitOverflow();
-
         if (!_initialized)
         {
             Initialize();
@@ -601,20 +595,6 @@ public sealed partial class FormCommit : GitModuleForm
 
         Message.RefreshAutoCompleteWords();
         Initialize();
-    }
-
-    private void UpdateToolbarCommitOverflow()
-    {
-        commitTemplatesToolStripMenuItem.Measure(Avalonia.Size.Infinity);
-        createBranchToolStripButton.Measure(Avalonia.Size.Infinity);
-        double inlineWidth = commitTemplatesToolStripMenuItem.DesiredSize.Width + createBranchToolStripButton.DesiredSize.Width;
-        double availableInlineWidth = toolbarCommit.Bounds.Width
-            - commitMessageToolStripMenuItem.DesiredSize.Width
-            - tsmiOptions.DesiredSize.Width
-            - toolbarCommitOverflow.Width;
-        bool showInline = availableInlineWidth >= inlineWidth;
-        toolbarCommitInlineItems.IsVisible = showInline;
-        toolbarCommitOverflow.IsVisible = !showInline;
     }
 
     public override bool ProcessHotkey(WinFormsShims.Keys keyData)
@@ -2942,8 +2922,6 @@ public sealed partial class FormCommit : GitModuleForm
     public override void TranslateItems(ITranslation translation)
     {
         base.TranslateItems(translation);
-        commitTemplatesOverflowMenuItem.Header = commitTemplatesToolStripMenuItem.Content;
-        createBranchOverflowMenuItem.Header = createBranchToolStripButton.Content;
         Avalonia.Controls.ToolTip.SetTip(toolStageAllItem, _stageAll.Text);
         Avalonia.Controls.ToolTip.SetTip(toolUnstageAllItem, _unstageAll.Text);
         fileTooltip.SetToolTip(modifyCommitMessageButton, _modifyCommitMessageButtonToolTip.Text);

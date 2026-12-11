@@ -289,6 +289,78 @@ public sealed class NativeToolStripOverflowTests
     [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
+    public void Main_owner_should_place_trailing_items_at_the_opposite_edge(bool rightToLeft)
+    {
+        using NativeToolStrip strip = NewStrip(rightToLeft);
+        strip.GripVisible = false;
+        SourceSizedControl leading = NewItem("Leading", 32, 22);
+        SourceSizedControl trailing = NewItem("Trailing", 32, 22);
+        NativeToolStrip.SetItemAlignTrailing(trailing, true);
+        strip.Items.AddRange([leading, trailing]);
+        Window window = NewWindow(strip, 200);
+        try
+        {
+            window.Show();
+            Settle(window);
+
+            leading.Bounds.X.Should().Be(rightToLeft ? 168 : 0);
+            trailing.Bounds.X.Should().Be(rightToLeft ? 0 : 168);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Overflow_Escape_from_owner_should_close_the_child_before_the_outer_popup()
+    {
+        using NativeToolStrip strip = NewStrip(rightToLeft: false);
+        WinFormsMenuFlyout menu = new()
+        {
+            ShowMode = FlyoutShowMode.Transient,
+            Items = { new MenuItem { Header = "Overflow command" } },
+        };
+        IconDropDownButton item = new() { Width = 100, Content = "Dropdown", Flyout = menu };
+        strip.Items.Add(item);
+        Window window = NewWindow(strip, 50);
+        TextBox editor = new();
+        Canvas.SetLeft(editor, 250);
+        ((Canvas)window.Content!).Children.Add(editor);
+        try
+        {
+            window.Show();
+            Settle(window);
+            editor.Focus().Should().BeTrue();
+            strip.ShowOverflow();
+            Settle(window);
+            menu.ShowAt(item);
+            Settle(window);
+            menu.IsOpen.Should().BeTrue();
+            editor.IsFocused.Should().BeTrue();
+
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Settle(window);
+
+            menu.IsOpen.Should().BeFalse();
+            strip.IsOverflowOpen.Should().BeTrue();
+
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Settle(window);
+
+            strip.IsOverflowOpen.Should().BeFalse();
+            editor.IsFocused.Should().BeTrue();
+        }
+        finally
+        {
+            menu.Hide();
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
     public void Overflow_keyboard_Enter_should_keep_the_existing_named_button_Click_route_without_double_toggle(bool rightToLeft)
     {
         using NativeToolStrip strip = NewStrip(rightToLeft);
