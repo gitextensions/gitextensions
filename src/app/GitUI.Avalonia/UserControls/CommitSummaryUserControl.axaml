@@ -6,10 +6,11 @@
                           compat:TranslationCompat.TranslateText="False"
                           Classes="gitextensions-group-box gitextensions-native-group-border"
                           Padding="11"
+                          UseLayoutRounding="True"
                           Header="...">
     <HeaderedContentControl.HeaderTemplate>
       <DataTemplate>
-        <TextBlock Classes="gitextensions-summary-header-text"
+        <TextBlock MinHeight="16"
                    VerticalAlignment="Center"
                    Text="{Binding}" />
       </DataTemplate>

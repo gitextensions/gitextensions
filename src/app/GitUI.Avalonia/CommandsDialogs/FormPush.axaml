@@ -61,6 +61,7 @@
           </wf:TableLayoutPanel>
 
           <HyperlinkButton x:Name="ShowOptions"
+                           Classes="gitextensions-native-link-label"
                            Width="75"
                            Height="18"
                            Margin="6,40,0,0"

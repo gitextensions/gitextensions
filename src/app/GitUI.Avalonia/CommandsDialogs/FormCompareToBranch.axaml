@@ -13,6 +13,7 @@
   <Canvas Width="434"
           Height="106">
     <Button x:Name="btnCompare"
+            Classes="gitextensions-native-dialog-action"
             Canvas.Left="349"
             Canvas.Top="75"
             Margin="3"

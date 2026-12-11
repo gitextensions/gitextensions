@@ -24,6 +24,8 @@
                VerticalContentAlignment="Center" />
       <Button x:Name="BrowsePatch"
               Grid.Column="2"
+              Classes="gitextensions-native-dialog-action"
+              HorizontalAlignment="Stretch"
               Margin="3"
               MinHeight="25"
               Content="Browse" />
@@ -36,12 +38,14 @@
         <Grid RowDefinitions="Auto,*"
               ColumnDefinitions="*,70,50">
           <Border x:Name="FileNameA"
+                  Classes="gitextensions-list-header-cell"
                   Padding="6,4"
                   BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
                   BorderThickness="0,0,1,1">
             <TextBlock Text="Filename" FontWeight="SemiBold" />
           </Border>
           <Border x:Name="typeDataGridViewTextBoxColumn"
+                  Classes="gitextensions-list-header-cell"
                   Grid.Column="1"
                   Padding="6,4"
                   BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
@@ -49,6 +53,7 @@
             <TextBlock Text="Change" FontWeight="SemiBold" />
           </Border>
           <Border x:Name="File"
+                  Classes="gitextensions-list-header-cell"
                   Grid.Column="2"
                   Padding="6,4"
                   BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
@@ -57,7 +62,7 @@
           </Border>
 
           <ListBox x:Name="GridChangedFiles"
-                   Classes="gitextensions-dense-items"
+                   Classes="gitextensions-dense-items gitextensions-data-grid-rows"
                    Grid.Row="1"
                    Grid.ColumnSpan="3"
                    SelectionMode="Single" />

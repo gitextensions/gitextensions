@@ -4,10 +4,9 @@
         CanMinimize="False"
         CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.FormRevertCommit"
-        Width="630"
+        Width="614"
         SizeToContent="Height"
-        MinWidth="630"
-        MinHeight="362"
+        MinWidth="614"
         WindowStartupLocation="CenterOwner"
         CanResize="False"
         Title="Revert commit">
@@ -16,11 +15,12 @@
                 Classes="gitextensions-dialog-controls"
                 DockPanel.Dock="Bottom">
       <Button x:Name="Revert"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               MinWidth="117"
               Height="25"
               Content="_Revert this commit" />
       <Button x:Name="btnAbort"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               MinWidth="75"
               Height="25"
               Content="A_bort" />

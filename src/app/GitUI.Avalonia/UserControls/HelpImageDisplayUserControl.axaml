@@ -8,6 +8,7 @@
     <StackPanel x:Name="flowLayoutPanel1"
                 Orientation="Horizontal">
       <HyperlinkButton x:Name="linkLabelShowHelp"
+                       Classes="gitextensions-native-link-label"
                        Width="36"
                        Height="30"
                        Margin="3,0"
@@ -23,6 +24,7 @@
                          Padding="2"
                          Icon="{x:Static properties:Images.Information}" />
       <HyperlinkButton x:Name="linkLabelHide"
+                       Classes="gitextensions-native-link-label"
                        Width="58"
                        Height="15"
                        Margin="3,0"

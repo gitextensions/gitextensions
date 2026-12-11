@@ -27,6 +27,7 @@
                 Margin="0"
                 TabIndex="6">
           <Button x:Name="AddDefault"
+                  Classes="gitextensions-native-dialog-action"
                   Canvas.Left="3"
                   Canvas.Top="3"
                   Width="160"
@@ -34,6 +35,7 @@
                   TabIndex="2"
                   Content="Add default ignores" />
           <Button x:Name="AddPattern"
+                  Classes="gitextensions-native-dialog-action"
                   Canvas.Left="169"
                   Canvas.Top="3"
                   Width="160"
@@ -67,6 +69,7 @@
                 TabIndex="5">
           <!-- Avalonia HyperlinkButton replaces the original LinkLabel. -->
           <HyperlinkButton x:Name="lnkGitIgnoreGenerate"
+                           Classes="gitextensions-native-link-label"
                            Canvas.Left="62"
                            Canvas.Top="2"
                            Width="197"
@@ -75,6 +78,7 @@
                            TabIndex="7"
                            Content="Generate a custom ignore file for git" />
           <HyperlinkButton x:Name="lnkGitIgnorePatterns"
+                           Classes="gitextensions-native-link-label"
                            Canvas.Left="125"
                            Canvas.Top="21"
                            Width="134"
@@ -92,7 +96,7 @@
             Height="33"
             TabIndex="1">
       <compat:IconButton x:Name="Save"
-                         Classes="gitextensions-dialog-action"
+                         Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
                          Canvas.Left="463"
                          Canvas.Top="3"
                          Width="160"
@@ -102,7 +106,7 @@
                          Icon="{x:Static properties:Images.Save}"
                          IsDefault="True" />
       <Button x:Name="btnCancel"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               Canvas.Left="382"
               Canvas.Top="3"
               Width="75"

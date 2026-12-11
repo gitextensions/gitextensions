@@ -400,6 +400,8 @@ public sealed class ResolveConflictsTests
         form.ConflictedFiles.ItemCount.Should().Be(2);
         form.ConflictedFiles.SelectedIndex.Should().Be(0, "the first conflict is preselected like in WinForms");
         form.conflictDescription.Text.Should().Contain("changed both locally");
+        form.conflictDescription.Bounds.Height.Should().BeGreaterThanOrEqualTo(form.conflictDescription.TextLayout.Height);
+        form.conflictDescription.TextLayout.TextLines.Should().OnlyContain(line => !line.HasCollapsed && !line.HasOverflowed);
         form.localFileName.Text.Should().Be("a.txt");
         form.baseFileName.Text.Should().Be("a.txt");
         form.remoteFileName.Text.Should().Be("a.txt");

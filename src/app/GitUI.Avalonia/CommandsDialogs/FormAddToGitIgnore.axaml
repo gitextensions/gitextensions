@@ -11,7 +11,7 @@
   <Grid RowDefinitions="93,*,44">
     <HeaderedContentControl x:Name="groupFilePattern"
                             Grid.Row="0"
-                            Classes="gitextensions-group-box"
+                            Classes="gitextensions-group-box gitextensions-native-group-border"
                             Padding="12,3,12,3"
                             TabIndex="11"
                             Header="Enter a file pattern to ignore:">
@@ -25,7 +25,7 @@
 
     <HeaderedContentControl x:Name="groupBox1"
                             Grid.Row="1"
-                            Classes="gitextensions-group-box"
+                            Classes="gitextensions-group-box gitextensions-native-group-border"
                             Padding="12,8,12,4"
                             TabIndex="9"
                             Header="Preview">
@@ -80,7 +80,7 @@
             Height="44"
             TabIndex="10">
       <Button x:Name="AddToIgnore"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               Canvas.Left="335"
               Canvas.Top="7"
               Width="110"
@@ -89,7 +89,7 @@
               Content="Ignore"
               IsDefault="True" />
       <Button x:Name="btnCancel"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               Canvas.Left="467"
               Canvas.Top="7"
               Width="110"
