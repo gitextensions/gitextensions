@@ -6,7 +6,7 @@
                                  x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.ScriptsSettingsPage"
                                  Text="Scripts">
   <settings:SettingsPageWithHeader.Styles>
-    <Style Selector="TextBlock.script-disabled">
+    <Style Selector="ListBoxItem:not(:selected) TextBlock.script-disabled">
       <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorGrayTextBrush}" />
     </Style>
   </settings:SettingsPageWithHeader.Styles>
@@ -38,6 +38,7 @@
           </Grid>
           <ListBox x:Name="lvScripts"
                    Grid.Row="1"
+                   Classes="gitextensions-native-list-items"
                    ScrollViewer.HorizontalScrollBarVisibility="Auto"
                    SelectionMode="Single" />
         </Grid>

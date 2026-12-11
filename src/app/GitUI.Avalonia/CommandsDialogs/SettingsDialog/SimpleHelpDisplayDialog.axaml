@@ -15,7 +15,8 @@
            Background="{DynamicResource GitExtensionsKnownColorInfoBrush}"
            Foreground="{DynamicResource GitExtensionsKnownColorInfoTextBrush}"
            IsReadOnly="True"
-           TextWrapping="NoWrap"
-           ScrollViewer.HorizontalScrollBarVisibility="Auto"
+           TextWrapping="Wrap"
+           ScrollViewer.AllowAutoHide="False"
+           ScrollViewer.HorizontalScrollBarVisibility="Disabled"
            ScrollViewer.VerticalScrollBarVisibility="Auto" />
 </Window>

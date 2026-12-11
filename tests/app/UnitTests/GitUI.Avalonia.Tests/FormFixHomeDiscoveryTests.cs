@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -262,6 +262,7 @@ public sealed class FormFixHomeDiscoveryTests
     [TestCase("blocked mode")]
     [TestCase("canceled")]
     [TestCase("closed")]
+    [TestCase("default mode")]
     public void Home_picker_should_start_in_the_profile_and_block_home_input(string action)
     {
         using FormFixHome form = new();
@@ -302,14 +303,19 @@ public sealed class FormFixHomeDiscoveryTests
         });
 
         form.Show();
-        controls.OtherHome.IsChecked = true;
+        bool useCustomHome = action != "default mode";
+        controls.DefaultHome.IsChecked = !useCustomHome;
+        controls.OtherHome.IsChecked = useCustomHome;
         controls.OtherHomeDirectory.Text = _currentHome;
         Dispatcher.UIThread.RunJobs();
-        form.ClickControl(form.FindControl<Button>("otherHomeBrowse")!);
+        Button browse = form.FindControl<Button>("otherHomeBrowse")!;
+        browse.IsEffectivelyEnabled.Should().BeTrue();
+        controls.OtherHomeDirectory.IsEffectivelyEnabled.Should().BeTrue();
+        form.ClickControl(browse);
 
         startingFolder.Should().Be(expectedStart);
         draftDuringPicker.Should().Be(_currentHome);
-        otherDuringPicker.Should().BeTrue();
+        otherDuringPicker.Should().Be(useCustomHome);
         controls.OtherHomeDirectory.Text.Should().Be(action is "closed" or "canceled" ? _currentHome : chosen);
     }
 

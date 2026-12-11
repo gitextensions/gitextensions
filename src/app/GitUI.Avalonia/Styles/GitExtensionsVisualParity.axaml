@@ -1177,6 +1177,13 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
   </Style>
+  <Style Selector="RadioButton:disabled:checked">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
+  </Style>
+  <Style Selector="RadioButton:disabled:checked /template/ Ellipse#PART_CheckedGlyph">
+    <Setter Property="Fill" Value="{DynamicResource GitExtensionsNativeToggleDisabledGlyphBrush}" />
+  </Style>
   <Style Selector="NumericUpDown">
     <Setter Property="Height" Value="23" />
     <Setter Property="MinHeight" Value="23" />
@@ -1190,6 +1197,10 @@
   </Style>
   <Style Selector="NumericUpDown:pointerover, NumericUpDown:focus">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
+  </Style>
+  <Style Selector="NumericUpDown.gitextensions-number-with-grouping">
+    <Setter Property="FormatString" Value="N0" />
+    <Setter Property="TextAlignment" Value="Right" />
   </Style>
   <Style Selector="NumericUpDown:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
@@ -1865,10 +1876,20 @@
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
+  <Style Selector="ListBox.gitextensions-data-grid-rows /template/ Border#border">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorAppWorkspaceBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-data-grid-rows ListBoxItem">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
+  </Style>
   <Style Selector="ListBox.gitextensions-dense-items ListBoxItem">
     <Setter Property="MinHeight" Value="24" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-compact-list ListBoxItem">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="3,0" />
   </Style>
   <Style Selector="ListBox.gitextensions-native-list-items ListBoxItem">
     <Setter Property="MinHeight" Value="20" />

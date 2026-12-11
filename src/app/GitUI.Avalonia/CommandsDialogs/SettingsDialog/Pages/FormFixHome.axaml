@@ -12,7 +12,7 @@
         WindowStartupLocation="CenterOwner"
         Title="Home">
   <Grid RowDefinitions="*,Auto" Margin="8">
-    <GroupBox x:Name="groupBox8" Header="Environment">
+    <GroupBox x:Name="groupBox8" Classes="gitextensions-native-group-box" Header="Environment">
       <Grid Margin="8,4,8,8"
             ColumnDefinitions="Auto,*,Auto"
             RowDefinitions="Auto,Auto,Auto,Auto"
@@ -49,6 +49,7 @@
                 compat:TranslationCompat.TranslateText="False"
                 Grid.Row="3"
                 Grid.Column="2"
+                Classes="gitextensions-native-dialog-action"
                 MinWidth="130"
                 Content="Browse..." />
       </Grid>
@@ -59,7 +60,7 @@
                 HorizontalAlignment="Right"
                 Orientation="Horizontal">
       <Button x:Name="ok"
-              Classes="gitextensions-dialog-action"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               Width="130"
               Content="OK" />
     </StackPanel>

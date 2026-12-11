@@ -40,6 +40,7 @@
           <Button x:Name="consoleFontChangeButton"
                   Grid.Row="2"
                   Grid.Column="1"
+                  Classes="gitextensions-native-dialog-action"
                   HorizontalAlignment="Stretch"
                   Content="font name" />
           <compat:IconButton x:Name="consoleFontResetButton"
