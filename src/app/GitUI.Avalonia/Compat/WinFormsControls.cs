@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
 using GitExtensions.Platform;
 
@@ -28,19 +29,17 @@ public class Label : TextBlock
 
     protected override Type StyleKeyOverride => typeof(TextBlock);
 
+    // WinForms AutoSize ignores empty trailing lines while retaining the translation text.
+    protected override TextLayout CreateTextLayout(string? text)
+        => base.CreateTextLayout(TrimTrailingLineBreaks ? text?.TrimEnd('\r', '\n') : text);
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if ((change.Property == TextProperty || change.Property == TrimTrailingLineBreaksProperty)
-            && TrimTrailingLineBreaks
-            && Text is { Length: > 0 } text)
+        if (change.Property == TrimTrailingLineBreaksProperty)
         {
-            // WinForms measures an AutoSize notice without the empty trailing lines.
-            string displayText = text.TrimEnd('\r', '\n');
-            if (displayText.Length != text.Length)
-            {
-                SetCurrentValue(TextProperty, displayText);
-            }
+            InvalidateTextLayout();
+            InvalidateMeasure();
         }
     }
 }
