@@ -18,6 +18,9 @@
       <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
       <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
     </Style>
+    <Style Selector="Border.statisticsChart">
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTabSelectedBackgroundBrush}" />
+    </Style>
     <Style Selector="GridSplitter.statisticsSplitter">
       <Setter Property="Width" Value="6" />
       <Setter Property="Background" Value="Transparent" />
@@ -26,9 +29,11 @@
 
   <Grid>
     <TabControl x:Name="Tabs"
+                Classes="gitextensions-native-tabs"
                 Margin="0"
                 IsVisible="False">
       <TabItem x:Name="tabPage2"
+               Classes="gitextensions-dialog-tab"
                Header="Commits per contributor">
         <Grid x:Name="splitContainer3"
               RowDefinitions="29,*">
@@ -50,6 +55,7 @@
                           Classes="statisticsSplitter"
                           ResizeDirection="Columns" />
             <Border Grid.Column="2"
+                    Classes="statisticsChart"
                     BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
                     BorderThickness="0,1,0,0">
               <pie:PieChartControl x:Name="CommitCountPie"
@@ -60,6 +66,7 @@
       </TabItem>
 
       <TabItem x:Name="tabPage1"
+               Classes="gitextensions-dialog-tab"
                Header="Lines of code per language">
         <Grid x:Name="splitContainer2"
               RowDefinitions="29,*">
@@ -81,6 +88,7 @@
                           Classes="statisticsSplitter"
                           ResizeDirection="Columns" />
             <Border Grid.Column="2"
+                    Classes="statisticsChart"
                     BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
                     BorderThickness="0,1,0,0">
               <pie:PieChartControl x:Name="LinesOfCodeExtensionPie"
@@ -91,6 +99,7 @@
       </TabItem>
 
       <TabItem x:Name="tabPage3"
+               Classes="gitextensions-dialog-tab"
                Header="Lines of code per type">
         <Grid x:Name="splitContainer5"
               RowDefinitions="29,*">
@@ -112,6 +121,7 @@
                           Classes="statisticsSplitter"
                           ResizeDirection="Columns" />
             <Border Grid.Column="2"
+                    Classes="statisticsChart"
                     BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
                     BorderThickness="0,1,0,0">
               <pie:PieChartControl x:Name="LinesOfCodePie"
@@ -122,6 +132,7 @@
       </TabItem>
 
       <TabItem x:Name="tabPage4"
+               Classes="gitextensions-dialog-tab"
                Header="Lines of test code">
         <Grid x:Name="splitContainer7"
               RowDefinitions="29,*">
@@ -143,6 +154,7 @@
                           Classes="statisticsSplitter"
                           ResizeDirection="Columns" />
             <Border Grid.Column="2"
+                    Classes="statisticsChart"
                     BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
                     BorderThickness="0,1,0,0">
               <pie:PieChartControl x:Name="TestCodePie"

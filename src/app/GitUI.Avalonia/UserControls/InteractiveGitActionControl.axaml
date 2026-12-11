@@ -7,15 +7,7 @@
              d:DesignWidth="424"
              d:DesignHeight="34"
              MinHeight="34"
-             Background="{DynamicResource GitExtensionsInteractiveActionBackgroundBrush}">
-  <UserControl.Styles>
-    <Style Selector="UserControl.conflict">
-      <Setter Property="Background" Value="{DynamicResource GitExtensionsInteractiveConflictBackgroundBrush}" />
-    </Style>
-    <Style Selector="UserControl.conflict TextBlock#TextLabel">
-      <Setter Property="Foreground" Value="{DynamicResource GitExtensionsInteractiveConflictForegroundBrush}" />
-    </Style>
-  </UserControl.Styles>
+             Classes="gitextensions-interactive-action">
   <Grid>
     <wf:PictureBox x:Name="IconBox"
                    Width="28"
@@ -27,8 +19,7 @@
     <TextBlock x:Name="TextLabel"
                Margin="28,0,0,0"
                HorizontalAlignment="Stretch"
-               VerticalAlignment="Center"
-               Foreground="{DynamicResource GitExtensionsInteractiveActionForegroundBrush}" />
+               VerticalAlignment="Center" />
     <StackPanel x:Name="ButtonContainer"
                 MinHeight="34"
                 Focusable="True"

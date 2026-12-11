@@ -590,6 +590,27 @@ public sealed class MainWindowMenuChromeTests
         }
     }
 
+    [AvaloniaTest]
+    public void Popup_caption_should_fit_when_another_row_has_a_longer_shortcut()
+    {
+        using MenuFixture fixture = new("light");
+        fixture.PopupItem.Header = "Git _command log";
+        fixture.PopupItem.InputGesture = new KeyGesture(Key.F12);
+        fixture.Title.Items.Add(new SourceControls.ToolStripMenuItem
+        {
+            Header = "Git _bash",
+            InputGesture = new KeyGesture(Key.B, KeyModifiers.Control | KeyModifiers.Shift),
+        });
+
+        fixture.ClickTitle();
+
+        ContentPresenter caption = fixture.PopupItem.GetVisualDescendants().OfType<ContentPresenter>()
+            .Single(part => part.Name == "PART_HeaderPresenter");
+        AccessText text = caption.GetVisualDescendants().OfType<AccessText>().Single();
+        text.Measure(Size.Infinity);
+        caption.Bounds.Width.Should().BeGreaterThanOrEqualTo(text.DesiredSize.Width);
+    }
+
     private static IEnumerable<TestCaseData> TitlePaddingCases()
     {
         foreach (string theme in new[] { "light", "dark", "custom" })

@@ -1045,7 +1045,7 @@ public partial class ViewPullRequestsForm : GitModuleForm
     {
         TextBlock cell = new()
         {
-            Margin = new Avalonia.Thickness(6, 3),
+            Classes = { "gitextensions-data-grid-cell" },
             Text = text,
             TextAlignment = alignment,
             TextTrimming = TextTrimming.CharacterEllipsis,

@@ -69,7 +69,16 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
     private Control CreateWorktreeRow(GitWorktree? worktree, WinFormsShims.Font font)
     {
-        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("2*,100,140,*") };
+        Grid row = new()
+        {
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "WorktreePath" },
+                new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "WorktreeType" },
+                new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "WorktreeBranch" },
+                new ColumnDefinition(GridLength.Star) { MinWidth = 90 },
+            },
+        };
         if (worktree is null)
         {
             return row;
@@ -95,7 +104,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
             TextBlock cell = new()
             {
                 Text = text,
-                Margin = new Avalonia.Thickness(6, 2),
+                Classes = { "gitextensions-data-grid-cell" },
                 TextDecorations = textDecorations,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             };

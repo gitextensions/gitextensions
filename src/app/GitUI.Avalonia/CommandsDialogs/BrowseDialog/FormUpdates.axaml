@@ -6,15 +6,14 @@
         CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.BrowseDialog.FormUpdates"
         Width="462"
-        Height="157"
+        Height="135"
         MinWidth="462"
-        MinHeight="157"
+        MinHeight="135"
         CanResize="False"
         WindowStartupLocation="CenterOwner"
         Title="Check for update">
   <Grid RowDefinitions="*,Auto">
-    <Grid x:Name="MainPanel"
-          Margin="12">
+    <Border x:Name="MainPanel" Classes="gitextensions-dialog-main">
       <Grid x:Name="tlpnlContent"
             RowDefinitions="Auto,20,8,Auto,*,Auto">
         <TextBlock x:Name="UpdateLabel"
@@ -38,10 +37,12 @@
                          Content="Show release notes and change _log"
                          IsVisible="False" />
       </Grid>
-    </Grid>
+    </Border>
 
     <Border Grid.Row="1"
+            MinHeight="32"
             Padding="8"
+            Background="{DynamicResource GitExtensionsDialogControlsBackgroundBrush}"
             BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
             BorderThickness="0,1,0,0">
       <StackPanel x:Name="ControlsPanel"

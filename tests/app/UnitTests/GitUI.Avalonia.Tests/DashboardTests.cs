@@ -1768,7 +1768,8 @@ public sealed class DashboardTests
             ToggleButton toggle = toggles.Single(button => button.Tag is UserRepositoriesList.RepositoryGroupItem group && group.IsRecentGroup == recentGroup);
             toggle.IsChecked.Should().BeTrue();
             PathIcon arrow = toggle.GetVisualDescendants().OfType<PathIcon>().Single();
-            arrow.TranslatePoint(default, toggle)!.Value.X.Should().BeLessThan(10, "the collapse indicator must precede the existing caption");
+            double arrowRight = arrow.TranslatePoint(new Point(arrow.Bounds.Width, 0), toggle)!.Value.X;
+            (toggle.Bounds.Width - arrowRight).Should().BeInRange(0, 5, "the native collapse indicator sits at the right edge of the group heading");
             tile.IsVisible.Should().BeTrue();
             Click(toggle);
             Dispatcher.UIThread.RunJobs();

@@ -48,6 +48,7 @@
              PasswordChar="●" />
 
     <HyperlinkButton x:Name="lnkTokenManagement"
+                     Classes="gitextensions-native-link-label"
                      Grid.Row="4"
                      Grid.Column="1"
                      Padding="2,0"
