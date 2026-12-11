@@ -40,4 +40,25 @@ partial class FileStatusList
             }
         }, DispatcherPriority.Input);
     }
+
+    // Avalonia may publish the initial file selection after the presenter has received focus.
+    internal void FocusSelectedFileWhenReady()
+    {
+        Focus();
+        if (HasSelection)
+        {
+            FocusLoadedRow(this, EventArgs.Empty);
+        }
+        else
+        {
+            DataSourceChanged += FocusLoadedRow;
+        }
+
+        void FocusLoadedRow(object? sender, EventArgs e)
+        {
+            DataSourceChanged -= FocusLoadedRow;
+            ItemsControl view = _isFileTreeMode ? tvFiles : ShowDiffTree ? tvDiffFiles : lstFiles;
+            FocusFileStatusRow(view, GetSelectedFileStatusRow(), onlyIfViewFocused: true);
+        }
+    }
 }
