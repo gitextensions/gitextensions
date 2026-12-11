@@ -125,6 +125,28 @@ public sealed class FilterToolBarMenuLayoutTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Filter_branch_type_should_align_captions_and_paint_the_active_renderer_check(bool systemRenderer)
+    {
+        using MenuFixture fixture = new();
+        fixture.SetPalette(systemRenderer);
+        (_, MenuFlyout menu) = fixture.Open("tsddbtnBranchFilter");
+        MenuItem[] rows = menu.Items.OfType<MenuItem>().ToArray();
+        Control presenter = fixture.Presenter(menu);
+        ContentPresenter[] captions = rows.Select(row => Part<ContentPresenter>(row, "PART_HeaderPresenter")).ToArray();
+        double origin = captions[0].TranslatePoint(default, presenter)!.Value.X;
+        captions.Should().OnlyContain(caption => caption.TranslatePoint(default, presenter)!.Value.X == origin);
+        Border check = Part<Border>(rows[0], "PART_NativeCheckBackground");
+        check.IsVisible.Should().Be(!systemRenderer);
+
+        rows[0].IsChecked = false;
+        fixture.Settle();
+        check.IsVisible.Should().BeFalse();
+        captions.Should().OnlyContain(caption => caption.TranslatePoint(default, presenter)!.Value.X == origin);
+    }
+
+    [AvaloniaTest]
     [TestCase(FlyoutShowMode.Standard)]
     [TestCase(FlyoutShowMode.Transient)]
     public void Filter_activation_scope_should_preserve_authored_show_mode_and_retire_only_its_own_value(FlyoutShowMode authored)
