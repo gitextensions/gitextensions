@@ -5,7 +5,8 @@
                                  xmlns:settingsControls="using:GitUI.UserControls.Settings"
                                  x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.DiffViewerSettingsPage"
                                  Text="Diff viewer">
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+  <ScrollViewer Classes="gitextensions-compact-checkboxes"
+                HorizontalScrollBarVisibility="Disabled"
                 VerticalScrollBarVisibility="Auto">
     <StackPanel x:Name="tlpnlMain"
                 Margin="8"

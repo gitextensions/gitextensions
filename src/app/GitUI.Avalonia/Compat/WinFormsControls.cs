@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -16,7 +17,32 @@ namespace GitUI.Compat.WinFormsControls;
 /// </remarks>
 public class Label : TextBlock
 {
+    public static readonly StyledProperty<bool> TrimTrailingLineBreaksProperty =
+        AvaloniaProperty.Register<Label, bool>(nameof(TrimTrailingLineBreaks));
+
+    public bool TrimTrailingLineBreaks
+    {
+        get => GetValue(TrimTrailingLineBreaksProperty);
+        set => SetValue(TrimTrailingLineBreaksProperty, value);
+    }
+
     protected override Type StyleKeyOverride => typeof(TextBlock);
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if ((change.Property == TextProperty || change.Property == TrimTrailingLineBreaksProperty)
+            && TrimTrailingLineBreaks
+            && Text is { Length: > 0 } text)
+        {
+            // WinForms measures an AutoSize notice without the empty trailing lines.
+            string displayText = text.TrimEnd('\r', '\n');
+            if (displayText.Length != text.Length)
+            {
+                SetCurrentValue(TextProperty, displayText);
+            }
+        }
+    }
 }
 
 /// <summary>

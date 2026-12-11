@@ -69,7 +69,7 @@
                      VerticalAlignment="Center"
                      Text="Context menu preview:" />
           <ListBox x:Name="_NO_TRANSLATE_chlMenuEntries"
-                   Classes="gitextensions-native-list-items"
+                   Classes="gitextensions-native-list-items gitextensions-native-checked-list gitextensions-settings-list-frame"
                    Grid.Row="3"
                    Grid.ColumnSpan="2"
                    Margin="3"
