@@ -168,6 +168,9 @@ partial class FileStatusList
         _stage = stage;
         _unstage = unstage;
         btnRefresh.IsVisible = canAutoRefresh;
+
+        tsmiStageFile.FontWeight = FontWeight.Bold;
+        tsmiUnstageFile.FontWeight = FontWeight.Bold;
     }
 
     /// <summary>
