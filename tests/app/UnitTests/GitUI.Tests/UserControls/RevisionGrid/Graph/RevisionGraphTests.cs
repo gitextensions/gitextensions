@@ -670,6 +670,18 @@ public class RevisionGraphTests
     }
 
     [Test]
+    public async Task MergesCanUseReservedLaneBeforeFirstNode_ChildInInheritedLane()
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = false;
+        AppSettings.ReservedLanesBranchNames.Value = "A;B";
+
+        // B is merged by 6 (A's first node) and by 4 (in A's lane by inheritance along the first parent chain).
+        // Both merge destinations are in the lane to the left of B, so the lower one (4) is the most counter-clockwise from B
+        // and may use B's lane.
+        await VerifyGraphLayoutAsync(" 1 2:1:B 3:1 4:3,2 5:4 6:5,2:A ");
+    }
+
+    [Test]
     public async Task MergeFromReservedNodeFollowsCorrectLane([Values] bool mergeGraphLanesHavingCommonParent)
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;

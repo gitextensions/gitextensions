@@ -1239,10 +1239,25 @@ public class RevisionGraph : IRevisionGraphRowProvider
             int workRowIndex = -1;
             int headRowIndex = -1;
             int maxIndex = Math.Min(orderedNodesCount, _firstIndexForReservedLane.Max() + 1);
+
+            // The reserved lane of the nodes, also of those which inherit it along the first parent chain (like the row loop does)
+            Dictionary<int, int> reservedLaneByRowIndex = [];
+            Dictionary<RevisionGraphRevision, int> inheritedLaneByRevision = [];
             for (int i = 0; i < maxIndex; ++i)
             {
                 RevisionGraphRevision revision = orderedNodesCache[i];
-                foreach (RevisionGraphSegment segment in revision.GetStartSegments())
+                RevisionGraphSegment[] startSegments = revision.GetStartSegments();
+                if (reservedLaneForIndex.TryGetValue(i, out int reservedLane) || inheritedLaneByRevision.TryGetValue(revision, out reservedLane))
+                {
+                    reservedLaneByRowIndex[i] = reservedLane;
+                    if (startSegments.Length > 0)
+                    {
+                        RevisionGraphRevision firstParent = startSegments[0].Parent;
+                        inheritedLaneByRevision[firstParent] = Math.Min(reservedLane, inheritedLaneByRevision.GetValueOrDefault(firstParent, int.MaxValue));
+                    }
+                }
+
+                foreach (RevisionGraphSegment segment in startSegments)
                 {
                     if (laneForReservedRevision.ContainsKey(segment.Parent) && segment.IsIncomingMerge)
                     {
@@ -1300,7 +1315,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
                 int Key(RevisionGraphSegment segment)
                 {
                     int childRowIndex = childRowIndexByMerge[segment];
-                    if (reservedLaneForIndex.TryGetValue(childRowIndex, out int laneForChild) && laneForChild < lane)
+                    if (reservedLaneByRowIndex.TryGetValue(childRowIndex, out int laneForChild) && laneForChild < lane)
                     {
                         // Child lane is to the left: Prefer lower rows
                         return -childRowIndex;
