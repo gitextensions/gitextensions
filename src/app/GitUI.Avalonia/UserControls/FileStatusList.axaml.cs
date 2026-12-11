@@ -835,25 +835,15 @@ public partial class FileStatusList : GitModuleControl
             SelectFirstVisibleItem();
         }
 
-        if (!FocusTarget())
+        if (!GetTarget().Focus())
         {
             // Framework constraint: a newly selected tab lays out its native presenter after the focus request.
-            Dispatcher.UIThread.Post(() => FocusTarget(), DispatcherPriority.Loaded);
+            Dispatcher.UIThread.Post(() => GetTarget().Focus(), DispatcherPriority.Loaded);
         }
 
         return;
 
-        bool FocusTarget()
-        {
-            ItemsControl view = _isFileTreeMode ? tvFiles : ShowDiffTree ? tvDiffFiles : lstFiles;
-            bool focused = view.Focus();
-            if (focused)
-            {
-                FocusFileStatusRow(view, GetSelectedFileStatusRow(), onlyIfViewFocused: true);
-            }
-
-            return focused;
-        }
+        Control GetTarget() => _isFileTreeMode ? tvFiles : ShowDiffTree ? tvDiffFiles : lstFiles;
     }
 
     // Avalonia's item templates pass the native row label and status directly.
@@ -1624,13 +1614,6 @@ public partial class FileStatusList : GitModuleControl
         if (singleRootFile || (!selectionRestored && !updateCausedByFilter && SelectFirstItemOnSetItems))
         {
             SelectFirstVisibleItem();
-        }
-
-        // Avalonia keeps focus on the presenter while the asynchronous update realizes the selected row.
-        ItemsControl view = _isFileTreeMode ? tvFiles : ShowDiffTree ? tvDiffFiles : lstFiles;
-        if (view.IsFocused)
-        {
-            FocusFileStatusRow(view, GetSelectedFileStatusRow(), onlyIfViewFocused: true);
         }
 
         DataSourceChanged?.Invoke(this, EventArgs.Empty);
