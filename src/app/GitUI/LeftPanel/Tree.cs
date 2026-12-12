@@ -124,6 +124,8 @@ internal abstract class Tree : NodeBase, IDisposable
                     return;
                 }
 
+                OnNodesReplacing();
+
                 // remember multi-selected nodes
                 HashSet<int> multiSelected = [.. GetSelectedNodes().Select(node => node.GetHashCode())];
 
@@ -216,6 +218,12 @@ internal abstract class Tree : NodeBase, IDisposable
         TreeViewNode.RestoreExpandedNodesState(expandedNodesState);
     }
 
+    // Called on the UI thread when the reloaded nodes are about to replace Nodes, while the TreeView still shows the old ones.
+    // A good place to remember state of the old nodes that PostFillTreeViewNode restores.
+    protected virtual void OnNodesReplacing()
+    {
+    }
+
     // Called after the TreeView has been populated from Nodes. A good place to update properties
     // of the TreeViewNode, such as it's name (TreeViewNode.Text), Expand/Collapse state, and
     // to set selected node (TreeViewNode.TreeView.SelectedNode).
@@ -233,5 +241,23 @@ internal abstract class Tree : NodeBase, IDisposable
         // If no selected node, just make sure that the first node is visible
         TreeNode node = TreeViewNode.TreeView.SelectedNode ?? TreeViewNode.TreeView.Nodes[0];
         node.EnsureVerticallyVisible();
+    }
+
+    // Not named GetTestAccessor, which derived trees use for their own.
+    internal TreeTestAccessor GetTreeTestAccessor()
+        => new(this);
+
+    internal readonly struct TreeTestAccessor(Tree tree)
+    {
+        /// <summary>
+        ///  Replaces the nodes like <see cref="ReloadNodesDetached"/> does once they are loaded.
+        /// </summary>
+        public void ReplaceNodes(Nodes newNodes, bool firstTime)
+        {
+            tree.OnNodesReplacing();
+            tree.Nodes.Clear();
+            tree.Nodes.AddNodes(newNodes);
+            tree.FillTreeViewNode(tree.TreeViewNode.TreeView?.SelectedNode?.GetFullNamePath(), firstTime);
+        }
     }
 }

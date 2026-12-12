@@ -41,6 +41,9 @@ partial class FormPush
         label1 = new Label();
         TagComboBox = new ComboBox();
         MultipleBranchTab = new TabPage();
+        tlpnlMultipleBranches = new TableLayoutPanel();
+        lblBranchFilter = new Label();
+        txtBranchFilter = new TextBox();
         BranchGrid = new DataGridView();
         LocalColumn = new DataGridViewTextBoxColumn();
         RemoteColumn = new DataGridViewTextBoxColumn();
@@ -68,6 +71,7 @@ partial class FormPush
         flowLayoutPanel1.SuspendLayout();
         TagTab.SuspendLayout();
         MultipleBranchTab.SuspendLayout();
+        tlpnlMultipleBranches.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)(BranchGrid)).BeginInit();
         groupBox2.SuspendLayout();
         menuPushSelection.SuspendLayout();
@@ -357,7 +361,7 @@ partial class FormPush
         // 
         // MultipleBranchTab
         // 
-        MultipleBranchTab.Controls.Add(BranchGrid);
+        MultipleBranchTab.Controls.Add(tlpnlMultipleBranches);
         MultipleBranchTab.Location = new Point(4, 22);
         MultipleBranchTab.Name = "MultipleBranchTab";
         MultipleBranchTab.Padding = new Padding(3);
@@ -366,10 +370,50 @@ partial class FormPush
         MultipleBranchTab.Text = "Push multiple branches";
         MultipleBranchTab.UseVisualStyleBackColor = true;
         // 
+        // tlpnlMultipleBranches
+        //
+        tlpnlMultipleBranches.ColumnCount = 2;
+        tlpnlMultipleBranches.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        tlpnlMultipleBranches.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tlpnlMultipleBranches.Controls.Add(lblBranchFilter, 0, 0);
+        tlpnlMultipleBranches.Controls.Add(txtBranchFilter, 1, 0);
+        tlpnlMultipleBranches.Controls.Add(BranchGrid, 0, 1);
+        tlpnlMultipleBranches.SetColumnSpan(BranchGrid, 2);
+        tlpnlMultipleBranches.Dock = DockStyle.Fill;
+        tlpnlMultipleBranches.Location = new Point(3, 3);
+        tlpnlMultipleBranches.Name = "tlpnlMultipleBranches";
+        tlpnlMultipleBranches.RowCount = 2;
+        tlpnlMultipleBranches.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tlpnlMultipleBranches.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tlpnlMultipleBranches.Size = new Size(546, 117);
+        tlpnlMultipleBranches.TabIndex = 0;
+        //
+        // lblBranchFilter
+        //
+        lblBranchFilter.AutoSize = true;
+        lblBranchFilter.Dock = DockStyle.Left;
+        lblBranchFilter.Name = "lblBranchFilter";
+        lblBranchFilter.TabIndex = 0;
+        lblBranchFilter.Text = "F&ilter branches:";
+        lblBranchFilter.TextAlign = ContentAlignment.MiddleLeft;
+        //
+        // txtBranchFilter
+        //
+        txtBranchFilter.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        txtBranchFilter.Margin = new Padding(3, 3, 0, 5);
+        txtBranchFilter.Name = "txtBranchFilter";
+        txtBranchFilter.TabIndex = 1;
+        //
         // BranchGrid
         // 
         BranchGrid.AllowUserToAddRows = false;
         BranchGrid.AllowUserToDeleteRows = false;
+        BranchGrid.AllowUserToResizeRows = false;
+        BranchGrid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.DisplayedCellsExceptHeaders;
+        BranchGrid.CellBorderStyle = DataGridViewCellBorderStyle.Single;
+        BranchGrid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+        BranchGrid.ColumnHeadersDefaultCellStyle.Padding = new Padding(3, 2, 3, 2);
+        BranchGrid.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
         BranchGrid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
         BranchGrid.Columns.AddRange(new DataGridViewColumn[] {
         LocalColumn,
@@ -378,14 +422,18 @@ partial class FormPush
         PushColumn,
         ForceColumn,
         DeleteColumn});
+        BranchGrid.DefaultCellStyle.Padding = new Padding(3, 0, 3, 0);
         BranchGrid.Dock = DockStyle.Fill;
-        BranchGrid.Location = new Point(3, 3);
+        BranchGrid.EnableHeadersVisualStyles = false;
+        BranchGrid.GridColor = SystemColors.ControlDark;
+        BranchGrid.Location = new Point(0, 28);
+        BranchGrid.Margin = new Padding(0);
         BranchGrid.Name = "BranchGrid";
         BranchGrid.RowHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
         BranchGrid.RowHeadersVisible = false;
         BranchGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        BranchGrid.Size = new Size(546, 117);
-        BranchGrid.TabIndex = 0;
+        BranchGrid.Size = new Size(546, 89);
+        BranchGrid.TabIndex = 2;
         BranchGrid.CurrentCellDirtyStateChanged += BranchGrid_CurrentCellDirtyStateChanged;
         BranchGrid.DataBindingComplete += BranchGrid_DataBindingComplete;
         BranchGrid.CellPainting += BranchGrid_CellPainting;
@@ -405,6 +453,7 @@ partial class FormPush
         // NewColumn
         // 
         NewColumn.AutoSizeMode = DataGridViewAutoSizeColumnMode.ColumnHeader;
+        NewColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
         NewColumn.HeaderText = "Ahead/Behind";
         NewColumn.Name = "NewColumn";
         NewColumn.ReadOnly = true;
@@ -598,6 +647,8 @@ partial class FormPush
         TagTab.ResumeLayout(false);
         TagTab.PerformLayout();
         MultipleBranchTab.ResumeLayout(false);
+        tlpnlMultipleBranches.ResumeLayout(false);
+        tlpnlMultipleBranches.PerformLayout();
         ((System.ComponentModel.ISupportInitialize)(BranchGrid)).EndInit();
         groupBox2.ResumeLayout(false);
         groupBox2.PerformLayout();
@@ -625,6 +676,9 @@ partial class FormPush
     private TabPage TagTab;
     private ToolTip toolTip1;
     private TabPage MultipleBranchTab;
+    private TableLayoutPanel tlpnlMultipleBranches;
+    private Label lblBranchFilter;
+    private TextBox txtBranchFilter;
     private DataGridView BranchGrid;
     private DataGridViewTextBoxColumn LocalColumn;
     private DataGridViewTextBoxColumn RemoteColumn;

@@ -17,7 +17,7 @@ public class DiffListSortServiceTests
     [TearDown]
     public void Teardown()
     {
-        AppSettings.DiffListSorting = _storedSetting;
+        AppSettings.DiffListSorting.Value = _storedSetting;
     }
 
     [Test]
@@ -26,7 +26,7 @@ public class DiffListSortServiceTests
     [TestCase(DiffListSortType.FileStatus)]
     public void Constructor_loads_persisted_setting(DiffListSortType persistedSetting)
     {
-        AppSettings.DiffListSorting = persistedSetting;
+        AppSettings.DiffListSorting.Value = persistedSetting;
         DiffListSortService service = new();
 
         service.DiffListSorting.Should().Be(persistedSetting);
@@ -43,7 +43,7 @@ public class DiffListSortServiceTests
             DiffListSorting = sortType
         };
 
-        AppSettings.DiffListSorting.Should().Be(sortType);
+        AppSettings.DiffListSorting.Value.Should().Be(sortType);
     }
 
     [Test]

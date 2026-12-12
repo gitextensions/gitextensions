@@ -47,7 +47,7 @@ internal sealed class GitRefsSortByContextMenuItem : ToolStripMenuItem
         if (sender is ToolStripMenuItem item)
         {
             GitRefsSortBy sortingType = (GitRefsSortBy)item.Tag!;
-            AppSettings.RefsSortBy = sortingType;
+            AppSettings.RefsSortBy.Value = sortingType;
 
             _onSortByChanged?.Invoke();
         }
