@@ -353,10 +353,11 @@ public class PathUtilTest
     [TestCase(@"\\wsl$\Ubuntu\repos\linked\", @"\\wsl$\Ubuntu\repos\linked", true)]
     [TestCase(@"\\wsl$\Ubuntu\repos\linked", @"\\wsl$\Ubuntu\repos\LINKED", false)]
     [TestCase(@"\\wsl.localhost\Ubuntu\repos\linked", @"\\wsl.localhost\Ubuntu\repos\LINKED", false)]
-    public void IsSameDirectory(string path1, string path2, bool expected)
+    public void IsSameDirectory(string onePath, string otherPath, bool expected)
     {
-        PathUtil.IsSameDirectory(path1, path2).Should().Be(expected);
-        PathUtil.IsSameDirectory(path2, path1).Should().Be(expected);
+        // Either way round
+        PathUtil.IsSameDirectory(onePath, otherPath).Should().Be(expected);
+        PathUtil.IsSameDirectory(otherPath, onePath).Should().Be(expected);
     }
 
     [TestCase(@"\\Wsl$\Ubuntu\work\..\GitExtensions\", "Ubuntu")]
