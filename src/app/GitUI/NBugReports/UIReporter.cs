@@ -261,7 +261,11 @@ internal sealed class UIReporter : IBugReporter
     private static string GetFileName(Exception exception)
     {
         string fileName;
-        if (exception is FileNotFoundException fileNotFoundException)
+        if (exception.InnerException is { } innerException)
+        {
+            fileName = GetFileName(innerException);
+        }
+        else if (exception is FileNotFoundException fileNotFoundException)
         {
             fileName = fileNotFoundException.FileName ?? "";
             int uninterestingIndex = fileName.IndexOf(", version=", StringComparison.InvariantCultureIgnoreCase);
