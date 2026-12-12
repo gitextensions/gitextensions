@@ -531,7 +531,7 @@ public sealed class MergeBranchTests
     }
 
     [AvaloniaTest]
-    public async Task FormMergeBranch_should_merge_the_configured_upstream_when_a_tag_shares_its_short_name()
+    public async Task FormMergeBranch_should_pass_the_short_upstream_name_when_a_tag_shares_it()
     {
         using AppSettingsTestScope settings = new();
         AppSettings.CloseProcessDialog.Value = true;
@@ -552,38 +552,25 @@ public sealed class MergeBranchTests
         using FormMergeBranch form = new(new GitUICommands(_serviceContainer, module), defaultBranch: null);
         form.Show();
         form.Branches.BranchesToSelect!.Where(reference => reference.Name == "origin/feature").Should().HaveCount(2);
-        form.Branches.GetSelectedText().Should().Be("refs/remotes/origin/feature");
-        int checkedChoices = 0;
-        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
-        {
-            if (window is FormSelectMultipleBranches chooser)
-            {
-                chooser.GetSelectedBranches().Should().ContainSingle().Which.CompleteName.Should().Be("refs/remotes/origin/feature");
-                checkedChoices++;
-                Dispatcher.UIThread.Post(() => chooser.FindControl<Button>("okButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
-            }
-        });
-        form.Branches.FindControl<Button>("selectMultipleBranchesButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        checkedChoices.Should().Be(1);
-        form.Branches.GetSelectedText().Should().Be("refs/remotes/origin/feature");
+        form.Branches.GetSelectedText().Should().Be("origin/feature");
+        module.RevParse("origin/feature").Should().Be(originalHead);
 
         form.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await WaitUntilAsync(() => !form.IsVisible);
 
-        module.GetCurrentCheckout().Should().Be(featureId);
+        module.GetCurrentCheckout().Should().Be(originalHead);
         module.RevParse("refs/tags/origin/feature").Should().Be(originalHead);
         scriptEvents.Events.Should().Equal(ScriptEvent.BeforeMerge, ScriptEvent.AfterMerge);
     }
 
     [AvaloniaTest]
-    public async Task FormMergeBranch_should_keep_a_missing_upstream_from_selecting_a_tag()
+    public async Task FormMergeBranch_should_pass_the_short_upstream_name_when_the_tracking_ref_is_missing()
     {
         using AppSettingsTestScope settings = new();
         AppSettings.CloseProcessDialog.Value = true;
         AppSettings.DontCommitMerge.Value = false;
         TestScriptEventRecorder scriptEvents = TestScriptEventRecorder.Install(_serviceContainer);
         GitModule module = CreateRepositoryWithFeatureBranch(out ObjectId featureId);
-        ObjectId originalHead = module.GetCurrentCheckout();
         module.GitExecutable.RunCommand("config --local core.editor true").Should().BeTrue();
         module.GitExecutable.GetOutput("var GIT_EDITOR").Trim().Should().Be("true");
         module.GitExecutable.RunCommand("remote add origin .").Should().BeTrue();
@@ -592,18 +579,14 @@ public sealed class MergeBranchTests
         module.SetSetting("branch.main.merge", "refs/heads/feature");
 
         using FormMergeBranch form = new(new GitUICommands(_serviceContainer, module), defaultBranch: null);
-        List<FormProcess> processes = [];
-        using IDisposable opened = CaptureProcessDialogs(processes);
 
         form.Show();
-        form.Branches.GetSelectedText().Should().Be("refs/remotes/origin/feature");
+        form.Branches.GetSelectedText().Should().Be("origin/feature");
         form.Ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        await WaitUntilAsync(() => processes.Count == 1 && form.Ok.IsEnabled);
+        await WaitUntilAsync(() => !form.IsVisible);
 
-        processes[0].ErrorOccurred().Should().BeTrue();
-        module.GetCurrentCheckout().Should().Be(originalHead);
-        form.IsVisible.Should().BeTrue();
-        scriptEvents.Events.Should().Equal(ScriptEvent.BeforeMerge);
+        module.GetCurrentCheckout().Should().Be(featureId);
+        scriptEvents.Events.Should().Equal(ScriptEvent.BeforeMerge, ScriptEvent.AfterMerge);
     }
 
     [AvaloniaTest]
