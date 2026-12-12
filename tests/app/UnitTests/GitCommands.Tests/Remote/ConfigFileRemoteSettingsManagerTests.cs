@@ -1,4 +1,5 @@
 ﻿using CommonTestUtils;
+using GitCommands;
 using GitCommands.Config;
 using GitCommands.Remotes;
 using GitExtensions.Extensibility;
@@ -19,23 +20,45 @@ internal class ConfigFileRemoteSettingsManagerTests
     {
         _module = Substitute.For<IGitModule>();
 
-        _remotesManager = new ConfigFileRemoteSettingsManager(() => _module);
+        _remotesManager = new ConfigFileRemoteSettingsManager(new PinnedGitModuleProvider(_module));
     }
 
     [Test]
-    public void LoadRemotes_should_not_throw_if_module_is_null()
+    public void Constructor_should_require_a_module_provider()
     {
-        _module = null!;
+        Action construct = () => _ = new ConfigFileRemoteSettingsManager(null!);
 
-        ((Action)(() => _remotesManager.LoadRemotes(true))).Should().NotThrow();
+        construct.Should().Throw<ArgumentNullException>().WithParameterName("moduleProvider");
     }
 
     [Test]
-    public void LoadRemotes_should_not_populate_remotes_if_none()
+    public void LoadRemotes_should_read_disabled_and_enabled_names_from_the_same_repository()
+    {
+        IGitModule other = Substitute.For<IGitModule>();
+        IGitModule current = _module;
+        ICurrentGitModuleProvider provider = Substitute.For<ICurrentGitModuleProvider>();
+        provider.Get().Returns(_ => current);
+        ConfigFileRemoteSettingsManager manager = new(provider);
+        _module.GetRemoteNames().Returns(_ =>
+        {
+            current = other;
+            return ["first"];
+        });
+        other.GetRemoteNames().Returns(["second"]);
+
+        manager.LoadRemotes(true).Select(r => r.Name).Should().Equal("first");
+        _module.Received(1).GetAllLocalSettings();
+        other.DidNotReceive().GetAllLocalSettings();
+        manager.LoadRemotes(true).Select(r => r.Name).Should().Equal("second");
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void LoadRemotes_should_not_populate_remotes_if_none(bool loadDisabled)
     {
         _module.GetRemoteNames().Returns(x => []);
 
-        IEnumerable<ConfigFileRemote> remotes = _remotesManager.LoadRemotes(true);
+        IEnumerable<ConfigFileRemote> remotes = _remotesManager.LoadRemotes(loadDisabled);
 
         remotes.Should().BeEmpty();
         _module.Received(1).GetRemoteNames();
@@ -345,7 +368,7 @@ internal class ConfigFileRemoteSettingsManagerTests
         public void ToggleRemoteState_should_not_fail_if_activate_repeatedly()
         {
             using GitModuleTestHelper helper = new();
-            ConfigFileRemoteSettingsManager manager = new(() => helper.Module);
+            ConfigFileRemoteSettingsManager manager = new(new PinnedGitModuleProvider(helper.Module));
 
             const string remoteName = "active";
             helper.Module.AddRemote(remoteName, "http://localhost/remote/repo.git");
@@ -362,7 +385,7 @@ internal class ConfigFileRemoteSettingsManagerTests
         public void ToggleRemoteState_should_not_fail_if_deactivate_repeatedly()
         {
             using GitModuleTestHelper helper = new();
-            ConfigFileRemoteSettingsManager manager = new(() => helper.Module);
+            ConfigFileRemoteSettingsManager manager = new(new PinnedGitModuleProvider(helper.Module));
 
             const string remoteName = "active";
             helper.Module.AddRemote(remoteName, "http://localhost/remote/repo.git");

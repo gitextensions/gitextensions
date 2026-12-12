@@ -54,7 +54,7 @@ public class FormBrowse_LeftPanel_RemotesTests
         }
 
         _commands = new GitUICommands(GlobalServiceContainer.CreateDefaultMockServiceContainer(), _referenceRepository.Module);
-        _remotesManager = new ConfigFileRemoteSettingsManager(() => _referenceRepository.Module);
+        _remotesManager = new ConfigFileRemoteSettingsManager(new PinnedGitModuleProvider(_referenceRepository.Module));
     }
 
     [TearDown]

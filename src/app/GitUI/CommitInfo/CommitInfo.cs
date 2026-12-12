@@ -6,7 +6,6 @@ using System.Text.RegularExpressions;
 using GitCommands;
 using GitCommands.ExternalLinks;
 using GitCommands.Git;
-using GitCommands.Remotes;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -55,12 +54,8 @@ public partial class CommitInfo : GitModuleControl
     private RefsFormatter? _refsFormatter;
 
     private readonly ICommitDataManager _commitDataManager;
-    private readonly IExternalLinksStorage _externalLinksStorage;
-    private readonly IConfiguredLinkDefinitionsProvider _effectiveLinkDefinitionsProvider;
     private readonly IGitRevisionExternalLinksParser _gitRevisionExternalLinksParser;
-    private readonly IExternalLinkRevisionParser _externalLinkRevisionParser;
-    private readonly IConfigFileRemoteSettingsManager _remotesManager;
-    private readonly GitDescribeProvider _gitDescribeProvider;
+    private readonly IGitDescribeProvider _gitDescribeProvider;
     private readonly CancellationTokenSequence _asyncLoadCancellation = new();
     private bool _hasSubscribedToUICommandsChanged;
 
@@ -96,14 +91,9 @@ public partial class CommitInfo : GitModuleControl
         InitializeComponent();
         InitializeComplete();
 
-        _commitDataManager = commitDataManager ?? new CommitDataManager(() => Module);
-
-        _externalLinksStorage = new ExternalLinksStorage();
-        _effectiveLinkDefinitionsProvider = new ConfiguredLinkDefinitionsProvider(_externalLinksStorage);
-        _remotesManager = new ConfigFileRemoteSettingsManager(() => Module);
-        _externalLinkRevisionParser = new ExternalLinkRevisionParser(_remotesManager);
-        _gitRevisionExternalLinksParser = new GitRevisionExternalLinksParser(_effectiveLinkDefinitionsProvider, _externalLinkRevisionParser);
-        _gitDescribeProvider = new GitDescribeProvider(() => Module);
+        _commitDataManager = commitDataManager ?? ServiceProvider.GetRequiredService<ICommitDataManager>();
+        _gitRevisionExternalLinksParser = ServiceProvider.GetRequiredService<IGitRevisionExternalLinksParser>();
+        _gitDescribeProvider = ServiceProvider.GetRequiredService<IGitDescribeProvider>();
 
         Color messageBackground = SystemColors.Window.MakeDarkerBy(0.04);
         pnlCommitMessage.BackColor = messageBackground;
@@ -171,7 +161,10 @@ public partial class CommitInfo : GitModuleControl
         }
         else
         {
-            EnsureRenderersInitialized(source.UICommands);
+            // These inherited services are not available in a designer-created control's constructor.
+            _linkFactory = ServiceProvider.GetRequiredService<ILinkFactory>();
+            _commitDataBodyRenderer = ServiceProvider.GetRequiredService<ICommitDataBodyRenderer>();
+            _refsFormatter = new RefsFormatter(_linkFactory);
 
             if (!_hasSubscribedToUICommandsChanged)
             {
@@ -193,18 +186,6 @@ public partial class CommitInfo : GitModuleControl
 
         UICommandsSource.UICommandsChanged -= OnUICommandsChanged;
         _hasSubscribedToUICommandsChanged = false;
-    }
-
-    private void EnsureRenderersInitialized(IServiceProvider serviceProvider)
-    {
-        if (_linkFactory is not null)
-        {
-            return;
-        }
-
-        _linkFactory = serviceProvider.GetRequiredService<ILinkFactory>();
-        _commitDataBodyRenderer = new CommitDataBodyRenderer(() => Module, _linkFactory);
-        _refsFormatter = new RefsFormatter(_linkFactory);
     }
 
     private void OnUICommandsChanged(object? sender, GitUICommandsChangedEventArgs e)

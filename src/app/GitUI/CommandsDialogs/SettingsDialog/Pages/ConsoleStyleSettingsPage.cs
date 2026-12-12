@@ -22,7 +22,7 @@ public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
         cboConsoleEmulator.DisplayMember = nameof(IConsoleEmulator.DisplayName);
         cboConsoleEmulator.ValueMember = nameof(IConsoleEmulator.Name);
 
-        IReadOnlyCollection<IConsoleEmulator> emulators = serviceProvider.GetRequiredService<IConsoleEmulatorsRegistry>().AvailableConsoleEmulators;
+        IReadOnlyCollection<IConsoleEmulator> emulators = ServiceProvider.GetRequiredService<IConsoleEmulatorsRegistry>().AvailableConsoleEmulators;
         foreach (IConsoleEmulator emulator in emulators)
         {
             cboConsoleEmulator.Items.Add(emulator);

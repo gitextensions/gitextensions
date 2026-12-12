@@ -3,8 +3,10 @@ using System.Drawing.Imaging;
 using System.Reflection;
 using GitCommands;
 using GitCommands.Git;
+using GitCommands.Remotes;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.CommandsDialogs;
@@ -42,10 +44,12 @@ public sealed partial class RepoObjectsTree : GitModuleControl
     private IAheadBehindDataProvider? _aheadBehindDataProvider;
     private bool _searchCriteriaChanged;
     private ICheckRefs _refsSource = null!;
+    private readonly IConfigFileRemoteSettingsManager _remotesManager;
     private IRevisionGridInfo _revisionGridInfo = null!;
 
     public RepoObjectsTree()
     {
+        _remotesManager = ServiceProvider.GetRequiredService<IConfigFileRemoteSettingsManager>();
         Disposed += (s, e) =>
         {
             _selectionCancellationTokenSequence.Dispose();
@@ -422,7 +426,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
             SelectedImageKey = nameof(Images.BranchRemoteRoot)
         };
 
-        _remotesTree = new RemoteBranchTree(rootNode, UICommandsSource, _aheadBehindDataProvider, _refsSource);
+        _remotesTree = new RemoteBranchTree(rootNode, UICommandsSource, _aheadBehindDataProvider, _refsSource, _remotesManager);
     }
 
     private void CreateWorktrees()
@@ -458,7 +462,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
             SelectedImageKey = nameof(Images.FolderSubmodule)
         };
 
-        _submoduleTree = new SubmoduleTree(rootNode, UICommandsSource);
+        _submoduleTree = new SubmoduleTree(rootNode, UICommandsSource, ServiceProvider);
     }
 
     private void CreateStashes()

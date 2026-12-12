@@ -2,6 +2,7 @@
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Plugins.GitStatistics.PieChart;
+using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI;
@@ -25,10 +26,10 @@ public partial class FormGitStatistics : GitExtensionsFormBase
     private readonly TranslationString _commentLinesP = new("{0:N0} Comment lines ({1:P1})");
     private readonly TranslationString _linesOfDesignerFilesP = new("{0:N0} Lines in designer files ({1:P1})");
 
-    private readonly string _codeFilePattern;
+    private readonly string _codeFilePattern = "";
     private readonly bool _countSubmodules;
-    private readonly IGitModule _module;
-    private readonly IGitExecutorProvider _executorProvider;
+    private readonly IGitModule? _module;
+    private readonly IGitExecutorProvider? _executorProvider;
 
     private LineCounter? _lineCounter;
 
@@ -51,14 +52,27 @@ public partial class FormGitStatistics : GitExtensionsFormBase
 
     public string DirectoriesToIgnore { get; set; } = "";
 
-    public FormGitStatistics(IGitExecutorProvider executorProvider, IGitModule module, string codeFilePattern, bool countSubmodules)
+    /// <summary>
+    ///  Binds the statistics form to the repository selected by the plugin invocation.
+    /// </summary>
+    internal FormGitStatistics(IGitUICommands commands, string codeFilePattern, bool countSubmodules)
+        : this(commands.GetRequiredService<IGitExecutorProvider>(), commands.Module, codeFilePattern, countSubmodules)
     {
-        ThreadHelper.ThrowIfNotOnUIThread();
+    }
 
+    public FormGitStatistics(IGitExecutorProvider executorProvider, IGitModule module, string codeFilePattern, bool countSubmodules)
+        : this()
+    {
         _executorProvider = executorProvider;
         _module = module;
         _codeFilePattern = codeFilePattern;
         _countSubmodules = countSubmodules;
+    }
+
+    // TranslationApp constructs the form without a repository and never starts statistics collection.
+    private FormGitStatistics()
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
         InitializeComponent();
 
         splitContainer1.SplitterDistance = DpiUtil.Scale(splitContainer1.SplitterDistance);
@@ -89,15 +103,17 @@ public partial class FormGitStatistics : GitExtensionsFormBase
 
     public void Initialize()
     {
-        InitializeCommitCount();
-        InitializeLinesOfCode();
+        Validates.NotNull(_module);
+        Validates.NotNull(_executorProvider);
+        InitializeCommitCount(_module);
+        InitializeLinesOfCode(_module, _executorProvider);
     }
 
-    private void InitializeCommitCount()
+    private void InitializeCommitCount(IGitModule module)
     {
         ThreadHelper.FileAndForget(async () =>
             {
-                (int totalCommits, Dictionary<string, int> commitsPerUser) = _module.GetCommitsByContributor();
+                (int totalCommits, Dictionary<string, int> commitsPerUser) = module.GetCommitsByContributor();
 
                 await this.SwitchToMainThreadAsync();
 
@@ -148,7 +164,7 @@ public partial class FormGitStatistics : GitExtensionsFormBase
         }
     }
 
-    private void InitializeLinesOfCode()
+    private void InitializeLinesOfCode(IGitModule repository, IGitExecutorProvider executorProvider)
     {
         if (_lineCounter is not null)
         {
@@ -162,13 +178,13 @@ public partial class FormGitStatistics : GitExtensionsFormBase
 
         void LoadLinesOfCode()
         {
-            LoadLinesOfCodeForModule(_module);
+            LoadLinesOfCodeForModule(repository);
 
             if (_countSubmodules)
             {
-                IEnumerable<GitModule> submodules = _module.GetSubmodulesInfo()
+                IEnumerable<GitModule> submodules = repository.GetSubmodulesInfo()
                     .WhereNotNull()
-                    .Select(submodule => new GitModule(_executorProvider, Path.Combine(_module.WorkingDir, submodule.LocalPath)));
+                    .Select(submodule => new GitModule(executorProvider, Path.Combine(repository.WorkingDir, submodule.LocalPath)));
 
                 foreach (GitModule submodule in submodules)
                 {

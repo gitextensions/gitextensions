@@ -3,10 +3,12 @@ using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.Submodules;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using SubmoduleResources = ResourceManager.SubmoduleResources;
 
 namespace GitExtensions.UITests.CommandsDialogs;
 
@@ -115,6 +117,58 @@ public class FormBrowse_LeftPanel_SubmodulesTests
                 repo3Node.Name.Should().StartWith("repo3");
                 repo3Node.Nodes.Count.Should().Be(0);
             });
+    }
+
+    [Test]
+    public void SetWorkingDir_should_retarget_the_existing_file_list_path_resolver_but_not_a_pinned_one()
+    {
+        const string fileName = ".gitmodules";
+        string parentPath = Path.Combine(_repo1Module.WorkingDir, fileName);
+        string childPath = Path.Combine(_repo2Module.WorkingDir, fileName);
+
+        RunFormTest(form =>
+        {
+            FileStatusList files = form.GetTestAccessor().RevisionDiffControl.GetTestAccessor().DiffFiles;
+            IFullPathResolver live = files.GetTestAccessor().FullPathResolver;
+            FullPathResolver pinned = new(PinnedGitModuleProvider.Capture(form.UICommands.GetRequiredService<ICurrentGitModuleProvider>()));
+            live.Resolve(fileName).Should().Be(parentPath);
+
+            form.SetWorkingDir(_repo2Module.WorkingDir);
+            live.Resolve(fileName).Should().Be(childPath);
+            pinned.Resolve(fileName).Should().Be(parentPath);
+
+            form.SetWorkingDir(_repo1Module.WorkingDir);
+            live.Resolve(fileName).Should().Be(parentPath);
+            return Task.CompletedTask;
+        });
+    }
+
+    [Test]
+    public void SetWorkingDir_should_keep_explicit_submodule_reads_independent_of_navigation()
+    {
+        const string revision = "HEAD";
+        ObjectId parentHead = _repo1Module.GetCurrentCheckout();
+        ObjectId childHead = _repo2Module.GetCurrentCheckout();
+        childHead.Should().NotBe(parentHead);
+
+        RunFormTest(form =>
+        {
+            ICommitDataManager manager = form.GetTestAccessor().CommitDataManager;
+            (manager.GetCommitData(revision)?.ObjectId).Should().Be(parentHead);
+
+            IGitUICommands childCommands = form.UICommands.WithGitModule(_repo2Module);
+            childCommands.GetRequiredService<ICurrentGitModuleProvider>().Get().Should().BeSameAs(_repo2Module);
+            form.UICommands.GetRequiredService<ICurrentGitModuleProvider>().Get().Should().BeSameAs(form.Module);
+            string childText = SubmoduleResources.GetSubmoduleText(form.Module, "repo2", revision);
+            childText.Should().Contain(childHead.ToString());
+            (manager.GetCommitData(revision)?.ObjectId).Should().Be(parentHead);
+
+            form.SetWorkingDir(_repo2Module.WorkingDir);
+            (manager.GetCommitData(revision)?.ObjectId).Should().Be(childHead);
+            form.SetWorkingDir(_repo1Module.WorkingDir);
+            (manager.GetCommitData(revision)?.ObjectId).Should().Be(parentHead);
+            return Task.CompletedTask;
+        });
     }
 
     private static TreeNode GetSubmoduleNode(FormBrowse form)

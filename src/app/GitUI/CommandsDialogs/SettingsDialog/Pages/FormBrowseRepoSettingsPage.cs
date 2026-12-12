@@ -28,8 +28,8 @@ public partial class FormBrowseRepoSettingsPage : SettingsPageWithHeader
         InitializeComponent();
         cboTerminal.DisplayMember = "Name";
         InitializeComplete();
-        _shellProvider = serviceProvider.GetRequiredService<IShellProvider>();
-        string hotkey = serviceProvider.GetRequiredService<IHotkeySettingsManager>()
+        _shellProvider = ServiceProvider.GetRequiredService<IShellProvider>();
+        string hotkey = ServiceProvider.GetRequiredService<IHotkeySettingsManager>()
             .LoadHotkeys(FormBrowse.HotkeySettingsName)
             .GetShortcutDisplay(FormBrowse.Command.FocusOutputHistoryAndToggleIfPanel);
         chkShowOutputHistoryAsTab.ToolTipText = string.Format(_outputHistoryTooltip.Text, hotkey);

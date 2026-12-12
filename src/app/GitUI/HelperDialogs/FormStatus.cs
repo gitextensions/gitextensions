@@ -15,18 +15,21 @@ namespace GitUI.HelperDialogs;
 public partial class FormStatus : GitExtensionsDialog
 {
     private readonly bool _useDialogSettings;
+    private readonly IOutputHistoryRecorder _outputHistoryRecorder;
     private bool _errorOccurred;
 
     private protected Action<FormStatus>? ProcessCallback;
     private protected Action<FormStatus>? AbortCallback;
 
-    public FormStatus(IGitUICommands commands, IConsoleEmulatorsRegistry consoleEmulatorsRegistry, bool useDialogSettings)
+    public FormStatus(IGitUICommands commands, IConsoleEmulatorsRegistry? consoleEmulatorsRegistry, bool useDialogSettings)
         : base(commands, enablePositionRestore: true)
     {
         ArgumentNullException.ThrowIfNull(commands);
 
         _useDialogSettings = useDialogSettings;
+        _outputHistoryRecorder = ServiceProvider.GetRequiredService<IOutputHistoryRecorder>();
 
+        consoleEmulatorsRegistry ??= ServiceProvider.GetRequiredService<IConsoleEmulatorsRegistry>();
         ConsoleCommandRunner = consoleEmulatorsRegistry.CreateCommandController();
 
         ConsoleCommandRunner.ConsoleHostTerminated += (s, e) =>
@@ -168,7 +171,7 @@ public partial class FormStatus : GitExtensionsDialog
             try
             {
                 RunProcessInfo runProcessInfo = new(ProcessString!, ProcessArguments!, GetOutputString(), DateTime.Now);
-                UICommands.GetRequiredService<IOutputHistoryRecorder>().RecordHistory(runProcessInfo);
+                _outputHistoryRecorder.RecordHistory(runProcessInfo);
             }
             catch (Exception exception)
             {

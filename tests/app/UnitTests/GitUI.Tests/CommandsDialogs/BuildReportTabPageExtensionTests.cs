@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.BuildServerIntegration;
 using GitExtensions.Extensibility.Git;
@@ -27,7 +28,7 @@ public class BuildReportTabPageExtensionTests
         module.GetEffectiveSettings().Returns(settings);
 
         _tabControl = new TabControl { ImageList = new ImageList() };
-        _extension = new BuildReportTabPageExtension(() => module, _tabControl, "Build Report");
+        _extension = new BuildReportTabPageExtension(new PinnedGitModuleProvider(module), _tabControl, "Build Report");
     }
 
     [TearDown]

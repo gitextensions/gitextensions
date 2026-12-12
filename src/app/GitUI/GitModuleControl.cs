@@ -14,6 +14,9 @@ public class GitModuleControl : GitExtensionsControl, IGitModuleControl
 {
     private readonly Lock _lock = new();
     private int _isDisposed;
+    private IServiceProvider? _moduleServices;
+    private IScriptsManager? _scriptsManager;
+    private IScriptsRunner? _scriptsRunner;
     private IGitUICommandsSource? _uiCommandsSource;
 
     /// <summary>
@@ -23,7 +26,7 @@ public class GitModuleControl : GitExtensionsControl, IGitModuleControl
     [Browsable(false)]
     public event EventHandler<GitUICommandsSourceEventArgs>? UICommandsSourceSet;
 
-    protected override IServiceProvider ServiceProvider => UICommands;
+    protected override IServiceProvider ServiceProvider => _moduleServices ??= ServiceContainerRegistry.CreateModuleServices(this, () => UICommands);
 
     /// <summary>
     /// Gets a <see cref="IGitUICommandsSource"/> for this control.
@@ -67,6 +70,11 @@ public class GitModuleControl : GitExtensionsControl, IGitModuleControl
             ArgumentNullException.ThrowIfNull(value);
             _uiCommandsSource = value;
 
+            // Designer-created controls can be used without a script host. Bind available capabilities
+            // once, before notifying derived controls; require them only when their actions are used.
+            _scriptsManager = ServiceProvider.GetService<IScriptsManager>();
+            _scriptsRunner = ServiceProvider.GetService<IScriptsRunner>();
+            HotkeySettingsLoader = ServiceProvider.GetService<IHotkeySettingsLoader>();
             OnUICommandsSourceSet(_uiCommandsSource);
         }
     }
@@ -76,6 +84,18 @@ public class GitModuleControl : GitExtensionsControl, IGitModuleControl
     /// </summary>
     [Browsable(false)]
     public IGitUICommands UICommands => UICommandsSource.UICommands;
+
+    /// <summary>
+    ///  Gets the owning control's scripts manager for script commands and menus.
+    /// </summary>
+    protected IScriptsManager ScriptsManager
+    {
+        get
+        {
+            _ = UICommandsSource;
+            return _scriptsManager ?? throw new InvalidOperationException("Script commands require a scripts manager.");
+        }
+    }
 
     IGitUICommands IGitModuleControl.UICommands => UICommandsSource.UICommands;
 
@@ -136,14 +156,13 @@ public class GitModuleControl : GitExtensionsControl, IGitModuleControl
 
         bool ExecuteScriptCommand()
         {
-            IScriptsManager scriptsManager = UICommands.GetRequiredService<IScriptsManager>();
-            ScriptInfo? scriptInfo = scriptsManager.GetScript(command);
+            ScriptInfo? scriptInfo = ScriptsManager.GetScript(command);
             if (scriptInfo is null)
             {
                 return false;
             }
 
-            IScriptsRunner scriptsRunner = UICommands.GetRequiredService<IScriptsRunner>();
+            IScriptsRunner scriptsRunner = _scriptsRunner ?? throw new InvalidOperationException("Script commands require a scripts runner.");
             _ = scriptsRunner.RunScript(scriptInfo, owner: this, UICommands, FindScriptOptionsProvider());
             return true;
         }

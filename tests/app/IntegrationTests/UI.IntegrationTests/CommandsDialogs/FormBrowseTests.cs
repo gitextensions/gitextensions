@@ -5,6 +5,7 @@ using GitCommands.Logging;
 using GitExtensions.Extensibility.Git;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUIPluginInterfaces;
 
 namespace GitExtensions.UITests.CommandsDialogs;
 
@@ -162,11 +163,10 @@ public class FormBrowseTests
         ObjectId otherCommit = ObjectId.Parse(otherRepository.CreateCommit("Commit in the repository switched to"));
 
         RunFormTest(
-            form =>
+            testDriverAsync: async form =>
             {
-                WaitForRevisionsToBeLoaded(form);
-
                 RevisionGridControl revisionGrid = form.GetTestAccessor().RevisionGrid;
+                await revisionGrid.WaitForRefreshAsync();
                 revisionGrid.GetRevision(otherCommit).Should().BeNull();
 
                 // Pretend that the revisions of the current repository are still being loaded
@@ -174,11 +174,8 @@ public class FormBrowseTests
 
                 form.SetWorkingDir(otherRepository.Module.WorkingDir);
 
-                UITest.ProcessUntil(
-                    "loading the revisions of the repository switched to",
-                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete && revisionGrid.GetRevision(otherCommit) is not null,
-                    maxMilliseconds: 10_000);
-
+                await revisionGrid.WaitForRefreshAsync();
+                revisionGrid.GetRevision(otherCommit).Should().NotBeNull();
                 revisionGrid.GetTestAccessor().IsRefreshingRevisions.Should().BeFalse();
             });
     }
@@ -187,11 +184,10 @@ public class FormBrowseTests
     public void Refreshing_the_grid_while_it_is_refreshing_should_reload_the_grid()
     {
         RunFormTest(
-            form =>
+            testDriverAsync: async form =>
             {
-                WaitForRevisionsToBeLoaded(form);
-
                 RevisionGridControl revisionGrid = form.GetTestAccessor().RevisionGrid;
+                await revisionGrid.WaitForRefreshAsync();
                 ObjectId newCommit = ObjectId.Parse(_referenceRepository.CreateCommit("Commit created after the grid was loaded"));
                 revisionGrid.GetRevision(newCommit).Should().BeNull();
 
@@ -200,11 +196,8 @@ public class FormBrowseTests
 
                 form.GetTestAccessor().RefreshRevisions();
 
-                UITest.ProcessUntil(
-                    "reloading the revisions",
-                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete && revisionGrid.GetRevision(newCommit) is not null,
-                    maxMilliseconds: 10_000);
-
+                await revisionGrid.WaitForRefreshAsync();
+                revisionGrid.GetRevision(newCommit).Should().NotBeNull();
                 revisionGrid.GetTestAccessor().IsRefreshingRevisions.Should().BeFalse();
             });
     }
@@ -398,6 +391,43 @@ public class FormBrowseTests
                 }
             },
             commands);
+    }
+
+    [Test]
+    public void SetWorkingDir_should_retarget_the_existing_commit_data_manager()
+    {
+        const string messageA = "Head in repository A";
+        const string messageB = "Head in repository B";
+        using ReferenceRepository other = new();
+        ObjectId headA = ObjectId.Parse(_referenceRepository.CreateCommit(messageA));
+        ObjectId headB = ObjectId.Parse(other.CreateCommit(messageB));
+
+        RunFormTest(form =>
+        {
+            ICommitDataManager manager = form.GetTestAccessor().CommitDataManager;
+            VerifyHead(manager, headA, messageA);
+            (manager.GetCommitData(headA.ToString())?.ObjectId).Should().Be(headA);
+
+            form.SetWorkingDir(other.Module.WorkingDir);
+            VerifyHead(manager, headB, messageB);
+            manager.GetCommitData(headA.ToString()).Should().BeNull();
+            form.SetWorkingDir(_referenceRepository.Module.WorkingDir);
+            VerifyHead(manager, headA, messageA);
+            (manager.GetCommitData(headA.ToString())?.ObjectId).Should().Be(headA);
+
+            form.SetWorkingDir("");
+            manager.GetCommitData("HEAD").Should().BeNull();
+        });
+
+        return;
+
+        static void VerifyHead(ICommitDataManager manager, ObjectId expectedId, string expectedMessage)
+        {
+            CommitData? head = manager.GetCommitData("HEAD");
+            head.Should().NotBeNull();
+            head.ObjectId.Should().Be(expectedId);
+            head.Body.TrimEnd().Should().Be(expectedMessage);
+        }
     }
 
     [Test]
