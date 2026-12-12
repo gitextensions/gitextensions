@@ -10,6 +10,7 @@ using GitUI.CommandsDialogs;
 using GitUI.Editor;
 using GitUI.ScriptsEngine;
 using GitUI.UserControls;
+using GitUIPluginInterfaces;
 using ICSharpCode.TextEditor;
 using NSubstitute;
 
@@ -18,6 +19,17 @@ namespace GitExtensions.UITests.CommandsDialogs;
 [Apartment(ApartmentState.STA)]
 public class FormCommitTests
 {
+    private const string _firstChangeMessage = "first change";
+
+    private const string _secondChangeMessage = "second change";
+
+    private const string _line2ChangeMessage = "line2\n";
+
+    private const string _line18nMessage = "line18\n";
+
+    private const string _commitTxtMessage = "commit.txt";
+    private const string _resetTxtMessage = "reset.txt";
+
     // Created once for the fixture
     private ReferenceRepository _referenceRepository = null!;
 
@@ -823,6 +835,235 @@ public class FormCommitTests
             stagedAndRenamed.Should().NotBeNull();
             stagedAndRenamed!.Item.IsRenamed.Should().BeTrue();
         });
+    }
+
+    [Test]
+    public void StageHunk_should_stage_hunk_at_caret_when_selection_spans_hunks()
+    {
+        RunFormTest(form =>
+        {
+            FormCommit.TestAccessor ta = form.GetTestAccessor();
+
+            FileViewer.TestAccessor selectedDiff = ta.SelectedDiff.GetTestAccessor();
+            FileViewerInternal selectedDiffInternal = selectedDiff.FileViewerInternal;
+
+            // Two changes far enough apart to be in separate hunks
+            string contents = string.Concat(Enumerable.Range(1, 20).Select(i => $"line{i}\n"));
+            _referenceRepository.CreateCommit("commit", contents, "hunks.txt");
+            _referenceRepository.CreateRepoFile("hunks.txt", contents.Replace(_line2ChangeMessage, _firstChangeMessage + "\n").Replace(_line18nMessage, _secondChangeMessage + "\n"));
+
+            ta.RescanChanges();
+            AsyncTestHelper.JoinPendingOperations();
+
+            ta.UnstagedList.SelectedGitItem = ta.UnstagedList.AllItems.Single(i => i.Item.Name == "hunks.txt").Item;
+            selectedDiffInternal.Focus();
+            AsyncTestHelper.JoinPendingOperations();
+
+            TextAreaControl textArea = selectedDiffInternal.GetTestAccessor().TextEditor.ActiveTextAreaControl;
+            int firstChangeLine = LineOf("+" + _firstChangeMessage);
+            int secondChangeLine = LineOf("+" + _secondChangeMessage);
+            firstChangeLine.Should().BeLessThan(secondChangeLine);
+
+            // Select from the first hunk down into the second hunk, so the caret ends up in the second hunk
+            textArea.Caret.Position = new TextLocation(1, secondChangeLine);
+            textArea.SelectionManager.SetSelection(new TextLocation(1, firstChangeLine), new TextLocation(1, secondChangeLine));
+
+            selectedDiff.ExecuteCommand(FileViewer.Command.StageHunk).Should().BeTrue();
+            AsyncTestHelper.JoinPendingOperations();
+
+            string stagedDiff = _referenceRepository.Module.GitExecutable.GetOutput("diff --cached -- hunks.txt");
+            stagedDiff.Should().Contain("+" + _secondChangeMessage);
+            stagedDiff.Should().NotContain("+" + _firstChangeMessage);
+
+            int LineOf(string text)
+            {
+                int offset = textArea.Document.TextContent.IndexOf(text, StringComparison.Ordinal);
+                offset.Should().BeGreaterThanOrEqualTo(0);
+                return textArea.Document.GetLineNumberForOffset(offset);
+            }
+        });
+    }
+
+    [Test]
+    public void UnstageHunk_should_unstage_only_the_hunk_at_caret()
+    {
+        RunFormTest(form =>
+        {
+            FormCommit.TestAccessor ta = form.GetTestAccessor();
+
+            FileViewer.TestAccessor selectedDiff = ta.SelectedDiff.GetTestAccessor();
+            FileViewerInternal selectedDiffInternal = selectedDiff.FileViewerInternal;
+
+            // Two staged changes far enough apart to be in separate hunks
+            string contents = string.Concat(Enumerable.Range(1, 20).Select(i => $"line{i}\n"));
+            _referenceRepository.CreateCommit("commit", contents, "unstage.txt");
+            _referenceRepository.CreateRepoFile("unstage.txt", contents.Replace(_line2ChangeMessage, _firstChangeMessage + "\n").Replace(_line18nMessage, _secondChangeMessage + "\n"));
+            _referenceRepository.Module.GitExecutable.GetOutput("add -- unstage.txt");
+
+            ta.RescanChanges();
+            AsyncTestHelper.JoinPendingOperations();
+
+            ta.StagedList.SelectedGitItem = ta.StagedList.AllItems.Single(i => i.Item.Name == "unstage.txt").Item;
+            selectedDiffInternal.Focus();
+            AsyncTestHelper.JoinPendingOperations();
+
+            // Caret in the first hunk, nothing selected
+            TextAreaControl textArea = selectedDiffInternal.GetTestAccessor().TextEditor.ActiveTextAreaControl;
+            int offset = textArea.Document.TextContent.IndexOf("+" + _firstChangeMessage, StringComparison.Ordinal);
+            offset.Should().BeGreaterThanOrEqualTo(0);
+            textArea.SelectionManager.ClearSelection();
+            textArea.Caret.Position = new TextLocation(1, textArea.Document.GetLineNumberForOffset(offset));
+
+            selectedDiff.ExecuteCommand(FileViewer.Command.UnstageHunk).Should().BeTrue();
+            AsyncTestHelper.JoinPendingOperations();
+
+            string stagedDiff = _referenceRepository.Module.GitExecutable.GetOutput("diff --cached -- unstage.txt");
+            stagedDiff.Should().Contain("+" + _secondChangeMessage);
+            stagedDiff.Should().NotContain("+" + _firstChangeMessage);
+
+            string unstagedDiff = _referenceRepository.Module.GitExecutable.GetOutput("diff -- unstage.txt");
+            unstagedDiff.Should().Contain("+" + _firstChangeMessage);
+            unstagedDiff.Should().NotContain("+" + _secondChangeMessage);
+        });
+    }
+
+    [Test]
+    public void StageHunk_should_apply_only_the_hunk_at_caret_from_a_commit()
+    {
+        RunFormTest(async form =>
+        {
+            // A commit with two changes far enough apart to be in separate hunks, then go back to its parent
+            string contents = string.Concat(Enumerable.Range(1, 20).Select(i => $"line{i}\n"));
+            _referenceRepository.CreateCommit("base", contents, _commitTxtMessage);
+            string commitId = _referenceRepository.CreateCommit("changes", contents.Replace(_line2ChangeMessage, _firstChangeMessage + "\n").Replace(_line18nMessage, _secondChangeMessage + "\n"), _commitTxtMessage);
+            _referenceRepository.Module.GitExecutable.GetOutput("reset --hard HEAD~1");
+
+            FileViewer.TestAccessor diff = await ViewCommitDiffWithCaretAtAsync(form, commitId, _commitTxtMessage, "+" + _secondChangeMessage);
+
+            diff.ExecuteCommand(FileViewer.Command.StageHunk).Should().BeTrue();
+            AsyncTestHelper.JoinPendingOperations();
+
+            string stagedDiff = _referenceRepository.Module.GitExecutable.GetOutput("diff --cached -- commit.txt");
+            stagedDiff.Should().Contain("+" + _secondChangeMessage);
+            stagedDiff.Should().NotContain(_firstChangeMessage);
+
+            string fileContents = File.ReadAllText(Path.Combine(_referenceRepository.Module.WorkingDir, _commitTxtMessage)).ReplaceLineEndings("\n");
+            fileContents.Should().Contain(_secondChangeMessage).And.Contain(_line2ChangeMessage).And.NotContain(_firstChangeMessage);
+        });
+    }
+
+    [Test]
+    public void ResetHunk_should_reset_only_the_hunk_at_caret_in_unstaged_changes()
+    {
+        RunFormTest(form =>
+        {
+            FormCommit.TestAccessor ta = form.GetTestAccessor();
+
+            FileViewer.TestAccessor selectedDiff = ta.SelectedDiff.GetTestAccessor();
+            FileViewerInternal selectedDiffInternal = selectedDiff.FileViewerInternal;
+
+            string contents = string.Concat(Enumerable.Range(1, 20).Select(i => $"line{i}\n"));
+            _referenceRepository.CreateCommit("base", contents, _resetTxtMessage);
+            _referenceRepository.CreateRepoFile(_resetTxtMessage, contents.Replace(_line2ChangeMessage, _firstChangeMessage + "\n").Replace(_line18nMessage, _secondChangeMessage + "\n"));
+
+            ta.RescanChanges();
+            AsyncTestHelper.JoinPendingOperations();
+
+            ta.UnstagedList.SelectedGitItem = ta.UnstagedList.AllItems.Single(i => i.Item.Name == _resetTxtMessage).Item;
+            selectedDiffInternal.Focus();
+            AsyncTestHelper.JoinPendingOperations();
+
+            // Caret in the first hunk, nothing selected
+            TextAreaControl textArea = selectedDiffInternal.GetTestAccessor().TextEditor.ActiveTextAreaControl;
+            int offset = textArea.Document.TextContent.IndexOf("+" + _firstChangeMessage, StringComparison.Ordinal);
+            offset.Should().BeGreaterThanOrEqualTo(0);
+            textArea.SelectionManager.ClearSelection();
+            textArea.Caret.Position = new TextLocation(1, textArea.Document.GetLineNumberForOffset(offset));
+
+            // Resetting uncommitted changes asks for confirmation: answer Yes
+            selectedDiff.ResetSelectedLinesConfirmationDialog.Created += (s, e) =>
+            {
+                selectedDiff.ResetSelectedLinesConfirmationDialog.Buttons[0].PerformClick();
+            };
+            selectedDiff.ExecuteCommand(FileViewer.Command.ResetHunk).Should().BeTrue();
+            AsyncTestHelper.JoinPendingOperations();
+
+            string fileContents = File.ReadAllText(Path.Combine(_referenceRepository.Module.WorkingDir, _resetTxtMessage)).ReplaceLineEndings("\n");
+            fileContents.Should().Contain(_line2ChangeMessage).And.Contain(_secondChangeMessage).And.NotContain(_firstChangeMessage);
+            _referenceRepository.Module.GitExecutable.GetOutput("diff --cached -- reset.txt").Should().BeEmpty();
+        });
+    }
+
+    [Test]
+    public void Line_and_hunk_commands_should_do_nothing_in_a_combined_diff()
+    {
+        RunFormTest(async form =>
+        {
+            // The file exists, so only the combined diff view mode can disable line patching
+            string commitId = _referenceRepository.CreateCommit("base", "a\nb\nc\n", "merged.txt");
+            GitRevision revision = _referenceRepository.Module.GetRevision(ObjectId.Parse(commitId));
+            FileStatusItem item = new(new GitRevision(ObjectId.CombinedDiffId), revision, new GitItemStatus("merged.txt"));
+            const string combinedDiff = "diff --cc merged.txt\nindex 1111111,2222222..3333333\n--- a/merged.txt\n+++ b/merged.txt\n@@@ -1,3 -1,3 +1,3 @@@\n  a\n- b\n +B\n++c\n";
+
+            FileViewer fileViewer = form.GetTestAccessor().SelectedDiff;
+            await fileViewer.ViewCombinedDiffAsync(item, combinedDiff, line: null, openWithDifftool: null);
+            AsyncTestHelper.JoinPendingOperations();
+
+            fileViewer.SupportLinePatching.Should().BeFalse();
+            FileViewer.TestAccessor accessor = fileViewer.GetTestAccessor();
+            accessor.ExecuteCommand(FileViewer.Command.StageHunk).Should().BeFalse();
+            accessor.ExecuteCommand(FileViewer.Command.ResetHunk).Should().BeFalse();
+            accessor.ExecuteCommand(FileViewer.Command.StageLines).Should().BeFalse();
+            accessor.ExecuteCommand(FileViewer.Command.ResetLines).Should().BeFalse();
+        });
+    }
+
+    [Test]
+    public void ResetHunk_should_revert_only_the_hunk_at_caret_from_a_commit()
+    {
+        RunFormTest(async form =>
+        {
+            string contents = string.Concat(Enumerable.Range(1, 20).Select(i => $"line{i}\n"));
+            _referenceRepository.CreateCommit("base", contents, _commitTxtMessage);
+            string commitId = _referenceRepository.CreateCommit("changes", contents.Replace(_line2ChangeMessage, _firstChangeMessage + "\n").Replace(_line18nMessage, _secondChangeMessage + "\n"), _commitTxtMessage);
+
+            FileViewer.TestAccessor diff = await ViewCommitDiffWithCaretAtAsync(form, commitId, _commitTxtMessage, "+" + _secondChangeMessage);
+
+            diff.ExecuteCommand(FileViewer.Command.ResetHunk).Should().BeTrue();
+            AsyncTestHelper.JoinPendingOperations();
+
+            string stagedDiff = _referenceRepository.Module.GitExecutable.GetOutput("diff --cached -- commit.txt");
+            stagedDiff.Should().Contain("-" + _secondChangeMessage).And.Contain("+line18");
+            stagedDiff.Should().NotContain(_firstChangeMessage);
+
+            string fileContents = File.ReadAllText(Path.Combine(_referenceRepository.Module.WorkingDir, _commitTxtMessage)).ReplaceLineEndings("\n");
+            fileContents.Should().Contain(_firstChangeMessage).And.Contain(_line18nMessage).And.NotContain(_secondChangeMessage);
+        });
+    }
+
+    /// <summary>
+    /// Shows the diff of <paramref name="fileName"/> in <paramref name="commitId"/> in the commit form's diff viewer,
+    /// with the caret (and no selection) on the line starting with <paramref name="caretLine"/>.
+    /// </summary>
+    private async Task<FileViewer.TestAccessor> ViewCommitDiffWithCaretAtAsync(FormCommit form, string commitId, string fileName, string caretLine)
+    {
+        FileViewer fileViewer = form.GetTestAccessor().SelectedDiff;
+        GitModule module = _referenceRepository.Module;
+        GitRevision revision = module.GetRevision(ObjectId.Parse(commitId));
+        GitRevision parent = module.GetRevision(revision.FirstParentId);
+        GitItemStatus item = module.GetDiffFilesWithSubmodulesStatus(parent.ObjectId, revision.ObjectId, parent.ObjectId, excludeSkipWorktreeFiles: false, UntrackedFilesMode.No, CancellationToken.None)
+            .Single(i => i.Name == fileName);
+
+        await fileViewer.ViewChangesAsync(new FileStatusItem(parent, revision, item), CancellationToken.None);
+        AsyncTestHelper.JoinPendingOperations();
+
+        FileViewer.TestAccessor accessor = fileViewer.GetTestAccessor();
+        TextAreaControl textArea = accessor.FileViewerInternal.GetTestAccessor().TextEditor.ActiveTextAreaControl;
+        int offset = textArea.Document.TextContent.IndexOf(caretLine, StringComparison.Ordinal);
+        offset.Should().BeGreaterThanOrEqualTo(0);
+        textArea.SelectionManager.ClearSelection();
+        textArea.Caret.Position = new TextLocation(1, textArea.Document.GetLineNumberForOffset(offset));
+        return accessor;
     }
 
     private void RunGeometryMemoryTest(Func<FormCommit, Rectangle> boundsAccessor, Action<Rectangle, Rectangle> testDriver)
