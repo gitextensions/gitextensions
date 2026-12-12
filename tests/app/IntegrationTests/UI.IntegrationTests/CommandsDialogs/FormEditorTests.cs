@@ -15,6 +15,9 @@ public class FormEditorTests
     // Created once for each test
     private GitUICommands _commands = null!;
 
+    // The editor uses the extension to choose between text, an image, and a hex dump.
+    private string TextFilePath => Path.Combine(_referenceRepository.Module.WorkingDir, "editor.txt");
+
     [SetUp]
     public void SetUp()
     {
@@ -31,7 +34,7 @@ public class FormEditorTests
     [Test]
     public void HasChanges_updated_correctly()
     {
-        string filePath = Path.Combine(_referenceRepository.Module.WorkingDir, Path.GetRandomFileName());
+        string filePath = TextFilePath;
 
         try
         {
@@ -68,7 +71,7 @@ public class FormEditorTests
     [Test]
     public void Should_set_linenumber_correctly()
     {
-        string filePath = Path.Combine(_referenceRepository.Module.WorkingDir, Path.GetRandomFileName());
+        string filePath = TextFilePath;
 
         try
         {
@@ -125,7 +128,7 @@ public class FormEditorTests
         (_commands.Module.FilesEncoding.GetPreamble().SequenceEqual(UTF8Encoding.Default.GetPreamble())
             || _commands.Module.FilesEncoding.GetPreamble().SequenceEqual(encoding.GetPreamble())).Should().BeTrue();
 
-        string filePath = Path.Combine(_referenceRepository.Module.WorkingDir, Path.GetRandomFileName());
+        string filePath = TextFilePath;
 
         try
         {

@@ -1,5 +1,6 @@
 ﻿using CommonTestUtils;
 using GitCommands;
+using GitCommands.Config;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.UITests;
 using GitUI;
@@ -19,28 +20,32 @@ public sealed class RunCommandTests
     private const string CompareBranchName = "compare-base";
     private const string CompareTagName = "compare-tag";
 
-    // Created once for the fixture
-    private ReferenceRepository _referenceRepository = null!;
+    private string _toolConfig = null!;
 
     // Created once for each test
+    private ReferenceRepository _referenceRepository = null!;
     private GitUICommands _commands = null!;
 
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
         AppSettings.SetDocumentationBaseUrl("33.33.33");
+
+        const string tool = "cmd";
+        string cmdPath = (Environment.GetEnvironmentVariable("COMSPEC") ?? @"C:\Windows\System32\cmd.exe").ToPosixPath();
+        ConfigFile config = new(string.Empty);
+        config.SetValue($"difftool.{tool}.path", cmdPath);
+        config.SetValue($"mergetool.{tool}.path", cmdPath);
+        config.SetValue("diff.guitool", tool);
+        config.SetValue("merge.guitool", tool);
+        _toolConfig = config.GetAsString();
     }
 
     [SetUp]
     public void SetUp()
     {
         _referenceRepository = new ReferenceRepository();
-
-        string cmdPath = (Environment.GetEnvironmentVariable("COMSPEC") ?? "C:/WINDOWS/system32/cmd.exe").ToPosixPath().QuoteNE();
-        _referenceRepository.Module.GitExecutable.RunCommand($"config --local difftool.cmd.path {cmdPath}").Should().BeTrue();
-        _referenceRepository.Module.GitExecutable.RunCommand($"config --local mergetool.cmd.path {cmdPath}").Should().BeTrue();
-        _referenceRepository.Module.GitExecutable.RunCommand("config --local diff.guitool cmd").Should().BeTrue();
-        _referenceRepository.Module.GitExecutable.RunCommand("config --local merge.guitool cmd").Should().BeTrue();
+        File.AppendAllText(Path.Combine(_referenceRepository.Module.WorkingDirGitDir, "config"), _toolConfig);
 
         AppSettings.UseConsoleEmulatorForCommands.Value = false;
         AppSettings.CloseProcessDialog.Value = true;

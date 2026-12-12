@@ -39,7 +39,7 @@ jobs:
     # A separate job for test takes too much time for transferring artifacts and setting up the job.
     # So we build and test in the same job, but upload test results as a separate artifact to be consumed by the test-report job.
     runs-on: ${{ inputs.os }}
-    # Hangs are caught quickly by --blame-hang-timeout on the test step, so the job cap only needs to accommodate a
+    # Hangs are caught quickly by --hangdump-timeout on the test step, so the job cap only needs to accommodate a
     # healthy run. The arm64 runner executes the suite ~2x slower than x64 and needs more than 30 min, so give it a
     # higher cap; x64 keeps the tighter cap.
     timeout-minutes: ${{ inputs.os == 'windows-11-arm' && 60 || 30 }}
@@ -192,17 +192,13 @@ jobs:
 
     - name: Run tests
       if: ${{ !inputs.release }}
-      # -m:1 runs the test projects sequentially (one test host at a time). The suite already serializes assemblies
-      # via a machine-wide named semaphore (CommonTestUtils.TestAppSettingsAttribute), so parallel hosts gain nothing
-      # and merely sit idle waiting for that semaphore; --blame-hang-timeout then kills those idle waiters as if hung.
-      # Sequential execution removes the idle waiters so the hang timeout only ever fires on a genuinely stuck test.
-      #
-      # --blame-hang-timeout is a per-test cap: any single test running longer than this is treated as hung, then
-      # aborted and named in a Sequence_*.xml, so a deadlocked test fails fast instead of eating the whole job timeout.
-      # The slowest healthy test is ~25s on x64 / ~50s on the slower arm64 runner, so 3m leaves ample headroom.
-      # --blame-hang-dump-type mini captures a minidump (all managed thread stacks) of the hung test host so the
-      # actual deadlock is diagnosable from the artifact, instead of only knowing which test was running.
-      run: dotnet test -c Release -m:1 --no-restore --no-build --nologo --verbosity q --test-adapter-path:. --logger:trx --blame-hang-timeout 3m --blame-hang-dump-type mini /bl:artifacts\log\tests.binlog
+      # Run one module at a time on CI; separate local test hosts have private profiles and need no shared lock.
+      # Capture a minidump if a test host stops reporting progress.
+      run: >-
+        dotnet test -c Release --no-build --max-parallel-test-modules 1
+        --results-directory artifacts\Release\TestsResults --report-trx
+        --hangdump --hangdump-timeout 3m --hangdump-type Mini
+        -bl:artifacts\log\tests.binlog
 
     - name: Upload test results
       id: upload-test-results
@@ -211,13 +207,14 @@ jobs:
       with:
         # Suffixed with the runner architecture so parallel matrix legs do not collide on a shared artifact name.
         name: test-results-${{ runner.arch }}
-        path: 'artifacts\Release\TestsResults\**\*.trx'
+        # Only upload per-module reports. Newer SDKs also write a merged copy in a subdirectory.
+        path: 'artifacts\Release\TestsResults\*.trx'
         retention-days: 7
         if-no-files-found: ignore
 
     - name: Upload build logs on failure
       # Also run on cancellation (e.g. the job hits its timeout while a test is stuck) so a stuck pipeline still
-      # yields the hang dump and blame sequence needed to diagnose the deadlock, not just on a clean step failure.
+      # yields the hang dump needed to diagnose the deadlock, not just on a clean step failure.
       if: failure() || cancelled()
       uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
       with:
@@ -227,7 +224,6 @@ jobs:
           artifacts\**\log\**\*.binlog
           **\English*.xlf
           artifacts\Release\**\*.dgml
-          **\Sequence_*.xml
           **\*.dmp
         retention-days: 7
         if-no-files-found: ignore
