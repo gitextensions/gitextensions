@@ -79,6 +79,9 @@ public sealed class Executable : IExecutable
         private readonly Encoding? _errorEncoding;
         private readonly MemoryStream? _errorOutputStream;
         private readonly ProcessOperation _logOperation;
+        private readonly Task _outputErrDrainTask = Task.CompletedTask;
+        private readonly Task _outputStdDrainTask = Task.CompletedTask;
+        private readonly TimeSpan _outDrainTimeout = TimeSpan.FromMilliseconds(500);
         private readonly Process _process;
         private readonly bool _redirectInput;
         private readonly bool _redirectOutput;
@@ -88,6 +91,7 @@ public sealed class Executable : IExecutable
         private bool _disposed;
         private bool _exitHandlerRemoved;
         private string? _errorOutput;
+        private Task? _processExitTask;
 
         public ProcessWrapper(string fileName,
                               string prefixArguments,
@@ -101,6 +105,15 @@ public sealed class Executable : IExecutable
                               bool throwOnErrorExit,
                               CancellationToken cancellationToken)
         {
+            // since Git 2.56 the command may fail without output redirection
+            bool forceRedirect = !redirectOutput && !createWindow && !useShellExecute;
+            if (forceRedirect)
+            {
+                Trace.WriteLine($"ProcessWrapper: Redirecting output to null stream for {fileName} {prefixArguments} {arguments}");
+                redirectOutput = true;
+                outputEncoding ??= Encoding.Default;
+            }
+
             DebugHelpers.Assert(redirectOutput == (outputEncoding is not null), "redirectOutput == (outputEncoding is not null)");
             _redirectInput = redirectInput;
             _redirectOutput = redirectOutput;
@@ -140,25 +153,25 @@ public sealed class Executable : IExecutable
 
             _logOperation = CommandLog.LogProcessStart($"{fileName} {prefixArguments}".Trim(), arguments, workDir);
 
-            _process.Exited += OnProcessExit;
-
             try
             {
                 try
                 {
-                    _process.Start();
+                    if (!_process.Start())
+                    {
+                        // Shell dispatch can succeed without creating an associated process.
+                        _exitHandlerRemoved = true;
+                        _logOperation.LogProcessEnd(exitCode: 0);
+                        _exitTaskCompletionSource.TrySetResult(0);
+                        Dispose();
+                        return;
+                    }
                 }
                 catch (Exception ex)
                 {
-                    _process.Exited -= OnProcessExit;
                     _exitHandlerRemoved = true;
                     _exitTaskCompletionSource.TrySetException(ex);
                     throw;
-                }
-
-                if (_errorOutputStream is not null)
-                {
-                    _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream, cancellationToken);
                 }
 
                 try
@@ -170,6 +183,23 @@ public sealed class Executable : IExecutable
                     // _process.Start() has succeeded, ignore the failure getting the _process.Id
                     _logOperation.LogProcessEnd(ex);
                 }
+
+                if (_errorOutputStream is not null)
+                {
+                    _outputErrDrainTask = _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream, cancellationToken);
+                }
+
+                if (forceRedirect)
+                {
+                    _outputStdDrainTask = _process.StandardOutput.BaseStream.CopyToAsync(Stream.Null, cancellationToken);
+                }
+
+                // Exit handling must not observe the drain tasks before they are initialized.
+                _process.Exited += OnProcessExit;
+                if (_process.HasExited)
+                {
+                    OnProcessExit(_process, EventArgs.Empty);
+                }
             }
             catch (Exception ex)
             {
@@ -180,11 +210,15 @@ public sealed class Executable : IExecutable
             }
         }
 
-        private void HandleProcessExit()
+        private async Task HandleProcessExitAsync()
         {
             try
             {
                 int exitCode = _process.ExitCode;
+                string fileName = _process.StartInfo.FileName;
+                string arguments = _process.StartInfo.Arguments;
+                string workingDirectory = _process.StartInfo.WorkingDirectory;
+                await _outputErrDrainTask.ConfigureAwait(continueOnCapturedContext: false);
                 string? errorOutput = ReadErrorOutput();
                 _logOperation.LogProcessEnd(exitCode, errorOutput);
 
@@ -192,9 +226,9 @@ public sealed class Executable : IExecutable
                 {
                     string errorMessage = errorOutput?.Length is > 0 ? errorOutput : "External program returned non-zero exit code.";
                     Exception ex
-                        = new ExternalOperationException(command: _process.StartInfo.FileName,
-                                _process.StartInfo.Arguments,
-                                _process.StartInfo.WorkingDirectory,
+                        = new ExternalOperationException(command: fileName,
+                                arguments,
+                                workingDirectory,
                                 exitCode,
                                 new Exception(errorMessage));
                     if (exitCode == NativeMethods.STATUS_CONTROL_C_EXIT)
@@ -245,7 +279,7 @@ public sealed class Executable : IExecutable
                 {
                     _process.Exited -= OnProcessExit;
                     _exitHandlerRemoved = true;
-                    HandleProcessExit();
+                    _processExitTask = HandleProcessExitAsync();
                 }
             }
         }
@@ -294,7 +328,15 @@ public sealed class Executable : IExecutable
         public void WaitForInputIdle() => _process.WaitForInputIdle();
 
 #pragma warning disable VSTHRD003 // Avoid awaiting foreign Tasks
-        public Task<int> WaitForExitAsync() => _exitTaskCompletionSource.Task;
+        public async Task<int> WaitForExitAsync()
+        {
+            int exitCode = await _exitTaskCompletionSource.Task.ConfigureAwait(continueOnCapturedContext: false);
+            await Task.WhenAll(
+                _outputStdDrainTask.WaitAsync(_outDrainTimeout, _cancellationToken),
+                _outputErrDrainTask.WaitAsync(_outDrainTimeout, _cancellationToken))
+                .ConfigureAwait(continueOnCapturedContext: false);
+            return exitCode;
+        }
 #pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
 
         public Task<int> WaitForExitAsync(CancellationToken token) => WaitForExitAsync().WithCancellation(token);
@@ -314,7 +356,7 @@ public sealed class Executable : IExecutable
 
                 if (!_exitHandlerRemoved)
                 {
-                    // HandleProcessExit directly, do not rely on event execution
+                    // HandleProcessExitAsync directly, do not rely on event execution
                     _process.Exited -= OnProcessExit;
                     _exitHandlerRemoved = true;
 
@@ -322,7 +364,7 @@ public sealed class Executable : IExecutable
                     {
                         if (_process.HasExited)
                         {
-                            HandleProcessExit();
+                            _processExitTask = HandleProcessExitAsync();
                         }
                         else if (_cancellationToken.IsCancellationRequested)
                         {
@@ -345,11 +387,48 @@ public sealed class Executable : IExecutable
                 }
             }
 
-            _process.Dispose();
+            if (_processExitTask is null)
+            {
+                _process.Dispose();
+            }
 
-            _logOperation.NotifyDisposed();
+            _ = DisposeResourcesAsync();
+        }
 
-            _errorOutputStream?.Dispose();
+        private async Task DisposeResourcesAsync()
+        {
+            try
+            {
+                try
+                {
+                    await Task.WhenAll(_processExitTask ?? Task.CompletedTask,
+                        _outputErrDrainTask.WaitAsync(_outDrainTimeout, _cancellationToken),
+                        _outputStdDrainTask.WaitAsync(_outDrainTimeout, _cancellationToken))
+                        .ConfigureAwait(continueOnCapturedContext: false);
+                }
+                catch (OperationCanceledException) when (_cancellationToken.IsCancellationRequested)
+                {
+                    // Cancellation also cancels the stream copies during process disposal.
+                }
+                catch (Exception ex)
+                {
+                    _logOperation.LogProcessEnd(ex);
+                }
+                finally
+                {
+                    _process.Dispose();
+                    if (_errorOutputStream is not null)
+                    {
+                        await _errorOutputStream.DisposeAsync().ConfigureAwait(continueOnCapturedContext: false);
+                    }
+
+                    _logOperation.NotifyDisposed();
+                }
+            }
+            catch
+            {
+                // give up
+            }
         }
     }
 
