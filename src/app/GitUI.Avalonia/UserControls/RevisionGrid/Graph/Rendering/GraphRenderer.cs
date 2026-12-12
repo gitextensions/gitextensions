@@ -27,7 +27,8 @@ internal static class GraphRenderer
         Func<int, IRevisionGraphRow?> getSegmentsForRow,
         RevisionGraphDrawStyle revisionGraphDrawStyle,
         ObjectId headId,
-        IReadOnlySet<ObjectId>? hoverHighlightedIds = null)
+        IReadOnlySet<ObjectId>? hoverHighlightedIds = null,
+        double renderScaling = 1)
     {
         DrawItem();
 
@@ -70,7 +71,9 @@ internal static class GraphRenderer
 
                 bool? isHoverHighlighted = hoverHighlightedIds?.Contains(revisionGraphSegment.Child.Objectid);
                 IBrush laneBrush = GetBrushForLaneInfo(revisionGraphSegment.LaneInfo, revisionGraphSegment.Child.IsRelative, revisionGraphDrawStyle, isHoverHighlighted);
-                Pen lanePen = new(laneBrush, LaneLineWidth);
+
+                // WinForms rounds the scaled lane pen to a whole physical pixel.
+                Pen lanePen = new(laneBrush, Math.Round(LaneLineWidth * renderScaling) / renderScaling);
                 SegmentRenderer segmentRenderer = new(new Context(config, g, lanePen, LaneWidth, rowHeight));
 
                 if (config.RenderGraphWithDiagonals)
@@ -134,7 +137,7 @@ internal static class GraphRenderer
 
                     // The source pen uses raw native WindowText, not the configurable CSS role.
                     System.Drawing.Color outlineColor = NativeRevisionGraphNodeRaster.GetOutlineColor();
-                    Pen pen = new(new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(outlineColor)), 2);
+                    Pen pen = new(new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(outlineColor)), 2 / renderScaling);
                     if (square)
                     {
                         g.DrawRectangle(brush: null, pen, ToAvalonia(nodeRect));
