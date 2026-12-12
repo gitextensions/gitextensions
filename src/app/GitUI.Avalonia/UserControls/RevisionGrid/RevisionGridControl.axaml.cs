@@ -4487,6 +4487,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         GitRevision revision,
         RevisionGraphDrawStyle drawStyle,
         double rowHeight,
+        Avalonia.Point renderOrigin,
         IReadOnlySet<ObjectId>? hoverHighlightedIds = null)
     {
         if (_headId is not ObjectId headId
@@ -4506,7 +4507,8 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                 drawStyle,
                 headId,
                 hoverHighlightedIds,
-                WinFormsTextMeasurer.GetRenderScaling(this));
+                WinFormsTextMeasurer.GetRenderScaling(this),
+                renderOrigin);
             return true;
         }
         catch (Exception exception)

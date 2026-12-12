@@ -45,7 +45,7 @@ internal static class RevisionGridRefRenderer
 
     // Pixel width of the highlight frame drawn around a hovered ref label,
     // and the left-side offset used when drawing the nestled remote label.
-    private static double RefLabelHighlightWidth(double scale) => scale;
+    private static int RefLabelHighlightWidth(double scale) => Scale(1, scale);
 
     // WinForms scales and rounds individual dimensions in device pixels before layout.
     private static int Scale(int dimension, double scale) => (int)Math.Round(dimension * scale);
@@ -792,6 +792,7 @@ internal static class RevisionGridRefRenderer
             }
 
             using DrawingContext.PushedState pixelCoordinates = context.PushTransform(Matrix.CreateScale(OnePixel, OnePixel));
+            Point pixelOrigin = PixelStrokeAlignment.GetRenderOrigin(this) * _renderScaling;
             StreamGeometry geometry = CreateGeometry(capsuleBounds, Shape, PointWidthPixels, Scale(RefLabelCornerRadius, _renderScaling));
             DrawingColor drawingRefColor = ToDrawingColor(refBrush);
             DrawingColor windowColor = ToDrawingColor(CapsuleBackgroundBrush);
@@ -818,8 +819,12 @@ internal static class RevisionGridRefRenderer
                     : null;
 
             // frame
+            // The context already uses physical pixels. Align the fill with its frame.
             Pen outline = new(OutlineBrush, OutlineWidth, IsDashed ? DashedLine : null);
-            context.DrawGeometry(background, outline, geometry);
+            using (PixelStrokeAlignment.Push(context, OutlineWidth, renderScaling: 1, pixelOrigin))
+            {
+                context.DrawGeometry(background, outline, geometry);
+            }
 
             // For NotchLeft and PointLeft the point/notch occupies the left portion of the rect,
             // so the icon and text must be shifted right by pointWidth.
@@ -830,7 +835,8 @@ internal static class RevisionGridRefRenderer
             _iconRenderer?.Draw(context,
                 (int)capsuleBounds.X + iconXOffset + Scale(IconPaddingLeftRight, _renderScaling),
                 (int)capsuleBounds.Y,
-                (refBrush as ISolidColorBrush)?.Color ?? Colors.Gray);
+                (refBrush as ISolidColorBrush)?.Color ?? Colors.Gray,
+                pixelOrigin);
             int paddingLeftRight = Scale(PaddingLeftRight(Label), _renderScaling);
 
             // For PointLeft, offset by half pointWidth so text starts inside the point.
@@ -874,7 +880,7 @@ internal static class RevisionGridRefRenderer
 
             if (Parent is not NestledRefLabelPanel)
             {
-                DrawHighlightPath(context, capsuleBounds);
+                DrawHighlightPath(context, capsuleBounds, pixelOrigin);
             }
         }
 
@@ -897,15 +903,17 @@ internal static class RevisionGridRefRenderer
             }
 
             using DrawingContext.PushedState pixelCoordinates = context.PushTransform(Matrix.CreateScale(OnePixel, OnePixel));
-            DrawHighlightPath(context, capsuleBounds);
+            DrawHighlightPath(context, capsuleBounds, PixelStrokeAlignment.GetRenderOrigin(this) * _renderScaling);
         }
 
-        private void DrawHighlightPath(DrawingContext context, Rect capsuleBounds)
+        private void DrawHighlightPath(DrawingContext context, Rect capsuleBounds, Point pixelOrigin)
         {
             if (IsHighlighted)
             {
+                int width = RefLabelHighlightWidth(_renderScaling);
+                using DrawingContext.PushedState alignment = PixelStrokeAlignment.Push(context, width, renderScaling: 1, pixelOrigin);
                 context.DrawGeometry(null,
-                    new Pen(RefBrush, RefLabelHighlightWidth(_renderScaling), IsDashed ? DashedLine : null),
+                    new Pen(RefBrush, width, IsDashed ? DashedLine : null),
                     CreateGeometry(capsuleBounds, Shape, PointWidthPixels, Scale(RefLabelCornerRadius, _renderScaling)));
             }
         }

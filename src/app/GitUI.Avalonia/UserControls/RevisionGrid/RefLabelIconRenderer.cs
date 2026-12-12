@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Avalonia;
 using Avalonia.Media;
+using GitUI.Compat;
 using Color = Avalonia.Media.Color;
 using Point = Avalonia.Point;
 using Pen = Avalonia.Media.Pen;
@@ -45,7 +46,7 @@ internal abstract class RefLabelIconRenderer
     /// <summary>
     ///  Draws the icon with its left edge at <paramref name="x"/>, relative to the capsule top <paramref name="capsuleTop"/>.
     /// </summary>
-    public abstract void Draw(DrawingContext graphics, int x, int capsuleTop, Color color);
+    public abstract void Draw(DrawingContext graphics, int x, int capsuleTop, Color color, Point pixelOrigin);
 
     private sealed class ArrowIconRenderer : RefLabelIconRenderer
     {
@@ -66,7 +67,7 @@ internal abstract class RefLabelIconRenderer
 
         public override int Width => _height / 2;
 
-        public override void Draw(DrawingContext graphics, int x, int capsuleTop, Color color)
+        public override void Draw(DrawingContext graphics, int x, int capsuleTop, Color color, Point pixelOrigin)
         {
             Avalonia.Threading.Dispatcher.UIThread.VerifyAccess();
 
@@ -87,7 +88,16 @@ internal abstract class RefLabelIconRenderer
             }
 
             SolidColorBrush brush = new(color);
-            graphics.DrawGeometry(_filled ? brush : null, _filled ? null : new Pen(brush), geometry);
+            if (_filled)
+            {
+                graphics.DrawGeometry(brush, pen: null, geometry);
+            }
+            else
+            {
+                const int OutlineWidth = 1;
+                using DrawingContext.PushedState alignment = PixelStrokeAlignment.Push(graphics, OutlineWidth, renderScaling: 1, pixelOrigin);
+                graphics.DrawGeometry(null, new Pen(brush, OutlineWidth), geometry);
+            }
         }
     }
 
@@ -101,25 +111,25 @@ internal abstract class RefLabelIconRenderer
         private const float usedWidth = 0.834f;
 
         // Pixel width of the pen used to trace the cloud outline.
-        private readonly double _penWidth;
+        private readonly int _penWidth;
 
         private readonly int _size;
         private readonly int _offsetY;
 
         public CloudIconRenderer(in RefLabelIconMetrics metrics, double scale)
         {
-            _penWidth = scale;
+            _penWidth = (int)Math.Round(scale);
 
             // The cloud glyph is slightly larger than the text height so that it appears balanced next to the text,
             // and it is positioned such that its flat bottom sits on the text baseline.
             // The pen is centered on the path, so the visible bottom edge of the stroke is half a pen width lower.
             _size = metrics.TextHeight + 1;
-            _offsetY = metrics.TextBaselineOffset - (int)Math.Round(bottomRatio * _size) - (int)Math.Ceiling(_penWidth / 2);
+            _offsetY = metrics.TextBaselineOffset - (int)Math.Round(bottomRatio * _size) - (int)Math.Ceiling(_penWidth / 2d);
         }
 
         public override int Width => (int)Math.Round(usedWidth * _size);
 
-        public override void Draw(DrawingContext graphics, int x, int capsuleTop, Color color)
+        public override void Draw(DrawingContext graphics, int x, int capsuleTop, Color color, Point pixelOrigin)
         {
             Pen pen = new(new SolidColorBrush(color), _penWidth, lineJoin: PenLineJoin.Round);
             StreamGeometry geometry = new();
@@ -186,6 +196,7 @@ internal abstract class RefLabelIconRenderer
                 path.EndFigure(isClosed: false);
                 }
 
+            using DrawingContext.PushedState alignment = PixelStrokeAlignment.Push(graphics, _penWidth, renderScaling: 1, pixelOrigin);
             graphics.DrawGeometry(null, pen, geometry);
         }
     }
