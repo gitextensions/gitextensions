@@ -218,7 +218,10 @@ public sealed class Executable : IExecutable
                 string fileName = _process.StartInfo.FileName;
                 string arguments = _process.StartInfo.Arguments;
                 string workingDirectory = _process.StartInfo.WorkingDirectory;
-                await _outputErrDrainTask.ConfigureAwait(continueOnCapturedContext: false);
+
+                // The process has exited, but the output streams may not have been fully drained yet.
+                // Wait a short time, truncate rather than block indefinitely.
+                await _outputErrDrainTask.WaitAsync(_outDrainTimeout).ConfigureAwait(continueOnCapturedContext: false);
                 string? errorOutput = ReadErrorOutput();
                 _logOperation.LogProcessEnd(exitCode, errorOutput);
 
