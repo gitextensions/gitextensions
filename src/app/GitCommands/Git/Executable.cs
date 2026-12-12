@@ -1,4 +1,7 @@
-﻿using System.Diagnostics;
+﻿#if !WINDOWS
+using System.Buffers;
+#endif
+using System.Diagnostics;
 using System.Text;
 using GitCommands.Logging;
 using GitExtensions.Extensibility;
@@ -78,6 +81,10 @@ public sealed class Executable : IExecutable
         private readonly CancellationToken _cancellationToken;
         private readonly Encoding? _errorEncoding;
         private readonly MemoryStream? _errorOutputStream;
+#if !WINDOWS
+        private static readonly TimeSpan ErrorOutputDrainTimeout = TimeSpan.FromMilliseconds(250);
+        private readonly Task _errorOutputCopy = Task.CompletedTask;
+#endif
         private readonly ProcessOperation _logOperation;
         private readonly Process _process;
         private readonly bool _redirectInput;
@@ -140,7 +147,14 @@ public sealed class Executable : IExecutable
 
             _logOperation = CommandLog.LogProcessStart($"{fileName} {prefixArguments}".Trim(), arguments, workDir);
 
+#if WINDOWS
             _process.Exited += OnProcessExit;
+#else
+            if (_errorOutputStream is null)
+            {
+                _process.Exited += OnProcessExit;
+            }
+#endif
 
             try
             {
@@ -153,12 +167,27 @@ public sealed class Executable : IExecutable
                     _process.Exited -= OnProcessExit;
                     _exitHandlerRemoved = true;
                     _exitTaskCompletionSource.TrySetException(ex);
+
+                    // Construction failed, so no caller receives this private exit task.
+                    // Observe its fault before rethrowing the same startup exception.
+                    _ = _exitTaskCompletionSource.Task.Exception;
                     throw;
                 }
 
                 if (_errorOutputStream is not null)
                 {
+#if WINDOWS
                     _process.StandardError.BaseStream.CopyToAsync(_errorOutputStream, cancellationToken);
+#else
+                    _errorOutputCopy = CopyErrorOutputAsync(_process.StandardError, _errorOutputStream, cancellationToken);
+
+                    // A short-lived process can exit before the redirected error stream starts draining.
+                    _process.Exited += OnProcessExit;
+                    if (_process.HasExited)
+                    {
+                        OnProcessExit(_process, EventArgs.Empty);
+                    }
+#endif
                 }
 
                 try
@@ -235,7 +264,67 @@ public sealed class Executable : IExecutable
             }
         }
 
+#if !WINDOWS
         private void OnProcessExit(object? sender, EventArgs eventArgs)
+            => _ = CompleteAfterErrorOutputAsync();
+
+        private async Task CopyErrorOutputAsync(StreamReader reader, MemoryStream output, CancellationToken cancellationToken)
+        {
+            byte[] buffer = ArrayPool<byte>.Shared.Rent(4096);
+            try
+            {
+                // The copy owns the pipe. Descendants can still write after the wrapper completes or is disposed.
+                using StreamReader errorReader = reader;
+                Stream source = errorReader.BaseStream;
+                while (true)
+                {
+                    int count = await source.ReadAsync(buffer.AsMemory(), CancellationToken.None).ConfigureAwait(false);
+                    if (count == 0)
+                    {
+                        return;
+                    }
+
+                    lock (_lock)
+                    {
+                        if (_disposed || _exitHandlerRemoved || cancellationToken.IsCancellationRequested)
+                        {
+                            continue;
+                        }
+
+#pragma warning disable VSTHRD103 // This writes only to the in-memory diagnostic under the same lock used when reading it.
+                        output.Write(buffer, 0, count);
+#pragma warning restore VSTHRD103
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Trace.WriteLine(ex);
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(buffer);
+            }
+        }
+
+        private async Task CompleteAfterErrorOutputAsync()
+        {
+            try
+            {
+                await _errorOutputCopy.WaitAsync(ErrorOutputDrainTimeout).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                // A background child can inherit stderr and keep the pipe open after the command exits.
+            }
+
+            CompleteProcessExit();
+        }
+
+        private void CompleteProcessExit()
+#else
+        private void OnProcessExit(object? sender, EventArgs eventArgs)
+#endif
         {
             lock (_lock)
             {
@@ -317,7 +406,6 @@ public sealed class Executable : IExecutable
                     // HandleProcessExit directly, do not rely on event execution
                     _process.Exited -= OnProcessExit;
                     _exitHandlerRemoved = true;
-
                     try
                     {
                         if (_process.HasExited)
@@ -327,7 +415,7 @@ public sealed class Executable : IExecutable
                         else if (_cancellationToken.IsCancellationRequested)
                         {
                             // Directly kill the process because Ctrl+C does not reach the git process how we start it
-                            _process.Kill();
+                            _process.Kill(entireProcessTree: true);
 
                             OperationCanceledException ex = new("Process killed");
                             _logOperation.LogProcessEnd(ex);

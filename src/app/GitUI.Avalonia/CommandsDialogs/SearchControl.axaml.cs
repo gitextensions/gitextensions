@@ -1,0 +1,382 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using GitCommands;
+using GitUI.Compat;
+using GitUI.Theming;
+using DrawingColor = System.Drawing.Color;
+using WinFormsBorderStyle = GitExtensions.Shims.WinForms.BorderStyle;
+using AvaloniaSize = Avalonia.Size;
+
+namespace GitUI.CommandsDialogs;
+
+// Avalonia compiled XAML cannot target an open generic class. This non-generic visual base
+// is the framework-required shell; SearchControl<T> below retains the original public API.
+public partial class SearchControl : UserControl
+{
+    public SearchControl()
+    {
+        InitializeComponent();
+    }
+
+    // The non-generic AXAML shell owns the private fields used by the generic search logic.
+    protected TextBox SearchTextBox => txtSearchBox;
+
+    protected ListBox SearchResultList => listBoxSearchResult;
+
+    protected Border SearchTextBoxBorder => (Border)txtSearchBox.Parent!;
+}
+
+public partial class SearchControl<T> : SearchControl, IDisposable where T : class
+{
+    private readonly Func<string, IEnumerable<T>> _getCandidates;
+    private readonly Action<AvaloniaSize> _onSizeChanged;
+    private readonly AsyncLoader _backgroundLoader = new();
+    private bool _isUpdatingTextFromCode;
+    private bool _disposed;
+    private DrawingColor _searchBoxBorderDefaultColor = System.Drawing.SystemColors.WindowFrame;
+    private DrawingColor _searchBoxBorderHoveredColor = System.Drawing.SystemColors.Highlight;
+    private DrawingColor _searchBoxBorderFocusedColor = System.Drawing.SystemColors.HotTrack;
+
+    public event Action? OnTextEntered;
+
+    public event Action? OnCancelled;
+
+    public event EventHandler? TextChanged;
+
+    // parity-scaffolding: lets tests await the exact candidate request after dismissing the suggestions.
+    internal Task PendingSearch { get; private set; } = Task.CompletedTask;
+
+    [AllowNull]
+    public string Text
+    {
+        get => SearchTextBox.Text ?? string.Empty;
+        set => SearchTextBox.Text = value;
+    }
+
+    public SearchControl(Func<string, IEnumerable<T>> getCandidates, Action<AvaloniaSize> onSizeChanged)
+    {
+        TextBox txtSearchBox = SearchTextBox;
+        ListBox listBoxSearchResult = SearchResultList;
+        txtSearchBox.LostFocus += delegate { CloseDropDownWhenLostFocus(); };
+        listBoxSearchResult.LostFocus += delegate { CloseDropDownWhenLostFocus(); };
+
+        _getCandidates = getCandidates;
+        _onSizeChanged = onSizeChanged;
+        WireEvents();
+        ApplySearchBoxBorderColor();
+        AutoFit();
+
+        void CloseDropDownWhenLostFocus()
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!SearchTextBox.IsKeyboardFocusWithin && !SearchResultList.IsKeyboardFocusWithin)
+                {
+                    CloseDropdown();
+                }
+            });
+        }
+    }
+
+    public void FocusSearchBox()
+    {
+        SearchTextBox.Focus();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+
+        // Avalonia cannot focus an unattached control; preserve the original Select() at the attachment boundary.
+        Dispatcher.UIThread.Post(
+            () =>
+            {
+                // WinForms Select() runs during construction and does not override a later
+                // explicit owner selection. Preserve that ordering when attachment is deferred.
+                if (!_disposed && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is null)
+                {
+                    SearchTextBox.Focus();
+                }
+            },
+            DispatcherPriority.Input);
+    }
+
+    public void CloseDropdown()
+    {
+        // A focus notification posted by Avalonia can arrive after the owning control closes.
+        if (_disposed)
+        {
+            return;
+        }
+
+        _backgroundLoader.Cancel();
+        SearchResultList.IsVisible = false;
+    }
+
+    public WinFormsBorderStyle SearchBoxBorderStyle
+    {
+        get => SearchTextBox.BorderThickness == new Thickness(2)
+            ? WinFormsBorderStyle.Fixed3D
+            : SearchTextBoxBorder.BorderThickness == default ? WinFormsBorderStyle.None : WinFormsBorderStyle.FixedSingle;
+        set
+        {
+            if (!Enum.IsDefined(value))
+            {
+                throw new ArgumentOutOfRangeException(nameof(value));
+            }
+
+            // Native TextBoxEx paints a custom border only in FixedSingle mode. Fixed3D
+            // retains TextBox chrome and its two-pixel non-client inset; None has neither.
+            SearchTextBox.BorderThickness = value == WinFormsBorderStyle.Fixed3D ? new Thickness(2) : default;
+            SearchTextBoxBorder.BorderThickness = value == WinFormsBorderStyle.FixedSingle ? new Thickness(1) : default;
+            SearchTextBox.Margin = value == WinFormsBorderStyle.FixedSingle ? new Thickness(-1) : default;
+
+            // Avalonia draws the editor over its parent's border when their bounds match.
+            SearchTextBox.Classes.Set("gitextensions-search-fixed-single", value == WinFormsBorderStyle.FixedSingle);
+            ApplySearchBoxBorderColor();
+        }
+    }
+
+    public DrawingColor SearchBoxBorderDefaultColor
+    {
+        get => _searchBoxBorderDefaultColor;
+        set
+        {
+            _searchBoxBorderDefaultColor = value;
+            ApplySearchBoxBorderColor();
+        }
+    }
+
+    public DrawingColor SearchBoxBorderHoveredColor
+    {
+        get => _searchBoxBorderHoveredColor;
+        set
+        {
+            _searchBoxBorderHoveredColor = value;
+            ApplySearchBoxBorderColor();
+        }
+    }
+
+    public DrawingColor SearchBoxBorderFocusedColor
+    {
+        get => _searchBoxBorderFocusedColor;
+        set
+        {
+            _searchBoxBorderFocusedColor = value;
+            ApplySearchBoxBorderColor();
+        }
+    }
+
+    private void SearchForCandidates(IEnumerable<T> candidates)
+    {
+        int selectionStart = SearchTextBox.SelectionStart;
+        int selectionEnd = SearchTextBox.SelectionEnd;
+        IReadOnlyList<T> items = candidates.Take(20).ToList();
+        SearchResultList.ItemsSource = items;
+
+        if (items.Count > 0)
+        {
+            SearchResultList.SelectedIndex = 0;
+        }
+
+        SearchTextBox.SelectionStart = selectionStart;
+        SearchTextBox.SelectionEnd = selectionEnd;
+        AutoFit();
+    }
+
+    private void AutoFit()
+    {
+        if (SearchResultList.ItemCount == 0)
+        {
+            SearchResultList.IsVisible = false;
+            return;
+        }
+
+        SearchResultList.IsVisible = true;
+
+        double renderScale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+        Typeface typeface = new(
+            SearchTextBox.FontFamily,
+            SearchTextBox.FontStyle,
+            SearchTextBox.FontWeight,
+            SearchTextBox.FontStretch);
+        double width = 300 / renderScale;
+        foreach (object? item in SearchResultList.Items)
+        {
+            FormattedText measuredText = new(
+                Convert.ToString(item) ?? string.Empty,
+                CultureInfo.CurrentUICulture,
+                FlowDirection.LeftToRight,
+                typeface,
+                SearchTextBox.FontSize,
+                foreground: null);
+            width = Math.Max(width, Math.Ceiling(measuredText.WidthIncludingTrailingWhitespace * renderScale) / renderScale);
+        }
+
+        // WinForms assigns this runtime popup size in physical pixels; Avalonia sizes in DIPs.
+        double lineHeight = SearchTextBox.FontSize;
+        if (FontManager.Current.TryGetGlyphTypeface(typeface, out GlyphTypeface? glyphTypeface))
+        {
+            FontMetrics metrics = glyphTypeface.Metrics;
+            lineHeight = metrics.LineSpacing * SearchTextBox.FontSize / metrics.DesignEmHeight;
+        }
+
+        // Avalonia may substitute a shorter platform font; preserve the WinForms 96-DPI default row height while allowing configured fonts to grow.
+        double itemHeight = Math.Max(15 * renderScale, Math.Floor(lineHeight * renderScale)) / renderScale;
+        double listHeight = Math.Min(800 / renderScale, itemHeight * (SearchResultList.ItemCount + 1))
+            + (2 / renderScale);
+        SearchResultList.Width = width;
+        SearchResultList.Height = listHeight;
+
+        _onSizeChanged(new AvaloniaSize(width, listHeight + Math.Max(22, SearchTextBox.Bounds.Height)));
+    }
+
+    public T? SelectedItem => (T?)SearchResultList.SelectedItem;
+
+    void IDisposable.Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        // The generic control can remain in the native tree while its owner releases the search.
+        _disposed = true;
+        SearchTextBox.TextChanging -= txtSearchBox_TextChange;
+        SearchTextBox.KeyDown -= txtSearchBox_KeyDown;
+        SearchTextBox.KeyUp -= txtSearchBox_KeyUp;
+        SearchResultList.DoubleTapped -= listBoxSearchResult_DoubleClick;
+        _backgroundLoader.Dispose();
+        SearchResultList.IsVisible = false;
+        GC.SuppressFinalize(this);
+    }
+
+    private void txtSearchBox_TextChange(object? sender, EventArgs e)
+    {
+        TextChanged?.Invoke(this, e);
+        if (_isUpdatingTextFromCode || _disposed)
+        {
+            return;
+        }
+
+        string selectedText = SearchTextBox.Text ?? string.Empty;
+
+        PendingSearch = _backgroundLoader.LoadAsync(() => _getCandidates(selectedText), SearchForCandidates);
+    }
+
+    private void txtSearchBox_KeyUp(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            ItemSelectedFromList();
+        }
+        else if (e.Key == Key.Escape)
+        {
+            SearchResultList.SelectedItem = null;
+            CloseDropdown();
+            e.Handled = true;
+            OnCancelled?.Invoke();
+        }
+    }
+
+    private void ItemSelectedFromList()
+    {
+        if (SearchResultList.SelectedItem is not null)
+        {
+            _isUpdatingTextFromCode = true;
+            try
+            {
+                SearchTextBox.Text = SearchResultList.SelectedItem.ToString();
+            }
+            finally
+            {
+                _isUpdatingTextFromCode = false;
+            }
+        }
+
+        CloseDropdown();
+        OnTextEntered?.Invoke();
+    }
+
+    private void txtSearchBox_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Down)
+        {
+            if (SearchResultList.ItemCount > 1)
+            {
+                SearchResultList.SelectedIndex = (SearchResultList.SelectedIndex + 1) % SearchResultList.ItemCount;
+                e.Handled = true;
+            }
+        }
+
+        if (e.Key == Key.Up)
+        {
+            if (SearchResultList.ItemCount > 1)
+            {
+                int newSelectedIndex = SearchResultList.SelectedIndex - 1;
+                if (newSelectedIndex < 0)
+                {
+                    newSelectedIndex = SearchResultList.ItemCount - 1;
+                }
+
+                SearchResultList.SelectedIndex = newSelectedIndex;
+                e.Handled = true;
+            }
+        }
+
+        if (e.Key == Key.Enter || e.Key == Key.Escape)
+        {
+            e.Handled = true;
+        }
+    }
+
+    private void listBoxSearchResult_DoubleClick(object? sender, TappedEventArgs e)
+    {
+        ItemSelectedFromList();
+    }
+
+    private void WireEvents()
+    {
+        TextBox txtSearchBox = SearchTextBox;
+        ListBox listBoxSearchResult = SearchResultList;
+
+        // WinForms TextChanged runs synchronously after Text is assigned. Avalonia's
+        // TextChanged is deferred until rendering; TextChanging preserves the source order.
+        txtSearchBox.TextChanging += txtSearchBox_TextChange;
+        txtSearchBox.KeyDown += txtSearchBox_KeyDown;
+        txtSearchBox.KeyUp += txtSearchBox_KeyUp;
+        txtSearchBox.GotFocus += (_, _) => ApplySearchBoxBorderColor();
+        txtSearchBox.LostFocus += (_, _) => ApplySearchBoxBorderColor();
+        SearchTextBoxBorder.PointerEntered += (_, _) => ApplySearchBoxBorderColor();
+        SearchTextBoxBorder.PointerExited += (_, _) => ApplySearchBoxBorderColor();
+        listBoxSearchResult.DoubleTapped += listBoxSearchResult_DoubleClick;
+    }
+
+    private void ApplySearchBoxBorderColor()
+    {
+        if (SearchBoxBorderStyle != WinFormsBorderStyle.FixedSingle)
+        {
+            return;
+        }
+
+        DrawingColor color = SearchTextBox.IsKeyboardFocusWithin
+            ? _searchBoxBorderFocusedColor
+            : SearchTextBoxBorder.IsPointerOver
+                ? _searchBoxBorderHoveredColor
+                : _searchBoxBorderDefaultColor;
+
+        // System.Drawing.Color preserves the native system-role identity. Resolve it at
+        // the presentation boundary so Linux and macOS do not paint ambient Windows defaults.
+        SearchTextBoxBorder.BorderBrush = new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(
+            color.IsSystemColor
+                ? AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, color.ToKnownColor())
+                : color));
+    }
+}
