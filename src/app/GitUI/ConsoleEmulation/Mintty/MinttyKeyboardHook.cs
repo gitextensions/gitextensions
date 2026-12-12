@@ -189,4 +189,11 @@ internal sealed class MinttyKeyboardHook : IDisposable
 
         return true;
     }
+
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor(MinttyKeyboardHook hook)
+    {
+        internal bool ShouldIntercept(VIRTUAL_KEY key, bool altDown) => hook.ShouldIntercept(key, altDown);
+    }
 }

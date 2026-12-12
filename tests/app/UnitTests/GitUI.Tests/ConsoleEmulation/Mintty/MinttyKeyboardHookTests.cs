@@ -8,15 +8,12 @@ namespace GitUITests.ConsoleEmulation.Mintty;
 [TestFixture]
 public sealed class MinttyKeyboardHookTests
 {
-    private static readonly MethodInfo _shouldInterceptMethod = typeof(MinttyKeyboardHook)
-        .GetMethod("ShouldIntercept", BindingFlags.NonPublic | BindingFlags.Instance)!;
-
     [Test]
     public void ShouldIntercept_with_interceptTabPress_disabled_does_not_intercept_plain_tab()
     {
         MinttyKeyboardHook hook = CreateHook(interceptTabPress: false);
 
-        InvokeShouldIntercept(hook, VIRTUAL_KEY.VK_TAB, altDown: false).Should().BeFalse();
+        hook.GetTestAccessor().ShouldIntercept(VIRTUAL_KEY.VK_TAB, altDown: false).Should().BeFalse();
     }
 
     [Test]
@@ -25,7 +22,7 @@ public sealed class MinttyKeyboardHookTests
         MinttyKeyboardHook hook = CreateHook(interceptTabPress: false);
         SetPressedModifiers(hook, VIRTUAL_KEY.VK_LCONTROL);
 
-        InvokeShouldIntercept(hook, VIRTUAL_KEY.VK_TAB, altDown: false).Should().BeTrue();
+        hook.GetTestAccessor().ShouldIntercept(VIRTUAL_KEY.VK_TAB, altDown: false).Should().BeTrue();
     }
 
     [Test]
@@ -34,7 +31,7 @@ public sealed class MinttyKeyboardHookTests
         MinttyKeyboardHook hook = CreateHook(interceptTabPress: false);
         SetPressedModifiers(hook, VIRTUAL_KEY.VK_LCONTROL, VIRTUAL_KEY.VK_LSHIFT);
 
-        InvokeShouldIntercept(hook, VIRTUAL_KEY.VK_TAB, altDown: false).Should().BeTrue();
+        hook.GetTestAccessor().ShouldIntercept(VIRTUAL_KEY.VK_TAB, altDown: false).Should().BeTrue();
     }
 
     [Test]
@@ -42,7 +39,7 @@ public sealed class MinttyKeyboardHookTests
     {
         MinttyKeyboardHook hook = CreateHook(interceptTabPress: true);
 
-        InvokeShouldIntercept(hook, VIRTUAL_KEY.VK_TAB, altDown: true).Should().BeFalse();
+        hook.GetTestAccessor().ShouldIntercept(VIRTUAL_KEY.VK_TAB, altDown: true).Should().BeFalse();
     }
 
     private static MinttyKeyboardHook CreateHook(bool interceptTabPress)
@@ -51,11 +48,6 @@ public sealed class MinttyKeyboardHookTests
             () => HWND.Null,
             () => HWND.Null,
             interceptTabPress);
-    }
-
-    private static bool InvokeShouldIntercept(MinttyKeyboardHook hook, VIRTUAL_KEY key, bool altDown)
-    {
-        return (bool)_shouldInterceptMethod.Invoke(hook, [key, altDown])!;
     }
 
     private static void SetPressedModifiers(MinttyKeyboardHook hook, params VIRTUAL_KEY[] keys)
