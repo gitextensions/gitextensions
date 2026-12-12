@@ -231,7 +231,11 @@ public partial class FormStatus : GitExtensionsDialog
             TaskbarProgress.SetProgress(TaskbarProgressBarState.Normal, progressValue, 100);
         }
 
-        Text = text;
+        // Show last progress message in the title, unless it's showing in the control body already
+        if (ConsoleCommandRunner is IPlainTextConsoleCommandRunner)
+        {
+            Text = text;
+        }
     }
 
     private void Start()
