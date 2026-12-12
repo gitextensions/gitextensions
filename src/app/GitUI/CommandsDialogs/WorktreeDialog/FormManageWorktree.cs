@@ -13,7 +13,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
     public bool ShouldRefreshRevisionGrid { get; private set; }
 
     public FormManageWorktree(IGitUICommands commands)
-        : base(commands, enablePositionRestore: false)
+        : base(commands, enablePositionRestore: true)
     {
         InitializeComponent();
 
