@@ -5,8 +5,9 @@ name: Label Lifecycle
 # Manages the author-feedback and no-recent-activity labels in real time:
 #
 #   * Add ":mailbox_with_no_mail: needs: author feedback" when a reviewer
-#     submits a non-approving, non-positive review, i.e. excluding those
+#     submits a non-approving, non-positive review, i.e. excluding human reviews
 #     beginning with '+<digit>' and Copilot reports containing "no open issues".
+#   * Add "status: ready" when Copilot reports containing "no open issues".
 #   * Remove ":mailbox_with_no_mail: needs: author feedback" when the *author*
 #     pushes, comments or reviews (PRs), or comments (issues).
 #   * Remove ":zzz: status: no recent activity" on any new pull request activity,
@@ -32,12 +33,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: label-lifecycle-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.id }}
+  group: label-lifecycle-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_sha || github.event.workflow_run.id }}
   cancel-in-progress: false
 
 env:
   FEEDBACK_LABEL: ":mailbox_with_no_mail: needs: author feedback"
   NO_ACTIVITY_LABEL: ":zzz: status: no recent activity"
+  READY_LABEL: "status: ready"
 
 jobs:
   # Add the author-feedback label for submitted, non-approving, non-positive reviews.
@@ -111,23 +113,23 @@ jobs:
                 return;
               }
 
-              const runCreatedAt = Date.parse(run.created_at);
-              if (!Number.isFinite(runCreatedAt)) {
-                core.warning('Triggering run creation time is unavailable; leaving labels unchanged.');
-                return;
-              }
-
               const reviews = await github.paginate(github.rest.pulls.listReviews, {
                 ...context.repo,
                 pull_number: prNumber,
                 per_page: 100,
               });
-              const submissions = reviews.filter(candidate =>
-                candidate.user.login.toLowerCase() === run.actor.login.toLowerCase() &&
-                Date.parse(candidate.submitted_at) <= runCreatedAt);
-              // Run metadata has no review ID. Multiple prior submissions cannot be distinguished safely.
-              if (submissions.length !== 1 || submissions[0].id !== reviewId) {
-                core.warning('Cannot tie the artifact review to a unique submission for this run; leaving labels unchanged.');
+              const latestReview = reviews
+                .filter(candidate => Number.isSafeInteger(candidate.id) &&
+                  candidate.user?.login?.toLowerCase() === review.user.login.toLowerCase() &&
+                  Number.isFinite(Date.parse(candidate.submitted_at)))
+                .reduce((latest, candidate) =>
+                  latest === undefined ||
+                  Date.parse(candidate.submitted_at) > Date.parse(latest.submitted_at) ||
+                  (candidate.submitted_at === latest.submitted_at && candidate.id > latest.id)
+                    ? candidate
+                    : latest, undefined);
+              if (!latestReview || latestReview.id !== reviewId) {
+                core.warning('Artifact review is no longer the latest submission; leaving labels unchanged.');
                 return;
               }
 
@@ -144,6 +146,7 @@ jobs:
             const { pullRequest, review } = submission;
             const feedbackLabel = process.env.FEEDBACK_LABEL;
             const noActivityLabel = process.env.NO_ACTIVITY_LABEL;
+            const readyLabel = process.env.READY_LABEL;
             const actorIsAuthor = review.user.login.toLowerCase() === pullRequest.user.login.toLowerCase();
             const reviewState = (review.state || '').toLowerCase();
             const reviewBody = (review.body || '').trim();
@@ -151,8 +154,10 @@ jobs:
             const positiveNumericSummary = /^\+\d/.test(reviewBody);
             const isCopilotReview = reviewerLogin.includes('copilot');
             const reportsNoOpenIssues = /(?:^|\b)no open issues\b/i.test(reviewBody);
+            const positiveHumanReview = !isCopilotReview && positiveNumericSummary;
+            const copilotApproves = isCopilotReview && reportsNoOpenIssues;
             const needsFeedback = !actorIsAuthor && reviewState !== 'approved' && reviewState !== 'dismissed' &&
-              !positiveNumericSummary && !(isCopilotReview && reportsNoOpenIssues);
+              !positiveHumanReview && !copilotApproves;
             const target = { ...context.repo, issue_number: pullRequest.number };
             const { data: current } = await github.rest.issues.listLabelsOnIssue(target);
             const names = current.map(label => label.name);
@@ -162,7 +167,17 @@ jobs:
               core.info(`Added label '${feedbackLabel}'.`);
             }
 
-            for (const name of [noActivityLabel, ...(actorIsAuthor ? [feedbackLabel] : [])]) {
+            if (copilotApproves && !names.includes(readyLabel)) {
+              await github.rest.issues.addLabels({ ...target, labels: [readyLabel] });
+              core.info(`Added label '${readyLabel}'.`);
+            }
+
+            const labelsToRemove = [
+              noActivityLabel,
+              ...(actorIsAuthor || copilotApproves ? [feedbackLabel] : []),
+              ...(needsFeedback ? [readyLabel] : []),
+            ];
+            for (const name of labelsToRemove) {
               if (names.includes(name)) {
                 try {
                   await github.rest.issues.removeLabel({ ...target, name });

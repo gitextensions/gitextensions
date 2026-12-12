@@ -6,6 +6,7 @@ const { test } = require('node:test');
 const workflows = path.resolve(__dirname, '..');
 const feedbackLabel = ':mailbox_with_no_mail: needs: author feedback';
 const noActivityLabel = ':zzz: status: no recent activity';
+const readyLabel = 'status: ready';
 
 function loadScript(file, index = 0) {
   const source = fs.readFileSync(path.join(workflows, file), 'utf8');
@@ -37,9 +38,8 @@ async function run({
   isPr = true,
   apiError,
   submittedAt = '2026-12-07T08:00:00Z',
-  runCreatedAt = '2026-12-07T08:00:03Z',
-  submissions = [{ id: 123, user: { login: reviewer }, state, submitted_at: submittedAt }],
-  submissionsError,
+  reviews = [{ id: 123, user: { login: reviewer }, state, submitted_at: submittedAt }],
+  reviewsError,
   removalErrors = {},
   removalAttempts = [],
 } = {}) {
@@ -56,7 +56,6 @@ async function run({
       workflow_run: {
         actor: { login: actor }, pull_requests: associations,
         head_branch: 'feature', head_sha: 'event-sha',
-        created_at: runCreatedAt,
       },
       pull_request: { number: 42, user: { login: author } },
       review: { id: 123, state, body, user: { login: reviewer } },
@@ -68,12 +67,12 @@ async function run({
     paginate: async (method, args) => {
       assert.equal(method, github.rest.pulls.listReviews);
       assert.deepEqual(args, { ...context.repo, pull_number: 42, per_page: 100 });
-      if (submissionsError) {
-        throw submissionsError;
+      if (reviewsError) {
+        throw reviewsError;
       }
 
-      reads.push('submissions');
-      return submissions;
+      reads.push('reviews');
+      return reviews;
     },
     graphql: async (query, variables) => {
       assert.match(query, /pullRequests\(first: 2, headRefName: \$branch\)/);
@@ -111,8 +110,13 @@ async function run({
           return { data: labels.map(name => ({ name })) };
         },
         addLabels: async (args) => {
-          assert.deepEqual(args, { ...context.repo, issue_number: 42, labels: [feedbackLabel] });
-          operations.push(['add', feedbackLabel]);
+          assert.deepEqual(args, {
+            ...context.repo,
+            issue_number: 42,
+            labels: [args.labels[0]],
+          });
+          assert.ok([feedbackLabel, readyLabel].includes(args.labels[0]));
+          operations.push(['add', args.labels[0]]);
         },
         removeLabel: async (args) => {
           assert.equal(args.issue_number, 42);
@@ -138,7 +142,7 @@ async function run({
         },
       };
     },
-    { env: { FEEDBACK_LABEL: feedbackLabel, NO_ACTIVITY_LABEL: noActivityLabel } },
+    { env: { FEEDBACK_LABEL: feedbackLabel, NO_ACTIVITY_LABEL: noActivityLabel, READY_LABEL: readyLabel } },
   );
   return { operations, warnings, reads, messages };
 }
@@ -160,7 +164,6 @@ test('capture writes only identifiers without API writes', async () => {
   test('a follow-up same-repository change request restores feedback using only the submitted event', async () => {
     const result = await run({
       event: 'pull_request_review', state: 'CHANGES_REQUESTED', labels: [],
-      submissionsError: new Error('Direct reviews must not consult review history'),
     });
     assert.deepEqual(result.operations, [['add', feedbackLabel]]);
     assert.deepEqual(result.reads, ['labels']);
@@ -185,17 +188,30 @@ for (const options of [
   { state: 'DISMISSED' },
   { state: 'approved' },
   { body: '  +1 Looks good' },
-  { reviewer: 'copilot-pull-request-reviewer[bot]', body: 'There are no open issues.' },
 ]) {
   test(`non-actionable review only clears inactivity: ${JSON.stringify(options)}`, async () => {
     assert.deepEqual((await run(options)).operations, [['remove', noActivityLabel]]);
   });
 }
 
+test('Copilot approval adds ready and removes stale feedback', async () => {
+  const result = await run({
+    reviewer: 'copilot-pull-request-reviewer[bot]',
+    body: 'There are no open issues.',
+    labels: [feedbackLabel, noActivityLabel],
+  });
+  assert.deepEqual(result.operations, [
+    ['add', readyLabel],
+    ['remove', noActivityLabel],
+    ['remove', feedbackLabel],
+  ]);
+});
+
 for (const options of [
   { body: null },
   { body: 'No open issues', reviewer: 'human' },
   { body: 'Please fix', reviewer: 'copilot-pull-request-reviewer[bot]' },
+  { body: '+4 open issues', state: 'CHANGES_REQUESTED', reviewer: 'copilot-pull-request-reviewer[bot]' },
 ]) {
   test(`actionable review requires feedback: ${JSON.stringify(options)}`, async () => {
     assert.deepEqual((await run(options)).operations, [['add', feedbackLabel], ['remove', noActivityLabel]]);
@@ -210,6 +226,20 @@ test('author review clears both labels without adding feedback', async () => {
 
 test('existing feedback label is not added twice', async () => {
   assert.deepEqual((await run({ labels: [feedbackLabel] })).operations, []);
+});
+
+test('Copilot change request removes stale ready label', async () => {
+  const result = await run({
+    reviewer: 'copilot-pull-request-reviewer[bot]',
+    body: '+4 open issues',
+    state: 'CHANGES_REQUESTED',
+    labels: [readyLabel, noActivityLabel],
+  });
+  assert.deepEqual(result.operations, [
+    ['add', feedbackLabel],
+    ['remove', noActivityLabel],
+    ['remove', readyLabel],
+  ]);
 });
 
 for (const options of [
@@ -255,71 +285,85 @@ test('API failures are not hidden', async () => {
   await assert.rejects(run({ apiError }), error => error === apiError);
 });
 
-for (const state of ['CHANGES_REQUESTED', 'APPROVED']) {
-  test(`older change request and newer approval cannot be confused: artifact state ${state}`, async () => {
-    const result = await run({
-      state,
-      submissions: [
-        {
-          id: state === 'CHANGES_REQUESTED' ? 123 : 122,
-          user: { login: 'reviewer' }, state: 'CHANGES_REQUESTED',
-          submitted_at: '2026-12-07T07:59:00Z',
-        },
-        {
-          id: state === 'CHANGES_REQUESTED' ? 124 : 123,
-          user: { login: 'reviewer' }, state: 'APPROVED',
-          submitted_at: '2026-12-07T08:00:00Z',
-        },
-      ],
-    });
-    assert.deepEqual(result.operations, []);
-    assert.equal(result.reads.includes('labels'), false);
-    assert.match(result.warnings[0], /unique submission/);
-  });
-}
-
-for (const submissions of [
-  [],
-  [{ id: 124, user: { login: 'reviewer' }, submitted_at: '2026-12-07T08:00:00Z' }],
-  [{ id: 123, user: { login: 'reviewer' }, submitted_at: null }],
-  [{ id: 123, user: { login: 'reviewer' }, submitted_at: '2026-12-07T08:00:04Z' }],
-  [
-    { id: 123, user: { login: 'reviewer' }, submitted_at: '2026-12-07T08:00:00Z' },
-    { id: 124, user: { login: 'reviewer' }, submitted_at: '2026-12-07T08:00:00Z' },
-  ],
-]) {
-  test(`unbound submission warns without label access: ${JSON.stringify(submissions)}`, async () => {
-    const result = await run({ submissions });
-    assert.deepEqual(result.operations, []);
-    assert.equal(result.reads.includes('labels'), false);
-    assert.match(result.warnings[0], /unique submission/);
-  });
-}
-
-test('other reviewers and submissions after run creation do not create submission ambiguity', async () => {
+test('follow-up fork review uses its artifact review ID', async () => {
   const result = await run({
-    submissions: [
-      { id: 122, user: { login: 'someone-else' }, submitted_at: '2026-12-07T07:59:00Z' },
-      { id: 123, user: { login: 'REVIEWER' }, submitted_at: '2026-12-07T08:00:00Z' },
-      { id: 124, user: { login: 'reviewer' }, submitted_at: '2026-12-07T08:00:04Z' },
-    ],
+    artifact: { prNumber: 42, reviewId: 123 },
+    reviewer: 'reviewer',
+    state: 'CHANGES_REQUESTED',
+    labels: [readyLabel],
   });
-  assert.deepEqual(result.operations, [['add', feedbackLabel], ['remove', noActivityLabel]]);
+  assert.deepEqual(result.operations, [
+    ['add', feedbackLabel],
+    ['remove', readyLabel],
+  ]);
+  assert.deepEqual(result.reads, ['pull', 'review', 'reviews', 'labels']);
   assert.deepEqual(result.warnings, []);
 });
 
-for (const runCreatedAt of [null, 'invalid']) {
-  test(`unavailable run creation timestamp warns without writes: ${runCreatedAt}`, async () => {
-    const result = await run({ runCreatedAt });
-    assert.deepEqual(result.operations, []);
-    assert.equal(result.reads.includes('submissions'), false);
-    assert.match(result.warnings[0], /creation time/);
+test('follow-up fork review may supersede an earlier review by the same reviewer', async () => {
+  const result = await run({
+    reviewer: 'copilot-pull-request-reviewer[bot]',
+    body: 'There are no open issues.',
+    labels: [feedbackLabel],
+    reviews: [
+      {
+        id: 122,
+        user: { login: 'copilot-pull-request-reviewer[bot]' },
+        submitted_at: '2026-12-07T07:59:00Z',
+      },
+      {
+        id: 123,
+        user: { login: 'copilot-pull-request-reviewer[bot]' },
+        submitted_at: '2026-12-07T08:00:00Z',
+      },
+    ],
   });
-}
+  assert.deepEqual(result.operations, [
+    ['add', readyLabel],
+    ['remove', feedbackLabel],
+  ]);
+});
 
-test('submission lookup failure is not hidden', async () => {
-  const submissionsError = new Error('Review submissions unavailable');
-  await assert.rejects(run({ submissionsError }), error => error === submissionsError);
+test('stale fork review does not overwrite labels from a newer review', async () => {
+  const result = await run({
+    reviews: [
+      { id: 123, user: { login: 'reviewer' }, submitted_at: '2026-12-07T08:00:00Z' },
+      { id: 124, user: { login: 'reviewer' }, submitted_at: '2026-12-07T08:00:01Z' },
+    ],
+  });
+  assert.deepEqual(result.operations, []);
+  assert.equal(result.reads.includes('labels'), false);
+  assert.match(result.warnings[0], /latest submission/);
+});
+
+test('newer review by another author does not suppress Copilot review', async () => {
+  const result = await run({
+    reviewer: 'copilot-pull-request-reviewer[bot]',
+    body: 'There are no open issues.',
+    labels: [feedbackLabel],
+    reviews: [
+      {
+        id: 123,
+        user: { login: 'copilot-pull-request-reviewer[bot]' },
+        submitted_at: '2026-12-07T08:00:00Z',
+      },
+      {
+        id: 124,
+        user: { login: 'human-reviewer' },
+        submitted_at: '2026-12-07T08:00:01Z',
+      },
+    ],
+  });
+  assert.deepEqual(result.operations, [
+    ['add', readyLabel],
+    ['remove', feedbackLabel],
+  ]);
+  assert.deepEqual(result.warnings, []);
+});
+
+test('review lookup failure is not hidden', async () => {
+  const reviewsError = new Error('Review submissions unavailable');
+  await assert.rejects(run({ reviewsError }), error => error === reviewsError);
 });
 
 for (const event of ['workflow_run', 'pull_request_target', 'issue_comment']) {
@@ -379,4 +423,8 @@ test('handoff only captures submitted reviews and never executes fork code', () 
   assert.doesNotMatch(lifecycle, /actions\/checkout|listCommits|listWorkflowRuns|HEAD_REF_FORCE_PUSHED_EVENT/);
   assert.match(lifecycle, /github\.event\.workflow_run\.conclusion == 'success'/);
   assert.match(lifecycle, /github\.event\.workflow_run\.event == 'pull_request_review'/);
+  assert.match(lifecycle, /workflow_run\.head_sha/);
+  assert.match(lifecycle, /listReviews/);
+  assert.match(lifecycle, /latest submission/);
+  assert.doesNotMatch(lifecycle, /unique submission|runCreatedAt/);
 });
