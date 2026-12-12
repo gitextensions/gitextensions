@@ -15,10 +15,11 @@ namespace GitUI.UserControls.RevisionGrid.Columns;
 ///  The drawn capsule shape. For point/notch shapes the interlocking diagonal edge - not the
 ///  bounding rectangle - determines ownership.
 /// </param>
-/// <param name="PointWidth">The depth of the point/notch in pixels; unused for <see cref="RefLabelShape.Rect"/>.</param>
+/// <param name="PointWidth">The depth of the point/notch in DIPs; unused for <see cref="RefLabelShape.Rect"/>.</param>
 /// <param name="GitRef">The ref this label represents.</param>
 /// <param name="StashReflogSelector">The stash reflog selector.</param>
-internal readonly record struct RefLabelHitInfo(Rect Bounds, RefLabelShape Shape, int PointWidth, IGitRef? GitRef, string? StashReflogSelector)
+/// <param name="RenderScaling">The output scale for the source's integer hit coordinates.</param>
+internal readonly record struct RefLabelHitInfo(Rect Bounds, RefLabelShape Shape, double PointWidth, IGitRef? GitRef, string? StashReflogSelector, double RenderScaling = 1)
 {
     /// <summary>
     ///  Tests whether <paramref name="point"/> falls inside the label, honouring the slanted
@@ -33,17 +34,18 @@ internal readonly record struct RefLabelHitInfo(Rect Bounds, RefLabelShape Shape
 
         // Avalonia exposes floating-point coordinates; the retained capsule supplies
         // source integer bounds, and the midpoint/slant division remains integer-based.
-        int halfHeight = (int)Bounds.Height / 2;
+        int halfHeight = (int)Math.Round(Bounds.Height * RenderScaling) / 2;
         if (PointWidth <= 0 || Shape == RefLabelShape.Rect || halfHeight <= 0)
         {
             return true;
         }
 
         // Distance from the vertical centre, where the point tip / notch tip sits.
-        int dy = Math.Min((int)Math.Abs(point.Y - (Bounds.Top + halfHeight)), halfHeight);
+        int dy = Math.Min((int)Math.Abs(((point.Y - Bounds.Top) * RenderScaling) - halfHeight), halfHeight);
 
         // Horizontal extent of the slant at this row: 0 at the tip row, PointWidth at the top/bottom rows.
-        int slant = PointWidth * dy / halfHeight;
+        int pointWidthPixels = (int)Math.Round(PointWidth * RenderScaling);
+        double slant = (pointWidthPixels * dy / halfHeight) / RenderScaling;
 
         return Shape switch
         {

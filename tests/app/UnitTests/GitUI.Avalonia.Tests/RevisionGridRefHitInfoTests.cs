@@ -174,7 +174,7 @@ public sealed class RevisionGridRefHitInfoTests
             window.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
             label.FontWeight.Should().Be(selected ? FontWeight.Bold : FontWeight.Normal);
-            int sourcePointWidth = RevisionGridRefRenderer.GetPointWidth(label);
+            double sourcePointWidth = RevisionGridRefRenderer.GetPointWidth(label);
             label.HitPointWidth.Should().Be(sourcePointWidth,
                 "DrawSeparateRef uses the current NormalFont/BoldFont space height, not the painted caption height");
             label.PointWidth.Should().BeGreaterThan(sourcePointWidth);
@@ -261,7 +261,7 @@ public sealed class RevisionGridRefHitInfoTests
             RevisionGridRefRenderer.RefLabelControl second = labels[1];
             Rect firstNatural = first.CapsuleBounds;
             Rect secondNatural = second.CapsuleBounds;
-            int sourcePointWidth = first.HitPointWidth;
+            double sourcePointWidth = first.HitPointWidth;
             window.Width = narrowerThanPoint
                 ? Math.Max(1, sourcePointWidth / 2)
                 : Math.Max(sourcePointWidth + 1, (int)firstNatural.Width / 2);
@@ -270,8 +270,8 @@ public sealed class RevisionGridRefHitInfoTests
 
             int availableWidth = (int)pair.Bounds.Width;
             int firstWidth = Math.Min(availableWidth, (int)firstNatural.Width);
-            int secondX = Math.Max(0, firstWidth - sourcePointWidth + 1);
-            int secondWidth = Math.Min(availableWidth - secondX, (int)secondNatural.Width);
+            double secondX = Math.Max(0, firstWidth - sourcePointWidth + 1);
+            double secondWidth = Math.Min(availableWidth - secondX, (int)secondNatural.Width);
             first.CapsuleBounds.Should().Be(new Rect(firstNatural.X, firstNatural.Y, firstWidth, firstNatural.Height));
             second.Bounds.X.Should().Be(secondX);
             second.CapsuleBounds.Should().Be(new Rect(secondNatural.X, secondNatural.Y, secondWidth, secondNatural.Height));
@@ -310,9 +310,9 @@ public sealed class RevisionGridRefHitInfoTests
         Control contentPanel = (Control)pair.Parent!;
         int availableWidth = (int)contentPanel.Bounds.Width;
         int firstWidth = Math.Min(availableWidth, (int)firstNatural.Width);
-        int secondX = Math.Max(0, firstWidth - first.HitPointWidth + 1);
-        int secondWidth = Math.Min(availableWidth - secondX, (int)secondNatural.Width);
-        int thirdX = secondX + secondWidth + SourceRightMargin;
+        double secondX = Math.Max(0, firstWidth - first.HitPointWidth + 1);
+        double secondWidth = Math.Min(availableWidth - secondX, (int)secondNatural.Width);
+        double thirdX = secondX + secondWidth + SourceRightMargin;
 
         availableWidth.Should().BeLessThan((int)firstNatural.Width);
         first.CapsuleBounds.Should().Be(new Rect(firstNatural.X, firstNatural.Y, firstWidth, firstNatural.Height));

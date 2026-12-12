@@ -1019,8 +1019,6 @@ internal sealed class MessageColumnProvider : ColumnProvider
 
     private sealed class MessageContentPanel : Panel
     {
-        private const int RefMarginRight = 5;
-
         private readonly Dictionary<Control, double> _minimumAdvances = [];
 
         public void ClearMinimumAdvances() => _minimumAdvances.Clear();
@@ -1106,15 +1104,15 @@ internal sealed class MessageColumnProvider : ColumnProvider
         private static double GetRefAdvance(RevisionGridRefRenderer.RefLabelControl label, double remainingWidth)
         {
             // Stop drawing refs if we run out of room
-            int width = label.GetCapsuleWidth(remainingWidth);
-            return width > 0 ? width + RefMarginRight : 0;
+            double width = label.GetCapsuleWidth(remainingWidth);
+            return width > 0 ? width + label.TrailingMargin : 0;
         }
 
         private static double GetPairAdvance(RevisionGridRefRenderer.NestledRefLabelPanel pair, double remainingWidth)
         {
             RevisionGridRefRenderer.RefLabelControl first = (RevisionGridRefRenderer.RefLabelControl)pair.Children[0];
             RevisionGridRefRenderer.RefLabelControl second = (RevisionGridRefRenderer.RefLabelControl)pair.Children[1];
-            int firstWidth = first.GetCapsuleWidth(remainingWidth);
+            double firstWidth = first.GetCapsuleWidth(remainingWidth);
             if (firstWidth <= 0)
             {
                 return 0;
@@ -1122,9 +1120,9 @@ internal sealed class MessageColumnProvider : ColumnProvider
 
             // DrawNestled resets from the clipped first rectangle rather than its
             // advance, then the second DrawRefEx consumes only the remaining width.
-            double secondX = Math.Max(0, firstWidth - pair.PointWidth + 1);
-            int secondWidth = second.GetCapsuleWidth(Math.Max(0, remainingWidth - secondX));
-            return secondX + (secondWidth > 0 ? secondWidth + RefMarginRight : 0);
+            double secondX = pair.GetRemoteOffset(firstWidth);
+            double secondWidth = second.GetCapsuleWidth(Math.Max(0, remainingWidth - secondX));
+            return secondX + (secondWidth > 0 ? secondWidth + second.TrailingMargin : 0);
         }
     }
 

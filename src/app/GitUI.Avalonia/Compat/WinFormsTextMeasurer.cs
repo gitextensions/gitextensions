@@ -126,8 +126,12 @@ internal static class WinFormsTextMeasurer
     /// <summary>
     ///  Measures the source renderer's NoPadding-only text without changing its literal paint caption.
     /// </summary>
-    public static AvaloniaSize MeasureTextRendererNoPadding(TemplatedControl owner, string value)
+    public static AvaloniaSize MeasureTextRendererNoPadding(TemplatedControl owner, string value, double renderScaling = 1)
+        => MeasureTextRendererNoPadding(owner, value, renderScaling, out _);
+
+    internal static AvaloniaSize MeasureTextRendererNoPadding(TemplatedControl owner, string value, double renderScaling, out int ascent)
     {
+        ascent = 0;
         if (value.Length == 0)
         {
             return default;
@@ -137,9 +141,10 @@ internal static class WinFormsTextMeasurer
         // separate from the literal single-line route used by other controls.
         if (AppPlatform.IsWindows
             && TryMeasureWithGdi(owner.FontFamily, owner.FontStyle, owner.FontWeight,
-                owner.FontSize, value, false, false, out AvaloniaSize size, out _, out _, parsePrefixes: true))
+                owner.FontSize * renderScaling, value, false, false, out AvaloniaSize size, out _, out TextMetric metrics, parsePrefixes: true))
         {
-            return size;
+            ascent = metrics.Ascent;
+            return size / renderScaling;
         }
 
         string measuredValue = RemoveMeasurePrefixes(value);
@@ -177,10 +182,10 @@ internal static class WinFormsTextMeasurer
         // The native tab reserves six average-width characters even for an empty caption.
         if (AppPlatform.IsWindows
             && TryMeasureWithGdi(owner.FontFamily, owner.FontStyle, owner.FontWeight,
-                owner.FontSize, "0", true, false, out _, out _, out double averageWidth)
-            && averageWidth > 0)
+                owner.FontSize, "0", true, false, out _, out _, out TextMetric metrics)
+            && metrics.AverageCharacterWidth > 0)
         {
-            return 6 * averageWidth;
+            return 6 * metrics.AverageCharacterWidth;
         }
 
         return 6 * Math.Ceiling(MeasureSize(owner, "0").Width);
@@ -248,11 +253,11 @@ internal static class WinFormsTextMeasurer
         bool useTextRendererPadding,
         out AvaloniaSize size,
         out Avalonia.Thickness textPadding,
-        out double averageWidth,
+        out TextMetric fontMetrics,
         bool parsePrefixes = false)
     {
         textPadding = default;
-        averageWidth = 0;
+        fontMetrics = default;
         const int defaultCharset = 1;
         const int outDefaultPrecision = 0;
         const int clipDefaultPrecision = 0;
@@ -289,10 +294,7 @@ internal static class WinFormsTextMeasurer
         }
 
         nint previousFont = SelectObject(deviceContext, font);
-        if (GetTextMetrics(deviceContext, out TextMetric fontMetrics))
-        {
-            averageWidth = fontMetrics.AverageCharacterWidth;
-        }
+        GetTextMetrics(deviceContext, out fontMetrics);
 
         NativeRectangle rectangle = default;
         int measuredHeight;
