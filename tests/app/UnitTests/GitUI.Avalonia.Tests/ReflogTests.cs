@@ -78,7 +78,7 @@ public sealed class ReflogTests
     {
         ObjectId first = ObjectId.Parse("1111111111111111111111111111111111111111");
         ObjectId second = ObjectId.Parse("2222222222222222222222222222222222222222");
-        string output = $"{first} HEAD@{{0}}: commit: second\ninvalid row\n{second} HEAD@{{1}}: checkout: moving from feature to main\n";
+        string output = $"{first} HEAD@{{0}}: commit: second\n{first} HEAD@{{2}}: \ninvalid row\n{second} HEAD@{{1}}: checkout: moving from feature to main\n";
 
         IReadOnlyList<RefLine> rows = FormReflogTestSupport.Accessor.Parse(output);
 
@@ -524,7 +524,7 @@ public sealed class ReflogTests
     }
 
     [AvaloniaTest]
-    public async Task FormReflog_should_show_an_actual_entry_without_an_action_message()
+    public async Task FormReflog_should_omit_an_actual_entry_without_an_action_message()
     {
         GitModule module = CreateRepositoryWithTwoCommits();
         ObjectId tip = module.GetCurrentCheckout();
@@ -540,10 +540,9 @@ public sealed class ReflogTests
 
         accessor.Branches.SelectedItem = branchName;
         await WaitUntilAsync(() => accessor.Branches.IsEnabled);
-        RefLine entry = accessor.RefLines.Should().ContainSingle().Which;
-        entry.Sha.Should().Be(tip);
-        entry.Ref.Should().Be($"{branchName}@{{0}}");
-        entry.Action.Should().BeEmpty();
+        module.GitExecutable.GetOutput($"reflog --no-abbrev {branchName}")
+            .Should().Contain($"{tip} {branchName}@{{0}}: ");
+        accessor.RefLines.Should().BeEmpty();
     }
 
     [AvaloniaTest]

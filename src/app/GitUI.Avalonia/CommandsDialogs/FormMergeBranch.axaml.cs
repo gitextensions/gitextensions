@@ -97,17 +97,7 @@ public partial class FormMergeBranch : GitModuleForm
             string merge = Module.GetRemoteBranch(selectedHead);
             if (!string.IsNullOrEmpty(merge))
             {
-                // Git resolves the actual tracking ref, including custom fetch refspecs.
-                ExecutionResult upstream = Module.GitExecutable.Execute("rev-parse --symbolic-full-name --verify @{upstream}", throwOnErrorExit: false);
-                string mergeRef = upstream.StandardOutput.Trim();
-                if (string.IsNullOrEmpty(mergeRef))
-                {
-                    mergeRef = merge.StartsWith("./", StringComparison.Ordinal)
-                        ? GitRefName.RefsHeadsPrefix + merge[2..]
-                        : GitRefName.RefsRemotesPrefix + merge;
-                }
-
-                Branches.SetSelectedText(mergeRef);
+                Branches.SetSelectedText(merge);
             }
         }
 

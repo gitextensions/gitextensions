@@ -10607,16 +10607,17 @@
         },
         "functional": {
           "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "506faf94ff8a13cbcc051617e4c2e1838cdab8ed",
+          "verifiedOn": "2026-12-12",
+          "commit": "5a9bd01f152a33c7308323742566827ca157b991",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/MergeBranchTests.cs",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
+            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
+            "eng/avalonia/parity-evidence/run-20261220/report.md#r3--merge-and-reflog"
           ],
           "platforms": [],
           "findingCount": 174,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Runtime load invokes the original FormMergeBranchLoad handler. The native asynchronous process route remains local to OkClick with the original squash-commit comments.  Real headless Git cases verify the upstream ref, chooser round trip, missing upstream with a colliding tag, the preserved draft after index-lock rejection, the committed new message on retry, and staged-file cleanup. Native dialogs and installed Flatpak remain unreviewed. A real native merge snapshot survives a repeat click and changes to the draft branch and message inside the BeforeMerge boundary. Closing there leaves the repository and staged message untouched."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Runtime load invokes the original FormMergeBranchLoad handler. The native asynchronous process route remains local to OkClick with the original squash-commit comments.  Real Git cases verify the original short upstream selection both with a same-named tag and with a missing tracking ref. The native representative dialog confirms the short preselection. The draft-preservation, retry, and staged cleanup cases remain covered. A real native merge snapshot survives a repeat click and changes to the draft branch and message inside the BeforeMerge boundary. Closing there leaves the repository and staged message untouched."
         },
         "visual": {
           "status": "verified",
@@ -11098,15 +11099,16 @@
         },
         "functional": {
           "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "af9d34c8e67a1dcb333e1c1ea82fbc943b4c964c",
+          "verifiedOn": "2026-12-12",
+          "commit": "5a9bd01f152a33c7308323742566827ca157b991",
           "evidence": [
             "tests/app/UnitTests/GitUI.Avalonia.Tests/ReflogTests.cs",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261220/report.md#r3--merge-and-reflog"
           ],
           "platforms": [],
           "findingCount": 167,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Headless pointer tests cover primary-button sort direction, secondary-button no-op and retained selection. Desktop presentation remains separate. Headless row-menu clicks and a real Git branch recovery verify original commit selection, unchanged checkout, and the three dialog options. Bounded evidence: eng/avalonia/parity-evidence/run-20261129/report.md#reflog-recovery-actions.  Real repositories opened clean and then changed confirm that new edits trigger the original warning and soft reset default, and a newly detached checkout disables Reset. Native presentation remains open. Real Git tests cover colliding local and remote captions, a valid reflog entry with an empty action, and immediate HEAD recovery after a selected ref disappears. Native presentation stays open. The dirty-working-copy confirmation opens one reset for its approved checked-out branch. Tests switch the actual branch, dismiss the window, and request reset twice."
+          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Headless pointer tests cover primary-button sort direction, secondary-button no-op and retained selection. Desktop presentation remains separate. Headless row-menu clicks and a real Git branch recovery verify original commit selection, unchanged checkout, and the three dialog options. Bounded evidence: eng/avalonia/parity-evidence/run-20261129/report.md#reflog-recovery-actions.  Real repositories opened clean and then changed confirm that new edits trigger the original warning and soft reset default, and a newly detached checkout disables Reset. Native presentation remains open. Real Git tests cover colliding local and remote captions, omission of a valid reflog entry with an empty action, and immediate HEAD recovery after a selected ref disappears. Both native dialogs omit the fixture HEAD entry with an empty action. The dirty-working-copy confirmation opens one reset for its approved checked-out branch. Tests switch the actual branch, dismiss the window, and request reset twice."
         },
         "visual": {
           "status": "verified",
