@@ -63,6 +63,20 @@ public partial class FormManageWorktree : GitExtensionsDialog
         }
 
         buttonPruneWorktrees.Enabled = _worktrees.Skip(1).Any(w => w.IsDeleted || w.IsPrunable);
+
+        SelectCurrentlyOpenedWorktree();
+    }
+
+    private void SelectCurrentlyOpenedWorktree()
+    {
+        for (int i = 0; i < Worktrees.Rows.Count; i++)
+        {
+            if (IsCurrentlyOpenedWorktree(_worktrees![i]))
+            {
+                Worktrees.CurrentCell = Worktrees.Rows[i].Cells[0];
+                return;
+            }
+        }
     }
 
     private void buttonPruneWorktrees_Click(object sender, EventArgs e) => PruneWorktrees();
