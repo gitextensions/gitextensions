@@ -248,3 +248,4 @@ YYYY/MM/DD, github id, Full name, email
 2026/11/29, gervalladares, German Valladares, gvalladares07@gmail.com
 2026/12/01, officialasishkumar, Asish Kumar, officialasishkumar(at)gmail.com
 2026/12/12, mlidbom, Magnus Lidbom, magnus.lidbom(at)gmail.com
+2026/12/12, Greg-Smulko, Greg Smulko, greg(dot)smulko+gitext[at]gmail
