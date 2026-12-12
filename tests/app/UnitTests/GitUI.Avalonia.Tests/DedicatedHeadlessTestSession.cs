@@ -12,12 +12,14 @@ internal static class DedicatedHeadlessTestSession
 {
     private const string ChildTestVariable = "GITEXTENSIONS_DEDICATED_HEADLESS_CHILD";
 
-    public static async Task RunAsync(Func<Task> action)
+    public static bool IsChildFor(string testName) => Environment.GetEnvironmentVariable(ChildTestVariable) == testName;
+
+    public static async Task RunAsync(Func<Task> action, Func<AppBuilder>? buildApp = null)
     {
         string testName = TestContext.CurrentContext.Test.FullName;
-        if (Environment.GetEnvironmentVariable(ChildTestVariable) == testName)
+        if (IsChildFor(testName))
         {
-            await RunDedicatedAsync(action);
+            await RunDedicatedAsync(action, buildApp ?? TestAppBuilder.BuildAvaloniaApp);
             return;
         }
 
@@ -77,7 +79,7 @@ internal static class DedicatedHeadlessTestSession
         await TestContext.Out.WriteLineAsync(result.Element(ns + "Output")?.Element(ns + "StdOut")?.Value);
     }
 
-    private static async Task RunDedicatedAsync(Func<Task> action)
+    private static async Task RunDedicatedAsync(Func<Task> action, Func<AppBuilder> buildApp)
     {
         using CancellationTokenSource cancellation = new();
         using BlockingCollection<(Action Action, ExecutionContext? Context)> queue = new();
@@ -112,7 +114,7 @@ internal static class DedicatedHeadlessTestSession
                 $"Avalonia.Headless {typeof(HeadlessUnitTestSession).Assembly.GetName().Version} no longer exposes the HeadlessUnitTestSession constructor "
                 + "(AppBuilder, CancellationTokenSource, BlockingCollection<(Action, ExecutionContext)>, Task, bool) required by the dedicated UI-thread test host.");
         HeadlessUnitTestSession session = (HeadlessUnitTestSession)constructor.Invoke(
-            [TestAppBuilder.BuildAvaloniaApp(), cancellation, queue, dispatch, true]);
+            [buildApp(), cancellation, queue, dispatch, true]);
         dispatch.Start(TaskScheduler.Default);
         try
         {

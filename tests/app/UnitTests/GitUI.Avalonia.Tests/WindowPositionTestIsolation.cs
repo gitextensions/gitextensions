@@ -71,17 +71,21 @@ public sealed class WindowPositionTestIsolation
             AppSettings.ShowSplitViewLayout.Value.Should().BeTrue();
             AppSettings.SshPath.Should().BeEmpty("the test assembly starts with its own unconfigured SSH profile");
             // Compose all test plugins before any consumer materializes the cached provider.
-            _compositionContext = new Microsoft.VisualStudio.Threading.JoinableTaskContext();
-            ThreadHelper.JoinableTaskContext = _compositionContext;
-            ManagedExtensibility.Initialise(
-            [
-                typeof(AppVeyorIntegration.AppVeyorIntegrationMetadata).Assembly,
-                typeof(AzureDevOpsIntegration.AzureDevOpsIntegrationMetadata).Assembly,
-                typeof(GitExtensions.Plugins.GitHubActionsIntegration.GitHubActionsIntegrationMetadataAttribute).Assembly,
-                typeof(GitExtensions.Plugins.GitlabIntegration.GitlabIntegrationMetadataAttribute).Assembly,
-                typeof(JenkinsIntegration.JenkinsIntegrationMetadata).Assembly,
-                typeof(TeamCityIntegration.TeamCityIntegrationMetadataAttribute).Assembly,
-            ]);
+            if (!PreviewabilityTests.IsDesignAuditChild)
+            {
+                _compositionContext = new Microsoft.VisualStudio.Threading.JoinableTaskContext();
+                ThreadHelper.JoinableTaskContext = _compositionContext;
+                ManagedExtensibility.Initialise(
+                [
+                    typeof(AppVeyorIntegration.AppVeyorIntegrationMetadata).Assembly,
+                    typeof(AzureDevOpsIntegration.AzureDevOpsIntegrationMetadata).Assembly,
+                    typeof(GitExtensions.Plugins.GitHubActionsIntegration.GitHubActionsIntegrationMetadataAttribute).Assembly,
+                    typeof(GitExtensions.Plugins.GitlabIntegration.GitlabIntegrationMetadataAttribute).Assembly,
+                    typeof(JenkinsIntegration.JenkinsIntegrationMetadata).Assembly,
+                    typeof(TeamCityIntegration.TeamCityIntegrationMetadataAttribute).Assembly,
+                ]);
+            }
+
             TestContext.Progress.WriteLine($"Isolated settings: {settingsPath}");
             TestContext.Progress.WriteLine($"Preserved profile: {_originalSettingsPath}; SHA256={_originalSettingsHash ?? "<absent>"}");
         }

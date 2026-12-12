@@ -1,11 +1,23 @@
-﻿using System.Reflection;
+using System.Net;
+using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 using System.Text.Json;
 using System.Xml.Linq;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
+using GitCommands;
+using GitUI;
 using GitUI.Compat;
 using GitUI.HelperDialogs;
 using GitUI.Properties;
@@ -19,6 +31,40 @@ public sealed class PreviewabilityTests
 {
     private const string EvidencePathEnvironmentVariable = "GITEXT_PREVIEWABILITY_REPORT";
     private const string InputAccessibilityEvidencePathEnvironmentVariable = "GITEXT_INPUT_ACCESSIBILITY_REPORT";
+
+    internal static bool IsDesignAuditChild => DedicatedHeadlessTestSession.IsChildFor(
+        $"{typeof(PreviewabilityTests).FullName}.{nameof(Design_preview_audit_should_report_each_view)}");
+
+    [Test]
+    [Category("P0_8B")]
+    public Task Design_preview_audit_should_report_each_view() => DedicatedHeadlessTestSession.RunAsync(
+        async () =>
+        {
+            ThreadHelper.HasJoinableTaskContext.Should().BeFalse();
+            bool originalDesignMode = Design.IsDesignMode;
+            string originalDirectory = Environment.CurrentDirectory;
+            IWebProxy originalProxy = HttpClient.DefaultProxy;
+            Environment.CurrentDirectory = Path.GetDirectoryName(AppSettings.SettingsFilePath)!;
+            HttpClient.DefaultProxy = new DesignPreviewProxy();
+            SetDesignMode(true);
+            try
+            {
+                IReadOnlyList<ViewDescriptor> views = GetViewDescriptors(includeAllProjects: true);
+                views.Should().NotBeEmpty();
+                foreach (ViewDescriptor view in views)
+                {
+                    await TestContext.Out.WriteLineAsync("design-audit " + JsonSerializer.Serialize(RenderPreview(view)));
+                }
+            }
+            finally
+            {
+                SetDesignMode(originalDesignMode);
+                HttpClient.DefaultProxy = originalProxy;
+                Environment.CurrentDirectory = originalDirectory;
+            }
+        },
+        () => AppBuilder.Configure<DesignPreviewApplication>().UseSkia()
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }));
 
     [AvaloniaTest]
     [Category("P0_8B")]
@@ -251,18 +297,113 @@ public sealed class PreviewabilityTests
         }
     }
 
+    private static PreviewabilityResult RenderPreview(ViewDescriptor view)
+    {
+        try
+        {
+            return RenderView(view);
+        }
+        catch (Exception exception)
+        {
+            Exception root = Unwrap(exception);
+            return PreviewabilityResult.Failed(view, root.GetType().Name, root.Message);
+        }
+    }
+
+    private static PreviewabilityResult RenderView(ViewDescriptor view)
+    {
+        Type viewType = view.ViewType ?? throw new TypeLoadException($"Could not resolve {view.ClassName}.");
+        Control control = (Control)(Activator.CreateInstance(viewType)
+            ?? throw new InvalidOperationException($"Could not construct {view.ClassName}."));
+        using IDisposable? disposable = control as IDisposable;
+        Control? content = control;
+        if (control is Window window)
+        {
+            content = window.Content as Control;
+            window.Content = null;
+        }
+
+        if (content is null)
+        {
+            return PreviewabilityResult.Empty(view, "The window has no control content.");
+        }
+
+        // The designer renders a window's client content without opening the real dialog.
+        Window host = new()
+        {
+            Background = Brushes.Transparent,
+            Content = content,
+            Width = PreviewDimension(Design.GetWidth(control), control.Width, 640),
+            Height = PreviewDimension(Design.GetHeight(control), control.Height, 480),
+        };
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            using WriteableBitmap frame = host.CaptureRenderedFrame()
+                ?? throw new InvalidOperationException("The headless compositor returned no frame.");
+            return HasPaintedContent(frame)
+                ? PreviewabilityResult.Passed(view)
+                : PreviewabilityResult.Empty(view, "The client frame contains only one color.");
+        }
+        finally
+        {
+            host.Content = null;
+            host.Close();
+        }
+    }
+
+    private static double PreviewDimension(double design, double actual, double fallback)
+    {
+        if (double.IsFinite(design) && design > 0)
+        {
+            return design;
+        }
+
+        return double.IsFinite(actual) && actual > 0 ? actual : fallback;
+    }
+
+    private static bool HasPaintedContent(WriteableBitmap frame)
+    {
+        using ILockedFramebuffer pixels = frame.Lock();
+        int pixelLength = pixels.Format.BitsPerPixel / 8;
+        int rowLength = pixels.Size.Width * pixelLength;
+        byte[] first = new byte[rowLength];
+        byte[] row = new byte[rowLength];
+        Marshal.Copy(pixels.Address, first, 0, first.Length);
+        for (int x = pixelLength; x < first.Length; x += pixelLength)
+        {
+            if (!first.AsSpan(x, pixelLength).SequenceEqual(first.AsSpan(0, pixelLength)))
+            {
+                return true;
+            }
+        }
+
+        for (int y = 1; y < pixels.Size.Height; y++)
+        {
+            Marshal.Copy(pixels.Address + (y * pixels.RowBytes), row, 0, row.Length);
+            if (!row.AsSpan().SequenceEqual(first))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static IReadOnlyList<ViewDescriptor> GetViewDescriptors(
+        bool includeAllProjects = false,
         [CallerFilePath] string thisFilePath = "")
     {
         string repositoryRoot = FindRepositoryRoot(thisFilePath);
         IReadOnlyList<Assembly> assemblies = LoadPortableViewAssemblies();
         XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
         List<ViewDescriptor> views = [];
-        foreach (string path in GetAxamlPaths(repositoryRoot))
+        foreach (string path in GetAxamlPaths(repositoryRoot, includeAllProjects))
         {
             XDocument document = XDocument.Load(path, LoadOptions.None);
             string? className = document.Root?.Attribute(xaml + "Class")?.Value;
-            if (string.IsNullOrWhiteSpace(className))
+            if (string.IsNullOrWhiteSpace(className) || document.Root?.Name.LocalName == "Application")
             {
                 continue;
             }
@@ -291,11 +432,12 @@ public sealed class PreviewabilityTests
         }
     }
 
-    private static IEnumerable<string> GetAxamlPaths(string repositoryRoot)
+    private static IEnumerable<string> GetAxamlPaths(string repositoryRoot, bool includeAllProjects = false)
     {
         string[] sourceRoots =
         [
-            Path.Combine(repositoryRoot, "src", "app", "GitUI.Avalonia"),
+            includeAllProjects ? Path.Combine(repositoryRoot, "src", "app")
+                : Path.Combine(repositoryRoot, "src", "app", "GitUI.Avalonia"),
             Path.Combine(repositoryRoot, "src", "plugins"),
         ];
         return sourceRoots
@@ -310,6 +452,7 @@ public sealed class PreviewabilityTests
             {
                 string name = Path.GetFileNameWithoutExtension(path);
                 return name == "GitUI.Avalonia"
+                       || name == "GitExtensions.Avalonia"
                        || name.StartsWith("GitExtensions.Plugins.", StringComparison.Ordinal);
             })
             .Order(StringComparer.Ordinal)
@@ -393,6 +536,34 @@ public sealed class PreviewabilityTests
         string ClassName,
         Type? ViewType);
 
+    private sealed class DesignPreviewApplication : Application
+    {
+        public override void Initialize()
+        {
+            Styles.Add(new FluentTheme());
+            Uri root = new("avares://GitExtensions.Avalonia/App.axaml");
+            foreach (string path in new[]
+            {
+                "avares://Iciclecreek.Avalonia.Terminal/Themes/Generic.axaml",
+                "avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml",
+                "avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml",
+                "avares://GitUI.Avalonia/Styles/GitExtensionsVisualParity.axaml",
+            })
+            {
+                Styles.Add(new StyleInclude(root) { Source = new Uri(path) });
+            }
+        }
+    }
+
+    private sealed class DesignPreviewProxy : IWebProxy
+    {
+        public ICredentials? Credentials { get; set; }
+
+        public Uri GetProxy(Uri destination) => throw new InvalidOperationException("A design view requested network access.");
+
+        public bool IsBypassed(Uri host) => false;
+    }
+
     private sealed record PreviewabilityReport
     {
         public required int SchemaVersion { get; init; }
@@ -447,5 +618,8 @@ public sealed class PreviewabilityTests
                 ErrorType = errorType,
                 ErrorMessage = errorMessage,
             };
+
+        public static PreviewabilityResult Empty(ViewDescriptor view, string reason) =>
+            Passed(view) with { Status = "empty", ErrorMessage = reason };
     }
 }
