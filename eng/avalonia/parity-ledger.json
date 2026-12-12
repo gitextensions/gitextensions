@@ -35722,13 +35722,23 @@
           "note": "20261219 C5 paired native Windows visual review. The release prompt, prefilled fixture value and confirmation actions remain visible and aligned."
         },
         "themingAndColor": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
-          "platforms": [],
-          "findingCount": 0,
-          "note": "theme/color behavior has not been captured for this mapped view"
+          "status": "gap",
+          "verifiedOn": "2026-12-11",
+          "commit": "dac5e679f69c7c55da4496efc3bf02c08264b993",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
+            "eng/avalonia/parity-evidence/run-20261219/C5-direct-native/96-light/SimplePrompt/WinForms/dialog.png",
+            "eng/avalonia/parity-evidence/run-20261219/C5-direct-native/96-light/SimplePrompt/Avalonia/dialog.png",
+            "eng/avalonia/parity-evidence/run-20261219/C5-direct-native/96-dark/SimplePrompt/WinForms/dialog.png",
+            "eng/avalonia/parity-evidence/run-20261219/C5-direct-native/96-dark/SimplePrompt/Avalonia/dialog.png",
+            "eng/avalonia/parity-evidence/run-20261219/C5-direct-native/96-custom/SimplePrompt/WinForms/dialog.png",
+            "eng/avalonia/parity-evidence/run-20261219/C5-direct-native/96-custom/SimplePrompt/Avalonia/dialog.png"
+          ],
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 1,
+          "note": "The native dark and custom pairs show different edit and button border colors and no initial selection highlight in the twin. Neither file declares configurable colors; compare the inherited edit and button resources in matched focused/selected states."
         },
         "behavioralState": {
           "status": "unverified",
@@ -35799,13 +35809,23 @@
           "note": "20261219 C5 paired native Windows visual review. The release prompt, prefilled fixture value and confirmation actions remain visible and aligned."
         },
         "themingAndColor": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
-          "evidence": [],
-          "platforms": [],
-          "findingCount": 0,
-          "note": "theme/color behavior has not been captured for this mapped view"
+          "status": "gap",
+          "verifiedOn": "2026-12-11",
+          "commit": "dac5e679f69c7c55da4496efc3bf02c08264b993",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
+            "eng/avalonia/parity-evidence/run-20261219/C5-direct-native/96-light/SimplePrompt/WinForms/dialog.png",
+            "eng/avalonia/parity-evidence/run-20261219/C5-direct-native/96-light/SimplePrompt/Avalonia/dialog.png",
+            "eng/avalonia/parity-evidence/run-20261219/C5-direct-native/96-dark/SimplePrompt/WinForms/dialog.png",
+            "eng/avalonia/parity-evidence/run-20261219/C5-direct-native/96-dark/SimplePrompt/Avalonia/dialog.png",
+            "eng/avalonia/parity-evidence/run-20261219/C5-direct-native/96-custom/SimplePrompt/WinForms/dialog.png",
+            "eng/avalonia/parity-evidence/run-20261219/C5-direct-native/96-custom/SimplePrompt/Avalonia/dialog.png"
+          ],
+          "platforms": [
+            "windows"
+          ],
+          "findingCount": 1,
+          "note": "The native dark and custom pairs show different edit and button border colors and no initial selection highlight in the twin. Neither file declares configurable colors; compare the inherited edit and button resources in matched focused/selected states."
         },
         "behavioralState": {
           "status": "unverified",
@@ -47551,33 +47571,36 @@
           "note": "P8.6h.3b.2b.2a restores the original shape-helper vocabulary, empty-label padding, dash/arrow state and highlight-width boundary without changing the golden rendering. The 68 classified framework-representation findings and broader exact visual/state closure remain P8.6h.3b.2b.2b; no complete axis is claimed. 2026-10-03 batch76: Normal revision text retains the configured font style/weight. Source emphasized author/message/ref text uses Bold as the replacement style rather than accidentally retaining configured Italic. The actual unchanged native grid bold Font and focused portable consumer regressions support this bounded correction. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-04 batch80: Source96 ref-label consumer probes cover six original fonts, prefix measurement versus literal painting,35 label states and four nestled pairs per font, circular path points, clipping and integer hit maps. Candidate adopts source integer capsule sizing, unshrunk circular paths, deferred pair highlights, and one ordered source hit contract for hover/tooltip/double-click/context routes. Exact completed counts, hashes, platform limits and remaining raster/state debt are in batch80/verification.json. Parent ced3016e2bba2b7537b82f73542f17edf0466ac1 identifies the verified working-tree basis, not a self-containing commit. No complete axis is claimed. Batch80 production finite ref allocation clips each label to the remaining message-cell width and advances by painted width plus the source margin; transparent full-cell input supplies source rounded-corner routing. Cached literal metrics prevent false ellipsis without expanding the original clip or claiming native glyph-raster identity. WorkingDir popup capture-only fixed coordinates are removed, exposing rather than repairing actual placement and margins."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-12",
-          "commit": "92a3b8da87e6e2ca17cf4c41e40463564086946b",
+          "commit": "2872825a4ad61c2a591830ed3f2ed4d3a315125e",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261220/report.md#r1--revision-graph-ref-labels",
-            "eng/avalonia/parity-evidence/run-20261221/report.md#r1--physical-stroke-alignment"
+            "eng/avalonia/parity-evidence/run-20261221/report.md#r1--physical-stroke-alignment",
+            "eng/avalonia/parity-evidence/run-20261221/R1-measurements-refined.csv",
+            "eng/avalonia/parity-evidence/run-20261221/R1-review125-WinForms.png",
+            "eng/avalonia/parity-evidence/run-20261221/R1-review125-Avalonia.png"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 0,
-          "note": "The renderer rounds source dimensions at the live DPI and converts its physical geometry to DIPs. The run report records paired measurements and any remaining differences for the representative row. Run 20261221 measures one solid outline pixel and equal capsule heights in selected and unselected native pairs at 100%, 125% and 150%. Shaped caption widths retain small differences."
+          "note": "Run 20261221 compares current selected and unselected native pairs at 100%, 125% and 150%, including light, dark and custom at 100%. The aligned icons and capsule strokes retain the source layout. Small caption-width and thresholded edge-coverage differences are retained as diagnostics under the owner visual bar."
         },
         "themingAndColor": {
-          "status": "unverified",
-          "verifiedOn": "2026-10-04",
-          "commit": "ced3016e2bba2b7537b82f73542f17edf0466ac1",
+          "status": "partial",
+          "verifiedOn": "2026-12-12",
+          "commit": "2872825a4ad61c2a591830ed3f2ed4d3a315125e",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-76/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-76/types/GitUI.UserControls.RevisionGrid.RevisionGridRefRenderer.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-76/diff-native100-final/findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-76/capture-composition.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-80/verification.json"
+            "eng/avalonia/parity-evidence/run-20261221/report.md#r1--physical-stroke-alignment",
+            "eng/avalonia/parity-evidence/run-20261221/R1-measurements-refined.csv",
+            "src/app/GitUI/UserControls/RevisionGrid/RevisionGridRefRenderer.cs",
+            "src/app/GitUI.Avalonia/UserControls/RevisionGrid/RevisionGridRefRenderer.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "Previous notApplicable classification was incorrect: this renderer creates and paints visible themed capsules, arrows, text and hover outlines. Full native raster/theming state closure remains unverified. 2026-10-04 batch80: Source96 ref-label consumer probes cover six original fonts, prefix measurement versus literal painting,35 label states and four nestled pairs per font, circular path points, clipping and integer hit maps. Candidate adopts source integer capsule sizing, unshrunk circular paths, deferred pair highlights, and one ordered source hit contract for hover/tooltip/double-click/context routes. Exact completed counts, hashes, platform limits and remaining raster/state debt are in batch80/verification.json. Parent ced3016e2bba2b7537b82f73542f17edf0466ac1 identifies the verified working-tree basis, not a self-containing commit. No complete axis is claimed. Batch80 production finite ref allocation clips each label to the remaining message-cell width and advances by painted width plus the source margin; transparent full-cell input supplies source rounded-corner routing. Cached literal metrics prevent false ellipsis without expanding the original clip or claiming native glyph-raster identity. WorkingDir popup capture-only fixed coordinates are removed, exposing rather than repairing actual placement and margins."
+          "note": "The latest pairs cover representative selected and unselected labels in three themes. The four AppColor source roles match in the parent renderer. The captures measure the capsule outline; theme switching and the remaining configured and fallback color routes lack full evidence."
         },
         "behavioralState": {
           "status": "unverified",
@@ -55218,27 +55241,36 @@
           "note": "Added by the 2026-11-04 upstream sync; no complete parity axis has been verified."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-12",
-          "commit": "92a3b8da87e6e2ca17cf4c41e40463564086946b",
+          "commit": "2872825a4ad61c2a591830ed3f2ed4d3a315125e",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261220/report.md#r1--revision-graph-ref-labels",
-            "eng/avalonia/parity-evidence/run-20261221/report.md#r1--physical-stroke-alignment"
+            "eng/avalonia/parity-evidence/run-20261221/report.md#r1--physical-stroke-alignment",
+            "eng/avalonia/parity-evidence/run-20261221/R1-measurements-refined.csv",
+            "eng/avalonia/parity-evidence/run-20261221/R1-review125-WinForms.png",
+            "eng/avalonia/parity-evidence/run-20261221/R1-review125-Avalonia.png"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 0,
-          "note": "The renderer rounds source dimensions at the live DPI and converts its physical geometry to DIPs. The run report records paired measurements and any remaining differences for the representative row. Run 20261221 pairs the ref icons at 100%, 125% and 150% with stroke alignment based on the capsule origin. Curved and diagonal coverage can vary with rasterization."
+          "note": "Run 20261221 compares current selected and unselected native pairs at 100%, 125% and 150%, including light, dark and custom at 100%. The aligned icons and capsule strokes retain the source layout. Small caption-width and thresholded edge-coverage differences are retained as diagnostics under the owner visual bar."
         },
         "themingAndColor": {
-          "status": "unverified",
-          "verifiedOn": "2026-11-04",
-          "commit": "17f62c4a4c75c2b78122257e895a4eda1802f8fb",
-          "evidence": [],
-          "platforms": [],
+          "status": "partial",
+          "verifiedOn": "2026-12-12",
+          "commit": "2872825a4ad61c2a591830ed3f2ed4d3a315125e",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261221/report.md#r1--physical-stroke-alignment",
+            "eng/avalonia/parity-evidence/run-20261221/R1-measurements-refined.csv",
+            "src/app/GitUI/UserControls/RevisionGrid/RefLabelIconRenderer.cs",
+            "src/app/GitUI.Avalonia/UserControls/RevisionGrid/RefLabelIconRenderer.cs"
+          ],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "Added by the 2026-11-04 upstream sync; no complete parity axis has been verified."
+          "note": "The latest pairs cover representative selected and unselected labels in three themes. The four AppColor source roles match in the parent renderer. The captures measure the capsule outline; theme switching and the remaining configured and fallback color routes lack full evidence."
         },
         "behavioralState": {
           "status": "unverified",
