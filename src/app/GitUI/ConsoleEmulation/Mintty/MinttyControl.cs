@@ -43,16 +43,15 @@ internal sealed class MinttyControl : Panel
 
     protected override void WndProc(ref Message m)
     {
-        if (m.Msg == MinttyKeyboardHook.InterceptedKeyMessage)
+        if (m.Msg == MinttyKeyboardHook.InterceptedKeyMessage && ProcessInterceptedKey(m))
         {
-            ProcessInterceptedKey(m);
             return;
         }
 
         base.WndProc(ref m);
     }
 
-    private void ProcessInterceptedKey(Message interceptedMessage)
+    private bool ProcessInterceptedKey(Message interceptedMessage)
     {
         // The modifiers are taken from the hook, as the keyboard state of this thread does not reflect them.
         Keys keyData = (Keys)interceptedMessage.WParam.ToInt32();
@@ -62,24 +61,28 @@ internal sealed class MinttyControl : Panel
         Message keyMessage = Message.Create(Handle, originalMessageId, (nint)(int)(keyData & Keys.KeyCode), nint.Zero);
         if (ProcessCmdKey(ref keyMessage, keyData))
         {
-            return;
+            return true;
         }
 
         if ((keyData & Keys.Alt) == Keys.Alt
             && (keyData & Keys.Control) == Keys.None
             && ((keyData & Keys.KeyCode) is (>= Keys.A and <= Keys.Z) or (>= Keys.D0 and <= Keys.D9)))
         {
-            if (ProcessDialogChar((char)(keyData & Keys.KeyCode))
-                && FindForm() is { IsHandleCreated: true } form)
+            if (ProcessDialogChar((char)(keyData & Keys.KeyCode)))
             {
-                form.ActiveControl = null;
-                NativeMethods.MoveFocusFromForeignThread((HWND)form.Handle);
-            }
+                if (FindForm() is { IsHandleCreated: true } form)
+                {
+                    Control? activeControl = form.ActiveControl;
+                    form.ActiveControl = null;
+                    NativeMethods.MoveFocusFromForeignThread((HWND)form.Handle);
+                    form.ActiveControl = activeControl;
+                }
 
-            return;
+                return true;
+            }
         }
 
-        ProcessDialogKey(keyData);
+        return ProcessDialogKey(keyData);
     }
 
     internal MinttySession? RunningSession => _runningSession;
