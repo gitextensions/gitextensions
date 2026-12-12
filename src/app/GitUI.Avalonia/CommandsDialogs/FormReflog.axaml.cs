@@ -52,7 +52,7 @@ public sealed partial class FormReflog : GitModuleForm
     private IReadOnlyList<RefLine> _refLines = [];
     private List<string> _branchRefs = [];
 
-    [GeneratedRegex(@"^(?<sha>[^ ]+) (?<ref>[^:]+): (?<action>[^\r\n]*)\r?$", RegexOptions.ExplicitCapture)]
+    [GeneratedRegex(@"^(?<sha>[^ ]+) (?<ref>[^:]+): (?<action>.+)$", RegexOptions.ExplicitCapture)]
     private static partial Regex ReflogRegex { get; }
     private string? _currentBranch;
     private bool _isBranchCheckedOut;
