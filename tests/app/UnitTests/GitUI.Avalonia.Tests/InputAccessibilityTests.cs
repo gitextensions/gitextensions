@@ -1,4 +1,7 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -49,9 +52,12 @@ public sealed class InputAccessibilityTests
             (
                 Path.Combine(repositoryRoot, "src", "plugins", "Gource"),
                 Path.Combine(repositoryRoot, "src", "plugins", "Gource")),
+            (
+                Path.Combine(repositoryRoot, "src", "plugins", "CreateLocalBranches"),
+                Path.Combine(repositoryRoot, "src", "plugins", "CreateLocalBranches")),
         ]));
-        WinFormsInputMetadata.ByType.Should().HaveCount(143);
-        WinFormsInputMetadata.ByType.Values.Sum(controls => controls.Count).Should().Be(1550);
+        WinFormsInputMetadata.ByType.Should().HaveCount(144);
+        WinFormsInputMetadata.ByType.Values.Sum(controls => controls.Count).Should().Be(1553);
         WinFormsInputMetadata.ByType["GitUI.CommandsDialogs.FormSettings"]
             .Single(control => control.FieldName == "label10")
             .TabIndex.Should().Be(19);
@@ -80,6 +86,44 @@ public sealed class InputAccessibilityTests
         WinFormsInputMetadata.AutoSizeRootTypes.Should().Contain("GitUI.CommandsDialogs.FormCompareToBranch");
         WinFormsInputMetadata.DesignerDpiByType["GitUI.CommandsDialogs.FormFormatPatch"]
             .Should().Be(new DesignerDpiMetadata(120, 120));
+    }
+
+    [Test]
+    public void DesignerDpiByType_should_require_normalized_sizes_for_120_dpi_windows()
+    {
+        const double NormalDpi = 96;
+        const int AuthoredDpi = 120;
+        string root = FindRepositoryRoot();
+        string originalRoot = Path.Combine(root, "src", "app", "GitUI");
+        string twinRoot = Path.Combine(root, "src", "app", "GitUI.Avalonia");
+        string pluginRoot = Path.Combine(root, "src", "plugins");
+        string[] types = [.. WinFormsInputMetadata.DesignerDpiByType
+            .Where(entry => entry.Value == new DesignerDpiMetadata(AuthoredDpi, AuthoredDpi))
+            .Select(entry => entry.Key)];
+        types.Should().HaveCount(9);
+
+        foreach (string type in types)
+        {
+            string name = type[(type.LastIndexOf('.') + 1)..];
+            bool plugin = type.StartsWith("GitExtensions.Plugins.", StringComparison.Ordinal);
+            string sourceRoot = plugin ? pluginRoot : originalRoot;
+            string designer = Directory.EnumerateFiles(sourceRoot, $"{name}.Designer.cs", SearchOption.AllDirectories).Single();
+            string view = Path.ChangeExtension(Path.GetRelativePath(sourceRoot, designer), null);
+            view = Path.ChangeExtension(view, ".axaml");
+            XElement window = XDocument.Load(Path.Combine(plugin ? pluginRoot : twinRoot, view)).Root!;
+            window.Name.LocalName.Should().Be("Window");
+
+            Match client = Regex.Match(File.ReadAllText(designer),
+                @"(?m)^[ \t]*(?:this\.)?ClientSize = new Size\((\d+), (\d+)\);", RegexOptions.CultureInvariant);
+            client.Success.Should().BeTrue(type);
+            double width = double.Parse(client.Groups[1].Value, CultureInfo.InvariantCulture) * NormalDpi / AuthoredDpi;
+            double height = double.Parse(client.Groups[2].Value, CultureInfo.InvariantCulture) * NormalDpi / AuthoredDpi;
+            ((double)window.Attribute("Width")!).Should().BeApproximately(width, 2, type);
+
+            // The original compact Add Files window is constrained by its native minimum.
+            double expectedHeight = type == typeof(FormAddFiles).FullName ? 65 : height;
+            ((double)window.Attribute("Height")!).Should().BeApproximately(expectedHeight, 1, type);
+        }
     }
 
     [Test]
