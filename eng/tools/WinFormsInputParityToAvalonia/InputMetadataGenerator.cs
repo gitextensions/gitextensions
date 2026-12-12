@@ -55,7 +55,7 @@ public static partial class InputMetadataGenerator
 
                 string designerSource = File.ReadAllText(designerPath);
                 bool rootAutoSize = RootAutoSizeRegex().IsMatch(designerSource);
-                DesignerDpiScale designerDpiScale = GetDesignerDpiScale(designerSource);
+                DesignerDpiScale designerDpiScale = GetDesignerDpiScale(designerSource, axaml.Root.Name.LocalName == "Window");
                 foreach (Match construction in ConstructionRegex().Matches(designerSource))
                 {
                     if (controls.TryGetValue(construction.Groups["field"].Value, out MutableControlMetadata? constructedMetadata))
@@ -344,9 +344,14 @@ public static partial class InputMetadataGenerator
         };
     }
 
-    private static DesignerDpiScale GetDesignerDpiScale(string designerSource)
+    private static DesignerDpiScale GetDesignerDpiScale(string designerSource, bool isWindow)
     {
-        if (!DpiAutoScaleModeRegex().IsMatch(designerSource))
+        Match autoScaleMode = AutoScaleModeRegex().Match(designerSource);
+        string mode = autoScaleMode.Groups["mode"].Value;
+        bool explicitDpi = mode == "Dpi";
+
+        // GitExtensionsFormBase supplies the DPI mode to windows without a Designer override.
+        if (!explicitDpi && !(isWindow && mode is "" or "Inherit"))
         {
             return DesignerDpiScale.Identity;
         }
@@ -354,7 +359,9 @@ public static partial class InputMetadataGenerator
         Match dimensions = AutoScaleDimensionsRegex().Match(designerSource);
         if (!dimensions.Success)
         {
-            throw new InvalidDataException("A DPI-scaled Designer must declare AutoScaleDimensions.");
+            return explicitDpi
+                ? throw new InvalidDataException("A DPI-scaled Designer must declare AutoScaleDimensions.")
+                : DesignerDpiScale.Identity;
         }
 
         decimal horizontal = decimal.Parse(
@@ -400,8 +407,8 @@ public static partial class InputMetadataGenerator
     [GeneratedRegex("^new Padding\\((?:(?<value>-?[0-9]+)\\s*,?\\s*)+\\)$", RegexOptions.CultureInvariant)]
     private static partial Regex PaddingRegex();
 
-    [GeneratedRegex("^\\s*(?:this\\.)?AutoScaleMode\\s*=\\s*AutoScaleMode\\.Dpi\\s*;\\s*$", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
-    private static partial Regex DpiAutoScaleModeRegex();
+    [GeneratedRegex("^\\s*(?:this\\.)?AutoScaleMode\\s*=\\s*AutoScaleMode\\.(?<mode>\\w+)\\s*;\\s*$", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
+    private static partial Regex AutoScaleModeRegex();
 
     [GeneratedRegex("^\\s*(?:this\\.)?AutoScaleDimensions\\s*=\\s*new SizeF\\((?<horizontal>[0-9]+(?:\\.[0-9]+)?)F?\\s*,\\s*(?<vertical>[0-9]+(?:\\.[0-9]+)?)F?\\)\\s*;\\s*$", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
     private static partial Regex AutoScaleDimensionsRegex();

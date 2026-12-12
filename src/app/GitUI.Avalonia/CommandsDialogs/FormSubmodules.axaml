@@ -3,10 +3,11 @@
         xmlns:compat="using:GitUI.Compat"
         xmlns:properties="using:GitUI.Properties"
         x:Class="GitUI.CommandsDialogs.FormSubmodules"
-        Width="782" Height="372"
-        MinWidth="710" MinHeight="350"
+        Width="626" Height="298"
+        MinWidth="568" MinHeight="280"
         WindowStartupLocation="CenterOwner"
         Title="Submodules">
+  <!-- The source Designer is authored at 120 DPI. The constructor sets the splitter distance separately at runtime. -->
   <Grid x:Name="splitContainer1" ColumnDefinitions="222,5,*">
     <Grid x:Name="tableLayoutPanel2" RowDefinitions="Auto,*,Auto">
       <Grid ColumnDefinitions="*,100">
@@ -34,8 +35,8 @@
       <Button x:Name="AddSubmodule"
               Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               Grid.Row="2"
-              Margin="4"
-              Width="202"
+              Margin="3"
+              Width="162"
               HorizontalAlignment="Left"
               Content="Add submodule" />
     </Grid>
@@ -49,12 +50,12 @@
           RowDefinitions="*,Auto">
       <HeaderedContentControl x:Name="groupBox1"
                               Classes="gitextensions-group-box"
-                              Margin="4"
+                              Margin="3"
                               Header="Details">
         <Grid x:Name="tableLayoutPanel1"
               ColumnDefinitions="Auto,*"
               RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*"
-              ColumnSpacing="8"
+              ColumnSpacing="6"
               RowSpacing="6">
           <TextBlock x:Name="label1" Text="Name" VerticalAlignment="Center" />
           <TextBox x:Name="SubModuleName" Grid.Column="1" IsReadOnly="True" />
@@ -77,8 +78,8 @@
             <StackPanel x:Name="flowLayoutPanel2" Grid.Column="1">
               <compat:IconButton x:Name="Pull"
                                  Classes="gitextensions-icon-only"
-                                 Width="24" Height="24"
-                                 MinWidth="24" MinHeight="24"
+                                 Width="19" Height="19"
+                                 MinWidth="19" MinHeight="19"
                                  Padding="3"
                                  Icon="{x:Static properties:Images.Pull}" />
             </StackPanel>
@@ -91,23 +92,23 @@
 
       <StackPanel x:Name="flowLayoutPanel1"
                   Grid.Row="1"
-                  Margin="4"
+                  Margin="3"
                   HorizontalAlignment="Right"
                   Orientation="Horizontal"
-                  Spacing="8">
+                  Spacing="6">
         <compat:IconButton x:Name="SynchronizeSubmodule"
                            Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
-                           MinWidth="144"
+                           MinWidth="115"
                            Icon="{x:Static properties:Images.SubmodulesSync}"
                            Content="Synchronize" />
         <compat:IconButton x:Name="UpdateSubmodule"
                            Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
-                           MinWidth="144"
+                           MinWidth="115"
                            Icon="{x:Static properties:Images.SubmodulesUpdate}"
                            Content="Update" />
         <Button x:Name="RemoveSubmodule"
                 Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
-                MinWidth="144"
+                MinWidth="115"
                 Content="Remove" />
       </StackPanel>
     </Grid>
