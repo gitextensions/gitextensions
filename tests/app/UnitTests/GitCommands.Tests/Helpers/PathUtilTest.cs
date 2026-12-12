@@ -343,6 +343,22 @@ public class PathUtilTest
         PathUtil.TestAccessor.IsWslPrefixPath(path!).Should().Be(expectedPrefix);
     }
 
+    [Platform(Include = "Win")]
+    [TestCase(@"C:\Repos\linked", @"C:\Repos\linked", true)]
+    [TestCase(@"C:\Repos\linked", @"C:\Repos\LINKED", true)]
+    [TestCase(@"C:\Repos\linked\", @"C:\Repos\linked", true)]
+    [TestCase(@"C:/Repos/linked", @"C:\Repos\linked", true)]
+    [TestCase(@"C:\Repos\main\..\linked", @"C:\Repos\linked", true)]
+    [TestCase(@"C:\Repos\linked", @"C:\Repos\linked2", false)]
+    [TestCase(@"\\wsl$\Ubuntu\repos\linked\", @"\\wsl$\Ubuntu\repos\linked", true)]
+    [TestCase(@"\\wsl$\Ubuntu\repos\linked", @"\\wsl$\Ubuntu\repos\LINKED", false)]
+    [TestCase(@"\\wsl.localhost\Ubuntu\repos\linked", @"\\wsl.localhost\Ubuntu\repos\LINKED", false)]
+    public void IsSameDirectory(string path1, string path2, bool expected)
+    {
+        PathUtil.IsSameDirectory(path1, path2).Should().Be(expected);
+        PathUtil.IsSameDirectory(path2, path1).Should().Be(expected);
+    }
+
     [TestCase(@"\\Wsl$\Ubuntu\work\..\GitExtensions\", "Ubuntu")]
     [TestCase(@"\\wsl$\Ubuntu/work/../GitExtensions", "Ubuntu")]
     [TestCase(@"\\wsl$\Ubuntu-20.04\work\..\GitExtensions\", "Ubuntu-20.04")]

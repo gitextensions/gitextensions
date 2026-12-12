@@ -45,6 +45,14 @@ public class FormManageWorktreeTests
     }
 
     [Test]
+    public void Should_select_the_linked_worktree_when_it_is_open_by_a_path_in_other_casing()
+    {
+        GitModule worktreeModule = new(new GitExecutorProvider(new GitDirectoryResolver()), _worktreePath.ToUpperInvariant());
+
+        RunFormTest(worktreeModule, form => SelectedRowIndex(form).Should().Be(1));
+    }
+
+    [Test]
     public void Quick_search_should_select_the_worktree_whose_path_or_branch_matches()
     {
         RunFormTest(_referenceRepository.Module, form =>

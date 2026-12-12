@@ -204,7 +204,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
     }
 
     private bool IsCurrentlyOpenedWorktree(GitWorktree workTree)
-        => new DirectoryInfo(UICommands.Module.WorkingDir).FullName.TrimEnd('\\') == new DirectoryInfo(workTree.Path).FullName.TrimEnd('\\');
+        => PathUtil.IsSameDirectory(UICommands.Module.WorkingDir, workTree.Path);
 
     private void buttonCreateNewWorktree_Click(object sender, EventArgs e)
     {
