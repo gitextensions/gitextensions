@@ -312,6 +312,235 @@ public sealed class GitUICommands : IGitUICommands
         });
     }
 
+    public bool WorktreeDeleteAll(IWin32Window? owner, IReadOnlyList<string> worktreePaths, IReadOnlyList<string> keptWorktrees)
+    {
+        (List<string> toDelete, List<string> kept) = KeepProtectedWorktrees(worktreePaths, keptWorktrees, Module.WorkingDirGitDir, Module.GitCommonDirectory);
+        if (toDelete.Count == 0)
+        {
+            return false;
+        }
+
+        return DoActionOnRepo(owner, action: () =>
+        {
+            string text = string.Format(TranslatedStrings.DeleteWorktreesConfirmation, toDelete.Count, FormatWorktreeList(toDelete, MaxListedWorktrees, "\n"));
+            if (kept.Count > 0)
+            {
+                text += $"\n\n{string.Format(TranslatedStrings.DeleteWorktreesKept, FormatWorktreeList(kept, MaxListedWorktrees, "\n"))}";
+            }
+
+            TaskDialogButton result = TaskDialog.ShowDialog(owner!, new TaskDialogPage
+            {
+                Text = text,
+                Caption = TranslatedStrings.DeleteWorktreesCaption,
+                Heading = TranslatedStrings.CannotBeUndone,
+                Buttons = { TaskDialogButton.Yes, TaskDialogButton.No },
+                Icon = TaskDialogIcon.Warning,
+                SizeToContent = true
+            });
+
+            if (result != TaskDialogButton.Yes)
+            {
+                return false;
+            }
+
+            List<string> failures;
+            using (WaitCursorScope.Enter())
+            {
+                failures = RemoveWorktrees(
+                    toDelete,
+                    Module.GetWorktrees,
+                    worktreePath => Module.TryRemoveWorktree(worktreePath, out string? errorMessage) ? null : errorMessage,
+                    Directory.Exists);
+            }
+
+            if (failures.Count > 0)
+            {
+                TaskDialog.ShowDialog(owner!, new TaskDialogPage
+                {
+                    Text = FormatWorktreeList(failures, MaxListedFailures, "\n\n"),
+                    Caption = TranslatedStrings.Error,
+                    Icon = TaskDialogIcon.Error,
+                    SizeToContent = true
+                });
+            }
+
+            return true;
+        });
+    }
+
+    /// <summary>
+    ///  Keeps the main worktree, see <see cref="WorktreeDelete"/>, the current worktree, and a worktree whose ".git" file
+    ///  does not point into this repository: git refuses to remove it, and its directory would then be deleted.
+    /// </summary>
+    /// <remarks>
+    ///  The current worktree is found by its id, the name of its git directory in "&lt;common dir&gt;/worktrees".
+    ///  Its path, and its git directory if the ".git" file holds a relative path, differ where the repository
+    ///  was opened through a junction or a mount point.
+    /// </remarks>
+    private static (List<string> ToDelete, List<string> Kept) KeepProtectedWorktrees(IReadOnlyList<string> worktreePaths, IReadOnlyList<string> keptWorktrees, string currentGitDirectory, string commonGitDirectory)
+    {
+        List<string> toDelete = [];
+        List<string> kept = [.. keptWorktrees];
+        string? currentId = GetWorktreeId(GetFullDirectoryPath(currentGitDirectory));
+        string worktreesDirectory = commonGitDirectory.Length == 0 ? "" : GetFullDirectoryPath(Path.Combine(commonGitDirectory, "worktrees"));
+        GitDirectoryResolver gitDirectoryResolver = new();
+        foreach (string worktreePath in worktreePaths)
+        {
+            if (Directory.Exists(Path.Combine(worktreePath, ".git")))
+            {
+                kept.Add(string.Format(TranslatedStrings.WorktreeKeptMain, worktreePath));
+                continue;
+            }
+
+            string gitDir;
+            try
+            {
+                gitDir = GetFullDirectoryPath(gitDirectoryResolver.Resolve(worktreePath));
+            }
+            catch (Exception ex)
+            {
+                // Without its ".git" file, it cannot be told whether it is the current worktree.
+                kept.Add($"{worktreePath} ({ex.Message})");
+                continue;
+            }
+
+            // Case is ignored, as a mismatch would only keep the worktree, e.g. where git lists "c:\" and the ".git" file says "C:\".
+            if (worktreesDirectory.Length == 0 || !string.Equals(Path.GetDirectoryName(gitDir), worktreesDirectory, StringComparison.OrdinalIgnoreCase))
+            {
+                kept.Add(string.Format(TranslatedStrings.WorktreeKeptOtherRepository, worktreePath));
+            }
+            else if (currentId is not null && GetWorktreeId(gitDir) == currentId)
+            {
+                kept.Add(string.Format(TranslatedStrings.WorktreeKeptCurrent, worktreePath));
+            }
+            else
+            {
+                toDelete.Add(worktreePath);
+            }
+        }
+
+        return (toDelete, kept);
+
+        static string GetFullDirectoryPath(string path)
+        {
+            try
+            {
+                return path.Length == 0 ? "" : Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            }
+            catch
+            {
+                return "";
+            }
+        }
+
+        static string? GetWorktreeId(string gitDirectory)
+            => Path.GetFileName(Path.GetDirectoryName(gitDirectory)) == "worktrees" ? Path.GetFileName(gitDirectory) : null;
+    }
+
+    /// <summary>
+    ///  Removes the worktrees, nested ones first, and returns the failures.
+    /// </summary>
+    /// <remarks>
+    ///  The worktrees are read again before each removal, since they may have changed after the tree was loaded or while others were removed:
+    ///  git refuses to remove a locked worktree, and <see cref="Commands.TryRemoveWorktree"/> would then delete its directory,
+    ///  with everything in it. git would forget a missing worktree, which may come back, e.g. with its drive.
+    ///  A worktree whose directory contains an existing one which is not removed stays too, as it would be deleted with it.
+    /// </remarks>
+    /// <param name="getWorktrees">Gets the worktrees git lists now.</param>
+    /// <param name="tryRemove">Removes the worktree at the given path, and returns the error message if this fails.</param>
+    /// <param name="directoryExists">Tells whether the directory of a worktree which was not removed still exists.</param>
+    private static List<string> RemoveWorktrees(IReadOnlyList<string> worktreePaths, Func<IReadOnlyList<GitWorktree>> getWorktrees, Func<string, string?> tryRemove, Func<string, bool> directoryExists)
+    {
+        List<string> failures = [];
+
+        // git may no longer list a worktree which it failed to remove, so it is not enough to look at the listed ones.
+        List<string> notRemoved = [];
+
+        // A nested worktree is removed first, so that git removes it rather than as a part of the worktree around it.
+        foreach (string worktreePath in worktreePaths.OrderByDescending(path => path.Length))
+        {
+            string? errorMessage;
+            try
+            {
+                IReadOnlyList<GitWorktree> worktrees = getWorktrees();
+                GitWorktree? worktree = worktrees.FirstOrDefault(worktree => worktree.Path == worktreePath);
+                string? inner = notRemoved.Concat(worktrees.Where(worktree => !worktree.IsDeleted).Select(worktree => worktree.Path))
+                    .FirstOrDefault(path => IsInWorktreeDirectory(path, worktreePath));
+                errorMessage = worktree is null ? TranslatedStrings.WorktreeNotListed
+                    : worktree.IsMain ? string.Format(TranslatedStrings.WorktreeKeptMain, worktreePath)
+                    : worktree.IsLocked && worktree.LockReason is null ? TranslatedStrings.WorktreeLocked
+                    : worktree.IsLocked ? string.Format(TranslatedStrings.WorktreeLockedWithReason, worktree.LockReason)
+                    : worktree.IsDeleted ? TranslatedStrings.WorktreeMissing
+                    : inner is not null ? string.Format(TranslatedStrings.WorktreeContainsNotDeleted, inner)
+                    : tryRemove(worktreePath);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                errorMessage = ex.Message;
+            }
+
+            if (errorMessage is null)
+            {
+                continue;
+            }
+
+            failures.Add($"{string.Format(TranslatedStrings.DeleteWorktreeFailed, worktreePath)}\n{errorMessage}");
+            if (directoryExists(worktreePath))
+            {
+                notRemoved.Add(worktreePath);
+            }
+        }
+
+        return failures;
+    }
+
+    /// <summary>
+    ///  Tells whether <paramref name="path"/> may be inside the worktree <paramref name="directory"/>, so that deleting the latter deletes it too.
+    /// </summary>
+    /// <remarks>
+    ///  Case is ignored, unlike elsewhere: a match too many only keeps a worktree, while a match too few deletes one,
+    ///  e.g. where git lists "C:\" for one worktree and "c:\" for another.
+    /// </remarks>
+    internal static bool IsInWorktreeDirectory(string path, string directory)
+    {
+        ReadOnlySpan<char> trimmedDirectory = Path.TrimEndingDirectorySeparator(directory.AsSpan());
+        if (!path.AsSpan().StartsWith(trimmedDirectory, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        // A root, e.g. "D:\", keeps its separator.
+        if (trimmedDirectory.Length > 0 && IsDirectorySeparator(trimmedDirectory[^1]))
+        {
+            return path.Length > trimmedDirectory.Length;
+        }
+
+        return path.Length > trimmedDirectory.Length + 1 && IsDirectorySeparator(path[trimmedDirectory.Length]);
+
+        static bool IsDirectorySeparator(char c)
+            => c == Path.DirectorySeparatorChar || c == Path.AltDirectorySeparatorChar;
+    }
+
+    // A task dialog neither scrolls nor grows past the screen, so long lists are cut short.
+    private const int MaxListedWorktrees = 10;
+    private const int MaxListedFailures = 5;
+
+    /// <summary>
+    ///  Joins <paramref name="items"/> with <paramref name="separator"/>. When there are more than
+    ///  <paramref name="maxItems"/>, the last line counts the ones left out, so that no more than
+    ///  <paramref name="maxItems"/> lines are shown.
+    /// </summary>
+    private static string FormatWorktreeList(IReadOnlyList<string> items, int maxItems, string separator)
+    {
+        if (items.Count <= maxItems)
+        {
+            return string.Join(separator, items);
+        }
+
+        int shown = maxItems - 1;
+        return string.Join(separator, items.Take(shown).Append(string.Format(TranslatedStrings.WorktreesMore, items.Count - shown)));
+    }
+
     public bool WorktreeSwitch(IWin32Window? owner, string worktreePath)
     {
         if (!MessageBoxes.ConfirmSuppressible(owner, string.Format(TranslatedStrings.SwitchWorktreeConfirmation, worktreePath), TranslatedStrings.SwitchWorktreeCaption, AppSettings.DontConfirmSwitchWorktree))
@@ -2195,5 +2424,14 @@ public sealed class GitUICommands : IGitUICommands
 
         internal readonly void ShowFileHistoryDialog(string fileName)
             => _commands.RunFileHistoryCommand(args: new string[] { "", "", fileName }, showBlame: false);
+
+        internal static string FormatWorktreeList(IReadOnlyList<string> items, int maxItems, string separator)
+            => GitUICommands.FormatWorktreeList(items, maxItems, separator);
+
+        internal static (List<string> ToDelete, List<string> Kept) KeepProtectedWorktrees(IReadOnlyList<string> worktreePaths, IReadOnlyList<string> keptWorktrees, string currentGitDirectory, string commonGitDirectory)
+            => GitUICommands.KeepProtectedWorktrees(worktreePaths, keptWorktrees, currentGitDirectory, commonGitDirectory);
+
+        internal static List<string> RemoveWorktrees(IReadOnlyList<string> worktreePaths, Func<IReadOnlyList<GitWorktree>> getWorktrees, Func<string, string?> tryRemove, Func<string, bool> directoryExists)
+            => GitUICommands.RemoveWorktrees(worktreePaths, getWorktrees, tryRemove, directoryExists);
     }
 }

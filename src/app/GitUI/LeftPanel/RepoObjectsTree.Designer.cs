@@ -106,6 +106,7 @@ partial class RepoObjectsTree
         toolStripSeparator12 = new ToolStripSeparator();
         mnubtnOpenWorktree = new ToolStripMenuItem();
         mnubtnDeleteWorktree = new ToolStripMenuItem();
+        mnubtnDeleteFolderWorktrees = new ToolStripMenuItem();
         toolStripSeparator13 = new ToolStripSeparator();
         mnubtnCopyWorktreePath = new ToolStripMenuItem();
         mnubtnShowWorktreeInFolder = new ToolStripMenuItem();
@@ -202,6 +203,7 @@ partial class RepoObjectsTree
         toolStripSeparator12,
         mnubtnOpenWorktree,
         mnubtnDeleteWorktree,
+        mnubtnDeleteFolderWorktrees,
         toolStripSeparator13,
         mnubtnCopyWorktreePath,
         mnubtnShowWorktreeInFolder,
@@ -550,6 +552,13 @@ partial class RepoObjectsTree
         mnubtnDeleteWorktree.Text = "&Delete worktree...";
         mnubtnDeleteWorktree.ToolTipText = "Delete this worktree";
         // 
+        // mnubtnDeleteFolderWorktrees
+        // 
+        mnubtnDeleteFolderWorktrees.Name = "mnubtnDeleteFolderWorktrees";
+        mnubtnDeleteFolderWorktrees.Size = new Size(266, 26);
+        mnubtnDeleteFolderWorktrees.Text = "&Delete worktrees...";
+        mnubtnDeleteFolderWorktrees.ToolTipText = "Delete the worktrees in this folder, except the current, missing and locked ones";
+        // 
         // toolStripSeparator13
         // 
         toolStripSeparator13.Name = "toolStripSeparator13";
@@ -868,6 +877,7 @@ partial class RepoObjectsTree
     private ToolStripSeparator toolStripSeparator12;
     private ToolStripMenuItem mnubtnOpenWorktree;
     private ToolStripMenuItem mnubtnDeleteWorktree;
+    private ToolStripMenuItem mnubtnDeleteFolderWorktrees;
     private ToolStripSeparator toolStripSeparator13;
     private ToolStripMenuItem mnubtnCopyWorktreePath;
     private ToolStripMenuItem mnubtnShowWorktreeInFolder;

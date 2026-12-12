@@ -16,6 +16,7 @@ public sealed class WorktreeTreeTests
     private static readonly char Sep = Path.DirectorySeparatorChar;
 
     private TreeView _treeView = null!;
+    private IGitUICommandsSource _uiCommandsSource = null!;
     private WorktreeTree _tree = null!;
 
     [SetUp]
@@ -23,7 +24,8 @@ public sealed class WorktreeTreeTests
     {
         _treeView = new TreeView();
         _ = _treeView.Handle;
-        _tree = new WorktreeTree(_treeView.Nodes.Add("Worktrees"), Substitute.For<IGitUICommandsSource>());
+        _uiCommandsSource = Substitute.For<IGitUICommandsSource>();
+        _tree = new WorktreeTree(_treeView.Nodes.Add("Worktrees"), _uiCommandsSource);
     }
 
     [TearDown]
@@ -466,6 +468,155 @@ public sealed class WorktreeTreeTests
             "  one (one)",
             "release/",
             "  two (two)");
+    }
+
+    [Test]
+    public void GetWorktreesToDelete_should_include_subfolders_and_keep_the_current_missing_and_locked_worktrees()
+    {
+        const string agent = @"C:\repos\project.worktrees\agent";
+        FillTree(
+            $@"{agent}\current",
+            Worktree(Main, "main"),
+            Worktree($@"{agent}\one", "one"),
+            Worktree($@"{agent}\current", "current"),
+            Worktree($@"{agent}\missing", "missing") with { IsDeleted = true },
+            Worktree($@"{agent}\locked", "locked") with { IsLocked = true },
+            Worktree($@"{agent}\reason", "reason") with { IsLocked = true, LockReason = "on a USB drive" },
+            Worktree($@"{agent}\sub\two", "two"),
+            Worktree($@"{agent}\sub\three", "three"),
+            Worktree(@"C:\repos\project.worktrees\release\v1", "v1"));
+
+        (IReadOnlyList<string> toDelete, IReadOnlyList<string> kept) = ((WorktreeFolderNode)FindFolder("agent").Tag!).GetWorktreesToDelete();
+
+        toDelete.Should().BeEquivalentTo($@"{agent}\one", $@"{agent}\sub\two", $@"{agent}\sub\three");
+        kept.Should().BeEquivalentTo(
+            $@"{agent}\current (current worktree)",
+            $@"{agent}\missing (missing, use Prune worktrees)",
+            $@"{agent}\locked (locked)",
+            $@"{agent}\reason (locked: on a USB drive)");
+    }
+
+    [Test]
+    public void DeleteWorktrees_should_delete_the_worktrees_of_a_folder_with_one_confirmation()
+    {
+        FillTree(
+            Main,
+            Worktree(Main, "main"),
+            Worktree(@"C:\repos\project.worktrees\agent\one", "one"),
+            Worktree(@"C:\repos\project.worktrees\agent\locked", "locked") with { IsLocked = true },
+            Worktree(@"C:\repos\project.worktrees\release\v1", "v1"));
+        WorktreeFolderNode agent = (WorktreeFolderNode)FindFolder("agent").Tag!;
+
+        agent.HasWorktreesToDelete().Should().BeTrue();
+        agent.DeleteWorktrees();
+
+        _uiCommandsSource.UICommands.Received(1).WorktreeDeleteAll(
+            Arg.Any<IWin32Window?>(),
+            Arg.Is<IReadOnlyList<string>>(paths => paths.SequenceEqual(new[] { @"C:\repos\project.worktrees\agent\one" })),
+            Arg.Is<IReadOnlyList<string>>(kept => kept.SequenceEqual(new[] { @"C:\repos\project.worktrees\agent\locked (locked)" })));
+    }
+
+    [Test]
+    public void DeleteWorktrees_should_do_nothing_when_all_worktrees_of_a_folder_are_kept()
+    {
+        FillTree(
+            Main,
+            Worktree(Main, "main"),
+            Worktree(@"C:\repos\project.worktrees\agent\one", "one") with { IsLocked = true },
+            Worktree(@"C:\repos\project.worktrees\agent\two", "two") with { IsDeleted = true },
+            Worktree(@"C:\repos\project.worktrees\release\v1", "v1"));
+        WorktreeFolderNode agent = (WorktreeFolderNode)FindFolder("agent").Tag!;
+
+        agent.HasWorktreesToDelete().Should().BeFalse();
+        agent.DeleteWorktrees();
+
+        _uiCommandsSource.UICommands.DidNotReceiveWithAnyArgs().WorktreeDeleteAll(default, default!, default!);
+    }
+
+    [Test]
+    public void GetWorktreesToDelete_should_keep_a_worktree_which_contains_a_kept_worktree()
+    {
+        // Deleting "outer" would delete its directory with the locked "inner" in it, and "around" the locked worktree two levels down.
+        const string agent = @"C:\repos\project.worktrees\agent";
+        FillTree(
+            Main,
+            Worktree(Main, "main"),
+            Worktree($@"{agent}\one", "one"),
+            Worktree($@"{agent}\outer", "outer"),
+            Worktree($@"{agent}\outer\inner", "inner") with { IsLocked = true },
+            Worktree($@"{agent}\around", "around"),
+            Worktree($@"{agent}\around\middle", "middle"),
+            Worktree($@"{agent}\around\middle\locked", "locked") with { IsLocked = true },
+            Worktree($@"{agent}\outer-sibling", "sibling"),
+            Worktree($@"{agent}\gone", "gone"),
+            Worktree($@"{agent}\gone\missing", "missing") with { IsDeleted = true },
+            Worktree(@"C:\repos\project.worktrees\release\v1", "v1"));
+
+        (IReadOnlyList<string> toDelete, IReadOnlyList<string> kept) = ((WorktreeFolderNode)FindFolder("agent").Tag!).GetWorktreesToDelete();
+
+        toDelete.Should().BeEquivalentTo($@"{agent}\one", $@"{agent}\outer-sibling", $@"{agent}\gone");
+        kept.Should().BeEquivalentTo(
+            $@"{agent}\outer\inner (locked)",
+            $@"{agent}\around\middle\locked (locked)",
+            $@"{agent}\gone\missing (missing, use Prune worktrees)",
+            string.Format(TranslatedStrings.WorktreeKeptContains, $@"{agent}\outer", $@"{agent}\outer\inner"),
+            string.Format(TranslatedStrings.WorktreeKeptContains, $@"{agent}\around\middle", $@"{agent}\around\middle\locked"),
+            string.Format(TranslatedStrings.WorktreeKeptContains, $@"{agent}\around", $@"{agent}\around\middle\locked"));
+    }
+
+    [Test]
+    public void GetWorktreesToDelete_should_keep_a_worktree_which_contains_the_current_worktree()
+    {
+        FillTree(
+            @"C:\repos\project.worktrees\agent\outer\current",
+            Worktree(Main, "main"),
+            Worktree(@"C:\repos\project.worktrees\agent\outer", "outer"),
+            Worktree(@"C:\repos\project.worktrees\agent\one", "one"),
+            Worktree(@"C:\repos\project.worktrees\agent\outer\current", "current"),
+            Worktree(@"C:\repos\project.worktrees\release\v1", "v1"));
+
+        (IReadOnlyList<string> toDelete, IReadOnlyList<string> kept) = ((WorktreeFolderNode)FindFolder("agent").Tag!).GetWorktreesToDelete();
+
+        toDelete.Should().Equal(@"C:\repos\project.worktrees\agent\one");
+        kept.Should().BeEquivalentTo(
+            @"C:\repos\project.worktrees\agent\outer\current (current worktree)",
+            string.Format(TranslatedStrings.WorktreeKeptContains, @"C:\repos\project.worktrees\agent\outer", @"C:\repos\project.worktrees\agent\outer\current"));
+    }
+
+    [Test]
+    public void HasWorktreesToDelete_should_be_false_when_the_only_candidate_contains_a_kept_worktree()
+    {
+        FillTree(
+            Main,
+            Worktree(Main, "main"),
+            Worktree(@"C:\repos\project.worktrees\agent\outer", "outer"),
+            Worktree(@"C:\repos\project.worktrees\agent\outer\inner", "inner") with { IsLocked = true },
+            Worktree(@"C:\repos\project.worktrees\release\v1", "v1"));
+        WorktreeFolderNode agent = (WorktreeFolderNode)FindFolder("agent").Tag!;
+
+        agent.HasWorktreesToDelete().Should().BeFalse();
+        agent.DeleteWorktrees();
+
+        _uiCommandsSource.UICommands.DidNotReceiveWithAnyArgs().WorktreeDeleteAll(default, default!, default!);
+    }
+
+    [Test]
+    public void GetWorktreesToDelete_should_show_the_lock_of_a_worktree_which_is_also_missing()
+    {
+        // E.g. a worktree on an unplugged drive: Prune keeps it while it is locked.
+        FillTree(
+            Main,
+            Worktree(Main, "main"),
+            Worktree(@"C:\repos\project.worktrees\agent\one", "one"),
+            Worktree(@"C:\repos\project.worktrees\agent\usb", "usb") with { IsDeleted = true, IsLocked = true, LockReason = "on a USB drive" },
+            Worktree(@"C:\repos\project.worktrees\agent\locked", "locked") with { IsDeleted = true, IsLocked = true },
+            Worktree(@"C:\repos\project.worktrees\release\v1", "v1"));
+
+        (_, IReadOnlyList<string> kept) = ((WorktreeFolderNode)FindFolder("agent").Tag!).GetWorktreesToDelete();
+
+        kept.Should().BeEquivalentTo(
+            @"C:\repos\project.worktrees\agent\usb (locked: on a USB drive)",
+            @"C:\repos\project.worktrees\agent\locked (locked)");
     }
 
     private void FillTree(string workingDir, params GitWorktree[] worktrees)

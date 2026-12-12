@@ -147,6 +147,15 @@ public interface IGitUICommands : IServiceProvider
     bool WorktreeDelete(IWin32Window? owner, string worktreePath);
 
     /// <summary>
+    ///  Confirms once with the user and removes several worktrees like <see cref="WorktreeDelete"/>.
+    /// </summary>
+    /// <param name="owner">Owner window for dialogs.</param>
+    /// <param name="worktreePaths">Absolute paths of the worktrees to delete.</param>
+    /// <param name="keptWorktrees">The worktrees which are not deleted, with the reason, to list in the confirmation.</param>
+    /// <returns><see langword="true"/> if the user confirmed, i.e. worktrees may have been removed.</returns>
+    bool WorktreeDeleteAll(IWin32Window? owner, IReadOnlyList<string> worktreePaths, IReadOnlyList<string> keptWorktrees);
+
+    /// <summary>
     ///  Optionally confirms with the user, then switches the current browse window to the specified worktree.
     /// </summary>
     /// <param name="owner">Owner window for the confirmation dialog. Must be or have <see cref="IBrowseRepo"/> as the owning <c>FormBrowse</c>.</param>
