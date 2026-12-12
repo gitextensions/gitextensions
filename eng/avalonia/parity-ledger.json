@@ -46290,13 +46290,14 @@
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/144-light/FormBrowse/Avalonia/dialog.png",
             "eng/avalonia/parity-evidence/main-window-graph-raster-2026-10-30/native-gate-light-final4.json",
             "eng/avalonia/parity-evidence/main-window-graph-raster-2026-10-30/native-gate-dark-final4.json",
-            "eng/avalonia/parity-evidence/main-window-graph-raster-2026-10-30/native-gate-custom-final4.json"
+            "eng/avalonia/parity-evidence/main-window-graph-raster-2026-10-30/native-gate-custom-final4.json",
+            "eng/avalonia/parity-evidence/run-20261221/report.md#r1--physical-stroke-alignment"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C5 paired native Windows visual review. The visible graph occupies its own column beside the repository history. Branch colors follow the paired themes."
+          "note": "20261219 C5 paired native Windows visual review. The visible graph occupies its own column beside the repository history. Branch colors follow the paired themes. Run 20261221 measures the connector scan within one physical pixel of WinForms at 100%, 125% and 150%."
         },
         "themingAndColor": {
           "status": "gap",
@@ -47545,13 +47546,14 @@
           "verifiedOn": "2026-12-12",
           "commit": "92a3b8da87e6e2ca17cf4c41e40463564086946b",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261220/report.md#r1--revision-graph-ref-labels"
+            "eng/avalonia/parity-evidence/run-20261220/report.md#r1--revision-graph-ref-labels",
+            "eng/avalonia/parity-evidence/run-20261221/report.md#r1--physical-stroke-alignment"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 0,
-          "note": "The renderer rounds source dimensions at the live DPI and converts its physical geometry to DIPs. The run report records paired measurements and any remaining differences for the representative row."
+          "note": "The renderer rounds source dimensions at the live DPI and converts its physical geometry to DIPs. The run report records paired measurements and any remaining differences for the representative row. Run 20261221 measures one solid outline pixel and equal capsule heights in selected and unselected native pairs at 100%, 125% and 150%. Shaped caption widths retain small differences."
         },
         "themingAndColor": {
           "status": "unverified",
@@ -55211,13 +55213,14 @@
           "verifiedOn": "2026-12-12",
           "commit": "92a3b8da87e6e2ca17cf4c41e40463564086946b",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261220/report.md#r1--revision-graph-ref-labels"
+            "eng/avalonia/parity-evidence/run-20261220/report.md#r1--revision-graph-ref-labels",
+            "eng/avalonia/parity-evidence/run-20261221/report.md#r1--physical-stroke-alignment"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 0,
-          "note": "The renderer rounds source dimensions at the live DPI and converts its physical geometry to DIPs. The run report records paired measurements and any remaining differences for the representative row."
+          "note": "The renderer rounds source dimensions at the live DPI and converts its physical geometry to DIPs. The run report records paired measurements and any remaining differences for the representative row. Run 20261221 pairs the ref icons at 100%, 125% and 150% with stroke alignment based on the capsule origin. Curved and diagonal coverage can vary with rasterization."
         },
         "themingAndColor": {
           "status": "unverified",

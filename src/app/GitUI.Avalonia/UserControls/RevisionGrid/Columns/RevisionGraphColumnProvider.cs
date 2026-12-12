@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
+using GitUI.Compat;
 using GitUI.NBugReports;
 using GitUI.UserControls.RevisionGrid.Graph;
 using GitUI.UserControls.RevisionGrid.Graph.Rendering;
@@ -73,8 +74,9 @@ internal sealed class RevisionGraphColumnProvider : ColumnProvider, IDisposable
     }
 
     // The native retained cell draws from the revision graph's cached segments.
-    private void DrawGraphCellFromCache(DrawingContext graphics, GitRevision revision, double rowHeight)
-        => _grid.DrawGraphCell(graphics, revision, RevisionGraphDrawStyle, rowHeight, _hoverHighlight.HighlightedIds);
+    private void DrawGraphCellFromCache(DrawingContext graphics, GitRevision revision, GraphCellControl cell)
+        => _grid.DrawGraphCell(graphics, revision, RevisionGraphDrawStyle, cell.Bounds.Height,
+            PixelStrokeAlignment.GetRenderOrigin(cell), _hoverHighlight.HighlightedIds);
 
     public override void ApplySettings()
     {
@@ -200,7 +202,7 @@ internal sealed class RevisionGraphColumnProvider : ColumnProvider, IDisposable
             context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
             if (DataContext is GitRevision revision)
             {
-                _provider.DrawGraphCellFromCache(context, revision, Bounds.Height);
+                _provider.DrawGraphCellFromCache(context, revision, this);
             }
         }
     }
