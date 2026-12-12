@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics;
 using GitCommands;
-using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI.ConsoleEmulation;
@@ -190,7 +189,10 @@ public partial class FormStatus : GitExtensionsDialog
             if (isSuccess && (_useDialogSettings && AppSettings.CloseProcessDialog))
             {
                 Close();
+                return;
             }
+
+            Text = isSuccess ? TranslatedStrings.Done : TranslatedStrings.Error;
         }
         catch (ConEmu.WinForms.GuiMacroExecutor.GuiMacroException guiMacroException)
         {
@@ -231,11 +233,7 @@ public partial class FormStatus : GitExtensionsDialog
             TaskbarProgress.SetProgress(TaskbarProgressBarState.Normal, progressValue, 100);
         }
 
-        // Show last progress message in the title, unless it's showing in the control body already
-        if (ConsoleCommandRunner is IPlainTextConsoleCommandRunner)
-        {
-            Text = text;
-        }
+        Text = text;
     }
 
     private void Start()

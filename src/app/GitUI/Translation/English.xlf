@@ -10432,6 +10432,10 @@ Deleting it would delete the repository itself, with all of its branches and sta
         <source>Disable this dropdown</source>
         <target />
       </trans-unit>
+      <trans-unit id="_done.Text">
+        <source>Done</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_dontShowAgain.Text">
         <source>&amp;Don't show me this message again</source>
         <target />

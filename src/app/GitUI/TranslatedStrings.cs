@@ -6,6 +6,7 @@ namespace GitUI;
 
 internal sealed class TranslatedStrings : Translate
 {
+    private readonly TranslationString _done = new("Done");
     private readonly TranslationString _error = new("Error");
     private readonly TranslationString _warning = new("Warning");
     private readonly TranslationString _yes = new("Yes");
@@ -216,6 +217,7 @@ Copy error details to clipboard?");
         }
     }
 
+    public static string Done => _instance.Value._done.Text;
     public static string Error => _instance.Value._error.Text;
     public static string Warning => _instance.Value._warning.Text;
     public static string Yes => _instance.Value._yes.Text;
