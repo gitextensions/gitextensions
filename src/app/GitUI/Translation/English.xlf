@@ -10971,6 +10971,10 @@ Yes, I allow telemetry!</source>
         <source>Working directory</source>
         <target />
       </trans-unit>
+      <trans-unit id="_worktreeContainsNotDeleted.Text">
+        <source>It contains {0}, which was not deleted</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_worktreeDirectoryNotFound.Text">
         <source>Worktree directory does not exist: {0}</source>
         <target />
@@ -11009,6 +11013,10 @@ Yes, I allow telemetry!</source>
       </trans-unit>
       <trans-unit id="_worktreeLockedWithReason.Text">
         <source>Locked: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_worktreeMissing.Text">
+        <source>Its directory is missing</source>
         <target />
       </trans-unit>
       <trans-unit id="_worktreeNotListed.Text">
