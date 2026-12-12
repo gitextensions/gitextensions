@@ -1,30 +1,32 @@
 using GitCommands;
-using GitCommands.Git;
 using GitExtUtils.GitUI.Theming;
-using GitUI.UserControls.RevisionGrid;
 using Timer = System.Windows.Forms.Timer;
 
 namespace GitUI;
 
 /// <summary>
-/// Provides a 'quick search' capability to <see cref="RevisionGridControl"/> whereby the user may type directly
-/// into the control in order to search for the typed word.
+/// Provides a 'quick search' capability to a <see cref="DataGridView"/>, such as the one of <see cref="RevisionGridControl"/>,
+/// whereby the user may type directly into the control in order to search for the typed word.
 /// </summary>
 internal sealed class QuickSearchProvider
 {
     private readonly Label _label;
-    private readonly RevisionDataGridView _gridView;
+    private readonly DataGridView _gridView;
+    private readonly Func<int, string, bool> _rowMatches;
+    private readonly int _currentCellColumnIndex;
     private readonly Timer _quickSearchTimer;
-    private readonly IGitRevisionTester _gitRevisionTester;
 
     private string _lastQuickSearchString = "";
     private string _quickSearchString = "";
 
-    public QuickSearchProvider(RevisionDataGridView gridView, Func<string> getWorkingDir)
+    /// <param name="gridView">The grid to search.</param>
+    /// <param name="rowMatches">Tells whether the row at the given index matches the given search text.</param>
+    /// <param name="currentCellColumnIndex">The column of the cell to make current in a matching row.</param>
+    public QuickSearchProvider(DataGridView gridView, Func<int, string, bool> rowMatches, int currentCellColumnIndex)
     {
         _gridView = gridView;
-
-        _gitRevisionTester = new GitRevisionTester(new FullPathResolver(getWorkingDir));
+        _rowMatches = rowMatches;
+        _currentCellColumnIndex = currentCellColumnIndex;
 
         _label = new Label
         {
@@ -174,7 +176,7 @@ internal sealed class QuickSearchProvider
                     _gridView.ClearSelection();
                     _gridView.Rows[matchIndex.Value].Selected = true;
 
-                    _gridView.CurrentCell = _gridView.Rows[matchIndex.Value].Cells[1];
+                    _gridView.CurrentCell = _gridView.Rows[matchIndex.Value].Cells[_currentCellColumnIndex];
                 }
             }
         }
@@ -194,7 +196,7 @@ internal sealed class QuickSearchProvider
 
             for (index = startIndex; index < _gridView.RowCount; ++index)
             {
-                if (_gitRevisionTester.Matches(_gridView.GetRevision(index), searchString))
+                if (_rowMatches(index, searchString))
                 {
                     return index;
                 }
@@ -203,7 +205,7 @@ internal sealed class QuickSearchProvider
             // We didn't find it so start searching from the top
             for (index = 0; index < startIndex; ++index)
             {
-                if (_gitRevisionTester.Matches(_gridView.GetRevision(index), searchString))
+                if (_rowMatches(index, searchString))
                 {
                     return index;
                 }
@@ -223,7 +225,7 @@ internal sealed class QuickSearchProvider
 
             for (index = startIndex; index >= 0; --index)
             {
-                if (_gitRevisionTester.Matches(_gridView.GetRevision(index), searchString))
+                if (_rowMatches(index, searchString))
                 {
                     return index;
                 }
@@ -232,7 +234,7 @@ internal sealed class QuickSearchProvider
             // We didn't find it so start searching from the bottom
             for (index = _gridView.RowCount - 1; index > startIndex; --index)
             {
-                if (_gitRevisionTester.Matches(_gridView.GetRevision(index), searchString))
+                if (_rowMatches(index, searchString))
                 {
                     return index;
                 }
