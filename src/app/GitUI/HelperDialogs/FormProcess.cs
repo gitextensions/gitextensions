@@ -1,4 +1,5 @@
 using GitCommands;
+using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
@@ -36,13 +37,11 @@ public partial class FormProcess : FormStatus
             {
                 process = AppSettings.WslCommand;
 
-                // In some WSL environments the current working directory is not passed along to the git command without using the `--cd` argument. Adding it to
-                // the command line is required for these environments. For those that do not need it using the argument is just redundant.
-                // `--exec` bypasses the distro's default login shell. Without it, wsl.exe re-parses the git command line through that shell
-                // (e.g. zsh), which glob-expands patterns like "--exclude=refs/sessions/**" before git ever sees them. zsh's default
-                // "nomatch" behaviour then aborts the whole command with a non-zero exit and no output when the pattern matches nothing,
-                // which silently empties revision/diff output for any repo whose distro defaults to zsh (or any shell) with that setting.
-                arguments = $"-d {wslDistro} --cd {WorkingDirectory.RemoveTrailingPathSeparator().Quote()} --exec {AppSettings.WslGitCommand} {arguments}";
+                // The WSL prefix is built by WslCommandBuilder (shared with GitExecutor), so that the
+                // process dialog sources the user's shell rc file (e.g. an auto-launched ssh-agent)
+                // before running git, just like the GitModule path does.
+                string wslPrefix = WslCommandBuilder.GetWslExecPrefix(wslDistro, WorkingDirectory);
+                arguments = $"{wslPrefix} {AppSettings.WslGitCommand} {arguments}";
             }
         }
 
