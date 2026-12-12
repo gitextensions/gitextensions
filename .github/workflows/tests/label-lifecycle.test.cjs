@@ -4,8 +4,8 @@ const path = require('node:path');
 const { test } = require('node:test');
 
 const workflows = path.resolve(__dirname, '..');
-const feedbackLabel = ':mailbox_with_no_mail: needs: author feedback';
-const noActivityLabel = ':zzz: status: no recent activity';
+const feedbackLabel = 'status: needs author feedback';
+const noActivityLabel = 'status: no recent activity';
 const readyLabel = 'status: ready';
 
 function loadScript(file, index = 0) {

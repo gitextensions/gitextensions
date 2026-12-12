@@ -4,13 +4,13 @@ name: Label Lifecycle
 #
 # Manages the author-feedback and no-recent-activity labels in real time:
 #
-#   * Add ":mailbox_with_no_mail: needs: author feedback" when a reviewer
+#   * Add "status: needs author feedback" when a reviewer
 #     submits a non-approving, non-positive review, i.e. excluding human reviews
 #     beginning with '+<digit>' and Copilot reports containing "no open issues".
 #   * Add "status: ready" when Copilot reports containing "no open issues".
-#   * Remove ":mailbox_with_no_mail: needs: author feedback" when the *author*
+#   * Remove "status: needs author feedback" when the *author*
 #     pushes, comments or reviews (PRs), or comments (issues).
-#   * Remove ":zzz: status: no recent activity" on any new pull request activity,
+#   * Remove "status: no recent activity" on any new pull request activity,
 #     and on author activity for issues.
 #
 # `pull_request_target` is used (rather than `pull_request`) so that label writes
@@ -37,8 +37,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  FEEDBACK_LABEL: ":mailbox_with_no_mail: needs: author feedback"
-  NO_ACTIVITY_LABEL: ":zzz: status: no recent activity"
+  FEEDBACK_LABEL: "status: needs author feedback"
+  NO_ACTIVITY_LABEL: "status: no recent activity"
   READY_LABEL: "status: ready"
 
 jobs:
