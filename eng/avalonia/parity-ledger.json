@@ -26646,16 +26646,18 @@
           "note": "P8.6i progress 69 groups 1 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 9 actionable and 10 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-12",
+          "commit": "2872825a4ad61c2a591830ed3f2ed4d3a315125e",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
+            "eng/avalonia/parity-evidence/run-20261211/open-routes.md",
+            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/focused.trx",
+            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/linux-focused.trx"
           ],
           "platforms": [],
-          "findingCount": 3,
-          "note": "Observed in the disposable Linux sessions. The editor context route opened Find in Commit Files on X11. The initial Sway route stayed at Go to Line. Open. Open Find in Commit Files from Browse. Focus the query, change options and activate Search by Enter or pointer. Click and navigate real result rows and view the correct commit file. Open. Close with Escape and through the close box. Reopen and check the expanded search area and scope settings. Open. Verify the authored focus and dialog actions. AcceptButton is Run 20261211 uses FormBrowseTests.Git_grep_dialog_input_should_reopen_options_and_publish_the_matching_file_in_the_selected_commit to verify the default and pointer Search actions, result contents and retained options."
+          "findingCount": 0,
+          "note": "FormBrowseTests.Git_grep_dialog_input_should_reopen_options_and_publish_the_matching_file_in_the_selected_commit. The native close/reopen and current Git grep test exercise the designer fields and remembered search. The later dac5e679f edit changes geometry and padding, retaining field identities, mnemonics, and action wiring."
         },
         "visual": {
           "status": "verified",
@@ -26805,16 +26807,18 @@
           "note": "P8.6i progress 67 classifies exact generated lifecycle omissions, framework-only member seams, and approved framework signature substitutions while restoring original handler identities. The byte-identical Windows/Linux schema-v4 inventory records 2 ordinary findings for this mapping; every remaining structural difference stays open."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-12",
+          "commit": "2872825a4ad61c2a591830ed3f2ed4d3a315125e",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
+            "eng/avalonia/parity-evidence/run-20261211/open-routes.md",
+            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/focused.trx",
+            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/linux-focused.trx"
           ],
           "platforms": [],
-          "findingCount": 3,
-          "note": "Observed in the disposable Linux sessions. Ctrl+G from the editor opened Go to Line on both backends. Open. Open Go to Line from the attached editor. Check selected input and Tab order. Use Enter or OK to move to a valid line. Open. Use Escape, Cancel and close to leave the caret unchanged. Check the actual editor is the owner and receives focus afterward. Open. Verify the authored focus and dialog actions. AcceptButton is Run 20261211 uses FileViewerContentTests.Go_to_line_input_should_move_only_on_confirmation_and_reopen_at_the_effective_line for Enter, OK, Escape and Cancel with editor focus restoration."
+          "findingCount": 0,
+          "note": "FileViewerContentTests.Go_to_line_input_should_move_only_on_confirmation_and_reopen_at_the_effective_line. The native close/reopen and current test cover the line editor, confirmation and cancellation. The designer and its code-behind retain their controls and handlers since the paired run. Later shared layout changes leave the acceptance and cancellation logic in those handlers."
         },
         "visual": {
           "status": "verified",
@@ -35685,16 +35689,18 @@
           "note": "P8.6i progress 69 groups 3 comment/event cascades beneath their exact missing-method roots without accepting or removing them. The byte-identical Windows/Linux schema-v5 inventory records 6 actionable and 9 total differences for this mapping; every structural difference stays open."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-12",
+          "commit": "2872825a4ad61c2a591830ed3f2ed4d3a315125e",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
+            "eng/avalonia/parity-evidence/run-20261211/open-routes.md",
+            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/focused.trx",
+            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/linux-focused.trx"
           ],
           "platforms": [],
-          "findingCount": 3,
-          "note": "Open. Open a script text prompt with a default value. Check initial selection and use Enter and OK to pass typed input, including an empty value when allowed. Open. Cancel or dismiss the owned prompt and verify that no subsequent script stage runs. Open. Verify the authored focus and dialog actions. AcceptButton is Covered by named headless tests. Script input is scoped to the attached prompt owner. ScriptsEngineTests.Script_prompt_input_should_pass_only_confirmed_text_to_the_local_git_command checks the approved and canceled routes through a local Git process."
+          "findingCount": 0,
+          "note": "ScriptsEngineTests.Script_prompt_input_should_pass_only_confirmed_text_to_the_local_git_command. The current test covers the original default, selection, Enter, pointer confirmation, Escape and close routes. The original plain form has no settings, menu or translation contract. The markup and handlers retain those routes since the walkthrough replay."
         },
         "visual": {
           "status": "verified",
@@ -45595,16 +45601,17 @@
           "note": "The exact original source is compiled into the twin through an MSBuild Link. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-10-04",
-          "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
+          "status": "verified",
+          "verifiedOn": "2026-12-12",
+          "commit": "2872825a4ad61c2a591830ed3f2ed4d3a315125e",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
+            "src/app/GitUI/UserControls/RevisionGrid/FilterInfo.cs",
+            "eng/avalonia/parity-evidence/run-20261222/baseline-inventory.json",
+            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/receipt.json"
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "The exact original implementation is compiled into the twin. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "The portable compilation links the original filter data contract. Repository filtering and its input routes are owned by its consumers."
         },
         "visual": {
           "status": "notApplicable",
@@ -46971,15 +46978,17 @@
           "note": "The exact original source is compiled into the twin through an MSBuild Link."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "verified",
+          "verifiedOn": "2026-12-12",
+          "commit": "2872825a4ad61c2a591830ed3f2ed4d3a315125e",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "src/app/GitUI/UserControls/RevisionGrid/RefLabelIcon.cs",
+            "eng/avalonia/parity-evidence/run-20261222/baseline-inventory.json",
+            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/receipt.json"
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "The exact original implementation is compiled into the twin."
+          "note": "The same linked enum is compiled unchanged, including all icon names and values. Rendering is owned by the consumers."
         },
         "visual": {
           "status": "notApplicable",
@@ -56058,15 +56067,17 @@
           "note": "New reporter mapping; full six-axis parity remains unverified."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-11-07",
-          "commit": "f43cc5d8faeeda880443731ac446d4af883d1859",
+          "status": "verified",
+          "verifiedOn": "2026-12-12",
+          "commit": "2872825a4ad61c2a591830ed3f2ed4d3a315125e",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261107-2/report.md"
+            "src/app/BugReporter/ErrorReportUrlBuilder.cs",
+            "eng/avalonia/parity-evidence/run-20261222/baseline-inventory.json",
+            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/receipt.json"
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "New reporter mapping; full six-axis parity remains unverified."
+          "note": "The same linked source owns both report text and query formatting, including null validation and escaping. Its dependencies are BCL formatting and the same linked SerializableException."
         },
         "visual": {
           "status": "notApplicable",
@@ -56133,15 +56144,17 @@
           "note": "New reporter mapping; full six-axis parity remains unverified."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-11-07",
-          "commit": "f43cc5d8faeeda880443731ac446d4af883d1859",
+          "status": "verified",
+          "verifiedOn": "2026-12-12",
+          "commit": "2872825a4ad61c2a591830ed3f2ed4d3a315125e",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261107-2/report.md"
+            "src/app/BugReporter/GitHubUrlBuilder.cs",
+            "eng/avalonia/parity-evidence/run-20261222/baseline-inventory.json",
+            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/receipt.json"
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "New reporter mapping; full six-axis parity remains unverified."
+          "note": "The same linked source owns URI validation, query separator, title truncation and escaping. It calls the same linked ErrorReportUrlBuilder via the shared interface."
         },
         "visual": {
           "status": "notApplicable",
