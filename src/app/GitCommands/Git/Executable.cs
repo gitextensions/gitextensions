@@ -221,7 +221,7 @@ public sealed class Executable : IExecutable
 
                 // The process has exited, but the output streams may not have been fully drained yet.
                 // Wait a short time, truncate rather than block indefinitely.
-                await _outputErrDrainTask.WaitAsync(_outDrainTimeout).ConfigureAwait(continueOnCapturedContext: false);
+                await _outputErrDrainTask.WaitAsync(_outDrainTimeout, _cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
                 string? errorOutput = ReadErrorOutput();
                 _logOperation.LogProcessEnd(exitCode, errorOutput);
 
