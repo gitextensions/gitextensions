@@ -4505,7 +4505,8 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                 _revisionGraph.GetSegmentsForRow,
                 drawStyle,
                 headId,
-                hoverHighlightedIds);
+                hoverHighlightedIds,
+                WinFormsTextMeasurer.GetRenderScaling(this));
             return true;
         }
         catch (Exception exception)

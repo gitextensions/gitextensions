@@ -26,6 +26,7 @@ namespace GitUI.UserControls.RevisionGrid;
 internal static class RevisionGridRefRenderer
 {
     private const int MarginRight = 5;
+    private const int OutlineWidth = 1;
     private static readonly double[] _dashPattern = [4, 4];
     private static readonly DashStyle DashedLine = new(_dashPattern, 0);
 
@@ -44,7 +45,10 @@ internal static class RevisionGridRefRenderer
 
     // Pixel width of the highlight frame drawn around a hovered ref label,
     // and the left-side offset used when drawing the nestled remote label.
-    private static float RefLabelHighlightWidth => 1F;
+    private static double RefLabelHighlightWidth(double scale) => scale;
+
+    // WinForms scales and rounds individual dimensions in device pixels before layout.
+    private static int Scale(int dimension, double scale) => (int)Math.Round(dimension * scale);
 
     private static int PointWidth(int height) => height / 2;
 
@@ -199,15 +203,17 @@ internal static class RevisionGridRefRenderer
             VisualChildren.Add(_highlightOverlay);
         }
 
-        internal int PointWidth => _localLabel.FontPointWidth;
+        internal double PointWidth => _localLabel.FontPointWidth;
+
+        internal double GetRemoteOffset(double branchWidth)
+            => Math.Max(0, branchWidth - PointWidth + _localLabel.OnePixel);
 
         internal void InvalidateHighlight() => _highlightOverlay.InvalidateVisual();
 
         protected override Size MeasureOverride(Size availableSize)
         {
             _localLabel.Measure(availableSize);
-            double remoteX = Math.Max(0, _localLabel.GetCapsuleWidth(availableSize.Width)
-                - PointWidth + RefLabelHighlightWidth);
+            double remoteX = GetRemoteOffset(_localLabel.GetCapsuleWidth(availableSize.Width));
             _remoteLabel.Measure(new Size(Math.Max(0, availableSize.Width - remoteX), availableSize.Height));
             _highlightOverlay.Measure(availableSize);
             return new Size(
@@ -221,17 +227,17 @@ internal static class RevisionGridRefRenderer
             // its viewport is arranged. DesiredSize retains that clipped constraint;
             // DrawRefEx instead clips its measured text to the current bounds.
             _localLabel.Arrange(new Rect(0, 0,
-                Math.Min(finalSize.Width, _localLabel.GetCapsuleWidth(finalSize.Width) + MarginRight), finalSize.Height));
+                Math.Min(finalSize.Width, _localLabel.GetCapsuleWidth(finalSize.Width) + _localLabel.TrailingMargin), finalSize.Height));
 
             // The source resets offset from the actual clipped branch rectangle,
             // then clips the remote to the remaining cell width, not its ideal width.
             // Compute the geometry to align the nestled notch/point exactly against the branch point/notch.
             // Position the NotchLeft rect so its notch tip (rect.X + pointWidth) aligns with the branch point tip (branchRect.Right), cancelling the inter-label margin.
-            double remoteX = Math.Max(0, _localLabel.CapsuleBounds.Right - PointWidth + RefLabelHighlightWidth);
+            double remoteX = GetRemoteOffset(_localLabel.CapsuleBounds.Right);
             double remainingWidth = Math.Max(0, finalSize.Width - remoteX);
             _remoteLabel.Arrange(new Rect(
                 remoteX, 0,
-                Math.Min(remainingWidth, _remoteLabel.GetCapsuleWidth(remainingWidth) + MarginRight),
+                Math.Min(remainingWidth, _remoteLabel.GetCapsuleWidth(remainingWidth) + _remoteLabel.TrailingMargin),
                 finalSize.Height));
             _highlightOverlay.Arrange(new Rect(finalSize));
             InvalidateHighlight();
@@ -481,19 +487,20 @@ internal static class RevisionGridRefRenderer
     /// </summary>
     public static int GetContentWidth(TemplatedControl owner, string name, RefLabelIcon icon)
     {
-        (Size textSize, _, _, _, int iconAreaWidth) = MeasureContent(owner, name, icon);
-        return (int)textSize.Width + iconAreaWidth + (2 * PaddingLeftRight(name));
+        (Size textSize, _, _, _, int iconAreaWidth, _) = MeasureContent(owner, name, icon);
+        return (int)textSize.Width + iconAreaWidth + (2 * Scale(PaddingLeftRight(name), WinFormsTextMeasurer.GetRenderScaling(owner)));
     }
 
-    private static (Size TextSize, int BackgroundHeight, int TextOffsetY, RefLabelIconRenderer? IconRenderer, int IconAreaWidth) MeasureContent(
+    private static (Size TextSize, int BackgroundHeight, int TextOffsetY, RefLabelIconRenderer? IconRenderer, int IconAreaWidth, int NativeAscent) MeasureContent(
         TemplatedControl owner,
         string name,
         RefLabelIcon icon)
     {
-        int paddingTopBottom = PaddingTopBottom;
+        double scale = WinFormsTextMeasurer.GetRenderScaling(owner);
+        int paddingTopBottom = Scale(PaddingTopBottom, scale);
 
-        Size measuredText = WinFormsTextMeasurer.MeasureTextRendererNoPadding(owner, string.IsNullOrEmpty(name) ? " " : name);
-        Size textSize = new(string.IsNullOrEmpty(name) ? 0 : Math.Ceiling(measuredText.Width), Math.Ceiling(measuredText.Height));
+        Size measuredText = WinFormsTextMeasurer.MeasureTextRendererNoPadding(owner, string.IsNullOrEmpty(name) ? " " : name, scale, out int nativeAscent) * scale;
+        Size textSize = new(string.IsNullOrEmpty(name) ? 0 : Math.Ceiling(measuredText.Width - 1e-9), Math.Ceiling(measuredText.Height - 1e-9));
 
         int backgroundHeight = (int)textSize.Height + paddingTopBottom + paddingTopBottom - 1;
         int textOffsetY = paddingTopBottom - 1;
@@ -501,10 +508,10 @@ internal static class RevisionGridRefRenderer
         // The metrics are relative to the capsule and therefore constant, so the icon renderers are cached and shared.
         RefLabelIconRenderer? iconRenderer = RefLabelIconRenderer.Get(
             icon,
-            new RefLabelIconMetrics(backgroundHeight, (int)textSize.Height, textOffsetY + GetTextAscent(owner, (int)textSize.Height)));
-        int iconAreaWidth = iconRenderer is null ? 0 : iconRenderer.Width + (2 * IconPaddingLeftRight);
+            new RefLabelIconMetrics(backgroundHeight, (int)textSize.Height, textOffsetY + GetTextAscent(owner, (int)textSize.Height)), scale);
+        int iconAreaWidth = iconRenderer is null ? 0 : iconRenderer.Width + (2 * Scale(IconPaddingLeftRight, scale));
 
-        return (textSize, backgroundHeight, textOffsetY, iconRenderer, iconAreaWidth);
+        return (textSize, backgroundHeight, textOffsetY, iconRenderer, iconAreaWidth, nativeAscent);
     }
 
     /// <summary>
@@ -516,14 +523,15 @@ internal static class RevisionGridRefRenderer
     /// </remarks>
     private static int GetTextAscent(TemplatedControl owner, int textHeight)
     {
-        var font = (owner.FontFamily, owner.FontStyle, owner.FontWeight, owner.FontSize);
+        double scale = WinFormsTextMeasurer.GetRenderScaling(owner);
+        var font = (owner.FontFamily, owner.FontStyle, owner.FontWeight, owner.FontSize * scale);
         if (_ascentFont == font && textHeight == _ascentTextHeight)
         {
             return _ascent;
         }
 
         // Framework constraint: the native text line supplies the baseline instead of GDI font metrics.
-        using TextLayout text = new(" ", new Typeface(owner.FontFamily, owner.FontStyle, owner.FontWeight), owner.FontSize, Brushes.Black);
+        using TextLayout text = new(" ", new Typeface(owner.FontFamily, owner.FontStyle, owner.FontWeight), owner.FontSize * scale, Brushes.Black);
         _ascent = text.TextLines.Count > 0 ? (int)Math.Round(text.TextLines[0].Baseline) : textHeight;
         _ascentFont = font;
         _ascentTextHeight = textHeight;
@@ -539,11 +547,10 @@ internal static class RevisionGridRefRenderer
     ///  Computes the capsule's ideal height given the same font as <see cref="DrawRef"/> and <see cref="DrawRefEx"/>.
     ///  Does not account for clipping to available cell width.
     /// </remarks>
-    public static int GetPointWidth(TemplatedControl owner)
+    public static double GetPointWidth(TemplatedControl owner)
     {
-        int textHeight = (int)Math.Ceiling(WinFormsTextMeasurer.MeasureTextRendererNoPadding(owner, " ").Height);
-        int backgroundHeight = textHeight + (PaddingTopBottom * 2) - 1;
-        return PointWidth(backgroundHeight);
+        (_, int backgroundHeight, _, _, _, _) = MeasureContent(owner, string.Empty, RefLabelIcon.None);
+        return PointWidth(backgroundHeight) / WinFormsTextMeasurer.GetRenderScaling(owner);
     }
 
     /// <summary>
@@ -558,13 +565,15 @@ internal static class RevisionGridRefRenderer
         private readonly IBrush? _refBrush;
         private string _normalLabel;
         private int _backgroundHeight;
-        private int _fontPointWidth;
+        private double _fontPointWidth;
+        private double _renderScaling = 1;
         private bool _isHighlighted;
         private int _labelWidth;
         private double _literalTextWidth;
         private int _paintTextWidth;
         private Size _textSize;
         private int _textOffsetY;
+        private int _nativeAscent;
         private RefLabelIconRenderer? _iconRenderer;
         private int _iconAreaWidth;
 
@@ -589,6 +598,12 @@ internal static class RevisionGridRefRenderer
             Shape = shape;
             Fill = fill;
             IsDashed = dashed;
+            WinFormsTextMeasurer.ObserveRenderScaling(this, () =>
+            {
+                InvalidateMeasure();
+                InvalidateVisual();
+                InvalidateHighlight();
+            });
             ActualThemeVariantChanged += (_, _) =>
             {
                 InvalidateVisual();
@@ -660,26 +675,38 @@ internal static class RevisionGridRefRenderer
         /// <summary>
         ///  Gets the source integer slant width derived from the capsule's text height.
         /// </summary>
-        public int PointWidth => RevisionGridRefRenderer.PointWidth(_backgroundHeight);
+        public double PointWidth => PointWidthPixels / _renderScaling;
+
+        private int PointWidthPixels => RevisionGridRefRenderer.PointWidth(_backgroundHeight);
 
         /// <summary>
         ///  Gets the source font-space slant width independently of the caption's line count.
         /// </summary>
-        internal int FontPointWidth => _fontPointWidth;
+        internal double FontPointWidth => _fontPointWidth;
+
+        internal double OnePixel => 1 / _renderScaling;
+
+        internal double TrailingMargin => Scale(MarginRight, _renderScaling) / _renderScaling;
 
         /// <summary>
         ///  Gets the source hit slant width, shared from the first label of a nestled pair.
         /// </summary>
-        public int HitPointWidth => Parent is NestledRefLabelPanel panel ? panel.PointWidth : FontPointWidth;
+        public double HitPointWidth => Parent is NestledRefLabelPanel panel
+            ? panel.PointWidth
+            : FontPointWidth;
 
         /// <summary>
         ///  Gets the unshrunk, source integer painted rectangle in label-local coordinates.
         /// </summary>
-        public Rect CapsuleBounds => new(0, ((int)Bounds.Height - _backgroundHeight) / 2,
-            GetCapsuleWidth(Bounds.Width), _backgroundHeight);
+        public Rect CapsuleBounds => new(
+            0, CapsuleTopPixels / _renderScaling, GetCapsuleWidth(Bounds.Width), _backgroundHeight / _renderScaling);
 
-        internal int GetCapsuleWidth(double availableWidth)
-            => (int)Math.Min(Math.Max(0, availableWidth), _labelWidth);
+        private int CapsuleTopPixels => (ToPixels(Bounds.Height) - _backgroundHeight) / 2;
+
+        internal double GetCapsuleWidth(double availableWidth)
+            => Math.Floor(Math.Min(Math.Max(0, (availableWidth * _renderScaling) + 1e-9), _labelWidth)) / _renderScaling;
+
+        private int ToPixels(double dip) => (int)Math.Round(dip * _renderScaling);
 
         internal TextTrimming GetTextTrimming(int availableTextWidth)
             => _literalTextWidth <= availableTextWidth
@@ -706,9 +733,10 @@ internal static class RevisionGridRefRenderer
         {
             // The source measures prefixes with NoPadding but paints the literal caption
             // with NoPrefix. Empty labels retain the font's space height and zero width.
-            (_textSize, _backgroundHeight, _textOffsetY, _iconRenderer, _iconAreaWidth) = MeasureContent(this, Label, Icon);
+            _renderScaling = WinFormsTextMeasurer.GetRenderScaling(this);
+            (_textSize, _backgroundHeight, _textOffsetY, _iconRenderer, _iconAreaWidth, _nativeAscent) = MeasureContent(this, Label, Icon);
             _literalTextWidth = WinFormsTextMeasurer.MeasureSize(FontFamily, FontStyle, FontWeight,
-                FontSize, Label, singleLine: false, useTextRendererPadding: false).Width;
+                FontSize * _renderScaling, Label, singleLine: false, useTextRendererPadding: false).Width;
 
             // Avalonia's shaped advance can exceed a fitting GDI allocation. Keep
             // source prefix underallocation and let the cell set the final clip.
@@ -716,36 +744,36 @@ internal static class RevisionGridRefRenderer
             if (_paintTextWidth > 0 && _literalTextWidth <= _paintTextWidth)
             {
                 using TextLayout layout = new(Label, new Typeface(FontFamily, FontStyle, FontWeight),
-                    FontSize, foreground: null, textWrapping: TextWrapping.NoWrap, flowDirection: FlowDirection.LeftToRight);
+                    FontSize * _renderScaling, foreground: null, textWrapping: TextWrapping.NoWrap, flowDirection: FlowDirection.LeftToRight);
                 _paintTextWidth = Math.Max(_paintTextWidth, (int)Math.Ceiling(layout.WidthIncludingTrailingWhitespace));
             }
 
             // Nestled hits share the first font's space height, not a multiline
             // caption's height. Cache it with layout rather than querying GDI per move.
             _fontPointWidth = GetPointWidth(this);
-            int rowHeight = (int)RevisionGridControl.GetRowHeight(this);
+            double rowHeight = RevisionGridControl.GetRowHeight(this);
 
             // For notch/point the rect must include the full/half notch/point area
             // so text can be positioned within the visible portion, matching the symmetric padding of other shapes.
             int extraWidth = Shape switch
             {
-                RefLabelShape.NotchLeft or RefLabelShape.NotchRight => PointWidth,
-                RefLabelShape.PointLeft or RefLabelShape.PointRight => PointWidth / 2,
+                RefLabelShape.NotchLeft or RefLabelShape.NotchRight => PointWidthPixels,
+                RefLabelShape.PointLeft or RefLabelShape.PointRight => PointWidthPixels / 2,
                 _ => 0,
             };
 
             // When an icon is present, its own right-side padding (part of iconAreaWidth) already provides most of the gap
             // before the text, so only a small extra nudge (instead of a second full paddingLeftRight) is added.
-            int leadingPadding = _iconRenderer is null ? PaddingLeftRight(Label) : 1;
+            int leadingPadding = Scale(_iconRenderer is null ? PaddingLeftRight(Label) : 1, _renderScaling);
 
             _labelWidth = _paintTextWidth
                 + _iconAreaWidth
-                + leadingPadding + PaddingLeftRight(Label)
+                + leadingPadding + Scale(PaddingLeftRight(Label), _renderScaling)
                 + extraWidth
                 - 1;
 
             InvalidateHighlight();
-            return new Size(_labelWidth + MarginRight, rowHeight);
+            return new Size((_labelWidth / _renderScaling) + TrailingMargin, rowHeight);
         }
 
         public override void Render(DrawingContext context)
@@ -756,14 +784,15 @@ internal static class RevisionGridRefRenderer
             }
 
             IBrush refBrush = RefBrush;
-            Rect capsuleBounds = CapsuleBounds;
+            Rect capsuleBounds = new(0, CapsuleTopPixels, ToPixels(GetCapsuleWidth(Bounds.Width)), _backgroundHeight);
             if (capsuleBounds.Width <= 0 || capsuleBounds.Height <= 0)
             {
                 // It may happen, as observed in #5396
                 return;
             }
 
-            StreamGeometry geometry = CreateGeometry(capsuleBounds, Shape, PointWidth);
+            using DrawingContext.PushedState pixelCoordinates = context.PushTransform(Matrix.CreateScale(OnePixel, OnePixel));
+            StreamGeometry geometry = CreateGeometry(capsuleBounds, Shape, PointWidthPixels, Scale(RefLabelCornerRadius, _renderScaling));
             DrawingColor drawingRefColor = ToDrawingColor(refBrush);
             DrawingColor windowColor = ToDrawingColor(CapsuleBackgroundBrush);
             IBrush? background = Fill
@@ -789,28 +818,28 @@ internal static class RevisionGridRefRenderer
                     : null;
 
             // frame
-            Pen outline = new(OutlineBrush, RefLabelHighlightWidth, IsDashed ? DashedLine : null);
+            Pen outline = new(OutlineBrush, OutlineWidth, IsDashed ? DashedLine : null);
             context.DrawGeometry(background, outline, geometry);
 
             // For NotchLeft and PointLeft the point/notch occupies the left portion of the rect,
             // so the icon and text must be shifted right by pointWidth.
             int iconXOffset = Shape is RefLabelShape.NotchLeft or RefLabelShape.PointLeft
-                ? PointWidth
-                : _iconRenderer is null ? 0 : 1;
+                ? PointWidthPixels
+                : _iconRenderer is null ? 0 : Scale(1, _renderScaling);
 
             _iconRenderer?.Draw(context,
-                (int)capsuleBounds.X + iconXOffset + IconPaddingLeftRight,
+                (int)capsuleBounds.X + iconXOffset + Scale(IconPaddingLeftRight, _renderScaling),
                 (int)capsuleBounds.Y,
                 (refBrush as ISolidColorBrush)?.Color ?? Colors.Gray);
-            int paddingLeftRight = PaddingLeftRight(Label);
+            int paddingLeftRight = Scale(PaddingLeftRight(Label), _renderScaling);
 
             // For PointLeft, offset by half pointWidth so text starts inside the point.
-            int leadingPadding = _iconRenderer is null ? paddingLeftRight : 1;
+            int leadingPadding = _iconRenderer is null ? paddingLeftRight : Scale(1, _renderScaling);
             int textX = iconXOffset
                 + _iconAreaWidth
                 + leadingPadding
-                - (Shape == RefLabelShape.PointLeft ? PointWidth / 2 : 0);
-            int availableWidth = Math.Max(0, (int)Bounds.Width);
+                - (Shape == RefLabelShape.PointLeft ? PointWidthPixels / 2 : 0);
+            int availableWidth = Math.Max(0, ToPixels(Bounds.Width));
             int textWidth = Math.Clamp(Math.Min(availableWidth - paddingLeftRight - paddingLeftRight, _paintTextWidth),
                 0, Math.Max(0, availableWidth - textX));
             Rect textBounds = new(textX, capsuleBounds.Y + _textOffsetY, textWidth, _textSize.Height);
@@ -822,12 +851,17 @@ internal static class RevisionGridRefRenderer
                 // Native literal metrics decide whether ellipsis is needed, so a different
                 // Avalonia glyph advance cannot abbreviate a caption that fits in GDI.
                 using TextLayout textLayout = new(Label, new Typeface(FontFamily, FontStyle, FontWeight),
-                    FontSize, Fill ? refBrush : TextBrush, textWrapping: TextWrapping.NoWrap,
+                    FontSize * _renderScaling, Fill ? refBrush : TextBrush, textWrapping: TextWrapping.NoWrap,
                     textTrimming: GetTextTrimming(textWidth), flowDirection: FlowDirection.LeftToRight,
                     maxWidth: textWidth);
                 int paintHeight = (int)Math.Ceiling(textLayout.Height);
-                int textY = (int)textBounds.Y;
-                if (paintHeight <= textBounds.Height)
+                double textY = textBounds.Y;
+                if (_nativeAscent > 0 && textLayout.TextLines.Count == 1)
+                {
+                    // DrawText starts the line at its GDI ascent from the source text rectangle.
+                    textY += _nativeAscent - textLayout.TextLines[0].Baseline;
+                }
+                else if (paintHeight <= textBounds.Height)
                 {
                     textY += ((int)textBounds.Height / 2) - (paintHeight / 2);
                 }
@@ -840,7 +874,7 @@ internal static class RevisionGridRefRenderer
 
             if (Parent is not NestledRefLabelPanel)
             {
-                DrawHighlight(context);
+                DrawHighlightPath(context, capsuleBounds);
             }
         }
 
@@ -851,20 +885,29 @@ internal static class RevisionGridRefRenderer
                 return false;
             }
 
-            return new RefLabelHitInfo(CapsuleBounds, Shape, HitPointWidth, GitRef, null).Contains(point);
+            return new RefLabelHitInfo(CapsuleBounds, Shape, HitPointWidth, GitRef, null, _renderScaling).Contains(point);
         }
 
         internal void DrawHighlight(DrawingContext context)
         {
-            Rect capsuleBounds = CapsuleBounds;
+            Rect capsuleBounds = new(0, CapsuleTopPixels, ToPixels(GetCapsuleWidth(Bounds.Width)), _backgroundHeight);
             if (!IsHighlighted || capsuleBounds.Width <= 0 || capsuleBounds.Height <= 0)
             {
                 return;
             }
 
-            context.DrawGeometry(null,
-                new Pen(RefBrush, RefLabelHighlightWidth, IsDashed ? DashedLine : null),
-                CreateGeometry(capsuleBounds, Shape, PointWidth));
+            using DrawingContext.PushedState pixelCoordinates = context.PushTransform(Matrix.CreateScale(OnePixel, OnePixel));
+            DrawHighlightPath(context, capsuleBounds);
+        }
+
+        private void DrawHighlightPath(DrawingContext context, Rect capsuleBounds)
+        {
+            if (IsHighlighted)
+            {
+                context.DrawGeometry(null,
+                    new Pen(RefBrush, RefLabelHighlightWidth(_renderScaling), IsDashed ? DashedLine : null),
+                    CreateGeometry(capsuleBounds, Shape, PointWidthPixels, Scale(RefLabelCornerRadius, _renderScaling)));
+            }
         }
 
         private void InvalidateHighlight()
@@ -911,9 +954,9 @@ internal static class RevisionGridRefRenderer
         private static StreamGeometry CreateGeometry(
             Rect bounds,
             RefLabelShape labelShape,
-            int pointWidth)
+            int pointWidth,
+            int radius)
         {
-            int radius = RefLabelCornerRadius;
             return labelShape switch
             {
                 RefLabelShape.NotchLeft => CreateNotchLeftRoundRectPath(bounds, radius, pointWidth),
