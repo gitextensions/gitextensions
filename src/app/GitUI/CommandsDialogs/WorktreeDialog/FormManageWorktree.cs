@@ -3,11 +3,16 @@ using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitExtUtils.GitUI;
+using ResourceManager;
+using ResourceManager.Hotkey;
 
 namespace GitUI.CommandsDialogs.WorktreeDialog;
 
 public partial class FormManageWorktree : GitExtensionsDialog
 {
+    private readonly QuickSearchProvider _quickSearchProvider;
+    private readonly Keys _nextQuickSearchKeys;
+    private readonly Keys _previousQuickSearchKeys;
     private IReadOnlyList<GitWorktree>? _worktrees;
 
     public bool ShouldRefreshRevisionGrid { get; private set; }
@@ -29,7 +34,46 @@ public partial class FormManageWorktree : GitExtensionsDialog
         Worktrees.Columns[3].DefaultCellStyle.WrapMode = DataGridViewTriState.True;
         Worktrees.Select();
 
+        // Quick search as in the revision grid, with its keys for the next and previous match
+        _quickSearchProvider = new QuickSearchProvider(Worktrees, WorktreeMatches, currentCellColumnIndex: 0);
+        Worktrees.KeyPress += (_, e) => _quickSearchProvider.OnKeyPress(e);
+        HotkeysEnabled = true;
+        IReadOnlyList<HotkeyCommand> revisionGridHotkeys = GetHotkeys(RevisionGridControl.HotkeySettingsName);
+        _nextQuickSearchKeys = revisionGridHotkeys.GetShortcutKey(RevisionGridControl.Command.NextQuickSearch);
+        _previousQuickSearchKeys = revisionGridHotkeys.GetShortcutKey(RevisionGridControl.Command.PrevQuickSearch);
+
         InitializeComplete();
+    }
+
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (Worktrees.Focused)
+        {
+            if (keyData == Keys.Escape && _quickSearchProvider.Cancel())
+            {
+                return true;
+            }
+
+            if (keyData == _nextQuickSearchKeys || keyData == _previousQuickSearchKeys)
+            {
+                _quickSearchProvider.NextResult(down: keyData == _nextQuickSearchKeys);
+                return true;
+            }
+        }
+
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    private bool WorktreeMatches(int index, string searchString)
+    {
+        if (_worktrees is null || string.IsNullOrWhiteSpace(searchString))
+        {
+            return false;
+        }
+
+        GitWorktree worktree = _worktrees[index];
+        return worktree.Path.Contains(searchString, StringComparison.OrdinalIgnoreCase)
+            || worktree.Branch?.Contains(searchString, StringComparison.OrdinalIgnoreCase) is true;
     }
 
     /// <summary>
@@ -172,6 +216,26 @@ public partial class FormManageWorktree : GitExtensionsDialog
         {
             ShouldRefreshRevisionGrid = true;
             Initialize();
+        }
+    }
+
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor
+    {
+        private readonly FormManageWorktree _form;
+
+        public TestAccessor(FormManageWorktree form)
+        {
+            _form = form;
+        }
+
+        public void TypeInWorktreeList(string text)
+        {
+            foreach (char keyChar in text)
+            {
+                _form._quickSearchProvider.OnKeyPress(new KeyPressEventArgs(keyChar));
+            }
         }
     }
 }

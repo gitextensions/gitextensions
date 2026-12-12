@@ -20,8 +20,8 @@ public class FormManageWorktreeTests
 
         // A sibling of the repository, inside the temporary folder that is removed after the test
         string repositoryPath = _referenceRepository.Module.WorkingDir.TrimEnd(Path.DirectorySeparatorChar);
-        _worktreePath = Path.Combine(Path.GetDirectoryName(repositoryPath)!, "worktree");
-        _referenceRepository.Module.GitExecutable.GetOutput($@"worktree add ""{_worktreePath}"" -b worktree");
+        _worktreePath = Path.Combine(Path.GetDirectoryName(repositoryPath)!, "linked");
+        _referenceRepository.Module.GitExecutable.GetOutput($@"worktree add ""{_worktreePath}"" -b linked");
     }
 
     [TearDown]
@@ -42,6 +42,30 @@ public class FormManageWorktreeTests
         GitModule worktreeModule = new(new GitExecutorProvider(new GitDirectoryResolver()), _worktreePath);
 
         RunFormTest(worktreeModule, form => SelectedRowIndex(form).Should().Be(1));
+    }
+
+    [Test]
+    public void Quick_search_should_select_the_worktree_whose_path_or_branch_matches()
+    {
+        RunFormTest(_referenceRepository.Module, form =>
+        {
+            form.GetTestAccessor().TypeInWorktreeList("LINK");
+
+            SelectedRowIndex(form).Should().Be(1);
+        });
+    }
+
+    [Test]
+    public void Quick_search_should_keep_the_selection_when_nothing_matches()
+    {
+        GitModule worktreeModule = new(new GitExecutorProvider(new GitDirectoryResolver()), _worktreePath);
+
+        RunFormTest(worktreeModule, form =>
+        {
+            form.GetTestAccessor().TypeInWorktreeList("no such worktree");
+
+            SelectedRowIndex(form).Should().Be(1);
+        });
     }
 
     private static int SelectedRowIndex(Form form)
