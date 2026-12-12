@@ -143,6 +143,7 @@ partial class FormManageWorktree
         Worktrees.ReadOnly = true;
         Worktrees.RowHeadersVisible = false;
         Worktrees.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+        Worktrees.ShowCellToolTips = false;
         Worktrees.Size = new Size(674, 265);
         Worktrees.TabIndex = 2;
         Worktrees.SelectionChanged += Worktrees_SelectionChanged;
