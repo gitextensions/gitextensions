@@ -18,6 +18,12 @@ internal sealed class RevisionGraphColumnProvider : ColumnProvider, IDisposable
 
     private int _columnWidth = 0;
 
+    /// <summary>
+    ///  Set by <see cref="Clear"/> (UI thread) to reset <see cref="_graphRenderCache"/> at the start of the next render pass
+    ///  (background thread). Resetting it at once could interfere with a render pass in progress.
+    /// </summary>
+    private volatile bool _renderCacheResetRequested;
+
     private VisibleRowRange _cachedVisibleRange;
     private readonly HoverHighlightCalculator _hoverHighlight;
 
@@ -101,6 +107,12 @@ internal sealed class RevisionGraphColumnProvider : ColumnProvider, IDisposable
 
         await control.SwitchToMainThreadAsync(cancellationToken);
 
+        if (_renderCacheResetRequested)
+        {
+            // Cleared during this render pass, so the rendered rows may be outdated. The next pass renders them again.
+            return;
+        }
+
         _graphDisplayCache.CopyFrom(_graphRenderCache);
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -116,6 +128,12 @@ internal sealed class RevisionGraphColumnProvider : ColumnProvider, IDisposable
     private void RenderGraphToCache(VisibleRowRange range, int toRowIndex, int rowHeight)
     {
         _cachedVisibleRange = range;
+
+        if (_renderCacheResetRequested)
+        {
+            _renderCacheResetRequested = false;
+            _graphRenderCache.Reset();
+        }
 
         int width = CalculateGraphColumnWidth(range);
         if (_columnWidth != width)
@@ -144,72 +162,84 @@ internal sealed class RevisionGraphColumnProvider : ColumnProvider, IDisposable
     private void RenderRowToCache(int rowIndex, int rowHeight)
     {
         // Renders the required row into _graphRenderCache.GraphBitmap if the row is available and not yet cached.
+        // Only rows which could be rendered completely are added to the cache. The others are rendered again in the next pass.
 
-        int startRow;
-        int endRow;
-        if (_graphRenderCache.Count == 0)
+        int capacity = _graphRenderCache.Capacity;
+        int offsetToHead = rowIndex - _graphRenderCache.HeadRow;
+        if (_graphRenderCache.Count > 0 && offsetToHead >= 0 && offsetToHead < _graphRenderCache.Count)
         {
-            // Start the cache with this line
-            startRow = rowIndex;
-            endRow = rowIndex + 1;
-            _graphRenderCache.HeadRow = startRow;
+            // Item already in the cache
+            return;
+        }
+
+        if (_graphRenderCache.Count > 0 && offsetToHead < 0 && -offsetToHead < capacity)
+        {
+            // Scroll back, make the current row the head row.
+            // Render backwards, so that the rendered rows are adjacent to the current head row.
+            int endRow = _graphRenderCache.HeadRow;
+            int startRow = endRow;
+            while (startRow > rowIndex && TryRenderRow(startRow - 1, GetSlot(startRow - 1)))
+            {
+                --startRow;
+            }
+
+            int renderedCount = endRow - startRow;
+            if (renderedCount > 0)
+            {
+                _graphRenderCache.HeadRow = startRow;
+                _graphRenderCache.Count = Math.Min(_graphRenderCache.Count + renderedCount, capacity);
+                _graphRenderCache.Head = (_graphRenderCache.Head + capacity - renderedCount) % capacity;
+            }
+        }
+        else if (_graphRenderCache.Count > 0 && offsetToHead > 0 && offsetToHead <= 2 * (capacity - 1))
+        {
+            // Scroll forward
+            int startRow = _graphRenderCache.HeadRow + _graphRenderCache.Count; // all rows before have already been rendered
+            int endRow = startRow;
+            while (endRow <= rowIndex && TryRenderRow(endRow, GetSlot(endRow)))
+            {
+                ++endRow;
+            }
+
+            _graphRenderCache.Count += endRow - startRow;
+            int neededHeadAdjustment = Math.Max(0, _graphRenderCache.Count - capacity);
+            _graphRenderCache.Count -= neededHeadAdjustment;
+            _graphRenderCache.HeadRow += neededHeadAdjustment;
+            _graphRenderCache.Head = (_graphRenderCache.Head + neededHeadAdjustment) % capacity;
+        }
+        else if (TryRenderRow(rowIndex, _graphRenderCache.Head))
+        {
+            // Start or restart the cache with this row
+            _graphRenderCache.HeadRow = rowIndex;
             _graphRenderCache.Count = 1;
         }
-        else
+
+        return;
+
+        // The slot of a row adjacent to the cached rows. The slots of the head and the tail rows are reused when the cache is full.
+        int GetSlot(int row) => (((_graphRenderCache.Head + row - _graphRenderCache.HeadRow) % capacity) + capacity) % capacity;
+
+        // Renders the row into the slot if the row and the rows it depends on are available.
+        bool TryRenderRow(int row, int slot)
         {
-            int offsetToHead = rowIndex - _graphRenderCache.HeadRow;
-            if (offsetToHead >= 0 && offsetToHead < _graphRenderCache.Count)
+            // The segments in the next row are needed to render the lower half of the row (unless it is the last row)
+            if (_revisionGraph.GetSegmentsForRow(row) is null
+                || (row + 1 < _revisionGraph.Count && _revisionGraph.GetSegmentsForRow(row + 1) is null))
             {
-                // Item already in the cache
-                return;
+                return false;
             }
 
-            if (offsetToHead < 0 && -offsetToHead < _graphRenderCache.Capacity)
-            {
-                // Scroll back, make the current row the head row
-                startRow = rowIndex;
-                endRow = _graphRenderCache.HeadRow;
-                _graphRenderCache.HeadRow = startRow;
-                _graphRenderCache.Count = Math.Min(_graphRenderCache.Count + endRow - startRow, _graphRenderCache.Capacity);
-                _graphRenderCache.Head += _graphRenderCache.Capacity + offsetToHead;
-                _graphRenderCache.Head %= _graphRenderCache.Capacity;
-            }
-            else if (offsetToHead > 0 && offsetToHead <= 2 * (_graphRenderCache.Capacity - 1))
-            {
-                // Scroll forward
-                startRow = _graphRenderCache.HeadRow + _graphRenderCache.Count; // all rows before have already been rendered
-                endRow = rowIndex + 1;
-                _graphRenderCache.Count += endRow - startRow; // Count = Count + (rowIndex + 1) - (HeadRow + Count) = rowIndex + 1 - HeadRow
-                int neededHeadAdjustment = Math.Max(0, _graphRenderCache.Count - _graphRenderCache.Capacity);
-                _graphRenderCache.Count -= neededHeadAdjustment;
-                _graphRenderCache.HeadRow += neededHeadAdjustment;
-                _graphRenderCache.Head += neededHeadAdjustment;
-                _graphRenderCache.Head %= _graphRenderCache.Capacity;
-            }
-            else
-            {
-                // Restart the cache with this line
-                startRow = rowIndex;
-                endRow = rowIndex + 1;
-                _graphRenderCache.HeadRow = startRow;
-                _graphRenderCache.Count = 1;
-            }
-        }
-
-        int x = ColumnLeftMargin;
-        int cellWidth = _columnWidth - ColumnLeftMargin;
-        Rectangle laneRect = new(x, 0, cellWidth, rowHeight);
-        for (rowIndex = startRow; rowIndex < endRow; ++rowIndex)
-        {
-            // Get the y coordinate of the current item's upper left in the cache
-            laneRect.Y = _graphRenderCache.GetCacheRow(rowIndex) * rowHeight;
+            int x = ColumnLeftMargin;
+            int cellWidth = _columnWidth - ColumnLeftMargin;
+            Rectangle laneRect = new(x, slot * rowHeight, cellWidth, rowHeight);
 
             using Region newClip = new(laneRect);
             _graphRenderCache.GraphBitmapGraphics!.Clip = newClip;
 
             _graphRenderCache.GraphBitmapGraphics.RenderingOrigin = new Point(x, laneRect.Y);
 
-            GraphRenderer.DrawItem(_revisionGraph.Config, _graphRenderCache.GraphBitmapGraphics, rowIndex, rowHeight, _revisionGraph.GetSegmentsForRow, RevisionGraphDrawStyle, _revisionGraph.HeadId, _hoverHighlight.HighlightedIds);
+            GraphRenderer.DrawItem(_revisionGraph.Config, _graphRenderCache.GraphBitmapGraphics, row, rowHeight, _revisionGraph.GetSegmentsForRow, RevisionGraphDrawStyle, _revisionGraph.HeadId, _hoverHighlight.HighlightedIds);
+            return true;
         }
     }
 
@@ -220,7 +250,7 @@ internal sealed class RevisionGraphColumnProvider : ColumnProvider, IDisposable
 
     public override void Clear()
     {
-        _graphRenderCache.Reset();
+        _renderCacheResetRequested = true;
         _graphDisplayCache.Reset();
         _hoverHighlight.Clear();
     }

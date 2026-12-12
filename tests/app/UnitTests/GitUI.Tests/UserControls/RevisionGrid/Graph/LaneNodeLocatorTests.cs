@@ -112,10 +112,39 @@ public class LaneNodeLocatorTests
     {
         const int row = 100;
         const int lane = 3;
-        RevisionGraphRevision laneNode = SetupLaneRow(row, lane, laneCount: lane + 1);
+        RevisionGraphRevision childNode = new(ObjectId.WorkTreeId, 0);
+        RevisionGraphRevision laneNode = SetupLaneRow(row, lane, laneCount: lane + 1, child: childNode);
 
         // innermost "return"
-        _laneNodeLocator.FindPrevNode(row, lane).Should().Be((laneNode, false, null));
+        _laneNodeLocator.FindPrevNode(row, lane).Should().Be((laneNode, false, childNode));
+    }
+
+    [Test]
+    public void FindPrevNode_should_return_null_if_the_lane_contains_only_a_reserved_lane_placeholder()
+    {
+        const int row = 100;
+        const int lane = 3;
+
+        // The segment without child is an invisible placeholder for an empty reserved lane
+        SetupLaneRow(row, lane, laneCount: lane + 1, child: null!);
+
+        _laneNodeLocator.FindPrevNode(row, lane).Should().Be((null, false, null));
+    }
+
+    [Test]
+    public void FindPrevNode_should_ignore_a_reserved_lane_placeholder_sharing_the_lane_with_a_merge()
+    {
+        const int row = 100;
+        const int lane = 3;
+        RevisionGraphRevision childNode = new(ObjectId.WorkTreeId, 0);
+        RevisionGraphRevision laneNode = SetupLaneRow(row, lane, laneCount: lane + 1, child: childNode);
+
+        // A placeholder listed first for the lane, with the same parent as the merge
+        RevisionGraphSegment placeholder = new(laneNode, null!);
+        List<RevisionGraphSegment> segments = [placeholder, .. _revisionGraphRowProvider.GetSegmentsForRow(row)!.GetSegmentsForIndex(lane)];
+        _revisionGraphRowProvider.GetSegmentsForRow(row)!.GetSegmentsForIndex(lane).Returns(segments);
+
+        _laneNodeLocator.FindPrevNode(row, lane).Should().Be((laneNode, false, childNode));
     }
 
     [Test]
@@ -138,7 +167,7 @@ public class LaneNodeLocatorTests
         RevisionGraphRevision parentNode = new(ObjectId.IndexId, 0);
         RevisionGraphRevision childNode = new(ObjectId.WorkTreeId, 0);
         RevisionGraphSegment segment = new(parentNode, childNode);
-        RevisionGraphRevision laneNode = SetupLaneRow(row, lane, laneCount: lane + 1, firstSegment: segment);
+        RevisionGraphRevision laneNode = SetupLaneRow(row, lane, laneCount: lane + 1, firstSegment: segment, child: childNode);
 
 #if !DEBUG
         // innermost "return" in RELEASE build

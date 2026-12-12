@@ -1,10 +1,16 @@
 ﻿using System.Runtime.CompilerServices;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
+using GitUI.UserControls.RevisionGrid;
+using GitUI.UserControls.RevisionGrid.Columns;
 using GitUI.UserControls.RevisionGrid.Graph;
+using GitUI.UserControls.RevisionGrid.Graph.Rendering;
 using GitUIPluginInterfaces;
+using NSubstitute;
 
 namespace GitUITests.UserControls.RevisionGrid;
+
+[Apartment(ApartmentState.STA)]
 public class RevisionGraphTests
 {
     private RevisionGraph _revisionGraph = null!;
@@ -14,6 +20,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = false;
         AppSettings.StraightenGraphDiagonals.Value = false;
+        AppSettings.ReservedLanesBranchNames = "main[^/]*|master[^/]*;dev[^/]*";
     }
 
     private void Setup(bool mergeGraphLanesHavingCommonParent, bool finishLoading = false, IEnumerable<GitRevision>? revisions = null)
@@ -54,7 +61,7 @@ public class RevisionGraphTests
         _revisionGraph.CacheTo(400, 400);
         _revisionGraph.GetCachedCount().Should().Be(mergeGraphLanesHavingCommonParent ? 6 : 0);
         _revisionGraph.LoadingCompleted();
-        _revisionGraph.GetCachedCount().Should().Be(mergeGraphLanesHavingCommonParent ? 6 + LookAhead : 0);
+        _revisionGraph.GetCachedCount().Should().Be(mergeGraphLanesHavingCommonParent ? 6 : 0);
         _revisionGraph.CacheTo(400, 400);
         _revisionGraph.GetCachedCount().Should().Be(6 + LookAhead);
     }
@@ -187,9 +194,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  4:1,3  5:4  6:5  7:5,6  8:7,2 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  2:1  3:1  4:1,3  5:4  6:5  7:5,6  8:7,2 ");
     }
 
     [Test]
@@ -197,9 +202,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  4:1,3  5:2  6:5  7:4  8:4,7  9:8,6 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  2:1  3:1  4:1,3  5:2  6:5  7:4  8:4,7  9:8,6 ");
     }
 
     [Test]
@@ -207,9 +210,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  4:1,3  5:2  6:4,5  7:6  8:6,7  9:8,5 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  2:1  3:1  4:1,3  5:2  6:4,5  7:6  8:6,7  9:8,5 ");
     }
 
     [Test]
@@ -217,9 +218,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  4:1,3  5:2,4  6:4  7:4,6  8:7,5 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  2:1  3:1  4:1,3  5:2,4  6:4  7:4,6  8:7,5 ");
     }
 
     [Test]
@@ -227,9 +226,16 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  4:1  5:1,4  6:2  7:2,6  8:5  9:5,8,3,7 ");
+        await VerifyGraphLayoutAsync(" 1  2:1  3:1  4:1  5:1,4  6:2  7:2,6  8:5  9:5,8,3,7 ");
+    }
 
-        await VerifyGraphLayoutAsync(revisionGraph);
+    [Test]
+    public async Task SegmentsAreStraightened_WithFixedLanes([Values] bool mergeGraphLanesHavingCommonParent)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+
+        AppSettings.ReservedLanesBranchNames = "A;B;C;D";
+        await VerifyGraphLayoutAsync(" 1  2:1  3:1,2  4:1:D  5:3 6:5:B 7:5:A 8:1:C ");
     }
 
     [Test]
@@ -237,9 +243,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  6:1  7:1,6  8:3,2  9:7  10:7,9,8 ");
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(" 1  2:1  3:1  6:1  7:1,6  8:3,2  9:7  10:7,9,8 ");
     }
 
     [Test]
@@ -247,12 +251,302 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        RevisionGraph revisionGraph = CreateGraph(" 1  a:1  b:1  2:1  3:1  4:1  5:4,1  6:3  7:5,6  8:7,2,6  c:8  d:8  e:8  9:8,e,d,c,b,a ");
-
         // Two segments cross at the 'X'. The one going '/' could be straightened,
         // but then it would shift the parent node causing an unwanted gap.
+        await VerifyGraphLayoutAsync(" 1  a:1  b:1  2:1  3:1  4:1  5:4,1  6:3  7:5,6  8:7,2,6  c:8  d:8  e:8  9:8,e,d,c,b,a ");
+    }
 
-        await VerifyGraphLayoutAsync(revisionGraph);
+    [Test]
+    public async Task MainGetsTheLeftmostLane()
+    {
+        await VerifyGraphLayoutAsync(" 1  m:1:main  3:1  4:3 ");
+    }
+
+    [Test]
+    public async Task MainGetsTheLeftmostLane2()
+    {
+        await VerifyGraphLayoutAsync(" 1  m:1:main 3:1 4:3 5:m 6:m 7:m");
+    }
+
+    [Test]
+    public async Task MainGetsTheLeftmostLane3([Values] bool mergeGraphLanesHavingCommonParent, [Values] bool straightenGraphDiagonals)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
+
+        await VerifyGraphLayoutAsync(" 1 2:1 b:1 c:2 m:1,b:main _i:m _w:_i 4:c,m 5:4");
+    }
+
+    [Test]
+    public async Task MainGetsTheLeftmostLane4([Values] bool mergeGraphLanesHavingCommonParent, [Values] bool straightenGraphDiagonals)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
+
+        await VerifyGraphLayoutAsync(" 1 2:1 b:1 c:2 m:b:main _i:m _w:_i 4:c,m 5:4");
+    }
+
+    [Test]
+    public async Task MainGetsTheLeftmostLane_ArtificialCommitsInsertedAfterCaching([Values] bool mergeGraphLanesHavingCommonParent,
+        [Values(null, "4", "m")] string? headParent)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+
+        // Insert() is used when HEAD is not in the graph (e.g. filtered history), like RevisionGridControl does
+        // after the last revision has been added, before loading is completed.
+        // The worktree and index rows are inserted before the parent of HEAD if it is in the graph, otherwise first.
+        // This shifts the row index of the main tip.
+        await VerifyGraphLayoutAsync(" 1 2:1 m:1:main 3:2 4:3 ", onLoadingProgress: (graph, commitCount, loadingCompleted) =>
+        {
+            if (!loadingCompleted && graph.Count == commitCount)
+            {
+                ObjectId headId = ObjectId.Random();
+                graph.HeadId = headId;
+                GitRevision indexRev = new(ObjectId.IndexId) { Subject = "_i", ParentIds = [headId] };
+                GitRevision workTreeRev = new(ObjectId.WorkTreeId) { Subject = "_w", ParentIds = [ObjectId.IndexId] };
+                graph.Insert(workTreeRev, indexRev, headParent is null ? [] : [GetObjectId(graph, headParent)]);
+            }
+        });
+    }
+
+    [Test]
+    public async Task MainGetsTheLeftmostLane_ParentAddedBeforeChild([Values] bool mergeGraphLanesHavingCommonParent)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+
+        // p and m are added (in that order), then c is added after its parent p.
+        // This moves p below c and shifts the row index of the main tip m.
+        await VerifyGraphLayoutAsync(" m::main p ", onLoadingProgress: (graph, commitCount, loadingCompleted) =>
+        {
+            if (!loadingCompleted && graph.Count == commitCount)
+            {
+                graph.Add(new GitRevision(ObjectId.Random()) { Subject = "c", ParentIds = [GetObjectId(graph, "p")] });
+            }
+        });
+    }
+
+    [Test]
+    public async Task MainGetsTheLeftmostLane_AddedConcurrentlyWithCacheTo([Values] bool mergeGraphLanesHavingCommonParent)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+
+        // The main tip m is added (by the loading thread) after CacheTo() has fetched the ordered nodes (without m),
+        // but before the row cache is built from them. m must get the reserved lane anyway.
+        await VerifyGraphLayoutAsync(" 1 2:1 3:2 4:3 ", onLoadingProgress: (graph, commitCount, loadingCompleted) =>
+        {
+            if (!loadingCompleted && graph.Count == 2)
+            {
+                graph.GetTestAccessor().CacheTo(graph.Count - 1, graph.Count - 1, afterOrderedNodesCacheAcquired: () =>
+                {
+                    GitRevision main = new(ObjectId.Random()) { Subject = "m", ParentIds = [] };
+                    main.Refs = [new GitRef(Substitute.For<IGitModule>(), main.ObjectId, $"{GitRefName.RefsHeadsPrefix}main", remote: "")];
+                    graph.Add(main);
+                });
+            }
+        });
+    }
+
+    [Test]
+    public async Task MainGetsTheLeftmostLane_WithIsolatedNodes()
+    {
+        await VerifyGraphLayoutAsync(" 1  2::main  3 ");
+    }
+
+    [Test]
+    public async Task IsolatedNodeInTopRowDoesNotCrash([Values("main;dev", "dev;main")] string reservedLanes)
+    {
+        AppSettings.ReservedLanesBranchNames = reservedLanes;
+
+        await VerifyGraphLayoutAsync(" 1 2:1 3:2:dev 4:3 5::main ");
+    }
+
+    [Test]
+    public async Task DevGetsTheSecondLane()
+    {
+        await VerifyGraphLayoutAsync(" 1  m:1:main d:1:dev 3:1  4:3 ");
+    }
+
+    [Test]
+    public async Task DevGetsTheSecondLane2()
+    {
+        await VerifyGraphLayoutAsync(" 1  d:1:dev m:1:main 3:1  4:3 ");
+    }
+
+    [Test]
+    public async Task DevGetsTheSecondLane3()
+    {
+        await VerifyGraphLayoutAsync(" 1  m:1:main d:1:dev 3:1 4:3 5:m 6:d 7:m");
+    }
+
+    [Test]
+    public async Task DevGetsTheSecondLane4([Values] bool mergeGraphLanesHavingCommonParent, [Values] bool straightenGraphDiagonals)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
+        await VerifyGraphLayoutAsync(" 1  m:1:main 2:1 d:1,2:dev 3:d 4:3 5:1");
+    }
+
+    [Test]
+    public async Task DevGetsTheSecondLane_DespiteDiagonalStraightening([Values] bool mergeCommonParents, [Values] bool straightenGraphDiagonals)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeCommonParents;
+        AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
+
+        await VerifyGraphLayoutAsync(" 1 2:1:main 3:2:feature 4:2,3:dev 5:4 6:5 ");
+    }
+
+    [Test]
+    public async Task DevGetsTheSecondLane_DespiteDiagonalStraightening_2([Values] bool mergeCommonParents, [Values] bool straightenGraphDiagonals)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeCommonParents;
+        AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
+
+        await VerifyGraphLayoutAsync(" 1 2:1 3:1 4:1,2 5:3:dev 6:5:feat 7:4,6:main _w:7 ");
+    }
+
+    [Test]
+    public async Task DevGetsTheSecondLane_DespiteDiagonalStraightening_3([Values] bool mergeCommonParents, [Values] bool straightenGraphDiagonals)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeCommonParents;
+        AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
+
+        await VerifyGraphLayoutAsync(" 1 2:1 3:1 4:1,2 5:3:dev 8:4 6:5:feat 7:8,6:main _w:7 ");
+    }
+
+    [Test]
+    public async Task CGetsTheThirdLane_DespiteDiagonalStraightening([Values] bool mergeGraphLanesHavingCommonParent, [Values] bool straightenGraphDiagonals)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
+
+        AppSettings.ReservedLanesBranchNames = "A;B;C;D";
+        await VerifyGraphLayoutAsync(" 1 2:1 3:2 4:2,3 5:1:C 6:4 7:6 8:6,7 9:8:A 10:1:B 11:1:D ");
+    }
+
+    [Test]
+    public async Task DevGetsTheFirstLaneIfMainIsMissing()
+    {
+        await VerifyGraphLayoutAsync(" 1  d:1:dev 3:1  4:3 ");
+    }
+
+    [Test]
+    public async Task DevAndMainGetSameLaneIfSameNode()
+    {
+        await VerifyGraphLayoutAsync(" 1  2:1:dev,main 3:1  4:3 ");
+    }
+
+    [Test]
+    public async Task OnlyBranchesGetReservedLanes()
+    {
+        AppSettings.ReservedLanesBranchNames = "A.*;B.*;C.*;D.*";
+        await VerifyGraphLayoutAsync(" 1::A(local)  2::refs/remotes/origin/B  3::refs/tags/C(tag)  4::refs/stash/D  5::E ");
+    }
+
+    [Test]
+    public async Task ReservedLaneCanBeReusedBelowFirstOccupation([Values] bool mergeGraphLanesHavingCommonParent, [Values] bool straightenGraphDiagonals)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
+
+        AppSettings.ReservedLanesBranchNames = "A;B;C;D";
+        await VerifyGraphLayoutAsync(" 1 2:1 A:2:A D:A:D 3:2 4:3 b:1 B:b:B 5:b C:5:C 6:4 7:6 ");
+    }
+
+    [Test]
+    public async Task ReservedLaneCanBeReusedWhenNoLongerNeeded([Values] bool mergeGraphLanesHavingCommonParent, [Values] bool straightenGraphDiagonals)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
+
+        AppSettings.ReservedLanesBranchNames = "A;B;C;D";
+        await VerifyGraphLayoutAsync(" 1 2:1 3:1 4:2 A:3:A D:A:D 5:4 6:1 B:6:B C:6:C 7:5 ");
+    }
+
+    [Test]
+    public async Task CGetsTheThirdLane_DespiteLaneReuse([Values] bool mergeGraphLanesHavingCommonParent, [Values] bool straightenGraphDiagonals)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
+
+        AppSettings.ReservedLanesBranchNames = "A;B;C";
+        await VerifyGraphLayoutAsync(" 1 2:1:C 3:1:B 4:1:A ");
+    }
+
+    [Test]
+    public async Task ReservedLaneIsRespected([Values] bool mergeGraphLanesHavingCommonParent, [Values] bool straightenGraphDiagonals)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
+
+        // Lane C is reserved until bottom of graph and should be empty also after reserved lanes A,B have collapsed to common history
+        AppSettings.ReservedLanesBranchNames = "A;B;C;D";
+        await VerifyGraphLayoutAsync(" 1 c:1:C  2:1   3:1 4:1,3    5:4 6:4,5   7:2  8:6,7 b:8:B  a:8,b:A  d:a:D ");
+    }
+
+    [Test]
+    public async Task MergesCanUseReservedLaneBeforeFirstNode_1()
+    {
+        AppSettings.ReservedLanesBranchNames = "A;B;C";
+        await VerifyGraphLayoutAsync(" 1 2:1 3:1 4:1 5:3:B 6:2 7:4 8:6,5:A 9:7:C");
+    }
+
+    [Test]
+    public async Task MergesCanUseReservedLaneBeforeFirstNode_2([Values] bool mergeGraphLanesHavingCommonParent,
+        [Values("A;B;C", "A;C;B", "B;A;C", "B;C;A", "C;A;B", "C;B;A", "A;B", "B;A", "B;C", "C;B", "B")] string reservedLanes)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.ReservedLanesBranchNames = reservedLanes;
+
+        // Reserved lane B is merged into A and C.
+        // When MergeGraphLanesHavingCommonParent is true, both merges should use B's lane above B.
+        // When false, only one may: the one whose destination is most counter-clockwise from B.
+        await VerifyGraphLayoutAsync(" 1 2:1 3:1 4:1 5:3:B 6:2 7:4 8:6,5:A 9:7,5:C", title: reservedLanes);
+    }
+
+    [Test]
+    public async Task MergesCanUseReservedLaneBeforeFirstNode_3(
+        [Values("A;B;C", "A;C;B", "B;A;C", "B;C;A", "C;A;B", "C;B;A")] string reservedLanes)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = false;
+        AppSettings.ReservedLanesBranchNames = reservedLanes;
+
+        // When A is on the next line above, the merge from B to A does not actually occupy B's lane.
+        // So, we can let the merge to C use B's lane.
+        await VerifyGraphLayoutAsync(" 1 2:1 3:1 4:1:B 5:2,4:A 6:3,4:C");
+    }
+
+    [Test]
+    public async Task ArtificialCommitsCanUseReservedLaneBeforeFirstNode(
+        [Values] bool mergeCommonParent,
+        [Values] bool withLaterMerge,
+        [Values("A;B;C", "A;C;B", "B;A;C", "B;C;A", "C;A;B", "C;B;A")] string reservedLanes)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeCommonParent;
+        AppSettings.ReservedLanesBranchNames = reservedLanes;
+
+        string commitSpecs = " 1 2:1 3:1:C 4:1:B  _i:4 _w:_i " + (withLaterMerge ? " 5:2,4:A" : "");
+
+        await VerifyGraphLayoutAsync(commitSpecs);
+    }
+
+    [Test]
+    public async Task MergeFromReservedLaneIsNotStraightened_1([Values] bool mergeGraphLanesHavingCommonParent, [Values] bool straightenGraphDiagonals)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
+
+        // Merge 2->7 is from reserved lane 2 above last commit in lane 2
+        await VerifyGraphLayoutAsync("  0 1:0  2:0:dev  3:0   4:0   5:0    6:0 7:6,2  8:4   9:3,8  a:9,5   b:a,7 c:1,b:main ");
+    }
+
+    [Test]
+    public async Task MergeFromReservedLaneIsNotStraightened_2([Values] bool mergeGraphLanesHavingCommonParent, [Values] bool straightenGraphDiagonals)
+    {
+        AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
+        AppSettings.StraightenGraphDiagonals.Value = straightenGraphDiagonals;
+
+        // Merge 2->7 is from reserved lane 2 below last commit in lane 2
+        await VerifyGraphLayoutAsync("  0 1:0  2:0  3:0   4:0   5:0    6:0 7:6,2  8:4   9:3,8  a:9,5   b:a,7  c:2:dev  d:1,b:main ");
     }
 
     private const string graphWithMultiLaneCrossings = "0:C,1,2,3,4,5,6,7,8,9,A,B 1:R 2:R 3:R 4:C 5:C 6:C 7:R 8:C 9:R A:C B:R C:D D:E E:F F:G G:H,K,R H:I,R I:J,R J:R K:R R";
@@ -262,19 +556,15 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = true;
 
-        RevisionGraph revisionGraph = CreateGraphTopDown(graphWithMultiLaneCrossings);
-
         // No need to straighten the segments 7:R, 9:R, B:R at rows C to G because shared.
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(graphWithMultiLaneCrossings, createTopDown: true);
     }
 
     [Test]
     public async Task SegmentsAreNotStraightenedOverMultiLaneCrossings_NoMergeGraphLanesHavingCommonParent()
     {
-        RevisionGraph revisionGraph = CreateGraphTopDown(graphWithMultiLaneCrossings);
-
         // Do not move the segments 7:R, 9:R, B:R at rows C to G.
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(graphWithMultiLaneCrossings, createTopDown: true);
     }
 
     [Test]
@@ -282,10 +572,8 @@ public class RevisionGraphTests
     {
         AppSettings.StraightenGraphDiagonals.Value = true;
 
-        RevisionGraph revisionGraph = CreateGraphTopDown(graphWithMultiLaneCrossings);
-
         // Do not straighten the segments 7:R, 9:R, B:R at rows C to G but create diagonals.
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(graphWithMultiLaneCrossings, createTopDown: true);
     }
 
     [Test]
@@ -296,9 +584,7 @@ public class RevisionGraphTests
     {
         AppSettings.StraightenGraphDiagonals.Value = true;
 
-        RevisionGraph revisionGraph = CreateGraph(commitSpecs);
-
-        await VerifyGraphLayoutAsync(revisionGraph);
+        await VerifyGraphLayoutAsync(commitSpecs);
     }
 
     [Test]
@@ -310,7 +596,7 @@ public class RevisionGraphTests
     {
         AppSettings.StraightenGraphDiagonals.Value = true;
 
-        await VerifyGraphLayoutAsync(commitSpecs, testCaseIndex);
+        await VerifyGraphLayoutAsync(commitSpecs, testCaseIndex, createTopDown: true);
     }
 
     [Test]
@@ -328,7 +614,7 @@ public class RevisionGraphTests
     {
         AppSettings.StraightenGraphDiagonals.Value = true;
 
-        await VerifyGraphLayoutAsync(commitSpecs, testCaseIndex);
+        await VerifyGraphLayoutAsync(commitSpecs, testCaseIndex, createTopDown: true);
     }
 
     [Test]
@@ -340,7 +626,7 @@ public class RevisionGraphTests
     {
         AppSettings.StraightenGraphDiagonals.Value = true;
 
-        await VerifyGraphLayoutAsync(commitSpecs, testCaseIndex);
+        await VerifyGraphLayoutAsync(commitSpecs, testCaseIndex, createTopDown: true);
     }
 
     [Test]
@@ -350,7 +636,7 @@ public class RevisionGraphTests
     {
         AppSettings.StraightenGraphDiagonals.Value = true;
 
-        await VerifyGraphLayoutAsync(commitSpecs, testCaseIndex);
+        await VerifyGraphLayoutAsync(commitSpecs, testCaseIndex, createTopDown: true);
     }
 
     [Test]
@@ -454,11 +740,25 @@ public class RevisionGraphTests
     /// or just {id} if it has no parent.
     ///
     /// E.g.: " 1   2:1   3:1   4:2,3 "
+    ///
+    /// The special IDs "_w" and "_i" denote the working tree and index, respectively.
+    ///
+    /// Refs can be specified after an additional colon, e.g.: " 1   2:1:feat1  3:2:feat2  4:3:feat3,main ".
+    /// Refs are given the ref/heads/ prefix unless they already have a ref/ prefix, in which case they are used as-is.
     /// </summary>
-    private static RevisionGraph CreateGraph(string commitSpecs)
+    /// <param name="onLoadingProgress">
+    ///  Optional action called after each <see cref="RevisionGraph.Add"/> and after <see cref="RevisionGraph.LoadingCompleted"/>,
+    ///  with the arguments (graph, commitCount, loadingCompleted). The final CacheTo is done afterwards.
+    /// </param>
+    private static RevisionGraph CreateGraph(string commitSpecs, LoadingProgressAction? onLoadingProgress = null)
     {
+        IGitModule module = Substitute.For<IGitModule>();
+
         List<GitRevision> commits = [];
         Dictionary<string, GitRevision> commitsById = [];
+        Random random = new(42);
+
+        RevisionGraph graph = new();
 
         // Parse and create commits
         foreach (string spec in commitSpecs.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -466,7 +766,13 @@ public class RevisionGraphTests
             string[] parts = spec.Split(':');
             string id = parts[0];
 
-            GitRevision commit = new(ObjectId.Random())
+            ObjectId objectId = id switch
+            {
+                "_w" => ObjectId.WorkTreeId,
+                "_i" => ObjectId.IndexId,
+                _ => ObjectId.Random(random)
+            };
+            GitRevision commit = new(objectId)
             {
                 Subject = id
             };
@@ -475,31 +781,44 @@ public class RevisionGraphTests
 
             if (parts.Length > 1)
             {
-                string[] parentIds = parts[1].Split(',');
+                string[] parentIds = parts[1].Split(',', StringSplitOptions.RemoveEmptyEntries);
                 commit.ParentIds = parentIds.Select(id => commitsById[id].ObjectId).ToList();
+                if (objectId == ObjectId.IndexId)
+                {
+                    graph.HeadId = commit.ParentIds[0];
+                }
+            }
+
+            if (parts.Length > 2)
+            {
+                string[] refNames = parts[2].Split(',').Select(name => name switch
+                    {
+                        _ when name.StartsWith("refs/") => name,
+                        _ => $"{GitRefName.RefsHeadsPrefix}{name}"
+                    })
+                    .ToArray();
+                commit.Refs = refNames.Select(name => new GitRef(module, objectId, name, GitRefName.GetRemoteName(name))).AsReadOnlyList();
             }
         }
 
         // Add commits to graph from newest to oldest
-        RevisionGraph graph = new();
         commits.Reverse();
 
         foreach (GitRevision commit in commits)
         {
             graph.Add(commit);
+            onLoadingProgress?.Invoke(graph, commits.Count, loadingCompleted: false);
         }
 
         graph.LoadingCompleted();
+        onLoadingProgress?.Invoke(graph, commits.Count, loadingCompleted: true);
 
         int lastRowIndex = graph.Count - 1;
         graph.CacheTo(lastRowIndex, lastRowIndex);
 
-        return graph;
-    }
+        VerifyGraphConsistency(graph);
 
-    private static RevisionGraph CreateGraphTopDown(string commitSpecs)
-    {
-        return CreateGraph(commitSpecs.Split(' ').Reverse().Join(" "));
+        return graph;
     }
 
     /// <summary>
@@ -515,20 +834,40 @@ public class RevisionGraphTests
         {
             // Create a line for commit
 
-            IRevisionGraphRow? row = revisionGraph.GetSegmentsForRow(rowIndex);
-            char[] line = [.. Enumerable.Repeat(' ', (row!.GetLaneCount() * 2) + 1)];
+            IRevisionGraphRow row = revisionGraph.GetSegmentsForRow(rowIndex)!;
+            int width = row.Segments.Where(s => !s.IsReservedLanePlaceholder)
+                .Select(s => row.GetLaneForSegment(s).Index)
+                .Append(row.GetCurrentRevisionLane())
+                .Max() + 1;
+            // width = Math.Max(width, row.GetCurrentRevisionLane() + 1);
+            char[] line = [.. Enumerable.Repeat(' ', (width * 2) - 1)];
 
             // Show '|' in lanes passing through
             foreach (RevisionGraphSegment segment in row.Segments)
             {
-                line[row.GetLaneForSegment(segment).Index * 2] = '|';
+                if (!segment.IsReservedLanePlaceholder)
+                {
+                    line[row.GetLaneForSegment(segment).Index * 2] = '|';
+                }
             }
 
-            // Show '*' in lane of actual commit
-            string? subject = row!.Revision.GitRevision?.Subject;
+            // Show first char of commit ID, or '*', in lane of actual commit
+            string? subject = row.Revision.GitRevision?.Subject;
             line[row.GetCurrentRevisionLane() * 2] = subject?.Length is 1 ? subject[0] : '*';
 
-            graph.Add(new string(line).TrimEnd());
+            // List refs applying to commit
+            string refs = string.Join("", row.Revision.GitRevision?.Refs.Select(r => $" {r.Name}") ?? []);
+            if (row.Revision.Objectid == ObjectId.WorkTreeId)
+            {
+                refs += " [Working directory]";
+            }
+
+            if (row.Revision.Objectid == ObjectId.IndexId)
+            {
+                refs += " [Commit index]";
+            }
+
+            graph.Add($"{new string(line)} {refs}".TrimEnd());
 
             IRevisionGraphRow? nextRow = revisionGraph.GetSegmentsForRow(rowIndex + 1);
             if (nextRow == null)
@@ -545,6 +884,11 @@ public class RevisionGraphTests
 
             foreach (RevisionGraphSegment segment in row.Segments)
             {
+                if (segment.IsReservedLanePlaceholder)
+                {
+                    continue;
+                }
+
                 int fromPos = row.GetLaneForSegment(segment).Index * 2;
                 int toPos = nextRow.GetLaneForSegment(segment).Index * 2;
                 if (toPos == -2)
@@ -563,14 +907,15 @@ public class RevisionGraphTests
                     // Segment shifts one lane to the right
                     actions.Add(() =>
                     {
-                        if (line[fromPos + 1] == '/')
+                        ref char c = ref line[fromPos + 1];
+                        if (c == '/' || c == 'X')
                         {
                             // , crossing another shifting left
-                            line[fromPos + 1] = 'X';
+                            c = 'X';
                         }
                         else
                         {
-                            line[fromPos + 1] = '\\';
+                            c = '\\';
                         }
                     });
                 }
@@ -579,14 +924,15 @@ public class RevisionGraphTests
                     // Segment shifts one lane to the left
                     actions.Add(() =>
                     {
-                        if (line[fromPos - 1] == '\\')
+                        ref char c = ref line[fromPos - 1];
+                        if (c == '\\' || c == 'X')
                         {
                             // , crossing another shifting right
-                            line[fromPos - 1] = 'X';
+                            c = 'X';
                         }
                         else
                         {
-                            line[fromPos - 1] = '/';
+                            c = '/';
                         }
                     });
                 }
@@ -624,16 +970,206 @@ public class RevisionGraphTests
         return graph;
     }
 
-    private static async Task VerifyGraphLayoutAsync(RevisionGraph revisionGraph)
+    private static void VerifyGraphConsistency(RevisionGraph graph)
     {
+        // Verify that the lane count for each row is correct
+        for (int rowIndex = 0; rowIndex < graph.GetCachedCount(); ++rowIndex)
+        {
+            IRevisionGraphRow row = graph.GetSegmentsForRow(rowIndex)!;
+            List<int> usedLanes = row.Segments.Select(s => row.GetLaneForSegment(s).Index).Append(row.GetCurrentRevisionLane()).Distinct().ToList();
+            row.GetLaneCount().Should().Be(usedLanes.Max() + 1);
+        }
+
+        if (!new RevisionGraphConfig().ReduceGraphCrossings)
+        {
+            // Verify that first parent segment (if any) is the most vertical in merge commits
+            // This does not always hold if ReduceGraphCrossings is true, due to re-sorting parents
+            for (int rowIndex = 0; rowIndex < graph.GetCachedCount(); ++rowIndex)
+            {
+                IRevisionGraphRow row = graph.GetSegmentsForRow(rowIndex)!;
+
+                RevisionGraphSegment? mostVerticalSegment = row.Segments.Where(s => s.Child == row.Revision)
+                    .MinBy(s => Math.Abs(row.GetLaneForSegment(s).Index - row.GetCurrentRevisionLane()));
+
+                mostVerticalSegment?.Parent.GitRevision!.Subject.Should().Be(row.Revision.Parents.First().GitRevision!.Subject);
+            }
+        }
+
+        // Verify that lane sharing is set correctly
+        for (int rowIndex = 0; rowIndex < graph.GetCachedCount(); ++rowIndex)
+        {
+            IRevisionGraphRow row = graph.GetSegmentsForRow(rowIndex)!;
+            for (int laneIndex = 0; laneIndex < row.GetLaneCount(); ++laneIndex)
+            {
+                IEnumerable<RevisionGraphSegment> segments = row.GetSegmentsForIndex(laneIndex);
+
+                // If there is a placeholder, it should be ExclusiveOrPrimary
+                if (segments.FirstOrDefault()?.IsReservedLanePlaceholder == true)
+                {
+                    row.GetLaneForSegment(segments.First()).Sharing.Should().Be(LaneSharing.ExclusiveOrPrimary);
+                    segments = segments.Skip(1);
+                }
+
+                // At a revision node, check independently above and below node
+                VerifyLaneSharing(row, segments.Where(s => s.Parent == row.Revision));
+                VerifyLaneSharing(row, segments.Where(s => s.Parent != row.Revision));
+
+                static void VerifyLaneSharing(IRevisionGraphRow row, IEnumerable<RevisionGraphSegment> segments)
+                {
+                    // The first segment only in a lane should be ExclusiveOrPrimary
+                    if (segments.Any())
+                    {
+                        row.GetLaneForSegment(segments.First()).Sharing.Should().Be(LaneSharing.ExclusiveOrPrimary);
+                        segments.Skip(1).Any(s => row.GetLaneForSegment(s).Sharing == LaneSharing.ExclusiveOrPrimary).Should().BeFalse();
+                    }
+                }
+            }
+        }
+    }
+
+    private static async Task VerifyGraphLayoutAsync(RevisionGraph revisionGraph, string? title = null, [CallerMemberName] string callerMemberName = null!)
+    {
+        title ??= callerMemberName;
+        await RenderGraph(revisionGraph, title);
+
         string actualGraph = AsciiGraphFor(revisionGraph).Join("\n");
         await Verify(actualGraph);
     }
 
-    private async Task VerifyGraphLayoutAsync(string commitSpecs, int testCaseIndex = 0, [CallerMemberName] string callerMemberName = null!)
+    /// <param name="onLoadingProgress">
+    ///  Optional action called after each <see cref="RevisionGraph.Add"/> and after <see cref="RevisionGraph.LoadingCompleted"/>,
+    ///  after the CacheTo calls done to vary when the graph is cached.
+    /// </param>
+    private async Task VerifyGraphLayoutAsync(string commitSpecs, int? testCaseIndex = null, string? title = null,
+        bool createTopDown = false, LoadingProgressAction? onLoadingProgress = null, [CallerMemberName] string callerMemberName = null!)
     {
-        RevisionGraph revisionGraph = CreateGraphTopDown(commitSpecs);
+        if (testCaseIndex is not null)
+        {
+            title ??= $"{callerMemberName}.{testCaseIndex}";
+        }
+
+        title ??= callerMemberName;
+
+        if (createTopDown)
+        {
+            commitSpecs = commitSpecs.Split(' ').Reverse().Join(" ");
+        }
+
+        RevisionGraph revisionGraph = CreateGraph(commitSpecs, onLoadingProgress);
+        await RenderGraph(revisionGraph, title);
         string actualGraph = AsciiGraphFor(revisionGraph).Join("\n");
-        await Verify(actualGraph).UseFileName($"{callerMemberName}.{testCaseIndex}");
+
+        if (testCaseIndex is null)
+        {
+            await Verify(actualGraph);
+        }
+        else
+        {
+            await Verify(actualGraph).UseFileName($"{callerMemberName}.{testCaseIndex}");
+        }
+
+        // Verify that the graph is the same whether CacheTo is called only once after loading is complete (above),
+        // or for each row, or for each row except the last
+        string graph2 = AsciiGraphFor(CreateGraph(commitSpecs, WithCaching())).Join("\n");
+        string graph3 = AsciiGraphFor(CreateGraph(commitSpecs, WithCaching(exceptLast: 1))).Join("\n");
+        graph2.Should().Be(actualGraph);
+        graph3.Should().Be(actualGraph);
+
+        // Caches all but the last 'exceptLast' rows during loading, and all rows when loading is completed
+        LoadingProgressAction WithCaching(int exceptLast = 0)
+            => (graph, commitCount, loadingCompleted) =>
+            {
+                int lastToCacheRowIndex = graph.Count - 1 - exceptLast;
+                graph.CacheTo(lastToCacheRowIndex, lastToCacheRowIndex);
+                onLoadingProgress?.Invoke(graph, commitCount, loadingCompleted);
+            };
+    }
+
+    /// <summary>
+    ///  Called by <see cref="CreateGraph"/> after each <see cref="RevisionGraph.Add"/> and after <see cref="RevisionGraph.LoadingCompleted"/>.
+    /// </summary>
+    /// <param name="graph">The graph being created.</param>
+    /// <param name="commitCount">The number of commits in the commit specs.</param>
+    /// <param name="loadingCompleted"><see langword="true"/> if called after <see cref="RevisionGraph.LoadingCompleted"/>.</param>
+    private delegate void LoadingProgressAction(RevisionGraph graph, int commitCount, bool loadingCompleted);
+
+    private static ObjectId GetObjectId(RevisionGraph graph, string subject)
+        => Enumerable.Range(0, graph.Count)
+            .Select(graph.GetNodeForRow)
+            .Single(node => node?.GitRevision?.Subject == subject)!
+            .Objectid;
+
+    /// <summary>
+    /// Renders the <paramref name="revisionGraph"/> to verify that no exceptions occur during rendering.
+    /// </summary>
+    /// <param name="revisionGraph">The revision graph to render.</param>
+    /// <param name="title">The title of the window to show, if <paramref name="showWindow"/> is true.</param>
+    /// <param name="showWindow">If true, the graph is also shown in a window for visual verification.</param>
+    private static async Task RenderGraph(RevisionGraph revisionGraph, string? title = null, bool showWindow = false)
+    {
+        // Disable rendering to avoid errors due to concurrent drawing on multiple threads.
+        AppSettings.ShowRevisionGridGraphColumn.Value = false;
+
+        RevisionDataGridView grid = new() { ColumnHeadersVisible = false };
+        RevisionGraphColumnProvider graphColumn = new(revisionGraph, new GitRevisionSummaryBuilder());
+        grid.AddColumn(graphColumn);
+        SubjectAndRefsColumn subjectColumn = new();
+        grid.AddColumn(subjectColumn);
+
+        int dataLoadId = grid.MarkAsDataLoading();
+        grid.AddRange(revisionGraph.GetTestAccessor().Revisions);
+        grid.LoadingCompleted(dataLoadId);
+
+        int rowCount = revisionGraph.Count;
+        graphColumn.GetTestAccessor().RenderGraphToCache(new(0, rowCount), rowCount, grid.RowTemplate.Height);
+
+        if (showWindow)
+        {
+            // Show grid in a window:
+            Form window = new()
+            {
+                Text = title ?? "graph",
+            };
+            window.Controls.Add(grid);
+
+            // Size window to fit graph
+            int maxLaneCount = Enumerable.Range(0, revisionGraph.Count)
+                .Max(rowIndex => revisionGraph.GetSegmentsForRow(rowIndex)?.GetLaneCount() ?? 0);
+            window.ClientSize = new((GraphRenderer.LaneWidth * (maxLaneCount + 1)) + subjectColumn.Column.Width,
+                grid.RowTemplate.Height * (rowCount + 1));
+
+            AppSettings.ShowRevisionGridGraphColumn.Value = true;
+            await window.ShowDialogAsync();
+        }
+    }
+
+    private class SubjectAndRefsColumn : ColumnProvider
+    {
+        private TextFormatFlags _flags =
+            TextFormatFlags.NoPrefix |
+            TextFormatFlags.VerticalCenter |
+            TextFormatFlags.SingleLine;
+
+        public SubjectAndRefsColumn() : base("Subject and revs")
+        {
+            Size size = TextRenderer.MeasureText("1: dev, main ", AppSettings.Font);
+            Column = new DataGridViewTextBoxColumn() { Width = size.Width, SortMode = DataGridViewColumnSortMode.NotSortable };
+        }
+
+        public override void OnCellPainting(DataGridViewCellPaintingEventArgs e, GitRevision revision, int rowHeight, in CellStyle style)
+        {
+            TextRenderer.DrawText(e.Graphics!, e.FormattedValue?.ToString()!, style.NormalFont, e.CellBounds, style.ForeColor, _flags);
+        }
+
+        public override void OnCellFormatting(DataGridViewCellFormattingEventArgs e, GitRevision revision)
+        {
+            e.Value = "" + revision.Subject;
+            if (revision.Refs.Any())
+            {
+                e.Value += ": " + string.Join(", ", revision.Refs.Select(r => r.Name));
+            }
+
+            e.FormattingApplied = true;
+        }
     }
 }
