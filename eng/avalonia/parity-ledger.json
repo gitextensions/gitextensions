@@ -12209,24 +12209,18 @@
         },
         "visual": {
           "status": "verified",
-          "verifiedOn": "2026-12-11",
-          "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
+          "verifiedOn": "2026-12-12",
+          "commit": "e89c44a938345ce02ff278846a7f2b3eafeaf2fc",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
-            "eng/avalonia/parity-evidence/run-20261219/C4-command-menu-initialized-submodules/96-light/WinForms/submodules-default.png",
-            "eng/avalonia/parity-evidence/run-20261219/C4-command-menu-initialized-submodules/96-light/Avalonia/submodules-default.png",
-            "eng/avalonia/parity-evidence/run-20261219/C4-command-menu-initialized-submodules/96-dark/WinForms/submodules-default.png",
-            "eng/avalonia/parity-evidence/run-20261219/C4-command-menu-initialized-submodules/96-dark/Avalonia/submodules-default.png",
-            "eng/avalonia/parity-evidence/run-20261219/C4-command-menu-initialized-submodules/96-custom/WinForms/submodules-default.png",
-            "eng/avalonia/parity-evidence/run-20261219/C4-command-menu-initialized-submodules/96-custom/Avalonia/submodules-default.png",
-            "eng/avalonia/parity-evidence/run-20261219/C4-command-menu-initialized-submodules/144-light/WinForms/submodules-default.png",
-            "eng/avalonia/parity-evidence/run-20261219/C4-command-menu-initialized-submodules/144-light/Avalonia/submodules-default.png"
+            "eng/avalonia/parity-evidence/run-20261220/report.md#r2--window-sizes-and-shell-extension",
+            "eng/avalonia/parity-evidence/run-20261220/R2-native/96-light/submodules/WinForms/submodules-default.png",
+            "eng/avalonia/parity-evidence/run-20261220/R2-native/96-light/submodules/Avalonia/submodules-default.png"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C4 paired native Windows visual review. Both grids contain the initialized clean and dirty modules and the same selected module details. Framework workspace and selection chrome differ."
+          "note": "The initialized representative repository shows both module rows and the selected module details. Both native windows measure 642 by 337 physical pixels at 96 DPI. The report records the themed and 150% recaptures."
         },
         "themingAndColor": {
           "status": "unverified",
@@ -22557,16 +22551,18 @@
           "note": "P8.6i progress 65 restores safely anchored source comments and moves exact native-control field type substitutions into pinned, visible reviewed-deviation evidence. The byte-identical Windows/Linux schema-v4 inventory records zero ordinary findings for this mapping; accepted framework deviations and unexercised axes prevent an identity or parity claim."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-11",
+          "commit": "92a3b8da87e6e2ca17cf4c41e40463564086946b",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261220/report.md#r2--window-sizes-and-shell-extension",
+            "eng/avalonia/parity-evidence/run-20261218/owner-shell-extension-results.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 1,
-          "note": "External. On a disposable Windows installation, verify the shell extension files, detect registration, register and unregister with the authentic Explorer command. Requires the installed shell extension and administrative access."
+          "note": "Tier 2 entry 49 is verified by the owner's elevated December 11, 2026 registration round trip. The installed DLL signature, both Explorer verbs, their removal on unregister, and exact registration restoration passed."
         },
         "visual": {
           "status": "notApplicable",
@@ -28086,24 +28082,18 @@
         },
         "visual": {
           "status": "verified",
-          "verifiedOn": "2026-12-11",
-          "commit": "3b83d93010d0e7ca6e62d3fc6fce47a853bbee07",
+          "verifiedOn": "2026-12-12",
+          "commit": "e89c44a938345ce02ff278846a7f2b3eafeaf2fc",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
-            "eng/avalonia/parity-evidence/run-20261219/C5-direct-final/96-light/FormChooseCommit/WinForms/dialog.png",
-            "eng/avalonia/parity-evidence/run-20261219/C5-direct-final/96-light/FormChooseCommit/Avalonia/dialog.png",
-            "eng/avalonia/parity-evidence/run-20261219/C5-direct-final/96-dark/FormChooseCommit/WinForms/dialog.png",
-            "eng/avalonia/parity-evidence/run-20261219/C5-direct-final/96-dark/FormChooseCommit/Avalonia/dialog.png",
-            "eng/avalonia/parity-evidence/run-20261219/C5-direct-final/96-custom/FormChooseCommit/WinForms/dialog.png",
-            "eng/avalonia/parity-evidence/run-20261219/C5-direct-final/96-custom/FormChooseCommit/Avalonia/dialog.png",
-            "eng/avalonia/parity-evidence/run-20261219/C5-small-native/144-light/FormChooseCommit/WinForms/dialog.png",
-            "eng/avalonia/parity-evidence/run-20261219/C5-small-native/144-light/FormChooseCommit/Avalonia/dialog.png"
+            "eng/avalonia/parity-evidence/run-20261220/report.md#r2--window-sizes-and-shell-extension",
+            "eng/avalonia/parity-evidence/run-20261220/R2-native/96-light/choose-commit/WinForms/dialog.png",
+            "eng/avalonia/parity-evidence/run-20261220/R2-native/96-light/choose-commit/Avalonia/dialog.png"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C5 paired native Windows visual review. The same representative history and parent link are visible after the picker finishes loading. The graph, author and date columns remain readable."
+          "note": "The native Checkout Revision route opens the populated commit picker at 900 by 451 physical pixels in both apps at 96 DPI. The report records the themed and 150% recaptures."
         },
         "themingAndColor": {
           "status": "unverified",

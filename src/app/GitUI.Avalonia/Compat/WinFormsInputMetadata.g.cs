@@ -9,6 +9,12 @@ internal static class WinFormsInputMetadata
     internal static IReadOnlyDictionary<string, IReadOnlyList<InputControlMetadata>> ByType { get; } =
         new Dictionary<string, IReadOnlyList<InputControlMetadata>>(StringComparer.Ordinal)
         {
+            ["GitExtensions.Plugins.CreateLocalBranches.CreateLocalBranchesForm"] =
+            [
+                new("_NO_TRANSLATE_Remote", 2, null, null),
+                new("button1", 0, null, null),
+                new("label1", 1, null, null),
+            ],
             ["GitExtensions.Plugins.Gource.GourceStart"] =
             [
                 new("Arguments", 2, null, null),
@@ -2022,6 +2028,7 @@ internal static class WinFormsInputMetadata
     internal static IReadOnlyDictionary<string, DesignerDpiMetadata> DesignerDpiByType { get; } =
         new Dictionary<string, DesignerDpiMetadata>(StringComparer.Ordinal)
         {
+            ["GitExtensions.Plugins.CreateLocalBranches.CreateLocalBranchesForm"] = new(120, 120),
             ["GitExtensions.Plugins.Gource.GourceStart"] = new(120, 120),
             ["GitUI.CommandsDialogs.FormAddFiles"] = new(120, 120),
             ["GitUI.CommandsDialogs.FormCleanupRepository"] = new(120, 120),
@@ -2030,12 +2037,19 @@ internal static class WinFormsInputMetadata
             ["GitUI.CommandsDialogs.FormReflog"] = new(120, 120),
             ["GitUI.CommandsDialogs.FormStash"] = new(192, 192),
             ["GitUI.CommandsDialogs.FormSubmodules"] = new(120, 120),
+            ["GitUI.HelperDialogs.FormChooseCommit"] = new(120, 120),
             ["GitUI.UserControls.CommitSummaryUserControl"] = new(144, 144),
         };
 
     internal static IReadOnlyDictionary<string, IReadOnlyList<SourceControlMetadata>> SourceByType { get; } =
         new Dictionary<string, IReadOnlyList<SourceControlMetadata>>(StringComparer.Ordinal)
         {
+            ["GitExtensions.Plugins.CreateLocalBranches.CreateLocalBranchesForm"] =
+            [
+                new("_NO_TRANSLATE_Remote", "TextBox"),
+                new("button1", "Button"),
+                new("label1", "Label"),
+            ],
             ["GitExtensions.Plugins.Gource.GourceStart"] =
             [
                 new("Arguments", "TextBox"),
@@ -4805,6 +4819,12 @@ internal static class WinFormsInputMetadata
     internal static IReadOnlyDictionary<string, IReadOnlyList<DesignerLayoutMetadata>> LayoutByType { get; } =
         new Dictionary<string, IReadOnlyList<DesignerLayoutMetadata>>(StringComparer.Ordinal)
         {
+            ["GitExtensions.Plugins.CreateLocalBranches.CreateLocalBranchesForm"] =
+            [
+                new("_NO_TRANSLATE_Remote", ["Top", "Right"], null, null, new Avalonia.Thickness(3, 3, 3, 3), null, null, null, null, false, false),
+                new("button1", ["Top", "Left", "Right"], null, null, new Avalonia.Thickness(3, 3, 3, 3), null, null, null, null, false, false),
+                new("label1", null, null, true, new Avalonia.Thickness(3, 0, 3, 0), null, null, null, null, false, false),
+            ],
             ["GitExtensions.Plugins.Gource.GourceStart"] =
             [
                 new("Arguments", null, "Fill", null, new Avalonia.Thickness(3, 3, 3, 3), null, null, null, null, false, false),
@@ -6609,16 +6629,16 @@ internal static class WinFormsInputMetadata
             ],
             ["GitUI.HelperDialogs.FormChooseCommit"] =
             [
-                new("btnOK", ["Bottom", "Right"], null, null, new Avalonia.Thickness(4, 4, 4, 4), null, null, null, null, false, false),
-                new("buttonGotoCommit", null, null, null, new Avalonia.Thickness(4, 4, 4, 4), null, null, null, null, false, false),
-                new("flowLayoutPanel1", null, "Fill", null, new Avalonia.Thickness(4, 4, 4, 4), null, null, null, null, false, false),
+                new("btnOK", ["Bottom", "Right"], null, null, new Avalonia.Thickness(3, 3, 3, 3), null, null, null, null, false, false),
+                new("buttonGotoCommit", null, null, null, new Avalonia.Thickness(3, 3, 3, 3), null, null, null, null, false, false),
+                new("flowLayoutPanel1", null, "Fill", null, new Avalonia.Thickness(3, 3, 3, 3), null, null, null, null, false, false),
                 new("flowLayoutPanelParents", null, "Fill", null, null, null, null, null, null, false, false),
-                new("label1", null, null, true, new Avalonia.Thickness(4, 9, 4, 0), null, null, null, null, false, false),
-                new("labelParents", null, null, true, new Avalonia.Thickness(4, 9, 4, 0), null, "MiddleCenter", null, null, false, false),
-                new("linkLabelParent", null, null, true, new Avalonia.Thickness(4, 9, 4, 0), null, null, null, null, false, false),
-                new("linkLabelParent2", null, null, true, new Avalonia.Thickness(4, 9, 4, 0), null, null, null, null, false, false),
-                new("revisionGrid", ["Top", "Bottom", "Left", "Right"], null, null, new Avalonia.Thickness(4, 4, 4, 4), null, null, null, null, false, false),
-                new("tableLayoutPanel1", null, "Fill", null, new Avalonia.Thickness(4, 4, 4, 4), null, null, null, null, false, false),
+                new("label1", null, null, true, new Avalonia.Thickness(3, 7, 3, 0), null, null, null, null, false, false),
+                new("labelParents", null, null, true, new Avalonia.Thickness(3, 7, 3, 0), null, "MiddleCenter", null, null, false, false),
+                new("linkLabelParent", null, null, true, new Avalonia.Thickness(3, 7, 3, 0), null, null, null, null, false, false),
+                new("linkLabelParent2", null, null, true, new Avalonia.Thickness(3, 7, 3, 0), null, null, null, null, false, false),
+                new("revisionGrid", ["Top", "Bottom", "Left", "Right"], null, null, new Avalonia.Thickness(3, 3, 3, 3), null, null, null, null, false, false),
+                new("tableLayoutPanel1", null, "Fill", null, new Avalonia.Thickness(3, 3, 3, 3), null, null, null, null, false, false),
             ],
             ["GitUI.HelperDialogs.FormCommitDiff"] =
             [
