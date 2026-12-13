@@ -247,3 +247,4 @@ YYYY/MM/DD, github id, Full name, email
 2026/11/22, drkravik, Radim Halíř, radim.halir@volny.cz
 2026/11/29, gervalladares, German Valladares, gvalladares07@gmail.com
 2026/12/01, officialasishkumar, Asish Kumar, officialasishkumar(at)gmail.com
+2026/12/04, mnissl, Markus Nißl, markus.nissl(at)fee.de

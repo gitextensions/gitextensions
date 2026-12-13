@@ -1,10 +1,17 @@
-﻿using System.Runtime.CompilerServices;
+﻿using System.ComponentModel;
+using System.ComponentModel.Design;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using CommonTestUtils;
 using GitCommands;
 using GitCommands.Logging;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.ConsoleEmulation;
+using NSubstitute;
 
 namespace GitExtensions.UITests.CommandsDialogs;
 
@@ -54,6 +61,117 @@ public class FormBrowseTests
     public void TearDown()
     {
         _referenceRepository.Dispose();
+    }
+
+    [Test]
+    [NonParallelizable]
+    public void WindowCompositing_should_be_disabled_for_terminal_and_modal_dialogs()
+    {
+        bool showConsoleTab = AppSettings.ShowConEmuTab;
+        bool showSplitViewLayout = AppSettings.ShowSplitViewLayout;
+        AppSettings.ShowConEmuTab.Value = true;
+        AppSettings.ShowSplitViewLayout.Value = true;
+
+        try
+        {
+            IConsoleEmulatorsRegistry registry = Substitute.For<IConsoleEmulatorsRegistry>();
+            registry.AvailableConsoleEmulators.Returns([Substitute.For<IConsoleEmulator>()]);
+            IConsoleShellRunner terminal = Substitute.For<IConsoleShellRunner>();
+            terminal.Control.Returns(new Panel());
+            terminal.IsShellRunning.Returns(true);
+            registry.CreateShellRunner().Returns(terminal);
+
+            IServiceContainer services = GlobalServiceContainer.CreateDefaultMockServiceContainer();
+            services.RemoveService<IConsoleEmulatorsRegistry>();
+            services.AddService(registry);
+            GitUICommands commands = new(services, _referenceRepository.Module);
+
+            RunFormTest(
+                form =>
+                {
+                    Control contentPanel = form.GetTestAccessor().ContentPanel;
+                    form.Activate();
+                    IsWindowComposited(form).Should().BeFalse();
+                    IsWindowComposited(contentPanel).Should().BeTrue();
+
+                    RecreateHandle(contentPanel);
+                    IsWindowComposited(contentPanel).Should().BeTrue();
+
+                    TabControl tabs = form.GetTestAccessor().CommitInfoTabControl;
+                    TabPage? initialTab = tabs.SelectedTab;
+                    initialTab.Should().NotBeNull();
+                    TabPage terminalTab = tabs.TabPages.Cast<TabPage>().Single(tab => tab.ImageKey == "Console");
+                    tabs.SelectedTab = terminalTab;
+                    IsWindowComposited(contentPanel).Should().BeFalse();
+
+                    RecreateHandle(contentPanel);
+                    IsWindowComposited(contentPanel).Should().BeFalse();
+
+                    ToolStripButton toggleSplitView = form.GetTestAccessor().ToggleSplitViewLayout;
+                    toggleSplitView.PerformClick();
+                    try
+                    {
+                        tabs.SelectedTab.Should().BeSameAs(terminalTab);
+                        terminalTab.Visible.Should().BeFalse();
+                        IsWindowComposited(contentPanel).Should().BeTrue();
+
+                        tabs.SelectedTab = initialTab;
+                        tabs.SelectedTab = terminalTab;
+                        IsWindowComposited(contentPanel).Should().BeTrue();
+                    }
+                    finally
+                    {
+                        toggleSplitView.PerformClick();
+                    }
+
+                    terminalTab.Visible.Should().BeTrue();
+                    IsWindowComposited(contentPanel).Should().BeFalse();
+
+                    tabs.SelectedTab = initialTab;
+                    IsWindowComposited(contentPanel).Should().BeTrue();
+
+                    using Form dialog = new();
+                    bool? contentPanelComposited = null;
+                    dialog.Shown += (_, _) =>
+                    {
+                        contentPanelComposited = IsWindowComposited(contentPanel);
+                        dialog.Close();
+                    };
+                    dialog.ShowDialog(form);
+                    contentPanelComposited.Should().BeFalse();
+                    IsWindowComposited(contentPanel).Should().BeTrue();
+                },
+                commands);
+        }
+        finally
+        {
+            AppSettings.ShowConEmuTab.Value = showConsoleTab;
+            AppSettings.ShowSplitViewLayout.Value = showSplitViewLayout;
+        }
+    }
+
+    private static bool IsWindowComposited(Control control)
+    {
+        const int extendedStyleIndex = -20;
+        const int compositedStyle = 0x02000000;
+        Marshal.SetLastPInvokeError(0);
+        int style = GetWindowLong(control.Handle, extendedStyleIndex);
+        if (style == 0 && Marshal.GetLastPInvokeError() != 0)
+        {
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        }
+
+        return (style & compositedStyle) != 0;
+    }
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
+    private static extern int GetWindowLong(nint window, int index);
+
+    private static void RecreateHandle(Control control)
+    {
+        MethodInfo method = typeof(Control).GetMethod("RecreateHandle", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("Control.RecreateHandle was not found.");
+        method.Invoke(control, null);
     }
 
     [Test]
