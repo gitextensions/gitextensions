@@ -20,7 +20,10 @@ public sealed class ProcessExtensionsTests
         using StreamWriter release = process.StandardInput;
         using StreamReader result = process.StandardOutput;
 
-        (await process.WaitForExitAsync().WaitAsync(timeout)).Should().Be(0);
+        // The shared wrapper bounds its stderr drain and reports the bound as a TimeoutException while
+        // the background child still holds stderr open, instead of truncating the diagnostic.
+        Func<Task> waitForExit = () => process.WaitForExitAsync().WaitAsync(timeout);
+        await waitForExit.Should().ThrowAsync<TimeoutException>();
         process.Dispose();
 
         // Release the child only after disposal and write more than a Linux pipe can buffer by default.
@@ -28,7 +31,10 @@ public sealed class ProcessExtensionsTests
         await release.FlushAsync().WaitAsync(timeout);
         (await result.ReadLineAsync().WaitAsync(timeout)).Should().Be("written");
         (await result.ReadLineAsync().WaitAsync(timeout)).Should().BeNull();
-        process.StandardError.Should().BeEmpty();
+
+        // The bounded drain never records the diagnostic, so the shared wrapper reports it as unredirected.
+        Func<string> standardError = () => process.StandardError;
+        standardError.Should().Throw<InvalidOperationException>();
     }
 
     [Test]
