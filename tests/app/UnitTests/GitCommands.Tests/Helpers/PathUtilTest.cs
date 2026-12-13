@@ -367,7 +367,8 @@ public class PathUtilTest
     [TestCase("repos/linked", "other/linked", false)]
     public void IsSameDirectory_should_compare_native_paths(string onePath, string otherPath, bool expected)
     {
-        string root = Path.GetTempPath();
+        // Only path strings: no directory is touched
+        string root = Path.GetPathRoot(Environment.CurrentDirectory)!;
         string Native(string path) => Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar));
 
         // Either way round
