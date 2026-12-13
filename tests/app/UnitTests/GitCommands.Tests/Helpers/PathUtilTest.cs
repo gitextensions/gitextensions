@@ -360,6 +360,21 @@ public class PathUtilTest
         PathUtil.IsSameDirectory(otherPath, onePath).Should().Be(expected);
     }
 
+    [TestCase("repos/linked", "repos/linked", true)]
+    [TestCase("repos/linked/", "repos/linked", true)]
+    [TestCase("repos/main/../linked", "repos/linked", true)]
+    [TestCase("repos/linked", "repos/linked2", false)]
+    [TestCase("repos/linked", "other/linked", false)]
+    public void IsSameDirectory_should_compare_native_paths(string onePath, string otherPath, bool expected)
+    {
+        string root = Path.GetTempPath();
+        string Native(string path) => Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar));
+
+        // Either way round
+        PathUtil.IsSameDirectory(Native(onePath), Native(otherPath)).Should().Be(expected);
+        PathUtil.IsSameDirectory(Native(otherPath), Native(onePath)).Should().Be(expected);
+    }
+
     [TestCase(@"\\Wsl$\Ubuntu\work\..\GitExtensions\", "Ubuntu")]
     [TestCase(@"\\wsl$\Ubuntu/work/../GitExtensions", "Ubuntu")]
     [TestCase(@"\\wsl$\Ubuntu-20.04\work\..\GitExtensions\", "Ubuntu-20.04")]
