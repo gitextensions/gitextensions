@@ -290,11 +290,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         _toolTipProvider = new RevisionGridToolTipProvider(_gridView);
         _toolTipProvider.ShowRevisionGridTooltips = AppSettings.ShowRevisionGridTooltips;
 
-        GitRevisionTester gitRevisionTester = new(new FullPathResolver(() => Module.WorkingDir));
-        _quickSearchProvider = new QuickSearchProvider(
-            _gridView,
-            (index, searchString) => gitRevisionTester.Matches(_gridView.GetRevision(index), searchString),
-            currentCellColumnIndex: 1);
+        _quickSearchProvider = new QuickSearchProvider(_gridView, () => Module.WorkingDir);
 
         // Parent-child navigation can expect that SetSelectedRevision is always successful since it always uses first-parents
         _parentChildNavigationHistory = new ParentChildNavigationHistory(commitId =>
