@@ -5,6 +5,9 @@
 /// </summary>
 public enum ExecutableKind
 {
+    /// <summary>The file format could not be checked because inaccessible.</summary>
+    NotChecked,
+
     /// <summary>The file format is not recognized.</summary>
     Unknown,
 

@@ -17,6 +17,11 @@ public static class ArgUtil
     /// </remarks>
     public static ExecutableKind DetectExecutable(this string path)
     {
+        if (!File.Exists(path))
+        {
+            return ExecutableKind.NotChecked;
+        }
+
         using FileStream stream = File.OpenRead(path);
         using BinaryReader reader = new(stream);
         byte[] header = reader.ReadBytes(4);

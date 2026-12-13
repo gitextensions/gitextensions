@@ -21,6 +21,7 @@ public class WslUtilTests
     [TestCase("/usr/bin/command", ExecutableKind.LinuxElf)]
     [TestCase("command.sh", ExecutableKind.Script)]
     [TestCase(@"where\ ever/what\ ever", ExecutableKind.Unknown)]
+    [TestCase(@"command_without_path", ExecutableKind.NotChecked)]
     public void AdaptDiffMergeToolCommandToWsl_should_leave_non_windows_executable_unchanged(string executablePath, ExecutableKind executableKind)
     {
         string commandLine = $@"""{executablePath}"" $LOCAL $REMOTE";

@@ -50,14 +50,12 @@ public class ArgUtilTests
     }
 
     [Test]
-    public void DetectExecutable_should_propagate_file_access_errors()
+    public void DetectExecutable_should_not_check_inaccessible_file()
     {
         using TempFileCollection tempFiles = new();
         string path = tempFiles.AddExtension("missing");
 
-        Action detect = () => ArgUtil.DetectExecutable(path);
-
-        detect.Should().Throw<FileNotFoundException>();
+        ArgUtil.DetectExecutable(path).Should().Be(ExecutableKind.NotChecked);
     }
 
     [TestCase("", "")]
