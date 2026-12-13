@@ -1,0 +1,184 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:compat="using:GitUI.Compat"
+        xmlns:wf="using:GitUI.Compat.WinFormsControls"
+        xmlns:editor="using:GitUI.Editor"
+        xmlns:properties="using:GitUI.Properties"
+        CanMinimize="False"
+        x:Class="GitUI.CommandsDialogs.FormVerify"
+        Width="859"
+        Height="575"
+        WindowStartupLocation="CenterOwner"
+        Title="Verify database">
+  <Grid RowDefinitions="Auto,*,61">
+    <wf:Panel x:Name="panel2">
+      <Grid ColumnDefinitions="430,*">
+        <wf:FlowLayoutPanel x:Name="flowLayoutPanel1"
+                            Width="351"
+                            Padding="5"
+                            HorizontalAlignment="Left">
+          <StackPanel Margin="3,0" Spacing="5">
+            <TextBlock x:Name="label2"
+                       TextWrapping="Wrap"
+                       Text="By default only unreferenced objects that are older than &#10;2 weeks are removed when cleaning up the database. All&#10;other object are only deleted when you run &quot;Remove all&#10;dangling objects&quot;&#10;&#10;Check commits you want to recover and press Recover button&#10;Context menu for additional operations" />
+            <TextBlock x:Name="label1"
+                       Text="Double-click on a row for quick view" />
+          </StackPanel>
+        </wf:FlowLayoutPanel>
+
+        <StackPanel Grid.Column="1" Margin="0,9,5,3" Spacing="3">
+          <Grid ColumnDefinitions="230,*">
+            <CheckBox x:Name="ShowOtherObjects"
+                      Grid.Column="1"
+                      Content="Show blobs and trees">
+              <ToolTip.Tip>
+                <ToolTip x:Name="toolTip"
+                         compat:TranslationCompat.TranslateText="False"
+                         Content="To recover contents of files once staged but mistakenly deleted" />
+              </ToolTip.Tip>
+            </CheckBox>
+            <CheckBox x:Name="ShowCommitsAndTags"
+                      IsChecked="True"
+                      Content="Show commits and annotated tags"
+                      ToolTip.Tip="To recover unreachable commits or annotated tags" />
+          </Grid>
+          <CheckBox x:Name="NoReflogs"
+                    Classes="gitextensions-check-align-top"
+                    IsChecked="True"
+                    Content="Do not consider commits that are referenced only by an entry in a &#10;reflog to be reachable." />
+          <CheckBox x:Name="Unreachable"
+                    Classes="gitextensions-check-align-top"
+                    Content="Print out objects that exist but that aren't readable from any of the reference &#10;nodes.&#10;" />
+          <CheckBox x:Name="FullCheck"
+                    Classes="gitextensions-check-align-top"
+                    Content="Check not just objects in GIT__OBJECT__DIRECTORY ($GIT__DIR/objects), &#10;but also the ones found in alternate object pools.&#10;" />
+        </StackPanel>
+      </Grid>
+    </wf:Panel>
+
+    <Grid x:Name="splitContainer1"
+          Grid.Row="1"
+          Margin="0,0,0,6"
+          ColumnDefinitions="700,6,*">
+      <Grid RowDefinitions="Auto,*">
+          <Grid>
+            <Border Padding="3,2"
+                    BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
+                    BorderThickness="0,0,1,1">
+              <compat:SelectAllCheckBox x:Name="columnIsLostObjectSelected"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+            </Border>
+            <Border Classes="gitextensions-list-header-cell" x:Name="columnDate"
+                    Grid.Column="1"
+                    BorderThickness="0,0,1,1">
+              <TextBlock Text="Date" />
+            </Border>
+            <Border Classes="gitextensions-list-header-cell" x:Name="columnType"
+                    Grid.Column="2"
+                    BorderThickness="0,0,1,1">
+              <TextBlock Text="Type" />
+            </Border>
+            <Border Classes="gitextensions-list-header-cell" x:Name="columnSubject"
+                    Grid.Column="3"
+                    BorderThickness="0,0,1,1">
+              <TextBlock Text="Subject" />
+            </Border>
+            <Border Classes="gitextensions-list-header-cell" x:Name="columnAuthor"
+                    Grid.Column="4"
+                    BorderThickness="0,0,1,1">
+              <TextBlock Text="Author" />
+            </Border>
+            <Border Classes="gitextensions-list-header-cell" x:Name="columnHash"
+                    Grid.Column="5"
+                    BorderThickness="0,0,1,1">
+              <TextBlock Text="Hash" />
+            </Border>
+            <Border Classes="gitextensions-list-header-cell" x:Name="columnParent"
+                    Grid.Column="6"
+                    BorderThickness="0,0,0,1">
+              <TextBlock TextWrapping="Wrap" Text="Parent(s) hashs" />
+            </Border>
+          </Grid>
+
+        <ListBox x:Name="Warnings"
+                 Classes="gitextensions-dense-items gitextensions-data-grid-rows"
+                 Grid.Row="1"
+                 SelectionMode="Single"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto">
+            <ListBox.ContextMenu>
+              <wf:ContextMenuStrip x:Name="mnuLostObjects">
+                <MenuItem x:Name="mnuLostObjectView" Header="View">
+                  <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.ViewFile}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem x:Name="mnuLostObjectsCreateTag" Header="Create tag" HotKey="Ctrl+T">
+                  <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.TagCreate}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem x:Name="mnuLostObjectsCreateBranch" Header="Create branch" HotKey="Ctrl+B">
+                  <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.BranchCreate}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem x:Name="copyHashToolStripMenuItem" Header="Copy object hash">
+                  <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.CopyToClipboard}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem x:Name="copyParentHashToolStripMenuItem" Header="Copy parent hash">
+                  <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.CopyToClipboard}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem x:Name="saveAsToolStripMenuItem" Header="Save as..." HotKey="Ctrl+S">
+                  <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.SaveAs}" /></MenuItem.Icon>
+                </MenuItem>
+              </wf:ContextMenuStrip>
+            </ListBox.ContextMenu>
+        </ListBox>
+      </Grid>
+
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+
+      <editor:FileViewer x:Name="fileViewer" Grid.Column="2" EnableAutomaticContinuousScroll="False" />
+    </Grid>
+
+    <Grid x:Name="panel1"
+          Grid.Row="2"
+          ColumnDefinitions="3,252,43,*,32,208,4">
+      <Button x:Name="Remove"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+              Grid.Column="1"
+              Height="25"
+              Margin="0,6,0,0"
+              HorizontalAlignment="Stretch"
+              VerticalAlignment="Top"
+              Content="Remove all dangling objects" />
+      <Button x:Name="btnRestoreSelectedObjects"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+              Grid.Column="3"
+              Height="25"
+              Margin="0,21,0,0"
+              HorizontalAlignment="Stretch"
+              VerticalAlignment="Top"
+              Content="Recover selected objects" />
+      <Button x:Name="SaveObjects"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+              Grid.Column="5"
+              Height="25"
+              Margin="0,6,0,0"
+              HorizontalAlignment="Stretch"
+              VerticalAlignment="Top"
+              Content="Save objects to .git/lost-found" />
+      <Button x:Name="DeleteAllLostAndFoundTags"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+              Grid.Column="1"
+              Height="25"
+              Margin="0,33,0,0"
+              HorizontalAlignment="Stretch"
+              VerticalAlignment="Top"
+              Content="Delete all LOST__AND__FOUND tags" />
+      <Button x:Name="btnCloseDialog"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+              Grid.Column="5"
+              Height="25"
+              Margin="0,33,0,0"
+              HorizontalAlignment="Stretch"
+              VerticalAlignment="Top"
+              Content="Cancel" />
+    </Grid>
+  </Grid>
+</Window>

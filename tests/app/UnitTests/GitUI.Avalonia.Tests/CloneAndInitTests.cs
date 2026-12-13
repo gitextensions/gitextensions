@@ -1,0 +1,1180 @@
+using System.ComponentModel.Design;
+using System.Diagnostics;
+using System.Reflection;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Headless.NUnit;
+using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using GitCommands;
+using GitCommands.Git;
+using GitCommands.UserRepositoryHistory;
+using GitExtensions.Extensibility;
+using GitExtensions.Extensibility.Git;
+using GitExtensions.Extensibility.Translations;
+using GitExtUtils;
+using GitUI;
+using GitUI.CommandsDialogs;
+using GitUI.Compat;
+using GitUI.HelperDialogs;
+using GitUI.UserControls;
+using Microsoft.VisualStudio.Threading;
+using NSubstitute;
+using WinFormsShims = GitExtensions.Shims.WinForms;
+
+namespace GitExtensionsTests;
+
+[TestFixture]
+public sealed class CloneAndInitTests
+{
+    private ServiceContainer _serviceContainer = null!;
+    private string _workingDirectory = null!;
+    private StubMessageBoxHost _messageBoxes = null!;
+    private bool _closeProcessDialog;
+    private bool _cloneInitializeAllSubmodules;
+
+    [SetUp]
+    public void SetUp()
+    {
+        // The clone runs in the process dialog; it must close itself on success.
+        _closeProcessDialog = AppSettings.CloseProcessDialog;
+        _cloneInitializeAllSubmodules = AppSettings.CloneInitializeAllSubmodules;
+        AppSettings.CloneInitializeAllSubmodules.Value = true;
+        AppSettings.CloseProcessDialog.Value = true;
+
+        AvaloniaSynchronizationContext.InstallIfNeeded();
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+
+        _serviceContainer = new ServiceContainer();
+        GitExtUtils.ServiceContainerRegistry.RegisterServices(_serviceContainer);
+
+        System.IO.Abstractions.FileSystem fileSystem = new();
+        GitDirectoryResolver gitDirectoryResolver = new(fileSystem);
+        RepositoryDescriptionProvider repositoryDescriptionProvider = new(gitDirectoryResolver);
+        _serviceContainer.AddService<System.IO.Abstractions.IFileSystem>(fileSystem);
+        _serviceContainer.AddService<IGitDirectoryResolver>(gitDirectoryResolver);
+        _serviceContainer.AddService<IRepositoryDescriptionProvider>(repositoryDescriptionProvider);
+        GitCommands.ServiceContainerRegistry.RegisterServices(_serviceContainer);
+        GitUI.ServiceContainerRegistry.RegisterServices(_serviceContainer);
+
+        _messageBoxes = new StubMessageBoxHost();
+        WinFormsShims.ShimHost.MessageBoxHost = _messageBoxes;
+
+        _workingDirectory = Path.Combine(Path.GetTempPath(), $"GitExtensions.Avalonia.CloneAndInitTests-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(_workingDirectory);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        AppSettings.CloseProcessDialog.Value = _closeProcessDialog;
+        AppSettings.CloneInitializeAllSubmodules.Value = _cloneInitializeAllSubmodules;
+        _serviceContainer.Dispose();
+        TestDirectory.Delete(_workingDirectory);
+    }
+
+    [AvaloniaTest]
+    public void FormInit_should_construct()
+    {
+        FormInit form = new();
+
+        form.GetTestAccessor().DirectoryCombo.Should().NotBeNull();
+        form.FindControl<RadioButton>("Personal")!.IsChecked.Should().BeTrue();
+        form.FindControl<RadioButton>("Central")!.IsChecked.Should().NotBeTrue();
+        form.FindControl<FolderBrowserButton>("Browse").Should().NotBeNull();
+    }
+
+    [AvaloniaTest]
+    public void FormInit_should_use_existing_translation_keys_once()
+    {
+        FormInit form = new();
+        ITranslation translation = Substitute.For<ITranslation>();
+
+        form.AddTranslationItems(translation);
+        form.TranslateItems(translation);
+
+        translation.Received(1).AddTranslationItem(nameof(FormInit), "$this", "Text", "Create new repository");
+        translation.Received(1).AddTranslationItem(nameof(FormInit), "label1", "Text", "Directory");
+        translation.Received(1).AddTranslationItem(nameof(FormInit), "groupBox1", "Text", "Repository type");
+        translation.Received(1).AddTranslationItem(nameof(FormInit), "Personal", "Text", "Personal repository");
+        translation.Received(1).AddTranslationItem(nameof(FormInit), "Central", "Text", "Central repository, no working directory  (--bare --shared=all)");
+        translation.Received(1).AddTranslationItem(nameof(FormInit), "Init", "Text", "Create");
+        translation.Received(1).AddTranslationItem(nameof(FormInit), "_initMsgBoxCaption", "Text", "Create new repository");
+
+        AssertDistinctKeys(translation);
+    }
+
+    [AvaloniaTest]
+    public void FolderBrowserButton_should_use_its_own_translation_key()
+    {
+        FolderBrowserButton button = new();
+        ITranslation translation = Substitute.For<ITranslation>();
+
+        button.AddTranslationItems(translation);
+
+        button.Text.Should().BeEmpty();
+        translation.Received(1).AddTranslationItem(nameof(FolderBrowserButton), "buttonBrowse", "Text", "&Browse...");
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormInit_should_browse_without_preselecting_the_current_text(bool cancel)
+    {
+        using FormInit form = new(CreateCommands().Commands, _workingDirectory, gitModuleChanged: null);
+        string? selectedPath = cancel ? null : Path.Combine(_workingDirectory, "selected");
+        WinFormsShims.IFolderPicker picker = Substitute.For<WinFormsShims.IFolderPicker>();
+        picker.PickFolder(form, null).Returns(selectedPath);
+        System.Reflection.FieldInfo pickerField = typeof(WinFormsShims.ShimHost).GetField(
+            "_folderPicker", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        object? previousPicker = pickerField.GetValue(null);
+        WinFormsShims.ShimHost.FolderPicker = picker;
+        try
+        {
+            form.Show();
+            FolderBrowserButton browse = form.FindControl<FolderBrowserButton>("Browse")!;
+            browse.FindControl<Button>("buttonBrowse")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            picker.Received(1).PickFolder(form, null);
+            form.GetTestAccessor().DirectoryCombo.Text.Should().Be(selectedPath ?? _workingDirectory);
+        }
+        finally
+        {
+            form.Close();
+            pickerField.SetValue(null, previousPicker);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("FromBrowse", "accepted")]
+    [TestCase("FromBrowse", "blocked edit")]
+    [TestCase("ToBrowse", "accepted")]
+    [TestCase("ToBrowse", "closed")]
+    public void Clone_folder_picker_should_block_an_edit_and_cancel_when_the_form_closes(string buttonName, string change)
+    {
+        using FormClone form = new(CreateCommands().Commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+        string previousPath = Path.Combine(_workingDirectory, "previous repository");
+        string selectedPath = Path.Combine(_workingDirectory, "selected repository");
+        ComboBox input = form.FindControl<ComboBox>(buttonName == "FromBrowse" ? "_NO_TRANSLATE_From" : "_NO_TRANSLATE_To")!;
+        int requests = 0;
+        using IDisposable picker = DialogTestSupport.UseNativeFolderPicker(form, initialPath =>
+        {
+            requests++;
+            initialPath.Should().Be(previousPath);
+            if (change == "blocked edit")
+            {
+                form.TypeText(input, "blocked");
+                input.Text.Should().Be(previousPath);
+            }
+            else if (change == "closed")
+            {
+                form.Close();
+            }
+
+            return selectedPath;
+        });
+        form.Show();
+        input.Text = previousPath;
+        Dispatcher.UIThread.RunJobs();
+        form.ClickControl(form.FindControl<Button>(buttonName)!);
+
+        requests.Should().Be(1);
+        input.Text.Should().Be(change == "closed" ? previousPath : selectedPath);
+    }
+
+    [AvaloniaTest]
+    public void FormInit_should_reject_a_relative_directory()
+    {
+        FormInit form = new(CreateCommands().Commands, dir: "", gitModuleChanged: null);
+        form.Show();
+        try
+        {
+            form.GetTestAccessor().DirectoryCombo.Text = "relative/path";
+            form.GetTestAccessor().IsRootedDirectoryPath("relative/path").Should().BeFalse();
+
+            form.FindControl<Button>("Init")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            _messageBoxes.Messages.Should().ContainSingle(message => message == "Please choose a directory.");
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("ordinary")]
+    [TestCase("leading padding")]
+    [TestCase("literal trailing space")]
+    public async Task FormInit_should_initialize_a_repository(string input)
+    {
+        bool literalTrailingSpace = input == "literal trailing space";
+        if (literalTrailingSpace && OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("Windows normalizes trailing spaces in ordinary directory names.");
+        }
+
+        using AppSettingsTestScope settings = new();
+        string siblingPath = Path.Combine(_workingDirectory, "new-repo");
+        string newRepoPath = literalTrailingSpace ? siblingPath + " " : siblingPath;
+        if (literalTrailingSpace)
+        {
+            Directory.CreateDirectory(siblingPath);
+        }
+
+        (IGitUICommands commands, _) = CreateCommands();
+
+        IGitModule? notifiedModule = null;
+        string enteredPath = input == "leading padding" ? "  " + newRepoPath : newRepoPath;
+        using FormInit form = new(commands, enteredPath, (_, e) => notifiedModule = e.GitModule);
+        form.Show();
+        try
+        {
+            form.FindControl<Button>("Init")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            await WaitUntilAsync(() => !form.IsVisible);
+
+            string workingDirectory = newRepoPath.EnsureTrailingPathSeparator();
+            Directory.Exists(Path.Combine(newRepoPath, ".git")).Should().BeTrue();
+            if (literalTrailingSpace)
+            {
+                Directory.Exists(Path.Combine(siblingPath, ".git")).Should().BeFalse();
+            }
+
+            GitModule initializedModule = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), workingDirectory);
+            initializedModule.IsValidGitWorkingDir().Should().BeTrue();
+            notifiedModule.Should().NotBeNull();
+            notifiedModule!.WorkingDir.Should().Be(workingDirectory);
+            _messageBoxes.Messages.Should().ContainSingle(message => message.Contains("Initialized empty Git repository"));
+            (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).Select(repository => repository.Path)
+                .Should().Equal(workingDirectory);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormInit_should_keep_the_destination_available_after_an_initialization_failure(bool gitRejectsDestination)
+    {
+        using AppSettingsTestScope settings = new();
+        string destination = gitRejectsDestination
+            ? Path.Combine(_workingDirectory, "new-repository")
+            : Path.Combine(_workingDirectory, "blocked-parent", "new-repository");
+        string obstacle;
+        if (gitRejectsDestination)
+        {
+            Directory.CreateDirectory(destination);
+            obstacle = Path.Combine(destination, ".git");
+        }
+        else
+        {
+            obstacle = Path.GetDirectoryName(destination)!;
+        }
+
+        const string originalContents = "independent file";
+        File.WriteAllText(obstacle, originalContents);
+        IGitModule? notified = null;
+        using FormInit form = new(CreateCommands().Commands, destination, (_, args) => notified = args.GitModule);
+        try
+        {
+            form.Show();
+            Button initialize = form.FindControl<Button>("Init")!;
+            initialize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            form.IsVisible.Should().BeTrue();
+            form.GetTestAccessor().DirectoryCombo.Text.Should().Be(destination);
+            File.ReadAllText(obstacle).Should().Be(originalContents);
+            notified.Should().BeNull();
+            (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).Should().BeEmpty();
+            _messageBoxes.Messages.Should().ContainSingle(message => message.Contains(destination));
+
+            File.Delete(obstacle);
+            initialize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await WaitUntilAsync(() => !form.IsVisible);
+
+            notified.Should().NotBeNull();
+            notified!.IsValidGitWorkingDir().Should().BeTrue();
+            (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).Select(repository => repository.Path)
+                .Should().Equal(destination.EnsureTrailingPathSeparator());
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("accepted")]
+    [TestCase("blocked edit")]
+    [TestCase("closed")]
+    public void FormInit_should_block_directory_edits_and_cancel_the_picker_when_closed(string outcome)
+    {
+        string current = Path.Combine(_workingDirectory, "current");
+        string selection = Path.Combine(_workingDirectory, "selected");
+        using FormInit form = new(CreateCommands().Commands, current, gitModuleChanged: null);
+        ComboBox input = form.GetTestAccessor().DirectoryCombo;
+        int requests = 0;
+        using IDisposable picker = DialogTestSupport.UseNativeFolderPicker(form, initialPath =>
+        {
+            requests++;
+            initialPath.Should().BeNull();
+            switch (outcome)
+            {
+                case "blocked edit":
+                    form.TypeText(input, "blocked");
+                    input.Text.Should().Be(current);
+                    break;
+                case "closed":
+                    form.Close();
+                    break;
+            }
+
+            return selection;
+        });
+
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        FolderBrowserButton browse = form.FindControl<FolderBrowserButton>("Browse")!;
+        form.ClickControl(browse.FindControl<Button>("buttonBrowse")!);
+
+        requests.Should().Be(1);
+        input.Text.Should().Be(outcome == "closed" ? current : selection);
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormInit_should_only_create_the_approved_repository_during_its_success_message(bool close)
+    {
+        using AppSettingsTestScope settings = new();
+        string approved = Path.Combine(_workingDirectory, "approved");
+        string later = Path.Combine(_workingDirectory, "later");
+        List<string> activations = [];
+        using FormInit form = new(CreateCommands().Commands, approved, (_, args) => activations.Add(args.GitModule.WorkingDir));
+        form.Show();
+        Button init = form.FindControl<Button>("Init")!;
+        int successMessages = 0;
+        Control directory = form.GetTestAccessor().DirectoryCombo;
+        using IDisposable prompt = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            try
+            {
+                successMessages++;
+                form.TypeText(directory, later);
+                form.ClickControl(init);
+                form.GetTestAccessor().DirectoryCombo.Text.Should().Be(approved);
+                if (close)
+                {
+                    form.Close();
+                }
+            }
+            finally
+            {
+                if (dialog.IsVisible)
+                {
+                    dialog.ClickControl(dialog.GetLogicalDescendants().OfType<Button>().Single());
+                }
+            }
+        });
+        WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(Substitute.For<IClassicDesktopStyleApplicationLifetime>());
+        try
+        {
+            form.ClickControl(init);
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.MessageBoxHost = _messageBoxes;
+        }
+
+        Directory.Exists(Path.Combine(approved, ".git")).Should().BeTrue();
+        Directory.Exists(later).Should().BeFalse();
+        successMessages.Should().Be(1);
+        activations.Count.Should().Be(close ? 0 : 1);
+        activations.Should().OnlyContain(path => path == approved.EnsureTrailingPathSeparator());
+        (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).Select(repository => repository.Path)
+            .Should().Equal(approved.EnsureTrailingPathSeparator());
+        form.IsVisible.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    public void FormInit_should_reject_a_drive_relative_directory()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("Drive-relative paths are a Windows path form.");
+        }
+
+        using AppSettingsTestScope settings = new();
+        const string path = "C:drive-relative";
+        using FormInit form = new(CreateCommands().Commands, dir: "", gitModuleChanged: null);
+        try
+        {
+            form.Show();
+            form.GetTestAccessor().IsRootedDirectoryPath(path).Should().BeFalse();
+            form.GetTestAccessor().DirectoryCombo.Text = path;
+            form.FindControl<Button>("Init")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            _messageBoxes.Messages.Should().ContainSingle(message => message == "Please choose a directory.");
+            form.IsVisible.Should().BeTrue();
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormClone_should_construct_with_the_default_branch_items()
+    {
+        FormClone form = new(CreateCommands().Commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+
+        ComboBox branches = form.FindControl<ComboBox>("_NO_TRANSLATE_Branches")!;
+        branches.ItemCount.Should().Be(2, "the default remote-HEAD and no-checkout items are listed");
+        branches.SelectedIndex.Should().Be(0, "WinForms selects the first DataSource item by default");
+        branches.SelectedItem.Should().Be("(default: remote HEAD)");
+        form.FindControl<RadioButton>("PersonalRepository")!.IsChecked.Should().BeTrue();
+        form.FindControl<CheckBox>("cbDownloadFullHistory")!.IsChecked.Should().BeTrue();
+        form.FindControl<CheckBox>("cbIntializeAllSubmodules")!.IsChecked.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    public void FormClone_should_measure_its_banner_and_content_with_an_enlarged_font()
+    {
+        WinFormsShims.Font originalFont = AppSettings.Font;
+        FormClone? form = null;
+        try
+        {
+            AppSettings.Font = new WinFormsShims.Font("Arial", 18);
+            form = new(CreateCommands().Commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            TextBlock info = form.FindControl<TextBlock>("Info")!;
+            info.Bounds.Height.Should().BeGreaterThanOrEqualTo(info.FontSize * 2);
+            form.MinHeight.Should().Be(form.MaxHeight);
+            form.CanResize.Should().BeTrue();
+            foreach (string name in new[] { "Ok", "LoadSSHKey", "FromBrowse", "ToBrowse" })
+            {
+                Button button = form.FindControl<Button>(name)!;
+                button.Measure(Avalonia.Size.Infinity);
+                button.Bounds.Height.Should().BeGreaterThanOrEqualTo(button.DesiredSize.Height - button.Margin.Top - button.Margin.Bottom);
+                button.Bounds.Width.Should().BeGreaterThanOrEqualTo(button.DesiredSize.Width - button.Margin.Left - button.Margin.Right);
+            }
+
+            Control repositoryType = form.FindControl<Control>("flpnlRepositoryType")!;
+            repositoryType.Bounds.Bottom.Should().BeLessThanOrEqualTo(((Control)repositoryType.Parent!).Bounds.Height);
+        }
+        finally
+        {
+            form?.Close();
+            AppSettings.Font = originalFont;
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(true)]
+    [TestCase(false)]
+    public void FormClone_should_restore_the_initialize_submodules_preference(bool initializeSubmodules)
+    {
+        AppSettings.CloneInitializeAllSubmodules.Value = initializeSubmodules;
+        FormClone form = new(CreateCommands().Commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+        try
+        {
+            form.FindControl<CheckBox>("cbIntializeAllSubmodules")!.IsChecked.Should().Be(initializeSubmodules);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormClone_should_preserve_mnemonics_in_native_labels()
+    {
+        FormClone form = new();
+
+        form.FindControl<Label>("repositoryLabel")!.Content.Should().Be("Repository to _clone:");
+        form.FindControl<Label>("destinationLabel")!.Content.Should().Be("_Destination:");
+        form.FindControl<Label>("subdirectoryLabel")!.Content.Should().Be("_Subdirectory to create:");
+        form.FindControl<Label>("brachLabel")!.Content.Should().Be("Br_anch:");
+    }
+
+    [AvaloniaTest]
+    public void FormClone_should_use_existing_translation_keys_once()
+    {
+        FormClone form = new();
+        ITranslation translation = Substitute.For<ITranslation>();
+
+        form.AddTranslationItems(translation);
+        form.TranslateItems(translation);
+
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "$this", "Text", "Clone");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "repositoryLabel", "Text", "Repository to &clone:");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "destinationLabel", "Text", "&Destination:");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "subdirectoryLabel", "Text", "&Subdirectory to create:");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "brachLabel", "Text", "Br&anch:");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "FromBrowse", "Text", "&Browse");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "ToBrowse", "Text", "B&rowse");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "PersonalRepository", "Text", "&Personal repository");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "CentralRepository", "Text", "P&ublic repository, no working directory  (--bare)");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "cbIntializeAllSubmodules", "Text", "Initialize all submodules");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "cbDownloadFullHistory", "Text", "Download full &history");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "Ok", "Text", "Clone");
+
+        // The WinForms Designer stored this tooltip under the ToolTip component's name.
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "cbDownloadFullHistory", "ttHints", Arg.Is<string>(tip => tip.StartsWith("The default Git behavior")));
+
+        AssertDistinctKeys(translation);
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, null)]
+    [TestCase(false, "")]
+    [TestCase(false, "Translated history tooltip")]
+    [TestCase(true, null)]
+    [TestCase(true, "")]
+    [TestCase(true, "Translated history tooltip")]
+    public void FormClone_should_initialize_and_translate_the_history_tooltip_once(bool useCommands, string? translatedTip)
+    {
+        const string neutralTip =
+            "The default Git behavior is to download all historical revisions.\n" +
+            "If you turn this off, we'll only download the latest revision for all branches.\n\n" +
+            "Actual command line (if unchecked): --depth 1 --no-single-branch";
+        using TranslationTestScope translationScope = new();
+        string? currentTranslation = AppSettings.CurrentTranslation;
+        AppSettings.CurrentTranslation = "";
+        try
+        {
+            FormClone form = useCommands
+                ? new(CreateCommands().Commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null)
+                : new();
+            try
+            {
+                CheckBox history = form.FindControl<CheckBox>("cbDownloadFullHistory")!;
+                ToolTip tooltip = ToolTip.GetTip(history).Should().BeOfType<ToolTip>().Subject;
+                tooltip.Name.Should().Be("ttHints");
+                tooltip.Content.Should().Be(neutralTip, "the Designer resource exists before any translation runs");
+                ITranslation translation = Substitute.For<ITranslation>();
+                translation.TranslateItem(nameof(FormClone), "cbDownloadFullHistory", "ttHints", Arg.Any<Func<string?>>())
+                    .Returns(translatedTip);
+
+                form.TranslateItems(translation);
+
+                ToolTip.GetTip(history).Should().BeSameAs(tooltip);
+                tooltip.Content.Should().Be(string.IsNullOrEmpty(translatedTip) ? neutralTip : translatedTip);
+                translation.Received(1).TranslateItem(
+                    nameof(FormClone), "cbDownloadFullHistory", "ttHints", Arg.Is<Func<string?>>(getDefault => getDefault() == neutralTip));
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+        finally
+        {
+            AppSettings.CurrentTranslation = currentTranslation;
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormClone_should_prefill_the_actual_origin_remote_name(bool hasLowercaseOrigin)
+    {
+        string sourcePath = CreateSourceRepository();
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), sourcePath);
+        module.GitExecutable.RunCommand("remote add Origin https://example.invalid/upper.git").Should().BeTrue();
+        module.GitExecutable.RunCommand("remote set-url --push Origin https://example.invalid/upper-push.git").Should().BeTrue();
+        module.GitExecutable.RunCommand("remote add alternate https://example.invalid/alternate.git").Should().BeTrue();
+        if (hasLowercaseOrigin)
+        {
+            module.GitExecutable.RunCommand("remote add origin https://example.invalid/lower.git").Should().BeTrue();
+        }
+
+        FieldInfo clipboardField = typeof(WinFormsShims.ShimHost).GetField("_clipboard", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousClipboard = clipboardField.GetValue(null);
+        try
+        {
+            WinFormsShims.ShimHost.Clipboard = Substitute.For<WinFormsShims.IClipboard>();
+            using FormClone form = new(new GitUICommands(_serviceContainer, module), url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+            form.Show();
+
+            form.GetCloneTestAccessor().Source.Text.Should().Be(hasLowercaseOrigin
+                ? "https://example.invalid/lower.git"
+                : "https://example.invalid/upper-push.git");
+        }
+        finally
+        {
+            clipboardField.SetValue(null, previousClipboard);
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormClone_should_clear_the_default_branch_text_selection_when_the_source_changes()
+    {
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(Substitute.For<IGitModule>());
+        FormClone form = new(commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+        WorkflowViewTestSupport.CloneAccessor accessor = form.GetCloneTestAccessor();
+        form.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            TextBox branch = accessor.Branches.GetVisualDescendants().OfType<TextBox>()
+                .Single(editor => editor.Name == "PART_EditableTextBox");
+            branch.Text.Should().NotBeNullOrEmpty();
+            branch.SelectAll();
+            branch.SelectionEnd.Should().BeGreaterThan(branch.SelectionStart);
+
+            accessor.Source.Text = "https://example.com/other.git";
+            Dispatcher.UIThread.RunJobs();
+
+            branch.SelectionStart.Should().Be(0);
+            branch.SelectionEnd.Should().Be(0);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("relative", false)]
+    [TestCase("C:drive-relative", true)]
+    [TestCase(@"\root-relative", true)]
+    public void FormClone_should_report_that_the_destination_must_be_absolute(string destination, bool windowsPath)
+    {
+        if (windowsPath && !OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("Drive- and root-relative paths are Windows path forms.");
+        }
+
+        using FormClone form = new(CreateCommands().Commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+        ComboBox destinationCombo = form.FindControl<ComboBox>("_NO_TRANSLATE_To")!;
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            destinationCombo.SelectedIndex = -1;
+            destinationCombo.Text = destination;
+            form.FindControl<TextBox>("_NO_TRANSLATE_NewDirectory")!.Text = "checkout";
+
+            form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            _messageBoxes.Messages.Should().ContainSingle(message => message == "Destination folder must be an absolute path.");
+            form.IsVisible.Should().BeTrue();
+            destinationCombo.Text.Should().Be(destination);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormClone_should_extract_urls_like_WinForms()
+    {
+        FormClone form = new();
+        WorkflowViewTestSupport.CloneAccessor accessor = form.GetCloneTestAccessor();
+
+        accessor.TryExtractUrl("https://github.com/gitextensions/gitextensions.git", out string url).Should().BeTrue();
+        url.Should().Be("https://github.com/gitextensions/gitextensions.git");
+
+        accessor.TryExtractUrl("clone https://example.com/repo.git now", out url).Should().BeTrue();
+        url.Should().Be("https://example.com/repo.git");
+
+        accessor.TryExtractUrl("no url here", out _).Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    public async Task FormClone_should_show_busy_state_and_report_native_branch_loading_errors()
+    {
+        const string error = "ssh: Could not resolve hostname example.invalid";
+        IGitModule module = Substitute.For<IGitModule>();
+        module.GetRemoteServerRefs(
+                Arg.Any<string>(),
+                tags: false,
+                branches: true,
+                out Arg.Any<string?>(),
+                Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                callInfo[3] = error;
+                return Array.Empty<IGitRef>();
+            });
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+
+        FormClone form = new(commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+        WorkflowViewTestSupport.CloneAccessor accessor = form.GetCloneTestAccessor();
+        accessor.Source.Text = "ssh://example.invalid/repository.git";
+
+        accessor.LoadBranches();
+
+        form.Cursor.Should().NotBeNull("remote branch discovery should expose the original busy state");
+        await WaitUntilAsync(() => _messageBoxes.Messages.Contains(error));
+        form.Cursor.Should().BeNull();
+        accessor.Branches.ItemCount.Should().Be(2, "an error must leave the default clone choices intact");
+    }
+
+    [AvaloniaTest]
+    public async Task FormClone_should_discard_a_branch_discovery_error_after_the_source_changes()
+    {
+        const string originalSource = "ssh://previous.invalid/repository.git";
+        const string newSource = "ssh://current.invalid/repository.git";
+        const string error = "The server's host key is not cached in the registry";
+        IGitModule module = Substitute.For<IGitModule>();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        string previousSshPath = AppSettings.SshPath;
+        _messageBoxes.ConfirmYes = false;
+        AppSettings.SshPath = "plink.exe";
+        using FormClone form = new(commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            WorkflowViewTestSupport.CloneAccessor accessor = form.GetCloneTestAccessor();
+            module.GetRemoteServerRefs(originalSource, tags: false, branches: true, out Arg.Any<string?>(), Arg.Any<CancellationToken>())
+                .Returns(call =>
+                {
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        accessor.Branches.IsDropDownOpen = false;
+                        accessor.Source.Text = newSource;
+                    }, DispatcherPriority.Send);
+                    call[3] = error;
+                    return Array.Empty<IGitRef>();
+                });
+            accessor.Source.Text = originalSource;
+            accessor.Branches.IsDropDownOpen = true;
+            await WaitUntilAsync(() => accessor.Source.Text == newSource && form.Cursor is null);
+
+            _messageBoxes.Confirmations.Should().Be(0);
+            _messageBoxes.Messages.Should().NotContain(error);
+            accessor.Branches.ItemCount.Should().Be(2);
+        }
+        finally
+        {
+            form.Close();
+            AppSettings.SshPath = previousSshPath;
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(true, false, "plink.exe")]
+    [TestCase(true, true, "plink.exe")]
+    [TestCase(false, false, "plink.exe")]
+    [TestCase(false, true, "plink.exe")]
+    [TestCase(true, true, "ssh.exe")]
+    [TestCase(false, true, "ssh.exe")]
+    public async Task FormClone_should_recover_remote_branch_discovery_only_after_PuTTY_consent(bool hostKey, bool accept, string sshPath)
+    {
+        const string remote = "ssh://example.invalid/repository.git";
+        string error = hostKey
+            ? "The server's host key is not cached in the registry"
+            : "FATAL ERROR: authentication failed";
+        IGitModule module = Substitute.For<IGitModule>();
+        IGitRef branch = Substitute.For<IGitRef>();
+        branch.LocalName.Returns("main");
+        int queries = 0;
+        module.GetRemoteServerRefs(remote, tags: false, branches: true, out Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                bool first = Interlocked.Increment(ref queries) == 1;
+                call[3] = first ? error : null;
+                return first ? Array.Empty<IGitRef>() : new[] { branch };
+            });
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+
+        string previousSshPath = AppSettings.SshPath;
+        Func<string, bool> previousConnect = FormRemoteProcess.TestAccessor.ConnectHost;
+        List<string> connections = [];
+        FormRemoteProcess.TestAccessor.ConnectHost = url =>
+        {
+            connections.Add(url);
+            return true;
+        };
+        _messageBoxes.ConfirmYes = accept;
+        int keyPrompts = 0;
+        Window? keyDialog = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window is FormPuttyError)
+            {
+                keyPrompts++;
+                keyDialog = window;
+                Dispatcher.UIThread.Post(() =>
+                    window.FindControl<Button>(accept ? "Retry" : "Cancel")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+            }
+        });
+        AppSettings.SshPath = sshPath;
+        try
+        {
+            using FormClone form = new(commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            try
+            {
+                WorkflowViewTestSupport.CloneAccessor accessor = form.GetCloneTestAccessor();
+                accessor.Source.Text = remote;
+                accessor.Branches.IsDropDownOpen = true;
+                form.Cursor.Should().NotBeNull("the actual branch dropdown starts discovery");
+                await WaitUntilAsync(() => _messageBoxes.Messages.Contains(error)
+                    || (form.Cursor is null
+                        && (hostKey ? _messageBoxes.Confirmations == 1 : keyDialog is { IsVisible: false })
+                        && (!accept || accessor.Branches.Items.Contains("main"))));
+
+                bool prompt = OperatingSystem.IsWindows() && sshPath == "plink.exe";
+                bool retried = prompt && accept;
+                _messageBoxes.Confirmations.Should().Be(prompt && hostKey ? 1 : 0);
+                _messageBoxes.Messages.Contains(error).Should().Be(!prompt);
+                keyPrompts.Should().Be(prompt && !hostKey ? 1 : 0);
+                connections.Should().Equal(retried && hostKey ? [remote] : []);
+                Volatile.Read(ref queries).Should().Be(retried ? 2 : 1);
+                accessor.Branches.Items.Contains("main").Should().Be(retried);
+                accessor.Branches.ItemCount.Should().Be(retried ? 3 : 2);
+            }
+            finally
+            {
+                form.Close();
+            }
+        }
+        finally
+        {
+            AppSettings.SshPath = previousSshPath;
+            FormRemoteProcess.TestAccessor.ConnectHost = previousConnect;
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormClone_should_hide_its_taskbar_button_when_another_form_is_open()
+    {
+        _ = WindowsCloseRequests.GetOpenForms();
+        using InitializedTestForm owner = new();
+        owner.Show();
+        try
+        {
+            IGitUICommands commands = Substitute.For<IGitUICommands>();
+            commands.Module.Returns(Substitute.For<IGitModule>());
+            using FormClone form = new(commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+            form.ShowInTaskbar.Should().BeFalse();
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(true, true, false)]
+    [TestCase(false, false, false)]
+    [TestCase(false, false, true)]
+    public async Task FormClone_should_clone_a_local_repository(bool initializeSubmodules, bool showInTaskbar, bool literalTrailingSpace)
+    {
+        if (literalTrailingSpace && OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("Windows normalizes trailing spaces in ordinary directory names.");
+        }
+
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog.Value = true;
+        string sourcePath = CreateSourceRepository();
+        string destination = Path.Combine(_workingDirectory, "cloned");
+        Directory.CreateDirectory(destination);
+
+        (IGitUICommands commands, _) = CreateCommands();
+
+        string? switchedDirectory = null;
+        using FormClone form = new(commands, url: null, openedFromProtocolHandler: false,
+            gitModuleChanged: (_, e) => switchedDirectory = Path.TrimEndingDirectorySeparator(e.GitModule.WorkingDir))
+        {
+            ShowInTaskbar = showInTaskbar,
+        };
+        form.Show();
+        string siblingPath = Path.Combine(destination, "source");
+        string dirTo = literalTrailingSpace ? siblingPath + " " : siblingPath;
+        try
+        {
+            ComboBox from = form.FindControl<ComboBox>("_NO_TRANSLATE_From")!;
+            ComboBox to = form.FindControl<ComboBox>("_NO_TRANSLATE_To")!;
+            TextBox newDirectory = form.FindControl<TextBox>("_NO_TRANSLATE_NewDirectory")!;
+            TextBlock info = form.FindControl<TextBlock>("Info")!;
+
+            from.Text = sourcePath;
+            to.Text = destination;
+
+            WorkflowViewTestSupport.CloneAccessor accessor = form.GetCloneTestAccessor();
+            accessor.LoadBranches();
+            await WaitUntilAsync(() => accessor.Branches.Items.Cast<object?>().Any(item => Equals(item, "main")));
+            form.Cursor.Should().BeNull();
+
+            // Typing the source fills the subdirectory with the repository name.
+            newDirectory.Text.Should().Be("source");
+            info.Text.Should().Contain(siblingPath).And.Contain("(New directory)");
+            if (literalTrailingSpace)
+            {
+                newDirectory.Text = "source ";
+                await WaitUntilAsync(() => info.Text?.Contains(dirTo, StringComparison.Ordinal) == true);
+            }
+
+            form.FindControl<CheckBox>("cbIntializeAllSubmodules")!.IsChecked = initializeSubmodules;
+
+            form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            await WaitUntilAsync(() => !form.IsVisible);
+
+            string workingDirectory = dirTo.EnsureTrailingPathSeparator();
+            GitModule clonedModule = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), workingDirectory);
+            clonedModule.IsValidGitWorkingDir().Should().BeTrue();
+            File.Exists(Path.Combine(dirTo, "readme.txt")).Should().BeTrue("the work tree should be checked out");
+            if (literalTrailingSpace)
+            {
+                Directory.Exists(siblingPath).Should().BeFalse();
+            }
+
+            AppSettings.CloneInitializeAllSubmodules.Value.Should().Be(initializeSubmodules);
+            _messageBoxes.Confirmations.Should().Be(showInTaskbar ? 0 : 1);
+            switchedDirectory.Should().Be(showInTaskbar ? null : dirTo);
+            (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).Select(repository => repository.Path)
+                .Should().Equal(workingDirectory);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("exact source")]
+    [TestCase("active mail patch")]
+    [TestCase("bundle")]
+    [TestCase("exact bundle")]
+    public async Task FormClone_should_finish_the_selected_local_clone(string scenario)
+    {
+        bool literalSource = scenario == "exact source";
+        bool applyingPatch = scenario == "active mail patch";
+        bool literalBundle = scenario == "exact bundle";
+        bool cloningBundle = literalBundle || scenario == "bundle";
+        if ((literalSource || literalBundle) && OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("Windows normalizes trailing spaces in ordinary filesystem names.");
+        }
+
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog.Value = true;
+        string ordinarySource = CreateSourceRepository();
+        string repository = scenario switch
+        {
+            "exact source" => CreateSourceRepository("source ", "from the exact source\n"),
+            "exact bundle" => CreateSourceRepository("bundle-source", "from the exact bundle\n"),
+            _ => ordinarySource,
+        };
+        IGitExecutorProvider executors = _serviceContainer.GetRequiredService<IGitExecutorProvider>();
+        GitModule source = new(executors, repository.EnsureTrailingPathSeparator());
+        string sourcePath = repository;
+        if (cloningBundle)
+        {
+            string bundlePath = Path.Combine(_workingDirectory, "source.bundle");
+            GitModule ordinary = literalBundle ? new GitModule(executors, ordinarySource) : source;
+            ordinary.GitExecutable.RunCommand(new GitArgumentBuilder("bundle")
+            {
+                "create", bundlePath.Quote(), "HEAD", "refs/heads/main",
+            }).Should().BeTrue();
+            sourcePath = bundlePath;
+            if (literalBundle)
+            {
+                sourcePath += " ";
+                source.GitExecutable.RunCommand(new GitArgumentBuilder("bundle")
+                {
+                    "create", sourcePath.Quote(), "HEAD", "refs/heads/main",
+                }).Should().BeTrue();
+            }
+        }
+
+        if (literalSource)
+        {
+            source.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "exact-only" }).Should().BeTrue();
+        }
+
+        if (applyingPatch)
+        {
+            File.WriteAllText(Path.Combine(repository, "readme.txt"), "mail patch content\n");
+            source.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "mail patch".Quote() }).Should().BeTrue();
+            string mail = Path.Combine(_workingDirectory, "mail.patch");
+            File.WriteAllText(mail, source.GitExecutable.GetOutput(new GitArgumentBuilder("format-patch") { "--stdout", "-1", "HEAD" }));
+            GitModule active = new(executors, _workingDirectory);
+            active.Init(bare: false, shared: false);
+            active.SetSetting("user.name", "Avalonia Test");
+            active.SetSetting("user.email", "avalonia@example.com");
+            File.WriteAllText(Path.Combine(_workingDirectory, "readme.txt"), "conflicting start\n");
+            active.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "readme.txt" }).Should().BeTrue();
+            active.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "active revision".Quote() }).Should().BeTrue();
+            ExecutionResult applied = active.GitExecutable.Execute(new GitArgumentBuilder("am") { "--", mail.Quote() }, throwOnErrorExit: false);
+            applied.ExitedSuccessfully.Should().BeFalse();
+            active.InTheMiddleOfPatch().Should().BeTrue();
+        }
+
+        ObjectId expectedCommit = source.GetCurrentCheckout();
+        (IGitUICommands commands, IGitModule activeRepository) = CreateCommands();
+        activeRepository.InTheMiddleOfPatch().Should().Be(applyingPatch);
+        GitModuleEventArgs? notified = null;
+        using FormClone form = new(commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: (_, e) => notified = e)
+        {
+            ShowInTaskbar = false,
+        };
+        FormRemoteProcess? progress = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormRemoteProcess>((dialog, _) =>
+        {
+            // Avalonia raises WindowOpenedEvent before it assigns the dialog's Owner.
+            dialog.Opened += (_, _) =>
+            {
+                if (ReferenceEquals(dialog.Owner, form))
+                {
+                    progress = dialog;
+                }
+            };
+        });
+        bool deadlineExpired = false;
+        string? timedOutOutput = null;
+        DispatcherTimer deadline = new() { Interval = TimeSpan.FromSeconds(20) };
+        deadline.Tick += (_, _) =>
+        {
+            deadline.Stop();
+            deadlineExpired = true;
+            timedOutOutput = progress?.GetOutputString();
+            progress?.Close();
+        };
+        try
+        {
+            form.Show();
+            string destination = Path.Combine(_workingDirectory, "destination");
+            Directory.CreateDirectory(destination);
+            form.FindControl<ComboBox>("_NO_TRANSLATE_From")!.Text = sourcePath;
+            form.FindControl<ComboBox>("_NO_TRANSLATE_To")!.Text = destination;
+            WorkflowViewTestSupport.CloneAccessor accessor = form.GetCloneTestAccessor();
+            accessor.LoadBranches();
+            await WaitUntilAsync(() => accessor.Branches.Items.OfType<string>().Contains(literalSource ? "exact-only" : "main"));
+            if (cloningBundle)
+            {
+                accessor.Branches.SelectedItem = "main";
+            }
+
+            form.FindControl<TextBox>("_NO_TRANSLATE_NewDirectory")!.Text = "checkout";
+            string checkout = Path.Combine(destination, "checkout").EnsureTrailingPathSeparator();
+            await WaitUntilAsync(() => form.FindControl<TextBlock>("Info")!.Text?.Contains(Path.TrimEndingDirectorySeparator(checkout), StringComparison.Ordinal) == true);
+            deadline.Start();
+            form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            deadline.Stop();
+            deadlineExpired.Should().BeFalse("the clone should finish before its timeout. Process output: {0}", timedOutOutput);
+
+            GitModule cloned = new(executors, checkout);
+            cloned.GetCurrentCheckout().Should().Be(expectedCommit);
+            if (literalBundle)
+            {
+                ExecutionResult origin = cloned.GitExecutable.Execute(new GitArgumentBuilder("config")
+                {
+                    "--null", "--local", "--get", "remote.origin.url",
+                });
+                origin.StandardOutput.Should().Be(sourcePath + "\0");
+            }
+
+            form.IsVisible.Should().BeFalse();
+            notified.Should().NotBeNull();
+            notified!.GitModule.WorkingDir.Should().Be(checkout);
+            activeRepository.InTheMiddleOfPatch().Should().Be(applyingPatch);
+            (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).Select(repository => repository.Path).Should().Equal(checkout);
+            (await RepositoryHistoryManager.Remotes.LoadRecentHistoryAsync()).Select(repository => repository.Path).Should().Equal(sourcePath);
+        }
+        finally
+        {
+            deadline.Stop();
+            progress?.Close();
+            form.Close();
+        }
+    }
+
+    private string CreateSourceRepository(string directoryName = "source", string contents = "hello\n")
+    {
+        string sourcePath = Path.Combine(_workingDirectory, directoryName);
+        Directory.CreateDirectory(sourcePath);
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), sourcePath.EnsureTrailingPathSeparator());
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "-b", "main" }).Should().BeTrue();
+        module.SetSetting("user.name", "Avalonia Test");
+        module.SetSetting("user.email", "avalonia@example.com");
+        File.WriteAllText(Path.Combine(sourcePath, "readme.txt"), contents);
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "readme.txt" }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "initial" }).Should().BeTrue();
+        return sourcePath;
+    }
+
+    private (IGitUICommands Commands, IGitModule Module) CreateCommands()
+    {
+        IGitExecutorProvider gitExecutorProvider = _serviceContainer.GetRequiredService<IGitExecutorProvider>();
+        GitModule module = new(gitExecutorProvider, _workingDirectory);
+
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(Arg.Any<Type>()).Returns(call => _serviceContainer.GetService(call.Arg<Type>()));
+        commands.WithWorkingDirectory(Arg.Any<string>()).Returns(call =>
+            new GitUICommands(_serviceContainer, new GitModule(gitExecutorProvider, call.Arg<string>())));
+        return (commands, module);
+    }
+
+    private static void AssertDistinctKeys(ITranslation translation)
+    {
+        string[] emittedKeys = translation.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(ITranslation.AddTranslationItem))
+            .Select(call => string.Join('.', call.GetArguments().Take(3)))
+            .ToArray();
+        emittedKeys.Distinct(StringComparer.Ordinal).Count().Should().Be(emittedKeys.Length);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        Stopwatch stopwatch = Stopwatch.StartNew();
+        while (!condition() && stopwatch.Elapsed < TimeSpan.FromSeconds(30))
+        {
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(10);
+        }
+
+        condition().Should().BeTrue("the condition should be met within the timeout");
+    }
+
+    /// <summary>Answers every message box with its default-affirmative result.</summary>
+    private sealed class StubMessageBoxHost : WinFormsShims.IMessageBoxHost
+    {
+        public List<string> Messages { get; } = [];
+        public bool ConfirmYes { get; set; } = true;
+        public int Confirmations { get; private set; }
+
+        public WinFormsShims.DialogResult Show(
+            WinFormsShims.IWin32Window? owner,
+            string? text,
+            string? caption,
+            WinFormsShims.MessageBoxButtons buttons,
+            WinFormsShims.MessageBoxIcon icon,
+            WinFormsShims.MessageBoxDefaultButton defaultButton)
+        {
+            Messages.Add(text ?? string.Empty);
+            if (buttons is WinFormsShims.MessageBoxButtons.YesNo or WinFormsShims.MessageBoxButtons.YesNoCancel)
+            {
+                Confirmations++;
+                return ConfirmYes ? WinFormsShims.DialogResult.Yes : WinFormsShims.DialogResult.No;
+            }
+
+            return WinFormsShims.DialogResult.OK;
+        }
+    }
+}

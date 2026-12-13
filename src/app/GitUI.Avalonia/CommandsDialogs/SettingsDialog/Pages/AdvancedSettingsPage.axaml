@@ -1,0 +1,89 @@
+<settings:SettingsPageWithHeader xmlns="https://github.com/avaloniaui"
+                                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                 xmlns:settings="using:GitUI.CommandsDialogs.SettingsDialog"
+                                 xmlns:settingsControls="using:GitUI.UserControls.Settings"
+                                 x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.AdvancedSettingsPage"
+                                 MinWidth="650"
+                                 MinHeight="360"
+                                 Text="Advanced">
+  <ScrollViewer Classes="gitextensions-compact-checkboxes"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+    <StackPanel x:Name="tableLayoutPanel2"
+                Margin="8"
+                Spacing="6">
+      <GroupBox x:Name="CheckoutGB"
+                Header="Checkout">
+        <StackPanel x:Name="tableLayoutPanel3"
+                    Margin="8,4,8,8"
+                    Spacing="1">
+          <CheckBox x:Name="chkAlwaysShowCheckoutDlg"
+                    Content="Always show checkout dialog" />
+          <CheckBox x:Name="chkUseLocalChangesAction"
+                    Classes="gitextensions-check-align-top"
+                    Content="Use last chosen &quot;local changes&quot; action as default action.&#xA;This action will be performed without warning while checking out branch." />
+        </StackPanel>
+      </GroupBox>
+
+      <GroupBox x:Name="GeneralGB"
+                Header="General">
+        <StackPanel x:Name="tableLayoutPanel1"
+                    Margin="8,4,8,8"
+                    Spacing="1">
+          <CheckBox x:Name="chkDontSHowHelpImages"
+                    Content="Don't show help images" />
+          <CheckBox x:Name="chkAlwaysShowAdvOpt"
+                    Content="Always show advanced options" />
+
+          <settingsControls:SettingsCheckBox x:Name="chkConsoleEmulator"
+                                             Text="Use Console Emulator for console output in command dialogs"
+                                             ManualSectionAnchorName="general-use-console-emulator-for-console-output-in-command-dialogs"
+                                             ToolTipText="Controls how console programs output is displayed in command progress dialogs, like Clone or Pull.&#xA;&#xA;If yes, embeds the fully functional console emulator. This is experimental and might have side-effects.&#xA;If no, redirects select strings from stdout/stderr into an edit box. This is the classic mode.&#xA;&#xA;Turn off if you experience problems with the console emulator." />
+
+          <Grid x:Name="tableLayoutPanel4"
+                ColumnDefinitions="Auto,Auto,*"
+                RowDefinitions="Auto,Auto">
+            <settingsControls:SettingsCheckBox x:Name="chkAutoNormaliseBranchName"
+                                               Grid.ColumnSpan="3"
+                                               Text="Auto normalise branch name"
+                                               ManualSectionAnchorName="general-auto-normalise-branch-name"
+                                               ToolTipText="Controls whether branch name should be automatically normalised as per git branch naming rules.&#xA;If enabled, any illegal symbols will be replaced with the replacement symbol of your choice." />
+            <TextBlock x:Name="label1"
+                       Grid.Row="1"
+                       Margin="3,4,8,4"
+                       VerticalAlignment="Center"
+                       Text="Symbol to use:" />
+            <ComboBox x:Name="cboAutoNormaliseSymbol"
+                      Grid.Row="1"
+                      Grid.Column="1"
+                      MinWidth="42"
+                      HorizontalAlignment="Left" />
+          </Grid>
+        </StackPanel>
+      </GroupBox>
+
+      <GroupBox x:Name="grpCommit"
+                Header="Commit">
+        <StackPanel x:Name="tableLayoutPanel5"
+                    Margin="8,4,8,8">
+          <CheckBox x:Name="chkCommitAndPushForcedWhenAmend"
+                    Content="Push forced with lease when Commit &amp; Push action is performed with Amend option checked" />
+        </StackPanel>
+      </GroupBox>
+
+      <GroupBox x:Name="grpUpdates"
+                Header="Updates">
+        <StackPanel x:Name="tableLayoutPanel6"
+                    Margin="8,4,8,8"
+                    Spacing="1">
+          <CheckBox x:Name="chkCheckForUpdates"
+                    IsChecked="True"
+                    Content="Check for updates weekly" />
+          <settingsControls:SettingsCheckBox x:Name="chkCheckForRCVersions"
+                                             Text="Check for release candidate versions"
+                                             ManualSectionAnchorName="updates-check-for-release-candidate-versions" />
+        </StackPanel>
+      </GroupBox>
+    </StackPanel>
+  </ScrollViewer>
+</settings:SettingsPageWithHeader>

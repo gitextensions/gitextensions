@@ -1,0 +1,154 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:compat="using:GitUI.Compat">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="LinuxCaptionBackground">#FAFAFA</SolidColorBrush>
+          <SolidColorBrush x:Key="LinuxCaptionForeground">#222226</SolidColorBrush>
+          <SolidColorBrush x:Key="LinuxCaptionButtonBackground">#E8E8EC</SolidColorBrush>
+          <SolidColorBrush x:Key="LinuxCaptionButtonHover">#DEDEE3</SolidColorBrush>
+          <SolidColorBrush x:Key="LinuxCaptionButtonPressed">#D3D3D9</SolidColorBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="LinuxCaptionBackground">#303036</SolidColorBrush>
+          <SolidColorBrush x:Key="LinuxCaptionForeground">#F4F4F6</SolidColorBrush>
+          <SolidColorBrush x:Key="LinuxCaptionButtonBackground">#46464D</SolidColorBrush>
+          <SolidColorBrush x:Key="LinuxCaptionButtonHover">#53535B</SolidColorBrush>
+          <SolidColorBrush x:Key="LinuxCaptionButtonPressed">#606069</SolidColorBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <x:String x:Key="LinuxCaptionButtonLayout">:minimize,maximize,close</x:String>
+      <ControlTheme x:Key="LinuxCaptionGlyph" TargetType="Path">
+        <Setter Property="Width" Value="12" />
+        <Setter Property="Height" Value="12" />
+        <Setter Property="Stroke" Value="{DynamicResource LinuxCaptionForeground}" />
+        <Setter Property="StrokeThickness" Value="1.25" />
+      </ControlTheme>
+      <ControlTheme x:Key="LinuxCaptionButton" TargetType="Button">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Background" Value="{DynamicResource LinuxCaptionButtonBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource LinuxCaptionForeground}" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Border x:Name="Background" Background="{TemplateBinding Background}" CornerRadius="14">
+              <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover /template/ Border#Background">
+          <Setter Property="Background" Value="{DynamicResource LinuxCaptionButtonHover}" />
+        </Style>
+        <Style Selector="^:pressed /template/ Border#Background">
+          <Setter Property="Background" Value="{DynamicResource LinuxCaptionButtonPressed}" />
+        </Style>
+      </ControlTheme>
+      <ControlTheme x:Key="LinuxDrawnWindowDecorations"
+                    TargetType="WindowDrawnDecorations"
+                    BasedOn="{StaticResource {x:Type WindowDrawnDecorations}}">
+        <Setter Property="DefaultTitleBarHeight" Value="44" />
+        <Setter Property="Template">
+          <WindowDrawnDecorationsTemplate>
+            <WindowDrawnDecorationsContent>
+              <WindowDrawnDecorationsContent.Underlay>
+                <ThemeVariantScope RequestedThemeVariant="{DynamicResource LinuxCaptionThemeVariant}">
+                  <Panel x:Name="PART_UnderlayWrapper">
+                    <Border x:Name="PART_WindowBorder"
+                            BorderThickness="{TemplateBinding FrameThickness}"
+                            BorderBrush="{DynamicResource LinuxCaptionButtonPressed}"
+                            IsHitTestVisible="False" />
+                    <compat:LinuxCaptionDragPanel x:Name="PART_TitleBar" VerticalAlignment="Top"
+                                                  Height="{TemplateBinding TitleBarHeight}"
+                                                  IsVisible="{TemplateBinding HasTitleBar}"
+                                                  Background="{DynamicResource LinuxCaptionBackground}"
+                                                  WindowDecorationProperties.ElementRole="DecorationsElement" />
+                  </Panel>
+                </ThemeVariantScope>
+              </WindowDrawnDecorationsContent.Underlay>
+              <WindowDrawnDecorationsContent.Overlay>
+                <ThemeVariantScope RequestedThemeVariant="{DynamicResource LinuxCaptionThemeVariant}">
+                  <Panel x:Name="PART_OverlayWrapper">
+                    <StackPanel x:Name="PART_OverlayPanel"
+                                VerticalAlignment="Top"
+                                Height="{TemplateBinding TitleBarHeight}"
+                                IsVisible="{TemplateBinding HasTitleBar}">
+                      <compat:LinuxCaptionPanel Height="{TemplateBinding TitleBarHeight}"
+                                                ButtonLayout="{DynamicResource LinuxCaptionButtonLayout}">
+                        <Panel x:Name="PART_TitleTextPanel" IsHitTestVisible="False">
+                          <TextBlock Text="{TemplateBinding Title}" TextTrimming="CharacterEllipsis"
+                                     FontSize="13" FontWeight="SemiBold" TextAlignment="Center"
+                                     VerticalAlignment="Center"
+                                     Foreground="{DynamicResource LinuxCaptionForeground}" />
+                        </Panel>
+                        <Button x:Name="PART_FullScreenButton" Theme="{StaticResource LinuxCaptionButton}"
+                                WindowDecorationProperties.ElementRole="FullScreenButton">
+                          <Path Theme="{StaticResource LinuxCaptionGlyph}"
+                                Data="M 4,1 H 1 V 4 M 8,1 H 11 V 4 M 1,8 V 11 H 4 M 11,8 V 11 H 8" />
+                        </Button>
+                        <Button x:Name="PART_MinimizeButton" Theme="{StaticResource LinuxCaptionButton}"
+                                WindowDecorationProperties.ElementRole="MinimizeButton">
+                          <Path Theme="{StaticResource LinuxCaptionGlyph}"
+                                Data="M 1,8 H 11" />
+                        </Button>
+                        <Button x:Name="PART_MaximizeButton" Theme="{StaticResource LinuxCaptionButton}"
+                                WindowDecorationProperties.ElementRole="MaximizeButton">
+                          <Path x:Name="LinuxMaximizeGlyph" Theme="{StaticResource LinuxCaptionGlyph}"
+                                Data="M 2,2 H 10 V 10 H 2 Z" />
+                        </Button>
+                        <Button x:Name="PART_CloseButton" Theme="{StaticResource LinuxCaptionButton}"
+                                WindowDecorationProperties.ElementRole="CloseButton">
+                          <Path Theme="{StaticResource LinuxCaptionGlyph}"
+                                Data="M 2,2 L 10,10 M 10,2 L 2,10" />
+                        </Button>
+                      </compat:LinuxCaptionPanel>
+                    </StackPanel>
+                  </Panel>
+                </ThemeVariantScope>
+              </WindowDrawnDecorationsContent.Overlay>
+              <WindowDrawnDecorationsContent.FullscreenPopover>
+                <ThemeVariantScope RequestedThemeVariant="{DynamicResource LinuxCaptionThemeVariant}">
+                  <DockPanel Height="{TemplateBinding DefaultTitleBarHeight}"
+                             Background="{DynamicResource LinuxCaptionBackground}"
+                             WindowDecorationProperties.ElementRole="DecorationsElement">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="8,0"
+                                VerticalAlignment="Center">
+                      <Button x:Name="PART_PopoverFullScreenButton" Theme="{StaticResource LinuxCaptionButton}"
+                              WindowDecorationProperties.ElementRole="FullScreenButton">
+                        <Path Theme="{StaticResource LinuxCaptionGlyph}"
+                              Data="M 1,4 H 4 V 1 M 11,4 H 8 V 1 M 1,8 H 4 V 11 M 11,8 H 8 V 11" />
+                      </Button>
+                      <Button x:Name="PART_PopoverCloseButton" Theme="{StaticResource LinuxCaptionButton}"
+                              WindowDecorationProperties.ElementRole="CloseButton">
+                        <Path Theme="{StaticResource LinuxCaptionGlyph}"
+                              Data="M 2,2 L 10,10 M 10,2 L 2,10" />
+                      </Button>
+                    </StackPanel>
+                    <TextBlock x:Name="PART_PopoverTitleText" Text="{TemplateBinding Title}"
+                               Foreground="{DynamicResource LinuxCaptionForeground}"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="8,0" />
+                  </DockPanel>
+                </ThemeVariantScope>
+              </WindowDrawnDecorationsContent.FullscreenPopover>
+            </WindowDrawnDecorationsContent>
+          </WindowDrawnDecorationsTemplate>
+        </Setter>
+        <Style Selector="^ /template/ Button.linux-caption-suppressed">
+          <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^ /template/ Button#PART_MinimizeButton:disabled, ^ /template/ Button#PART_MaximizeButton:disabled">
+          <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:maximized /template/ Path#LinuxMaximizeGlyph">
+          <Setter Property="Data" Value="M 4,2 H 10 V 8 H 8 M 2,4 H 8 V 10 H 2 Z" />
+        </Style>
+      </ControlTheme>
+    </ResourceDictionary>
+  </Styles.Resources>
+  <Style Selector="Window">
+    <Setter Property="WindowDecorationsTheme" Value="{StaticResource LinuxDrawnWindowDecorations}" />
+  </Style>
+</Styles>

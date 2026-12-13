@@ -1,0 +1,123 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wf="using:GitUI.Compat.WinFormsControls"
+        xmlns:properties="using:GitUI.Properties"
+        CanMinimize="False"
+        x:Class="GitUI.CommandsDialogs.FormReflog"
+        Width="626"
+        Height="444"
+        MinWidth="400"
+        MinHeight="200"
+        WindowStartupLocation="CenterOwner"
+        Title="Reflog">
+  <!-- The original Designer's 120-DPI client is expressed here in 96-DPI units. -->
+  <wf:TableLayoutPanel x:Name="tableLayoutPanel1" RowDefinitions="Auto,Auto,*">
+    <TextBlock x:Name="lblDirtyWorkingDirectory"
+               Classes="gitextensions-error-text"
+               Grid.ColumnSpan="2"
+               Margin="3"
+               HorizontalAlignment="Center"
+               TextAlignment="Center"
+               TextWrapping="Wrap"
+               IsVisible="False"
+               Text="Warning: you've got changes in your working directory that could be lost if you want to reset the current branch to another commit.&#10;Stash them before if you don't want to lose them." />
+
+    <Grid Grid.Row="1"
+          Margin="4"
+          ColumnDefinitions="Auto,*"
+          ColumnSpacing="12">
+      <StackPanel x:Name="branchesPanel"
+                  Orientation="Horizontal"
+                  Spacing="8">
+        <TextBlock x:Name="label2"
+                   VerticalAlignment="Center"
+                   Text="Reference:" />
+        <ComboBox x:Name="Branches"
+                  Width="218"
+                  VerticalAlignment="Center" />
+      </StackPanel>
+
+      <StackPanel x:Name="currentBranchPanel"
+                  Grid.Column="1"
+                  Orientation="Horizontal"
+                  Spacing="6">
+        <TextBlock x:Name="label1"
+                   VerticalAlignment="Center"
+                   Text="Display reflog for:" />
+        <HyperlinkButton x:Name="linkCurrentBranch"
+                         Classes="gitextensions-native-link-label"
+                         Padding="0"
+                         VerticalAlignment="Center"
+                         Content="(Current branch name)" />
+        <HyperlinkButton x:Name="linkHead"
+                         Classes="gitextensions-native-link-label"
+                         Padding="0"
+                         VerticalAlignment="Center"
+                         Content="HEAD" />
+      </StackPanel>
+    </Grid>
+
+    <Border Grid.Row="2"
+            Classes="gitextensions-section">
+      <Grid RowDefinitions="Auto,*" Grid.IsSharedSizeScope="True">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" SharedSizeGroup="ReflogSha" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="ReflogRef" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border x:Name="Sha"
+                  Classes="gitextensions-list-header-cell"
+                  Padding="6,4"
+                  BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
+                  BorderThickness="0,0,1,1">
+            <TextBlock FontWeight="SemiBold" Text="SHA-1" />
+          </Border>
+          <Border x:Name="Ref"
+                  Grid.Column="1"
+                  Classes="gitextensions-list-header-cell"
+                  Padding="6,4"
+                  BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
+                  BorderThickness="0,0,1,1">
+            <TextBlock FontWeight="SemiBold" Text="Ref" />
+          </Border>
+          <Border x:Name="Action"
+                  Grid.Column="2"
+                  Classes="gitextensions-list-header-cell"
+                  Padding="6,4"
+                  BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
+                  BorderThickness="0,0,0,1">
+            <TextBlock FontWeight="SemiBold" Text="Action" />
+          </Border>
+        </Grid>
+
+        <ListBox x:Name="gridReflog"
+                 Classes="gitextensions-dense-items gitextensions-data-grid-rows"
+                 Grid.Row="1"
+                 SelectionMode="Single">
+          <ListBox.ContextMenu>
+            <wf:ContextMenuStrip x:Name="contextMenuStripReflog">
+              <MenuItem x:Name="copySha1ToolStripMenuItem" Header="Copy SHA-1">
+                <MenuItem.Icon>
+                  <Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.CommitId}" />
+                </MenuItem.Icon>
+              </MenuItem>
+              <MenuItem x:Name="createABranchOnThisCommitToolStripMenuItem"
+                        Header="Create a branch on this commit...">
+                <MenuItem.Icon>
+                  <Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.BranchCreate}" />
+                </MenuItem.Icon>
+              </MenuItem>
+              <MenuItem x:Name="resetCurrentBranchOnThisCommitToolStripMenuItem"
+                        Header="Reset current branch to this commit...">
+                <MenuItem.Icon>
+                  <Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.ResetCurrentBranchToHere}" />
+                </MenuItem.Icon>
+              </MenuItem>
+            </wf:ContextMenuStrip>
+          </ListBox.ContextMenu>
+        </ListBox>
+      </Grid>
+    </Border>
+  </wf:TableLayoutPanel>
+</Window>
