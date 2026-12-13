@@ -51,10 +51,18 @@ public sealed class PreviewabilityTests
             {
                 IReadOnlyList<ViewDescriptor> views = GetViewDescriptors(includeAllProjects: true);
                 views.Should().NotBeEmpty();
+                List<string> failures = [];
                 foreach (ViewDescriptor view in views)
                 {
-                    await TestContext.Out.WriteLineAsync("design-audit " + JsonSerializer.Serialize(RenderPreview(view)));
+                    PreviewabilityResult result = RenderPreview(view);
+                    await TestContext.Out.WriteLineAsync("design-audit " + JsonSerializer.Serialize(result));
+                    if (result.Status != "passed")
+                    {
+                        failures.Add($"{result.Path}: {result.ErrorType} {result.ErrorMessage}");
+                    }
                 }
+
+                failures.Should().BeEmpty("each designer view must paint without access to runtime services");
             }
             finally
             {

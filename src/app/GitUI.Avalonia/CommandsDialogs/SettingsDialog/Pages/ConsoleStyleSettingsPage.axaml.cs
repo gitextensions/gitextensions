@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Templates;
 using Avalonia.Media;
 using GitCommands;
 using GitExtensions.Extensibility.Settings;
@@ -37,8 +36,7 @@ public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
     {
         InitializeComponent();
 
-        cboConsoleEmulator.ItemTemplate = new FuncDataTemplate<IConsoleEmulator>(
-            (emulator, _) => new TextBlock { Text = emulator.DisplayName });
+        cboConsoleEmulator.ItemTemplate = NativeTextItemTemplate.Create<IConsoleEmulator>(static emulator => emulator.DisplayName);
         IConsoleEmulatorsRegistry registry = serviceProvider.GetService(typeof(IConsoleEmulatorsRegistry))
             as IConsoleEmulatorsRegistry
             ?? PlainTextConsoleEmulatorsRegistry.Instance;
