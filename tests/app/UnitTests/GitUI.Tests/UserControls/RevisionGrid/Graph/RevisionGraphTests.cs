@@ -181,8 +181,7 @@ public class RevisionGraphTests
 
         GitRevision newHead = new(ObjectId.Random()) { ParentIds = [mainline[0].ObjectId] };
 
-        Task addNewHead = Task.Run(() => revisionGraph.Add(newHead));
-        (await Task.WhenAny(addNewHead, Task.Delay(TimeSpan.FromSeconds(10)))).Should().BeSameAs(addNewHead);
+        await Task.Run(() => revisionGraph.Add(newHead)).WaitAsync(TimeSpan.FromSeconds(10));
 
         revisionGraph.GetTestAccessor().ValidateTopoOrder().Should().BeTrue();
     }
