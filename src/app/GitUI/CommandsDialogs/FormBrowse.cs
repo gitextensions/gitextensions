@@ -470,7 +470,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     protected override void OnApplicationActivated()
     {
-        if (AppSettings.RefreshArtificialCommitOnApplicationActivated)
+        if (AppSettings.RefreshArtificialCommitOnApplicationActivated && !Application.OpenForms.OfType<FormCommit>().Any())
         {
             if (CommitInfoTabControl.SelectedTab == DiffTabPage)
             {
