@@ -1,5 +1,6 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 
 namespace GitUI.Compat;
 
@@ -16,7 +17,7 @@ public sealed class DesignPreview : AvaloniaObject
 
     static DesignPreview()
     {
-        SampleTextProperty.Changed.AddClassHandler<Control>((control, _) => Populate(() => ApplySampleText(control)));
+        SampleTextProperty.Changed.AddClassHandler<Control>((control, _) => Populate(() => ApplySampleTextWhenAttached(control)));
         ShowProperty.Changed.AddClassHandler<Control>((control, _) => Populate(() => control.IsVisible = GetShow(control)));
     }
 
@@ -37,6 +38,26 @@ public sealed class DesignPreview : AvaloniaObject
         {
             applyContent();
         }
+    }
+
+    private static void ApplySampleTextWhenAttached(Control control)
+    {
+        if (control.IsAttachedToVisualTree())
+        {
+            ApplySampleText(control);
+            return;
+        }
+
+        // The translation catalog also constructs views in design mode without rendering them.
+        control.AttachedToVisualTree -= OnSampleTextAttached;
+        control.AttachedToVisualTree += OnSampleTextAttached;
+    }
+
+    private static void OnSampleTextAttached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        Control control = (Control)sender!;
+        control.AttachedToVisualTree -= OnSampleTextAttached;
+        Populate(() => ApplySampleText(control));
     }
 
     private static void ApplySampleText(Control control)

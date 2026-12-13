@@ -10,6 +10,8 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
@@ -461,23 +463,50 @@ public sealed class InputAccessibilityTests
     [AvaloniaTest]
     public void Keyboard_focus_should_use_the_WinForms_dotted_focus_adorner()
     {
-        Button button = new() { Width = 100, Height = 30, Content = "Action" };
-        Window window = new() { Width = 160, Height = 80, Content = button };
-        window.Show();
-        try
+        const string resourceKey = "GitExtensionsWindowTextBrush";
+        foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
         {
-            button.Focus(NavigationMethod.Tab).Should().BeTrue();
-            Dispatcher.UIThread.RunJobs();
+            Button button = new()
+            {
+                Width = 100,
+                Height = 30,
+                Content = "Action",
+                Classes = { "gitextensions-dialog-action", "gitextensions-native-dialog-action" },
+            };
+            Button other = new() { Content = "Other action" };
+            Window window = new()
+            {
+                Width = 160,
+                Height = 120,
+                RequestedThemeVariant = theme,
+                Content = new StackPanel { Children = { other, button } },
+            };
+            window.Show();
+            try
+            {
+                button.Focus(NavigationMethod.Pointer).Should().BeTrue();
+                Dispatcher.UIThread.RunJobs();
+                window.GetVisualDescendants().OfType<WinFormsFocusAdorner>().Should().BeEmpty();
+                other.Focus(NavigationMethod.Pointer).Should().BeTrue();
+                button.Focus(NavigationMethod.Tab).Should().BeTrue();
+                Dispatcher.UIThread.RunJobs();
 
-            WinFormsFocusAdorner adorner = window.GetVisualDescendants()
-                .OfType<WinFormsFocusAdorner>()
-                .Single();
-            adorner.Bounds.Width.Should().Be(button.Bounds.Width);
-            adorner.Bounds.Height.Should().Be(button.Bounds.Height);
-        }
-        finally
-        {
-            window.Close();
+                WinFormsFocusAdorner adorner = window.GetVisualDescendants()
+                    .OfType<WinFormsFocusAdorner>()
+                    .Single();
+                adorner.Bounds.Width.Should().Be(button.Bounds.Width);
+                adorner.Bounds.Height.Should().Be(button.Bounds.Height);
+
+                window.TryFindResource(resourceKey, theme, out object? expectedResource).Should().BeTrue();
+                adorner.Stroke.Should().BeSameAs(expectedResource.Should().BeAssignableTo<IBrush>().Which);
+                window.Resources[resourceKey] = Brushes.Orange;
+                Dispatcher.UIThread.RunJobs();
+                adorner.Stroke.Should().BeSameAs(Brushes.Orange);
+            }
+            finally
+            {
+                window.Close();
+            }
         }
     }
 

@@ -55,6 +55,9 @@ public sealed class FrameworkControlParityTests
                 checkGlyph.IsVisible.Should().BeFalse();
                 indeterminateGlyph.IsVisible.Should().BeFalse();
                 radioGlyph.IsVisible.Should().BeFalse();
+                Color nativeBorder = Color.Parse(themeVariant == ThemeVariant.Light ? "#A0A0A0" : "#969696");
+                GetColor(checkIndicator.BorderBrush).Should().Be(nativeBorder);
+                GetColor(radioIndicator.BorderBrush).Should().Be(nativeBorder);
 
                 checkBox.IsChecked = true;
                 radioButton.IsChecked = true;

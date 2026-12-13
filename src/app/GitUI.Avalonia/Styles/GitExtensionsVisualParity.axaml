@@ -475,6 +475,7 @@
           <SolidColorBrush x:Key="GitExtensionsDisabledForegroundBrush" Color="#6D6D6D" />
           <SolidColorBrush x:Key="GitExtensionsHighlightBackgroundBrush" Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsHighlightForegroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleBorderBrush" Color="#A0A0A0" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleSelectedBrush" Color="#005FB8" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledFillBrush" Color="#C3C3C3" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledGlyphBrush" Color="#FFFFFF" />
@@ -700,6 +701,7 @@
           <SolidColorBrush x:Key="GitExtensionsDisabledForegroundBrush" Color="#969696" />
           <SolidColorBrush x:Key="GitExtensionsHighlightBackgroundBrush" Color="#2864B4" />
           <SolidColorBrush x:Key="GitExtensionsHighlightForegroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleBorderBrush" Color="#969696" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleSelectedBrush" Color="#60CDFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledFillBrush" Color="#4A4A4A" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledGlyphBrush" Color="#969696" />
@@ -1042,7 +1044,7 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsControlForegroundBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsControlBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleBorderBrush}" />
     <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />
     <Setter Property="Template">
       <ControlTemplate>
@@ -1145,7 +1147,7 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsControlForegroundBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsControlBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleBorderBrush}" />
     <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />
     <Setter Property="Template">
       <ControlTemplate>

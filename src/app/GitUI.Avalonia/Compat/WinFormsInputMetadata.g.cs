@@ -4515,6 +4515,8 @@ internal static class WinFormsInputMetadata
                 new("mnubtnPullFromRemoteBranch", "ToolStripMenuItem"),
                 new("mnubtnRemoteBranchFetchAndCheckout", "ToolStripMenuItem"),
                 new("mnubtnResetSubmodule", "ToolStripMenuItem"),
+                new("mnubtnShowBranchWorktree", "ToolStripMenuItem"),
+                new("mnubtnShowWorktreeBranch", "ToolStripMenuItem"),
                 new("mnubtnShowWorktreeInFolder", "ToolStripMenuItem"),
                 new("mnubtnStashAllFromRootNode", "ToolStripMenuItem"),
                 new("mnubtnStashStagedFromRootNode", "ToolStripMenuItem"),

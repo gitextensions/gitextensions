@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 
 namespace GitUI.Compat;
@@ -11,6 +12,11 @@ internal sealed class WinFormsFocusAdorner : Control
 
     public static readonly StyledProperty<IBrush?> StrokeProperty =
         AvaloniaProperty.Register<WinFormsFocusAdorner, IBrush?>(nameof(Stroke));
+
+    static WinFormsFocusAdorner()
+    {
+        AffectsRender<WinFormsFocusAdorner>(StrokeProperty);
+    }
 
     public WinFormsFocusAdorner()
     {
@@ -27,14 +33,7 @@ internal sealed class WinFormsFocusAdorner : Control
     public override void Render(DrawingContext context)
     {
         base.Render(context);
-        IBrush? stroke = Stroke;
-        if (stroke is null
-            && ResourceNodeExtensions.TryFindResource(this, "GitExtensionsWindowTextBrush", out object? resource))
-        {
-            stroke = resource as IBrush;
-        }
-
-        if (stroke is null || Bounds.Width <= 7 || Bounds.Height <= 7)
+        if (Stroke is not IBrush stroke || Bounds.Width <= 7 || Bounds.Height <= 7)
         {
             return;
         }
@@ -48,7 +47,14 @@ internal sealed class WinFormsFocusAdorner : Control
 /// <summary>Creates a focus adorner through the template contract used by Avalonia controls.</summary>
 internal sealed class WinFormsFocusAdornerTemplate : ITemplate<Control>
 {
-    public Control Build() => new WinFormsFocusAdorner();
+    public Control Build()
+    {
+        // Resolve the current theme dictionary after Avalonia attaches the adorner.
+        return new WinFormsFocusAdorner
+        {
+            [!WinFormsFocusAdorner.StrokeProperty] = new DynamicResourceExtension("GitExtensionsWindowTextBrush"),
+        };
+    }
 
     object Avalonia.Styling.ITemplate.Build() => Build();
 }
