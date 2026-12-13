@@ -507,21 +507,6 @@ public static partial class PathUtil
     public static bool IsInUserProfile(string path)
         => path.StartsWith(UserProfilePath, _pathComparison);
 
-    /// <summary>
-    ///  Checks whether two paths name the same directory. Case is ignored on Windows, except in WSL paths,
-    ///  whose file systems are case-sensitive.
-    /// </summary>
-    /// <param name="path1">A directory path.</param>
-    /// <param name="path2">Another directory path.</param>
-    /// <returns><see langword="true"/> if both paths name the same directory; otherwise, <see langword="false"/>.</returns>
-    public static bool IsSameDirectory(string path1, string path2)
-    {
-        string fullPath1 = Path.GetFullPath(path1).RemoveTrailingPathSeparator()!;
-        string fullPath2 = Path.GetFullPath(path2).RemoveTrailingPathSeparator()!;
-        StringComparison comparison = IsWslPath(fullPath1) ? StringComparison.Ordinal : _pathComparison;
-        return string.Equals(fullPath1, fullPath2, comparison);
-    }
-
     public static string GetDisplayPath(string path)
     {
         if (IsInUserProfile(path))

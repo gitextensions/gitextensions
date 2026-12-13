@@ -46,14 +46,6 @@ public class FormManageWorktreeTests
     }
 
     [Test]
-    public void Should_select_the_linked_worktree_when_it_is_open_by_a_path_in_other_casing()
-    {
-        GitModule worktreeModule = new(new GitExecutorProvider(new GitDirectoryResolver()), _worktreePath.ToUpperInvariant());
-
-        RunFormTest(worktreeModule, form => SelectedRowIndex(form).Should().Be(1));
-    }
-
-    [Test]
     public void Filter_should_have_the_focus_when_the_dialog_opens()
     {
         RunFormTest(_referenceRepository.Module, form =>

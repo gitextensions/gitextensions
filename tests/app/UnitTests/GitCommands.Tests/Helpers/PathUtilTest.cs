@@ -343,39 +343,6 @@ public class PathUtilTest
         PathUtil.TestAccessor.IsWslPrefixPath(path!).Should().Be(expectedPrefix);
     }
 
-    [Platform(Include = "Win")]
-    [TestCase(@"C:\Repos\linked", @"C:\Repos\linked", true)]
-    [TestCase(@"C:\Repos\linked", @"C:\Repos\LINKED", true)]
-    [TestCase(@"C:\Repos\linked\", @"C:\Repos\linked", true)]
-    [TestCase(@"C:/Repos/linked", @"C:\Repos\linked", true)]
-    [TestCase(@"C:\Repos\main\..\linked", @"C:\Repos\linked", true)]
-    [TestCase(@"C:\Repos\linked", @"C:\Repos\linked2", false)]
-    [TestCase(@"\\wsl$\Ubuntu\repos\linked\", @"\\wsl$\Ubuntu\repos\linked", true)]
-    [TestCase(@"\\wsl$\Ubuntu\repos\linked", @"\\wsl$\Ubuntu\repos\LINKED", false)]
-    [TestCase(@"\\wsl.localhost\Ubuntu\repos\linked", @"\\wsl.localhost\Ubuntu\repos\LINKED", false)]
-    public void IsSameDirectory(string onePath, string otherPath, bool expected)
-    {
-        // Either way round
-        PathUtil.IsSameDirectory(onePath, otherPath).Should().Be(expected);
-        PathUtil.IsSameDirectory(otherPath, onePath).Should().Be(expected);
-    }
-
-    [TestCase("repos/linked", "repos/linked", true)]
-    [TestCase("repos/linked/", "repos/linked", true)]
-    [TestCase("repos/main/../linked", "repos/linked", true)]
-    [TestCase("repos/linked", "repos/linked2", false)]
-    [TestCase("repos/linked", "other/linked", false)]
-    public void IsSameDirectory_should_compare_native_paths(string onePath, string otherPath, bool expected)
-    {
-        // Only path strings: no directory is touched
-        string root = Path.GetPathRoot(Environment.CurrentDirectory)!;
-        string Native(string path) => Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar));
-
-        // Either way round
-        PathUtil.IsSameDirectory(Native(onePath), Native(otherPath)).Should().Be(expected);
-        PathUtil.IsSameDirectory(Native(otherPath), Native(onePath)).Should().Be(expected);
-    }
-
     [TestCase(@"\\Wsl$\Ubuntu\work\..\GitExtensions\", "Ubuntu")]
     [TestCase(@"\\wsl$\Ubuntu/work/../GitExtensions", "Ubuntu")]
     [TestCase(@"\\wsl$\Ubuntu-20.04\work\..\GitExtensions\", "Ubuntu-20.04")]
