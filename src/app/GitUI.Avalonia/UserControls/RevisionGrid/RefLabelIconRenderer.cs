@@ -51,7 +51,8 @@ internal abstract class RefLabelIconRenderer
     private sealed class ArrowIconRenderer : RefLabelIconRenderer
     {
         // Vertical inset of the arrow within the capsule, so that the arrow scales with the row height.
-        private const int InsetY = 3;
+        // Avalonia scales the logical inset using each renderer's live scale.
+        private static int InsetY => 3;
 
         private readonly Point[] _points = new Point[4];
         private readonly bool _filled;
@@ -111,27 +112,28 @@ internal abstract class RefLabelIconRenderer
         private const float usedWidth = 0.834f;
 
         // Pixel width of the pen used to trace the cloud outline.
-        private readonly int _penWidth;
+        // Avalonia rounds and retains the physical width for this renderer's scale.
+        private float PenWidth { get; }
 
         private readonly int _size;
         private readonly int _offsetY;
 
         public CloudIconRenderer(in RefLabelIconMetrics metrics, double scale)
         {
-            _penWidth = (int)Math.Round(scale);
+            PenWidth = (int)Math.Round(scale);
 
             // The cloud glyph is slightly larger than the text height so that it appears balanced next to the text,
             // and it is positioned such that its flat bottom sits on the text baseline.
             // The pen is centered on the path, so the visible bottom edge of the stroke is half a pen width lower.
             _size = metrics.TextHeight + 1;
-            _offsetY = metrics.TextBaselineOffset - (int)Math.Round(bottomRatio * _size) - (int)Math.Ceiling(_penWidth / 2d);
+            _offsetY = metrics.TextBaselineOffset - (int)Math.Round(bottomRatio * _size) - (int)Math.Ceiling(PenWidth / 2d);
         }
 
         public override int Width => (int)Math.Round(usedWidth * _size);
 
         public override void Draw(DrawingContext graphics, int x, int capsuleTop, Color color, Point pixelOrigin)
         {
-            Pen pen = new(new SolidColorBrush(color), _penWidth, lineJoin: PenLineJoin.Round);
+            Pen pen = new(new SolidColorBrush(color), PenWidth, lineJoin: PenLineJoin.Round);
             StreamGeometry geometry = new();
             using (StreamGeometryContext path = geometry.Open())
             {
@@ -196,7 +198,7 @@ internal abstract class RefLabelIconRenderer
                 path.EndFigure(isClosed: false);
                 }
 
-            using DrawingContext.PushedState alignment = PixelStrokeAlignment.Push(graphics, _penWidth, renderScaling: 1, pixelOrigin);
+            using DrawingContext.PushedState alignment = PixelStrokeAlignment.Push(graphics, (int)PenWidth, renderScaling: 1, pixelOrigin);
             graphics.DrawGeometry(null, pen, geometry);
         }
     }
