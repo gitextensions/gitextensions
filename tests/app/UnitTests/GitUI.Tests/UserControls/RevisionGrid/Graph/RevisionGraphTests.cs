@@ -186,6 +186,65 @@ public class RevisionGraphTests
         revisionGraph.GetTestAccessor().ValidateTopoOrder().Should().BeTrue();
     }
 
+    [Test]
+    public void ShouldNotInvalidateOrderedNodesWhenAddingRevisionSeenAsParent()
+    {
+        /* git-log order (not topo-order), e.g. date order:
+         *   a     (parent b, not yet loaded)
+         *   c     (root of an unrelated branch, loaded before b)
+         *   b
+         */
+        GitRevision b = new(ObjectId.Random()) { ParentIds = [] };
+        GitRevision a = new(ObjectId.Random()) { ParentIds = [b.ObjectId] };
+        GitRevision c = new(ObjectId.Random()) { ParentIds = [] };
+
+        RevisionGraph revisionGraph = new();
+        revisionGraph.Add(a);
+        revisionGraph.Add(c);
+        revisionGraph.GetNodeForRow(revisionGraph.Count - 1); // build the ordered nodes cache with all loaded revisions
+
+        // b is appended after all loaded revisions, so their order is not affected
+        revisionGraph.Add(b).Should().BeFalse();
+
+        Enumerable.Range(0, revisionGraph.Count).Select(row => revisionGraph.GetNodeForRow(row)?.Objectid)
+            .Should().Equal(a.ObjectId, c.ObjectId, b.ObjectId);
+        revisionGraph.GetTestAccessor().ValidateTopoOrder().Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ShouldKeepOrderedNodesWhileExtendingThem()
+    {
+        // While the ordered nodes are rebuilt to include newly loaded revisions, the previously ordered nodes are still valid.
+        // Other threads (painting) must be able to keep using them instead of rebuilding them on their own.
+        RevisionGraph revisionGraph = new();
+        ObjectId parentId = ObjectId.Random();
+        for (int i = 0; i < 500_000; ++i)
+        {
+            ObjectId objectId = parentId;
+            parentId = ObjectId.Random();
+            revisionGraph.Add(new GitRevision(objectId) { ParentIds = [parentId] });
+            if (i == 250_000)
+            {
+                revisionGraph.GetNodeForRow(revisionGraph.Count - 1); // build the ordered nodes cache with all revisions loaded so far
+            }
+        }
+
+        RevisionGraph.TestAccessor testAccessor = revisionGraph.GetTestAccessor();
+        int previousLength = testAccessor.OrderedNodesCacheLength;
+        previousLength.Should().BeGreaterThan(0);
+
+        Task rebuild = Task.Run(() => revisionGraph.GetNodeForRow(revisionGraph.Count - 1));
+        int minLength = int.MaxValue;
+        while (!rebuild.IsCompleted)
+        {
+            minLength = Math.Min(minLength, testAccessor.OrderedNodesCacheLength);
+        }
+
+        await rebuild;
+        minLength.Should().BeGreaterThanOrEqualTo(previousLength);
+        testAccessor.OrderedNodesCacheLength.Should().Be(revisionGraph.Count);
+    }
+
     [Test] // https://github.com/gitextensions/gitextensions/issues/6193
     public void CacheEmptyGraph([Values] bool mergeGraphLanesHavingCommonParent)
     {
