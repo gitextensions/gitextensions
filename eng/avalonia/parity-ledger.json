@@ -732,13 +732,13 @@
         },
         "platform": {
           "status": "verified",
-          "verifiedOn": "2026-12-12",
-          "commit": "2872825a4ad61c2a591830ed3f2ed4d3a315125e",
+          "verifiedOn": "2026-12-13",
+          "commit": "8f015b472834b19fa962dee9a3532aafdda5d407",
           "evidence": [
             "src/app/GitUI/AutoCompletion/AutoCompleteWord.cs",
             "eng/avalonia/parity-evidence/gates/20261212-203257-exit/receipt.json",
-            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/focused.trx",
-            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/linux-focused.trx",
+            "eng/avalonia/parity-evidence/run-20261222/A4-pure-focused.trx",
+            "eng/avalonia/parity-evidence/run-20261222/A4-pure-linux-focused.trx",
             "eng/avalonia/parity-evidence/gates/20261212-203257-exit/windows-smoke/smoke.json",
             "eng/avalonia/parity-evidence/gates/20261212-203257-exit/linux-runtime/x11/smoke.json",
             "eng/avalonia/parity-evidence/gates/20261212-203257-exit/linux-runtime/wayland/smoke.json",
@@ -885,13 +885,13 @@
         },
         "platform": {
           "status": "verified",
-          "verifiedOn": "2026-12-12",
-          "commit": "2872825a4ad61c2a591830ed3f2ed4d3a315125e",
+          "verifiedOn": "2026-12-13",
+          "commit": "8f015b472834b19fa962dee9a3532aafdda5d407",
           "evidence": [
             "src/app/GitUI/AutoCompletion/CommitMessageMetadataProvider.cs",
             "eng/avalonia/parity-evidence/gates/20261212-203257-exit/receipt.json",
-            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/focused.trx",
-            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/linux-focused.trx",
+            "eng/avalonia/parity-evidence/run-20261222/A4-pure-focused.trx",
+            "eng/avalonia/parity-evidence/run-20261222/A4-pure-linux-focused.trx",
             "eng/avalonia/parity-evidence/gates/20261212-203257-exit/windows-smoke/smoke.json",
             "eng/avalonia/parity-evidence/gates/20261212-203257-exit/linux-runtime/x11/smoke.json",
             "eng/avalonia/parity-evidence/gates/20261212-203257-exit/linux-runtime/wayland/smoke.json",
@@ -26243,13 +26243,13 @@
         },
         "functional": {
           "status": "verified",
-          "verifiedOn": "2026-12-12",
-          "commit": "2872825a4ad61c2a591830ed3f2ed4d3a315125e",
+          "verifiedOn": "2026-12-13",
+          "commit": "ada463a75fe4af6b89b6a3a3a52df2ce303e8623",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
             "eng/avalonia/parity-evidence/run-20261211/open-routes.md",
-            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/focused.trx",
-            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/linux-focused.trx"
+            "eng/avalonia/parity-evidence/run-20261222/A1-focused.trx",
+            "eng/avalonia/parity-evidence/run-20261222/A1-linux-focused.trx"
           ],
           "platforms": [],
           "findingCount": 0,
@@ -26404,13 +26404,13 @@
         },
         "functional": {
           "status": "verified",
-          "verifiedOn": "2026-12-12",
-          "commit": "2872825a4ad61c2a591830ed3f2ed4d3a315125e",
+          "verifiedOn": "2026-12-13",
+          "commit": "ada463a75fe4af6b89b6a3a3a52df2ce303e8623",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
             "eng/avalonia/parity-evidence/run-20261211/open-routes.md",
-            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/focused.trx",
-            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/linux-focused.trx"
+            "eng/avalonia/parity-evidence/run-20261222/A1-focused.trx",
+            "eng/avalonia/parity-evidence/run-20261222/A1-linux-focused.trx"
           ],
           "platforms": [],
           "findingCount": 0,
@@ -35186,18 +35186,18 @@
           "note": "The current type inventory records missing or extra names/fields, member order, path, or partial-file differences. Reviewed framework adaptations remain visible where they change these structural dimensions."
         },
         "functional": {
-          "status": "verified",
-          "verifiedOn": "2026-12-12",
-          "commit": "2872825a4ad61c2a591830ed3f2ed4d3a315125e",
+          "status": "partial",
+          "verifiedOn": "2026-12-13",
+          "commit": "ada463a75fe4af6b89b6a3a3a52df2ce303e8623",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
             "eng/avalonia/parity-evidence/run-20261211/open-routes.md",
-            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/focused.trx",
-            "eng/avalonia/parity-evidence/gates/20261212-203257-exit/linux-focused.trx"
+            "eng/avalonia/parity-evidence/run-20261222/A1-focused.trx",
+            "eng/avalonia/parity-evidence/run-20261222/A1-linux-focused.trx"
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "ScriptsEngineTests.Script_prompt_input_should_pass_only_confirmed_text_to_the_local_git_command. The current test covers the original default, selection, Enter, pointer confirmation, Escape and close routes. The original plain form has no settings, menu or translation contract. The markup and handlers retain those routes since the walkthrough replay."
+          "note": "The named Windows and Linux script input replay covers the initial value and focus, Enter, pointer approval and ordinary Escape. It replaces the selection before invoking Escape. Title-bar dismissal and Escape while a selection exists lack behavioral proof for this mapping."
         },
         "visual": {
           "status": "verified",
