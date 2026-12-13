@@ -99,8 +99,11 @@ internal abstract class Tree : NodeBase, IDisposable
 
     public void Attached()
     {
-        IsAttached = true;
-        OnAttached();
+        if (!IsAttached)
+        {
+            IsAttached = true;
+            OnAttached();
+        }
     }
 
     protected virtual void OnAttached()
@@ -109,9 +112,12 @@ internal abstract class Tree : NodeBase, IDisposable
 
     public void Detached()
     {
-        _reloadTaskRunner.CancelCurrent();
-        IsAttached = false;
-        OnDetached();
+        if (IsAttached)
+        {
+            _reloadTaskRunner.CancelCurrent();
+            IsAttached = false;
+            OnDetached();
+        }
     }
 
     protected virtual void OnDetached()

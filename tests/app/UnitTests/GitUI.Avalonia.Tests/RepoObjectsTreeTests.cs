@@ -2126,6 +2126,154 @@ public sealed class RepoObjectsTreeTests
         ((TreeViewItem)accessor.TreeView.SelectedItem!).Tag.Should().BeOfType<TagNode>().Which.FullPath.Should().Be("release");
     }
 
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void BranchTree_should_mark_worktree_branches_whichever_tree_loads_first(bool worktreesFirst)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.RepoObjectsTreeShowBranches.Value = true;
+        AppSettings.RepoObjectsTreeShowWorktrees.Value = true;
+        IRevisionGridInfo revisionGridInfo = Substitute.For<IRevisionGridInfo>();
+        revisionGridInfo.GetCurrentBranch().Returns("main");
+        using RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create(revisionGridInfo: revisionGridInfo);
+        RepoObjectsTree.TestAccessor accessor = control.GetTestAccessor();
+        if (worktreesFirst)
+        {
+            FillBranchWorktrees(accessor);
+        }
+
+        FillWorktreeBranches(accessor);
+        if (!worktreesFirst)
+        {
+            FillBranchWorktrees(accessor);
+        }
+
+        LocalBranchNode main = GetWorktreeBranch(accessor, "main");
+        LocalBranchNode feature = GetWorktreeBranch(accessor, "feature/one");
+        LocalBranchNode detached = GetWorktreeBranch(accessor, "detached");
+        string linkedPath = Paths("project.worktrees", "agent", "one");
+        string tooltip = string.Format(GitUI.TranslatedStrings.BranchCheckedOutInWorktree, linkedPath);
+        main.Worktree!.Path.Should().Be(Paths("project"));
+        ToolTip.GetTip(main.TreeViewNode).Should().BeNull();
+        detached.Worktree.Should().BeNull();
+        feature.Worktree!.Path.Should().Be(linkedPath);
+        ToolTip.GetTip(feature.TreeViewNode).Should().Be(tooltip);
+        HeaderImage(feature).Should().BeSameAs(NativeTreeWorktreeImage.Get(LocalBranchNode.BranchLocalWorktreeImageKey));
+
+        feature.IsMerged = true;
+
+        ToolTip.GetTip(feature.TreeViewNode).Should().Be($"{string.Format(GitUI.TranslatedStrings.ContainedInCurrentCommit, feature.Name)}\n{tooltip}");
+        HeaderImage(feature).Should().BeSameAs(NativeTreeWorktreeImage.Get(LocalBranchNode.BranchLocalMergedWorktreeImageKey));
+
+        control.tsbShowWorktrees.IsChecked = false;
+        Click(control.tsbShowWorktrees);
+
+        feature.Worktree.Should().BeNull();
+        ToolTip.GetTip(feature.TreeViewNode).Should().Be(string.Format(GitUI.TranslatedStrings.ContainedInCurrentCommit, feature.Name));
+
+        control.tsbShowWorktrees.IsChecked = true;
+        Click(control.tsbShowWorktrees);
+
+        feature.Worktree!.Path.Should().Be(linkedPath);
+        HeaderImage(feature).Should().BeSameAs(NativeTreeWorktreeImage.Get(LocalBranchNode.BranchLocalMergedWorktreeImageKey));
+
+        accessor.WorktreeTree.GetTestAccessor().FillTree(
+            [new(Paths("project"), GitWorktreeHeadType.Branch, Sha1: null, "main", IsDeleted: false) { IsMain = true }],
+            Paths("project"), firstTime: false);
+
+        feature.Worktree.Should().BeNull();
+    }
+
+    [AvaloniaTest]
+    public void Worktree_context_menu_should_reveal_the_worktree_or_branch_inside_collapsed_folders()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.RepoObjectsTreeShowBranches.Value = true;
+        AppSettings.RepoObjectsTreeShowWorktrees.Value = true;
+        using RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create();
+        RepoObjectsTree.TestAccessor accessor = control.GetTestAccessor();
+        FillWorktreeBranches(accessor);
+        FillBranchWorktrees(accessor);
+        LocalBranchNode feature = GetWorktreeBranch(accessor, "feature/one");
+        LocalBranchNode detached = GetWorktreeBranch(accessor, "detached");
+        WorktreeNode worktree = accessor.WorktreeTree.FindWorktree(Paths("project.worktrees", "agent", "one"))!;
+        worktree.Parent!.TreeViewNode.IsExpanded = false;
+        accessor.WorktreeTree.TreeViewNode.IsExpanded = false;
+
+        SelectNode<LocalBranchNode>(accessor, detached.TreeViewNode);
+        accessor.OpenContextMenu();
+        control.mnubtnShowBranchWorktree.IsVisible.Should().BeFalse();
+
+        SelectNode<LocalBranchNode>(accessor, feature.TreeViewNode);
+        accessor.OpenContextMenu();
+        control.mnubtnShowBranchWorktree.IsEnabled.Should().BeTrue();
+        Click(control.mnubtnShowBranchWorktree);
+
+        accessor.TreeView.SelectedItem.Should().BeSameAs(worktree.TreeViewNode);
+        worktree.Parent.TreeViewNode.IsExpanded.Should().BeTrue();
+        accessor.WorktreeTree.TreeViewNode.IsExpanded.Should().BeTrue();
+
+        feature.Parent!.TreeViewNode.IsExpanded = false;
+        accessor.OpenContextMenu();
+        control.mnubtnShowWorktreeBranch.IsEnabled.Should().BeTrue();
+        Click(control.mnubtnShowWorktreeBranch);
+
+        accessor.TreeView.SelectedItem.Should().BeSameAs(feature.TreeViewNode);
+        feature.Parent.TreeViewNode.IsExpanded.Should().BeTrue();
+
+        control.tsbShowBranches.IsChecked = false;
+        Click(control.tsbShowBranches);
+        SelectNode<WorktreeNode>(accessor, worktree.TreeViewNode);
+        accessor.OpenContextMenu();
+        control.mnubtnShowWorktreeBranch.IsVisible.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    public void BranchTree_should_not_restore_worktrees_from_the_previous_repository()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.RepoObjectsTreeShowBranches.Value = true;
+        AppSettings.RepoObjectsTreeShowWorktrees.Value = true;
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(Substitute.For<IGitModule>());
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        using RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create(source);
+        RepoObjectsTree.TestAccessor accessor = control.GetTestAccessor();
+        FillWorktreeBranches(accessor);
+        FillBranchWorktrees(accessor);
+        GetWorktreeBranch(accessor, "feature/one").Worktree.Should().NotBeNull();
+
+        accessor.RemoveTree(accessor.WorktreeTree);
+        control.ClearTrees();
+        source.UICommandsChanged += Raise.Event<EventHandler<GitUICommandsChangedEventArgs>>(source, new GitUICommandsChangedEventArgs(commands));
+        FillWorktreeBranches(accessor);
+        accessor.AddTree(accessor.WorktreeTree);
+
+        GetWorktreeBranch(accessor, "feature/one").Worktree.Should().BeNull();
+        accessor.WorktreeTree.FindWorktree(Paths("project.worktrees", "agent", "one")).Should().BeNull();
+    }
+
+    private static void FillWorktreeBranches(RepoObjectsTree.TestAccessor accessor)
+        => accessor.BranchTree.GetTestAccessor().FillTree(
+            [.. new[] { "main", "feature/one", "detached" }.Select(name => new GitRef(null!, ObjectId.Parse("1111111111111111111111111111111111111111"), $"refs/heads/{name}"))]);
+
+    private static void FillBranchWorktrees(RepoObjectsTree.TestAccessor accessor)
+        => accessor.WorktreeTree.GetTestAccessor().FillTree(
+            [
+                new(Paths("project"), GitWorktreeHeadType.Branch, Sha1: null, "main", IsDeleted: false) { IsMain = true },
+                new(Paths("project.worktrees", "agent", "one"), GitWorktreeHeadType.Branch, Sha1: null, "feature/one", IsDeleted: false),
+                new(Paths("project.worktrees", "agent", "two"), GitWorktreeHeadType.Detached, Sha1: "3333333333333333333333333333333333333333", Branch: null, IsDeleted: false),
+            ],
+            Paths("project"));
+
+    private static LocalBranchNode GetWorktreeBranch(RepoObjectsTree.TestAccessor accessor, string name)
+        => accessor.BranchTree.DepthEnumerator<LocalBranchNode>().Single(node => node.FullPath == name);
+
+    private static IImage? HeaderImage(NodeBase node)
+        => ((StackPanel)node.TreeViewNode.Header!).Children.OfType<Image>().Single().Source;
+
     private static string Paths(params string[] parts)
         => Path.Combine([Path.GetPathRoot(Path.GetTempPath())!, "repos", .. parts]);
 

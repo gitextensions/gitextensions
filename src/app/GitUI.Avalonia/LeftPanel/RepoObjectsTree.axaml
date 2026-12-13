@@ -106,6 +106,12 @@
             <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.ShowThisBranchOnly}" /></MenuItem.Icon>
           </wf:ToolStripMenuItem>
           <wf:ToolStripSeparator x:Name="toolStripSeparator2" />
+          <wf:ToolStripMenuItem x:Name="mnubtnShowBranchWorktree"
+                    Header="Show _worktree"
+                    ToolTip.Tip="Select the worktree in which this branch is checked out"
+                    compat:TranslationCompat.UseToolTipText="True">
+            <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.WorkTree}" /></MenuItem.Icon>
+          </wf:ToolStripMenuItem>
           <wf:ToolStripMenuItem x:Name="mnuBtnManageRemotesFromRootNode" Header="_Manage...">
             <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.Remotes}" /></MenuItem.Icon>
           </wf:ToolStripMenuItem>
@@ -233,6 +239,12 @@
                     ToolTip.Tip="Show the worktree in File Explorer"
                     compat:TranslationCompat.UseToolTipText="True">
             <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.BrowseFileExplorer}" /></MenuItem.Icon>
+          </wf:ToolStripMenuItem>
+          <wf:ToolStripMenuItem x:Name="mnubtnShowWorktreeBranch"
+                    Header="Show _branch"
+                    ToolTip.Tip="Select the branch checked out in this worktree"
+                    compat:TranslationCompat.UseToolTipText="True">
+            <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.BranchLocal}" /></MenuItem.Icon>
           </wf:ToolStripMenuItem>
           <wf:ToolStripSeparator x:Name="toolStripSeparator9" />
           <wf:ToolStripMenuItem x:Name="mnubtnCollapse"

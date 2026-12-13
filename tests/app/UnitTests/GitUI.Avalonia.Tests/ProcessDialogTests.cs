@@ -351,16 +351,37 @@ public sealed class ProcessDialogTests
         using FormStatus form = new(CreateCommands(Path.GetTempPath()), GitUI.ConsoleEmulation.PlainText.PlainTextConsoleEmulatorsRegistry.Instance, useDialogSettings: false);
         WindowIcon waiting = form.Icon ?? throw new InvalidOperationException("FormStatus has no waiting icon.");
 
-        InvokeFormStatusMethod(form, "Done", false);
+        InvokeFormStatusMethod(form, "Done", false, null);
         WindowIcon error = form.Icon ?? throw new InvalidOperationException("FormStatus has no error icon.");
         error.Should().NotBeSameAs(waiting);
+        form.Title.Should().Be(TranslatedStrings.Error);
 
         InvokeFormStatusMethod(form, "Reset");
         form.Icon.Should().BeSameAs(waiting);
 
-        InvokeFormStatusMethod(form, "Done", true);
+        InvokeFormStatusMethod(form, "Done", true, null);
         WindowIcon success = form.Icon ?? throw new InvalidOperationException("FormStatus has no success icon.");
         success.Should().NotBeSameAs(waiting).And.NotBeSameAs(error);
+        form.Title.Should().Be(TranslatedStrings.Done);
+    }
+
+    [AvaloniaTest]
+    public async Task FormStatus_should_show_progress_with_an_emulated_console_and_keep_an_explicit_error_titleAsync()
+    {
+        const string progress = "Receiving objects:  40% (4/10)";
+        const string error = "Could not fetch the branch";
+        IConsoleCommandRunner runner = Substitute.For<IConsoleCommandRunner>();
+        runner.Control.Returns(new UserControl());
+        IConsoleEmulatorsRegistry registry = Substitute.For<IConsoleEmulatorsRegistry>();
+        registry.CreateCommandController().Returns(runner);
+        using FormStatus form = new(CreateCommands(Path.GetTempPath()), registry, useDialogSettings: false);
+
+        MethodInfo setProgress = typeof(FormStatus).GetMethod("SetProgressAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        await (Task)setProgress.Invoke(form, [progress])!;
+        form.Title.Should().Be(progress);
+
+        InvokeFormStatusMethod(form, "Done", false, error);
+        form.Title.Should().Be(error);
     }
 
     [AvaloniaTest]
@@ -416,7 +437,7 @@ public sealed class ProcessDialogTests
             runner.Received(1).ResetConsole();
             if (completed)
             {
-                InvokeFormStatusMethod(form, "Done", true);
+                InvokeFormStatusMethod(form, "Done", true, null);
             }
 
             bool cancelled = RequestNativeClose(form, WindowCloseReason.WindowClosing);
@@ -513,7 +534,7 @@ public sealed class ProcessDialogTests
         field.SetValue(form, callback);
     }
 
-    private static void InvokeFormStatusMethod(FormStatus form, string name, params object[] arguments)
+    private static void InvokeFormStatusMethod(FormStatus form, string name, params object?[] arguments)
     {
         MethodInfo method = typeof(FormStatus).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException($"FormStatus.{name} could not be found.");
@@ -1313,7 +1334,7 @@ public sealed class ProcessDialogTests
             GitUI.Compat.TaskbarManager.TestAccessor.Shell = shell;
             using FormStatus form = new(CreateCommands(Path.GetTempPath()), GitUI.ConsoleEmulation.PlainText.PlainTextConsoleEmulatorsRegistry.Instance, useDialogSettings: false);
 
-            InvokeFormStatusMethod(form, "Done", false);
+            InvokeFormStatusMethod(form, "Done", false, null);
 
             shell.ProgressStates.Should().Equal((shell.OwnerHandle, TaskbarProgressBarState.Error));
             shell.ProgressValues.Should().Equal((shell.OwnerHandle, 100UL, 100UL));

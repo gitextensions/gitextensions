@@ -273,7 +273,7 @@ public sealed class PlainTextConsoleCommandRunner : UserControl, IPlainTextConso
 
                         _logProcessKilled = null;
                         operation.LogProcessEnd(exitCode);
-                        WriteOutputText("Done");
+                        WriteOutputText(TranslatedStrings.Done);
                         process.Dispose();
                         _process = null;
                         _outputThrottle?.Stop(flush: true);

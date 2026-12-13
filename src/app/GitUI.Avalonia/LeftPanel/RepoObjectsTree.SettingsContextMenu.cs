@@ -81,12 +81,12 @@ partial class RepoObjectsTree
 
     public void ClearTrees()
     {
-        foreach (Tree tree in _rootNodes.Where(tree => tree is not BisectTree))
-        {
-            tree.TreeViewNode.Items.Clear();
-            tree.Nodes.Clear();
-        }
-
+        _branchesTree?.ClearTree();
+        _remotesTree?.ClearTree();
+        _worktreeTree?.ClearTree();
+        _tagTree?.ClearTree();
+        _submoduleTree?.ClearTree();
+        _stashTree?.ClearTree();
         _bisectTree?.ClearTree();
     }
 
