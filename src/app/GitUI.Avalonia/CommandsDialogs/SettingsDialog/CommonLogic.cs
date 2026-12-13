@@ -1,7 +1,6 @@
 using System.Runtime.Versioning;
 using System.Text;
 using Avalonia.Controls;
-using Avalonia.Controls.Templates;
 using Avalonia.Platform.Storage;
 using GitCommands;
 using GitCommands.Settings;
@@ -145,8 +144,6 @@ public sealed class CommonLogic : Translate, IDisposable
     public static void FillEncodings(ComboBox combo)
     {
         combo.ItemsSource = AppSettings.AvailableEncodings.Values.ToArray();
-        combo.ItemTemplate = new FuncDataTemplate<Encoding>(
-            (encoding, _) => new TextBlock { Text = encoding?.EncodingName },
-            supportsRecycling: true);
+        combo.ItemTemplate = NativeTextItemTemplate.Create<Encoding>(static encoding => encoding.EncodingName, supportsRecycling: true);
     }
 }

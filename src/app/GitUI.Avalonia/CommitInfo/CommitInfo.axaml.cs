@@ -21,7 +21,6 @@ using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;
-using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using Microsoft;
 using Microsoft.VisualStudio.Threading;
@@ -149,7 +148,7 @@ public partial class CommitInfo : GitModuleControl
                     h => richTextBox.ContentsResized += h,
                     h => richTextBox.ContentsResized -= h)
                 .Throttle(TimeSpan.FromMilliseconds(100))
-                .ObserveOn(MainThreadScheduler.Instance)
+                .ObserveOn(DesignTimeTaskManager.Scheduler)
                 .Subscribe(contentsHeight => TaskManager.HandleExceptions(() => handler(contentsHeight), WinFormsShims.Application.OnThreadException));
 
         // WinForms AutoSize raises parent layout after the header's client size changes.

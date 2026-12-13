@@ -1,8 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:wf="using:GitUI.Compat.WinFormsControls"
              xmlns:compat="using:GitUI.Compat"
              xmlns:local="using:GitUI.CommitInfo"
+             d:DesignWidth="472"
+             d:DesignHeight="262"
              x:Class="GitUI.CommitInfo.CommitInfo"
              Background="{DynamicResource GitExtensionsWindowBackgroundBrush}"
              ContextMenu="{StaticResource CommitInfoContextMenu}">
@@ -46,7 +49,8 @@
           HorizontalAlignment="Left"
           VerticalAlignment="Top"
           Background="{DynamicResource GitExtensionsWindowBackgroundBrush}"
-          IsVisible="False">
+          IsVisible="False"
+          compat:DesignPreview.Show="True">
       <!-- The WinForms header keeps its AutoSize width inside the clipped panel. -->
       <StackPanel Orientation="Horizontal">
         <local:CommitInfoHeader x:Name="commitInfoHeader"
@@ -65,6 +69,7 @@
                                FontStyle="{DynamicResource GitExtensionsCommitFontStyle}"
                                FontWeight="{DynamicResource GitExtensionsCommitFontWeight}"
                                Text=""
+                               compat:DesignPreview.SampleText="Prepare release notes for the next update"
                                TextWrapping="Wrap"
                                LinkClicked="LinkClicked"
                                PointerPressed="_RevisionHeader_MouseDown" />

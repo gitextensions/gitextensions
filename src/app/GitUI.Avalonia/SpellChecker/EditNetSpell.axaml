@@ -53,6 +53,7 @@
   <Grid>
     <TextBox x:Name="TextBox"
              compat:TranslationCompat.TranslateText="False"
+             compat:DesignPreview.SampleText="Prepare release notes for the next update"
              AcceptsReturn="True"
              AcceptsTab="True"
              BorderBrush="{StaticResource GitExtensionsTransparentBrush}"

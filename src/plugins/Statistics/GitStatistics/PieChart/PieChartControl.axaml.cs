@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using GitUI.Compat;
 using Color = Avalonia.Media.Color;
 using Point = Avalonia.Point;
 using AvaloniaToolTip = Avalonia.Controls.ToolTip;
@@ -40,6 +41,7 @@ public partial class PieChartControl : UserControl
     public PieChartControl()
     {
         InitializeComponent();
+        DesignPreview.Populate(() => SetValues([8, 5, 3]));
         SizeChanged += (_, args) => OnResize(args);
 
         // Avalonia has a shorter default initial delay and no AutoPopDelay.
