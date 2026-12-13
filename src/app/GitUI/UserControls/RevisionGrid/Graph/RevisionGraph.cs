@@ -30,6 +30,17 @@ public class RevisionGraph : IRevisionGraphRowProvider
     private readonly ConcurrentDictionary<ObjectId, RevisionGraphRevision> _revisionByObjectId = new();
 
     /// <summary>
+    /// The revisions of <see cref="_revisionByObjectId"/> in the order they were added.
+    /// Used to build <see cref="_orderedNodesCache"/> without locking all of <see cref="_revisionByObjectId"/>
+    /// (which blocks adding revisions) and to sort only the revisions added since the previous build.
+    /// The array is only appended to, guarded by <see cref="_revisionsInAddOrderLock"/>. When it is full, it is replaced
+    /// by a larger copy, so an array once read stays valid for the number of revisions read with it.
+    /// </summary>
+    private RevisionGraphRevision[] _revisionsInAddOrder = [];
+    private int _revisionsInAddOrderCount;
+    private readonly Lock _revisionsInAddOrderLock = new();
+
+    /// <summary>
     /// Partial revisions that are seen as parents and have no GitRevision yet.
     /// These revisions are only accessed from the update thread and are normally empty
     /// when the loading is completed.
@@ -88,6 +99,12 @@ public class RevisionGraph : IRevisionGraphRowProvider
         _loadingCompleted = false;
         _maxScore = 0;
         _revisionByObjectId.Clear();
+        lock (_revisionsInAddOrderLock)
+        {
+            _revisionsInAddOrder = [];
+            _revisionsInAddOrderCount = 0;
+        }
+
         Count = 0;
         _incompleteRevisionByObjectId.Clear();
         _orderedNodesCache = [];
@@ -325,7 +342,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
             }
         }
 
-        _revisionByObjectId.TryAdd(revision.ObjectId, revisionGraphRevision);
+        AddRevision(revisionGraphRevision);
         Count++;
         return MarkCacheAsInvalidIfNeeded(minExistingScore);
     }
@@ -379,8 +396,8 @@ public class RevisionGraph : IRevisionGraphRowProvider
         };
 
         workTreeGraphRevision.AddParent(indexGraphRevision);
-        _revisionByObjectId.TryAdd(workTreeRev.ObjectId, workTreeGraphRevision);
-        _revisionByObjectId.TryAdd(indexRev.ObjectId, indexGraphRevision);
+        AddRevision(workTreeGraphRevision);
+        AddRevision(indexGraphRevision);
         Count += 2;
 
         // Invalidate caches
@@ -994,13 +1011,21 @@ public class RevisionGraph : IRevisionGraphRowProvider
                 // Reset flags to ensure the cache isn't marked dirty before we even got to rebuilding it.
                 // If the cache is only too short, it is still valid for the rows it contains: keep it available
                 // for other threads (painting) while rebuilding, instead of forcing them to rebuild it, too.
+                ImmutableArray<RevisionGraphRevision> previousOrderedNodes;
                 if (_orderedNodesCacheInvalid)
                 {
                     _orderedNodesCacheInvalid = false;
                     _orderedNodesCache = [];
+                    previousOrderedNodes = [];
+                }
+                else
+                {
+                    previousOrderedNodes = _orderedNodesCache;
                 }
 
-                ImmutableArray<RevisionGraphRevision> orderedNodesCache = [.. _revisionByObjectId.Values.OrderBy(n => n.Score)];
+                (RevisionGraphRevision[] revisions, int count) = GetRevisionsInAddOrder();
+                ImmutableArray<RevisionGraphRevision> orderedNodesCache = ExtendOrderedNodes(previousOrderedNodes, revisions, count)
+                    ?? [.. new ArraySegment<RevisionGraphRevision>(revisions, 0, count).OrderBy(n => n.Score)];
                 _orderedNodesCache = orderedNodesCache;
 
                 return orderedNodesCache;
@@ -1009,6 +1034,60 @@ public class RevisionGraph : IRevisionGraphRowProvider
             {
                 // ignore and try again
             }
+        }
+
+        // The previous ordered nodes are the first revisions added, ordered by score (if not invalidated).
+        // The revisions added since then have higher scores (unless invalidated), so only they need to be sorted.
+        static ImmutableArray<RevisionGraphRevision>? ExtendOrderedNodes(ImmutableArray<RevisionGraphRevision> previousOrderedNodes, RevisionGraphRevision[] revisions, int count)
+        {
+            int previousCount = previousOrderedNodes.Length;
+            if (previousCount == 0 || previousCount > count)
+            {
+                return null;
+            }
+
+            RevisionGraphRevision[] addedOrderedNodes = [.. new ArraySegment<RevisionGraphRevision>(revisions, previousCount, count - previousCount).OrderBy(n => n.Score)];
+            if (addedOrderedNodes.Length > 0 && addedOrderedNodes[0].Score <= previousOrderedNodes[^1].Score)
+            {
+                return null;
+            }
+
+            ImmutableArray<RevisionGraphRevision>.Builder builder = ImmutableArray.CreateBuilder<RevisionGraphRevision>(count);
+            builder.AddRange(previousOrderedNodes);
+            builder.AddRange(addedOrderedNodes);
+            return builder.MoveToImmutable();
+        }
+    }
+
+    /// <summary>
+    /// Adds the revision to <see cref="_revisionByObjectId"/> and <see cref="_revisionsInAddOrder"/>.
+    /// </summary>
+    private void AddRevision(RevisionGraphRevision revision)
+    {
+        if (!_revisionByObjectId.TryAdd(revision.Objectid, revision))
+        {
+            return;
+        }
+
+        lock (_revisionsInAddOrderLock)
+        {
+            if (_revisionsInAddOrderCount == _revisionsInAddOrder.Length)
+            {
+                RevisionGraphRevision[] grown = new RevisionGraphRevision[Math.Max(1024, 2 * _revisionsInAddOrder.Length)];
+                Array.Copy(_revisionsInAddOrder, grown, _revisionsInAddOrderCount);
+                _revisionsInAddOrder = grown;
+            }
+
+            _revisionsInAddOrder[_revisionsInAddOrderCount] = revision;
+            ++_revisionsInAddOrderCount;
+        }
+    }
+
+    private (RevisionGraphRevision[] Revisions, int Count) GetRevisionsInAddOrder()
+    {
+        lock (_revisionsInAddOrderLock)
+        {
+            return (_revisionsInAddOrder, _revisionsInAddOrderCount);
         }
     }
 

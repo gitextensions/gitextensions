@@ -245,6 +245,74 @@ public class RevisionGraphTests
         testAccessor.OrderedNodesCacheLength.Should().Be(revisionGraph.Count);
     }
 
+    [Test]
+    public async Task ShouldExtendOrderedNodesWithoutSortingAllRevisions()
+    {
+        // While loading, the ordered nodes are extended periodically. Revisions added since the last build
+        // are ordered after all previous ones (unless the cache is invalidated), so only they need to be sorted.
+        RevisionGraph revisionGraph = new();
+        ObjectId parentId = ObjectId.Random();
+        for (int i = 0; i < 500_000; ++i)
+        {
+            ObjectId objectId = parentId;
+            parentId = ObjectId.Random();
+            revisionGraph.Add(new GitRevision(objectId) { ParentIds = [parentId] });
+        }
+
+        revisionGraph.GetNodeForRow(revisionGraph.Count - 1);
+
+        await Task.Run(() =>
+        {
+            for (int i = 0; i < 100; ++i)
+            {
+                ObjectId objectId = parentId;
+                parentId = ObjectId.Random();
+                revisionGraph.Add(new GitRevision(objectId) { ParentIds = [parentId] });
+                (revisionGraph.GetNodeForRow(revisionGraph.Count - 1)?.Objectid).Should().Be(objectId);
+            }
+        }).WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Test]
+    public void ShouldExtendOrderedNodesInTheSameOrderAsSortingAllRevisions([Values(0, 1, 2)] int seed)
+    {
+        // Out-of-order git-log with merges, building the ordered nodes in between.
+        Random random = new(seed);
+        const int commitCount = 2_000;
+        List<GitRevision> commits = [];
+        for (int i = 0; i < commitCount; ++i)
+        {
+            GitRevision commit = new(ObjectId.Random());
+            commit.ParentIds = i == 0 ? [] : [.. Enumerable.Range(0, random.Next(1, 3)).Select(_ => commits[random.Next(i)].ObjectId).Distinct()];
+            commits.Add(commit);
+        }
+
+        // Newest first, but shuffled locally (like date order with clock skew and parallel branches)
+        List<GitRevision> logOrder = [.. Enumerable.Range(0, commitCount).OrderBy(i => (commitCount - i) + random.Next(50)).Select(i => commits[i])];
+
+        RevisionGraph revisionGraph = new();
+        foreach (GitRevision commit in logOrder)
+        {
+            revisionGraph.Add(commit);
+            if (random.Next(20) == 0)
+            {
+                // Each (partial) build must be ordered by score, the final order may be rebuilt completely after an invalidation
+                Enumerable.Range(0, revisionGraph.Count).Select(row => revisionGraph.GetNodeForRow(row)?.Score).Should().BeInAscendingOrder();
+            }
+        }
+
+        List<ObjectId?> extendedOrder = [.. Enumerable.Range(0, revisionGraph.Count).Select(row => revisionGraph.GetNodeForRow(row)?.Objectid)];
+
+        RevisionGraph sortedOnceGraph = new();
+        foreach (GitRevision commit in logOrder)
+        {
+            sortedOnceGraph.Add(commit);
+        }
+
+        extendedOrder.Should().Equal(Enumerable.Range(0, sortedOnceGraph.Count).Select(row => sortedOnceGraph.GetNodeForRow(row)?.Objectid));
+        revisionGraph.GetTestAccessor().ValidateTopoOrder().Should().BeTrue();
+    }
+
     [Test] // https://github.com/gitextensions/gitextensions/issues/6193
     public void CacheEmptyGraph([Values] bool mergeGraphLanesHavingCommonParent)
     {
