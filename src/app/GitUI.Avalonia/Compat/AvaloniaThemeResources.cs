@@ -335,6 +335,7 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsMenuBackgroundBrush", menu);
         SetBrush(resources, "GitExtensionsMenuForegroundBrush", menuText);
         SetBrush(resources, "GitExtensionsDisabledForegroundBrush", grayText);
+        SetBrush(resources, "GitExtensionsNativeToggleBorderBrush", isDark ? ResolveNativeSystemColor(isDark, KnownColor.GrayText) : controlDark);
         SetBrush(resources, "GitExtensionsNativeToggleSelectedBrush", isDark ? DrawingColor.FromArgb(96, 205, 255) : DrawingColor.FromArgb(0, 95, 184));
         SetBrush(resources, "GitExtensionsNativeToggleDisabledFillBrush", isDark ? ResolveNativeSystemColor(isDark, KnownColor.ControlDark) : DrawingColor.FromArgb(195, 195, 195));
         SetBrush(resources, "GitExtensionsNativeToggleDisabledGlyphBrush", isDark ? ResolveNativeSystemColor(isDark, KnownColor.GrayText) : DrawingColor.White);

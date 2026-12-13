@@ -241,7 +241,15 @@ public sealed class ScriptsEngineTests
                     TextBox input = prompt.FindControl<TextBox>("txtUserInput")!;
                     input.IsFocused.Should().BeTrue();
                     input.Text.Should().Be("initial");
-                    prompt.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                    input.SelectedText.Should().Be("initial");
+                    if (action == "escape")
+                    {
+                        prompt.PressKey(Key.Escape, PhysicalKey.Escape);
+                        input.SelectedText.Should().BeEmpty();
+                        prompt.IsVisible.Should().BeTrue();
+                        prompt.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                    }
+
                     if (value.Length == 0)
                     {
                         prompt.PressKey(Key.Back, PhysicalKey.Backspace);
