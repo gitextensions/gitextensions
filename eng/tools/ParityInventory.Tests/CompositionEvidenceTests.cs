@@ -1,0 +1,324 @@
+﻿using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using AwesomeAssertions;
+using NUnit.Framework;
+
+namespace GitExtensions.ParityInventory.Tests;
+
+// parity-scaffolding: Exercises evidence acceptance and the limited ledger update.
+[TestFixture]
+public sealed class CompositionEvidenceTests
+{
+    private const string Family = "Button and icon button";
+    private const string FixtureHead = "0123456789abcdef0123456789abcdef01234567";
+    private const string FamilyPath = "families.json";
+
+    [TestCase("complete", true)]
+    [TestCase("missing state", false)]
+    [TestCase("wrong backend", false)]
+    [TestCase("wrong checkout", false)]
+    [TestCase("duplicate cell", false)]
+    [TestCase("changed styles", false)]
+    [TestCase("changed capture", false)]
+    public void Read_should_require_every_verified_native_cell(string difference, bool expected)
+    {
+        using TemporaryDirectory temporary = new();
+        string root = temporary.Path;
+        JsonObject input = WriteEntry("styles.axaml", "shared styles");
+        WriteEntry("same-repository.json", new JsonObject { ["head"] = FixtureHead }.ToJsonString());
+        WriteEntry("theme-review.json", "review of all source and twin themes");
+        JsonArray cells = [];
+        foreach (string state in new[] { "pressed", "disabled" })
+        {
+            foreach (string theme in new[] { "light", "dark", "custom" })
+            {
+                foreach (int scale in new[] { 100, 125, 150 })
+                {
+                    string name = $"{state}-{theme}-{scale}";
+                    JsonObject original = WriteEntry($"{name}-source.png", $"source frame {name}");
+                    JsonObject twin = WriteEntry($"{name}-twin.png", $"twin frame {name}");
+                    original["repositoryHead"] = FixtureHead;
+                    twin["repositoryHead"] = FixtureHead;
+                    cells.Add(new JsonObject
+                    {
+                        ["state"] = state,
+                        ["theme"] = theme,
+                        ["scale"] = scale,
+                        ["winforms"] = original,
+                        ["avalonia"] = twin,
+                        ["result"] = "passed",
+                        ["acquisition"] = "nativeMonitor",
+                    });
+                }
+            }
+        }
+
+        JsonObject first = cells[0]!.AsObject();
+        switch (difference)
+        {
+            case "missing state":
+                cells.RemoveAt(0);
+                break;
+            case "wrong backend":
+                first["acquisition"] = "headless";
+                break;
+            case "wrong checkout":
+                first["avalonia"]!["repositoryHead"] = new string('0', 40);
+                break;
+            case "duplicate cell":
+                cells[1] = first.DeepClone();
+                break;
+            case "changed styles":
+                WriteEntry("styles.axaml", "changed styles");
+                break;
+            case "changed capture":
+                WriteEntry(first["avalonia"]!["path"]!.GetValue<string>(), "replacement frame");
+                break;
+        }
+
+        JsonObject manifest = new()
+        {
+            ["schemaVersion"] = 1,
+            ["families"] = new JsonArray(new JsonObject
+            {
+                ["name"] = Family,
+                ["controls"] = new JsonArray(new JsonObject { ["type"] = "Button" }),
+                ["requiredStates"] = new JsonArray("pressed", "disabled"),
+                ["review"] = new JsonObject
+                {
+                    ["inputs"] = new JsonArray(input),
+                    ["repositoryFixture"] = "same-repository.json",
+                    ["themeEvidence"] = "theme-review.json",
+                    ["cells"] = cells,
+                },
+            }),
+        };
+        WriteEntry(FamilyPath, manifest.ToJsonString());
+
+        CompositionProofs proofs = CompositionEvidence.Read(root, FamilyPath, platformReceipt: null);
+
+        proofs.Controls["Button"].Family.Should().Be(Family);
+        proofs.VerifiedFamilies.Contains(Family).Should().Be(expected);
+        proofs.PlatformEvidence.Should().BeEmpty();
+
+        WriteEntry("View.axaml", """<Button xmlns="https://github.com/avaloniaui" />""");
+        WriteEntry("inventory.json", """
+            {
+              "analyzedCommit": "0123456789abcdef0123456789abcdef01234567",
+              "types": [],
+              "mappings": [
+                {"source":"View.cs","twin":"View.axaml","typeNames":[],"analysisStatus":"analyzed"}
+              ]
+            }
+            """);
+        const string ledgerPath = "ledger.json";
+        WriteEntry(ledgerPath, """
+            {
+              "components": [
+                {
+                  "source": "View.cs",
+                  "twin": "View.axaml",
+                  "complete": false,
+                  "axes": {
+                    "structural": {"status":"verified","note":"Reviewed members"},
+                    "functional": {"status":"partial","note":"One input path"},
+                    "visual": {"status":"gap","note":"The local layout still needs review"},
+                    "behavioralState": {"status":"unverified","note":""},
+                    "themingAndColor": {"status":"unverified","note":""},
+                    "platform": {"status":"unverified","note":""}
+                  }
+                }
+              ]
+            }
+            """);
+        CompositionResult result = CompositionRunner.Run(root, ledgerPath, "inventory.json", FamilyPath,
+            platformReceipt: null, "decisions.json", apply: true);
+        JsonObject axes = CompositionEvidence.Load(root, ledgerPath)["components"]![0]!["axes"]!.AsObject();
+        result.Components.Should().ContainSingle();
+        result.Components[0].Credits.Should().BeEquivalentTo(expected ? ["behavioralState", "themingAndColor"] : Array.Empty<string>());
+        CompositionEvidence.ReadString(axes["structural"]!.AsObject(), "status").Should().Be("verified");
+        CompositionEvidence.ReadString(axes["functional"]!.AsObject(), "status").Should().Be("partial");
+        CompositionEvidence.ReadString(axes["visual"]!.AsObject(), "status").Should().Be("gap");
+        CompositionEvidence.ReadString(axes["platform"]!.AsObject(), "status").Should().Be("unverified");
+        CompositionEvidence.ReadString(axes["behavioralState"]!.AsObject(), "status").Should().Be(expected ? "verified" : "unverified");
+        CompositionEvidence.ReadString(axes["themingAndColor"]!.AsObject(), "status").Should().Be(expected ? "verified" : "unverified");
+        string after = File.ReadAllText(Path.Combine(root, ledgerPath));
+        CompositionRunner.Run(root, ledgerPath, "inventory.json", FamilyPath, platformReceipt: null, "decisions.json", apply: true);
+        File.ReadAllText(Path.Combine(root, ledgerPath)).Should().Be(after);
+
+        if (expected)
+        {
+            WriteEntry("View.axaml.cs", "class View { bool NativeMode => OperatingSystem.IsWindows(); }");
+            CompositionResult changed = CompositionRunner.Run(root, ledgerPath, "inventory.json", FamilyPath,
+                platformReceipt: null, "decisions.json", apply: true);
+            changed.Components[0].Credits.Should().BeEmpty();
+            changed.Components[0].PlatformIssues.Should().ContainSingle().Which.Should().Contain("OperatingSystem");
+            JsonObject changedAxes = CompositionEvidence.Load(root, ledgerPath)["components"]![0]!["axes"]!.AsObject();
+            CompositionEvidence.ReadString(changedAxes["behavioralState"]!.AsObject(), "status").Should().Be("partial");
+            CompositionEvidence.ReadString(changedAxes["themingAndColor"]!.AsObject(), "status").Should().Be("partial");
+        }
+
+        JsonObject WriteEntry(string path, string contents)
+        {
+            string resolved = Path.Combine(root, path);
+            File.WriteAllText(resolved, contents);
+            return new JsonObject
+            {
+                ["path"] = path,
+                ["sha256"] = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(resolved))),
+            };
+        }
+    }
+
+    [TestCase("complete", true)]
+    [TestCase("changed sources", false)]
+    [TestCase("untracked sources", false)]
+    [TestCase("partial receipt", false)]
+    [TestCase("failed Linux", false)]
+    [TestCase("wrong backend", false)]
+    [TestCase("unconfined Flatpak", false)]
+    public void Platform_credit_should_require_a_current_full_gate_and_each_runtime(string difference, bool expected)
+    {
+        using TemporaryDirectory temporary = new();
+        string root = temporary.Path;
+        Directory.CreateDirectory(Path.Combine(root, "src"));
+        File.WriteAllText(Path.Combine(root, "src/Pure.cs"), "class Pure { }");
+        Git("init", "--quiet");
+        Git("add", "src/Pure.cs");
+        string tree = Git("write-tree");
+        Write(FamilyPath, new JsonObject { ["schemaVersion"] = 1, ["families"] = new JsonArray() });
+        const string receipt = "verification/run/receipt.json";
+        JsonArray legs =
+        [
+            new JsonObject
+            {
+                ["name"] = "linux",
+                ["status"] = difference == "failed Linux" ? "failed" : "passed",
+                ["filter"] = "Category!=VisualParityCapture",
+                ["passed"] = 12,
+                ["failed"] = 0,
+            },
+            new JsonObject { ["name"] = "windows-smoke", ["status"] = "passed" },
+            new JsonObject { ["name"] = "linux-runtime", ["status"] = "passed" },
+            new JsonObject { ["name"] = "flatpak", ["status"] = "passed" },
+        ];
+        Write(receipt, new JsonObject
+        {
+            ["level"] = "Exit",
+            ["status"] = "passed",
+            ["partial"] = difference == "partial receipt",
+            ["tree"] = tree,
+            ["legs"] = legs,
+        });
+        Write("verification/run/windows-smoke/smoke.json", new JsonObject { ["platform"] = "windows" });
+        Write("verification/run/linux-runtime/x11/smoke.json", new JsonObject { ["backend"] = "x11" });
+        Write("verification/run/linux-runtime/wayland/smoke.json", new JsonObject
+        {
+            ["backend"] = difference == "wrong backend" ? "x11" : "wayland",
+        });
+        Write("verification/run/flatpak-smoke/flatpak/smoke.json", new JsonObject
+        {
+            ["backend"] = "wayland",
+            ["x11Fallback"] = "passed",
+            ["confined"] = difference != "unconfined Flatpak",
+        });
+        if (difference == "changed sources")
+        {
+            File.AppendAllText(Path.Combine(root, "src/Pure.cs"), "\nclass NewType { }");
+        }
+        else if (difference == "untracked sources")
+        {
+            File.WriteAllText(Path.Combine(root, "src/Untracked.cs"), "class Untracked { }");
+        }
+
+        if (expected)
+        {
+            CompositionProofs proofs = CompositionEvidence.Read(root, FamilyPath, receipt);
+            proofs.PlatformEvidence.Should().Equal(receipt, "verification/run/windows-smoke/smoke.json",
+                "verification/run/linux-runtime/x11/smoke.json", "verification/run/linux-runtime/wayland/smoke.json",
+                "verification/run/flatpak-smoke/flatpak/smoke.json");
+        }
+        else
+        {
+            Action read = () => CompositionEvidence.Read(root, FamilyPath, receipt);
+            read.Should().Throw<InvalidDataException>();
+        }
+
+        string Git(params string[] arguments)
+        {
+            ProcessStartInfo start = new("git") { WorkingDirectory = root, RedirectStandardOutput = true };
+            foreach (string argument in arguments)
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            using Process process = Process.Start(start) ?? throw new InvalidOperationException("Could not start git.");
+            string output = process.StandardOutput.ReadToEnd();
+            process.WaitForExit();
+            process.ExitCode.Should().Be(0);
+            return output.Trim();
+        }
+
+        void Write(string path, JsonObject content)
+        {
+            string destination = Path.Combine(root, path);
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            File.WriteAllText(destination, content.ToJsonString());
+        }
+    }
+
+    [Test]
+    public void Update_should_keep_uncredited_sections_and_unmodified_rows_byte_identical()
+    {
+        const string original = """
+            {
+              "metadata": "keep",
+              "components": [
+                {
+                  "source": "first.cs",
+                  "complete": false,
+                  "axes": {
+                    "functional": {"status":"verified","platforms":["windows"]},
+                    "visual": {"status":"partial"},
+                    "platform": {"status":"unverified"}
+                  }
+                },
+                {
+                  "source": "second.cs",
+                  "complete": false,
+                  "axes": {"platform": {"status":"unverified"}}
+                }
+              ]
+            }
+            """;
+        JsonArray components = JsonNode.Parse(original)!["components"]!.AsArray();
+        JsonSerializerOptions options = new() { WriteIndented = true };
+        CompositionLedgerFile.Update(original, components, ["platform"], options).Should().Be(original);
+        components[0]!["axes"]!["platform"]!["status"] = "verified";
+
+        string updated = CompositionLedgerFile.Update(original, components, ["platform"], options);
+
+        updated.Should().Contain(""" "functional": {"status":"verified","platforms":["windows"]} """.Trim());
+        updated.Should().Contain(""" "visual": {"status":"partial"} """.Trim());
+        updated.Should().Contain(""" "axes": {"platform": {"status":"unverified"}} """.Trim());
+        JsonNode.Parse(updated)!["components"]![0]!["axes"]!["platform"]!["status"]!.GetValue<string>().Should().Be("verified");
+        CompositionLedgerFile.Update(updated, components, ["platform"], options).Should().Be(updated);
+    }
+
+    private sealed class TemporaryDirectory : IDisposable
+    {
+        internal string Path { get; } = Directory.CreateTempSubdirectory("composition-tests-").FullName;
+
+        public void Dispose()
+        {
+            foreach (string file in Directory.EnumerateFiles(Path, "*", SearchOption.AllDirectories))
+            {
+                File.SetAttributes(file, File.GetAttributes(file) & ~FileAttributes.ReadOnly);
+            }
+
+            Directory.Delete(Path, recursive: true);
+        }
+    }
+}

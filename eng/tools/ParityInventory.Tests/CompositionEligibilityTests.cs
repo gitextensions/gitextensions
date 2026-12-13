@@ -1,0 +1,106 @@
+﻿using AwesomeAssertions;
+using NUnit.Framework;
+
+namespace GitExtensions.ParityInventory.Tests;
+
+// parity-scaffolding: Exercises the control and platform conditions used to award composition credit.
+[TestFixture]
+public sealed class CompositionEligibilityTests
+{
+    private const string Markup = "View.axaml";
+    private const string Code = "View.axaml.cs";
+    private const string Family = "Button and icon button";
+    private static readonly Dictionary<string, CompositionControl> _controls = new(StringComparer.Ordinal)
+    {
+        ["Button"] = new(Family, ["gitextensions-dialog-action"]),
+    };
+
+    [Test]
+    public void Check_should_allow_a_verified_control_and_platform_neutral_code()
+    {
+        CompositionDecision decision = Check(
+            """<Button Classes="gitextensions-dialog-action">Continue</Button>""",
+            """
+            namespace Sample;
+            class View
+            {
+                // File.Exists is not used in this control.
+                string Caption => "OperatingSystem.IsWindows()";
+            }
+            """);
+
+        decision.Eligible.Should().BeTrue();
+        decision.Families.Should().Equal(Family);
+    }
+
+    [TestCase("""<Button Background="{DynamicResource GitExtensionsWindowBackgroundBrush}" />""", "Background")]
+    [TestCase("""<Button Classes="unreviewed" />""", "unreviewed")]
+    [TestCase("""<Button><Button.Template><ControlTemplate /></Button.Template></Button>""", "Button.Template")]
+    [TestCase("""<Button><Button.Styles><Style Selector="Button:pressed" /></Button.Styles></Button>""", "Button.Styles")]
+    [TestCase("""<TextBox />""", "TextBox")]
+    public void Check_should_require_a_family_review_and_reject_local_overrides(string xaml, string reason)
+    {
+        CompositionDecision decision = Check(xaml, "class View { }");
+
+        decision.Eligible.Should().BeFalse();
+        decision.ViewIssues.Should().Contain(message => message.Contains(reason, StringComparison.Ordinal));
+        decision.PlatformIssues.Should().BeEmpty();
+    }
+
+    [TestCase("class View { bool UseNative() => OperatingSystem.IsWindows(); }", "OperatingSystem")]
+    [TestCase("class View { void Open() => System.Diagnostics.Process.Start(\"git\"); }", "Process")]
+    [TestCase("class View { void Read() => new FileStream(\"file\", FileMode.Open); }", "FileStream")]
+    [TestCase("using LocalFile = System.IO.File; class View { bool Exists() => LocalFile.Exists(\"file\"); }", "File")]
+    [TestCase("class View { void Open() => _ = window.StorageProvider; }", "StorageProvider")]
+    [TestCase("using GitExtensions.Platform.Desktop; class View { }", "GitExtensions.Platform.Desktop")]
+    [TestCase("class View { bool UseNative() => GitExtensions.Platform.Desktop.NativeWork.Enabled; }", "Platform")]
+    [TestCase("class View { FileSystemAvatarCache cache = new(); }", "FileSystemAvatarCache")]
+    [TestCase("#if WINDOWS\nclass View { }\n#endif", "#if WINDOWS")]
+    public void Check_should_identify_platform_integration_even_with_verified_markup(string source, string reason)
+    {
+        CompositionDecision decision = Check("<Button />", source);
+
+        decision.ViewIssues.Should().BeEmpty();
+        decision.PlatformIssues.Should().ContainSingle(message => message.Contains(reason, StringComparison.Ordinal));
+        decision.Eligible.Should().BeFalse();
+    }
+
+    [TestCase("class View { void Colorize(Button control) => control.SetValue(Button.BackgroundProperty, Brushes.Red); }", "BackgroundProperty")]
+    [TestCase("class View { void Change(Button control) => control.Classes.Add(\"color-override\"); }", "Classes")]
+    [TestCase("class View { void Add(Panel parent) => parent.Children.Add(new Widget()); }", "constructs part of the control tree")]
+    public void Check_should_reject_presentation_overrides_created_in_code(string source, string reason)
+    {
+        CompositionDecision decision = Check("<Button />", source);
+
+        decision.ViewIssues.Should().Contain(message => message.Contains(reason, StringComparison.Ordinal));
+        decision.Eligible.Should().BeFalse();
+    }
+
+    [Test]
+    public void Check_should_require_the_native_matrix_before_crediting_a_known_family()
+    {
+        CompositionDecision decision = CompositionEligibility.Check(
+            new Dictionary<string, string> { [Markup] = """<Button xmlns="https://github.com/avaloniaui" />""" },
+            _controls, new HashSet<string>(StringComparer.Ordinal));
+
+        decision.Eligible.Should().BeFalse();
+        decision.Families.Should().Equal(Family);
+        decision.ViewIssues.Should().ContainSingle().Which.Should().Contain("native matrix is open");
+    }
+
+    [Test]
+    public void Check_should_inspect_programmatically_created_controls_from_code_behind()
+    {
+        CompositionDecision decision = Check("<Button />", "class View { OtherControl field = new(); }");
+
+        decision.ViewIssues.Should().ContainSingle().Which.Should().Contain("OtherControl");
+        decision.Eligible.Should().BeFalse();
+    }
+
+    private static CompositionDecision Check(string content, string code) =>
+        CompositionEligibility.Check(new Dictionary<string, string>
+        {
+            [Markup] = $"<Grid xmlns=\"https://github.com/avaloniaui\">{content}</Grid>",
+            [Code] = code,
+        }, _controls, new HashSet<string>([Family], StringComparer.Ordinal));
+}
