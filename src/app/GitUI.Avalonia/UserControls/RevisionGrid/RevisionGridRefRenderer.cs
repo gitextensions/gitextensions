@@ -26,7 +26,6 @@ namespace GitUI.UserControls.RevisionGrid;
 internal static class RevisionGridRefRenderer
 {
     private const int MarginRight = 5;
-    private const int OutlineWidth = 1;
     private static readonly double[] _dashPattern = [4, 4];
     private static readonly DashStyle DashedLine = new(_dashPattern, 0);
 
@@ -45,7 +44,8 @@ internal static class RevisionGridRefRenderer
 
     // Pixel width of the highlight frame drawn around a hovered ref label,
     // and the left-side offset used when drawing the nestled remote label.
-    private static int RefLabelHighlightWidth(double scale) => Scale(1, scale);
+    // Avalonia scales the logical width at the drawing surface.
+    private static float RefLabelHighlightWidth => 1;
 
     // WinForms scales and rounds individual dimensions in device pixels before layout.
     private static int Scale(int dimension, double scale) => (int)Math.Round(dimension * scale);
@@ -820,8 +820,9 @@ internal static class RevisionGridRefRenderer
 
             // frame
             // The context already uses physical pixels. Align the fill with its frame.
-            Pen outline = new(OutlineBrush, OutlineWidth, IsDashed ? DashedLine : null);
-            using (PixelStrokeAlignment.Push(context, OutlineWidth, renderScaling: 1, pixelOrigin))
+            const int outlineWidth = 1;
+            Pen outline = new(OutlineBrush, outlineWidth, IsDashed ? DashedLine : null);
+            using (PixelStrokeAlignment.Push(context, outlineWidth, renderScaling: 1, pixelOrigin))
             {
                 context.DrawGeometry(background, outline, geometry);
             }
@@ -910,7 +911,7 @@ internal static class RevisionGridRefRenderer
         {
             if (IsHighlighted)
             {
-                int width = RefLabelHighlightWidth(_renderScaling);
+                int width = (int)Math.Round(RefLabelHighlightWidth * _renderScaling);
                 using DrawingContext.PushedState alignment = PixelStrokeAlignment.Push(context, width, renderScaling: 1, pixelOrigin);
                 context.DrawGeometry(null,
                     new Pen(RefBrush, width, IsDashed ? DashedLine : null),
