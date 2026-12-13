@@ -1,5 +1,6 @@
 ﻿using GitCommands;
 using GitCommands.UserRepositoryHistory;
+using GitCommands.Utils;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitExtUtils.GitUI;

@@ -2,6 +2,7 @@
 
 using System.Diagnostics.Contracts;
 using GitCommands;
+using GitCommands.Utils;
 using GitExtensions.Extensibility.Git;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;

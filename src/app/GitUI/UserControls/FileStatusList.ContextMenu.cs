@@ -3,6 +3,7 @@ using GitCommands;
 using GitCommands.Git;
 using GitCommands.Git.Extended;
 using GitCommands.Settings;
+using GitCommands.Utils;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;

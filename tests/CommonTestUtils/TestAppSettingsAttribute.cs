@@ -1,4 +1,5 @@
 ﻿using GitCommands;
+using GitCommands.Utils;
 using NUnit.Framework;
 using NUnit.Framework.Interfaces;
 

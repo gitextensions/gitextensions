@@ -4,6 +4,7 @@ using CommonTestUtils;
 using GitCommands;
 using GitCommands.Config;
 using GitCommands.Git;
+using GitCommands.Utils;
 using GitExtensions.Extensibility;
 
 namespace GitCommandsTests;

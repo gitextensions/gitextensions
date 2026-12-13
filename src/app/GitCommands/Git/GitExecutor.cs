@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using GitCommands.Utils;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 

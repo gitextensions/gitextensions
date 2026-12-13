@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel;
 using System.Text;
 using GitCommands;
+using GitCommands.Utils;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;

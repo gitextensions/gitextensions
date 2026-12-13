@@ -1,6 +1,7 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using GitCommands;
+using GitCommands.Utils;
 
 namespace GitUI.ConsoleEmulation.Mintty;
 

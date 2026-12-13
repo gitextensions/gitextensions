@@ -1,6 +1,7 @@
 ﻿using System.Runtime.InteropServices;
 using System.Text;
 using GitCommands;
+using GitCommands.Utils;
 using GitExtUtils;
 
 namespace GitUI;

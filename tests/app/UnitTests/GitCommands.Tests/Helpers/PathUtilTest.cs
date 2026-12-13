@@ -1,4 +1,4 @@
-﻿using GitCommands;
+﻿using GitCommands.Utils;
 
 namespace GitCommandsTests.Helpers;
 public class PathUtilTest

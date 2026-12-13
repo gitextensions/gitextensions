@@ -2,6 +2,7 @@
 using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
+using GitCommands.Utils;
 using NSubstitute;
 
 namespace GitCommandsTests.Git;

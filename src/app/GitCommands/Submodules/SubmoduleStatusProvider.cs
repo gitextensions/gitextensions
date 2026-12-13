@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using GitCommands.Git;
+using GitCommands.Utils;
 using GitExtensions.Extensibility.Git;
 using GitUI;
 using Microsoft;
