@@ -23,6 +23,19 @@
     }
   ],
   "deviations": [
+    {
+      "typeName": "GitUI.LeftPanel.RepoObjectsTree",
+      "category": "comments",
+      "code": "comment.missing",
+      "path": "comment/LeftPanel/RepoObjectsTree.cs/constructor:RepoObjectsTree()/body/2",
+      "originalPart": "LeftPanel/RepoObjectsTree.cs",
+      "originalValue": "A small worktree in the bottom right corner, for a branch checked out in another worktree.",
+      "reason": "codeMoved",
+      "twinPart": "Compat/NativeTreeWorktreeImage.cs",
+      "targetTypeName": "GitUI.Compat.NativeTreeWorktreeImage",
+      "targetMember": "method:Draw(DrawingContext context, Rect sourceRect, Rect destRect)",
+      "rationale": "Avalonia draws the composed branch and worktree images in the shared tree image slot."
+    },
     {"typeName":"GitUI.CommandsDialogs.SettingsDialog.Pages.GitSettingsPage","code":"member.extra","path":"member/field:_credentials","twinPart":"CommandsDialogs/SettingsDialog/Pages/GitSettingsPage.axaml.cs","twinAccessibility":"private","twinSignature":"CredentialOptions? _credentials","rationale":"Linux offers the built-in keyring and retains the mounted controls for the settings page load and save lifecycle."},
     {"typeName":"GitUI.Blame.BlameControl","category":"designer-properties","code":"designer-property.value","path":"designer-property/BlameAuthor.IsReadOnly","originalPart":"UserControls/BlameControl.Designer.cs","originalValue":"false","reason":"nativeEquivalent","nativeImplementation":"src/app/GitUI.Avalonia/UserControls/BlameControl.axaml.cs#BlameControl","nativeTest":"tests/app/UnitTests/GitUI.Avalonia.Tests/BlameControlTests.cs#BlameControl_should_construct","rationale":"The original sets the Designer value before its constructor makes both Blame viewers read-only. The native constructor applies that effective value.","twinPart":"UserControls/BlameControl.axaml.cs","twinValue":"true"},
     {"typeName":"GitUI.Blame.BlameControl","category":"designer-properties","code":"designer-property.value","path":"designer-property/BlameFile.IsReadOnly","originalPart":"UserControls/BlameControl.Designer.cs","originalValue":"false","reason":"nativeEquivalent","nativeImplementation":"src/app/GitUI.Avalonia/UserControls/BlameControl.axaml.cs#BlameControl","nativeTest":"tests/app/UnitTests/GitUI.Avalonia.Tests/BlameControlTests.cs#BlameControl_should_construct","rationale":"The original sets the Designer value before its constructor makes both Blame viewers read-only. The native constructor applies that effective value.","twinPart":"UserControls/BlameControl.axaml.cs","twinValue":"true"},

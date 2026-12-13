@@ -104,9 +104,15 @@ public sealed class RepoObjectsTreeLifetimeTests
             int initialSubscriptions = source.SubscriptionCount;
             Tree[] initialRoots = CurrentRoots(control);
             Tree bisectTree = control.GetTestAccessor().BisectTree;
+            LocalBranchTree branches = initialRoots.OfType<LocalBranchTree>().Single();
             initialRoots.Should().NotContain(bisectTree, "the source only shows the Bisect tree during a bisect");
-            source.TreeSubscribers.Should().BeEquivalentTo(initialRoots.Append(bisectTree),
-                "the source creates the Bisect tree and its subscription before showing the root");
+            source.TreeSubscribers.Should().HaveCount(initialRoots.Length + 2);
+            foreach (Tree expectedSubscriber in initialRoots.Append(bisectTree))
+            {
+                int expectedCount = ReferenceEquals(expectedSubscriber, branches) ? 2 : 1;
+                source.TreeSubscribers.Count(subscriber => ReferenceEquals(subscriber, expectedSubscriber)).Should().Be(expectedCount);
+            }
+
             using SKBitmap before = Capture(window, theme, "before", source, refreshCount: 0);
 
             for (int iteration = 0; iteration < refreshCount; iteration++)
@@ -139,7 +145,7 @@ public sealed class RepoObjectsTreeLifetimeTests
             window?.Close();
             if (control is not null)
             {
-                foreach (Tree root in source.TreeSubscribers)
+                foreach (Tree root in source.TreeSubscribers.Distinct())
                 {
                     root.Dispose();
                 }

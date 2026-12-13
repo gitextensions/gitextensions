@@ -456,6 +456,19 @@ public sealed partial class RepoObjectsTree : GitModuleControl
             treeMain.ItemsSource = visibleRoots;
         }
 
+        // Avalonia keeps all root models registered, even when their items are hidden.
+        foreach (Tree tree in _rootNodes)
+        {
+            if (visibleRoots.Contains(tree.TreeViewNode))
+            {
+                tree.Attached();
+            }
+            else
+            {
+                tree.Detached();
+            }
+        }
+
         // Framework constraint: Avalonia keeps a removed item selected, where the native tree drops it.
         TreeViewItem? shownRoot = treeMain.SelectedItem as TreeViewItem;
         while (shownRoot?.Parent is TreeViewItem parent)
@@ -572,6 +585,52 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         treeMain.SelectedItem = node.TreeViewNode;
     }
 
+    /// <summary>
+    ///  Selects the node of the worktree in which the branch is checked out.
+    /// </summary>
+    private void ShowWorktree(LocalBranchNode branch)
+    {
+        if (branch.Worktree is { } worktree && _worktreeTree.FindWorktree(worktree.Path) is { } node)
+        {
+            RevealNode(node);
+        }
+    }
+
+    /// <summary>
+    ///  Selects the node of the branch checked out in the worktree.
+    /// </summary>
+    private void ShowBranch(WorktreeNode worktree)
+    {
+        if (FindBranch(worktree) is { } node)
+        {
+            RevealNode(node);
+        }
+    }
+
+    // A hidden tree keeps the nodes it had, which are not shown and may be outdated.
+    // Switching to another repository clears the tree view, but keeps the nodes of the previous one until the next load.
+    // Avalonia keeps hidden roots registered and exposes collapsed branches through the model.
+    private LocalBranchNode? FindBranch(WorktreeNode worktree)
+        => worktree.Worktree is { HeadType: GitWorktreeHeadType.Branch, Branch: string branch } && treeMain.Items.Contains(_branchesTree.TreeViewNode)
+            ? _branchesTree.DepthEnumerator<LocalBranchNode>().FirstOrDefault(node => node.FullPath == branch)
+            : null;
+
+    /// <summary>
+    ///  Selects the node like a click does, expanding the folders and the tree containing it.
+    /// </summary>
+    private void RevealNode(Node node)
+    {
+        // Avalonia exposes parent items through the logical tree and uses IsExpanded for expansion.
+        for (TreeNode? parent = node.TreeViewNode.Parent as TreeNode; parent is not null; parent = parent.Parent as TreeNode)
+        {
+            parent.IsExpanded = true;
+        }
+
+        SelectNode(node, multiple: false, includingDescendants: false);
+        treeMain.SelectedItem = node.TreeViewNode;
+        EnsureVerticallyVisible(node.TreeViewNode);
+    }
+
     protected override void OnRuntimeLoad()
     {
         base.OnRuntimeLoad();
@@ -584,6 +643,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         ((IDisposable)_txtBranchCriterion).Dispose();
         _selectionCancellationTokenSequence.Dispose();
         _bisectCancellationTokenSequence.Dispose();
+        _worktreeTree?.Dispose();
         _bisectTree?.Dispose();
         base.DisposeCustomResources();
     }
@@ -658,6 +718,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         };
 
         _worktreeTree = new WorktreeTree(rootNode, UICommandsSource) { OwnerControl = this };
+        _worktreeTree.BranchWorktreesChanged += worktreeByBranch => _branchesTree.SetWorktrees(worktreeByBranch);
         AddTree(_worktreeTree);
     }
 
@@ -761,8 +822,6 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         }
 
         ApplyRoots();
-
-        tree.Attached();
     }
 
     internal void FocusTree()
@@ -1137,10 +1196,13 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         public Avalonia.Controls.ContextMenu ContextMenu => _repoObjectsTree.menuMain;
         public TreeView TreeView => _repoObjectsTree.treeMain;
         public Tree BisectTree => _repoObjectsTree._bisectTree;
+        public LocalBranchTree BranchTree => _repoObjectsTree._branchesTree;
         public WorktreeTree WorktreeTree => _repoObjectsTree._worktreeTree;
         public Tree TagTree => _repoObjectsTree._tagTree;
 
         public void AddTree(Tree tree) => _repoObjectsTree.AddTree(tree);
+
+        public void RemoveTree(Tree tree) => _repoObjectsTree.RemoveTree(tree);
 
         public void SelectTree(Tree tree)
         {

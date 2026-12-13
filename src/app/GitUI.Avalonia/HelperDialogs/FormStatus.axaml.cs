@@ -136,7 +136,6 @@ public partial class FormStatus : GitExtensionsDialog
     public static void ShowErrorDialog(IWin32Window? owner, IGitUICommands commands, string text, params string[] output)
     {
         using FormStatus form = new(commands, consoleEmulatorsRegistry: PlainTextConsoleEmulatorsRegistry.Instance, useDialogSettings: true);
-        form.Text = text;
         if (output?.Length > 0)
         {
             IPlainTextConsoleCommandRunner commandRunner = (IPlainTextConsoleCommandRunner)form.ConsoleCommandRunner;
@@ -153,7 +152,7 @@ public partial class FormStatus : GitExtensionsDialog
         form.Abort.IsVisible = false;
 
         // We know that an operation (whatever it may have been) has failed, so set the error state.
-        form.Done(isSuccess: false);
+        form.Done(isSuccess: false, text);
 
         form.ShowDialog(owner);
     }
@@ -193,7 +192,7 @@ public partial class FormStatus : GitExtensionsDialog
         }
     }
 
-    private protected void Done(bool isSuccess)
+    private protected void Done(bool isSuccess, string? text = null)
     {
         if (_consoleClosed)
         {
@@ -226,7 +225,10 @@ public partial class FormStatus : GitExtensionsDialog
         if (isSuccess && (_useDialogSettings && AppSettings.CloseProcessDialog))
         {
             Close();
+            return;
         }
+
+        Text = text ?? (isSuccess ? TranslatedStrings.Done : TranslatedStrings.Error);
     }
 
     private protected void Reset()
@@ -260,11 +262,7 @@ public partial class FormStatus : GitExtensionsDialog
             TaskbarProgress.SetProgress(TaskbarProgressBarState.Normal, progressValue, 100);
         }
 
-        // Show last progress message in the title, unless it's showing in the control body already
-        if (EmbeddedConsoleCommandRunner.GetPlainTextRunner(ConsoleCommandRunner) is not null)
-        {
-            Text = text;
-        }
+        Text = text;
     }
 
     private void Start()
