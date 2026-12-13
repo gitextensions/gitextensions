@@ -48,10 +48,10 @@ public sealed class RevisionGraphRevision
     /// <summary>
     /// This method is called to ensure that the score is higher than a given score.
     /// E.g. the score needs to be higher that the score of its children.
-    /// Warning: On big repositories, this method could be **really** costly.
+    /// The ancestors are raised as well, as far as needed to keep their scores above their children's.
     /// </summary>
     /// <param name="minimalScore">The minimal score to set.</param>
-    /// <returns>true if Score was updated.</returns>
+    /// <returns>The highest score set, at least the current score.</returns>
     public int EnsureScoreIsAbove(int minimalScore)
     {
         if (minimalScore <= Score)
@@ -59,23 +59,27 @@ public sealed class RevisionGraphRevision
             return Score;
         }
 
-        Score = minimalScore;
-
         if (ParentCount == 0)
         {
+            Score = minimalScore;
             return Score;
         }
 
-        int traversalCount = 0;
+        // Before this call, every parent has a higher score than its children. So ordering by the previous
+        // score is a topological order. Raising the ancestors in this order, every ancestor is processed
+        // after all of its affected children, i.e. with its final score, and is visited once only.
+        // (A depth-first traversal may raise and traverse the same ancestors again for each path to them,
+        // which is quadratic or worse for git-log orders other than topo-order.)
+        PriorityQueue<RevisionGraphRevision, int> queue = new();
+        HashSet<RevisionGraphRevision> queued = [this];
+        queue.Enqueue(this, Score);
+        Score = minimalScore;
         int maxScore = Score;
 
-        Stack<RevisionGraphRevision> stack = new(_initialParentStackCapacity);
-        stack.Push(this);
-        while (stack.Count > 0)
+        while (queue.TryDequeue(out RevisionGraphRevision? revision, out _))
         {
-            RevisionGraphRevision revision = stack.Pop();
+            queued.Remove(revision);
 
-            RevisionGraphRevision? previous = null;
             foreach (RevisionGraphSegment segment in revision._startSegments)
             {
                 RevisionGraphRevision parent = segment.Parent;
@@ -84,41 +88,14 @@ public sealed class RevisionGraphRevision
                     continue;
                 }
 
-                traversalCount++;
+                if (queued.Add(parent))
+                {
+                    queue.Enqueue(parent, parent.Score);
+                }
+
                 parent.Score = revision.Score + 1;
-
                 maxScore = Math.Max(parent.Score, maxScore);
-
-                // Without using a collection (due to performance cost),
-                // try to queue first parent with a more complex history (i.e. more parents)
-                // by comparing **only** with previous sibling.
-                if (previous is null)
-                {
-                    previous = parent;
-                }
-                else
-                {
-                    if (previous._startSegments.Count >= parent._startSegments.Count)
-                    {
-                        stack.Push(previous);
-                        previous = parent;
-                    }
-                    else
-                    {
-                        stack.Push(parent);
-                    }
-                }
             }
-
-            if (previous is not null)
-            {
-                stack.Push(previous);
-            }
-        }
-
-        if (traversalCount > 1_000_000)
-        {
-            Debug.WriteLine($"performance: Consider enabling git log commit sorting... (CommitId: {Objectid} / Traversal count: {traversalCount})");
         }
 
         return maxScore;
