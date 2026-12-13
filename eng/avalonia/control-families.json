@@ -1,0 +1,505 @@
+{
+  "schemaVersion": 1,
+  "families": [
+    {
+      "name": "Button and icon button",
+      "controls": [
+        {
+          "type": "Button",
+          "styleClasses": [
+            "gitextensions-dialog-action",
+            "gitextensions-native-dialog-action",
+            "gitextensions-icon-only"
+          ]
+        },
+        {
+          "type": "IconButton",
+          "styleClasses": [
+            "gitextensions-dialog-action",
+            "gitextensions-native-dialog-action",
+            "gitextensions-icon-only"
+          ]
+        },
+        {
+          "type": "using:GitUI.Compat.IconButton",
+          "styleClasses": [
+            "gitextensions-dialog-action",
+            "gitextensions-native-dialog-action",
+            "gitextensions-icon-only"
+          ]
+        }
+      ],
+      "requiredStates": [
+        "normal",
+        "hover",
+        "pressed",
+        "keyboard focus",
+        "pointer focus",
+        "default",
+        "disabled text",
+        "disabled image",
+        "image with text",
+        "narrow ellipsis"
+      ]
+    },
+    {
+      "name": "CheckBox and RadioButton",
+      "controls": [
+        {
+          "type": "CheckBox",
+          "styleClasses": [
+            "gitextensions-compact-checkboxes"
+          ]
+        },
+        {
+          "type": "RadioButton",
+          "styleClasses": [
+            "gitextensions-compact-checkboxes"
+          ]
+        }
+      ],
+      "requiredStates": [
+        "checkbox unchecked normal",
+        "checkbox unchecked hover",
+        "checkbox unchecked pressed",
+        "checkbox unchecked keyboard focus",
+        "checkbox unchecked pointer focus",
+        "checkbox unchecked disabled",
+        "checkbox checked normal",
+        "checkbox checked hover",
+        "checkbox checked pressed",
+        "checkbox checked keyboard focus",
+        "checkbox checked pointer focus",
+        "checkbox checked disabled",
+        "checkbox indeterminate normal",
+        "checkbox indeterminate hover",
+        "checkbox indeterminate pressed",
+        "checkbox indeterminate keyboard focus",
+        "checkbox indeterminate pointer focus",
+        "checkbox indeterminate disabled",
+        "radio unchecked normal",
+        "radio unchecked hover",
+        "radio unchecked pressed",
+        "radio unchecked keyboard focus",
+        "radio unchecked pointer focus",
+        "radio unchecked disabled",
+        "radio checked normal",
+        "radio checked hover",
+        "radio checked pressed",
+        "radio checked keyboard focus",
+        "radio checked pointer focus",
+        "radio checked disabled",
+        "three-state click cycle"
+      ]
+    },
+    {
+      "name": "TextBox and PasswordInput",
+      "controls": [
+        {
+          "type": "TextBox",
+          "styleClasses": [
+            "gitextensions-borderless-readonly",
+            "winforms-watermark"
+          ]
+        },
+        {
+          "type": "PasswordInput",
+          "styleClasses": [
+            "gitextensions-borderless-readonly",
+            "winforms-watermark"
+          ]
+        },
+        {
+          "type": "using:GitUI.UserControls.PasswordInput",
+          "styleClasses": [
+            "gitextensions-borderless-readonly",
+            "winforms-watermark"
+          ]
+        },
+        {
+          "type": "using:GitUI.Compat.WinFormsEvents.TextBox",
+          "styleClasses": [
+            "gitextensions-borderless-readonly",
+            "winforms-watermark"
+          ]
+        }
+      ],
+      "requiredStates": [
+        "empty",
+        "watermark",
+        "filled",
+        "keyboard focus",
+        "pointer focus",
+        "focused selection",
+        "unfocused selection",
+        "read-only",
+        "disabled",
+        "multiline scrolling",
+        "caret",
+        "context cut",
+        "context copy",
+        "context paste",
+        "context select all",
+        "IME",
+        "password mask"
+      ]
+    },
+    {
+      "name": "ComboBox and NumericUpDown",
+      "controls": [
+        {
+          "type": "ComboBox",
+          "styleClasses": []
+        },
+        {
+          "type": "ComboBoxItem",
+          "styleClasses": []
+        },
+        {
+          "type": "NumericUpDown",
+          "styleClasses": []
+        },
+        {
+          "type": "using:GitUI.Compat.WinFormsEvents.ComboBox",
+          "styleClasses": []
+        }
+      ],
+      "requiredStates": [
+        "fixed closed",
+        "fixed hover",
+        "fixed pressed",
+        "fixed focus",
+        "fixed disabled",
+        "fixed drop-down",
+        "drop-down scroll",
+        "selected item",
+        "editable invalid",
+        "editable autocomplete",
+        "spin hover",
+        "spin pressed",
+        "spin disabled",
+        "keyboard increment and decrement",
+        "minimum clamp",
+        "maximum clamp"
+      ]
+    },
+    {
+      "name": "ListBox and DataGridView",
+      "controls": [
+        {
+          "type": "ListBox",
+          "styleClasses": [
+            "gitextensions-dense-items",
+            "gitextensions-stretch-items"
+          ]
+        },
+        {
+          "type": "ListBoxItem",
+          "styleClasses": [
+            "gitextensions-dense-items",
+            "gitextensions-stretch-items"
+          ]
+        }
+      ],
+      "requiredStates": [
+        "row hover",
+        "focused selection",
+        "unfocused selection",
+        "mouse rubber band",
+        "keyboard range",
+        "Ctrl multi-select",
+        "header hover",
+        "header sort",
+        "column alignment",
+        "row height",
+        "alternating colors",
+        "empty",
+        "drag"
+      ]
+    },
+    {
+      "name": "TreeView",
+      "controls": [
+        {
+          "type": "TreeView",
+          "styleClasses": [
+            "gitextensions-native-tree",
+            "gitextensions-explorer-tree",
+            "gitextensions-hide-tree-selection"
+          ]
+        },
+        {
+          "type": "TreeViewItem",
+          "styleClasses": [
+            "gitextensions-native-tree",
+            "gitextensions-explorer-tree",
+            "gitextensions-hide-tree-selection"
+          ]
+        },
+        {
+          "type": "NativeTreeViewItem",
+          "styleClasses": [
+            "gitextensions-native-tree",
+            "gitextensions-explorer-tree",
+            "gitextensions-hide-tree-selection"
+          ]
+        },
+        {
+          "type": "using:GitUI.Compat.NativeTreeViewItem",
+          "styleClasses": [
+            "gitextensions-native-tree",
+            "gitextensions-explorer-tree",
+            "gitextensions-hide-tree-selection"
+          ]
+        }
+      ],
+      "requiredStates": [
+        "expand and collapse",
+        "expander hit",
+        "hierarchy",
+        "indentation",
+        "node icons",
+        "focused selection",
+        "unfocused selection",
+        "hover",
+        "checked node",
+        "horizontal scroll",
+        "vertical scroll",
+        "arrow input",
+        "asterisk",
+        "Home and End",
+        "rename",
+        "disabled"
+      ]
+    },
+    {
+      "name": "Menu and ToolStrip",
+      "controls": [
+        {
+          "type": "Menu",
+          "styleClasses": []
+        },
+        {
+          "type": "ContextMenu",
+          "styleClasses": []
+        },
+        {
+          "type": "MenuItem",
+          "styleClasses": []
+        },
+        {
+          "type": "MenuFlyout",
+          "styleClasses": []
+        },
+        {
+          "type": "ToolStripMenuItem",
+          "styleClasses": []
+        },
+        {
+          "type": "ContextMenuStrip",
+          "styleClasses": []
+        },
+        {
+          "type": "using:GitUI.Compat.WinFormsControls.ToolStripMenuItem",
+          "styleClasses": []
+        },
+        {
+          "type": "using:GitUI.Compat.WinFormsControls.ContextMenuStrip",
+          "styleClasses": []
+        },
+        {
+          "type": "NativeToolStrip",
+          "styleClasses": []
+        },
+        {
+          "type": "using:GitUI.Compat.NativeToolStrip",
+          "styleClasses": []
+        },
+        {
+          "type": "SplitButton",
+          "styleClasses": []
+        },
+        {
+          "type": "ToolStripSplitButton",
+          "styleClasses": []
+        },
+        {
+          "type": "ToolStripDropDownButton",
+          "styleClasses": []
+        },
+        {
+          "type": "using:GitUI.Compat.WinFormsControls.ToolStripSplitButton",
+          "styleClasses": []
+        },
+        {
+          "type": "using:GitUI.Compat.WinFormsControls.ToolStripDropDownButton",
+          "styleClasses": []
+        }
+      ],
+      "requiredStates": [
+        "top-level open",
+        "submenu open",
+        "checked item",
+        "icon column",
+        "shortcut column",
+        "separator",
+        "disabled item",
+        "mnemonic",
+        "arrow input",
+        "Escape",
+        "right-click position",
+        "one-item popup",
+        "nested popup",
+        "toolbar hover",
+        "toolbar pressed",
+        "toolbar checked",
+        "split primary",
+        "split arrow",
+        "toolbar drop-down",
+        "narrow overflow",
+        "embedded ComboBox",
+        "embedded TextBox"
+      ]
+    },
+    {
+      "name": "TabControl, splitter, ScrollBar",
+      "controls": [
+        {
+          "type": "TabControl",
+          "styleClasses": []
+        },
+        {
+          "type": "TabItem",
+          "styleClasses": []
+        },
+        {
+          "type": "GridSplitter",
+          "styleClasses": []
+        },
+        {
+          "type": "ScrollBar",
+          "styleClasses": []
+        },
+        {
+          "type": "ScrollViewer",
+          "styleClasses": []
+        }
+      ],
+      "requiredStates": [
+        "selected tab",
+        "unselected tab",
+        "tab hover",
+        "tab focus",
+        "tab strip and inset",
+        "Ctrl+Tab",
+        "splitter hit area",
+        "splitter hover cursor",
+        "splitter drag",
+        "collapsed pane",
+        "restored splitter",
+        "scrollbar width",
+        "scroll arrow",
+        "thumb minimum",
+        "reserved scrollbar",
+        "scrollbar hover",
+        "scrollbar pressed"
+      ]
+    },
+    {
+      "name": "Tooltip and editor",
+      "controls": [
+        {
+          "type": "ToolTip",
+          "styleClasses": []
+        },
+        {
+          "type": "TextEditor",
+          "styleClasses": []
+        },
+        {
+          "type": "using:AvaloniaEdit.TextEditor",
+          "styleClasses": []
+        },
+        {
+          "type": "XhtmlTextBlock",
+          "styleClasses": []
+        },
+        {
+          "type": "using:GitUI.Compat.XhtmlTextBlock",
+          "styleClasses": []
+        }
+      ],
+      "requiredStates": [
+        "tooltip delay",
+        "tooltip position",
+        "multiline tooltip",
+        "disabled tooltip owner",
+        "translated tooltip",
+        "editor selection",
+        "current line",
+        "gutter",
+        "diff colors",
+        "spelling",
+        "find bar",
+        "editor context menu",
+        "wheel",
+        "Alt-wheel",
+        "Shift-wheel",
+        "caret persistence",
+        "scroll persistence",
+        "read-only",
+        "focus transfer"
+      ]
+    },
+    {
+      "name": "Windows and dialogs",
+      "controls": [
+        {
+          "type": "Window",
+          "styleClasses": []
+        },
+        {
+          "type": "GitExtensionsDialog",
+          "styleClasses": []
+        },
+        {
+          "type": "using:GitUI.Compat.GitExtensionsDialog",
+          "styleClasses": []
+        },
+        {
+          "type": "GitExtensionsForm",
+          "styleClasses": []
+        },
+        {
+          "type": "GitExtensionsFormBase",
+          "styleClasses": []
+        },
+        {
+          "type": "using:GitUI.GitExtensionsForm",
+          "styleClasses": []
+        },
+        {
+          "type": "using:GitUI.Compat.GitExtensionsFormBase",
+          "styleClasses": []
+        }
+      ],
+      "requiredStates": [
+        "initial size",
+        "centering",
+        "minimum size",
+        "resize",
+        "persisted position",
+        "title",
+        "icon",
+        "modal ownership",
+        "reactivation",
+        "Enter",
+        "Escape",
+        "tab order",
+        "default action",
+        "cancel action",
+        "close confirmation"
+      ]
+    }
+  ]
+}

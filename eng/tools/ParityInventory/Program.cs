@@ -29,6 +29,17 @@ internal static class Program
                 return 0;
             }
 
+            if (args.FirstOrDefault()?.Equals("compose", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                CompositionOptions composition = CompositionOptions.Parse(args);
+                CompositionResult result = CompositionRunner.Run(composition.Repository, composition.Ledger, composition.Inventory,
+                    composition.Families, composition.PlatformReceipt, composition.Report, composition.Apply);
+                int credits = result.Components.Sum(component => component.Credits.Count);
+                Console.WriteLine($"Checked {result.Components.Count} ledger rows using {result.VerifiedFamilies.Count} verified shared control families. "
+                    + $"{credits} credits {(composition.Apply ? "written" : "available")}.");
+                return 0;
+            }
+
             InventoryOptions options = InventoryOptions.Parse(args);
             InventoryReport report = InventoryRunner.Run(options);
             Console.WriteLine(
