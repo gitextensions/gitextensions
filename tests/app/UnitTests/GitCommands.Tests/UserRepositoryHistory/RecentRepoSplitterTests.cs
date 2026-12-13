@@ -4,7 +4,7 @@ namespace GitCommandsTests.UserRepositoryHistory;
 public class RecentRepoSplitterTests
 {
     private const string _relativeLongRepoPath = @"this\is\a\very_very_very_very_very_very_very\long\repo_path";
-    private static readonly string repoPathInUserFolder = Path.Combine(Path.GetTempPath(), _relativeLongRepoPath);
+    private static readonly string repoPathInUserFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "Local", "Temp", _relativeLongRepoPath);
     private static readonly string repoAnchoredInTopPath1 = @"C:\this\is\a\repo_anchored_in_top_path1\";
     private static readonly string repoAnchoredInTopPath2 = @"C:\this\is\a\repo_anchored_in_top_path2\";
     private static readonly string repoAnchoredInRecentPath = @"C:\this\is\a\repo_anchored_in_recent_path\";
@@ -242,6 +242,7 @@ public class RecentRepoSplitterTests
     }
 
     [Test]
+    [Platform(Include = "Win")]
     public void SplitRecentRepos_Should_not_shorten_but_handle_user_folder_as_caption()
     {
         List<Repository> history =
@@ -264,6 +265,7 @@ public class RecentRepoSplitterTests
     }
 
     [Test]
+    [Platform(Include = "Win")]
     public void SplitRecentRepos_Should_display_middle_dots_in_caption()
     {
         // Warning: Able to shorten only an existing folder path
