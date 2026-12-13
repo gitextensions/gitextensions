@@ -1,6 +1,7 @@
 ﻿using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
+using GitExtensions.Extensibility.Git;
 using GitUI;
 using GitUI.CommandsDialogs.WorktreeDialog;
 
@@ -53,32 +54,40 @@ public class FormManageWorktreeTests
     }
 
     [Test]
-    public void Quick_search_should_select_the_worktree_whose_path_or_branch_matches()
+    public void Filter_should_have_the_focus_when_the_dialog_opens()
     {
         RunFormTest(_referenceRepository.Module, form =>
         {
-            form.GetTestAccessor().TypeInWorktreeList("LINK");
+            FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
 
-            SelectedRowIndex(form).Should().Be(1);
+            form.ActiveControl.Should().BeSameAs(accessor.WorktreeFilter);
+            accessor.WorktreeFilter.AccessibilityObject.Name.Should().Be(accessor.WorktreeFilterLabel.Text.Replace("&", string.Empty));
         });
     }
 
     [Test]
-    public void Quick_search_should_keep_the_selection_when_nothing_matches()
+    public void Filter_should_show_and_select_the_worktrees_whose_path_or_branch_matches()
     {
-        GitModule worktreeModule = new(new GitExecutorProvider(new GitDirectoryResolver()), _worktreePath);
-
-        RunFormTest(worktreeModule, form =>
+        RunFormTest(_referenceRepository.Module, form =>
         {
-            form.GetTestAccessor().TypeInWorktreeList("no such worktree");
+            FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
+            IEnumerable<DataGridViewRow> rows = accessor.Worktrees.Rows.Cast<DataGridViewRow>();
 
-            SelectedRowIndex(form).Should().Be(1);
+            accessor.WorktreeFilter.Text = "LINK";
+            rows.Should().ContainSingle().Which.Selected.Should().BeTrue();
+            rows.Single().DataBoundItem.Should().BeOfType<GitWorktree>().Which.Branch.Should().Be("linked");
+
+            accessor.WorktreeFilter.Text = "no such worktree";
+            rows.Should().BeEmpty();
+
+            accessor.WorktreeFilter.Clear();
+            rows.Should().HaveCount(2);
+            SelectedRowIndex(form).Should().Be(0, "the open worktree is selected again");
         });
     }
 
-    private static int SelectedRowIndex(Form form)
-        => ((DataGridView)form.Controls.Find("Worktrees", searchAllChildren: true).Single())
-            .SelectedRows.Cast<DataGridViewRow>().Single().Index;
+    private static int SelectedRowIndex(FormManageWorktree form)
+        => form.GetTestAccessor().Worktrees.SelectedRows.Cast<DataGridViewRow>().Single().Index;
 
     private static void RunFormTest(GitModule module, Action<FormManageWorktree> testDriver)
     {
