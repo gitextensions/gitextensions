@@ -1,4 +1,5 @@
 ﻿using GitCommands;
+using GitCommands.Config;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -36,6 +37,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     private string _remoteName = "";
     private string _newLocalBranchName = "";
     private string _localBranchName = "";
+    private string? _expectedBranchName;
     private readonly IGitBranchNameNormaliser _branchNameNormaliser;
     private readonly GitBranchNameOptions _gitBranchNameOptions = new(AppSettings.AutoNormaliseSymbol);
     private readonly Dictionary<Control, int> _controls = [];
@@ -189,22 +191,23 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
     private void PopulateBranches()
     {
+        string previousBranch = Branches.Text;
         Branches.Items.Clear();
 
-        IEnumerable<string> branchNames;
+        string[] branchNames;
 
         if (_containObjectIds is null)
         {
             IEnumerable<IGitRef> branches = LocalBranch.Checked ? GetLocalBranches() : GetRemoteBranches();
 
-            branchNames = branches.Select(b => b.Name);
+            branchNames = [.. branches.Select(b => b.Name).Where(name => !string.IsNullOrWhiteSpace(name))];
         }
         else
         {
-            branchNames = GetContainsObjectIdBranches();
+            branchNames = [.. GetContainsObjectIdBranches().Where(name => !string.IsNullOrWhiteSpace(name))];
         }
 
-        Branches.Items.AddRange([.. branchNames.Where(name => !string.IsNullOrWhiteSpace(name))]);
+        Branches.Items.AddRange(branchNames);
 
         if (_containObjectIds is not null && Branches.Items.Count == 1)
         {
@@ -212,7 +215,9 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         }
         else
         {
-            Branches.Text = null;
+            string preferredRemote = LocalBranch.Checked ? "" : GetPreferredRemote(previousBranch);
+            string translatedBranch = TranslateBranchName(previousBranch, branchNames, preferredRemote, Module.GetRemoteNames());
+            AssignBranchName(translatedBranch);
         }
 
         IReadOnlyList<string> GetContainsObjectIdBranches()
@@ -244,6 +249,131 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
             return result.ToList();
         }
+
+        string GetPreferredRemote(string branchName)
+        {
+            return Module.GetEffectiveSetting(string.Format(SettingKeyString.BranchRemote, branchName));
+        }
+    }
+
+    /// <summary>
+    ///  Assigns the translated branch name to the selection box, preferring the matching item
+    ///  over free text: assigning <see cref="ComboBox.Text"/> only sets the edit text without
+    ///  selecting an item, which the validation rejects.
+    /// </summary>
+    /// <remarks>
+    ///  The native auto-complete extends a programmatically assigned prefix (e.g. <c>origin</c>)
+    ///  to a list item (e.g. <c>origin/feature</c>) when the edit control loses focus, silently
+    ///  replacing the name the user had. Redrawing is suspended while the name is assigned so
+    ///  that the user never sees the intermediate value; a completion that slipped through is
+    ///  undone by <see cref="UndoNativeCompletion"/> once the control settles.
+    /// </remarks>
+    private void AssignBranchName(string branchName)
+    {
+        NativeMethods.SendMessageW(Branches.Handle, NativeMethods.WM_SETREDRAW, NativeMethods.FALSE, IntPtr.Zero);
+
+        int branchIndex = Branches.Items.IndexOf(branchName);
+        if (branchIndex >= 0)
+        {
+            Branches.SelectedIndex = branchIndex;
+        }
+        else
+        {
+            Branches.Text = branchName;
+        }
+
+        _expectedBranchName = branchName;
+
+        void Restore()
+        {
+            if (Branches.IsDisposed)
+            {
+                return;
+            }
+
+            _expectedBranchName = null;
+            NativeMethods.SendMessageW(Branches.Handle, NativeMethods.WM_SETREDRAW, NativeMethods.TRUE, IntPtr.Zero);
+            Branches.Refresh();
+        }
+
+        if (IsHandleCreated)
+        {
+            BeginInvoke(Restore);
+        }
+        else
+        {
+            Restore();
+        }
+    }
+
+    /// <summary>
+    ///  Undoes the native auto-complete applied to the programmatically assigned name
+    ///  (e.g. <c>origin</c> extended to <c>origin/feature</c>) before this handler runs.
+    /// </summary>
+    /// <returns>The name to keep: the restored name when the completion was undone, the given name otherwise.</returns>
+    private string UndoNativeCompletion(string branch)
+    {
+        if (_expectedBranchName is not null && Branches.SelectedIndex < 0
+            && branch != _expectedBranchName && branch.StartsWith(_expectedBranchName, StringComparison.Ordinal))
+        {
+            Branches.Text = _expectedBranchName;
+            return Branches.Text;
+        }
+
+        return branch;
+    }
+
+    /// <summary>
+    ///  Keeps the typed branch name when the branch list is repopulated, translating it between the
+    ///  local (<c>feature</c>) and the remote-prefixed (<c>origin/feature</c>) form when possible.
+    /// </summary>
+    /// <param name="previousBranchName">The branch name typed before the list was repopulated.</param>
+    /// <param name="branchNamesInNewMode">The branch names available in the new mode.</param>
+    /// <param name="preferredRemote">The remote the branch tracks, preferred over the other remotes; <c>.</c> (tracking a local branch) is ignored.</param>
+    /// <param name="remoteNames">The known remote names; a prefix is only stripped when its first segment is one of them.</param>
+    /// <returns>The name to keep in the selection box; the unchanged name when no translation applies.</returns>
+    private static string TranslateBranchName(string previousBranchName, IReadOnlyCollection<string> branchNamesInNewMode, string preferredRemote = "", IReadOnlyCollection<string>? remoteNames = null)
+    {
+        if (string.IsNullOrWhiteSpace(previousBranchName))
+        {
+            return "";
+        }
+
+        HashSet<string> branchNames = [.. branchNamesInNewMode];
+
+        if (branchNames.Contains(previousBranchName))
+        {
+            return previousBranchName;
+        }
+
+        // Remote-prefixed name -> local name: drop exactly one leading segment,
+        // only when the segment is a known remote name.
+        int slashIndex = previousBranchName.IndexOf('/');
+        if (slashIndex > 0 && remoteNames?.Contains(previousBranchName[..slashIndex]) is true)
+        {
+            string strippedName = previousBranchName[(slashIndex + 1)..];
+            if (branchNames.Contains(strippedName))
+            {
+                return strippedName;
+            }
+        }
+
+        // Local name -> remote-prefixed name: the tracked remote wins over the other remotes.
+        // "." means the upstream is another local branch, which is irrelevant for the remote branch list.
+        if (!string.IsNullOrEmpty(preferredRemote) && preferredRemote != ".")
+        {
+            string preferredName = string.Concat(preferredRemote, "/", previousBranchName);
+            if (branchNames.Contains(preferredName))
+            {
+                return preferredName;
+            }
+        }
+
+        string suffix = string.Concat("/", previousBranchName);
+        return branchNamesInNewMode.FirstOrDefault(branchName =>
+                   branchName.EndsWith(suffix, StringComparison.Ordinal) &&
+                   branchName.IndexOf('/') == branchName.Length - suffix.Length)
+               ?? previousBranchName;
     }
 
     private void OkClick(object sender, EventArgs e)
@@ -447,7 +577,8 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     {
         lbChanges.Text = "";
 
-        string branch = Branches.Text;
+        string branch = UndoNativeCompletion(Branches.Text);
+
         if (string.IsNullOrWhiteSpace(branch) || !Remotebranch.Checked)
         {
             _remoteName = string.Empty;
@@ -478,7 +609,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         {
             lbChanges.Text = "";
         }
-        else
+        else if (Branches.Items.Contains(branch))
         {
             ThreadHelper.FileAndForget(async () =>
             {
@@ -495,6 +626,11 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
                 lbChanges.Text = aheadBehindInfo;
             });
+        }
+        else
+        {
+            // A free-text name that is not an existing branch: querying it would only fail.
+            lbChanges.Text = "";
         }
 
         return;
@@ -568,5 +704,11 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     private void Branches_TextChanged(object sender, EventArgs e)
     {
         Errors.SetError(Branches, "");
+    }
+
+    internal readonly struct TestAccessor
+    {
+        public static string TranslateBranchName(string previousBranchName, IReadOnlyCollection<string> branchNamesInNewMode, string preferredRemote = "", IReadOnlyCollection<string>? remoteNames = null)
+            => FormCheckoutBranch.TranslateBranchName(previousBranchName, branchNamesInNewMode, preferredRemote, remoteNames);
     }
 }
