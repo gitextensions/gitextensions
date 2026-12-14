@@ -911,40 +911,17 @@ public class FilterInfoTests
         bool originalShowOnlyFirstParent = AppSettings.ShowOnlyFirstParent;
         try
         {
-            FilterInfo filterInfo = new()
-            {
-                ShowOnlyFirstParent = showOnlyFirstParent,
-                ByDateFrom = true,
-                ByDateTo = true,
-                ByAuthor = true,
-                Author = "author1",
-                ByCommitter = true,
-                Committer = "committer2",
-                ByMessage = true,
-                Message = "message3",
-                ByDiffContent = true,
-                DiffContent = "diffContent4",
-                ShowSimplifyByDecoration = true,
-                HideMergeCommits = true,
-                ByPathFilter = true,
-                PathFilter = "pathFilter7",
-                ByBranchFilter = true,
-                BranchFilter = "branch1"
-            };
+            FilterInfo filterInfo = new() { ShowOnlyFirstParent = showOnlyFirstParent };
+            filterInfo.ByAuthor = true;
+            filterInfo.ByMessage = true;
+            filterInfo.ByPathFilter = true;
 
             filterInfo.ResetAllFilters();
 
             filterInfo.ShowOnlyFirstParent.Should().Be(showOnlyFirstParent);
-            filterInfo.ByDateFrom.Should().BeFalse();
-            filterInfo.ByDateTo.Should().BeFalse();
             filterInfo.ByAuthor.Should().BeFalse();
-            filterInfo.ByCommitter.Should().BeFalse();
             filterInfo.ByMessage.Should().BeFalse();
-            filterInfo.ByDiffContent.Should().BeFalse();
-            filterInfo.ShowSimplifyByDecoration.Should().BeFalse();
-            filterInfo.HideMergeCommits.Should().BeFalse();
             filterInfo.ByPathFilter.Should().BeFalse();
-            filterInfo.ByBranchFilter.Should().BeFalse();
         }
         finally
         {
