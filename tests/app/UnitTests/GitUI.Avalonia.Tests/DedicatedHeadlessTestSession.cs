@@ -14,7 +14,7 @@ internal static class DedicatedHeadlessTestSession
 
     public static bool IsChildFor(string testName) => Environment.GetEnvironmentVariable(ChildTestVariable) == testName;
 
-    public static async Task RunAsync(Func<Task> action, Func<AppBuilder>? buildApp = null)
+    public static async Task RunAsync(Func<Task> action, Func<AppBuilder>? buildApp = null, TimeSpan? timeout = null)
     {
         string testName = TestContext.CurrentContext.Test.FullName;
         if (IsChildFor(testName))
@@ -44,7 +44,7 @@ internal static class DedicatedHeadlessTestSession
         using Process process = Process.Start(start) ?? throw new InvalidOperationException("Could not start the isolated test host.");
         Task<string> output = process.StandardOutput.ReadToEndAsync();
         Task<string> errors = process.StandardError.ReadToEndAsync();
-        using CancellationTokenSource deadline = new(TimeSpan.FromMinutes(2));
+        using CancellationTokenSource deadline = new(timeout ?? TimeSpan.FromMinutes(2));
         try
         {
             await process.WaitForExitAsync(deadline.Token);

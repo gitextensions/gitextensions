@@ -40,6 +40,21 @@ namespace GitExtensionsTests;
 public sealed class DashboardTests
 {
     [AvaloniaTest]
+    public void UserRepositoriesList_should_use_the_original_dashboard_colors_before_attachment()
+    {
+        UserRepositoriesList list = new();
+        list.BranchNameColor.Should().Be(Color.FromRgb(100, 127, 210));
+        list.HoverColor.Should().Be(Color.FromRgb(219, 235, 248));
+        list.HeaderBackColor.Should().Be(Color.FromRgb(172, 208, 239));
+        list.MainBackColor.Should().Be(AvaloniaThemeResources.ToMediaColor(
+            AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, System.Drawing.KnownColor.Window)));
+        list.FavouriteColor.Should().Be(Colors.DarkGoldenrod);
+        list.HeaderColor.Should().Be(Colors.DimGray);
+        list.ForeColor.Should().Be(Color.FromRgb(30, 30, 30));
+        list.SearchBackColor.Should().Be(Color.FromRgb(248, 248, 255));
+    }
+
+    [AvaloniaTest]
     [Category("P8.6i.126")]
     [TestCase("flpnlStart", "_createRepository")]
     [TestCase("flpnlContribute", "_develop")]

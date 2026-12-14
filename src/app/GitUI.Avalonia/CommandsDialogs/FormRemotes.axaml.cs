@@ -3,6 +3,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -182,10 +183,9 @@ Inactive remote is completely invisible to git.");
                     Text = entry.Remote.Name ?? string.Empty,
                     Margin = new Avalonia.Thickness(12, 1, 4, 1),
                 };
-                if (entry.Remote.Disabled)
-                {
-                    item.Foreground = Brushes.Gray;
-                }
+                item[!TextBlock.ForegroundProperty] = new DynamicResourceExtension(entry.Remote.Disabled
+                    ? "GitExtensionsKnownColorGrayTextBrush"
+                    : "GitExtensionsKnownColorWindowTextBrush");
 
                 return item;
             },
@@ -486,7 +486,7 @@ Inactive remote is completely invisible to git.");
                 Width = 32,
                 Height = 14,
                 Background = new SolidColorBrush(value),
-                BorderBrush = Brushes.Gray,
+                [!Border.BorderBrushProperty] = new DynamicResourceExtension("GitExtensionsControlBorderBrush"),
                 BorderThickness = new Avalonia.Thickness(1),
             }
             : btnRemoteColor.Tag;

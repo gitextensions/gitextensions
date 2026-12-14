@@ -467,6 +467,26 @@ public sealed class ApplyPatchTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormApplyPatch_should_highlight_the_active_action_with_control_text(bool resolved)
+    {
+        GitModule module = CreateConflictedMailboxPatch();
+        if (resolved)
+        {
+            File.WriteAllText(Path.Combine(_workingDirectory, "tracked.txt"), "resolved\n");
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "tracked.txt" }).Should().BeTrue();
+        }
+
+        module.InTheMiddleOfConflictedMerge().Should().Be(!resolved);
+        using DialogThemeProbe palette = new();
+        using FormApplyPatch form = new(new GitUICommands(_serviceContainer, module));
+        form.Show();
+        palette.Check(() => (resolved ? form.ContinuePanel : form.MergeToolPanel).Background, "GitExtensionsKnownColorControlTextBrush");
+        palette.Check(() => (resolved ? form.MergeToolPanel : form.ContinuePanel).Background, "GitExtensionsTransparentBrush");
+    }
+
+    [AvaloniaTest]
     public void FormApplyPatch_should_control_and_abort_a_real_conflicted_mailbox_patch()
     {
         GitModule module = CreateConflictedMailboxPatch();

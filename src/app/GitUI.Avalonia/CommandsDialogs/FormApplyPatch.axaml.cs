@@ -1,5 +1,5 @@
 using Avalonia.Controls;
-using Avalonia.Media;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Platform.Storage;
 using GitCommands;
 using GitCommands.Git;
@@ -153,22 +153,22 @@ public partial class FormApplyPatch : GitModuleForm
 
         Resolved.Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(_conflictResolvedText.Text);
         Mergetool.Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(_conflictMergetoolText.Text);
-        ContinuePanel.Background = null;
-        MergeToolPanel.Background = null;
+        ContinuePanel[!Border.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsTransparentBrush");
+        MergeToolPanel[!Border.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsTransparentBrush");
 
         if (conflictedMerge)
         {
             Mergetool.Content = $">{AvaloniaTranslationUtils.ToAvaloniaMnemonics(_conflictMergetoolText.Text)}<";
             Mergetool.Focus();
             AcceptButton = Mergetool;
-            MergeToolPanel.Background = new SolidColorBrush(Colors.Goldenrod);
+            MergeToolPanel[!Border.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsKnownColorControlTextBrush");
         }
         else if (inPatch)
         {
             Resolved.Content = $">{_conflictResolvedText.Text}<";
             Resolved.Focus();
             AcceptButton = Resolved;
-            ContinuePanel.Background = new SolidColorBrush(Colors.Goldenrod);
+            ContinuePanel[!Border.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsKnownColorControlTextBrush");
         }
         else
         {

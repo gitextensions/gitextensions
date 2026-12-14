@@ -431,6 +431,25 @@ public sealed class CloneAndInitTests
     }
 
     [AvaloniaTest]
+    public void FormClone_should_use_the_info_contrast_and_control_text_roles_at_runtime()
+    {
+        using DialogThemeProbe palette = new();
+        using FormClone form = new(CreateCommands().Commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+        form.Show();
+        TextBlock info = form.FindControl<TextBlock>("Info")!;
+        TextBox directory = form.FindControl<TextBox>("_NO_TRANSLATE_NewDirectory")!;
+        form.FindControl<ComboBox>("_NO_TRANSLATE_To")!.Text = _workingDirectory;
+        directory.Text = "new";
+        palette.Check(() => info.Foreground, "GitExtensionsKnownColorControlTextBrush");
+        directory.Text = "";
+        palette.Check(() => info.Foreground, "GitExtensionsInfoErrorForegroundBrush");
+        string occupied = Directory.CreateDirectory(Path.Combine(_workingDirectory, "occupied")).FullName;
+        File.WriteAllText(Path.Combine(occupied, "file"), "contents");
+        directory.Text = "occupied";
+        palette.Check(() => info.Foreground, "GitExtensionsInfoErrorForegroundBrush");
+    }
+
+    [AvaloniaTest]
     public void FormClone_should_construct_with_the_default_branch_items()
     {
         FormClone form = new(CreateCommands().Commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);

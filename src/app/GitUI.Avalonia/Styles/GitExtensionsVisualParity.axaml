@@ -371,6 +371,8 @@
                            Color="#A1A1A1" />
           <SolidColorBrush x:Key="GitExtensionsWindowTextBrush"
                            Color="#000000" />
+          <SolidColorBrush x:Key="GitExtensionsPlaceholderForegroundBrush" Color="#99000000" />
+          <SolidColorBrush x:Key="GitExtensionsSeparatorBackgroundBrush" Color="#66000000" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionBackgroundBrush" Color="#CCE8FF" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionForegroundBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionBorderBrush" Color="#0078D4" />
@@ -614,6 +616,8 @@
                            Color="#AAAA96" />
           <SolidColorBrush x:Key="GitExtensionsWindowTextBrush"
                            Color="#F0F0F0" />
+          <SolidColorBrush x:Key="GitExtensionsPlaceholderForegroundBrush" Color="#99F0F0F0" />
+          <SolidColorBrush x:Key="GitExtensionsSeparatorBackgroundBrush" Color="#66F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionBackgroundBrush" Color="#626262" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionForegroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionBorderBrush" Color="#60CDFF" />
@@ -839,7 +843,19 @@
     <Setter Property="ToolTip.Placement" Value="Pointer" />
   </Style>
 
+  <Style Selector="Separator">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsSeparatorBackgroundBrush}" />
+  </Style>
+  <Style Selector="RepeatButton">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+  </Style>
+  <Style Selector="ListBox">
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+  </Style>
   <Style Selector="TextBox">
+    <Setter Property="CaretBrush" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource GitExtensionsPlaceholderForegroundBrush}" />
     <Setter Property="MinHeight" Value="23" />
     <Setter Property="Padding" Value="3,1" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -937,6 +953,7 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsCleanupPreviewBackgroundBrush}" />
   </Style>
   <Style Selector="ComboBox">
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
     <Setter Property="Theme" Value="{StaticResource GitExtensionsNativeComboBoxTheme}" />
     <Setter Property="compat:NativeComboBoxInteraction.OpenOnPress" Value="True" />
     <Setter Property="MinHeight" Value="23" />

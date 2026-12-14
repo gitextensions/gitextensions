@@ -245,8 +245,10 @@ public sealed class RebaseTests
         module.InTheMiddleOfRebase().Returns(true);
         module.InTheMiddleOfConflictedMerge().Returns(true);
 
+        using DialogThemeProbe palette = new();
         FormRebase form = new(commands, defaultBranch: null);
         form.Show();
+        palette.Check(() => form.MergeToolPanel.Background, "GitExtensionsRebaseConflictBackgroundBrush");
 
         form.rebasePanel.IsVisible.Should().BeFalse();
         form.btnRebase.IsVisible.Should().BeFalse();
