@@ -744,7 +744,7 @@ finally {
     Remove-Item -LiteralPath $lockPath -ErrorAction SilentlyContinue
 }
 
-$notRun = @('native captures and paired comparison', 'manual side-by-side walk', 'IDE preview', 'macOS')
+$notRun = @('native captures and paired comparison', 'manual side-by-side walk', 'IDE preview')
 if (-not @($records | Where-Object { $_.name -eq 'flatpak' -and $_.status -eq 'passed' }).Count) {
     $notRun += 'passing Flatpak smoke (use -IncludeFlatpak on an Exit gate)'
 }

@@ -117,6 +117,40 @@ public sealed class MenuPaintTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Dialog_button_should_keep_the_native_disabled_icon_color_in_each_theme(bool dark)
+    {
+        using WriteableBitmap source = CreateSource(Color.FromRgb(225, 29, 29));
+        IconButton button = new()
+        {
+            Classes = { "gitextensions-native-dialog-action" },
+            Content = "Delete selected",
+            Icon = source,
+            IsEnabled = false,
+        };
+        using MenuFixture menu = new("context", dark ? "dark" : "light", initiallyDisabled: false);
+        Window window = new() { RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light, Content = button };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Image image = button.GetVisualDescendants().OfType<Image>().Single();
+            using WriteableBitmap frame = window.CaptureRenderedFrame()!;
+            ReadPixel(ConvertedBitmap(image)).Should().Be(Color.FromRgb(153, 153, 153));
+            menu.DisabledMode.Should().Be(-1, "a dialog button does not initialize the ToolStrip palette");
+            button.IsEnabled = true;
+            Dispatcher.UIThread.RunJobs();
+            image.Source.Should().BeSameAs(source);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase("light", "dark")]
     [TestCase("dark", "light")]
     public void Disabled_matrix_should_be_chosen_on_the_first_actual_disabled_draw_and_survive_theme_changes(string first, string second)

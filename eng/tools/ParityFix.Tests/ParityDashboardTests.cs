@@ -47,8 +47,7 @@ public sealed class ParityDashboardTests
                     dependent = 0,
                     acceptedComments = 0,
                     acceptedAdaptedMinimal = 0,
-                    complete = 0,
-                    allButMacOs = scenario == "ledger" && index == rows.Length - 1 ? 1 : 0
+                    complete = scenario == "ledger" && index == rows.Length - 1 ? 1 : 0
                 });
             }));
             File.WriteAllText(Path.Combine(root, "inventory.json"), JsonSerializer.Serialize(new
@@ -101,7 +100,7 @@ public sealed class ParityDashboardTests
                 await output;
                 process.ExitCode.Should().Be(0, diagnostics);
                 string dashboard = await File.ReadAllTextAsync(Path.Combine(root, "dashboard.md"));
-                dashboard.Should().Contain("Components complete: 0 of 0.");
+                dashboard.Should().Contain("Components complete: 0 of 0.").And.NotContain("macOS");
                 dashboard.Should().Contain("| 132 Shared core and compat | 95 | 0 | 0 | 95 | 75 | 20 |");
                 dashboard.Should().Contain("| **Total** | **95** | **0** | **0** | **95** | **75** | **20** |");
                 dashboard.Should().Contain(scenario == "accepted"

@@ -11,7 +11,7 @@ using Avalonia.VisualTree;
 namespace GitUI.Compat;
 
 /// <summary>
-///  Adapts bitmap menu icons to ToolStripRenderer's disabled-image paint boundary.
+///  Adapts toolbar, menu and button icons to the original disabled-image color palettes.
 /// </summary>
 public static class NativeMenuImage
 {
@@ -24,7 +24,7 @@ public static class NativeMenuImage
     private const float DarkAlpha = 0.8f;
 
     /// <summary>
-    ///  Identifies images presented by a ToolStrip-shaped menu icon presenter.
+    ///  Identifies images presented by a ToolStrip or button icon presenter.
     /// </summary>
     public static readonly AttachedProperty<bool> UseDisabledRenderingProperty =
         AvaloniaProperty.RegisterAttached<Image, bool>("UseDisabledRendering", typeof(NativeMenuImage));
@@ -168,7 +168,7 @@ public static class NativeMenuImage
             if (_disabled is null || !ReferenceEquals(_disabled.Original, bitmap))
             {
                 RetireDisabledImage();
-                _disabled = new DisabledImage(bitmap);
+                _disabled = new DisabledImage(bitmap, _image.Classes.Contains("gitextensions-button-image"));
             }
 
             _disabled.IsDarkMode = GetIsDarkMode(_image);
@@ -192,7 +192,7 @@ public static class NativeMenuImage
         }
     }
 
-    private sealed class DisabledImage(Bitmap original) : IImage, IDisposable
+    private sealed class DisabledImage(Bitmap original, bool useButtonPalette) : IImage, IDisposable
     {
         private WriteableBitmap? _bitmap;
         private bool _disposed;
@@ -207,11 +207,7 @@ public static class NativeMenuImage
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            // WinForms caches its matrix on the first actual disabled draw, not on
-            // attachment or theme loading. Preserve that process-lifetime quirk.
-            int requestedMode = IsDarkMode ? 1 : 0;
-            int previousMode = Interlocked.CompareExchange(ref _disabledImageDarkMode, requestedMode, -1);
-            _bitmap ??= CreateDisabledBitmap(Original, (previousMode == -1 ? requestedMode : previousMode) == 1);
+            _bitmap ??= CreateBitmap();
             ((IImage)_bitmap).Draw(context, sourceRect, destRect);
         }
 
@@ -221,9 +217,24 @@ public static class NativeMenuImage
             _bitmap?.Dispose();
             _bitmap = null;
         }
+
+        private WriteableBitmap CreateBitmap()
+        {
+            // ButtonBase uses ControlPaint's fixed gray palette and preserves source alpha.
+            if (useButtonPalette)
+            {
+                return CreateDisabledBitmap(Original, LightTranslation, 1f);
+            }
+
+            // ToolStripRenderer caches the system color mode on its first actual disabled draw.
+            int requestedMode = IsDarkMode ? 1 : 0;
+            int previousMode = Interlocked.CompareExchange(ref _disabledImageDarkMode, requestedMode, -1);
+            bool dark = (previousMode == -1 ? requestedMode : previousMode) == 1;
+            return CreateDisabledBitmap(Original, dark ? DarkTranslation : LightTranslation, dark ? DarkAlpha : LightAlpha);
+        }
     }
 
-    private static unsafe WriteableBitmap CreateDisabledBitmap(Bitmap original, bool dark)
+    private static unsafe WriteableBitmap CreateDisabledBitmap(Bitmap original, float translation, float alphaScale)
     {
         using WriteableBitmap source = new(original.PixelSize, original.Dpi, PixelFormat.Bgra8888, AlphaFormat.Unpremul);
         using ILockedFramebuffer sourcePixels = source.Lock();
@@ -239,17 +250,16 @@ public static class NativeMenuImage
                 byte* pixel = row + (x * 4);
                 byte* result = convertedRow + (x * 4);
 
-                // These are ToolStripRenderer.DisabledImageColorMatrix's coefficients,
-                // not CSS GrayText or an opacity applied to the enabled color image.
+                // Both original color matrices use these RGB coefficients.
                 float gray = (pixel[2] * RedWeight) + (pixel[1] * GreenWeight) + (pixel[0] * BlueWeight)
-                    + ((dark ? DarkTranslation : LightTranslation) * byte.MaxValue);
+                    + (translation * byte.MaxValue);
                 byte channel = (byte)MathF.Round(Math.Clamp(gray, 0, byte.MaxValue), MidpointRounding.ToEven);
 
                 // GDI+ rounds the alpha after promoting the matrix's single-precision
                 // coefficient to double. Rounding a float product changes half cases.
                 // Retain its premultiplied bytes directly rather than adding a lossy
                 // GetPixel-style reciprocal/unpremultiply and a second Skia conversion.
-                byte alpha = (byte)Math.Round(pixel[3] * (double)(dark ? DarkAlpha : LightAlpha), MidpointRounding.ToEven);
+                byte alpha = (byte)Math.Round(pixel[3] * (double)alphaScale, MidpointRounding.ToEven);
                 byte premultiplied = (byte)Math.Round(channel * (double)alpha / byte.MaxValue, MidpointRounding.ToEven);
                 result[0] = premultiplied;
                 result[1] = premultiplied;

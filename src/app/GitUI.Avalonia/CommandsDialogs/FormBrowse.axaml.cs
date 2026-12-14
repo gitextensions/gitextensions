@@ -2743,7 +2743,8 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
                     StringComparison.OrdinalIgnoreCase));
         if (accessKeyMenu is not null)
         {
-            accessKeyMenu.IsSubMenuOpen = true;
+            // Use the menu keyboard route so the first command is selected when the popup opens.
+            mainMenuStrip.ActivateAccessKey(accessKeyMenu);
             return true;
         }
 

@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
@@ -46,6 +47,13 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
         {
             // Avalonia activates a focused CheckBox on Enter before the form can invoke its default button.
             if (e.Source is CheckBox && e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && AcceptButton is { IsEnabled: true })
+            {
+                e.Handled = ProcessCmdKey(e.Key, e.KeyModifiers);
+            }
+
+            // Avalonia consumes Escape in an editable drop-down before the modal form sees it.
+            if (_isShownModally && e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None
+                && this.GetVisualDescendants().OfType<ComboBox>().Any(comboBox => comboBox is { IsEditable: true, IsDropDownOpen: true }))
             {
                 e.Handled = ProcessCmdKey(e.Key, e.KeyModifiers);
             }
@@ -146,19 +154,23 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     ///  window closes, pumping the UI with a nested dispatcher frame meanwhile.
     /// </summary>
     public WinFormsShims.DialogResult ShowDialog(WinFormsShims.IWin32Window? owner = null)
+        => ShowDialogWithResult(owner, () => DialogResult, WinFormsShims.DialogResult.Cancel);
+
+    /// <summary>Returns the form's own result when the modal owner is still open.</summary>
+    protected TResult ShowDialogWithResult<TResult>(WinFormsShims.IWin32Window? owner, Func<TResult> readResult, TResult canceled)
         => ModalDialog.Show(owner, async ownerWindow =>
         {
             _isShownModally = true;
             try
             {
                 await ModalDialog.ShowAsync<object>(this, ownerWindow);
-                return DialogResult;
+                return readResult();
             }
             finally
             {
                 _isShownModally = false;
             }
-        }, WinFormsShims.DialogResult.Cancel, dialog: this);
+        }, canceled, dialog: this);
 
     protected override void OnOpened(EventArgs e)
     {
@@ -188,7 +200,16 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     }
 
     // Avalonia supplies OnClosed and the ported forms retain the original OnFormClosed hook.
-    protected override void OnClosed(EventArgs e) => OnFormClosed(e);
+    protected override void OnClosed(EventArgs e)
+    {
+        // WinForms reports Cancel when a modal window closes without an explicit result.
+        if (_isShownModally && DialogResult == WinFormsShims.DialogResult.None)
+        {
+            SetDialogResultOnClose(WinFormsShims.DialogResult.Cancel);
+        }
+
+        OnFormClosed(e);
+    }
 
     // Avalonia clears PlatformImpl before invoking the derived close hooks.
     protected bool HasClosed => PlatformImpl is null;

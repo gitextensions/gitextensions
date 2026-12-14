@@ -147,6 +147,9 @@ internal sealed class MenuMnemonicInteractionHandler(bool isContextMenu)
         e.Handled = ProcessMnemonic(e.Source, text[0]);
     }
 
+    internal void ActivateAccessKey(MenuItem item)
+        => AccessKeyPressed(_menu, new RoutedEventArgs { Source = item });
+
     private bool ProcessMnemonic(object? source, char character)
     {
         bool isOpen = _menu is MenuFlyoutPresenter
@@ -190,7 +193,7 @@ internal sealed class MenuMnemonicInteractionHandler(bool isContextMenu)
         if (matches.Length == 1)
         {
             // The framework owns checking, Click, submenu focus and dismissal.
-            AccessKeyPressed(_menu, new RoutedEventArgs { Source = matches[0] });
+            ActivateAccessKey(matches[0]);
         }
         else
         {

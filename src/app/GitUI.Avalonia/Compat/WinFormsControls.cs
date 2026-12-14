@@ -280,6 +280,9 @@ public class MenuStrip : Menu
     }
 
     protected override Type StyleKeyOverride => typeof(Menu);
+
+    internal void ActivateAccessKey(MenuItem item)
+        => ((MenuMnemonicInteractionHandler)InteractionHandler).ActivateAccessKey(item);
 }
 
 /// <summary>

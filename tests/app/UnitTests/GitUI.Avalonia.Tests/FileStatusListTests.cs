@@ -146,6 +146,127 @@ public sealed class FileStatusListTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    [TestCase("tvDiffFiles")]
+    [TestCase("tvFiles")]
+    public void File_tree_keyboard_range_should_extend_and_retract_from_the_original_anchor(string viewName)
+    {
+        using FileStatusList control = new() { SelectionMode = SelectionMode.Multiple };
+        GitItemStatus[] files = Enumerable.Range(0, 5)
+            .Select(index => new GitItemStatus($"{index}.txt") { IsChanged = true, IsTracked = true }).ToArray();
+        GitRevision revision = new(ObjectId.IndexId);
+        DiffListSortType previousSort = DiffListSortService.Instance.DiffListSorting;
+        Window window = new() { Width = 600, Height = 360, Content = control };
+        try
+        {
+            DiffListSortService.Instance.DiffListSorting = DiffListSortType.FilePath;
+            control.SetDiffs([new FileStatusWithDescription(null, revision, string.Empty, files)], isFileTreeMode: viewName == "tvFiles");
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            ItemsControl view = control.FindControl<ItemsControl>(viewName)!;
+            view.IsEffectivelyVisible.Should().BeTrue();
+            Point anchor = GetFileRowPoint(window, view, 1);
+            window.MouseDown(anchor, MouseButton.Left);
+            window.MouseUp(anchor, MouseButton.Left);
+            control.SelectedGitItems.Should().Equal(files[1]);
+
+            Press(Key.Down, PhysicalKey.ArrowDown, RawInputModifiers.Shift);
+            control.SelectedGitItems.Should().BeEquivalentTo(files[1..3]);
+            view.ContainerFromIndex(2)!.IsKeyboardFocusWithin.Should().BeTrue();
+            Press(Key.Down, PhysicalKey.ArrowDown, RawInputModifiers.Shift);
+            control.SelectedGitItems.Should().BeEquivalentTo(files[1..4]);
+            Press(Key.Up, PhysicalKey.ArrowUp, RawInputModifiers.Shift);
+            control.SelectedGitItems.Should().BeEquivalentTo(files[1..3]);
+            Press(Key.Up, PhysicalKey.ArrowUp, RawInputModifiers.Shift);
+            control.SelectedGitItems.Should().Equal(files[1]);
+            Press(Key.Up, PhysicalKey.ArrowUp, RawInputModifiers.Shift);
+            control.SelectedGitItems.Should().BeEquivalentTo(files[..2]);
+            view.ContainerFromIndex(0)!.IsKeyboardFocusWithin.Should().BeTrue();
+
+            Press(Key.Down, PhysicalKey.ArrowDown, RawInputModifiers.None);
+            control.SelectedGitItems.Should().Equal(files[1]);
+            view.ContainerFromIndex(1)!.IsKeyboardFocusWithin.Should().BeTrue();
+
+            Press(Key.End, PhysicalKey.End, RawInputModifiers.Shift);
+            control.SelectedGitItems.Should().BeEquivalentTo(files[1..]);
+            view.ContainerFromIndex(files.Length - 1)!.IsKeyboardFocusWithin.Should().BeTrue();
+            Press(Key.Home, PhysicalKey.Home, RawInputModifiers.Shift);
+            control.SelectedGitItems.Should().BeEquivalentTo(files[..2]);
+            view.ContainerFromIndex(0)!.IsKeyboardFocusWithin.Should().BeTrue();
+            Press(Key.PageDown, PhysicalKey.PageDown, RawInputModifiers.Shift);
+            control.SelectedGitItems.Should().BeEquivalentTo(files[1..]);
+            Press(Key.PageUp, PhysicalKey.PageUp, RawInputModifiers.Shift);
+            control.SelectedGitItems.Should().BeEquivalentTo(files[..2]);
+        }
+        finally
+        {
+            window.Close();
+            DiffListSortService.Instance.DiffListSorting = previousSort;
+        }
+
+        void Press(Key key, PhysicalKey physicalKey, RawInputModifiers modifiers)
+        {
+            window.KeyPress(key, modifiers, physicalKey, keySymbol: null);
+            window.KeyRelease(key, modifiers, physicalKey, keySymbol: null);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase("tvDiffFiles")]
+    [TestCase("tvFiles")]
+    public void File_tree_keyboard_pages_should_move_one_viewport_with_one_row_of_overlap(string viewName)
+    {
+        using FileStatusList control = new() { SelectionMode = SelectionMode.Multiple };
+        GitItemStatus[] files = Enumerable.Range(0, 40)
+            .Select(index => new GitItemStatus($"{index:00}.txt") { IsChanged = true, IsTracked = true }).ToArray();
+        DiffListSortType previousSort = DiffListSortService.Instance.DiffListSorting;
+        Window window = new() { Width = 600, Height = 230, Content = control };
+        try
+        {
+            DiffListSortService.Instance.DiffListSorting = DiffListSortType.FilePath;
+            GitRevision revision = new(ObjectId.IndexId);
+            control.SetDiffs([new FileStatusWithDescription(null, revision, string.Empty, files)], isFileTreeMode: viewName == "tvFiles");
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            TreeView view = control.FindControl<TreeView>(viewName)!;
+            ScrollContentPresenter viewport = view.GetVisualDescendants().OfType<ScrollContentPresenter>().First();
+            TreeViewItem first = (TreeViewItem)view.ContainerFromIndex(0)!;
+            TreeViewItem second = (TreeViewItem)view.ContainerFromIndex(1)!;
+            double rowHeight = second.TranslatePoint(default, first)!.Value.Y;
+            int step = (int)(viewport.Bounds.Height / rowHeight) - 1;
+            step.Should().BeInRange(2, files.Length / 2);
+
+            Point start = GetFileRowPoint(window, view, 0);
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseUp(start, MouseButton.Left);
+            PressPage(Key.PageDown, PhysicalKey.PageDown, step);
+            PressPage(Key.PageDown, PhysicalKey.PageDown, step * 2);
+            PressPage(Key.PageUp, PhysicalKey.PageUp, step);
+            PressPage(Key.PageUp, PhysicalKey.PageUp, 0);
+
+            void PressPage(Key key, PhysicalKey physicalKey, int target)
+            {
+                window.KeyPress(key, RawInputModifiers.Shift, physicalKey, keySymbol: null);
+                window.KeyRelease(key, RawInputModifiers.Shift, physicalKey, keySymbol: null);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                view.ContainerFromIndex(target)!.IsKeyboardFocusWithin.Should().BeTrue();
+                control.SelectedGitItems.Should().BeEquivalentTo(files[..(target + 1)]);
+            }
+        }
+        finally
+        {
+            window.Close();
+            DiffListSortService.Instance.DiffListSorting = previousSort;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     [TestCase("lstFiles", false)]
     [TestCase("lstFiles", true)]
     [TestCase("tvDiffFiles", false)]

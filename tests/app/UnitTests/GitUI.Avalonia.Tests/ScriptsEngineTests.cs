@@ -311,6 +311,23 @@ public sealed class ScriptsEngineTests
     }
 
     [AvaloniaTest]
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase(" \t ")]
+    public void Simple_prompt_should_keep_the_original_captions_and_return_empty_default_input(string? caption)
+    {
+        using SimplePrompt prompt = new(caption, caption, defaultValue: null);
+        prompt.Title.Should().Be("User input");
+        prompt.FindControl<TextBlock>("labelInput")!.Text.Should().Be("Please specify your input:");
+        prompt.FindControl<TextBox>("txtUserInput")!.Text.Should().BeNullOrEmpty();
+
+        prompt.FindControl<Button>("btnOk")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        prompt.UserInput.Should().BeEmpty();
+        prompt.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+    }
+
+    [AvaloniaTest]
     [NonParallelizable]
     [TestCase("escape")]
     [TestCase("keyboard")]

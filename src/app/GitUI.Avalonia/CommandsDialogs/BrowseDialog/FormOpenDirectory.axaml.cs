@@ -122,7 +122,8 @@ public partial class FormOpenDirectory : GitExtensionsForm
         IGitUICommands? ownerCommands = ownerForm is not null && ownerForm.TryGetUICommands(out IGitUICommands? commands) ? commands : null;
         IGitModule? ownerModule = ownerCommands?.Module;
         using FormOpenDirectory open = new(executorProvider, currentModule) { _ownsOpenRequest = IsCurrentOwner };
-        return open.ShowDialog(owner) != WinFormsShims.DialogResult.Cancel && IsCurrentOwner() ? open._chosenModule : null;
+        IGitModule? chosenModule = open.ShowDialogWithResult(owner, () => open._chosenModule, canceled: null);
+        return IsCurrentOwner() ? chosenModule : null;
 
         TopLevel? GetOwnerTopLevel() => owner as TopLevel
             ?? (ownerVisual is null ? null : TopLevel.GetTopLevel(ownerVisual));

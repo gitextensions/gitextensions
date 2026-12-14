@@ -3,39 +3,35 @@
         x:Class="GitUI.Editor.FormGoToLine"
         Title="Go to line"
         Width="237"
-        Height="100"
-        CanResize="False"
-        CanMinimize="False"
-        CanMaximize="False"
+        Height="91"
         WindowStartupLocation="CenterOwner">
   <Canvas>
     <TextBlock x:Name="lineLabel"
                Canvas.Left="12"
-               Canvas.Top="6"
+               Canvas.Top="9"
                Text="Line number" />
     <NumericUpDown x:Name="_NO_TRANSLATE_LineNumberUpDown"
                    TabIndex="0"
                    Canvas.Left="15"
                    Canvas.Top="25"
                    Width="210"
-                   Height="32"
                    Minimum="1"
                    Value="1" />
     <Button x:Name="okBtn"
             TabIndex="7"
-            Classes="gitextensions-dialog-action"
+            Classes="gitextensions-native-dialog-action"
             Canvas.Left="40"
-            Canvas.Top="65"
+            Canvas.Top="56"
             Width="75"
-            Height="25"
+            Height="23"
             Content="OK" />
     <Button x:Name="cancelBtn"
             TabIndex="6"
-            Classes="gitextensions-dialog-action"
+            Classes="gitextensions-native-dialog-action"
             Canvas.Left="121"
-            Canvas.Top="65"
+            Canvas.Top="56"
             Width="75"
-            Height="25"
+            Height="23"
             Content="Cancel" />
   </Canvas>
 </Window>
