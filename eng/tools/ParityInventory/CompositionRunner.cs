@@ -95,7 +95,11 @@ internal static class CompositionRunner
             }
 
             CompositionDecision decision = CompositionEligibility.Check(files, proofs.Controls, proofs.VerifiedFamilies, mappedViews);
-            decision = decision with { ViewIssues = [.. decision.ViewIssues, .. unresolved] };
+            decision = decision with
+            {
+                ViewIssues = [.. decision.ViewIssues, .. unresolved],
+                PlatformIssues = [.. decision.PlatformIssues, .. unresolved],
+            };
             JsonObject axes = component["axes"]!.AsObject();
             List<string> granted = [];
             foreach (string name in _compositionAxes)
@@ -107,7 +111,8 @@ internal static class CompositionRunner
                 string oldNote = CompositionEvidence.ReadString(axis, "note");
                 bool previousComposition = oldNote.StartsWith(CreditPrefix, StringComparison.Ordinal)
                     || oldNote.StartsWith(StalePrefix, StringComparison.Ordinal);
-                if (!decision.Eligible || !hasEvidence)
+                bool eligible = platform ? decision.PlatformIssues.Count == 0 : decision.ViewIssues.Count == 0;
+                if (!eligible || !hasEvidence)
                 {
                     if (status == "verified" && previousComposition)
                     {

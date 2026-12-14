@@ -12,6 +12,7 @@ internal sealed class DirectorySuggestions
 {
     private readonly ListBox _directoryItems = new()
     {
+        Classes = { "gitextensions-directory-suggestions" },
         Focusable = false,
         MaxHeight = 240,
     };
@@ -33,7 +34,7 @@ internal sealed class DirectorySuggestions
         _directoryPopup = new Popup
         {
             Child = _directoryItems,
-            Placement = PlacementMode.Bottom,
+            Placement = PlacementMode.BottomEdgeAlignedLeft,
             IsLightDismissEnabled = true,
             OverlayDismissEventPassThrough = true,
         };
@@ -123,10 +124,11 @@ internal sealed class DirectorySuggestions
                 if (first.StartsWith(text, FileSystemPath.Comparison) && first.Length > text.Length)
                 {
                     SetEditorText(text + first[text.Length..], text.Length);
-                    _directoryItems.SelectedIndex = 0;
                 }
             }
 
+            _directoryItems.FontFamily = editor.FontFamily;
+            _directoryItems.FontSize = editor.FontSize;
             _directoryPopup.MinWidth = editor.Bounds.Width;
             _directoryPopup.IsOpen = true;
         }
@@ -181,21 +183,23 @@ internal sealed class DirectorySuggestions
         switch (e.Key)
         {
             case Key.Down:
-                _directoryItems.SelectedIndex = Math.Min(_directoryItems.SelectedIndex + 1, _directoryItems.ItemCount - 1);
-                _directoryItems.ScrollIntoView(_directoryItems.SelectedIndex);
+                PreviewDirectory(Math.Min(_directoryItems.SelectedIndex + 1, _directoryItems.ItemCount - 1));
                 e.Handled = true;
                 break;
             case Key.Up:
-                _directoryItems.SelectedIndex = Math.Max(0, _directoryItems.SelectedIndex - 1);
-                _directoryItems.ScrollIntoView(_directoryItems.SelectedIndex);
+                PreviewDirectory(Math.Max(0, _directoryItems.SelectedIndex - 1));
                 e.Handled = true;
                 break;
             case Key.Enter when _directoryItems.SelectedItem is string directory:
                 SelectDirectory(directory);
                 e.Handled = true;
                 break;
+            case Key.Enter when _editor?.Text is string appendedPath && _directoryItems.Items.Contains(appendedPath):
+                SelectDirectory(appendedPath);
+                e.Handled = true;
+                break;
             case Key.Escape:
-                if (_typedPrefix is { } typedPrefix)
+                if (_directoryItems.SelectedIndex < 0 && _typedPrefix is { } typedPrefix)
                 {
                     SetEditorText(typedPrefix, typedPrefix.Length);
                 }
@@ -218,6 +222,16 @@ internal sealed class DirectorySuggestions
             && (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { Content: string directory })
         {
             SelectDirectory(directory);
+        }
+    }
+
+    private void PreviewDirectory(int index)
+    {
+        _directoryItems.SelectedIndex = index;
+        _directoryItems.ScrollIntoView(index);
+        if (_directoryItems.SelectedItem is string directory)
+        {
+            SetEditorText(directory, directory.Length);
         }
     }
 

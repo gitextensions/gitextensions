@@ -325,6 +325,11 @@ internal static class AvaloniaThemeResources
 
         // The Win32 tab overflow arrows are themed by the system up/down control.
         // Browse's dark stylesheet changes the tab strip without recoloring that control.
+        // Shell path completion uses the system list palette independently of the app theme.
+        SetBrush(application.Resources, "GitExtensionsDirectorySuggestionsBackgroundBrush", ResolveNativeSystemColor(false, KnownColor.Window));
+        SetBrush(application.Resources, "GitExtensionsDirectorySuggestionsForegroundBrush", ResolveNativeSystemColor(false, KnownColor.WindowText));
+        SetBrush(application.Resources, "GitExtensionsDirectorySuggestionsBorderBrush", ResolveNativeSystemColor(false, KnownColor.ControlDark));
+
         SetBrush(application.Resources, "GitExtensionsNativeTabArrowBackgroundBrush", ResolveNativeSystemColor(false, KnownColor.Window));
         SetBrush(application.Resources, "GitExtensionsNativeTabArrowBorderBrush", ResolveNativeSystemColor(false, KnownColor.ControlDark));
         SetBrush(application.Resources, "GitExtensionsNativeTabArrowBrush", ResolveNativeSystemColor(false, KnownColor.ControlText));
