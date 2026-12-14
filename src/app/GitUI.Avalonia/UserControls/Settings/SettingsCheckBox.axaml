@@ -8,7 +8,8 @@
              d:DesignHeight="17">
   <UserControl.Styles>
     <Style Selector="CheckBox#checkBox /template/ ContentPresenter">
-      <Setter Property="Margin" Value="3,0,8,0" />
+      <!-- The shared caption template contributes 1.5 DIPs of focus clearance on each side. -->
+      <Setter Property="Margin" Value="1.5,0,6.5,0" />
     </Style>
   </UserControl.Styles>
   <StackPanel x:Name="tableLayoutPanel"

@@ -50,14 +50,24 @@ public sealed class FrameworkControlParityTests
                 radioButton.Bounds.Height.Should().Be(19);
                 checkIndicator.Bounds.Size.Should().Be(new Size(13, 13));
                 radioIndicator.Bounds.Size.Should().Be(new Size(13, 13));
-                checkContent.Margin.Should().Be(new Thickness(3, 0, 0, 0));
+                checkContent.Margin.Should().Be(new Thickness(1.5, 0, -1.5, 0));
+                checkContent.Padding.Should().Be(new Thickness(1.5, 0, 1.5, 0));
                 radioIndicator.CornerRadius.Should().Be(new CornerRadius(7));
                 checkGlyph.IsVisible.Should().BeFalse();
                 indeterminateGlyph.IsVisible.Should().BeFalse();
                 radioGlyph.IsVisible.Should().BeFalse();
-                Color nativeBorder = Color.Parse(themeVariant == ThemeVariant.Light ? "#A0A0A0" : "#969696");
+                Color nativeBorder = Color.Parse(themeVariant == ThemeVariant.Light ? "#696969" : "#969696");
                 GetColor(checkIndicator.BorderBrush).Should().Be(nativeBorder);
                 GetColor(radioIndicator.BorderBrush).Should().Be(nativeBorder);
+
+                using (AvaloniaControlStateDriver.Apply(radioButton, new CaptureStatePlan { Id = "pressed", Kind = CaptureStateKind.Pressed }))
+                {
+                    radioButton.IsChecked.Should().BeFalse();
+                    radioGlyph.IsVisible.Should().BeTrue();
+                    GetColor(radioGlyph.Fill).Should().Be(GetResourceColor("GitExtensionsNativeRadioInactiveCenterBrush", themeVariant));
+                }
+
+                radioGlyph.IsVisible.Should().BeFalse();
 
                 checkBox.IsChecked = true;
                 radioButton.IsChecked = true;
@@ -68,6 +78,21 @@ public sealed class FrameworkControlParityTests
                 GetColor(checkIndicator.Background).Should().Be(nativeSelected);
                 GetColor(radioIndicator.Background).Should().Be(nativeSelected);
 
+                foreach (ToggleButton toggle in new ToggleButton[] { checkBox, radioButton })
+                {
+                    TemplatedControl.GetIsTemplateFocusTarget(Find<Border>(toggle, "PART_Indicator")).Should().BeFalse();
+                    TemplatedControl.GetIsTemplateFocusTarget(toggle.GetVisualDescendants().OfType<ContentPresenter>().Single()).Should().BeTrue();
+                    using (AvaloniaControlStateDriver.Apply(toggle, new CaptureStatePlan { Id = "hover", Kind = CaptureStateKind.Hover }))
+                    {
+                        GetColor(toggle.Background).Should().Be(GetResourceColor("GitExtensionsNativeToggleSelectedHoverBrush", themeVariant));
+                    }
+
+                    using (AvaloniaControlStateDriver.Apply(toggle, new CaptureStatePlan { Id = "pressed", Kind = CaptureStateKind.Pressed }))
+                    {
+                        GetColor(toggle.Background).Should().Be(GetResourceColor("GitExtensionsNativeToggleSelectedPressedBrush", themeVariant));
+                    }
+                }
+
                 checkBox.IsChecked = null;
                 Dispatcher.UIThread.RunJobs();
                 checkGlyph.IsVisible.Should().BeFalse();
@@ -77,13 +102,158 @@ public sealed class FrameworkControlParityTests
                 checkBox.IsEnabled = false;
                 radioButton.IsEnabled = false;
                 Dispatcher.UIThread.RunJobs();
-                GetColor(checkBox.Foreground).Should().Be(GetResourceColor("GitExtensionsDisabledForegroundBrush", themeVariant));
-                GetColor(radioButton.Foreground).Should().Be(GetResourceColor("GitExtensionsDisabledForegroundBrush", themeVariant));
+                GetColor(checkBox.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeToggleDisabledTextBrush", themeVariant));
+                GetColor(radioButton.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeToggleDisabledTextBrush", themeVariant));
                 GetColor(checkIndicator.Background).Should().Be(GetResourceColor("GitExtensionsNativeToggleDisabledFillBrush", themeVariant));
+
+                radioButton.IsChecked = false;
+                Dispatcher.UIThread.RunJobs();
+                radioGlyph.IsVisible.Should().BeFalse();
+                GetColor(radioIndicator.Background).Should().Be(GetResourceColor("GitExtensionsNativeRadioUncheckedDisabledBrush", themeVariant));
             }
             finally
             {
                 window.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    public void Toggle_focus_cues_should_follow_the_window_after_keyboard_navigation()
+    {
+        CheckBox checkBox = new() { Content = "Check" };
+        RadioButton radioButton = new() { Content = "Radio" };
+        Button other = new() { Content = "Other" };
+        Window window = Show(ThemeVariant.Light, new StackPanel { Children = { other, checkBox, radioButton } });
+        try
+        {
+            foreach (ToggleButton toggle in new ToggleButton[] { checkBox, radioButton })
+            {
+                ContentPresenter caption = Find<ContentPresenter>(toggle, "PART_ToggleCaption");
+                caption.Padding.Left.Should().BeGreaterThan(1, "the focus cue has room to surround the caption");
+                caption.Padding.Right.Should().Be(caption.Padding.Left);
+                (caption.Margin.Left + caption.Padding.Left).Should().Be(3, "the caption keeps its original text origin");
+                (caption.Margin.Left + caption.Margin.Right + caption.Padding.Left + caption.Padding.Right)
+                    .Should().Be(3, "the focus cue does not enlarge the original caption width");
+                toggle.Focus(Avalonia.Input.NavigationMethod.Pointer).Should().BeTrue();
+                Dispatcher.UIThread.RunJobs();
+                AdornerLayer.GetAdorner(caption).Should().BeOfType<WinFormsFocusAdorner>()
+                    .Which.IsVisible.Should().BeFalse("a fresh pointer focus leaves the native focus cue hidden");
+            }
+
+            other.Focus(Avalonia.Input.NavigationMethod.Tab).Should().BeTrue();
+            WinFormsKeyboardCues.GetVisible(window).Should().BeTrue();
+
+            foreach (ToggleButton toggle in new ToggleButton[] { checkBox, radioButton })
+            {
+                ContentPresenter caption = Find<ContentPresenter>(toggle, "PART_ToggleCaption");
+                toggle.Focus(Avalonia.Input.NavigationMethod.Pointer).Should().BeTrue();
+                Dispatcher.UIThread.RunJobs();
+                WinFormsFocusAdorner adorner = AdornerLayer.GetAdorner(caption).Should().BeOfType<WinFormsFocusAdorner>().Subject;
+                adorner.IsVisible.Should().BeTrue("the window keeps its focus cues after keyboard navigation");
+                AdornerLayer.GetIsClipEnabled(adorner).Should().BeFalse("the label's focus cue extends beyond the layout width");
+                other.Focus(Avalonia.Input.NavigationMethod.Pointer).Should().BeTrue();
+                AdornerLayer.GetAdorner(caption).Should().BeNull();
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Newly_displayed_toggle_views_should_keep_their_own_focus_cues()
+    {
+        CheckBox first = new() { Content = "First" };
+        RadioButton second = new() { Content = "Second" };
+        UserControl firstView = new() { Content = first };
+        ContentControl host = new() { Content = firstView };
+        Window window = Show(ThemeVariant.Light, host);
+        try
+        {
+            first.Focus(Avalonia.Input.NavigationMethod.Tab).Should().BeTrue();
+            WinFormsKeyboardCues.GetVisible(firstView).Should().BeTrue();
+            WinFormsKeyboardCues.GetVisible(window).Should().BeTrue();
+
+            UserControl secondView = new() { Content = second };
+            host.Content = secondView;
+            Dispatcher.UIThread.RunJobs();
+            second.Focus(Avalonia.Input.NavigationMethod.Pointer).Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+
+            ContentPresenter caption = Find<ContentPresenter>(second, "PART_ToggleCaption");
+            WinFormsKeyboardCues.GetVisible(secondView).Should().BeFalse();
+            AdornerLayer.GetAdorner(caption).Should().BeOfType<WinFormsFocusAdorner>().Which.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_edit_should_show_selection_and_the_focused_border_in_source_system_colors()
+    {
+        foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            TextBox input = new() { Text = "Selected text", Classes = { "gitextensions-native-edit" } };
+            Button other = new() { Content = "Other" };
+            Window host = Show(theme, new StackPanel { Children = { input, other } });
+            try
+            {
+                input.Focus().Should().BeTrue();
+                input.SelectAll();
+                input.SelectedText.Should().Be("Selected text");
+                GetColor(input.SelectionBrush).Should().Be(Color.Parse("#0078D4"));
+                GetColor(input.SelectionForegroundBrush).Should().Be(Colors.White);
+
+                Border chrome = Find<Border>(input, "PART_BorderElement");
+                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditFocusBorderBrush", theme));
+                chrome.BorderThickness.Should().Be(new Thickness(1, 1, 1, 0));
+                Border underline = chrome.Child.Should().BeOfType<Border>().Which;
+                underline.IsHitTestVisible.Should().BeFalse();
+                underline.Height.Should().Be(2);
+                GetColor(underline.Background).Should().Be(Color.Parse("#0078D4"));
+
+                other.Focus().Should().BeTrue();
+                Dispatcher.UIThread.RunJobs();
+                chrome.Child.Should().BeNull();
+            }
+            finally
+            {
+                host.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_dialog_button_should_use_the_native_default_and_disabled_colors()
+    {
+        foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            Button button = new() { Content = "Confirm", Classes = { "gitextensions-native-dialog-action" } };
+            TextBox input = new() { Text = "Pending value" };
+            Window host = Show(theme, new StackPanel { Children = { input, button } });
+            try
+            {
+                input.Focus().Should().BeTrue();
+                Border chrome = Find<Border>(button, "PART_NativeButtonChrome");
+                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeButtonBorderBrush", theme));
+
+                button.IsDefault = true;
+                Dispatcher.UIThread.RunJobs();
+                input.IsFocused.Should().BeTrue();
+                GetColor(chrome.BorderBrush).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#A0A0A0" : "#0078D4"));
+
+                button.IsEnabled = false;
+                Dispatcher.UIThread.RunJobs();
+                GetColor(chrome.BorderBrush).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#A0A0A0" : "#E9E9E9"));
+                GetColor(button.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeButtonDisabledForegroundBrush", theme));
+            }
+            finally
+            {
+                host.Close();
             }
         }
     }
@@ -240,7 +410,7 @@ public sealed class FrameworkControlParityTests
             button.Focus().Should().BeTrue();
             Dispatcher.UIThread.RunJobs();
             GetColor(chrome.BorderBrush).Should().Be(
-                GetResourceColor("GitExtensionsHighlightBackgroundBrush", ThemeVariant.Light));
+                GetResourceColor("GitExtensionsNativeButtonFocusBorderBrush", ThemeVariant.Light));
 
             using (AvaloniaControlStateDriver.Apply(
                        window,
@@ -249,6 +419,25 @@ public sealed class FrameworkControlParityTests
                 Dispatcher.UIThread.RunJobs();
                 button.TranslatePoint(default, window).Should().Be(normalOrigin);
             }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_dark_dialog_button_should_keep_the_neutral_border_when_focused()
+    {
+        Button button = new() { Classes = { "gitextensions-native-dialog-action" }, Content = "Action" };
+        Window window = Show(ThemeVariant.Dark, button);
+        try
+        {
+            Border chrome = Find<Border>(button, "PART_NativeButtonChrome");
+            Color neutral = GetColor(chrome.BorderBrush);
+            button.Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            GetColor(chrome.BorderBrush).Should().Be(neutral);
         }
         finally
         {

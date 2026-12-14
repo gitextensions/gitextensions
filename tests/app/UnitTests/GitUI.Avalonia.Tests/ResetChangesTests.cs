@@ -115,6 +115,24 @@ public sealed class ResetChangesTests
     }
 
     [AvaloniaTest]
+    [TestCase(false, FormResetChanges.ActionEnum.Reset)]
+    [TestCase(true, FormResetChanges.ActionEnum.ResetAndDelete)]
+    public void FormResetChanges_should_return_the_action_chosen_in_the_owned_dialog(bool deleteNewFiles, FormResetChanges.ActionEnum expected)
+    {
+        using OwnerForm owner = new();
+        owner.Show();
+        using IDisposable observe = Window.WindowOpenedEvent.AddClassHandler<FormResetChanges>((reset, _) =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                reset.cbDeleteNewFilesAndDirectories.IsChecked = deleteNewFiles;
+                RaiseClick(reset.btnReset);
+            }));
+
+        FormResetChanges.ShowResetDialog(owner, hasExistingFiles: true, hasNewFiles: true).Should().Be(expected);
+        owner.IsVisible.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
     public void FormResetChanges_should_discard_an_accepted_reply_when_its_native_owner_closes()
     {
         using OwnerForm owner = new();

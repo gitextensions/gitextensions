@@ -43,6 +43,8 @@
       <SolidColorBrush x:Key="GitExtensionsSettingReadOnlyBackgroundBrush" Color="#F0F0F0" />
       <SolidColorBrush x:Key="GitExtensionsHotkeyAssignedForegroundBrush" Color="#FF0000" />
       <compat:WinFormsFocusAdornerTemplate x:Key="GitExtensionsFocusAdorner" />
+      <!-- Toggle focus extends into the native caption clearance without changing layout. -->
+      <compat:WinFormsFocusAdornerTemplate x:Key="GitExtensionsToggleFocusAdorner" Inset="0.5" IsClipEnabled="False" />
       <converters:PlatformKeyGestureConverter x:Key="GitExtensionsMenuKeyGestureConverter" />
 
       <!-- Avalonia popup descendants live in a detached visual root, so an outer style cannot
@@ -291,6 +293,7 @@
                 <RepeatButton x:Name="PART_IncreaseButton"
                               Grid.Column="1"
                               Focusable="False"
+                              ClickMode="Press"
                               Theme="{StaticResource GitExtensionsCompactSpinnerButtonTheme}"
                               BorderBrush="{TemplateBinding BorderBrush}"
                               BorderThickness="1,0,0,1">
@@ -303,6 +306,7 @@
                               Grid.Row="1"
                               Grid.Column="1"
                               Focusable="False"
+                              ClickMode="Press"
                               Theme="{StaticResource GitExtensionsCompactSpinnerButtonTheme}"
                               BorderBrush="{TemplateBinding BorderBrush}"
                               BorderThickness="1,0,0,0">
@@ -336,6 +340,9 @@
                            Color="#B3B3EB" />
           <SolidColorBrush x:Key="GitExtensionsSelectionForegroundBrush"
                            Color="#000000" />
+          <SolidColorBrush x:Key="GitExtensionsNativeEditSelectionBackgroundBrush" Color="#0078D4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeEditSelectionForegroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeEditFocusBorderBrush" Color="#E3E3E3" />
           <SolidColorBrush x:Key="GitExtensionsNativeSelectionBackgroundBrush"
                            Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsNativeSelectionForegroundBrush"
@@ -423,6 +430,9 @@
           <SolidColorBrush x:Key="GitExtensionsNativeFlatButtonDisabledBorderBrush" Color="Transparent" />
           <SolidColorBrush x:Key="GitExtensionsNativeFlatButtonFocusBrush" Color="#A0A0A0" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonBorderBrush" Color="#D0D0D0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeButtonFocusBorderBrush" Color="#0078D4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDefaultButtonBorderBrush" Color="#0078D4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDisabledDefaultButtonBorderBrush" Color="#E9E9E9" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonPointerOverBackgroundBrush" Color="#E0EEF9" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonPointerOverBorderBrush" Color="#0F80D6" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonPressedBackgroundBrush" Color="#CCE4F7" />
@@ -475,10 +485,19 @@
           <SolidColorBrush x:Key="GitExtensionsDisabledForegroundBrush" Color="#6D6D6D" />
           <SolidColorBrush x:Key="GitExtensionsHighlightBackgroundBrush" Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsHighlightForegroundBrush" Color="#FFFFFF" />
-          <SolidColorBrush x:Key="GitExtensionsNativeToggleBorderBrush" Color="#A0A0A0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleBorderBrush" Color="#696969" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleHoverBrush" Color="#E3E3E3" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTogglePressedBrush" Color="#E3E3E3" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTogglePressedBorderBrush" Color="#C8C8C8" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleSelectedBrush" Color="#005FB8" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleSelectedHoverBrush" Color="#1169BC" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleSelectedPressedBrush" Color="#357FC4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledBorderBrush" Color="#C8C8C8" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledTextBrush" Color="#A0A0A0" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledFillBrush" Color="#C3C3C3" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledGlyphBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeRadioInactiveCenterBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeRadioUncheckedDisabledBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsFileStatusSelectionForegroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsFileStatusSelectionDecorationBrush" Color="#C0C0C0" />
           <SolidColorBrush x:Key="GitExtensionsInactiveSelectionForegroundBrush" Color="#000000" />
@@ -562,6 +581,9 @@
                            Color="#1313A2" />
           <SolidColorBrush x:Key="GitExtensionsSelectionForegroundBrush"
                            Color="#F0F0F0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeEditSelectionBackgroundBrush" Color="#0078D4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeEditSelectionForegroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeEditFocusBorderBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeSelectionBackgroundBrush"
                            Color="#2864B4" />
           <SolidColorBrush x:Key="GitExtensionsNativeSelectionForegroundBrush"
@@ -649,6 +671,9 @@
           <SolidColorBrush x:Key="GitExtensionsNativeFlatButtonDisabledBorderBrush" Color="#373737" />
           <SolidColorBrush x:Key="GitExtensionsNativeFlatButtonFocusBrush" Color="Black" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonBorderBrush" Color="#9B9B9B" />
+          <SolidColorBrush x:Key="GitExtensionsNativeButtonFocusBorderBrush" Color="#9B9B9B" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDefaultButtonBorderBrush" Color="#A0A0A0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDisabledDefaultButtonBorderBrush" Color="#A0A0A0" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonPointerOverBackgroundBrush" Color="#454545" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonPointerOverBorderBrush" Color="#919191" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonPressedBackgroundBrush" Color="#666666" />
@@ -702,9 +727,18 @@
           <SolidColorBrush x:Key="GitExtensionsHighlightBackgroundBrush" Color="#2864B4" />
           <SolidColorBrush x:Key="GitExtensionsHighlightForegroundBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleBorderBrush" Color="#969696" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleHoverBrush" Color="#2E2E2E" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTogglePressedBrush" Color="#3C3C3C" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTogglePressedBorderBrush" Color="#464646" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleSelectedBrush" Color="#60CDFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleSelectedHoverBrush" Color="#5CC1EF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleSelectedPressedBrush" Color="#52A7CE" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledBorderBrush" Color="#464646" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledTextBrush" Color="#4A4A4A" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledFillBrush" Color="#4A4A4A" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledGlyphBrush" Color="#969696" />
+          <SolidColorBrush x:Key="GitExtensionsNativeRadioInactiveCenterBrush" Color="#101010" />
+          <SolidColorBrush x:Key="GitExtensionsNativeRadioUncheckedDisabledBrush" Color="#3C3C3C" />
           <SolidColorBrush x:Key="GitExtensionsFileStatusSelectionForegroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsFileStatusSelectionDecorationBrush" Color="#969696" />
           <SolidColorBrush x:Key="GitExtensionsInactiveSelectionForegroundBrush" Color="#BEBEBE" />
@@ -861,8 +895,23 @@
   <Style Selector="TextBox[AcceptsReturn=True]">
     <Setter Property="VerticalContentAlignment" Value="Top" />
   </Style>
-  <Style Selector="TextBox.gitextensions-native-edit:focus /template/ Border#PART_BorderElement">
+  <Style Selector="TextBox.gitextensions-native-edit">
+    <Setter Property="SelectionBrush" Value="{DynamicResource GitExtensionsNativeEditSelectionBackgroundBrush}" />
+    <Setter Property="SelectionForegroundBrush" Value="{DynamicResource GitExtensionsNativeEditSelectionForegroundBrush}" />
+  </Style>
+  <Style Selector="TextBox.gitextensions-native-edit:focus:not(:error) /template/ Border#PART_BorderElement">
+    <!-- The focused Win32 edit retains its neutral top and side border and paints an accent underline. -->
     <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeEditFocusBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1,1,1,0" />
+    <Setter Property="Child">
+      <Template>
+        <Border VerticalAlignment="Bottom"
+                Height="2"
+                Background="{DynamicResource GitExtensionsNativeEditSelectionBackgroundBrush}"
+                IsHitTestVisible="False" />
+      </Template>
+    </Setter>
   </Style>
   <Style Selector="TextBox.gitextensions-stash-message">
     <Setter Property="Padding" Value="0" />
@@ -1045,7 +1094,7 @@
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsControlForegroundBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleBorderBrush}" />
-    <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />
+    <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsToggleFocusAdorner}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Grid ColumnDefinitions="13,*" Background="Transparent">
@@ -1077,8 +1126,10 @@
                       IsVisible="False" />
             </Grid>
           </Border>
-          <ContentPresenter Grid.Column="1"
-                            Margin="3,0,0,0"
+          <ContentPresenter x:Name="PART_ToggleCaption"
+                            Grid.Column="1"
+                            HorizontalAlignment="Left"
+                            TemplatedControl.IsTemplateFocusTarget="True"
                             Content="{TemplateBinding Content}"
                             ContentTemplate="{TemplateBinding ContentTemplate}"
                             RecognizesAccessKey="True"
@@ -1094,30 +1145,11 @@
     <Setter Property="VerticalAlignment" Value="Top" />
     <Setter Property="Margin" Value="0,2,0,0" />
   </Style>
-  <Style Selector="CheckBox:pointerover">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsControlPointerOverBackgroundBrush}" />
-  </Style>
-  <Style Selector="CheckBox:pressed">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsControlPressedBackgroundBrush}" />
-  </Style>
-  <Style Selector="CheckBox:checked, CheckBox:indeterminate">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleSelectedBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleSelectedBrush}" />
-  </Style>
   <Style Selector="CheckBox:checked /template/ Path#PART_CheckGlyph">
     <Setter Property="IsVisible" Value="True" />
   </Style>
   <Style Selector="CheckBox:indeterminate /template/ Border#PART_IndeterminateGlyph">
     <Setter Property="IsVisible" Value="True" />
-  </Style>
-  <Style Selector="CheckBox:disabled">
-    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
-  </Style>
-  <Style Selector="CheckBox:checked:disabled, CheckBox:indeterminate:disabled">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
   </Style>
   <Style Selector="CheckBox:checked:disabled /template/ Path#PART_CheckGlyph">
     <Setter Property="Stroke" Value="{DynamicResource GitExtensionsNativeToggleDisabledGlyphBrush}" />
@@ -1148,7 +1180,7 @@
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsControlForegroundBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleBorderBrush}" />
-    <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />
+    <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsToggleFocusAdorner}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Grid x:Name="PART_RadioContent" ColumnDefinitions="13,*">
@@ -1168,8 +1200,10 @@
                      Fill="{DynamicResource GitExtensionsHighlightForegroundBrush}"
                      IsVisible="False" />
           </Border>
-          <ContentPresenter Grid.Column="1"
-                            Margin="3,0,0,0"
+          <ContentPresenter x:Name="PART_ToggleCaption"
+                            Grid.Column="1"
+                            HorizontalAlignment="Left"
+                            TemplatedControl.IsTemplateFocusTarget="True"
                             Content="{TemplateBinding Content}"
                             ContentTemplate="{TemplateBinding ContentTemplate}"
                             RecognizesAccessKey="True"
@@ -1190,30 +1224,67 @@
   <Style Selector="RadioButton.gitextensions-radio-surface:checked /template/ Border#PART_Indicator">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeSelectionBackgroundBrush}" />
   </Style>
-  <Style Selector="RadioButton:pointerover">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsControlPointerOverBackgroundBrush}" />
-  </Style>
-  <Style Selector="RadioButton:pressed">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsControlPressedBackgroundBrush}" />
-  </Style>
-  <Style Selector="RadioButton:checked">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleSelectedBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleSelectedBrush}" />
-  </Style>
   <Style Selector="RadioButton:checked /template/ Ellipse#PART_CheckedGlyph">
     <Setter Property="IsVisible" Value="True" />
   </Style>
-  <Style Selector="RadioButton:disabled">
-    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
+  <Style Selector="RadioButton:pressed:not(:checked) /template/ Ellipse#PART_CheckedGlyph">
+    <Setter Property="IsVisible" Value="True" />
   </Style>
-  <Style Selector="RadioButton:disabled:checked">
+  <Style Selector="RadioButton:pressed:not(:checked) /template/ Ellipse#PART_CheckedGlyph,
+                   RadioButton:disabled:checked /template/ Ellipse#PART_CheckedGlyph">
+    <Setter Property="Fill" Value="{DynamicResource GitExtensionsNativeRadioInactiveCenterBrush}" />
+  </Style>
+  <Style Selector=":is(UserControl)">
+    <!-- A newly displayed WinForms user control starts with its own focus cues hidden. -->
+    <Setter Property="compat:WinFormsKeyboardCues.Visible" Value="False" />
+  </Style>
+  <Style Selector="CheckBox /template/ ContentPresenter#PART_ToggleCaption,
+                   RadioButton /template/ ContentPresenter#PART_ToggleCaption">
+    <!-- WinForms draws around the text without adding focus clearance to the caption's preferred width. -->
+    <Setter Property="Margin" Value="1.5,0,-1.5,0" />
+    <Setter Property="Padding" Value="1.5,0" />
+  </Style>
+  <Style Selector="CheckBox:focus:not(:focus-visible) /template/ ContentPresenter#PART_ToggleCaption,
+                   RadioButton:focus:not(:focus-visible) /template/ ContentPresenter#PART_ToggleCaption">
+    <!-- Win32 keeps focus cues visible in the same control hierarchy after keyboard navigation. -->
+    <Setter Property="AdornerLayer.Adorner">
+      <Template>
+        <compat:WinFormsFocusAdorner Inset="0.5"
+                                    AdornerLayer.IsClipEnabled="False"
+                                    IsVisible="{Binding $self.(compat:WinFormsKeyboardCues.Visible)}" />
+      </Template>
+    </Setter>
+  </Style>
+  <Style Selector="CheckBox:pointerover, RadioButton:pointerover">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleHoverBrush}" />
+  </Style>
+  <Style Selector="CheckBox:pressed, RadioButton:pressed">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTogglePressedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeTogglePressedBorderBrush}" />
+  </Style>
+  <Style Selector="CheckBox:checked, CheckBox:indeterminate, RadioButton:checked">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleSelectedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleSelectedBrush}" />
+  </Style>
+  <Style Selector="CheckBox:checked:pointerover, CheckBox:indeterminate:pointerover, RadioButton:checked:pointerover">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleSelectedHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleSelectedHoverBrush}" />
+  </Style>
+  <Style Selector="CheckBox:checked:pressed, CheckBox:indeterminate:pressed, RadioButton:checked:pressed">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleSelectedPressedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleSelectedPressedBrush}" />
+  </Style>
+  <Style Selector="CheckBox:disabled, RadioButton:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeToggleDisabledTextBrush}" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleDisabledBorderBrush}" />
+  </Style>
+  <Style Selector="RadioButton:disabled:not(:checked) /template/ Border#PART_Indicator">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeRadioUncheckedDisabledBrush}" />
+  </Style>
+  <Style Selector="CheckBox:checked:disabled, CheckBox:indeterminate:disabled, RadioButton:disabled:checked">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
-  </Style>
-  <Style Selector="RadioButton:disabled:checked /template/ Ellipse#PART_CheckedGlyph">
-    <Setter Property="Fill" Value="{DynamicResource GitExtensionsNativeToggleDisabledGlyphBrush}" />
   </Style>
   <Style Selector="NumericUpDown">
     <Setter Property="Height" Value="23" />
@@ -1223,11 +1294,8 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsControlBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeButtonBorderBrush}" />
     <Setter Property="CornerRadius" Value="0" />
-  </Style>
-  <Style Selector="NumericUpDown:pointerover, NumericUpDown:focus">
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
   </Style>
   <Style Selector="NumericUpDown.gitextensions-number-with-grouping">
     <Setter Property="FormatString" Value="N0" />
@@ -1239,6 +1307,11 @@
   </Style>
   <Style Selector="NumericUpDown /template/ ButtonSpinner#PART_Spinner">
     <Setter Property="Theme" Value="{StaticResource GitExtensionsCompactButtonSpinnerTheme}" />
+  </Style>
+  <Style Selector="NumericUpDown:not(:disabled) /template/ TextBox#PART_TextBox:not(:error) /template/ Border#PART_BorderElement">
+    <!-- The native numeric edit keeps the shared spinner border and background when its text receives focus. -->
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
   </Style>
   <Style Selector="compat|NativeToolStrip">
     <Setter Property="UseSystemVisualStyle" Value="{DynamicResource GitExtensionsNativeToolStripSplitUseSystemVisualStyle}" />
@@ -1971,6 +2044,14 @@
     <Setter Property="BorderThickness" Value="1,0,1,1" />
     <Setter Property="CornerRadius" Value="0" />
   </Style>
+  <Style Selector="GroupBox.gitextensions-native-group-border">
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeGroupBoxBorderBrush}" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="GroupBox.gitextensions-native-group-border /template/ ContentPresenter#PART_HeaderPresenter">
+    <Setter Property="FontSize" Value="{DynamicResource GitExtensionsUiFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsControlForegroundBrush}" />
+  </Style>
   <Style Selector="HeaderedContentControl.gitextensions-native-group-border /template/ Border#PART_GroupBoxHeaderLeft">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeGroupBoxBorderBrush}" />
   </Style>
@@ -2431,6 +2512,9 @@
       </ControlTemplate>
     </Setter>
   </Style>
+  <Style Selector="Button.gitextensions-icon-button.gitextensions-native-dialog-action:not(.gitextensions-icon-only):not(.gitextensions-native-image-left)">
+    <Setter Property="Padding" Value="4,0" />
+  </Style>
   <Style Selector="Button.gitextensions-icon-button.gitextensions-native-image-left">
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="ContentTemplate">
@@ -2448,12 +2532,15 @@
       </DataTemplate>
     </Setter>
   </Style>
+  <Style Selector="Button.gitextensions-native-dialog-action[IsDefault=True] /template/ Border#PART_NativeButtonChrome">
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeDefaultButtonBorderBrush}" />
+  </Style>
   <Style Selector="Button.gitextensions-native-dialog-action:pointerover /template/ Border#PART_NativeButtonChrome">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonPointerOverBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeButtonPointerOverBorderBrush}" />
   </Style>
-  <Style Selector="Button.gitextensions-native-dialog-action:focus:not(:pointerover) /template/ Border#PART_NativeButtonChrome">
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
+  <Style Selector="Button.gitextensions-native-dialog-action[IsDefault=False]:focus:not(:pointerover) /template/ Border#PART_NativeButtonChrome">
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeButtonFocusBorderBrush}" />
   </Style>
   <Style Selector="Button.gitextensions-native-dialog-action:pressed /template/ Border#PART_NativeButtonChrome">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonPressedBackgroundBrush}" />
@@ -2467,8 +2554,8 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonDisabledBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeButtonDisabledBorderBrush}" />
   </Style>
-  <Style Selector="Button.gitextensions-native-dialog-action:disabled">
-    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeButtonDisabledForegroundBrush}" />
+  <Style Selector="Button.gitextensions-native-dialog-action[IsDefault=True]:disabled /template/ Border#PART_NativeButtonChrome">
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeDisabledDefaultButtonBorderBrush}" />
   </Style>
   <Style Selector="Button:pointerover">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlPointerOverBackgroundBrush}" />
@@ -2486,6 +2573,9 @@
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.gitextensions-native-dialog-action:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeButtonDisabledForegroundBrush}" />
   </Style>
   <Style Selector="ToggleButton">
     <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />

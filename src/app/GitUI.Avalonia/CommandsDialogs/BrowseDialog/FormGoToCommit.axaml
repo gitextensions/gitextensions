@@ -16,7 +16,7 @@
         ColumnDefinitions="133,10,*,6,75"
         RowDefinitions="28,5,141,32,23,19,23,*">
     <GroupBox x:Name="groupBox1"
-              Classes="gitextensions-group-box go-to-commit-help"
+              Classes="gitextensions-group-box gitextensions-native-group-border go-to-commit-help"
               Grid.Row="2"
               Grid.Column="0"
               Grid.ColumnSpan="3"
@@ -57,6 +57,7 @@
              Margin="0,1,0,0"
              VerticalContentAlignment="Center" />
     <Button x:Name="goButton"
+            Classes="gitextensions-native-dialog-action"
             Grid.Column="4"
             MinWidth="75"
             Height="28"

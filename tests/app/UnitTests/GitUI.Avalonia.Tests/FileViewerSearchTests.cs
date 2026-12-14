@@ -1,4 +1,5 @@
 using System.Reflection;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -6,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
@@ -1163,6 +1165,49 @@ public sealed class FileViewerSearchTests
         translation.Received(1).AddTranslationItem(nameof(FormGoToLine), "okBtn", "Text", "OK");
 
         form.Close();
+    }
+
+    [AvaloniaTest]
+    public void FormGoToLine_should_use_the_original_compact_spinner_and_button_layout()
+    {
+        using FormGoToLine form = new();
+        form.SetMaxLineNumber(3);
+        form.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+
+            NumericUpDown input = form.FindControl<NumericUpDown>("_NO_TRANSLATE_LineNumberUpDown")!;
+            form.ClientSize.Should().Be(new Size(237, 91));
+            form.CanResize.Should().BeTrue();
+            form.CanMinimize.Should().BeTrue();
+            form.CanMaximize.Should().BeTrue();
+            input.Bounds.Should().Be(new Rect(15, 25, 210, 23));
+            form.FindControl<Button>("cancelBtn")!.Bounds.Should().Be(new Rect(121, 56, 75, 23));
+            Button okay = form.FindControl<Button>("okBtn")!;
+            okay.Bounds.Should().Be(new Rect(40, 56, 75, 23));
+            okay.IsDefault.Should().BeTrue();
+
+            RepeatButton increase = input.GetVisualDescendants().OfType<RepeatButton>().Single(button => button.Name == "PART_IncreaseButton");
+            RepeatButton decrease = input.GetVisualDescendants().OfType<RepeatButton>().Single(button => button.Name == "PART_DecreaseButton");
+            form.GetLineNumber().Should().Be(1);
+            decrease.IsEnabled.Should().BeFalse();
+            Point increment = increase.TranslatePoint(increase.Bounds.Center - increase.Bounds.Position, form)!.Value;
+            form.MouseDown(increment, MouseButton.Left);
+            form.GetLineNumber().Should().Be(2);
+            form.MouseUp(increment, MouseButton.Left);
+            form.GetLineNumber().Should().Be(2);
+            form.ClickControl(increase);
+            form.GetLineNumber().Should().Be(3);
+            increase.IsEnabled.Should().BeFalse();
+            form.ClickControl(decrease);
+            form.GetLineNumber().Should().Be(2);
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]

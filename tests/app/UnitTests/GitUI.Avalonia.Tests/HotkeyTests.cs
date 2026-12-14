@@ -701,6 +701,31 @@ public sealed class HotkeyTests
 
     [AvaloniaTest]
     [Category("P4.2")]
+    public void FormBrowse_menu_access_key_should_select_the_first_command_before_arrow_navigation()
+    {
+        (FormBrowse form, _, _) = CreateBrowseForm();
+        form.Show();
+        try
+        {
+            MenuItem repository = form.FindControl<MenuItem>("repositoryToolStripMenuItem")!;
+
+            form.KeyPress(Key.R, RawInputModifiers.Alt, PhysicalKey.R, keySymbol: "r");
+            Dispatcher.UIThread.RunJobs();
+            repository.IsSubMenuOpen.Should().BeTrue();
+            ((repository.SelectedItem as MenuItem)?.Name).Should().Be("refreshToolStripMenuItem");
+
+            form.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, keySymbol: null);
+            Dispatcher.UIThread.RunJobs();
+            ((repository.SelectedItem as MenuItem)?.Name).Should().Be("fileExplorerToolStripMenuItem");
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [Category("P4.2")]
     public void FormBrowse_unmapped_key_should_not_execute_an_unassigned_user_script_hotkey()
     {
         ScriptInfo script = new()

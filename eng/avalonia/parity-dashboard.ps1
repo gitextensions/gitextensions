@@ -98,19 +98,12 @@ $statusNames = 'verified', 'partial', 'gap', 'unverified', 'notApplicable'
 $axisCounts = [ordered]@{}
 foreach ($axis in $ledger.axisOrder) { $axisCounts[$axis] = @{} }
 $platforms = @{}
-$allButMacOs = 0
-$requiredPlatforms = 'windows', 'linux-wayland', 'linux-x11', 'flatpak'
 foreach ($component in $ledger.components) {
     foreach ($axis in $ledger.axisOrder) {
         $state = $component.axes.$axis.status
         $axisCounts[$axis][$state] = 1 + [int]$axisCounts[$axis][$state]
     }
     foreach ($platform in $component.axes.platform.platforms) { $platforms[$platform] = 1 + [int]$platforms[$platform] }
-    # Everything except the macOS evidence no local machine can produce.
-    $otherAxes = @($ledger.axisOrder | Where-Object { $_ -ne 'platform' })
-    $axesProven = @($otherAxes | Where-Object { $component.axes.$_.status -in 'verified', 'notApplicable' }).Count -eq $otherAxes.Count
-    $platformsProven = @($requiredPlatforms | Where-Object { $_ -in $component.axes.platform.platforms }).Count -eq $requiredPlatforms.Count
-    if ($axesProven -and $platformsProven) { $allButMacOs++ }
 }
 $complete = @($ledger.components | Where-Object complete).Count
 
@@ -127,7 +120,6 @@ $measurement = [ordered]@{
     acceptedComments = $acceptedComments.codeAbsent + $acceptedComments.codeMoved + $acceptedComments.adaptedMinimal
     acceptedAdaptedMinimal = $acceptedComments.adaptedMinimal
     complete = $complete
-    allButMacOs = $allButMacOs
 }
 
 $previous = $null
@@ -160,7 +152,7 @@ $lines.Add('| --- | ---: | ---: | ---: | ---: | ---: | ---: |')
 $areaLines | ForEach-Object { $lines.Add($_) }
 $lines.Add("| **Total** | **$($totals.Mechanical)** | **$($totals.Behavior)** | **$($totals.Structural)** | **$actionable** | **$($totals.Product)** | **$($totals.TestOnly)** |")
 $lines.Add('')
-$lines.Add("**Components complete: $complete of $(@($ledger.components).Count).** Complete except macOS: $allButMacOs.")
+$lines.Add("**Components complete: $complete of $(@($ledger.components).Count).**")
 $lines.Add('')
 $lines.Add('| Axis | ' + ($statusNames -join ' | ') + ' |')
 $lines.Add('| --- |' + (' ---: |' * $statusNames.Count))
@@ -168,12 +160,12 @@ foreach ($axis in $axisCounts.Keys) {
     $lines.Add("| $axis | " + (($statusNames | ForEach-Object { [int]$axisCounts[$axis][$_] }) -join ' | ') + ' |')
 }
 $lines.Add('')
-$lines.Add('Components with platform evidence: ' + (($platforms.GetEnumerator() | Sort-Object Value -Descending | ForEach-Object { "$($_.Key) $($_.Value)" }) -join ', ') + ', macos 0.')
+$lines.Add('Components with platform evidence: ' + (($platforms.GetEnumerator() | Sort-Object Value -Descending | ForEach-Object { "$($_.Key) $($_.Value)" }) -join ', ') + '.')
 
 Set-Content -LiteralPath $Output -Value $lines -Encoding utf8
 $measurementChanged = -not $lastMeasurement
 if ($lastMeasurement) {
-    foreach ($property in 'commit', 'actionable', 'productActionable', 'testOnlyActionable', 'mechanical', 'behavior', 'structural', 'dependent', 'acceptedComments', 'acceptedAdaptedMinimal', 'complete', 'allButMacOs') {
+    foreach ($property in 'commit', 'actionable', 'productActionable', 'testOnlyActionable', 'mechanical', 'behavior', 'structural', 'dependent', 'acceptedComments', 'acceptedAdaptedMinimal', 'complete') {
         if ($lastMeasurement.$property -ne $measurement[$property]) {
             $measurementChanged = $true
             break

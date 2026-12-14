@@ -1,15 +1,16 @@
-﻿using System.Collections;
+using System.Collections;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 
 namespace GitUI.Compat;
 
 /// <summary>
-///  Shares the original MultiSelectTreeView drag selection between the native file presenters.
+///  Shares the original MultiSelectTreeView range selection between the native file presenters.
 /// </summary>
 internal sealed class FileRangeSelection
 {
@@ -18,11 +19,66 @@ internal sealed class FileRangeSelection
     private (IPointer Pointer, object Item)? _deferredClick;
     private Gesture? _gesture;
 
-    internal FileRangeSelection(ItemsControl view) => _view = view;
+    internal FileRangeSelection(ItemsControl view)
+    {
+        _view = view;
+        if (view is TreeView tree)
+        {
+            tree.AddHandler(InputElement.KeyDownEvent, OnTreeRangeKeyDown, RoutingStrategies.Tunnel);
+        }
+    }
 
     private SelectionMode Mode => _view is TreeView tree ? tree.SelectionMode : ((ListBox)_view).SelectionMode;
 
     private IList? SelectedItems => _view is TreeView tree ? tree.SelectedItems : ((ListBox)_view).SelectedItems;
+
+    private void OnTreeRangeKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyModifiers != KeyModifiers.Shift || e.Key is not (Key.Up or Key.Down or Key.Home or Key.End or Key.PageUp or Key.PageDown)
+            || !Mode.HasFlag(SelectionMode.Multiple) || GetRow(e.Source as Visual) is not TreeViewItem caret)
+        {
+            return;
+        }
+
+        TreeViewItem[] rows = [.. GetRows(_view).Select(row => row.Row).OfType<TreeViewItem>()
+            .Where(row => row.IsEffectivelyVisible && row.IsEffectivelyEnabled)];
+        int current = Array.IndexOf(rows, caret);
+        if (current < 0)
+        {
+            return;
+        }
+
+        int next = e.Key switch
+        {
+            Key.Home => 0,
+            Key.End => rows.Length - 1,
+            Key.Up => Math.Max(0, current - 1),
+            Key.Down => Math.Min(rows.Length - 1, current + 1),
+            Key.PageUp => Math.Max(0, current - GetPageStep(caret)),
+            _ => Math.Min(rows.Length - 1, current + GetPageStep(caret)),
+        };
+        if (next != current)
+        {
+            // Avalonia's TreeView loses Shift while moving focus. Its focus handler can extend the original range when Shift is retained.
+            TreeViewItem target = rows[next];
+            target.Focus(NavigationMethod.Directional, e.KeyModifiers);
+            GetRowHeader(target)?.BringIntoView();
+        }
+
+        e.Handled = true;
+    }
+
+    private int GetPageStep(TreeViewItem caret)
+    {
+        if (_view.FindDescendantOfType<ScrollContentPresenter>() is not { Bounds.Height: > 0 } viewport
+            || GetRowHeader(caret) is not { Bounds.Height: > 0 } header)
+        {
+            return 0;
+        }
+
+        // The source TreeView advances one page with one fully visible item of overlap.
+        return Math.Max(0, (int)(viewport.Bounds.Height / header.Bounds.Height) - 1);
+    }
 
     /// <summary>Classifies the press before the native control can change selection.</summary>
     internal bool Begin(PointerPressedEventArgs e)

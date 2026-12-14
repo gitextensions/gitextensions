@@ -118,6 +118,26 @@ public sealed class CompositionEligibilityTests
         decision.Eligible.Should().BeFalse();
     }
 
+    [Test]
+    public void Check_should_require_direct_evidence_when_a_setting_can_supply_its_own_control()
+    {
+        CompositionDecision decision = Check("<Button />", """
+            class Binding
+            {
+                Button Create(Setting setting)
+                {
+                    Button control = new();
+                    ControlFactory.ApplyModel(setting.CustomControl, control);
+                    return control;
+                }
+            }
+            """);
+
+        decision.Eligible.Should().BeFalse();
+        decision.ViewIssues.Should().ContainSingle().Which.Should().Contain("setting's caller-supplied control");
+        decision.PlatformIssues.Should().BeEmpty();
+    }
+
     private static CompositionDecision Check(string content, string code) =>
         CompositionEligibility.Check(new Dictionary<string, string>
         {

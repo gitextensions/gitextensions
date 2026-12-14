@@ -228,6 +228,11 @@ internal static partial class CompositionEligibility
                     viewIssues.Add($"{path} constructs part of the control tree in code.");
                 }
 
+                if (name == "CustomControl" && identifier.Parent is MemberAccessExpressionSyntax customControl && customControl.Name == identifier)
+                {
+                    viewIssues.Add($"{path} can use the setting's caller-supplied control, whose presentation and states require direct evidence.");
+                }
+
                 string styledMember = name.EndsWith("Property", StringComparison.Ordinal) ? name[..^8] : name;
                 if (changesStyleClasses || OverrideMembers.Contains(styledMember) || IsColorRole(styledMember)
                     || name is "AppColor" or "Brushes" or "Colors" or "KnownColor" or "ResourceDictionary" or "StyleInclude" or "SystemColors")
