@@ -213,7 +213,7 @@ public sealed class FrameworkControlParityTests
                 input.Focus().Should().BeTrue();
                 input.SelectAll();
                 input.SelectedText.Should().Be("Selected text");
-                GetColor(input.SelectionBrush).Should().Be(Color.Parse("#0078D4"));
+                GetColor(input.SelectionBrush).Should().Be(Color.Parse("#0078D7"));
                 GetColor(input.SelectionForegroundBrush).Should().Be(Colors.White);
 
                 Border chrome = Find<Border>(input, "PART_BorderElement");

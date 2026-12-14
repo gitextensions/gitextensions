@@ -391,7 +391,8 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsSelectionBackgroundBrush", selection);
         SetBrush(resources, "GitExtensionsSelectionPointerOverBackgroundBrush", ColorHelper.Lerp(selection, windowText, 0.08f));
         SetBrush(resources, "GitExtensionsSelectionForegroundBrush", windowText);
-        SetBrush(resources, "GitExtensionsNativeEditSelectionBackgroundBrush", ResolveNativeSystemColor(false, KnownColor.Highlight));
+        SetBrush(resources, "GitExtensionsNativeEditSelectionBackgroundBrush", DrawingColor.FromArgb(0, 120, 215));
+        SetBrush(resources, "GitExtensionsNativeEditFocusUnderlineBrush", ResolveNativeSystemColor(false, KnownColor.Highlight));
         SetBrush(resources, "GitExtensionsNativeEditSelectionForegroundBrush", ResolveNativeSystemColor(false, KnownColor.HighlightText));
         SetBrush(resources, "GitExtensionsNativeEditFocusBorderBrush", ResolveNativeSystemColor(isDark, isDark ? KnownColor.WindowText : KnownColor.ControlLight));
         SetBrush(resources, "GitExtensionsNativeSelectionBackgroundBrush", highlight);

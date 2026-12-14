@@ -1742,13 +1742,14 @@ public sealed class VisualParityTests
             listItem.MinHeight.Should().Be(24);
             listItem.Padding.Should().Be(new Thickness(6, 2));
             GetColor(listPresenter.Background).Should().Be(nativeSelectionColor);
+            GetColor(listPresenter.Foreground).Should().Be(nativeSelectionForegroundColor);
             treeItem.MinHeight.Should().Be(24);
             GetColor(treeLayoutRoot.Background).Should().Be(nativeSelectionColor);
             editor.FontSize.Should().Be(GetResource<double>(Application.Current!, "GitExtensionsFixedWidthFontSize"));
             GetColor(editor.TextArea.SelectionBrush).Should().Be(editorSelectionColor);
             GetColor(editor.TextArea.SelectionForeground).Should().Be(editorSelectionForegroundColor);
-            GetColor(textBox.SelectionBrush).Should().Be(nativeSelectionColor);
-            GetColor(textBox.SelectionForegroundBrush).Should().Be(nativeSelectionForegroundColor);
+            GetColor(textBox.SelectionBrush).Should().Be(Color.Parse("#0078D7"));
+            GetColor(textBox.SelectionForegroundBrush).Should().Be(Colors.White);
 
             treeItem.Focus();
             Dispatcher.UIThread.RunJobs();
