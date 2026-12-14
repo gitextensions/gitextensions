@@ -1874,7 +1874,10 @@ public sealed class FormCommitTests
             await WaitUntilAsync(() => commit.IsEnabled);
             commit.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
 
-            await WaitUntilAsync(() => module.GetCurrentCheckout() != initialCommit);
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+            deadline.Token.ThrowIfCancellationRequested();
+            module.GetCurrentCheckout().Should().NotBe(initialCommit);
             dialogs.Count.Should().Be(1);
             dialogs.Failure.Should().BeNull();
             module.GitExecutable.GetOutput("diff-tree --no-commit-id --name-only -r -z HEAD")
