@@ -341,7 +341,8 @@
                            Color="#B3B3EB" />
           <SolidColorBrush x:Key="GitExtensionsSelectionForegroundBrush"
                            Color="#000000" />
-          <SolidColorBrush x:Key="GitExtensionsNativeEditSelectionBackgroundBrush" Color="#0078D4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeEditSelectionBackgroundBrush" Color="#0078D7" />
+          <SolidColorBrush x:Key="GitExtensionsNativeEditFocusUnderlineBrush" Color="#0078D4" />
           <SolidColorBrush x:Key="GitExtensionsNativeEditSelectionForegroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeEditFocusBorderBrush" Color="#E3E3E3" />
           <SolidColorBrush x:Key="GitExtensionsNativeSelectionBackgroundBrush"
@@ -583,7 +584,8 @@
                            Color="#1313A2" />
           <SolidColorBrush x:Key="GitExtensionsSelectionForegroundBrush"
                            Color="#F0F0F0" />
-          <SolidColorBrush x:Key="GitExtensionsNativeEditSelectionBackgroundBrush" Color="#0078D4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeEditSelectionBackgroundBrush" Color="#0078D7" />
+          <SolidColorBrush x:Key="GitExtensionsNativeEditFocusUnderlineBrush" Color="#0078D4" />
           <SolidColorBrush x:Key="GitExtensionsNativeEditSelectionForegroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeEditFocusBorderBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeSelectionBackgroundBrush"
@@ -919,7 +921,7 @@
       <Template>
         <Border VerticalAlignment="Bottom"
                 Height="2"
-                Background="{DynamicResource GitExtensionsNativeEditSelectionBackgroundBrush}"
+                Background="{DynamicResource GitExtensionsNativeEditFocusUnderlineBrush}"
                 IsHitTestVisible="False" />
       </Template>
     </Setter>

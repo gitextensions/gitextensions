@@ -95,7 +95,7 @@
         "inputs": [
           {
             "path": "src/app/GitUI.Avalonia/Compat/AvaloniaThemeResources.cs",
-            "sha256": "f287f9ff754503c035a684a7149dff88b2923f604e13d5250d5ce7e27ae458c4"
+            "sha256": "db65e010e3250b04d290cd2f29e31ecf73886b0513bf6dc59ea23a3355bef64f"
           },
           {
             "path": "src/app/GitUI.Avalonia/Compat/WinFormsFocusAdorner.cs",
@@ -131,7 +131,7 @@
           },
           {
             "path": "src/app/GitUI.Avalonia/Styles/GitExtensionsVisualParity.axaml",
-            "sha256": "c78538cd19fa4b322d52b2c4f5c7e8c62b8ae628b8c51b225b0083c74df1db60"
+            "sha256": "b64498d7caaddd7d4084df55e2a64d9012680c4c03f6c350e2959dac0fda5b4d"
           },
           {
             "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ConfirmationsSettingsPage.axaml",
