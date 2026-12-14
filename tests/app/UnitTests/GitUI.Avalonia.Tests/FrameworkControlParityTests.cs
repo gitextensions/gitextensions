@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
@@ -545,6 +546,38 @@ public sealed class FrameworkControlParityTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Native_combo_box_should_open_on_pointer_press_without_intercepting_the_edit(bool editable)
+    {
+        ComboBox combo = new() { Width = 180, Height = 23, IsEditable = editable, ItemsSource = new[] { "first", "second" }, SelectedIndex = 0 };
+        ThemeVariant theme = editable ? ThemeVariant.Dark : ThemeVariant.Light;
+        Window window = Show(theme, combo);
+        try
+        {
+            Point body = combo.TranslatePoint(new Point(8, 10), window)!.Value;
+            if (editable)
+            {
+                window.MouseDown(body, Avalonia.Input.MouseButton.Left);
+                window.MouseUp(body, Avalonia.Input.MouseButton.Left);
+                combo.IsDropDownOpen.Should().BeFalse();
+                Find<TextBox>(combo, "PART_EditableTextBox").IsFocused.Should().BeTrue();
+                GetColor(Find<Border>(combo, "Background").Background).Should().Be(GetResourceColor("GitExtensionsTextInputBackgroundBrush", theme));
+            }
+
+            Point trigger = editable ? combo.TranslatePoint(new Point(combo.Bounds.Width - 7, 10), window)!.Value : body;
+            window.MouseDown(trigger, Avalonia.Input.MouseButton.Left);
+            combo.IsDropDownOpen.Should().BeTrue();
+            window.MouseUp(trigger, Avalonia.Input.MouseButton.Left);
+            combo.IsDropDownOpen.Should().BeTrue();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Native_combo_box_should_use_desktop_arrow_and_popup_selection_chrome()
     {
         ComboBox comboBox = new()
@@ -584,6 +617,48 @@ public sealed class FrameworkControlParityTests
                 GetResourceColor("GitExtensionsHighlightBackgroundBrush", ThemeVariant.Light));
             GetColor(selectedPresenter.Foreground).Should().Be(
                 GetResourceColor("GitExtensionsHighlightForegroundBrush", ThemeVariant.Light));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_data_grid_should_use_its_source_empty_background()
+    {
+        foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            ListBox grid = new() { Classes = { "gitextensions-data-grid-rows" } };
+            Window window = Show(theme, grid);
+            try
+            {
+                Border border = Find<Border>(grid, "border");
+                GetColor(border.Background).Should().Be(GetResourceColor("GitExtensionsKnownColorControlDarkBrush", theme));
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_numeric_edit_should_ignore_invalid_keys_and_accept_culture_specific_numbers()
+    {
+        NumericUpDown spinner = new() { Value = 123, NumberFormat = CultureInfo.GetCultureInfo("de-DE").NumberFormat };
+        Window window = Show(ThemeVariant.Light, spinner);
+        try
+        {
+            TextBox edit = Find<TextBox>(spinner, "PART_TextBox");
+            edit.Focus();
+            edit.SelectAll();
+            window.KeyTextInput("x");
+            edit.Text.Should().Be("123");
+            edit.SelectedText.Should().Be("123");
+
+            window.KeyTextInput("-12,5");
+            edit.Text.Should().Be("-12,5");
         }
         finally
         {

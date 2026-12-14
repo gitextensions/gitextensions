@@ -53,7 +53,7 @@
           <CheckBox x:Name="chkStartWithRecentWorkingDir" Grid.Row="6" Content="Open last working directory on startup" />
 
           <TextBlock x:Name="lblDefaultCloneDestination" Grid.Row="7" Margin="3" VerticalAlignment="Center" Text="Default clone destination" />
-          <ComboBox x:Name="cbDefaultCloneDestination" Grid.Row="7" Grid.Column="1" Margin="3" HorizontalAlignment="Stretch" IsEditable="True" />
+          <compat:DirectoryComboBox x:Name="cbDefaultCloneDestination" Grid.Row="7" Grid.Column="1" Margin="3" HorizontalAlignment="Stretch" IsEditable="True" />
           <Button x:Name="btnDefaultDestinationBrowse" Grid.Row="7" Grid.Column="2" Classes="gitextensions-native-dialog-action" MinWidth="52" Margin="3" Content="Browse" />
 
           <TextBlock x:Name="lblDefaultPullAction" Grid.Row="8" Margin="3" VerticalAlignment="Center" Text="Default pull action" />
