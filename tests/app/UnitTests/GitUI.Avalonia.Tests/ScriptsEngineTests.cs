@@ -311,6 +311,28 @@ public sealed class ScriptsEngineTests
     }
 
     [AvaloniaTest]
+    public void Simple_prompt_should_resize_and_keep_its_input_and_accept_button_anchored()
+    {
+        using SimplePrompt prompt = new();
+        TextBox input = prompt.FindControl<TextBox>("txtUserInput")!;
+        Button accept = prompt.FindControl<Button>("btnOk")!;
+        prompt.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        prompt.CanResize.Should().BeTrue();
+        prompt.CanMaximize.Should().BeTrue();
+        input.Bounds.Should().Be(new Avalonia.Rect(12, 21, 310, 23));
+        accept.Bounds.Should().Be(new Avalonia.Rect(247, 50, 75, 23));
+
+        prompt.Width = 420;
+        prompt.Height = 140;
+        Dispatcher.UIThread.RunJobs();
+
+        input.Bounds.Should().Be(new Avalonia.Rect(12, 21, 396, 23));
+        accept.Bounds.Should().Be(new Avalonia.Rect(333, 114, 75, 23));
+    }
+
+    [AvaloniaTest]
     [TestCase(null)]
     [TestCase("")]
     [TestCase(" \t ")]

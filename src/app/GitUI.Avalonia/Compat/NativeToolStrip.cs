@@ -37,6 +37,8 @@ public sealed class NativeToolStrip : Control, IDisposable
     private const int VisualStyleGripWidth = 5;
     private const int ItemImageSize = 16;
     private const int ItemBorderSize = 2;
+    private const int SplitButtonArrowWidth = 11;
+    private const int SplitButtonDividerWidth = 1;
     private const int StandardButtonWidth = 23;
     private const int DefaultMenuFontSize = 12;
     private static readonly FontFamily DefaultMenuFontFamily = new("Segoe UI");
@@ -54,6 +56,7 @@ public sealed class NativeToolStrip : Control, IDisposable
     private readonly Dictionary<Control, Size> _preferredSizes = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Control, NativeToolStripItemPlacement> _placements = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Control, IDisposable?[]> _autoSizeValues = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<Control, (double Width, IDisposable? Value)> _scaledWidthValues = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Control, (bool Overflow, IDisposable? Value)> _controlHostMarginValues = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<Control> _pendingControlHostMargins = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Control, ToolTipHoverState> _toolTipHover = new(ReferenceEqualityComparer.Instance);
@@ -152,6 +155,7 @@ public sealed class NativeToolStrip : Control, IDisposable
         };
         AttachOverflowButton(_overflowButton);
         Items.CollectionChanged += Items_CollectionChanged;
+        WinFormsTextMeasurer.ObserveRenderScaling(this, InvalidateMeasure);
     }
 
     /// <summary>
@@ -506,6 +510,7 @@ public sealed class NativeToolStrip : Control, IDisposable
 
     protected override Size MeasureOverride(Size availableSize)
     {
+        double scale = WinFormsTextMeasurer.GetRenderScaling(this);
         _measuring = true;
         try
         {
@@ -513,10 +518,22 @@ public sealed class NativeToolStrip : Control, IDisposable
             {
                 ApplyItemAutoSize(item);
                 ApplyControlHostMargin(item, GetItemPlacement(item) == NativeToolStripItemPlacement.Overflow);
+                ApplyScaledFixedWidth(item, scale);
                 item.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 Thickness margin = item.Margin;
                 double preferredHeight = GetItemPreferredHeight(item);
-                _preferredSizes[item] = new Size(Pixel(item.DesiredSize.Width - margin.Left - margin.Right),
+                double preferredWidth = item.DesiredSize.Width - margin.Left - margin.Right;
+                if (_scaledWidthValues.TryGetValue(item, out var scaledWidth))
+                {
+                    // The fixed chrome widths were already rounded in device pixels.
+                    preferredWidth = scaledWidth.Width;
+                }
+                else
+                {
+                    preferredWidth = GetScaledItemWidth(item, Pixel(preferredWidth), scale);
+                }
+
+                _preferredSizes[item] = new Size(preferredWidth,
                     GetItemAutoSize(item)
                         ? Pixel(double.IsNaN(preferredHeight) ? item.DesiredSize.Height - margin.Top - margin.Bottom : preferredHeight)
                         : Pixel(GetItemHeight(item)));
@@ -841,7 +858,61 @@ public sealed class NativeToolStrip : Control, IDisposable
         _pendingControlHostMargins.Remove(item);
         _toolTipHover.Remove(item);
         ReleaseAutoSize(item);
+        ReleaseScaledFixedWidth(item);
         ReleaseControlHostMargin(item);
+    }
+
+    private static double GetScaledItemWidth(Control item, double width, double scale)
+    {
+        if (scale == 1 || !GetItemAutoSize(item))
+        {
+            return width;
+        }
+
+        if (GetItemIsSeparator(item))
+        {
+            // ToolStripSeparator keeps its preferred thickness in device pixels.
+            return width / scale;
+        }
+
+        if (item is NativeToolStripSplitButton { UseNativeToolStripLayout: true })
+        {
+            // WinForms scales the drop-down arrow and keeps the item borders and
+            // divider as device pixels. The primary content still follows the host DPI.
+            int fixedWidth = (2 * ItemBorderSize) + SplitButtonDividerWidth;
+            double chromeWidth = (Math.Round(SplitButtonArrowWidth * scale) + fixedWidth) / scale;
+            return Math.Max(0, width - SplitButtonArrowWidth - fixedWidth + chromeWidth);
+        }
+
+        return width;
+    }
+
+    private void ApplyScaledFixedWidth(Control item, double scale)
+    {
+        double width = item.Width;
+        double scaledWidth = GetScaledItemWidth(item, width, scale);
+        if (double.IsNaN(width) || width == scaledWidth)
+        {
+            ReleaseScaledFixedWidth(item);
+            return;
+        }
+
+        if (_scaledWidthValues.TryGetValue(item, out var existing) && existing.Width == scaledWidth)
+        {
+            return;
+        }
+
+        ReleaseScaledFixedWidth(item);
+        IDisposable? value = item.SetValue(MaxWidthProperty, scaledWidth, BindingPriority.StyleTrigger);
+        _scaledWidthValues[item] = (scaledWidth, value);
+    }
+
+    private void ReleaseScaledFixedWidth(Control item)
+    {
+        if (_scaledWidthValues.Remove(item, out var constraint))
+        {
+            constraint.Value?.Dispose();
+        }
     }
 
     private void ApplyItemAutoSize(Control item)

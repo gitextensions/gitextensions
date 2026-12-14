@@ -27,7 +27,7 @@
                                ShowSpaces="False"
                                ShowTabs="False">
       <editor:FileViewerInternal.ContextMenu>
-        <wf:ContextMenuStrip x:Name="contextMenu">
+        <wf:ContextMenuStrip x:Name="contextMenu" Classes="gitextensions-toolstrip-context-menu">
           <MenuItem x:Name="stageSelectedLinesToolStripMenuItem"
               Header="Stage selected line(s)">
             <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.Stage}" /></MenuItem.Icon>
@@ -81,13 +81,19 @@
           </MenuItem>
           <MenuItem x:Name="ignoreWhitespaceAtEolToolStripMenuItem"
                     Header="Ignore whitespace changes at end of _line"
-                    ToggleType="CheckBox" />
+                    ToggleType="CheckBox">
+            <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.WhitespaceIgnoreEol}" /></MenuItem.Icon>
+          </MenuItem>
           <MenuItem x:Name="ignoreWhitespaceChangesToolStripMenuItem"
                     Header="Ignore changes in _amount of whitespace"
-                    ToggleType="CheckBox" />
+                    ToggleType="CheckBox">
+            <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.WhitespaceIgnore}" /></MenuItem.Icon>
+          </MenuItem>
           <MenuItem x:Name="ignoreAllWhitespaceChangesToolStripMenuItem"
                     Header="Ignore all _whitespace changes"
-                    ToggleType="CheckBox" />
+                    ToggleType="CheckBox">
+            <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.WhitespaceIgnoreAll}" /></MenuItem.Icon>
+          </MenuItem>
           <MenuItem x:Name="diffAppearanceToolStripMenuItem"
                     Header="Diff appea_rance">
             <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.Diff}" /></MenuItem.Icon>
@@ -118,7 +124,9 @@
           </MenuItem>
           <MenuItem x:Name="findToolStripMenuItem"
                     Header="_Find..."
-                    InputGesture="Ctrl+F" />
+                    InputGesture="Ctrl+F">
+            <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.Preview}" /></MenuItem.Icon>
+          </MenuItem>
           <MenuItem x:Name="replaceToolStripMenuItem"
                     Header="_Replace..."
                     InputGesture="Ctrl+H"

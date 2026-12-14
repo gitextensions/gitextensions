@@ -143,7 +143,16 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
         set
         {
             field = value;
-            value?.Focus();
+            FocusActiveControl();
+        }
+    }
+
+    private void FocusActiveControl()
+    {
+        // WinForms selects a child when ActiveControl is a non-focusable container.
+        if (ActiveControl is { } control && TopLevel.GetTopLevel(control) == this)
+        {
+            (control.Focusable ? control : Avalonia.Input.FocusManager.FindFirstFocusableElement(control))?.Focus();
         }
     }
 
@@ -193,7 +202,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
             if (!HasClosed)
             {
                 // A control assigned before Show cannot receive Avalonia focus until it is attached.
-                ActiveControl?.Focus();
+                FocusActiveControl();
                 OnShown(e);
             }
         }

@@ -1103,6 +1103,56 @@ public sealed class DiffPatchDialogTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public async Task Format_patch_should_suggest_and_append_only_matching_directories()
+    {
+        using AppSettingsTestScope settings = new();
+        DirectoryInfo temporary = Directory.CreateTempSubdirectory("GitExtensions.FormatPatch-");
+        try
+        {
+            string first = temporary.CreateSubdirectory("patch-one").FullName;
+            string second = temporary.CreateSubdirectory("patch-two").FullName;
+            File.WriteAllText(Path.Combine(temporary.FullName, "patch.txt"), string.Empty);
+            using GitModuleTestHelper repository = new(nameof(DiffPatchDialogTests));
+            repository.CreateRepoFile("work.txt", "initial file\n");
+            repository.Module.GitExecutable.RunCommand("add -- work.txt").Should().BeTrue();
+            repository.Module.GitExecutable.RunCommand("commit --quiet -m initial").Should().BeTrue();
+            (IGitUICommands commands, _) = CreateCommands();
+            commands.Module.Returns(repository.Module);
+            using FormFormatPatch form = new(commands);
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            TextBox output = form.FindControl<TextBox>("OutputPath")!;
+            output.Focus().Should().BeTrue();
+            output.SelectAll();
+            string prefix = Path.Combine(temporary.FullName, "patch");
+            form.KeyTextInput(prefix);
+
+            Popup popup = output.GetLogicalDescendants().OfType<Popup>().Single();
+            Stopwatch timeout = Stopwatch.StartNew();
+            while (!popup.IsOpen && timeout.Elapsed < TimeSpan.FromSeconds(5))
+            {
+                await Task.Delay(10);
+            }
+
+            popup.IsOpen.Should().BeTrue();
+            popup.Child.Should().BeOfType<ListBox>().Which.Items.Cast<string>().Should().Equal(first, second);
+            output.Text.Should().Be(first);
+            (output.SelectionStart, output.SelectionEnd).Should().Be((prefix.Length, first.Length));
+
+            form.PressKey(Key.Down, PhysicalKey.ArrowDown);
+            form.PressKey(Key.Enter, PhysicalKey.Enter);
+            output.Text.Should().Be(second);
+            popup.IsOpen.Should().BeFalse();
+            form.IsVisible.Should().BeTrue();
+        }
+        finally
+        {
+            TestDirectory.Delete(temporary.FullName);
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public async Task Format_patch_input_should_export_the_selected_range_and_remember_its_folder_on_reopen()
     {
         using AppSettingsTestScope settings = new();

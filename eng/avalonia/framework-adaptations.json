@@ -24,6 +24,26 @@
   ],
   "deviations": [
       {
+        "typeName": "GitUI.CommandsDialogs.FullBleedTabControl",
+        "category": "members",
+        "code": "member.extra",
+        "path": "member/method:SelectAdjacentTab",
+        "twinPart": "CommandsDialogs/FullBleedTabControl.cs",
+        "twinAccessibility": "internal",
+        "twinSignature": "void SelectAdjacentTab(bool forward)",
+        "rationale": "Avalonia removes the prior page from the selected-content presenter. The shared tab control keeps keyboard focus in the pane if the newly selected page does not take it."
+      },
+      {
+        "typeName": "ResourceManager.GitExtensionsFormBase",
+        "category": "members",
+        "code": "member.extra",
+        "path": "member/method:FocusActiveControl",
+        "twinPart": "Compat/GitExtensionsFormBase.cs",
+        "twinAccessibility": "private",
+        "twinSignature": "void FocusActiveControl()",
+        "rationale": "WinForms selects the first child tab stop when the active control is a non-focusable container. Avalonia needs a focused descendant to receive the form's first input."
+      },
+      {
         "typeName": "GitUI.UserControls.RevisionGrid.RevisionGridRefRenderer",
         "category": "members",
         "code": "member.extra",

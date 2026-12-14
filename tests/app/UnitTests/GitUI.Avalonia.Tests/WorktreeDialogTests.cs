@@ -38,6 +38,27 @@ public sealed class WorktreeDialogTests
     }
 
     [AvaloniaTest]
+    public void Worktree_buttons_should_use_the_distinct_disabled_caption_colors_in_light()
+    {
+        using FormManageWorktree form = new() { RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light };
+        form.GetTestAccessor().SetWorktrees([]);
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        CheckCaption("buttonDeleteSelectedWorktree", Color.FromRgb(85, 85, 85));
+        CheckCaption("buttonOpenSelectedWorktree", Color.FromRgb(85, 85, 85));
+        CheckCaption("buttonPruneWorktrees", Color.FromRgb(160, 160, 160));
+        return;
+
+        void CheckCaption(string name, Color expected)
+        {
+            Button button = form.FindControl<Button>(name)!;
+            button.IsEnabled.Should().BeFalse();
+            button.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(expected);
+        }
+    }
+
+    [AvaloniaTest]
     public void FormCreateWorktree_should_update_the_target_path_and_validation_from_the_selected_mode()
     {
         string mainPath = Path.Combine(Path.GetTempPath(), $"gitextensions-worktree-{Guid.NewGuid():N}");

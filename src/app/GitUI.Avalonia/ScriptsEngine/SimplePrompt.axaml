@@ -2,25 +2,26 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wf="using:GitUI.Compat.WinFormsEvents"
         x:Class="GitUI.ScriptsEngine.SimplePrompt"
-        Width="334" SizeToContent="Height"
-        MinWidth="260" CanResize="False"
+        Width="334" Height="76"
         WindowStartupLocation="CenterOwner"
         Title="User input">
-  <Grid Classes="gitextensions-dialog-main" RowDefinitions="Auto,Auto,Auto">
+  <Grid RowDefinitions="21,23,*,23,3">
     <TextBlock x:Name="labelInput"
+               Margin="10,5,0,0"
                Text="Please specify your input:" />
     <!-- The shared TextBox restores WinForms first-focus selection. -->
     <wf:TextBox x:Name="txtUserInput"
                 Classes="gitextensions-native-edit"
                 Grid.Row="1"
-                Margin="0,2,0,0" />
-    <StackPanel Grid.Row="2"
-                Classes="gitextensions-dialog-controls"
-                Margin="0,6,0,0">
-      <Button x:Name="btnOk"
-              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
-              Content="_OK"
-              IsDefault="True" />
-    </StackPanel>
+                Margin="12,0" />
+    <Button x:Name="btnOk"
+            Grid.Row="3"
+            Classes="gitextensions-native-dialog-action"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Stretch"
+            Width="75"
+            Margin="0,0,12,0"
+            Content="_OK"
+            IsDefault="True" />
   </Grid>
 </Window>

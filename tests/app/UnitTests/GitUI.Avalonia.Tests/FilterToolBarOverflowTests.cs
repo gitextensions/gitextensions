@@ -40,6 +40,36 @@ public sealed class FilterToolBarOverflowTests
     ];
 
     [AvaloniaTest]
+    [TestCase(1.25, 39)]
+    [TestCase(1.5, 45)]
+    public void ToolStrip_should_measure_split_buttons_and_separators_with_native_device_widths(double scale, int splitWidth)
+    {
+        FilterToolBar toolbar = NewToolbar(out _);
+        NativeToolStrip strip = toolbar.Strip;
+        Window window = NewWindow(toolbar, rightToLeft: false, 800, 9);
+        try
+        {
+            window.Show();
+            window.SetRenderScaling(scale);
+            Settle(window);
+            Control split = strip.Items.Single(item => item.Name == "tsbtnAdvancedFilter");
+            Control separator = strip.Items.Single(item => item.Name == "toolStripSeparator19");
+            (split.Bounds.Width * scale).Should().BeApproximately(splitWidth, 0.01);
+            (separator.Bounds.Width * scale).Should().BeApproximately(6, 0.01);
+
+            window.SetRenderScaling(1);
+            Settle(window);
+            split.Bounds.Width.Should().Be(32);
+            separator.Bounds.Width.Should().Be(6);
+        }
+        finally
+        {
+            window.Close();
+            strip.Dispose();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false, 9)]
     [TestCase(true, 9)]
     [TestCase(false, 11)]
