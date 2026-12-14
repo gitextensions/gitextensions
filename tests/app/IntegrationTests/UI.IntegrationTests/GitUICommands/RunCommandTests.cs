@@ -1,5 +1,6 @@
 ﻿using CommonTestUtils;
 using GitCommands;
+using GitCommands.Utils;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.UITests;
 using GitUI;

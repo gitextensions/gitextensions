@@ -1,6 +1,6 @@
 ﻿using CommonTestUtils;
-using GitCommands;
 using GitCommands.Git;
+using GitCommands.Utils;
 using GitExtensions.Extensibility.Git;
 using NSubstitute;
 

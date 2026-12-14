@@ -1,4 +1,5 @@
 ﻿using GitCommands.UserRepositoryHistory.Legacy;
+using GitCommands.Utils;
 using Microsoft.VisualStudio.Threading;
 
 namespace GitCommands.UserRepositoryHistory;

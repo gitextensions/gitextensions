@@ -1,4 +1,6 @@
-﻿namespace GitCommands.DiffMergeTools;
+﻿using GitCommands.Utils;
+
+namespace GitCommands.DiffMergeTools;
 
 public readonly struct DiffMergeToolConfiguration
 {

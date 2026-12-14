@@ -1,4 +1,5 @@
-﻿using Microsoft;
+﻿using GitCommands.Utils;
+using Microsoft;
 
 namespace GitCommands.UserRepositoryHistory;
 

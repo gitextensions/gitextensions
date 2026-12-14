@@ -3,6 +3,7 @@ using System.Text;
 using BugReporter;
 using BugReporter.Serialization;
 using GitCommands;
+using GitCommands.Utils;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI.CommandsDialogs;

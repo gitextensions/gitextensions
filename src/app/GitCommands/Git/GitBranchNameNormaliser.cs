@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using System.Text.RegularExpressions;
+using GitCommands.Utils;
 using GitExtensions.Extensibility;
 
 namespace GitCommands.Git;

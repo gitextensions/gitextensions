@@ -2,7 +2,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 
-namespace GitCommands;
+namespace GitCommands.Utils;
 
 public static partial class PathUtil
 {

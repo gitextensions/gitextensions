@@ -1,4 +1,6 @@
-﻿namespace GitCommands.Git;
+﻿using GitCommands.Utils;
+
+namespace GitCommands.Git;
 
 /// <summary>
 ///  Options used by <see cref="GitBranchNameNormaliser"/> to ensures compliance with the GIT branch naming conventions.

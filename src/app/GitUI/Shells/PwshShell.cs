@@ -1,4 +1,5 @@
 ﻿using GitCommands;
+using GitCommands.Utils;
 using GitUI.Properties;
 
 namespace GitUI.Shells;

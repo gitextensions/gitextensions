@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using GitCommands.Git;
 using GitCommands.Settings;
+using GitCommands.Utils;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Git;

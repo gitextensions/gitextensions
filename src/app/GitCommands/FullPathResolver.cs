@@ -1,3 +1,4 @@
+﻿using GitCommands.Utils;
 using GitExtensions.Extensibility;
 
 namespace GitCommands;

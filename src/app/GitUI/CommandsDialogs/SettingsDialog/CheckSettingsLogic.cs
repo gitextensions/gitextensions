@@ -1,5 +1,6 @@
-using GitCommands;
+﻿using GitCommands;
 using GitCommands.Git;
+using GitCommands.Utils;
 using GitExtensions.Extensibility.Git;
 using Microsoft.Win32;
 

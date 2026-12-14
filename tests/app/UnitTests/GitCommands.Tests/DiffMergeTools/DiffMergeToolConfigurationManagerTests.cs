@@ -2,6 +2,7 @@
 using GitCommands.Config;
 using GitCommands.DiffMergeTools;
 using GitCommands.Git;
+using GitCommands.Utils;
 using GitExtensions.Extensibility.Configurations;
 using NSubstitute;
 
