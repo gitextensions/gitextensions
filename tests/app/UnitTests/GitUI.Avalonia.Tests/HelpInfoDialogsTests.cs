@@ -475,10 +475,23 @@ public sealed class HelpInfoDialogsTests
                 form.KeyTextInput(prefix);
 
                 ListBox suggestions = await WaitForSuggestions(2);
+                Popup popup = directory.GetLogicalDescendants().OfType<Popup>().Single(popup => ReferenceEquals(popup.Child, suggestions));
+                popup.Placement.Should().Be(PlacementMode.BottomEdgeAlignedLeft);
+                suggestions.FontFamily.Should().Be(editor.FontFamily);
+                suggestions.FontSize.Should().Be(editor.FontSize);
                 suggestions.Items.Cast<string>().Should().Equal(folder.FullName, second.FullName);
                 directory.Text.Should().Be(folder.FullName);
                 (editor.SelectionStart, editor.SelectionEnd).Should().Be((prefix.Length, folder.FullName.Length));
                 directory.Items.Cast<string>().Should().Contain(recent).And.NotContain(folder.FullName);
+                suggestions.SelectedIndex.Should().Be(-1);
+
+                form.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+                directory.Text.Should().Be(folder.FullName);
+                suggestions.SelectedIndex.Should().Be(0);
+                form.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+                directory.Text.Should().Be(second.FullName);
+                form.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+                directory.Text.Should().Be(second.FullName);
 
                 Button goUp = form.FindControl<Button>("folderGoUpButton")!;
                 Point center = goUp.TranslatePoint(new Point(goUp.Bounds.Width / 2, goUp.Bounds.Height / 2), form)!.Value;

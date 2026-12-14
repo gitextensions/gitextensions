@@ -2535,6 +2535,21 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="0" />
   </Style>
+  <Style Selector="ListBox.gitextensions-directory-suggestions">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsDirectorySuggestionsBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDirectorySuggestionsForegroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsDirectorySuggestionsBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-directory-suggestions ListBoxItem">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="3,2" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDirectorySuggestionsForegroundBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-directory-suggestions ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeEditSelectionBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeEditSelectionForegroundBrush}" />
+  </Style>
   <Style Selector="Button.gitextensions-native-dialog-action">
     <Setter Property="Padding" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />

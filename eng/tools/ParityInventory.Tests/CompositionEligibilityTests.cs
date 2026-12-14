@@ -32,7 +32,8 @@ public sealed class CompositionEligibilityTests
             }
             """);
 
-        decision.Eligible.Should().BeTrue();
+        decision.ViewIssues.Should().BeEmpty();
+        decision.PlatformIssues.Should().BeEmpty();
         decision.Families.Should().Equal(Family);
     }
 
@@ -45,7 +46,6 @@ public sealed class CompositionEligibilityTests
     {
         CompositionDecision decision = Check(xaml, "class View { }");
 
-        decision.Eligible.Should().BeFalse();
         decision.ViewIssues.Should().Contain(message => message.Contains(reason, StringComparison.Ordinal));
         decision.PlatformIssues.Should().BeEmpty();
     }
@@ -71,7 +71,6 @@ public sealed class CompositionEligibilityTests
 
         decision.ViewIssues.Should().BeEmpty();
         decision.PlatformIssues.Should().ContainSingle(message => message.Contains(reason, StringComparison.Ordinal));
-        decision.Eligible.Should().BeFalse();
     }
 
     [TestCase("class View { void Colorize(Button control) => control.SetValue(Button.BackgroundProperty, Brushes.Red); }", "BackgroundProperty")]
@@ -83,7 +82,6 @@ public sealed class CompositionEligibilityTests
         CompositionDecision decision = Check("<Button />", source);
 
         decision.ViewIssues.Should().Contain(message => message.Contains(reason, StringComparison.Ordinal));
-        decision.Eligible.Should().BeFalse();
     }
 
     [Test]
@@ -93,7 +91,6 @@ public sealed class CompositionEligibilityTests
             new Dictionary<string, string> { [Markup] = """<Button xmlns="https://github.com/avaloniaui" />""" },
             _controls, new HashSet<string>(StringComparer.Ordinal), _mappedViews);
 
-        decision.Eligible.Should().BeFalse();
         decision.Families.Should().Equal(Family);
         decision.ViewIssues.Should().ContainSingle().Which.Should().Contain("native matrix is open");
     }
@@ -104,7 +101,6 @@ public sealed class CompositionEligibilityTests
         CompositionDecision decision = Check("<Button />", "class View { OtherControl field = new(); }");
 
         decision.ViewIssues.Should().ContainSingle().Which.Should().Contain("OtherControl");
-        decision.Eligible.Should().BeFalse();
     }
 
     [TestCase("class Creator { object Create() => new SimplePrompt(); }", "SimplePrompt")]
@@ -115,7 +111,6 @@ public sealed class CompositionEligibilityTests
 
         decision.ViewIssues.Should().ContainSingle().Which.Should().Contain(view);
         decision.PlatformIssues.Should().BeEmpty();
-        decision.Eligible.Should().BeFalse();
     }
 
     [Test]
@@ -133,7 +128,6 @@ public sealed class CompositionEligibilityTests
             }
             """);
 
-        decision.Eligible.Should().BeFalse();
         decision.ViewIssues.Should().ContainSingle().Which.Should().Contain("setting's caller-supplied control");
         decision.PlatformIssues.Should().BeEmpty();
     }

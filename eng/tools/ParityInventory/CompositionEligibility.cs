@@ -317,7 +317,4 @@ internal sealed record CompositionControl(string Family, IReadOnlyList<string> S
 internal sealed record CompositionDecision(
     IReadOnlyList<string> Families,
     IReadOnlyList<string> ViewIssues,
-    IReadOnlyList<string> PlatformIssues)
-{
-    public bool Eligible => ViewIssues.Count == 0 && PlatformIssues.Count == 0;
-}
+    IReadOnlyList<string> PlatformIssues);

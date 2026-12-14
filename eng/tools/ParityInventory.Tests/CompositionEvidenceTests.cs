@@ -156,8 +156,14 @@ public sealed class CompositionEvidenceTests
             changed.Components[0].Credits.Should().BeEmpty();
             changed.Components[0].PlatformIssues.Should().ContainSingle().Which.Should().Contain("OperatingSystem");
             JsonObject changedAxes = CompositionEvidence.Load(root, ledgerPath)["components"]![0]!["axes"]!.AsObject();
-            CompositionEvidence.ReadString(changedAxes["behavioralState"]!.AsObject(), "status").Should().Be("partial");
-            CompositionEvidence.ReadString(changedAxes["themingAndColor"]!.AsObject(), "status").Should().Be("partial");
+            CompositionEvidence.ReadString(changedAxes["behavioralState"]!.AsObject(), "status").Should().Be("verified");
+            CompositionEvidence.ReadString(changedAxes["themingAndColor"]!.AsObject(), "status").Should().Be("verified");
+
+            WriteEntry("View.axaml", """<Button xmlns="https://github.com/avaloniaui" Background="Red" />""");
+            CompositionRunner.Run(root, ledgerPath, "inventory.json", FamilyPath, platformReceipt: null, "decisions.json", apply: true);
+            JsonObject overriddenAxes = CompositionEvidence.Load(root, ledgerPath)["components"]![0]!["axes"]!.AsObject();
+            CompositionEvidence.ReadString(overriddenAxes["behavioralState"]!.AsObject(), "status").Should().Be("partial");
+            CompositionEvidence.ReadString(overriddenAxes["themingAndColor"]!.AsObject(), "status").Should().Be("partial");
         }
 
         JsonObject WriteEntry(string path, string contents)
@@ -239,6 +245,45 @@ public sealed class CompositionEvidenceTests
             proofs.PlatformEvidence.Should().Equal(receipt, "verification/run/windows-smoke/smoke.json",
                 "verification/run/linux-runtime/x11/smoke.json", "verification/run/linux-runtime/wayland/smoke.json",
                 "verification/run/flatpak-smoke/flatpak/smoke.json");
+
+            File.WriteAllText(Path.Combine(root, "View.axaml"),
+                """<Button xmlns="https://github.com/avaloniaui" Background="Red" />""");
+            Write("inventory.json", new JsonObject
+            {
+                ["analyzedCommit"] = FixtureHead,
+                ["types"] = new JsonArray(),
+                ["mappings"] = new JsonArray(new JsonObject
+                {
+                    ["source"] = "View.cs",
+                    ["twin"] = "View.axaml",
+                    ["typeNames"] = new JsonArray(),
+                    ["analysisStatus"] = "analyzed",
+                }),
+            });
+            Write("ledger.json", JsonNode.Parse("""
+                {
+                  "components": [{
+                    "source": "View.cs",
+                    "twin": "View.axaml",
+                    "complete": false,
+                    "axes": {
+                      "structural": { "status": "unverified", "note": "" },
+                      "functional": { "status": "unverified", "note": "" },
+                      "visual": { "status": "unverified", "note": "" },
+                      "behavioralState": { "status": "unverified", "note": "" },
+                      "themingAndColor": { "status": "unverified", "note": "" },
+                      "platform": { "status": "unverified", "note": "" }
+                    }
+                  }]
+                }
+                """)!.AsObject());
+            CompositionResult result = CompositionRunner.Run(root, "ledger.json", "inventory.json", FamilyPath, receipt, "decisions.json", apply: true);
+            result.Components.Should().ContainSingle().Which.Credits.Should().Equal("platform");
+
+            File.WriteAllText(Path.Combine(root, "View.axaml.cs"), "class View { bool IsNative => OperatingSystem.IsWindows(); }");
+            CompositionRunner.Run(root, "ledger.json", "inventory.json", FamilyPath, receipt, "decisions.json", apply: true);
+            JsonObject axes = CompositionEvidence.Load(root, "ledger.json")["components"]![0]!["axes"]!.AsObject();
+            CompositionEvidence.ReadString(axes["platform"]!.AsObject(), "status").Should().Be("partial");
         }
         else
         {
