@@ -274,6 +274,7 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsTransparentBrush", DrawingColor.Transparent);
         SetBrush(resources, "GitExtensionsHotkeyAssignedForegroundBrush", DrawingColor.Red.AdaptForeColor(window));
         SetBrush(resources, "GitExtensionsNativeLinkForegroundBrush", DrawingColor.Blue.AdaptForeColor(control));
+        SetBrush(resources, "GitExtensionsNativeLinkActiveBrush", DrawingColor.Red.AdaptForeColor(control));
         SetBrush(resources, "GitExtensionsNativeProcessOutputBackgroundBrush", isDark ? editor : ResolveNativeSystemColor(false, KnownColor.Info));
         SetBrush(resources, "GitExtensionsWindowBackgroundBrush", window);
         SetBrush(resources, "GitExtensionsCommitEditorBackgroundBrush", commitEditorBackground);

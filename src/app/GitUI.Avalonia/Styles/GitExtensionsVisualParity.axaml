@@ -257,7 +257,8 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Template">
           <ControlTemplate>
-            <Border Background="{TemplateBinding Background}"
+            <Border x:Name="PART_SpinnerChrome"
+                    Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}">
               <ContentPresenter Content="{TemplateBinding Content}"
@@ -267,17 +268,17 @@
           </ControlTemplate>
         </Setter>
         <Style Selector="^:pointerover">
-          <Setter Property="Background" Value="{DynamicResource RepeatButtonBackgroundPointerOver}" />
+          <Setter Property="Background" Value="{DynamicResource GitExtensionsControlPointerOverBackgroundBrush}" />
         </Style>
         <Style Selector="^:pressed">
-          <Setter Property="Background" Value="{DynamicResource RepeatButtonBackgroundPressed}" />
+          <Setter Property="Background" Value="{DynamicResource GitExtensionsControlPressedBackgroundBrush}" />
         </Style>
       </ControlTheme>
       <ControlTheme x:Key="GitExtensionsCompactButtonSpinnerTheme"
                     TargetType="ButtonSpinner">
-        <Setter Property="Foreground" Value="{DynamicResource TextControlForeground}" />
-        <Setter Property="Background" Value="{DynamicResource TextControlBackground}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource TextControlBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeButtonBorderBrush}" />
         <Setter Property="BorderThickness" Value="{DynamicResource TextControlBorderThemeThickness}" />
         <Setter Property="Template">
           <ControlTemplate>
@@ -869,13 +870,17 @@
     <Setter Property="IsInactiveSelectionHighlightEnabled" Value="False" />
     <Setter Property="ContextFlyout" Value="{StaticResource GitExtensionsTextBoxContextFlyout}" />
   </Style>
+  <Style Selector="TextBox[IsReadOnly=True]:not(.gitextensions-borderless-readonly)">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsReadOnlyTextInputBackgroundBrush}" />
+  </Style>
   <Style Selector="TextBox:pointerover">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
   </Style>
   <Style Selector="TextBox:focus">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
   </Style>
-  <Style Selector="TextBox:focus:not(:error) /template/ Border#PART_BorderElement">
+  <Style Selector="TextBox:disabled /template/ Border#PART_BorderElement,
+                   TextBox:focus:not(:error) /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{Binding $parent[TextBox].Background}" />
   </Style>
   <Style Selector="TextBox:disabled">
@@ -893,6 +898,11 @@
   </Style>
   <Style Selector="TextBox.file-filter-invalid">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsInvalidFilterBackgroundBrush}" />
+  </Style>
+  <Style Selector="ComboBox[IsEditable=True] /template/ TextBox#PART_EditableTextBox[IsReadOnly=True] /template/ Border#PART_BorderElement,
+                   ComboBox[IsEditable=True] /template/ TextBox#PART_EditableTextBox:disabled /template/ Border#PART_BorderElement">
+    <!-- The outer combo box supplies the edit's background. -->
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsTransparentBrush}" />
   </Style>
   <Style Selector="ComboBox.file-filter-active">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsValidFilterBackgroundBrush}" />
@@ -913,7 +923,7 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsInvalidSettingBackgroundBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsInvalidSettingForegroundBrush}" />
   </Style>
-  <Style Selector="TextBox.plugin-setting-text:read-only">
+  <Style Selector="TextBox.plugin-setting-text[IsReadOnly=True]">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsSettingReadOnlyBackgroundBrush}" />
   </Style>
   <Style Selector="TextBox.gitextensions-borderless-readonly">
@@ -980,6 +990,20 @@
   <Style Selector="ComboBox:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
+  </Style>
+  <!-- Fluent overrides template-bound colors inside these parts during interaction. -->
+  <Style Selector="ComboBox:pointerover /template/ Border#Background,
+                   ComboBox:pressed /template/ Border#Background,
+                   ComboBox:disabled /template/ Border#Background">
+    <Setter Property="BorderBrush" Value="{Binding $parent[ComboBox].BorderBrush}" />
+    <Setter Property="Background" Value="{Binding $parent[ComboBox].Background}" />
+  </Style>
+  <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                   Button:pressed /template/ ContentPresenter#PART_ContentPresenter,
+                   Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{Binding $parent[Button].Background}" />
+    <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
+    <Setter Property="BorderBrush" Value="{Binding $parent[Button].BorderBrush}" />
   </Style>
   <Style Selector="ContentControl.gitextensions-settings-scope:disabled TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
@@ -1613,6 +1637,16 @@
   </Style>
   <Style Selector="HyperlinkButton.gitextensions-native-link-label">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeLinkForegroundBrush}" />
+    <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />
+  </Style>
+  <Style Selector="HyperlinkButton.gitextensions-native-link-label:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeLinkForegroundBrush}" />
+  </Style>
+  <Style Selector="HyperlinkButton.gitextensions-native-link-label:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeLinkActiveBrush}" />
+  </Style>
+  <Style Selector="HyperlinkButton.gitextensions-native-link-label:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
   </Style>
   <Style Selector="TabItem.gitextensions-dialog-tab">
     <Setter Property="Height" Value="27" />
@@ -3334,6 +3368,9 @@
                    ScrollBar[AllowAutoHide=False] /template/ RepeatButton#PART_LineDownButton PathIcon">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeScrollBarThumbBrush}" />
   </Style>
+  <Style Selector="ScrollBar[AllowAutoHide=False] /template/ Thumb">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeScrollBarThumbBrush}" />
+  </Style>
   <Style Selector="ScrollBar[AllowAutoHide=False] /template/ Thumb /template/ Border">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeScrollBarThumbBrush}" />
     <Setter Property="CornerRadius" Value="3" />
@@ -3487,6 +3524,15 @@
     <Setter Property="Background" Value="Transparent" />
   </Style>
 
+  <Style Selector="ListBox:disabled, TreeView:disabled, TabControl:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem:disabled /template/ ContentPresenter#PART_ContentPresenter,
+                   ComboBoxItem:disabled /template/ ContentPresenter#PART_ContentPresenter,
+                   TreeViewItem:disabled /template/ ContentPresenter#PART_HeaderPresenter,
+                   TabItem:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
+  </Style>
   <Style Selector="GridSplitter">
     <!-- SplitContainer.SplitterWidth is an invisible drag target in FormBrowse. The visible
          separators are the adjacent panes' one-pixel borders, not an extra splitter rule. -->

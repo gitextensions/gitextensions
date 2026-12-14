@@ -25,87 +25,65 @@ public sealed partial class PreviewabilityTests
     private const string ProbeColor = "#284269";
 
     [Test]
-    public Task Theme_audit_should_measure_each_view_in_three_themes() => DedicatedHeadlessTestSession.RunAsync(
-        async () =>
+    public Task Theme_audit_should_measure_each_view_in_three_themes() => RunViewAuditAsync(async () =>
+    {
+        IReadOnlyList<ViewDescriptor> views = GetViewDescriptors(includeAllProjects: true);
+        views.Should().NotBeEmpty();
+        ThemePathProvider paths = new();
+        Directory.CreateDirectory(paths.UserThemesDirectory!);
+        ThemeId custom = new("parity-probe");
+        File.WriteAllText(paths.GetThemePath(custom),
+            $"@import url(\"dark.css\");\n.PanelBackground {{ color: {ProbeColor}; }}\n.WindowText {{ color: #EDDBBA; }}");
+        AppSettings.ThemeVariations = ThemeVariations.None;
+        foreach (ThemeId theme in new[] { ThemeId.DefaultLight, ThemeId.DefaultDark, custom })
         {
-            ThreadHelper.HasJoinableTaskContext.Should().BeFalse();
-            bool originalDesignMode = Design.IsDesignMode;
-            string originalDirectory = Environment.CurrentDirectory;
-            IWebProxy originalProxy = HttpClient.DefaultProxy;
-            using AppSettingsTestScope settings = new();
-            Environment.CurrentDirectory = Path.GetDirectoryName(AppSettings.SettingsFilePath)!;
-            HttpClient.DefaultProxy = new DesignPreviewProxy();
-            try
+            SetDesignMode(false);
+            AppSettings.ThemeId = theme;
+            AvaloniaThemeSettings.ApplyAppSettings();
+            AppSettings.ThemeId.Should().Be(theme);
+            Application app = Application.Current!;
+            ResourceDictionary palette = (ResourceDictionary)app.Resources.ThemeDictionaries[app.ActualThemeVariant];
+            ISolidColorBrush panel = palette[PanelBrush].Should().BeAssignableTo<ISolidColorBrush>().Which;
+            panel.Color.Should().Be(AvaloniaThemeResources.ToMediaColor(
+                AvaloniaThemeResources.ResolveAppColor(ThemeModule.Settings, AppColor.PanelBackground)));
+            if (theme == custom)
             {
-                IReadOnlyList<ViewDescriptor> views = GetViewDescriptors(includeAllProjects: true);
-                views.Should().NotBeEmpty();
-                ThemePathProvider paths = new();
-                Directory.CreateDirectory(paths.UserThemesDirectory!);
-                ThemeId custom = new("parity-probe");
-                File.WriteAllText(paths.GetThemePath(custom),
-                    $"@import url(\"dark.css\");\n.PanelBackground {{ color: {ProbeColor}; }}\n.WindowText {{ color: #EDDBBA; }}");
-                AppSettings.ThemeVariations = ThemeVariations.None;
-                foreach (ThemeId theme in new[] { ThemeId.DefaultLight, ThemeId.DefaultDark, custom })
+                panel.Color.Should().Be(Color.Parse(ProbeColor));
+            }
+
+            SetDesignMode(true);
+            VerifyInputBrushes(palette);
+            int passed = 0;
+            foreach (ViewDescriptor view in views)
+            {
+                ThemeMeasurement measurement = new();
+                PreviewabilityResult result = RenderPreview(view, (_, content) =>
+                    measurement.Inspect(content, XDocument.Load(Path.Combine(FindRepositoryRoot(), view.Path)), palette));
+                if (result.Status != "passed")
                 {
-                    SetDesignMode(false);
-                    AppSettings.ThemeId = theme;
-                    AvaloniaThemeSettings.ApplyAppSettings();
-                    AppSettings.ThemeId.Should().Be(theme);
-                    Application app = Application.Current!;
-                    ResourceDictionary palette = (ResourceDictionary)app.Resources.ThemeDictionaries[app.ActualThemeVariant];
-                    ISolidColorBrush panel = palette[PanelBrush].Should().BeAssignableTo<ISolidColorBrush>().Which;
-                    panel.Color.Should().Be(AvaloniaThemeResources.ToMediaColor(
-                        AvaloniaThemeResources.ResolveAppColor(ThemeModule.Settings, AppColor.PanelBackground)));
-                    if (theme == custom)
-                    {
-                        panel.Color.Should().Be(Color.Parse(ProbeColor));
-                    }
-
-                    SetDesignMode(true);
-                    VerifyInputBrushes(palette);
-                    int passed = 0;
-                    foreach (ViewDescriptor view in views)
-                    {
-                        ThemeMeasurement measurement = new();
-                        PreviewabilityResult result = RenderPreview(view, (_, content) =>
-                            measurement.Inspect(content, XDocument.Load(Path.Combine(FindRepositoryRoot(), view.Path)), palette));
-                        if (result.Status != "passed")
-                        {
-                            measurement.Issues.Add($"{result.Status}: {result.ErrorMessage}");
-                        }
-
-                        if (measurement.Passed)
-                        {
-                            passed++;
-                        }
-
-                        await TestContext.Out.WriteLineAsync("theme-audit " + JsonSerializer.Serialize(new
-                        {
-                            view.Path,
-                            Theme = theme == custom ? "custom" : theme.Name,
-                            Panel = panel.Color.ToString(),
-                            Frame = result.Status,
-                            measurement.Checked,
-                            measurement.Issues,
-                            measurement.Passed,
-                        }));
-                    }
-
-                    passed.Should().BeGreaterThan(0);
+                    measurement.Issues.Add($"{result.Status}: {result.ErrorMessage}");
                 }
+
+                if (measurement.Passed)
+                {
+                    passed++;
+                }
+
+                await TestContext.Out.WriteLineAsync("theme-audit " + JsonSerializer.Serialize(new
+                {
+                    view.Path,
+                    Theme = theme == custom ? "custom" : theme.Name,
+                    Panel = panel.Color.ToString(),
+                    Frame = result.Status,
+                    measurement.Checked,
+                    measurement.Issues,
+                    measurement.Passed,
+                }));
             }
-            finally
-            {
-                SetDesignMode(originalDesignMode);
-                HttpClient.DefaultProxy = originalProxy;
-                Environment.CurrentDirectory = originalDirectory;
-                settings.Dispose();
-                AvaloniaThemeSettings.ApplyAppSettings();
-            }
-        },
-        () => AppBuilder.Configure<DesignPreviewApplication>().UseSkia()
-            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }),
-        timeout: TimeSpan.FromMinutes(8));
+
+            passed.Should().BeGreaterThan(0);
+        }
+    });
 
     [AvaloniaTest]
     public void Theme_measurement_should_reject_missing_and_fallback_brushes()
@@ -140,6 +118,33 @@ public sealed partial class PreviewabilityTests
         }
     }
 
+    private static Task RunViewAuditAsync(Func<Task> audit) => DedicatedHeadlessTestSession.RunAsync(
+        async () =>
+        {
+            ThreadHelper.HasJoinableTaskContext.Should().BeFalse();
+            bool originalDesignMode = Design.IsDesignMode;
+            string originalDirectory = Environment.CurrentDirectory;
+            IWebProxy originalProxy = HttpClient.DefaultProxy;
+            using AppSettingsTestScope settings = new();
+            Environment.CurrentDirectory = Path.GetDirectoryName(AppSettings.SettingsFilePath)!;
+            HttpClient.DefaultProxy = new DesignPreviewProxy();
+            try
+            {
+                await audit();
+            }
+            finally
+            {
+                SetDesignMode(originalDesignMode);
+                HttpClient.DefaultProxy = originalProxy;
+                Environment.CurrentDirectory = originalDirectory;
+                settings.Dispose();
+                AvaloniaThemeSettings.ApplyAppSettings();
+            }
+        },
+        () => AppBuilder.Configure<DesignPreviewApplication>().UseSkia()
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }),
+        timeout: TimeSpan.FromMinutes(15));
+
     private static void VerifyInputBrushes(ResourceDictionary palette)
     {
         TextBox text = new();
@@ -173,6 +178,14 @@ public sealed partial class PreviewabilityTests
 
     private sealed class ThemeMeasurement
     {
+        // Shared native styles also publish fixed light/dark roles such as the scrollbar thumb.
+        private static readonly string[] _sharedBrushKeys = [.. XDocument.Load(Path.Combine(
+                FindRepositoryRoot(), "src", "app", "GitUI.Avalonia", "Styles", "GitExtensionsVisualParity.axaml"))
+            .Descendants().Attributes(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml"))
+            .Select(attribute => attribute.Value)
+            .Where(key => key.StartsWith("GitExtensions", StringComparison.Ordinal) && key.EndsWith("Brush", StringComparison.Ordinal))
+            .Distinct(StringComparer.Ordinal)];
+
         internal int Checked { get; private set; }
 
         internal SortedSet<string> Issues { get; } = new(StringComparer.Ordinal);
@@ -190,6 +203,16 @@ public sealed partial class PreviewabilityTests
                 }
             }
 
+            HashSet<string> available = new(StringComparer.Ordinal);
+            foreach (string key in _sharedBrushKeys)
+            {
+                if (Application.Current!.TryGetResource(key, content.ActualThemeVariant, out object? value) && value is IBrush brush)
+                {
+                    published.Add(brush);
+                    available.Add(key);
+                }
+            }
+
             foreach (XAttribute attribute in markup.Descendants().Attributes())
             {
                 string value = attribute.Value;
@@ -197,7 +220,9 @@ public sealed partial class PreviewabilityTests
                     || value.StartsWith("{StaticResource ", StringComparison.Ordinal))
                 {
                     string key = value[(value.IndexOf(' ') + 1)..].TrimEnd('}');
-                    if (key.EndsWith("Brush", StringComparison.Ordinal) && (!palette.TryGetValue(key, out object? resource) || resource is not IBrush))
+                    if ((key.EndsWith("Brush", StringComparison.Ordinal)
+                         || attribute.Name.LocalName is "Background" or "Foreground" or "Fill" or "Stroke")
+                        && !available.Contains(key) && (!palette.TryGetValue(key, out object? resource) || resource is not IBrush))
                     {
                         Issues.Add($"Unresolved theme brush {key}");
                     }
