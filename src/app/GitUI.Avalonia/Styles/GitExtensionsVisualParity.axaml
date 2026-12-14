@@ -43,6 +43,7 @@
       <SolidColorBrush x:Key="GitExtensionsSettingReadOnlyBackgroundBrush" Color="#F0F0F0" />
       <SolidColorBrush x:Key="GitExtensionsHotkeyAssignedForegroundBrush" Color="#FF0000" />
       <compat:WinFormsFocusAdornerTemplate x:Key="GitExtensionsFocusAdorner" />
+      <compat:NativeTextBoxContextFlyout x:Key="GitExtensionsTextBoxContextFlyout" />
       <!-- Toggle focus extends into the native caption clearance without changing layout. -->
       <compat:WinFormsFocusAdornerTemplate x:Key="GitExtensionsToggleFocusAdorner" Inset="0.5" IsClipEnabled="False" />
       <converters:PlatformKeyGestureConverter x:Key="GitExtensionsMenuKeyGestureConverter" />
@@ -844,14 +845,20 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsControlBorderBrush}" />
     <Setter Property="CornerRadius" Value="0" />
-    <Setter Property="SelectionBrush" Value="{DynamicResource GitExtensionsNativeSelectionBackgroundBrush}" />
-    <Setter Property="SelectionForegroundBrush" Value="{DynamicResource GitExtensionsNativeSelectionForegroundBrush}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource GitExtensionsNativeEditSelectionBackgroundBrush}" />
+    <Setter Property="SelectionForegroundBrush" Value="{DynamicResource GitExtensionsNativeEditSelectionForegroundBrush}" />
+    <Setter Property="ClearSelectionOnLostFocus" Value="False" />
+    <Setter Property="IsInactiveSelectionHighlightEnabled" Value="False" />
+    <Setter Property="ContextFlyout" Value="{StaticResource GitExtensionsTextBoxContextFlyout}" />
   </Style>
   <Style Selector="TextBox:pointerover">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
   </Style>
   <Style Selector="TextBox:focus">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
+  </Style>
+  <Style Selector="TextBox:focus:not(:error) /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{Binding $parent[TextBox].Background}" />
   </Style>
   <Style Selector="TextBox:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
@@ -896,10 +903,6 @@
   </Style>
   <Style Selector="TextBox[AcceptsReturn=True]">
     <Setter Property="VerticalContentAlignment" Value="Top" />
-  </Style>
-  <Style Selector="TextBox.gitextensions-native-edit">
-    <Setter Property="SelectionBrush" Value="{DynamicResource GitExtensionsNativeEditSelectionBackgroundBrush}" />
-    <Setter Property="SelectionForegroundBrush" Value="{DynamicResource GitExtensionsNativeEditSelectionForegroundBrush}" />
   </Style>
   <Style Selector="TextBox.gitextensions-native-edit:focus:not(:error) /template/ Border#PART_BorderElement">
     <!-- The focused Win32 edit retains its neutral top and side border and paints an accent underline. -->
@@ -1066,6 +1069,7 @@
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="ComboBox.gitextensions-toolbar-input /template/ TextBox#PART_EditableTextBox">
+    <Setter Property="ClearSelectionOnLostFocus" Value="True" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="ComboBox.gitextensions-toolbar-input /template/ Border#DropDownOverlay">
@@ -2487,6 +2491,7 @@
   </Style>
   <Style Selector="Button">
     <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsControlForegroundBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsControlBorderBrush}" />

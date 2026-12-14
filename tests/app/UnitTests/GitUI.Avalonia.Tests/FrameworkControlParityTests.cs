@@ -1,9 +1,11 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -11,6 +13,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitExtensions.ParityCapture;
 using GitUI.Compat;
+using GitUI.UserControls;
 using NSubstitute;
 using AvaloniaEllipse = Avalonia.Controls.Shapes.Ellipse;
 using AvaloniaPath = Avalonia.Controls.Shapes.Path;
@@ -193,13 +196,17 @@ public sealed class FrameworkControlParityTests
     }
 
     [AvaloniaTest]
-    public void Native_edit_should_show_selection_and_the_focused_border_in_source_system_colors()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Native_edit_should_show_selection_and_the_focused_border_in_source_system_colors(bool isPassword)
     {
         foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
         {
-            TextBox input = new() { Text = "Selected text", Classes = { "gitextensions-native-edit" } };
+            Control edit = isPassword ? new PasswordInput() : new TextBox { Classes = { "gitextensions-native-edit" } };
+            TextBox input = edit is PasswordInput password ? password.Password : (TextBox)edit;
+            input.Text = "Selected text";
             Button other = new() { Content = "Other" };
-            Window host = Show(theme, new StackPanel { Children = { input, other } });
+            Window host = Show(theme, new StackPanel { Children = { edit, other } });
             try
             {
                 input.Focus().Should().BeTrue();
@@ -219,11 +226,73 @@ public sealed class FrameworkControlParityTests
                 other.Focus().Should().BeTrue();
                 Dispatcher.UIThread.RunJobs();
                 chrome.Child.Should().BeNull();
+                input.SelectedText.Should().Be("Selected text");
             }
             finally
             {
                 host.Close();
             }
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Native_edit_should_handle_selection_and_clipboard_actions_from_its_context_menu()
+    {
+        TextBox input = new() { Text = "Selected text" };
+        Window host = Show(ThemeVariant.Light, input);
+        IClipboard clipboard = host.Clipboard!;
+        string? previousClipboardText = await clipboard.TryGetTextAsync();
+        try
+        {
+            MenuFlyout menu = input.ContextFlyout.Should().BeOfType<NativeTextBoxContextFlyout>().Which;
+            input.Focus();
+            ClickMenuItem("Select all");
+            input.SelectedText.Should().Be("Selected text");
+
+            ClickMenuItem("Copy");
+            (await clipboard.TryGetTextAsync()).Should().Be("Selected text");
+            input.Text.Should().Be("Selected text");
+
+            ClickMenuItem("Cut");
+            input.Text.Should().BeEmpty();
+            (await clipboard.TryGetTextAsync()).Should().Be("Selected text");
+
+            ClickMenuItem("Paste");
+            input.Text.Should().Be("Selected text");
+
+            input.SelectAll();
+            ClickMenuItem("Delete");
+            input.Text.Should().BeEmpty();
+
+            input.Text = "Read-only text";
+            input.IsReadOnly = true;
+            input.SelectAll();
+            menu.ShowAt(input);
+            menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, "Delete")).IsEnabled.Should().BeFalse();
+            menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, "Copy")).IsEnabled.Should().BeTrue();
+
+            void ClickMenuItem(string caption)
+            {
+                menu.ShowAt(input);
+                MenuItem item = menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, caption));
+                item.IsEnabled.Should().BeTrue();
+                item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                menu.Hide();
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+        finally
+        {
+            if (previousClipboardText is null)
+            {
+                await clipboard.ClearAsync();
+            }
+            else
+            {
+                await clipboard.SetTextAsync(previousClipboardText);
+            }
+
+            host.Close();
         }
     }
 
