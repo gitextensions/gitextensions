@@ -1,0 +1,167 @@
+using System.Text.Json;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless.NUnit;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using GitCommands;
+using GitExtUtils.GitUI.Theming;
+using GitUI.Compat;
+
+namespace GitExtensionsTests;
+
+// parity-scaffolding: Emit one independent state verdict per view in the isolated designer.
+public sealed partial class PreviewabilityTests
+{
+    [Test]
+    public Task State_audit_should_measure_the_realized_controls_in_each_view() => RunViewAuditAsync(async () =>
+    {
+        AppSettings.ThemeId = ThemeId.DefaultLight;
+        AppSettings.ThemeVariations = ThemeVariations.None;
+        AvaloniaThemeSettings.ApplyAppSettings();
+        SetDesignMode(true);
+        int passed = 0;
+        foreach (ViewDescriptor view in GetViewDescriptors(includeAllProjects: true))
+        {
+            ComponentStateDriver? driver = null;
+            PreviewabilityResult result = RenderPreview(view, (host, content) =>
+            {
+                driver = new ComponentStateDriver(host);
+                driver.Inspect(content);
+            });
+            List<string> issues = [.. driver?.Issues ?? []];
+            if (result.Status != "passed")
+            {
+                issues.Add($"{result.Status}: {result.ErrorMessage}");
+            }
+
+            bool success = result.Status == "passed" && driver?.Passed == true;
+            if (success)
+            {
+                passed++;
+            }
+
+            await TestContext.Out.WriteLineAsync("state-audit " + JsonSerializer.Serialize(new
+            {
+                view.Path,
+                Frame = result.Status,
+                Controls = driver?.Controls ?? 0,
+                Checked = driver?.Checked ?? 0,
+                Checks = driver?.Checks,
+                Issues = issues,
+                Passed = success,
+            }));
+        }
+
+        passed.Should().BeGreaterThan(0);
+    });
+
+    [AvaloniaTest]
+    public void State_driver_should_measure_button_and_edit_template_parts()
+    {
+        Button button = new() { Content = "Action" };
+        TextBox editor = new() { Text = "Original", IsReadOnly = true };
+        HyperlinkButton link = new() { Content = "Link", Classes = { "gitextensions-native-link-label" } };
+        StackPanel content = new() { Children = { button, editor, link } };
+        Window host = new() { Content = content };
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            ComponentStateDriver driver = new(host);
+            driver.Inspect(content);
+            driver.Issues.Should().BeEmpty();
+            driver.Passed.Should().BeTrue();
+            driver.Checks.Should().Contain(entry => entry.Contains("pressed GitExtensionsControlPressedBackgroundBrush"));
+            driver.Checks.Should().Contain(entry => entry.Contains("read only GitExtensionsReadOnlyTextInputBackgroundBrush"));
+            driver.Checks.Should().Contain(entry => entry.Contains("pressed GitExtensionsNativeLinkActiveBrush"));
+            editor.IsReadOnly.Should().BeTrue();
+            editor.Text.Should().Be("Original");
+            button.IsEnabled.Should().BeTrue();
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void State_driver_should_measure_selection_and_drop_down()
+    {
+        ListBox list = new() { Items = { "First", "Second" }, SelectedIndex = 1 };
+        ComboBox combo = new() { IsEditable = true, Items = { "A", "B" }, SelectedIndex = 0 };
+        StackPanel content = new() { Children = { list, combo } };
+        Window host = new() { Content = content, Width = 320, Height = 240 };
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            ComponentStateDriver driver = new(host);
+            driver.Inspect(content);
+            driver.Issues.Should().BeEmpty();
+            driver.Passed.Should().BeTrue();
+            driver.Checks.Should().Contain(entry => entry.Contains("selected background GitExtensionsNativeSelectionBackgroundBrush"));
+            driver.Checks.Should().Contain(entry => entry.Contains("inactive selection GitExtensionsInactiveSelectionBackgroundBrush"));
+            driver.Checks.Should().Contain(entry => entry.Contains("selected foreground GitExtensionsHighlightForegroundBrush"));
+            list.SelectedIndex.Should().Be(1);
+            combo.SelectedIndex.Should().Be(0);
+            combo.IsDropDownOpen.Should().BeFalse();
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void State_driver_should_reject_a_broken_shared_pressed_style()
+    {
+        Application app = Application.Current!;
+        using AppSettingsTestScope settings = new();
+        Style mutation = new(selector => selector.OfType<CheckBox>().Class(":pressed"))
+        {
+            Setters = { new Setter(TemplatedControl.BackgroundProperty, Brushes.Magenta) },
+        };
+        try
+        {
+            AppSettings.ThemeId = ThemeId.DefaultLight;
+            AvaloniaThemeSettings.ApplyAppSettings();
+            ComponentStateDriver baseline = Probe();
+            baseline.Issues.Should().BeEmpty();
+            baseline.Passed.Should().BeTrue();
+            baseline.Checks.Should().Contain(entry => entry.Contains("NativeTogglePressedBrush"));
+            app.Styles.Add(mutation);
+            ComponentStateDriver changed = Probe();
+            changed.Passed.Should().BeFalse();
+            changed.Issues.Should().Contain(issue => issue.Contains("pressed expected GitExtensionsNativeTogglePressedBrush"));
+        }
+        finally
+        {
+            app.Styles.Remove(mutation);
+            settings.Dispose();
+            AvaloniaThemeSettings.ApplyAppSettings();
+        }
+
+        return;
+
+        static ComponentStateDriver Probe()
+        {
+            CheckBox toggle = new() { Content = "Caption", IsThreeState = true };
+            Window host = new() { Content = toggle };
+            try
+            {
+                host.Show();
+                Dispatcher.UIThread.RunJobs();
+                ComponentStateDriver driver = new(host);
+                driver.Inspect(toggle);
+                return driver;
+            }
+            finally
+            {
+                host.Close();
+            }
+        }
+    }
+}

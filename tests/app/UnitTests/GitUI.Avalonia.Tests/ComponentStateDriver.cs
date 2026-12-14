@@ -1,0 +1,677 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
+using Avalonia.Input;
+using Avalonia.LogicalTree;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using GitUI.Compat;
+using PathShape = Avalonia.Controls.Shapes.Path;
+
+namespace GitExtensionsTests;
+
+// parity-scaffolding: Read painted template parts against shared roles independently of the style setters.
+internal sealed class ComponentStateDriver(Window host)
+{
+    private const string ControlBackground = "ControlBackground";
+    private const string ControlForeground = "ControlForeground";
+    private const string DisabledForeground = "DisabledForeground";
+    private const string Highlight = "HighlightBackground";
+    private const string PointerOver = ":pointerover";
+    private const string Pressed = ":pressed";
+    private const string TextBackground = "TextInputBackground";
+    private const string WindowText = "WindowText";
+
+    private readonly List<string> _checks = [];
+    private readonly SortedSet<string> _issues = new(StringComparer.Ordinal);
+    private string _target = string.Empty;
+
+    internal int Checked => _checks.Count;
+
+    internal IReadOnlyCollection<string> Checks => _checks;
+
+    internal int Controls { get; private set; }
+
+    internal IReadOnlyCollection<string> Issues => _issues;
+
+    internal bool Passed => Checked > 0 && Controls > 0 && _issues.Count == 0;
+
+    internal void Inspect(Control root)
+    {
+        Control[] controls = [.. root.GetLogicalDescendants().OfType<Control>()
+            .Concat(root.GetVisualDescendants().OfType<Control>()).Prepend(root).Distinct()
+            .Where(c => InputAccessibility.IsActionable(c) || c is Expander or TreeViewItem or ListBoxItem or TabItem or GridSplitter or TreeView)];
+        foreach (Control control in controls)
+        {
+            _target = $"{++Controls} {control.GetType().Name}#{control.Name}";
+            if (!control.IsEffectivelyVisible || control.Bounds.Width <= 0 || control.Bounds.Height <= 0
+                || TopLevel.GetTopLevel(control) != host)
+            {
+                Fail("not realized in this preview");
+                continue;
+            }
+
+            try
+            {
+                Exercise(control);
+            }
+            catch (Exception exception)
+            {
+                Fail(exception.GetBaseException().Message);
+            }
+        }
+
+        if (Checked == 0)
+        {
+            Fail("no state measurement");
+        }
+    }
+
+    private static T Part<T>(Control control, string name)
+        where T : Control
+        => control.GetVisualDescendants().OfType<T>().FirstOrDefault(item => item.Name == name)
+            ?? throw new InvalidOperationException($"{name} did not render.");
+
+    private void Brush(string state, IBrush? actual, string role)
+    {
+        string key = $"GitExtensions{role}Brush";
+        if (!Application.Current!.TryGetResource(key, host.ActualThemeVariant, out object? resource)
+            || resource is not ISolidColorBrush expected)
+        {
+            Fail($"{state} missing {key}");
+        }
+        else if (actual is not ISolidColorBrush painted || painted.Color != expected.Color || painted.Opacity != expected.Opacity)
+        {
+            Fail($"{state} expected {key} {expected.Color}, got {actual}");
+        }
+        else
+        {
+            _checks.Add($"{_target} {state} {key} {painted.Color}");
+        }
+    }
+
+    private void ButtonState(Button button)
+    {
+        Border? chrome = button.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Name == "PART_NativeButtonChrome");
+        ContentPresenter? presenter = chrome is null ? Part<ContentPresenter>(button, "PART_ContentPresenter") : null;
+        bool native = chrome is not null;
+        Brush("enabled", Background(), native ? "NativeButtonBackground" : ControlBackground);
+        Brush("caption", button.Foreground, ControlForeground);
+        Hover(button, () =>
+        {
+            Brush("hover", Background(), native ? "NativeButtonPointerOverBackground" : "ControlPointerOverBackground");
+            Brush("hover border", BorderBrush(), native ? "NativeButtonPointerOverBorder" : Highlight);
+        }, () => Brush("pressed", Background(), native ? "NativeButtonPressedBackground" : "ControlPressedBackground"));
+        if (button.Focusable)
+        {
+            Focus(button, () =>
+            {
+                if (native)
+                {
+                    Brush("focused", BorderBrush(), button.IsDefault ? "NativeDefaultButtonBorder" : "NativeButtonFocusBorder");
+                }
+                else
+                {
+                    Brush("focused", Background(), ControlBackground);
+                }
+
+                VerifyFocusCue();
+            });
+        }
+
+        Disable(button, () =>
+        {
+            Brush("disabled", Background(), native ? "NativeButtonDisabledBackground" : ControlBackground);
+            Brush("disabled caption", presenter?.Foreground ?? button.Foreground, !native ? DisabledForeground
+                : button.Classes.Contains("gitextensions-icon-button") ? "NativeImageButtonDisabledForeground" : "NativeButtonDisabledForeground");
+        });
+        return;
+
+        IBrush? Background() => native ? chrome!.Background : presenter!.Background;
+
+        IBrush? BorderBrush() => native ? chrome!.BorderBrush : presenter!.BorderBrush;
+    }
+
+    private void Disable(Control control, Action check)
+    {
+        control.SetCurrentValue(InputElement.IsEnabledProperty, false);
+        try
+        {
+            Layout();
+            Require(!control.IsEffectivelyEnabled && control.Classes.Contains(":disabled"), "disabled");
+            check();
+        }
+        finally
+        {
+            control.SetCurrentValue(InputElement.IsEnabledProperty, true);
+            Layout();
+        }
+    }
+
+    private void Exercise(Control control)
+    {
+        bool wasEnabled = control.IsEnabled;
+        IPseudoClasses classes = control.Classes;
+        bool hover = classes.Contains(PointerOver);
+        bool pressed = classes.Contains(Pressed);
+        try
+        {
+            host.FocusManager?.Focus(null);
+            classes.Set(PointerOver, false);
+            classes.Set(Pressed, false);
+            control.SetCurrentValue(InputElement.IsEnabledProperty, true);
+            Layout();
+            Require(control.IsEffectivelyEnabled && !control.IsKeyboardFocusWithin, "enabled and unfocused");
+            switch (control)
+            {
+                case CheckBox or RadioButton:
+                    Toggle((ToggleButton)control);
+                    break;
+                case ToggleButton toggle:
+                    ToggleButtonState(toggle);
+                    break;
+                case RepeatButton spinner when spinner.TemplatedParent is ButtonSpinner:
+                    SpinnerButton(spinner);
+                    break;
+                case HyperlinkButton link when link.Classes.Contains("gitextensions-native-link-label"):
+                    Link(link);
+                    break;
+                case GridSplitter splitter:
+                    Brush("enabled", splitter.Background, "Transparent");
+                    Hover(splitter,
+                        () => Brush("hover", splitter.Background, "Transparent"),
+                        () => Brush("pressed", splitter.Background, "Transparent"));
+                    if (splitter.Focusable)
+                    {
+                        Focus(splitter, () => Brush("focused", splitter.Background, "Transparent"));
+                    }
+
+                    Disable(splitter, () => Brush("disabled", splitter.Background, "Transparent"));
+                    break;
+                case Button button:
+                    ButtonState(button);
+                    break;
+                case TextBox text:
+                    TextState(text);
+                    break;
+                case ComboBox combo:
+                    InputState(combo, combo.IsEditable ? TextBackground : "WindowBackground");
+                    Select(combo);
+                    break;
+                case NumericUpDown numeric:
+                    InputState(numeric, TextBackground);
+                    break;
+                case TreeView treeView:
+                    if (!treeView.GetRealizedContainers().Any())
+                    {
+                        Fail("no realized tree nodes");
+                    }
+
+                    ListState(treeView);
+                    break;
+                case SelectingItemsControl list:
+                    ListState(list);
+                    Select(list);
+                    break;
+                case Expander expander:
+                    Expand(expander, Expander.IsExpandedProperty);
+                    break;
+                case TreeViewItem tree:
+                    _ = tree.FindAncestorOfType<TreeView>() ?? throw new InvalidOperationException("Tree detached.");
+                    bool selected = tree.IsSelected;
+                    try
+                    {
+                        tree.IsSelected = true;
+                        Layout();
+                        SelectedItem(tree);
+                        tree.IsSelected = false;
+                        Layout();
+                        Require(!tree.IsSelected && !tree.Classes.Contains(":selected"), "unselected tree node");
+                        Brush("unselected node", Part<ContentPresenter>(tree, "PART_HeaderPresenter").Foreground, WindowText);
+                        if (tree.ItemCount > 0)
+                        {
+                            Expand(tree, TreeViewItem.IsExpandedProperty);
+                        }
+                    }
+                    finally
+                    {
+                        tree.IsSelected = selected;
+                    }
+
+                    break;
+                case ListBoxItem or TabItem:
+                    if (control.FindAncestorOfType<SelectingItemsControl>() is not { } parent || parent.IndexFromContainer(control) < 0)
+                    {
+                        Fail("missing selection owner");
+                    }
+
+                    break;
+                default:
+                    Fail("no shared state expectations for this control");
+                    break;
+            }
+        }
+        finally
+        {
+            classes.Set(PointerOver, hover);
+            classes.Set(Pressed, pressed);
+            control.SetCurrentValue(InputElement.IsEnabledProperty, wasEnabled);
+            host.FocusManager?.Focus(null);
+            Layout();
+        }
+    }
+
+    private void Expand(TemplatedControl control, StyledProperty<bool> property)
+    {
+        if (control is Expander)
+        {
+            Hover(control, () => Brush("hover", control.Foreground, WindowText), () => Brush("pressed", control.Foreground, WindowText));
+            if (control.Focusable)
+            {
+                Focus(control, () => Brush("focused", control.Foreground, WindowText));
+            }
+
+            Disable(control, () => Brush("disabled", control.Foreground, DisabledForeground));
+        }
+
+        bool original = control.GetValue(property);
+        try
+        {
+            foreach (bool expanded in new[] { true, false })
+            {
+                control.SetCurrentValue(property, expanded);
+                Layout();
+                Require(control.Classes.Contains(":expanded") == expanded, expanded ? "expanded" : "collapsed");
+                if (control is Expander expander)
+                {
+                    Require(Part<ContentPresenter>(expander, "PART_ContentPresenter").IsEffectivelyVisible == expanded, "expander client visibility");
+                }
+                else if (control is TreeViewItem tree && tree.ItemCount > 0)
+                {
+                    Require(tree.ContainerFromIndex(0)?.IsEffectivelyVisible == expanded, "child visibility");
+                }
+
+                Brush(expanded ? "expanded" : "collapsed", control.Foreground, WindowText);
+            }
+        }
+        finally
+        {
+            control.SetCurrentValue(property, original);
+        }
+    }
+
+    private void Fail(string reason) => _issues.Add($"{_target} {reason}");
+
+    private void Focus(Control control, Action check)
+    {
+        control.Focus(NavigationMethod.Tab);
+        Layout();
+        Require(control.IsKeyboardFocusWithin, $"focused {control.GetType().Name}");
+        check();
+        host.FocusManager?.Focus(null);
+        Layout();
+        Require(!control.IsKeyboardFocusWithin, "unfocused");
+    }
+
+    private void Hover(Control control, Action checkHover, Action checkPressed)
+    {
+        IPseudoClasses classes = control.Classes;
+        classes.Set(PointerOver, true);
+        Layout();
+        Require(classes.Contains(PointerOver), "hover");
+        checkHover();
+        classes.Set(Pressed, true);
+        Layout();
+        Require(classes.Contains(Pressed), "pressed");
+        checkPressed();
+        classes.Set(Pressed, false);
+        classes.Set(PointerOver, false);
+        Layout();
+    }
+
+    private void InputState(TemplatedControl input, string background)
+    {
+        Brush("enabled", input.Background, background);
+        Brush("foreground", input.Foreground, WindowText);
+        if (input is ComboBox combo)
+        {
+            Border chrome = Part<Border>(combo, "Background");
+            Brush("normal border", chrome.BorderBrush, "ControlBorder");
+            Hover(combo, () => Brush("hover border", chrome.BorderBrush, Highlight), () => Brush("pressed border", chrome.BorderBrush, Highlight));
+        }
+
+        Hover(input, () => Brush("hover", input.Background, background), () => Brush("pressed", input.Background, background));
+        Control focusTarget = input is ComboBox { IsEditable: true }
+            ? Part<TextBox>(input, "PART_EditableTextBox")
+            : input;
+        Focus(focusTarget, () => Brush("focus", input.Foreground, WindowText));
+        Disable(input, () =>
+        {
+            Brush("disabled", input.Background, ControlBackground);
+            Brush("disabled foreground", input.Foreground, DisabledForeground);
+        });
+    }
+
+    private void Layout()
+    {
+        Dispatcher.UIThread.RunJobs();
+        host.UpdateLayout();
+    }
+
+    private void Link(HyperlinkButton link)
+    {
+        ContentPresenter caption = Part<ContentPresenter>(link, "PART_ContentPresenter");
+        Brush("enabled", caption.Foreground, "NativeLinkForeground");
+        Hover(link,
+            () => Brush("hover", caption.Foreground, "NativeLinkForeground"),
+            () => Brush("pressed", caption.Foreground, "NativeLinkActive"));
+        Focus(link, () =>
+        {
+            Brush("focused", caption.Foreground, "NativeLinkForeground");
+            VerifyFocusCue();
+        });
+        Disable(link, () => Brush("disabled", caption.Foreground, DisabledForeground));
+    }
+
+    private void ListState(ItemsControl list)
+    {
+        string role = list is TabControl ? ControlForeground : WindowText;
+        Brush("enabled", list.Foreground, role);
+        Hover(list, () => Brush("hover", list.Foreground, role), () => Brush("pressed", list.Foreground, role));
+        if (list.Focusable)
+        {
+            Focus(list, () => Brush("focused", list.Foreground, role));
+        }
+
+        Disable(list, () => Brush("disabled", list.Foreground, DisabledForeground));
+    }
+
+    private void Require(bool condition, string expectation)
+    {
+        if (!condition)
+        {
+            Fail($"did not enter {expectation}");
+        }
+    }
+
+    private void Select(SelectingItemsControl list)
+    {
+        int original = list.SelectedIndex;
+        bool populate = list is ComboBox or ListBox && list.ItemCount == 0 && list.ItemsSource is null && list.ItemTemplate is null;
+        try
+        {
+            if (populate)
+            {
+                list.Items.Add("A");
+                list.Items.Add("B");
+                Layout();
+            }
+
+            if (list is ComboBox combo)
+            {
+                combo.IsDropDownOpen = true;
+                Layout();
+                Require(combo.IsDropDownOpen, "expanded");
+            }
+
+            Control[] items = [.. list.GetRealizedContainers()];
+            if (items.Length != list.ItemCount)
+            {
+                Fail($"only {items.Length} of {list.ItemCount} items realized");
+            }
+
+            if (items.Length == 0)
+            {
+                Fail("no realized selection items");
+            }
+
+            foreach (Control item in items)
+            {
+                int index = list.IndexFromContainer(item);
+                list.SelectedIndex = index;
+                Layout();
+                Require(index >= 0 && item.Classes.Contains(":selected"), $"selected item {index}");
+                if (item is TabItem)
+                {
+                    Border tab = Part<Border>(item, "PART_LayoutRoot");
+                    Brush("selected tab", tab.Background, "NativeTabSelectedBackground");
+                    Hover(item,
+                        () => Brush("tab hover", tab.Background, "NativeTabSelectedBackground"),
+                        () => Brush("tab pressed", tab.Background, "NativeTabSelectedBackground"));
+                    Focus(item, () => Brush("focused tab", tab.Background, "NativeTabSelectedBackground"));
+                    Disable(item, () => Brush("disabled tab", Part<ContentPresenter>(item, "PART_ContentPresenter").Foreground, DisabledForeground));
+                    if (list.ItemCount > 1)
+                    {
+                        list.SelectedIndex = (index + 1) % list.ItemCount;
+                        Layout();
+                        Brush("unselected tab", tab.Background, "NativeTabUnselectedBackground");
+                    }
+                    else
+                    {
+                        Fail("no alternate tab");
+                    }
+                }
+                else
+                {
+                    SelectedItem(item, list as ComboBox);
+                    ContentPresenter caption = Part<ContentPresenter>(item, "PART_ContentPresenter");
+                    list.SelectedIndex = -1;
+                    Layout();
+                    Brush("unselected foreground", caption.Foreground, WindowText);
+                }
+
+                Require(!item.Classes.Contains(":selected"), "unselected");
+            }
+        }
+        finally
+        {
+            if (list is ComboBox combo)
+            {
+                combo.IsDropDownOpen = false;
+                Layout();
+                Require(!combo.IsDropDownOpen, "collapsed");
+            }
+
+            list.SelectedIndex = original;
+            if (populate)
+            {
+                list.Items.Clear();
+            }
+        }
+    }
+
+    private void SelectedItem(Control item, ComboBox? owner = null)
+    {
+        bool combo = item is ComboBoxItem;
+        string active = combo ? Highlight : "NativeSelectionBackground";
+        ContentPresenter caption = Part<ContentPresenter>(item,
+            item is TreeViewItem ? "PART_HeaderPresenter" : "PART_ContentPresenter");
+        Border? tree = item is TreeViewItem ? Part<Border>(item, "PART_LayoutRoot") : null;
+        Require(item.Classes.Contains(":selected"), "selected");
+        // A ComboBox keeps keyboard focus in its edit while the popup highlights the item.
+        Control target = owner is { IsEditable: true } ? Part<TextBox>(owner, "PART_EditableTextBox") : owner ?? item;
+        Focus(target, () =>
+        {
+            Require(item.IsEffectivelyVisible && item.Bounds.Height > 0, "visible selection");
+            Brush("selected foreground", caption.Foreground, combo ? "HighlightForeground" : "NativeSelectionForeground");
+            Brush("selected background", tree?.Background ?? caption.Background, active);
+            Hover(item,
+                () => Brush("selected hover", tree?.Background ?? caption.Background, active),
+                () => Brush("selected pressed", tree?.Background ?? caption.Background, active));
+        });
+        Brush("inactive selection", tree?.Background ?? caption.Background, combo ? Highlight : "InactiveSelectionBackground");
+        Disable(item, () => Brush("disabled item", caption.Foreground, DisabledForeground));
+    }
+
+    private void SpinnerButton(RepeatButton spinner)
+    {
+        Border chrome = Part<Border>(spinner, "PART_SpinnerChrome");
+        Brush("enabled", chrome.Background, "Transparent");
+        Hover(spinner,
+            () => Brush("hover", chrome.Background, "ControlPointerOverBackground"),
+            () => Brush("pressed", chrome.Background, "ControlPressedBackground"));
+        Disable(spinner, () => Brush("disabled", chrome.Background, "Transparent"));
+    }
+
+    private void TextState(TextBox text)
+    {
+        bool readOnly = text.IsReadOnly;
+        try
+        {
+            text.SetCurrentValue(TextBox.IsReadOnlyProperty, false);
+            Layout();
+            Border border = Part<Border>(text, "PART_BorderElement");
+            bool embedded = text.TemplatedParent is ComboBox or NumericUpDown;
+            bool transparent = embedded || text.Classes.Contains("gitextensions-borderless-readonly");
+            string background = transparent ? "Transparent" : TextBackground;
+            Require(!text.IsReadOnly, "editable");
+            Brush("editable", border.Background, background);
+            Brush("enabled", text.Foreground, WindowText);
+            Brush("edit content", Part<TextPresenter>(text, "PART_TextPresenter").Foreground, WindowText);
+            int start = text.SelectionStart;
+            int end = text.SelectionEnd;
+            string? original = text.Text;
+            try
+            {
+                if (string.IsNullOrEmpty(original))
+                {
+                    text.SetCurrentValue(TextBox.TextProperty, "1");
+                }
+
+                text.SelectAll();
+                Layout();
+                Require(text.SelectionStart != text.SelectionEnd, "text selected");
+                Brush("selection", text.SelectionBrush, "NativeEditSelectionBackground");
+                Brush("selection foreground", text.SelectionForegroundBrush, "NativeEditSelectionForeground");
+                text.SelectionStart = text.SelectionEnd;
+                Layout();
+                Require(text.SelectionStart == text.SelectionEnd, "text unselected");
+            }
+            finally
+            {
+                text.SetCurrentValue(TextBox.TextProperty, original);
+                text.SelectionStart = start;
+                text.SelectionEnd = end;
+            }
+
+            Hover(text, () => Brush("hover", text.BorderBrush, Highlight), () => Brush("pressed", text.BorderBrush, Highlight));
+            Focus(text, () =>
+            {
+                Brush("focus", text.BorderBrush, Highlight);
+                Brush("focus fill", border.Background, background);
+            });
+            Brush("unfocused", text.BorderBrush, text.TemplatedParent is NumericUpDown ? "Transparent" : "ControlBorder");
+            text.SetCurrentValue(TextBox.IsReadOnlyProperty, true);
+            Layout();
+            Require(text.IsReadOnly, "read only");
+            Brush("read only", border.Background, transparent ? "Transparent"
+                : text.Classes.Contains("gitextensions-native-readonly-edit") ? "NativeDisabledEditBackground"
+                : text.Classes.Contains("plugin-setting-text") ? "SettingReadOnlyBackground" : "ReadOnlyTextInputBackground");
+            text.SetCurrentValue(TextBox.IsReadOnlyProperty, false);
+            Disable(text, () =>
+            {
+                Brush("disabled foreground", text.Foreground, DisabledForeground);
+                Brush("disabled background", border.Background, transparent ? "Transparent"
+                    : text.Classes.Contains("gitextensions-native-disabled-edit") ? "NativeDisabledEditBackground" : ControlBackground);
+            });
+        }
+        finally
+        {
+            text.SetCurrentValue(TextBox.IsReadOnlyProperty, readOnly);
+        }
+    }
+
+    private void Toggle(ToggleButton toggle)
+    {
+        bool? original = toggle.IsChecked;
+        try
+        {
+            Border indicator = Part<Border>(toggle, "PART_Indicator");
+            bool?[] states = toggle.IsThreeState ? [false, true, null] : [false, true];
+            foreach (bool? value in states)
+            {
+                toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, value);
+                Layout();
+                Require(toggle.IsChecked == value, $"checked={value}");
+                bool marked = value != false;
+                Brush("indicator", indicator.Background, marked ? "NativeToggleSelected" : ControlBackground);
+                Brush("border", indicator.BorderBrush, marked ? "NativeToggleSelected" : "NativeToggleBorder");
+                Brush("caption", toggle.Foreground, ControlForeground);
+                if (toggle is CheckBox)
+                {
+                    Require(Part<PathShape>(toggle, "PART_CheckGlyph").IsVisible == (value == true), "check glyph");
+                    Require(Part<Border>(toggle, "PART_IndeterminateGlyph").IsVisible == (value is null), "indeterminate glyph");
+                }
+                else
+                {
+                    Require(Part<Ellipse>(toggle, "PART_CheckedGlyph").IsVisible == marked, "radio glyph");
+                }
+
+                if (marked)
+                {
+                    Brush("marked glyph", Glyph(), "HighlightForeground");
+                }
+
+                Hover(toggle,
+                    () => Brush("hover", indicator.Background, marked ? "NativeToggleSelectedHover" : "NativeToggleHover"),
+                    () => Brush("pressed", indicator.Background, marked ? "NativeToggleSelectedPressed" : "NativeTogglePressed"));
+                Focus(toggle, () =>
+                {
+                    Brush("focus", indicator.Background, marked ? "NativeToggleSelected" : ControlBackground);
+                    VerifyFocusCue();
+                });
+                Disable(toggle, () =>
+                {
+                    if (marked)
+                    {
+                        Brush("disabled glyph", Glyph(), toggle is RadioButton ? "NativeRadioInactiveCenter" : "NativeToggleDisabledGlyph");
+                    }
+
+                    Brush("disabled caption", toggle.Foreground, "NativeToggleDisabledText");
+                    Brush("disabled indicator", indicator.Background, marked ? "NativeToggleDisabledFill"
+                        : toggle is RadioButton ? "NativeRadioUncheckedDisabled" : ControlBackground);
+                });
+
+                IBrush? Glyph() => toggle is RadioButton ? Part<Ellipse>(toggle, "PART_CheckedGlyph").Fill
+                    : value is null ? Part<Border>(toggle, "PART_IndeterminateGlyph").Background : Part<PathShape>(toggle, "PART_CheckGlyph").Stroke;
+            }
+        }
+        finally
+        {
+            toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, original);
+        }
+    }
+
+    private void ToggleButtonState(ToggleButton toggle)
+    {
+        bool? original = toggle.IsChecked;
+        try
+        {
+            ContentPresenter presenter = Part<ContentPresenter>(toggle, "PART_ContentPresenter");
+            toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
+            Layout();
+            Brush("unchecked", presenter.Background, ControlBackground);
+            Hover(toggle,
+                () => Brush("hover", presenter.Background, "ControlPointerOverBackground"),
+                () => Brush("pressed", presenter.Background, "ControlPressedBackground"));
+            Focus(toggle, VerifyFocusCue);
+            toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+            Layout();
+            Brush("checked", presenter.Background, "ControlPressedBackground");
+            Disable(toggle, () => Brush("disabled", toggle.Foreground, DisabledForeground));
+        }
+        finally
+        {
+            toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, original);
+        }
+    }
+
+    private void VerifyFocusCue()
+    {
+        WinFormsFocusAdorner? focus = host.GetVisualDescendants().OfType<WinFormsFocusAdorner>().FirstOrDefault(cue => cue.IsEffectivelyVisible);
+        Brush("keyboard focus cue", focus?.Stroke, WindowText);
+    }
+}

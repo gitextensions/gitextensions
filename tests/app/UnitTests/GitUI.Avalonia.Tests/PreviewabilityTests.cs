@@ -34,7 +34,8 @@ public sealed partial class PreviewabilityTests
 
     internal static bool IsDesignAuditChild => DedicatedHeadlessTestSession.IsChildFor(
         $"{typeof(PreviewabilityTests).FullName}.{nameof(Design_preview_audit_should_report_each_view)}")
-        || DedicatedHeadlessTestSession.IsChildFor($"{typeof(PreviewabilityTests).FullName}.{nameof(Theme_audit_should_measure_each_view_in_three_themes)}");
+        || DedicatedHeadlessTestSession.IsChildFor($"{typeof(PreviewabilityTests).FullName}.{nameof(Theme_audit_should_measure_each_view_in_three_themes)}")
+        || DedicatedHeadlessTestSession.IsChildFor($"{typeof(PreviewabilityTests).FullName}.{nameof(State_audit_should_measure_the_realized_controls_in_each_view)}");
 
     [Test]
     [Category("P0_8B")]
