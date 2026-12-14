@@ -269,10 +269,11 @@ public sealed class CompositionEvidenceTests
         }
     }
 
-    [Test]
-    public void Update_should_keep_uncredited_sections_and_unmodified_rows_byte_identical()
+    [TestCase("\n")]
+    [TestCase("\r\n")]
+    public void Update_should_keep_uncredited_sections_and_unmodified_rows_byte_identical(string lineEnding)
     {
-        const string original = """
+        string original = """
             {
               "metadata": "keep",
               "components": [
@@ -292,14 +293,15 @@ public sealed class CompositionEvidenceTests
                 }
               ]
             }
-            """;
+            """.ReplaceLineEndings(lineEnding);
         JsonArray components = JsonNode.Parse(original)!["components"]!.AsArray();
-        JsonSerializerOptions options = new() { WriteIndented = true };
+        JsonSerializerOptions options = new() { WriteIndented = true, NewLine = lineEnding == "\n" ? "\r\n" : "\n" };
         CompositionLedgerFile.Update(original, components, ["platform"], options).Should().Be(original);
         components[0]!["axes"]!["platform"]!["status"] = "verified";
 
         string updated = CompositionLedgerFile.Update(original, components, ["platform"], options);
 
+        updated.ReplaceLineEndings(lineEnding).Should().Be(updated);
         updated.Should().Contain(""" "functional": {"status":"verified","platforms":["windows"]} """.Trim());
         updated.Should().Contain(""" "visual": {"status":"partial"} """.Trim());
         updated.Should().Contain(""" "axes": {"platform": {"status":"unverified"}} """.Trim());

@@ -14,6 +14,7 @@ public sealed class CompositionEligibilityTests
     {
         ["Button"] = new(Family, ["gitextensions-dialog-action"]),
     };
+    private static readonly HashSet<string> _mappedViews = new(["SimplePrompt", "QuickGitRefSelector"], StringComparer.Ordinal);
 
     [Test]
     public void Check_should_allow_a_verified_control_and_platform_neutral_code()
@@ -26,6 +27,8 @@ public sealed class CompositionEligibilityTests
             {
                 // File.Exists is not used in this control.
                 string Caption => "OperatingSystem.IsWindows()";
+                void Choose(int item) => Activate(item);
+                void Activate(int item) { }
             }
             """);
 
@@ -52,6 +55,12 @@ public sealed class CompositionEligibilityTests
     [TestCase("class View { void Read() => new FileStream(\"file\", FileMode.Open); }", "FileStream")]
     [TestCase("using LocalFile = System.IO.File; class View { bool Exists() => LocalFile.Exists(\"file\"); }", "File")]
     [TestCase("class View { void Open() => _ = window.StorageProvider; }", "StorageProvider")]
+    [TestCase("class View { bool NativeWindowExists() => window.PlatformImpl is not null; }", "PlatformImpl")]
+    [TestCase("class View { object CurrentScreen() => window.Screens.ScreenFromWindow(window); }", "ScreenFromWindow")]
+    [TestCase("class View { void Open(Window window) => window?.Activate(); }", "Activate")]
+    [TestCase("class View { void Open() => Activate(); }", "Activate")]
+    [TestCase("using System.IO.Abstractions; class View { }", "System.IO.Abstractions")]
+    [TestCase("class View { void Float(Window window) => window.Topmost = true; }", "Topmost")]
     [TestCase("using GitExtensions.Platform.Desktop; class View { }", "GitExtensions.Platform.Desktop")]
     [TestCase("class View { bool UseNative() => GitExtensions.Platform.Desktop.NativeWork.Enabled; }", "Platform")]
     [TestCase("class View { FileSystemAvatarCache cache = new(); }", "FileSystemAvatarCache")]
@@ -67,6 +76,7 @@ public sealed class CompositionEligibilityTests
 
     [TestCase("class View { void Colorize(Button control) => control.SetValue(Button.BackgroundProperty, Brushes.Red); }", "BackgroundProperty")]
     [TestCase("class View { void Change(Button control) => control.Classes.Add(\"color-override\"); }", "Classes")]
+    [TestCase("class View : Button { protected override Type StyleKeyOverride => typeof(Button); }", "StyleKeyOverride")]
     [TestCase("class View { void Add(Panel parent) => parent.Children.Add(new Widget()); }", "constructs part of the control tree")]
     public void Check_should_reject_presentation_overrides_created_in_code(string source, string reason)
     {
@@ -81,7 +91,7 @@ public sealed class CompositionEligibilityTests
     {
         CompositionDecision decision = CompositionEligibility.Check(
             new Dictionary<string, string> { [Markup] = """<Button xmlns="https://github.com/avaloniaui" />""" },
-            _controls, new HashSet<string>(StringComparer.Ordinal));
+            _controls, new HashSet<string>(StringComparer.Ordinal), _mappedViews);
 
         decision.Eligible.Should().BeFalse();
         decision.Families.Should().Equal(Family);
@@ -97,10 +107,21 @@ public sealed class CompositionEligibilityTests
         decision.Eligible.Should().BeFalse();
     }
 
+    [TestCase("class Creator { object Create() => new SimplePrompt(); }", "SimplePrompt")]
+    [TestCase("class Selector : QuickGitRefSelector { }", "QuickGitRefSelector")]
+    public void Check_should_require_review_for_mapped_views_created_or_inherited_in_code(string source, string view)
+    {
+        CompositionDecision decision = Check("<Button />", source);
+
+        decision.ViewIssues.Should().ContainSingle().Which.Should().Contain(view);
+        decision.PlatformIssues.Should().BeEmpty();
+        decision.Eligible.Should().BeFalse();
+    }
+
     private static CompositionDecision Check(string content, string code) =>
         CompositionEligibility.Check(new Dictionary<string, string>
         {
             [Markup] = $"<Grid xmlns=\"https://github.com/avaloniaui\">{content}</Grid>",
             [Code] = code,
-        }, _controls, new HashSet<string>([Family], StringComparer.Ordinal));
+        }, _controls, new HashSet<string>([Family], StringComparer.Ordinal), _mappedViews);
 }

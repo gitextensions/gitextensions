@@ -43,6 +43,11 @@ internal static class CompositionRunner
         string commit = CompositionEvidence.ReadString(inventory, "analyzedCommit");
         Dictionary<string, JsonObject> mappings = inventory["mappings"]!.AsArray().Cast<JsonObject>()
             .ToDictionary(row => CompositionEvidence.ReadString(row, "source"), StringComparer.Ordinal);
+        HashSet<string> mappedViews = mappings.Values
+            .Where(row => CompositionEvidence.ReadString(row, "twin").EndsWith(".axaml", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(row => CompositionEvidence.ReadStrings(row, "typeNames"))
+            .Select(name => name[(name.LastIndexOf('.') + 1)..])
+            .ToHashSet(StringComparer.Ordinal);
         Dictionary<string, string[]> twinParts = inventory["types"]!.AsArray().Cast<JsonObject>()
             .ToDictionary(row => CompositionEvidence.ReadString(row, "typeName"), ReadTwinParts, StringComparer.Ordinal);
         List<CompositionRow> decisions = [];
@@ -89,7 +94,7 @@ internal static class CompositionRunner
                 unresolved.Add("The inventory could not resolve the complete set of twin parts.");
             }
 
-            CompositionDecision decision = CompositionEligibility.Check(files, proofs.Controls, proofs.VerifiedFamilies);
+            CompositionDecision decision = CompositionEligibility.Check(files, proofs.Controls, proofs.VerifiedFamilies, mappedViews);
             decision = decision with { ViewIssues = [.. decision.ViewIssues, .. unresolved] };
             JsonObject axes = component["axes"]!.AsObject();
             List<string> granted = [];

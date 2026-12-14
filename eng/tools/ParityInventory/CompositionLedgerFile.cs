@@ -67,7 +67,7 @@ internal static class CompositionLedgerFile
                     indent++;
                 }
 
-                string serialized = JsonSerializer.Serialize(after, options).Replace("\n", newLine + new string(' ', indent), StringComparison.Ordinal);
+                string serialized = JsonSerializer.Serialize(after, options).Replace(options.NewLine, newLine + new string(' ', indent), StringComparison.Ordinal);
                 edits.Add((componentStart + valueStart, rawValue.Length, serialized));
             }
 
