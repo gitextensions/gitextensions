@@ -864,6 +864,12 @@
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
   </Style>
+  <Style Selector="ComboBox[IsEditable=True]">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
+  </Style>
+  <Style Selector="ComboBox[IsEditable=True]:not(:disabled) /template/ Border#Background">
+    <Setter Property="Background" Value="{Binding $parent[ComboBox].Background}" />
+  </Style>
   <Style Selector="TextBox.file-filter-active">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsValidFilterBackgroundBrush}" />
   </Style>
@@ -930,6 +936,7 @@
   </Style>
   <Style Selector="ComboBox">
     <Setter Property="Theme" Value="{StaticResource GitExtensionsNativeComboBoxTheme}" />
+    <Setter Property="compat:NativeComboBoxInteraction.OpenOnPress" Value="True" />
     <Setter Property="MinHeight" Value="23" />
     <Setter Property="Padding" Value="4,1,0,1" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -1293,6 +1300,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
   </Style>
   <Style Selector="NumericUpDown">
+    <Setter Property="compat:NativeNumericInput.FilterTypedText" Value="True" />
     <Setter Property="Height" Value="23" />
     <Setter Property="MinHeight" Value="23" />
     <Setter Property="MinWidth" Value="0" />
@@ -2014,7 +2022,7 @@
     <Setter Property="AllowAutoHide" Value="False" />
   </Style>
   <Style Selector="ListBox.gitextensions-data-grid-rows /template/ Border#border">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorAppWorkspaceBrush}" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
   </Style>
   <Style Selector="ListBox.gitextensions-data-grid-rows.gitextensions-control-light-grid /template/ Border#border">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorControlLightBrush}" />
