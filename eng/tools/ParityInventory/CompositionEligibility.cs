@@ -33,13 +33,14 @@ internal static partial class CompositionEligibility
     private static readonly HashSet<string> NativeMembers = new(StringComparer.Ordinal)
     {
         "AppPlatform", "ApplicationActivation", "Clipboard", "ClipboardUtil", "DllImport", "DllImportAttribute", "FileSystem",
-        "FileSystemAvatarCache", "FileSystemPath", "FileSystemWatcher", "GetEnvironmentVariable", "GetFolderPath", "GetTempFileName", "GetTempPath", "GitExecutable", "HostGitExecutable",
+        "FileSystemAvatarCache", "FileSystemPath", "FileSystemWatcher", "ForceActivate", "GetEnvironmentVariable", "GetFolderPath", "GetTempFileName", "GetTempPath", "GitExecutable", "HostGitExecutable",
         "IClipboard", "IFileSystem", "IHostProcessLauncher", "ILocalFileSystem", "IStorageProvider",
         "Launcher", "LibSecret", "LibraryImport", "LibraryImportAttribute", "NativeLibrary", "NativePicker", "OperatingSystem", "OSVersion", "OsShellUtil",
-        "OpenFolder", "OpenUri", "OpenUrl", "OSPlatform", "PlatformHandle", "PlatformID", "PlatformServices", "PlatformSettings", "Plink", "ProcessStartInfo", "PuttyTools",
+        "OpenFolder", "OpenUri", "OpenUrl", "OSPlatform", "PlatformHandle", "PlatformID", "PlatformImpl", "PlatformServices", "PlatformSettings",
+        "Plink", "ProcessStartInfo", "PuttyTools",
         "RunDetached", "RunGitCmd", "RunGitCommand", "RunGitCommandAsync", "RuntimeInformation", "RuntimePlatform", "ShellExecute", "SpecialFolder", "StartProcess",
-        "SetEnvironmentVariable", "ShellCatalog", "StorageProvider", "SupportedOSPlatform", "SupportedOSPlatformAttribute",
-        "TaskbarManager", "TerminalLauncher", "TryGetPlatformHandle", "UnsupportedOSPlatform", "UnsupportedOSPlatformAttribute", "WindowsIdentity", "WindowsPrincipal",
+        "ScreenFromWindow", "Screens", "SetEnvironmentVariable", "ShellCatalog", "StorageProvider", "SupportedOSPlatform", "SupportedOSPlatformAttribute",
+        "TaskbarManager", "TerminalLauncher", "Topmost", "TryGetPlatformHandle", "UnsupportedOSPlatform", "UnsupportedOSPlatformAttribute", "WindowsIdentity", "WindowsPrincipal",
     };
 
     private static readonly HashSet<string> NativeTypes = new(StringComparer.Ordinal)
@@ -51,7 +52,8 @@ internal static partial class CompositionEligibility
     internal static CompositionDecision Check(
         IReadOnlyDictionary<string, string> files,
         IReadOnlyDictionary<string, CompositionControl> controls,
-        IReadOnlySet<string> verifiedFamilies)
+        IReadOnlySet<string> verifiedFamilies,
+        IReadOnlySet<string> mappedViews)
     {
         SortedSet<string> families = new(StringComparer.Ordinal);
         SortedSet<string> viewIssues = new(StringComparer.Ordinal);
@@ -192,7 +194,14 @@ internal static partial class CompositionEligibility
                     && identifier.FirstAncestorOrSelf<UsingDirectiveSyntax>() is null
                     && identifier.Parent is QualifiedNameSyntax or MemberAccessExpressionSyntax
                     && identifier.Parent.ToString() is "GitExtensions.Platform" or "global::GitExtensions.Platform";
-                if (usesPlatformNamespace || NativeMembers.Contains(name)
+                bool activatesWindow = name == "Activate" && identifier.Parent switch
+                {
+                    InvocationExpressionSyntax invocation => invocation.ArgumentList.Arguments.Count == 0,
+                    MemberAccessExpressionSyntax or MemberBindingExpressionSyntax =>
+                        identifier.Parent.Parent is InvocationExpressionSyntax invocation && invocation.ArgumentList.Arguments.Count == 0,
+                    _ => false,
+                };
+                if (usesPlatformNamespace || activatesWindow || NativeMembers.Contains(name)
                     || (NativeTypes.Contains(name)
                         && (identifier.Parent is QualifiedNameSyntax or ObjectCreationExpressionSyntax
                             || (identifier.Parent is MemberAccessExpressionSyntax access
@@ -244,6 +253,12 @@ internal static partial class CompositionEligibility
                 CheckCodeControl(baseType.Type.ToString());
             }
 
+            foreach (PropertyDeclarationSyntax property in root.DescendantNodes().OfType<PropertyDeclarationSyntax>()
+                         .Where(property => property.Modifiers.Any(SyntaxKind.OverrideKeyword) && OverrideMembers.Contains(property.Identifier.ValueText)))
+            {
+                viewIssues.Add($"{path} overrides {property.Identifier.ValueText}.");
+            }
+
             foreach (MethodDeclarationSyntax method in root.DescendantNodes().OfType<MethodDeclarationSyntax>()
                          .Where(method => method.Modifiers.Any(SyntaxKind.OverrideKeyword)))
             {
@@ -262,7 +277,7 @@ internal static partial class CompositionEligibility
                 foreach (string actual in aliases[type].DefaultIfEmpty(type))
                 {
                     string name = actual[(actual.LastIndexOf('.') + 1)..];
-                    if (!LayoutElements.Contains(name) && (controls.ContainsKey(name) || ControlType().IsMatch(name)))
+                    if (!LayoutElements.Contains(name) && (controls.ContainsKey(name) || mappedViews.Contains(name) || ControlType().IsMatch(name)))
                     {
                         CheckControl(path, name, []);
                     }
@@ -273,6 +288,9 @@ internal static partial class CompositionEligibility
 
     private static bool IsPlatformNamespace(string name) =>
         name is "System.IO" or "System.Runtime.InteropServices" or "Microsoft.Win32" or "GitExtensions.Platform"
+        || name.StartsWith("System.IO.", StringComparison.Ordinal)
+        || name.StartsWith("System.Runtime.InteropServices.", StringComparison.Ordinal)
+        || name.StartsWith("Microsoft.Win32.", StringComparison.Ordinal)
         || name.StartsWith("GitExtensions.Platform.", StringComparison.Ordinal)
         || name.StartsWith("Testably.Abstractions", StringComparison.Ordinal)
         || name.StartsWith("TestableIO.System.IO", StringComparison.Ordinal);
