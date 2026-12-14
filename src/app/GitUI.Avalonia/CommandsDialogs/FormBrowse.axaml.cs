@@ -3814,27 +3814,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     }
 
     private void FocusNextWorkspaceTab(bool forward)
-    {
-        Control[] tabs =
-        [
-            .. CommitInfoTabControl.Items
-                .OfType<Control>()
-                .Where(tab => tab.IsVisible),
-        ];
-        if (tabs.Length == 0)
-        {
-            return;
-        }
-
-        int selectedIndex = Array.IndexOf(tabs, CommitInfoTabControl.SelectedItem);
-        if (selectedIndex < 0)
-        {
-            selectedIndex = forward ? -1 : 0;
-        }
-
-        int offset = forward ? 1 : -1;
-        CommitInfoTabControl.SelectedItem = tabs[(selectedIndex + offset + tabs.Length) % tabs.Length];
-    }
+        => CommitInfoTabControl.SelectAdjacentTab(forward);
 
     private void manageWorktreeToolStripMenuItem_Click(object? sender, EventArgs e)
     {

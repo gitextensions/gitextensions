@@ -440,6 +440,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledBackgroundBrush" Color="#F9F9F9" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledBorderBrush" Color="#E9E9E9" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledForegroundBrush" Color="#A0A0A0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeImageButtonDisabledForegroundBrush" Color="#555555" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabBorderBrush" Color="#E5E5E5" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabSelectedBackgroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabUnselectedBackgroundBrush" Color="#F0F0F0" />
@@ -681,6 +682,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledBackgroundBrush" Color="#333333" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledBorderBrush" Color="#373737" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledForegroundBrush" Color="#CCCCCC" />
+          <SolidColorBrush x:Key="GitExtensionsNativeImageButtonDisabledForegroundBrush" Color="#CCCCCC" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabBorderBrush" Color="#3B3B3B" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabSelectedBackgroundBrush" Color="#202020" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabUnselectedBackgroundBrush" Color="#202020" />
@@ -2577,6 +2579,9 @@
   <Style Selector="Button.gitextensions-native-dialog-action:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeButtonDisabledForegroundBrush}" />
   </Style>
+  <Style Selector="Button.gitextensions-native-dialog-action.gitextensions-icon-button:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeImageButtonDisabledForegroundBrush}" />
+  </Style>
   <Style Selector="ToggleButton">
     <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsControlForegroundBrush}" />
@@ -2985,7 +2990,8 @@
     <!-- ProfessionalRenderer draws the check background in the image margin. -->
     <Setter Property="IsVisible" Value="True" />
   </Style>
-  <Style Selector="MenuFlyoutPresenter.gitextensions-toolstrip-professional-menu MenuItem:checked:icon /template/ ContentControl#PART_ToggleIconPresenter">
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu MenuItem:checked:icon /template/ ContentControl#PART_ToggleIconPresenter,
+                   MenuFlyoutPresenter.gitextensions-toolstrip-professional-menu MenuItem:checked:icon /template/ ContentControl#PART_ToggleIconPresenter">
     <!-- The Professional renderer draws the checked item's own image over the check background. -->
     <Setter Property="IsVisible" Value="False" />
   </Style>
@@ -3234,11 +3240,47 @@
     <Setter Property="Height" Value="17" />
     <Setter Property="AllowAutoHide" Value="False" />
   </Style>
-  <Style Selector="ScrollBar /template/ Thumb">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBorderBrush}" />
+  <Style Selector="ScrollBar">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeScrollBarBackgroundBrush}" />
   </Style>
-  <Style Selector="ScrollBar /template/ Thumb:pointerover">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
+  <Style Selector="ScrollBar[AllowAutoHide=False] /template/ Rectangle#TrackRect">
+    <Setter Property="Fill" Value="{DynamicResource GitExtensionsNativeScrollBarBackgroundBrush}" />
+    <Setter Property="StrokeThickness" Value="0" />
+  </Style>
+  <Style Selector="ScrollBar /template/ RepeatButton#PART_LineUpButton,
+                   ScrollBar /template/ RepeatButton#PART_LineDownButton">
+    <Setter Property="ClickMode" Value="Press" />
+  </Style>
+  <Style Selector="ScrollBar[AllowAutoHide=False] /template/ RepeatButton#PART_LineUpButton /template/ ContentPresenter,
+                   ScrollBar[AllowAutoHide=False] /template/ RepeatButton#PART_LineDownButton /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="ScrollBar[AllowAutoHide=False] /template/ RepeatButton#PART_LineUpButton PathIcon,
+                   ScrollBar[AllowAutoHide=False] /template/ RepeatButton#PART_LineDownButton PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeScrollBarThumbBrush}" />
+  </Style>
+  <Style Selector="ScrollBar[AllowAutoHide=False] /template/ Thumb /template/ Border">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeScrollBarThumbBrush}" />
+    <Setter Property="CornerRadius" Value="3" />
+  </Style>
+  <Style Selector="ScrollBar:vertical[AllowAutoHide=False] /template/ Thumb /template/ Border">
+    <Setter Property="Width" Value="6" />
+  </Style>
+  <Style Selector="ScrollBar:horizontal[AllowAutoHide=False] /template/ Thumb /template/ Border">
+    <Setter Property="Height" Value="6" />
+  </Style>
+  <Style Selector="ScrollBar:vertical[AllowAutoHide=False] /template/ RepeatButton#PART_LineUpButton PathIcon">
+    <Setter Property="Data" Value="M0,6 L4,0 8,6 Z" />
+  </Style>
+  <Style Selector="ScrollBar:vertical[AllowAutoHide=False] /template/ RepeatButton#PART_LineDownButton PathIcon">
+    <Setter Property="Data" Value="M0,0 L8,0 4,6 Z" />
+  </Style>
+  <Style Selector="ScrollBar:horizontal[AllowAutoHide=False] /template/ RepeatButton#PART_LineUpButton PathIcon">
+    <Setter Property="Data" Value="M6,0 L0,4 6,8 Z" />
+  </Style>
+  <Style Selector="ScrollBar:horizontal[AllowAutoHide=False] /template/ RepeatButton#PART_LineDownButton PathIcon">
+    <Setter Property="Data" Value="M0,0 L6,4 0,8 Z" />
   </Style>
 
   <Style Selector="Popup">

@@ -60,6 +60,24 @@ public sealed class CommitInfoScrollViewportTests
     };
 
     [AvaloniaTest]
+    [TestCase(Orientation.Vertical)]
+    [TestCase(Orientation.Horizontal)]
+    public void Scroll_bar_should_advance_on_the_arrow_press_and_not_repeat_on_release(Orientation orientation)
+    {
+        ScrollBar scrollBar = new() { Orientation = orientation, Maximum = 10, SmallChange = 1 };
+        using InitializedTestForm window = new() { Content = scrollBar, Width = 220, Height = 140 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        RepeatButton arrow = scrollBar.GetVisualDescendants().OfType<RepeatButton>().Single(button => button.Name == "PART_LineDownButton");
+        Point target = arrow.TranslatePoint(new Rect(arrow.Bounds.Size).Center, window)!.Value;
+
+        window.MouseDown(target, MouseButton.Left);
+        scrollBar.Value.Should().Be(1);
+        window.MouseUp(target, MouseButton.Left);
+        scrollBar.Value.Should().Be(1);
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public void CommitInfo_should_release_transient_scrollbars_when_the_same_final_contents_fit_the_unchanged_owner(bool scrollBeforeShrink)

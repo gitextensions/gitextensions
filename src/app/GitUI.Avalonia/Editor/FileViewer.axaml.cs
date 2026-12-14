@@ -142,8 +142,11 @@ public partial class FileViewer : GitModuleControl
     {
         InitializeComponent();
         ignoreWhitespaceAtEol.Icon = Properties.Images.WhitespaceIgnoreEol.AdaptLightness();
+        ((Image)ignoreWhitespaceAtEolToolStripMenuItem.Icon!).Source = ignoreWhitespaceAtEol.Icon;
         ignoreWhiteSpaces.Icon = Properties.Images.WhitespaceIgnore.AdaptLightness();
+        ((Image)ignoreWhitespaceChangesToolStripMenuItem.Icon!).Source = ignoreWhiteSpaces.Icon;
         ignoreAllWhitespaces.Icon = Properties.Images.WhitespaceIgnoreAll.AdaptLightness();
+        ((Image)ignoreAllWhitespaceChangesToolStripMenuItem.Icon!).Source = ignoreAllWhitespaces.Icon;
         Bitmap showWhitespaceImage = Properties.Images.ShowWhitespace.AdaptLightness();
         ((Image)showNonPrintChars.Content!).Source = showWhitespaceImage;
         ((Image)showNonprintableCharactersToolStripMenuItem.Icon!).Source = showWhitespaceImage;

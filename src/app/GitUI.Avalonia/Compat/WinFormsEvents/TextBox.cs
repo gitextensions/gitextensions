@@ -8,6 +8,7 @@ namespace GitUI.Compat.WinFormsEvents;
 /// </summary>
 public sealed class TextBox : Avalonia.Controls.TextBox
 {
+    private DirectorySuggestions? _directorySuggestions;
     private bool _receivedFocus;
 
     public TextBox()
@@ -19,6 +20,32 @@ public sealed class TextBox : Avalonia.Controls.TextBox
     }
 
     public event EventHandler<CancelEventArgs>? Validating;
+
+    /// <summary>Enables the source directory-only SuggestAppend route.</summary>
+    public bool SuggestDirectoryPaths
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field = value;
+            if (value)
+            {
+                _directorySuggestions ??= new DirectorySuggestions(this, text => SetCurrentValue(TextProperty, text));
+                LogicalChildren.Add(_directorySuggestions.Popup);
+                _directorySuggestions.SetEditor(this);
+            }
+            else if (_directorySuggestions is { } suggestions)
+            {
+                suggestions.SetEditor(null);
+                LogicalChildren.Remove(suggestions.Popup);
+            }
+        }
+    }
 
     // Framework constraint: Avalonia derived controls must opt into the base TextBox theme template.
     protected override Type StyleKeyOverride => typeof(Avalonia.Controls.TextBox);

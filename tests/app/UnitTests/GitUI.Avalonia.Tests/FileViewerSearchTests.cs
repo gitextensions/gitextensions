@@ -31,6 +31,24 @@ namespace GitExtensionsTests;
 public sealed class FileViewerSearchTests
 {
     [AvaloniaTest]
+    public void FileViewer_should_show_the_source_images_in_the_context_menu()
+    {
+        using FileViewer viewer = new();
+
+        CheckIcon("ignoreWhitespaceAtEolToolStripMenuItem", viewer.FindControl<GitUI.Compat.IconButton>("ignoreWhitespaceAtEol")!.Icon!);
+        CheckIcon("ignoreWhitespaceChangesToolStripMenuItem", viewer.FindControl<GitUI.Compat.IconButton>("ignoreWhiteSpaces")!.Icon!);
+        CheckIcon("ignoreAllWhitespaceChangesToolStripMenuItem", viewer.FindControl<GitUI.Compat.IconButton>("ignoreAllWhitespaces")!.Icon!);
+        CheckIcon("findToolStripMenuItem", GitUI.Properties.Images.Preview);
+        return;
+
+        void CheckIcon(string name, IImage expected)
+        {
+            MenuItem item = viewer.FindControl<MenuItem>(name)!;
+            item.Icon.Should().BeOfType<Image>().Which.Source.Should().BeSameAs(expected);
+        }
+    }
+
+    [AvaloniaTest]
     public void FileViewer_should_emit_no_separate_translation_for_the_continuous_scroll_caption()
     {
         using FileViewer viewer = new();

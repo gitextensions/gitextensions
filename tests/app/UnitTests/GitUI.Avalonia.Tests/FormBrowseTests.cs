@@ -3520,6 +3520,27 @@ public sealed class FormBrowseTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public async Task Browse_should_keep_focus_in_the_lower_pane_when_returning_to_commit_with_ctrl_shift_tab()
+    {
+        using FormBrowse browse = new(new GitUICommands(_serviceContainer, CreateRepositoryWithInitialCommit()), new BrowseArguments());
+        browse.Show();
+        await browse.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+
+        Click(browse, browse.CommitInfoTabPage, MouseButton.Left);
+        browse.PressKey(Key.Tab, PhysicalKey.Tab, RawInputModifiers.Control);
+        await WaitUntilAsync(() => browse.CommitInfoTabControl.SelectedItem == browse.DiffTabPage
+            && browse.CommitInfoTabControl.IsKeyboardFocusWithin);
+
+        browse.PressKey(Key.Tab, PhysicalKey.Tab, RawInputModifiers.Control | RawInputModifiers.Shift);
+        Dispatcher.UIThread.RunJobs();
+        browse.UpdateLayout();
+
+        browse.CommitInfoTabControl.SelectedItem.Should().BeSameAs(browse.CommitInfoTabPage);
+        browse.CommitInfoTabControl.IsKeyboardFocusWithin.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public async Task Browse_and_diff_splitter_drags_should_restore_both_widths_after_hiding_the_diff_and_reopening()
     {
         AppSettings.ShowSplitViewLayout.Value = true;

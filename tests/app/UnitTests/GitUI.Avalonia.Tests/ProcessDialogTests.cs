@@ -84,6 +84,20 @@ public sealed class ProcessDialogTests
     }
 
     [AvaloniaTest]
+    public void PasswordInput_should_receive_the_first_character_as_the_initial_active_control()
+    {
+        PasswordInput input = new();
+        using InitializedTestForm owner = new() { Content = input, ActiveControl = input };
+        owner.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        owner.KeyTextInput("x");
+
+        input.Password.IsFocused.Should().BeTrue();
+        input.Password.Text.Should().Be("x");
+    }
+
+    [AvaloniaTest]
     public void PasswordInput_should_send_on_enter_while_focused_and_restore_the_owner_default_button()
     {
         PasswordInput input = new();
