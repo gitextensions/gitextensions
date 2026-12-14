@@ -131,7 +131,7 @@
           },
           {
             "path": "src/app/GitUI.Avalonia/Styles/GitExtensionsVisualParity.axaml",
-            "sha256": "f16c51024ec121c632aaebef4401b3e00a3bb9af602cecff471eb925fa2e24ca"
+            "sha256": "c78538cd19fa4b322d52b2c4f5c7e8c62b8ae628b8c51b225b0083c74df1db60"
           },
           {
             "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ConfirmationsSettingsPage.axaml",

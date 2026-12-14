@@ -2343,6 +2343,11 @@
                       Width="24"
                       IsHitTestVisible="False"
                       IsVisible="False" />
+              <Border Grid.Column="0"
+                      Name="PART_NativeSeparateCheckMargin"
+                      Width="22"
+                      IsHitTestVisible="False"
+                      IsVisible="False" />
               <Border Grid.Column="1"
                       Name="PART_NativeCheckBackground"
                       Width="20"
@@ -2404,7 +2409,8 @@
                  HorizontalOffset="{DynamicResource MenuFlyoutSubItemPopupHorizontalOffset}"
                  IsLightDismissEnabled="False"
                  IsOpen="{TemplateBinding IsSubMenuOpen, Mode=TwoWay}">
-            <Border Background="{DynamicResource GitExtensionsMenuRenderedBackgroundBrush}"
+            <Border Name="PART_NativeSubmenuBorder"
+                    Background="{DynamicResource GitExtensionsMenuRenderedBackgroundBrush}"
                     BorderBrush="{DynamicResource GitExtensionsMenuRenderedBorderBrush}"
                     BorderThickness="{DynamicResource MenuFlyoutPresenterBorderThemeThickness}"
                     Padding="{DynamicResource MenuFlyoutPresenterThemePadding}"
@@ -2423,6 +2429,20 @@
       </ControlTemplate>
     </Setter>
   </Style>
+  <Style Selector="MenuItem.gitextensions-separate-check-margin /template/ Border#PART_NativeSeparateCheckMargin,
+                   MenuItem.gitextensions-separate-check-margin /template/ Border#PART_NativeImageMargin">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="MenuItem.gitextensions-separate-check-margin /template/ ContentControl#PART_ToggleIconPresenter,
+                   MenuItem.gitextensions-separate-check-margin /template/ ContentControl#PART_IconPresenter">
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="MenuItem.gitextensions-separate-check-margin[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=false]:checked:toggle /template/ Border#PART_NativeCheckBackground">
+    <Setter Property="Grid.Column" Value="0" />
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
   <Style Selector="MenuItem.gitextensions-menu-command-toggle /template/ ContentControl#PART_ToggleIconPresenter">
     <!-- Preserve Avalonia's native checkbox role, but render it in ToolStrip's shared image/check gutter. -->
     <Setter Property="IsVisible" Value="False" />
@@ -2437,7 +2457,9 @@
   </Style>
   <!-- The filter strip uses System's Menu surface in visual-style mode. ThemeFix
        selects Professional for dark/custom themes; keep that native renderer boundary. -->
-  <Style Selector="MenuItem.gitextensions-filter-menu, MenuFlyoutPresenter.gitextensions-filter-menu">
+  <Style Selector="MenuItem.gitextensions-filter-menu,
+                   MenuItem.gitextensions-separate-check-margin,
+                   MenuFlyoutPresenter.gitextensions-filter-menu">
     <Setter Property="compat:NativeToolStripDropDownMenuItem.UseSystemVisualStyle" Value="{DynamicResource GitExtensionsToolStripSeparatorUseSystemVisualStyle}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsMenuRenderedBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsMenuRenderedBorderBrush}" />
@@ -2453,7 +2475,12 @@
   <Style Selector="MenuItem.gitextensions-filter-menu:not(:pointerover) /template/ Border#PART_LayoutRoot">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsMenuRenderedBackgroundBrush}" />
   </Style>
+  <Style Selector="MenuItem.gitextensions-filter-menu[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=true] /template/ Border#PART_NativeSubmenuBorder">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsMenuBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsControlBorderBrush}" />
+  </Style>
   <Style Selector="MenuItem.gitextensions-filter-menu[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=true]:not(:pointerover) /template/ Border#PART_LayoutRoot,
+                   MenuItem.gitextensions-separate-check-margin[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=true]:not(:pointerover) /template/ Border#PART_LayoutRoot,
                    FlyoutPresenter.gitextensions-toolstrip-flyout[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=true] MenuItem:not(:pointerover) /template/ Border#PART_LayoutRoot">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsMenuBackgroundBrush}" />
   </Style>

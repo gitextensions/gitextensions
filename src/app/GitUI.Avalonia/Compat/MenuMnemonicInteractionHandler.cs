@@ -115,7 +115,15 @@ internal sealed class MenuMnemonicInteractionHandler(bool isContextMenu)
     {
         _modifiers = e.KeyModifiers;
         _handledText = null;
-        if (e.KeyModifiers.HasFlag(KeyModifiers.Alt)
+        if (e.Key == Key.Escape && GetMenuItem(e.Source) is { IsTopLevel: false, IsSubMenuOpen: true } owner)
+        {
+            // Pointer expansion can leave focus on the submenu owner. ToolStrip closes the
+            // active dropdown and restores that owner's selection on the previous level.
+            owner.SetCurrentValue(MenuItem.IsSubMenuOpenProperty, false);
+            owner.Focus(NavigationMethod.Directional);
+            e.Handled = true;
+        }
+        else if (e.KeyModifiers.HasFlag(KeyModifiers.Alt)
             && e.KeySymbol is { Length: 1 } text && ProcessMnemonic(e.Source, text[0]))
         {
             _handledText = text;
@@ -150,6 +158,10 @@ internal sealed class MenuMnemonicInteractionHandler(bool isContextMenu)
     internal void ActivateAccessKey(MenuItem item)
         => AccessKeyPressed(_menu, new RoutedEventArgs { Source = item });
 
+    private static MenuItem? GetMenuItem(object? source)
+        => source as MenuItem
+            ?? (source as StyledElement)?.GetLogicalAncestors().OfType<MenuItem>().FirstOrDefault();
+
     private bool ProcessMnemonic(object? source, char character)
     {
         bool isOpen = _menu is MenuFlyoutPresenter
@@ -163,8 +175,7 @@ internal sealed class MenuMnemonicInteractionHandler(bool isContextMenu)
             return false;
         }
 
-        MenuItem? sourceItem = source as MenuItem
-            ?? (source as StyledElement)?.GetLogicalAncestors().OfType<MenuItem>().FirstOrDefault();
+        MenuItem? sourceItem = GetMenuItem(source);
         SelectingItemsControl level = sourceItem is { IsSubMenuOpen: true }
             ? sourceItem
             : sourceItem?.Parent as SelectingItemsControl ?? _menu!;

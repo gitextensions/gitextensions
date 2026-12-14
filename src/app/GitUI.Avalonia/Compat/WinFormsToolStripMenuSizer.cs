@@ -20,6 +20,7 @@ internal static class WinFormsToolStripMenuSizer
 {
     private const double TextRendererOverhang = 7;
     private const double DefaultImageMarginWidth = 25;
+    private const double DefaultImageAndCheckMarginWidth = 47;
     private const double TextPaddingLeft = 8;
     private const double TextPaddingRight = 9;
     private const double ArrowWidth = 10;
@@ -122,7 +123,11 @@ internal static class WinFormsToolStripMenuSizer
             MeasureText(item, GetDisplayText(item.Header))
             + tabWidth
             + GetShortcutWidth(item));
-        double itemWidth = Math.Ceiling(DefaultImageMarginWidth
+
+        // ToolStripDropDownMenu reserves 46 DIPs for the two margins and adds its border.
+        bool showCheckMargin = owner is WinFormsControls.ToolStripDropDownItem { ShowCheckMargin: true };
+        double imageMarginWidth = showCheckMargin ? DefaultImageAndCheckMarginWidth : DefaultImageMarginWidth;
+        double itemWidth = Math.Ceiling(imageMarginWidth
             + TextPaddingLeft
             + maximumTextAndShortcutWidth
             + TextPaddingRight
@@ -133,6 +138,8 @@ internal static class WinFormsToolStripMenuSizer
         foreach (MenuItem item in menuItems)
         {
             item.Width = itemWidth;
+            item.Classes.Set("gitextensions-separate-check-margin", showCheckMargin);
+
             if (ShortcutDisplays.TryGetValue(item, out ShortcutDisplay? display))
             {
                 item.GetVisualDescendants()

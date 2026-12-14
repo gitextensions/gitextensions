@@ -177,6 +177,74 @@ public sealed class MenuMnemonicTests
         }
     }
 
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Escape_should_dismiss_only_the_pointer_opened_submenu(bool focusChild)
+    {
+        MenuItem leaf = new() { Header = "Child" };
+        MenuItem submenu = new() { Header = "Submenu", Items = { leaf } };
+        WinFormsMenuFlyout menu = new() { Items = { submenu } };
+        Button owner = new() { Content = "Open menu", Flyout = menu };
+        Window window = new() { Width = 360, Height = 240, Content = owner };
+        window.Show();
+        try
+        {
+            Point point = owner.TranslatePoint(new Point(owner.Bounds.Width / 2, owner.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            menu.IsOpen.Should().BeTrue();
+
+            // Pointer expansion opens the submenu without moving focus to a child.
+            submenu.IsSubMenuOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            MenuItem focused = focusChild ? leaf : submenu;
+            focused.Focus(NavigationMethod.Pointer).Should().BeTrue();
+
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+            window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+
+            submenu.IsSubMenuOpen.Should().BeFalse();
+            menu.IsOpen.Should().BeTrue();
+            submenu.IsFocused.Should().BeTrue();
+
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+            window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+
+            menu.IsOpen.Should().BeFalse();
+        }
+        finally
+        {
+            menu.Hide();
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Submenu_with_separate_check_and_image_margins_should_keep_the_full_caption()
+    {
+        ToolStripMenuItem longest = new() { Header = "Fetch and prune all" };
+        ToolStripMenuItem icon = new()
+        {
+            Header = "Pull - merge",
+            Icon = new Border { Width = 16, Height = 16 },
+            ToggleType = MenuItemToggleType.CheckBox,
+            IsChecked = true,
+        };
+        ToolStripMenuItem submenu = new() { Header = "Set default", Items = { longest, icon } };
+
+        WinFormsToolStripMenuSizer.Apply(submenu);
+        double ordinaryWidth = longest.Width;
+        submenu.ShowCheckMargin = true;
+
+        WinFormsToolStripMenuSizer.Apply(submenu);
+
+        longest.Width.Should().Be(ordinaryWidth + 22);
+        icon.Width.Should().Be(longest.Width);
+        longest.Classes.Should().Contain("gitextensions-separate-check-margin");
+    }
+
     private static void Type(Window window, Key key, PhysicalKey physicalKey, string text, RawInputModifiers modifiers = RawInputModifiers.None)
     {
         window.KeyPress(key, modifiers, physicalKey, text);

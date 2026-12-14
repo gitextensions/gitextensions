@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
@@ -750,6 +750,8 @@ public class ToolStripDropDownItem : MenuItem
     ///  Gets whether the generic popup sizer supplies this menu's layout.
     /// </summary>
     protected virtual bool UseDefaultDropDownLayout => true;
+
+    internal bool ShowCheckMargin { get; set; }
 
     protected override Type StyleKeyOverride => typeof(MenuItem);
 
