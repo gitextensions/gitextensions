@@ -11318,7 +11318,7 @@ public sealed class FormBrowseTests
             inputFailure.Should().BeNull();
             openedDialog.Should().NotBeNull();
             form.UICommands.Module.WorkingDir.Should().Be(second.WorkingDir);
-            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            // Wait for the selected repository to render while the dispatcher services its posted work.
             await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == expected
                 && form.RevisionGrid.FindControl<TextBlock>("lblLoadingStatus")!.Text == "1 revisions");
             form.RevisionGrid.GetSelectedRevisions().Should().ContainSingle().Which.ObjectId.Should().Be(expected);

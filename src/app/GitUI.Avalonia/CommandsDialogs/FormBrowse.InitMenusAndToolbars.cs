@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -169,6 +169,8 @@ partial class FormBrowse
     private void FillNextPullActionAsDefaultToolStripMenuItems()
     {
         // Show both Check and Image margins in a menu
+        setDefaultPullButtonActionToolStripMenuItem.ShowCheckMargin = true;
+
         // Prevent submenu from closing while options are changed
         // Avalonia's StaysOpenOnClick preserves the source's ItemClicked cancellation.
         (MenuItem Source, GitPullAction Action)[] items =
