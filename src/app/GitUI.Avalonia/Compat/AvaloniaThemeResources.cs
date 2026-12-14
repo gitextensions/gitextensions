@@ -269,6 +269,9 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "ThemeBorderLowBrush", sectionBorder);
         SetBrush(resources, "GitExtensionsPanelBackgroundBrush", panel);
         SetBrush(resources, "GitExtensionsWindowTextBrush", windowText);
+        SetBrush(resources, "GitExtensionsPlaceholderForegroundBrush", DrawingColor.FromArgb(153, windowText));
+        SetBrush(resources, "GitExtensionsSeparatorBackgroundBrush", DrawingColor.FromArgb(102, windowText));
+        SetBrush(resources, "GitExtensionsTransparentBrush", DrawingColor.Transparent);
         SetBrush(resources, "GitExtensionsHotkeyAssignedForegroundBrush", DrawingColor.Red.AdaptForeColor(window));
         SetBrush(resources, "GitExtensionsNativeLinkForegroundBrush", DrawingColor.Blue.AdaptForeColor(control));
         SetBrush(resources, "GitExtensionsNativeProcessOutputBackgroundBrush", isDark ? editor : ResolveNativeSystemColor(false, KnownColor.Info));
@@ -384,6 +387,10 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsFileStatusSplitterBrush", sectionBorder);
         SetBrush(resources, "GitExtensionsOtherBackgroundBrush", otherBackground);
         SetBrush(resources, "GitExtensionsMergeConflictsBackgroundBrush", mergeConflicts);
+        SetBrush(resources, "GitExtensionsRebaseConflictBackgroundBrush", isDark
+            ? DrawingColor.FromArgb(136, 136, 0)
+            : DrawingColor.Yellow.AdaptBackColor(adaptationSettings));
+        SetBrush(resources, "GitExtensionsInfoErrorForegroundBrush", DrawingColor.Red.AdaptForeColor(info));
         SetBrush(resources, "GitExtensionsMergeConflictsForegroundBrush", controlText);
         SetBrush(resources, "GitExtensionsRefLabelBackgroundBrush", refLabelBackground);
         SetBrush(resources, "GitExtensionsBranchRefBrush", ResolveAppColor(settings, AppColor.Branch));

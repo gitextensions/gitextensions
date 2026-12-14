@@ -8,7 +8,6 @@ namespace GitExtensions.ParityInventory;
 // parity-scaffolding: Records the composition decisions and applies them only to the eligible axes.
 internal static class CompositionRunner
 {
-    private const string TwinRoot = "src/app/GitUI.Avalonia";
     private const string CreditPrefix = "Verified by composition from ";
     private const string StalePrefix = "The recorded composition proof no longer applies. ";
 
@@ -48,8 +47,8 @@ internal static class CompositionRunner
             .SelectMany(row => CompositionEvidence.ReadStrings(row, "typeNames"))
             .Select(name => name[(name.LastIndexOf('.') + 1)..])
             .ToHashSet(StringComparer.Ordinal);
-        Dictionary<string, string[]> twinParts = inventory["types"]!.AsArray().Cast<JsonObject>()
-            .ToDictionary(row => CompositionEvidence.ReadString(row, "typeName"), ReadTwinParts, StringComparer.Ordinal);
+        Dictionary<string, (string[] Original, string[] Twin)> parts = inventory["types"]!.AsArray().Cast<JsonObject>()
+            .ToDictionary(row => CompositionEvidence.ReadString(row, "typeName"), ReadParts, StringComparer.Ordinal);
         List<CompositionRow> decisions = [];
 
         foreach (JsonObject component in components.Cast<JsonObject>())
@@ -67,7 +66,7 @@ internal static class CompositionRunner
             string[] mappedParts =
             [
                 .. CompositionEvidence.ReadStrings(mapping, "typeNames")
-                    .SelectMany(type => twinParts.GetValueOrDefault(type, []))
+                    .SelectMany(type => parts.TryGetValue(type, out var pair) ? pair.Twin : Array.Empty<string>())
                     .Append(twin),
             ];
             IEnumerable<string> companionParts = mappedParts
@@ -94,6 +93,19 @@ internal static class CompositionRunner
                 unresolved.Add("The inventory could not resolve the complete set of twin parts.");
             }
 
+            Dictionary<string, string> originals = new(StringComparer.Ordinal);
+            foreach (string path in CompositionEvidence.ReadStrings(mapping, "typeNames")
+                         .SelectMany(type => parts.TryGetValue(type, out var pair) ? pair.Original : Array.Empty<string>())
+                         .Append(source).Distinct(StringComparer.Ordinal))
+            {
+                string resolved = CompositionEvidence.Resolve(repository, path);
+                if (File.Exists(resolved))
+                {
+                    originals.Add(path, File.ReadAllText(resolved));
+                }
+            }
+
+            ThemeInspection inspection = ThemeInspection.Inspect(files, originals, unresolved);
             CompositionDecision decision = CompositionEligibility.Check(files, proofs.Controls, proofs.VerifiedFamilies, mappedViews);
             decision = decision with
             {
@@ -163,7 +175,7 @@ internal static class CompositionRunner
             }
 
             component["complete"] = _axisNames.All(axis => CompositionEvidence.ReadString(axes[axis]!.AsObject(), "status") is "verified" or "notApplicable");
-            decisions.Add(new CompositionRow(source, twin, decision.Families, decision.ViewIssues, decision.PlatformIssues, granted));
+            decisions.Add(new CompositionRow(source, twin, decision.Families, decision.ViewIssues, decision.PlatformIssues, granted, inspection));
         }
 
         CompositionResult result = new(commit, familyManifest, proofs.PlatformEvidence, [.. proofs.VerifiedFamilies.Order(StringComparer.Ordinal)], decisions);
@@ -179,16 +191,22 @@ internal static class CompositionRunner
 
         return result;
 
-        string[] ReadTwinParts(JsonObject row)
+        (string[] Original, string[] Twin) ReadParts(JsonObject row)
         {
             string report = CompositionEvidence.ReadString(row, "report");
             JsonObject source = CompositionEvidence.Load(repository, Path.Combine(inventoryDirectory, report));
-            return
-            [
-                .. source["twin"]!["parts"]!.AsArray().Cast<JsonObject>()
-                    .Select(part => Path.GetRelativePath(repository, CompositionEvidence.Resolve(repository,
-                        Path.Combine(TwinRoot, CompositionEvidence.ReadString(part, "path")))).Replace('\\', '/')),
-            ];
+            return (Paths(source["original"]!.AsObject()), Paths(source["twin"]!.AsObject()));
+
+            string[] Paths(JsonObject side)
+            {
+                string root = CompositionEvidence.ReadString(side, "root");
+                return
+                [
+                    .. side["parts"]!.AsArray().Cast<JsonObject>()
+                        .Select(part => Path.GetRelativePath(repository, CompositionEvidence.Resolve(repository,
+                            Path.Combine(root, CompositionEvidence.ReadString(part, "path")))).Replace('\\', '/')),
+                ];
+            }
         }
     }
 
@@ -226,4 +244,5 @@ internal sealed record CompositionRow(
     IReadOnlyList<string> Families,
     IReadOnlyList<string> ViewIssues,
     IReadOnlyList<string> PlatformIssues,
-    IReadOnlyList<string> Credits);
+    IReadOnlyList<string> Credits,
+    ThemeInspection Theme);

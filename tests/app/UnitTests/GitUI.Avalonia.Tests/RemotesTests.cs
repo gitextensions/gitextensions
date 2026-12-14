@@ -223,6 +223,7 @@ public sealed class RemotesTests
     [AvaloniaTest]
     public async Task FormRemotes_should_add_toggle_and_delete_a_remote()
     {
+        using DialogThemeProbe palette = new();
         GitModule module = CreateRepositoryWithCommit();
         IGitUICommands commands = CreateCommands(module);
         string url = Path.Combine(_workingDirectory, "other");
@@ -250,12 +251,17 @@ public sealed class RemotesTests
             accessor.RemoteCount.Should().Be(1);
             accessor.RemoteGroupHeaders.Should().Equal("Active");
             accessor.Delete.IsEnabled.Should().BeTrue("the saved remote is selected again");
+            ListBox remotes = form.FindControl<ListBox>("Remotes")!;
+            palette.Check(() => remotes.GetVisualDescendants().OfType<TextBlock>().Single(label => label.Text == "origin").Foreground,
+                "GitExtensionsKnownColorWindowTextBrush");
 
             // Deactivate: the remote becomes invisible to git.
             accessor.ToggleState.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             module.GetRemoteNames().Should().NotContain("origin");
             accessor.RemoteCount.Should().Be(1, "the inactive remote stays listed");
             accessor.RemoteGroupHeaders.Should().Equal("Inactive");
+            palette.Check(() => remotes.GetVisualDescendants().OfType<TextBlock>().Single(label => label.Text == "origin").Foreground,
+                "GitExtensionsKnownColorGrayTextBrush");
 
             // Activate again.
             accessor.ToggleState.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

@@ -1,0 +1,239 @@
+using System.Net;
+using System.Text.Json;
+using System.Xml.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Headless.NUnit;
+using Avalonia.Markup.Xaml.MarkupExtensions;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using GitCommands;
+using GitExtUtils.GitUI.Theming;
+using GitUI;
+using GitUI.Compat;
+using GitUI.Theming;
+
+namespace GitExtensionsTests;
+
+// parity-scaffolding: The same designer client is measured under all three runtime palettes.
+public sealed partial class PreviewabilityTests
+{
+    private const string PanelBrush = "GitExtensionsPanelBackgroundBrush";
+    private const string ProbeColor = "#284269";
+
+    [Test]
+    public Task Theme_audit_should_measure_each_view_in_three_themes() => DedicatedHeadlessTestSession.RunAsync(
+        async () =>
+        {
+            ThreadHelper.HasJoinableTaskContext.Should().BeFalse();
+            bool originalDesignMode = Design.IsDesignMode;
+            string originalDirectory = Environment.CurrentDirectory;
+            IWebProxy originalProxy = HttpClient.DefaultProxy;
+            using AppSettingsTestScope settings = new();
+            Environment.CurrentDirectory = Path.GetDirectoryName(AppSettings.SettingsFilePath)!;
+            HttpClient.DefaultProxy = new DesignPreviewProxy();
+            try
+            {
+                IReadOnlyList<ViewDescriptor> views = GetViewDescriptors(includeAllProjects: true);
+                views.Should().NotBeEmpty();
+                ThemePathProvider paths = new();
+                Directory.CreateDirectory(paths.UserThemesDirectory!);
+                ThemeId custom = new("parity-probe");
+                File.WriteAllText(paths.GetThemePath(custom),
+                    $"@import url(\"dark.css\");\n.PanelBackground {{ color: {ProbeColor}; }}\n.WindowText {{ color: #EDDBBA; }}");
+                AppSettings.ThemeVariations = ThemeVariations.None;
+                foreach (ThemeId theme in new[] { ThemeId.DefaultLight, ThemeId.DefaultDark, custom })
+                {
+                    SetDesignMode(false);
+                    AppSettings.ThemeId = theme;
+                    AvaloniaThemeSettings.ApplyAppSettings();
+                    AppSettings.ThemeId.Should().Be(theme);
+                    Application app = Application.Current!;
+                    ResourceDictionary palette = (ResourceDictionary)app.Resources.ThemeDictionaries[app.ActualThemeVariant];
+                    ISolidColorBrush panel = palette[PanelBrush].Should().BeAssignableTo<ISolidColorBrush>().Which;
+                    panel.Color.Should().Be(AvaloniaThemeResources.ToMediaColor(
+                        AvaloniaThemeResources.ResolveAppColor(ThemeModule.Settings, AppColor.PanelBackground)));
+                    if (theme == custom)
+                    {
+                        panel.Color.Should().Be(Color.Parse(ProbeColor));
+                    }
+
+                    SetDesignMode(true);
+                    VerifyInputBrushes(palette);
+                    int passed = 0;
+                    foreach (ViewDescriptor view in views)
+                    {
+                        ThemeMeasurement measurement = new();
+                        PreviewabilityResult result = RenderPreview(view, (_, content) =>
+                            measurement.Inspect(content, XDocument.Load(Path.Combine(FindRepositoryRoot(), view.Path)), palette));
+                        if (result.Status != "passed")
+                        {
+                            measurement.Issues.Add($"{result.Status}: {result.ErrorMessage}");
+                        }
+
+                        if (measurement.Passed)
+                        {
+                            passed++;
+                        }
+
+                        await TestContext.Out.WriteLineAsync("theme-audit " + JsonSerializer.Serialize(new
+                        {
+                            view.Path,
+                            Theme = theme == custom ? "custom" : theme.Name,
+                            Panel = panel.Color.ToString(),
+                            Frame = result.Status,
+                            measurement.Checked,
+                            measurement.Issues,
+                            measurement.Passed,
+                        }));
+                    }
+
+                    passed.Should().BeGreaterThan(0);
+                }
+            }
+            finally
+            {
+                SetDesignMode(originalDesignMode);
+                HttpClient.DefaultProxy = originalProxy;
+                Environment.CurrentDirectory = originalDirectory;
+                settings.Dispose();
+                AvaloniaThemeSettings.ApplyAppSettings();
+            }
+        },
+        () => AppBuilder.Configure<DesignPreviewApplication>().UseSkia()
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }),
+        timeout: TimeSpan.FromMinutes(8));
+
+    [AvaloniaTest]
+    public void Theme_measurement_should_reject_missing_and_fallback_brushes()
+    {
+        const string missing = "GitExtensionsPlantedMissingBrush";
+        ResourceDictionary palette = new() { [PanelBrush] = new SolidColorBrush(Colors.Blue) };
+        Border border = new() { Name = "probe", Background = (IBrush)palette[PanelBrush]! };
+        Window host = new() { Content = border };
+        try
+        {
+            host.Show();
+            ThemeMeasurement good = new();
+            good.Inspect(border, XDocument.Parse("<Border/>"), palette);
+            good.Passed.Should().BeTrue();
+
+            border.Background = new SolidColorBrush(Colors.Blue);
+            ThemeMeasurement fallback = new();
+            fallback.Inspect(border, XDocument.Parse("<Border/>"), palette);
+            fallback.Passed.Should().BeFalse();
+            fallback.Issues.Should().Contain(issue => issue.Contains("Background"));
+
+            border[!Border.BackgroundProperty] = new DynamicResourceExtension(missing);
+            Dispatcher.UIThread.RunJobs();
+            ThemeMeasurement absent = new();
+            absent.Inspect(border, XDocument.Parse($"<Border Background=\"{{DynamicResource {missing}}}\"/>"), palette);
+            absent.Passed.Should().BeFalse();
+            absent.Issues.Should().Contain(issue => issue.Contains(missing));
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    private static void VerifyInputBrushes(ResourceDictionary palette)
+    {
+        TextBox text = new();
+        ComboBox combo = new();
+        RepeatButton repeat = new();
+        Separator separator = new();
+        ListBox list = new();
+        Window host = new() { Content = new StackPanel { Children = { text, combo, repeat, separator, list } } };
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            Color windowText = AvaloniaThemeResources.ToMediaColor(AvaloniaThemeResources.ResolveSystemColor(
+                ThemeModule.Settings, System.Drawing.KnownColor.WindowText));
+            text.CaretBrush.Should().BeSameAs(palette["GitExtensionsWindowTextBrush"]);
+            text.CaretBrush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(windowText);
+            combo.PlaceholderForeground.Should().BeSameAs(text.CaretBrush);
+            repeat.Foreground.Should().BeSameAs(text.CaretBrush);
+            list.Foreground.Should().BeSameAs(text.CaretBrush);
+            list.BorderBrush.Should().BeSameAs(text.CaretBrush);
+            separator.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should()
+                .Be(Color.FromArgb(102, windowText.R, windowText.G, windowText.B));
+            text.PlaceholderForeground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should()
+                .Be(Color.FromArgb(153, windowText.R, windowText.G, windowText.B));
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    private sealed class ThemeMeasurement
+    {
+        internal int Checked { get; private set; }
+
+        internal SortedSet<string> Issues { get; } = new(StringComparer.Ordinal);
+
+        internal bool Passed => Checked > 0 && Issues.Count == 0;
+
+        internal void Inspect(Control content, XDocument markup, ResourceDictionary palette)
+        {
+            HashSet<object> published = new(ReferenceEqualityComparer.Instance);
+            foreach (object key in palette.Keys)
+            {
+                if (palette[key] is IBrush brush)
+                {
+                    published.Add(brush);
+                }
+            }
+
+            foreach (XAttribute attribute in markup.Descendants().Attributes())
+            {
+                string value = attribute.Value;
+                if (value.StartsWith("{DynamicResource ", StringComparison.Ordinal)
+                    || value.StartsWith("{StaticResource ", StringComparison.Ordinal))
+                {
+                    string key = value[(value.IndexOf(' ') + 1)..].TrimEnd('}');
+                    if (key.EndsWith("Brush", StringComparison.Ordinal) && (!palette.TryGetValue(key, out object? resource) || resource is not IBrush))
+                    {
+                        Issues.Add($"Unresolved theme brush {key}");
+                    }
+                }
+            }
+
+            foreach (Control control in content.GetVisualDescendants().Prepend(content).OfType<Control>())
+            {
+                if (!control.IsEffectivelyVisible || control.Bounds.Width <= 0 || control.Bounds.Height <= 0)
+                {
+                    continue;
+                }
+
+                foreach (AvaloniaProperty property in AvaloniaPropertyRegistry.Instance.GetRegistered(control))
+                {
+                    if (!typeof(IBrush).IsAssignableFrom(property.PropertyType)
+                        || control.GetValue(property) is not IBrush brush)
+                    {
+                        continue;
+                    }
+
+                    if (published.Contains(brush))
+                    {
+                        Checked++;
+                    }
+                    else if (brush is not ISolidColorBrush { Color.A: 0 })
+                    {
+                        Issues.Add($"{control.GetType().Name}#{control.Name}.{property.Name} fallback {brush}");
+                    }
+                }
+            }
+
+            if (Checked == 0)
+            {
+                Issues.Add("No painted theme brush was measured.");
+            }
+        }
+    }
+}

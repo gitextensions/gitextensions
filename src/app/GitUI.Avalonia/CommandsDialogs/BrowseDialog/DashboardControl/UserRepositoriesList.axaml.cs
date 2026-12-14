@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -66,20 +66,23 @@ public partial class UserRepositoriesList : GitExtensionsControl
     }
 
     private readonly Font _secondaryFont;
-    private static readonly Color DefaultFavouriteColor = Colors.DarkGoldenrod;
-    private static readonly Color DefaultBranchNameColor = Color.Parse("#2D5FAF");
+
+    // The designer starts with the Dashboard light palette until the host applies its selected theme.
+    private static readonly Color DefaultFavouriteColor = AvaloniaThemeResources.ToMediaColor(DashboardTheme.Light.AccentedText);
+    private static readonly Color DefaultBranchNameColor = AvaloniaThemeResources.ToMediaColor(DashboardTheme.Light.SecondaryText);
     private Color _favouriteColor = DefaultFavouriteColor;
     private Color _branchNameColor = DefaultBranchNameColor;
-    private Color _hoverColor = Color.Parse("#ACCFEF");
-    private Color _headerColor = Colors.DimGray;
-    private Color _headerBackColor = Color.Parse("#ACCFEF");
-    private Color _mainBackColor = Colors.White;
-    private Color _searchBackColor = Color.FromRgb(248, 248, 255);
-    private Color _foreColor = Color.FromRgb(30, 30, 30);
+    private Color _hoverColor = AvaloniaThemeResources.ToMediaColor(DashboardTheme.Light.StartBackColor);
+    private Color _headerColor = AvaloniaThemeResources.ToMediaColor(DashboardTheme.Light.SecondaryHeadingText);
+    private Color _headerBackColor = AvaloniaThemeResources.ToMediaColor(DashboardTheme.Light.HeaderBackColor);
+    private Color _mainBackColor = AvaloniaThemeResources.ToMediaColor(
+        AvaloniaThemeResources.ResolveSystemColor(GitUI.Theming.ThemeModule.Settings, System.Drawing.KnownColor.Window));
+    private Color _searchBackColor = AvaloniaThemeResources.ToMediaColor(DashboardTheme.Light.SearchBackColor);
+    private Color _foreColor = AvaloniaThemeResources.ToMediaColor(DashboardTheme.Light.PrimaryText);
     private Brush _foreColorBrush;
     private Brush _branchNameColorBrush = new SolidColorBrush(DefaultBranchNameColor);
     private Brush _favouriteColorBrush = new SolidColorBrush(DefaultFavouriteColor);
-    private Brush _hoverColorBrush = new SolidColorBrush(Color.Parse("#ACCFEF"));
+    private Brush _hoverColorBrush = new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(DashboardTheme.Light.StartBackColor));
     private ListBoxItem? _hoveredItem;
     private readonly RepositoryGroupItem _lvgRecentRepositories;
     private bool _hasInvalidRepos;

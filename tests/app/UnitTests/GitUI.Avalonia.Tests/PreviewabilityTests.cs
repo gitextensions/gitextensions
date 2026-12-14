@@ -27,13 +27,14 @@ namespace GitExtensionsTests;
 // parity-scaffolding: Verifies the no-services construction path used by the Avalonia designer.
 [TestFixture]
 [NonParallelizable]
-public sealed class PreviewabilityTests
+public sealed partial class PreviewabilityTests
 {
     private const string EvidencePathEnvironmentVariable = "GITEXT_PREVIEWABILITY_REPORT";
     private const string InputAccessibilityEvidencePathEnvironmentVariable = "GITEXT_INPUT_ACCESSIBILITY_REPORT";
 
     internal static bool IsDesignAuditChild => DedicatedHeadlessTestSession.IsChildFor(
-        $"{typeof(PreviewabilityTests).FullName}.{nameof(Design_preview_audit_should_report_each_view)}");
+        $"{typeof(PreviewabilityTests).FullName}.{nameof(Design_preview_audit_should_report_each_view)}")
+        || DedicatedHeadlessTestSession.IsChildFor($"{typeof(PreviewabilityTests).FullName}.{nameof(Theme_audit_should_measure_each_view_in_three_themes)}");
 
     [Test]
     [Category("P0_8B")]
@@ -305,11 +306,11 @@ public sealed class PreviewabilityTests
         }
     }
 
-    private static PreviewabilityResult RenderPreview(ViewDescriptor view)
+    private static PreviewabilityResult RenderPreview(ViewDescriptor view, Action<Window, Control>? inspect = null)
     {
         try
         {
-            return RenderView(view);
+            return RenderView(view, inspect);
         }
         catch (Exception exception)
         {
@@ -318,7 +319,7 @@ public sealed class PreviewabilityTests
         }
     }
 
-    private static PreviewabilityResult RenderView(ViewDescriptor view)
+    private static PreviewabilityResult RenderView(ViewDescriptor view, Action<Window, Control>? inspect)
     {
         Type viewType = view.ViewType ?? throw new TypeLoadException($"Could not resolve {view.ClassName}.");
         Control control = (Control)(Activator.CreateInstance(viewType)
@@ -350,6 +351,7 @@ public sealed class PreviewabilityTests
             Dispatcher.UIThread.RunJobs();
             using WriteableBitmap frame = host.CaptureRenderedFrame()
                 ?? throw new InvalidOperationException("The headless compositor returned no frame.");
+            inspect?.Invoke(host, content);
             return HasPaintedContent(frame)
                 ? PreviewabilityResult.Passed(view)
                 : PreviewabilityResult.Empty(view, "The client frame contains only one color.");

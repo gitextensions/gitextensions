@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Media;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Config;
@@ -489,19 +489,19 @@ public sealed partial class FormClone : GitExtensionsDialog
         if (destinationUnfilled || subDirectoryUnfilled)
         {
             Info.Text = newRepositoryLocationInfo;
-            Info.Foreground = Brushes.Red;
+            Info[!TextBlock.ForegroundProperty] = new DynamicResourceExtension("GitExtensionsInfoErrorForegroundBrush");
             return;
         }
 
         if (Directory.Exists(destinationPath) && Directory.EnumerateFileSystemEntries(destinationPath).Any())
         {
             Info.Text = $@"{newRepositoryLocationInfo} {_infoDirectoryExists.Text}";
-            Info.Foreground = Brushes.Red;
+            Info[!TextBlock.ForegroundProperty] = new DynamicResourceExtension("GitExtensionsInfoErrorForegroundBrush");
             return;
         }
 
         Info.Text = $@"{newRepositoryLocationInfo} {_infoDirectoryNew.Text}";
-        Info.ClearValue(Avalonia.Controls.TextBlock.ForegroundProperty);
+        Info[!TextBlock.ForegroundProperty] = new DynamicResourceExtension("GitExtensionsKnownColorControlTextBrush");
     }
 
     private void NewDirectoryTextChanged(object sender, EventArgs e)

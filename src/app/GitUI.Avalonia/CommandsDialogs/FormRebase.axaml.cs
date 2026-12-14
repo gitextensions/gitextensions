@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
-using Avalonia.Media;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
@@ -251,13 +251,13 @@ public partial class FormRebase : GitExtensionsDialog
         btnSolveMergeconflicts.IsVisible = conflictedMerge;
         btnContinueRebase.Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(_continueRebaseText.Text);
         btnSolveConflicts.Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(_solveConflictsText.Text);
-        MergeToolPanel.Background = null;
+        MergeToolPanel[!Border.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsTransparentBrush");
 
         if (conflictedMerge)
         {
             AcceptButton = btnSolveConflicts;
             btnSolveConflicts.Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(_solveConflictsText2.Text);
-            MergeToolPanel.Background = new SolidColorBrush(Colors.Goldenrod);
+            MergeToolPanel[!Border.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsRebaseConflictBackgroundBrush");
             btnSolveConflicts.Focus();
         }
         else if (inRebase)
