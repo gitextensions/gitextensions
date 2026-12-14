@@ -2,6 +2,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -120,6 +121,38 @@ public sealed class CreateBranchTests
             .Select(call => string.Join('.', call.GetArguments().Take(3)))
             .ToArray();
         emittedKeys.Distinct(StringComparer.Ordinal).Count().Should().Be(emittedKeys.Length);
+    }
+
+    [AvaloniaTest]
+    public void FormCreateBranch_should_fit_the_translated_orphan_and_create_captions()
+    {
+        using TranslationTestScope translation = new("French");
+        (IGitUICommands commands, _) = CreateCommands();
+        using FormCreateBranch form = new(commands, RevisionId, newBranchNamePrefix: "feature");
+        form.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+
+            CheckBox orphan = form.FindControl<CheckBox>("chkCreateOrphan")!;
+            CheckBox clear = form.FindControl<CheckBox>("chkClearOrphan")!;
+            IconButton create = form.FindControl<IconButton>("cmdOk")!;
+            foreach (ContentControl control in new ContentControl[] { orphan, clear, create })
+            {
+                string caption = AvaloniaTranslationUtils.RemoveAvaloniaMnemonics((string)control.Content!);
+                Typeface typeface = new(control.FontFamily, control.FontStyle, control.FontWeight, control.FontStretch);
+                FormattedText text = new(caption, CultureInfo.InvariantCulture, control.FlowDirection, typeface, control.FontSize, Brushes.Black);
+                AccessText captionControl = control.GetVisualDescendants().OfType<AccessText>().Single();
+                Point captionOrigin = captionControl.TranslatePoint(default, control)!.Value;
+                control.Bounds.Width.Should().BeGreaterThanOrEqualTo(captionOrigin.X + text.Width,
+                    "the translated caption and its native indicator or image should fit");
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
