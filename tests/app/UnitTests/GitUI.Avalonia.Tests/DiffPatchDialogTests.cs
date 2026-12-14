@@ -1140,6 +1140,9 @@ public sealed class DiffPatchDialogTests
             (output.SelectionStart, output.SelectionEnd).Should().Be((prefix.Length, first.Length));
 
             form.PressKey(Key.Down, PhysicalKey.ArrowDown);
+            output.Text.Should().Be(first);
+            form.PressKey(Key.Down, PhysicalKey.ArrowDown);
+            output.Text.Should().Be(second);
             form.PressKey(Key.Enter, PhysicalKey.Enter);
             output.Text.Should().Be(second);
             popup.IsOpen.Should().BeFalse();
