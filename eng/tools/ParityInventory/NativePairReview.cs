@@ -8,6 +8,7 @@ namespace GitExtensions.ParityInventory;
 internal sealed class NativePairReview
 {
     private readonly Dictionary<string, string[]> _issues = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string[]> _layout = new(StringComparer.Ordinal);
 
     internal NativePairReview(string repository, string path)
     {
@@ -24,6 +25,7 @@ internal sealed class NativePairReview
         {
             string view = CompositionEvidence.ReadString(review, "view");
             _issues.Add(view, Validate(repository, head, review));
+            _layout.Add(view, Findings(review, "layout"));
         }
     }
 
@@ -38,11 +40,37 @@ internal sealed class NativePairReview
         return element is "Window" or "GitExtensionsForm" or "GitExtensionsFormBase" or "GitModuleForm";
     }
 
+    internal bool Contains(string view) => _issues.ContainsKey(view);
+
+    internal string[] LayoutFindings(string view) => _layout.GetValueOrDefault(view) ?? [];
+
+    internal static string[] Findings(JsonObject review, string kind)
+    {
+        List<string> findings = [];
+        foreach (JsonObject cell in review["pairs"]!.AsArray().Cast<JsonObject>())
+        {
+            string[] kinds = CompositionEvidence.ReadStrings(cell, "findings");
+            if (kinds.Any(value => value is not ("color" or "layout")))
+            {
+                throw new InvalidDataException("Unknown native finding. Specify color or layout.");
+            }
+
+            // Older reviews did not distinguish findings. Require classification before granting new credit.
+            if (kinds.Contains(kind, StringComparer.Ordinal)
+                || (kinds.Length == 0 && CompositionEvidence.ReadString(cell, "result") != "passed"))
+            {
+                findings.Add($"{cell["theme"]} {cell["scale"]}%: {cell["observation"]}");
+            }
+        }
+
+        return [.. findings];
+    }
+
     internal static string[] Validate(string repository, string head, JsonObject review)
     {
         HashSet<(string Theme, int Scale)> required = [("light", 100), ("dark", 150)];
         HashSet<string> files = new(StringComparer.OrdinalIgnoreCase);
-        List<string> issues = [];
+        List<string> issues = [.. Findings(review, "color")];
         foreach (JsonObject cell in review["pairs"]!.AsArray().Cast<JsonObject>())
         {
             string theme = CompositionEvidence.ReadString(cell, "theme");
@@ -53,7 +81,7 @@ internal sealed class NativePairReview
                 issues.Add($"Unexpected or duplicate {theme} {scale}% pair.");
             }
 
-            if (CompositionEvidence.ReadString(cell, "result") != "passed" || string.IsNullOrWhiteSpace(description))
+            if (string.IsNullOrWhiteSpace(description))
             {
                 issues.Add($"Review did not pass for {theme} {scale}%: {description}");
             }

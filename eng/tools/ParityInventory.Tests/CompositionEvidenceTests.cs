@@ -197,6 +197,9 @@ public sealed class CompositionEvidenceTests
     [TestCase("wrong scale", false)]
     [TestCase("no observation", false)]
     [TestCase("wrong color", false)]
+    [TestCase("layout", true)]
+    [TestCase("color", false)]
+    [TestCase("both", false)]
     [TestCase("wrong dpi", false)]
     [TestCase("wrong app", false)]
     [TestCase("empty file", false)]
@@ -240,6 +243,12 @@ public sealed class CompositionEvidenceTests
             case "no observation":
                 dark["observation"] = "";
                 break;
+            case "layout":
+            case "color":
+            case "both":
+                dark["result"] = "failed";
+                dark["findings"] = difference == "both" ? new JsonArray("layout", "color") : new JsonArray(difference);
+                break;
             case "wrong color":
                 dark["result"] = "failed";
                 break;
@@ -248,6 +257,11 @@ public sealed class CompositionEvidenceTests
         JsonObject review = new() { ["pairs"] = pairs };
         bool valid = NativePairReview.Validate(temporary.Path, FixtureHead, review).Length == 0;
         valid.Should().Be(expected);
+        if (difference is "layout" or "color" or "both")
+        {
+            NativePairReview.Findings(review, "layout").Any().Should().Be(difference != "color");
+        }
+
         return;
 
         JsonObject Frame(string theme, int scale, string app)
@@ -498,7 +512,11 @@ public sealed class CompositionEvidenceTests
         File.ReadAllText(ledger).Should().Be(measured);
         Status("platform").Should().Be("verified");
 
+        CompositionViewEvidence views = new(root, "checks/receipt.json");
+        views.Consumers("Button").Should().Equal("src/View.axaml");
+        views.Consumers("OtherButton").Should().BeEmpty();
         File.WriteAllText(linux, Results(controls: 2));
+        new CompositionViewEvidence(root, "checks/receipt.json").Consumers("Button").Should().BeEmpty();
         Run().StateIssues.Should().ContainSingle().Which.Should().Contain("unmeasured controls");
         File.WriteAllText(linux, Results(controls: 0));
         Run().StateIssues.Should().ContainSingle().Which.Should().Contain("linux state");
@@ -523,8 +541,9 @@ public sealed class CompositionEvidenceTests
         UpdateReceipt();
         CompositionRow window = Run();
         window.RequiresNativeReview.Should().BeTrue();
-        window.StateIssues.Should().ContainSingle().Which.Should().Contain("native review");
-        Status("behavioralState").Should().Be("partial");
+        window.StateIssues.Should().BeEmpty();
+        window.ThemeIssues.Should().ContainSingle().Which.Should().Contain("native review");
+        Status("behavioralState").Should().Be("verified");
         Status("platform").Should().Be("verified");
         Status("functional").Should().Be("partial");
         Status("visual").Should().Be("gap");
@@ -573,6 +592,23 @@ public sealed class CompositionEvidenceTests
               "legs":[{"name":"focused","status":"passed","passed":2,"failed":0},{"name":"linux","status":"passed","passed":2,"failed":0}]
             }
             """);
+    }
+
+    [Test]
+    public void StatelessReason_should_require_an_explanation_for_the_reviewed_source()
+    {
+        const string source = "record Value(int Number);\n";
+        JsonObject review = new()
+        {
+            ["reason"] = "Value carries a number and owns no control.",
+            ["sha256"] = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(source))),
+        };
+        CompositionRunner.StatelessReason(review, source.ReplaceLineEndings("\r\n")).Should().Contain("Value");
+        Action changed = () => CompositionRunner.StatelessReason(review, "class Value : Control { }");
+        changed.Should().Throw<InvalidDataException>();
+        review["reason"] = " ";
+        Action missing = () => CompositionRunner.StatelessReason(review, source);
+        missing.Should().Throw<InvalidDataException>();
     }
 
     private sealed class TemporaryDirectory : IDisposable
