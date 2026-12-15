@@ -29,16 +29,17 @@ release ships".
 | `labeler-*.yml` | ML-based PR/issue labeling (train / predict / cache / promote). |
 
 Same-repository reviews use the submitted event directly, including follow-up reviews by the
-same person. Only fork reviews use the trusted `workflow_run` handoff described below.
+same person. Only fork reviews use the trusted `workflow_run` handoff described below. Each
+handoff resolves its artifact's exact review ID, so repeat reviews from the same person can
+transition the triage labels in either direction. A handoff is applied only while its artifact
+still identifies the latest submitted review by that reviewer; delayed or replayed older reviews
+leave labels unchanged without letting another reviewer's activity suppress the transition.
 Ordinary comment/push label rules are unchanged.
 Artifact IDs MUST be checked against the review author and GitHub's run association. If the
 association is absent, only a unique branch with a matching current head is accepted.
-The artifact review MUST also be the reviewer's only submitted review by run creation time;
-multiple prior submissions cannot be tied to a specific trigger and require manual labeling.
-Ambiguous or changed targets log a warning and leave labels alone; manual labeling may be
-needed. This permission fix does not reconstruct history or guarantee event ordering, so
-closely timed activity can leave a stale triage label. Label removals tolerate an already-absent
-label (HTTP 404) but propagate all other errors.
+Ambiguous, changed, or stale targets log a warning and leave labels alone; manual labeling may
+be needed. Label removals tolerate an already-absent label (HTTP 404) but propagate all other
+errors.
 
 ## How CI runs (`app-build.yml`)
 

@@ -159,7 +159,7 @@ internal static partial class MinttyConsoleRuntime
               if [ "$GITEX_RC" -ne 0 ]; then
                   printf '{{ScriptChromeMarker}}\x1b[0;38;5;160;49mProcess exited with code %d\x1b[0m\n' "$GITEX_RC"
               fi
-              printf '{{ScriptChromeMarker}}\x1b[0;38;5;243;49mDone\x1b[0m\n'
+              printf '{{ScriptChromeMarker}}\x1b[0;38;5;243;49m{{TranslatedStrings.Done.Replace("'", "")}}\x1b[0m\n'
               printf '{{ScriptChromeMarker}}\x1b[0;38;5;243;49mPress Enter or Esc to exit...\x1b[0m\n'
               printf '{{ScriptChromeMarker}}\n'
               read -s -n 1

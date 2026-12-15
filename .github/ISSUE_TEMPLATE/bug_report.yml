@@ -1,6 +1,6 @@
 name: Bug
 description: Report a bug or other issue
-labels: ':eyeglasses: status: needs review'
+labels: 'status: needs review'
 body:
   - type: markdown
     attributes:
