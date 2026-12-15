@@ -25,7 +25,7 @@ public sealed class AboutDialogsTests
         UserEnvironmentInformation.Initialise("9999999999999999999999999999999999abcdef", isDirty: true);
     }
 
-    [Test]
+    [AvaloniaTest]
     public void Resources_twin_should_expose_the_original_string_resources()
     {
         GitUI.Properties.Resources.Team.Should().Contain(",");
