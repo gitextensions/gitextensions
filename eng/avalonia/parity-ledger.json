@@ -16842,17 +16842,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-02",
-          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/CheckSettingsLogicTests.cs",
-            "eng/avalonia/framework-adaptations.json"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.CheckSettingsLogic.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 26,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Windows tests verify shell discovery relative to configured bin/git.exe and cmd/git.exe without PATH fallback. Bounded evidence: eng/avalonia/parity-evidence/run-20261129/report.md#windows-shell-discovery. Startup repair preserves a valid side-by-side WinForms registration, restores the Avalonia install directory when the prior registration is missing or invalid, and rejects an invalid portable application directory. Tests inject the registration writer. Portable Windows does not read or write the shared registration. 2026-12-02 owner decision review: Portable startup preserves registered WinForms ownership and resolves the native application and editor paths."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify executable resolution, checklist repair, registry ownership, path selection and rejected settings. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows locates sh.exe relative to Git. A separate cross-platform case verifies that a selected shell directory is retained only on Windows and cleared on Linux. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -16910,16 +16914,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.CommonLogic.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Open. From Git Config use the default editor/difftool lookup, file picker and encoding list. Navigate and cancel the owned picker; confirm only the selected destination is returned. Open. Check host registry lookup and installed global editor resolution separately."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check checklist resolution, global editor identification and path discovery. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. The installed Git registry and global editor are checked on Windows. Portable lookup and the editor selection path are exercised on Linux. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -16977,16 +16986,21 @@
           "note": "The mapped type has no current structural findings in file path, type and member names, member order, control names, or partial-file placement."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "85992bb7f3fa643ba1f11c6e1fc90d6748e7f294",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/SettingsDialogTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.DistributedSettingsPage.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 26,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Distributed fields use the selected repository settings when present and the existing header page global settings route otherwise."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify level selection, reload, save and preservation of unavailable providers. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -17144,17 +17158,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-02",
-          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/framework-adaptations.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/SettingsDialogTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.EditorHelper.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 16,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-12-02 owner decision review: The native apphost or managed editor command is offered first in Settings."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check configured editor detection, supported command choice and path discovery. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -17639,7 +17657,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/SettingsDialog/ISettingsPage.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/ISettingsPage.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -17654,15 +17672,21 @@
           "note": "The mapped type has no current structural findings in file path, type and member names, member order, control names, or partial-file placement."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.ISettingsPage.functional-findings.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "This mapping is outside the class-oriented P0.4 inventory."
+          "note": "Verify loading, applying, saving and cancellation through concrete page implementations. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -18279,16 +18303,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.AppearanceSettingsPage.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Observed on Windows. Selected Appearance in the owned Settings tree. Open. Open Appearance inside Settings. Tab to language, dictionary, avatar provider/style and Clear Image Cache. Open the dictionary list and switch providers to check dependent controls. Open. Cancel preferences, then apply them and reopen. Open help links only through the disposable service harness."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check avatar, dictionary, display, font and language preferences on reopen. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. The page test changes the custom avatar template, dictionary and language, checks both shell requests and clears an isolated cache. Third-party responses are outside this page. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -18363,17 +18392,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.AppearanceSettingsPage.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Observed on Windows. Selected Appearance in the owned Settings tree. Open. Load Appearance and switch provider, dictionary and translation choices. Confirm settings round-trip locally and verify Clear Image Cache affects only the isolated profile. Open. Use the real external dictionary/translation links and custom provider separately."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check avatar, dictionary, display, font and language preferences on reopen. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. The page test changes the custom avatar template, dictionary and language, checks both shell requests and clears an isolated cache. Third-party responses are outside this page. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -18555,16 +18588,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/SettingsDialogTests.cs",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.BuildServerIntegrationSettingsPage.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 54,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-12-02: Scope changes and Apply preserve CI preferences before adapter discovery completes. An unavailable saved provider remains configured until replaced or explicitly cleared."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify provider enumeration, delayed selection and obsolete or unavailable settings. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -18657,23 +18695,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-10-02",
-          "commit": "03cea46cf1b98dda17993dbf7d6ddb23a4241773",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/inventory/ChecklistSettingsPage",
-            "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/tests/windows/focused.trx",
-            "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/tests/linux/focused.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/extraction-proof.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.SettingsDialog.Pages.ChecklistSettingsPage.functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.ChecklistSettingsPage.functional-findings.json"
           ],
           "platforms": [
             "windows",
-            "linux-wayland"
+            "linux"
           ],
-          "findingCount": 202,
-          "note": "Focused Windows and native-ext4 Linux tests cover the restored settings-shell geometry, navigation/search, checklist status rendering, and deterministic capture states; exhaustive live settings actions remain open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open."
+          "findingCount": 0,
+          "note": "Exercise checklist states and in-app repair actions through isolated settings. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -18782,24 +18818,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "2c052a0aed7146761754718a70013707aafc22a4",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/inventory/ChecklistSettingsPage",
-            "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/tests/windows/focused.trx",
-            "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/tests/linux/focused.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/extraction-proof.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.SettingsDialog.Pages.ChecklistSettingsPage.functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/CheckSettingsLogicTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.ChecklistSettingsPage.functional-findings.json"
           ],
           "platforms": [
             "windows",
-            "linux-wayland"
+            "linux"
           ],
-          "findingCount": 202,
-          "note": "Focused Windows and native-ext4 Linux tests cover the restored settings-shell geometry, navigation/search, checklist status rendering, and deterministic capture states; exhaustive live settings actions remain open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. The checklist accepts a valid WinForms installation registration alongside the current portable application."
+          "findingCount": 0,
+          "note": "Exercise checklist states and in-app repair actions through isolated settings. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -18908,16 +18941,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.ColorsSettingsPage.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Observed on Windows. Expanded Appearance and selected Colors in the owned Settings tree. Open. Open Colors. Navigate the theme selector and edit a color using keyboard and pointer. Open the Application Folder and User Folder menu routes. Open. Cancel the owned picker, then apply a chosen color and reopen Settings. Verify persisted scope and that folder actions resolve the two distinct directories."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check graph options, colors, supported themes and live update. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -19092,16 +19130,21 @@
           "note": "The mapped type has no current structural findings in file path, type and member names, member order, control names, or partial-file placement."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.ColorsSettingsPageController.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Observed on Windows. Selected Colors in the owned Settings tree. Open. Switch theme, visual style and color-vision variation through Colors. Apply and verify the live and reopened values. Navigate the menu to the bundled and custom theme folders. Open. Verify actual Explorer/file-manager opening separately."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check controller initialization, selection, theme preview and apply or rollback. The reviewed type inventory has no outstanding difference. The settings controller ends at the shell call. The test checks both target directories and persistence. Showing the external file manager belongs to the platform check. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -19144,7 +19187,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/SettingsDialog/Pages/ColorsSettings/IColorsSettingsPage.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ColorsSettings/IColorsSettingsPage.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -19159,15 +19202,21 @@
           "note": "The mapped type has no current structural findings in file path, type and member names, member order, control names, or partial-file placement."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.IColorsSettingsPage.functional-findings.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "This mapping is outside the class-oriented P0.4 inventory."
+          "note": "Verify controller interactions with the concrete colors page. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -19666,16 +19715,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.ControlHotkeys.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Observed on Windows. Selected Hotkeys in the owned Settings tree. Open. Open the Hotkeys control. Select a command scope and row, move to the shortcut editor with Tab and enter a shortcut. Apply, clear, and reset to defaults. Open. Cancel Settings and check the original shortcut. Save and reopen, then invoke the resulting hotkey on its owning command surface. Covered by named headless tests. Capturing, applying, clearing and resetting shortcuts, plus saved values."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check capture, validation, reset, removal and saved gestures. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -20273,16 +20327,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.FormFixHome.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Open. Open Fix HOME from the Git page. Check initial focus and traversal through the choices and OK. Select the controlled HOME variant and confirm with Enter or click. Open. Cancel or close the owned dialog. Check that settings only change on confirmation and that the chosen folder is used when reopening."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify HOME resolution, validation, chooser owner, close cancellation and persistence. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "partial",
@@ -20353,16 +20412,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-02",
-          "commit": "af9d34c8e67a1dcb333e1c1ea82fbc943b4c964c",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormFixHomeDiscoveryTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.FormFixHome.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 121,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The folder applies only to the same home mode and path after an edit, mode change and restoration, or closure. A nested Accept leaves the preference unchanged while validation is active."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify HOME resolution, validation, chooser owner, close cancellation and persistence. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "partial",
@@ -20433,16 +20497,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.GeneralSettingsPage.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Observed on Windows. Selected General in the owned Settings tree. Covered by named headless tests. Named Settings groups and children retain their keyboard selection behavior. Open. Open General. Tab through status and commit-limit options, choose each relevant state and check dependent enablement. Use Browse and cancel or select a clone destination. Open. Save then reopen and check the configured values. Cancel a second edit and verify the applied profile persists. Covered by named headless tests. Special General load and save mappings."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check mappings, special values, destination picker and persistence. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -20512,16 +20581,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.GeneralSettingsPage.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Observed on Windows. Selected General inside the owned Settings window. Open. Toggle submodule status choices, artificial-row toolbar status and commit limits from keyboard and pointer. Use the default clone destination chooser. Open. Cancel an edit, apply it on the correct page and verify loaded settings and dependent enablement after reopening. Covered by named headless tests. Special General scope load/save values."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check mappings, special values, destination picker and persistence. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -20777,16 +20851,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.GitConfigSettingsPage.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Open. Open Git Config in each applicable scope. Navigate the selected scope, author data, diff/merge tool selectors, suggested commands and file pickers by keys and pointer. Open. Cancel a picker and an unsaved setting. Apply a scoped change, switch scope, reopen and verify only the selected store changed. Covered by named headless tests. Selecting read-only Git Config clears text selection."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify level selection, editability, picker callbacks and saved command paths. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -20856,16 +20935,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.GitConfigSettingsPage.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Open. Switch between effective and editable Git Config scopes. Edit raw settings, suggest a tool command, configure encoding and pick a template path. Open. Validate and save only the selected scope; cancel leaves prior values. Verify the owned chooser starts in the intended directory. Covered by named headless tests. Read-only scope clears prior selection."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify level selection, editability, picker callbacks and saved command paths. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -21215,16 +21299,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.GitSettingsPage.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Observed on Windows. Selected Git in the owned Settings tree. Open. Open Git settings. Focus executable path and tab through the Git/Linux tools and HOME controls. Edit a path and compare the resolved status; browse for the tool. Open. Cancel the picker and Settings, then save a valid fixture path and reopen. Check the chooser and Fix HOME owners. Covered by named headless tests. Executable picker attachment and cancellation; platform-specific load/save."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check Git and tool paths, HOME selection and picker cancellation. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -21294,16 +21383,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.GitSettingsPage.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Observed on Windows. Selected Git in the owned Settings tree. Open. Use a disposable executable to exercise Git and Unix tools path changes, browse cancellation and HOME choice. Save and reopen the same isolated scope. Open. Confirm the host-installed Git and its discovery or download route separately. Covered by named headless tests. Validates executable picker lifetime and saves the Git paths for the current platform."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check Git and tool paths, HOME selection and picker cancellation. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -21373,16 +21467,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.HotkeysSettingsPage.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Observed on Windows. Selected Hotkeys in the owned Settings tree. Open. Open Hotkeys through Settings. Enter the mapping editor with the keyboard and pointer and select another page and back. Open. Verify the settings host applies or discards edits with the outer Save/Cancel routes and preserves the saved command scope on reopening. Covered by named headless tests. Outer settings Apply, Discard and Cancel lifecycle and saved hotkey edits."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Exercise capture, conflict checking, apply, clear, reset and saved gestures. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -21673,16 +21772,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "2c052a0aed7146761754718a70013707aafc22a4",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/SettingsDialogTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.RevisionLinksSettingsPage.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 345,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The real native settings page retains edited text across categories and pending template imports. Repeat imports select the stored definition. Tests persist and reload the edited local scope."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify link templates, pattern and format edits, repository provider and source persistence. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -22218,16 +22322,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.SshSettingsPage.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Observed on Windows. Selected SSH in the owned Settings tree. Open. Open SSH settings. Tab through OpenSSH, PuTTY and Other; use keyboard and pointer to switch the enabled controls and browse the relevant paths. Open. Cancel an owned browse, then apply an executable selection in the isolated profile. Reopen and check the saved selection and paths."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check configured client and path, native picker cancellation and saved selection. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. The page owns selection, persistence, cancellation and the Git SSH environment. A live agent belongs to the separate SSH helper mappings. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -22309,16 +22418,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.SshSettingsPage.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Observed on Windows. Selected SSH in the owned Settings tree. Open. Switch between OpenSSH, PuTTY and Other. Verify path edits and chooser cancellation through the page and save/reopen the isolated selection. Open. Check actual agent/key programs and host-specific discovery separately."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check configured client and path, native picker cancellation and saved selection. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. The page owns selection, persistence, cancellation and the Git SSH environment. A live agent belongs to the separate SSH helper mappings. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -23337,7 +23451,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/SettingsDialog/RevisionLinks/ICloudProviderExternalLinkDefinitionExtractor.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/RevisionLinks/ICloudProviderExternalLinkDefinitionExtractor.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -23352,15 +23466,21 @@
           "note": "P8.6i progress 67 classifies exact generated lifecycle omissions, framework-only member seams, and approved framework signature substitutions while restoring original handler identities. The byte-identical Windows/Linux schema-v4 inventory records 0 ordinary findings for this mapping; every remaining structural difference stays open."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.RevisionLinks.ICloudProviderExternalLinkDefinitionExtractor.functional-findings.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "This mapping is outside the class-oriented P0.4 inventory."
+          "note": "Verify provider parsing and remote-specific link generation. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -23520,15 +23640,23 @@
           "note": "The P0.4 inventory found no structural/member differences in its measured surface."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.GitExtensionsSettingsGroup.functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.GitSettingsGroup.functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.PluginsSettingsGroup.functional-findings.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "Static inventory is clean, but runtime success/error/async behavior is not fully exercised."
+          "note": "Check page grouping, registration, lookup and navigation. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -23601,7 +23729,23 @@
           "findingCount": 0,
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
-        "functional": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "3b16982e3e35c999c9000a9f1b6b0d207665de0f", "evidence": ["eng/avalonia/parity-evidence/P8.6i/settings-core-29/final/inventory/SettingsPageBase.functional-findings.json", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 10, "note": "Focused coverage verifies WinForms-equivalent breadth-first search/pruning and StringComboBoxAdapter round trips; remaining findings are required native helpers and empty Designer members." },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.SettingsPageBase.functional-findings.json"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Exercise concrete page lifecycle, unsaved edits, source switching and activation. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
+        },
         "visual": {
           "status": "notApplicable",
           "verifiedOn": "2026-12-11",
@@ -23662,7 +23806,24 @@
           "findingCount": 0,
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
-        "functional": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "3b16982e3e35c999c9000a9f1b6b0d207665de0f", "evidence": ["eng/avalonia/parity-evidence/P8.6i/settings-core-29/final/inventory/SettingsPageBase.functional-findings.json", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 10, "note": "Focused coverage verifies WinForms-equivalent breadth-first search/pruning and StringComboBoxAdapter round trips; remaining findings are required native helpers and empty Designer members." },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.SettingsPageBase.functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.StringComboBoxAdapter.functional-findings.json"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Exercise concrete page lifecycle, unsaved edits, source switching and activation. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
+        },
         "visual": {
           "status": "notApplicable",
           "verifiedOn": "2026-12-11",
@@ -23722,7 +23883,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/SettingsDialog/SettingsPageHeader.Designer.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/SettingsPageHeader.axaml",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -23737,20 +23898,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-08-24",
-          "commit": "44be19077fcf09f3eafadb9c15b50d8bad1ccd99",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/inventory/SettingsPageHeader",
-            "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/tests/windows/focused.trx",
-            "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/tests/linux/focused.trx"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.SettingsPageHeader.functional-findings.json"
           ],
           "platforms": [
             "windows",
-            "linux-wayland"
+            "linux"
           ],
-          "findingCount": 107,
-          "note": "Focused Windows and native-ext4 Linux tests cover the restored settings-shell geometry, navigation/search, checklist status rendering, and deterministic capture states; exhaustive live settings actions remain open."
+          "findingCount": 0,
+          "note": "Check source selection, level editability and header navigation. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -24066,17 +24228,21 @@
           "note": "The refreshed exact source/member/comment inventory has zero findings."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-08-24",
-          "commit": "3b16982e3e35c999c9000a9f1b6b0d207665de0f",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/settings-core-29/final/inventory/SettingsPageWithHeader.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/windows/focused.trx",
-            "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/linux/focused.trx"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.SettingsPageWithHeader.functional-findings.json"
           ],
-          "platforms": ["windows", "linux"],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The source contract is exact and focused settings coverage passes; complete consumer state/platform closure remains separately open."
+          "note": "Verify header wiring, selected settings and host initialization. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -24145,30 +24311,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-10-03",
-          "commit": "9f6afc8ca06cb4ff507b06d0a048712c247bbca3",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/inventory/SettingsTreeViewUserControl",
-            "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/tests/windows/focused.trx",
-            "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/tests/linux/focused.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-69/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-69/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-70/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-70/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-71/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-71/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-72/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-72/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json"
           ],
           "platforms": [
             "windows",
-            "linux-wayland"
+            "linux"
           ],
-          "findingCount": 50,
-          "note": "Focused Windows and native-ext4 Linux tests cover the restored settings-shell geometry, navigation/search, checklist status rendering, and deterministic capture states; exhaustive live settings actions remain open. 2026-10-02 batch69: Shared native tree selection paints only the icon/label presenter, excluding the expander and dotted hierarchy. Focused/unfocused tests and representative Browse/tree/Settings renders cover the changed template; these are not exhaustive consumer state audits. Native palette, connector/font and residual image findings remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch70: Native-drawn tree selection is separated from owner-drawn file trees, with measured Explorer roles and real focus-transfer coverage. PictureBox Zoom applies source integer client destination sizing. CommitInfoHeader uses the original RichEdit tab/contents path rather than incompatible text-width compensations. Browse Commands/Plugins follow original AutoSize for font and translation changes. Stale generated Designer metadata is refreshed; that is measurement repair, not evidence of pixel closure. Paired native100 three-theme captures, focused tests and actual runtime gates are recorded; full-state and higher-DPI coverage remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch71: Menu AutoSize uses the original preferred-text sizing inputs rather than Fluent desired width; commit-header native formatting origin moves painted text, links and hit testing together, and contents sizing includes the final paragraph rather than counting newline separators. Dashboard client clipping and source minimum-size behavior retain source runtime geometry. Actual gate counts, source inventory, paired native100 captures and remaining debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch72: Windows96-DPI supported ASCII header HFONT character advances and SelectedRtf font conversion govern measured widths, painting and selection foreground; removed the port-only letter-spacing fudge. Unsupported/native-unavailable paths use the framework fallback, not claimed raster-identical. Browse tab captions use native advances, source image gap and fixed sibling allocations. Dashboard retains source hover timing, caption active/cursor/focus regions and integer image placement; headings and captions share source font quantization/baseline paint. RepoObjectsTree Explorer selection-part fill/edge compose over the live PanelBackground; labels use ambient-control HFONT advances plus source text-slot padding, with a portable measurement fallback. Settings trees and ownerdrawn FileStatusList are corroborating consumers, not newly repaired by this tree change. Actual gate counts, native100 images and unresolved raster/state/selection debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-03 batch73: Native-width commit-header anchors are real selectable decorated text with actual URI identity; partial keyboard/context Copy, source press activation, forward/reverse smart-word/link drag and X-button routing are exercised. Generic XHTML keeps its existing control route; complex shaping, punctuation/backtracking and exact glyph raster remain debt. Image-free/empty Browse tabs retain source font-based minimum and height without sibling reflow. Dashboard client-clipped descenders, viewport-anchored tile and source caption non-left-button state routes are exercised; heading advance and raster remain open. Explorer tree corners composite measured native image-part samples over live PanelBackground; regular NodeFont inherits ambient tree font and styled nodes retain source settings fonts. Search Button uses source flat light/dark fill/edge and inset3 solid/dotted keyboard focus, live theme/state styles, unchanged26x26/2px/16px layout; rounded raster/full physical-state coverage remains open. Settings trees/FileStatusList are corroborating consumers, not complete components. Actual tests/captures and unresolved platform/coverage debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed."
+          "findingCount": 0,
+          "note": "Verify page hierarchy, filtering, retained selection and keyboard routing. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -24363,33 +24520,22 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-02",
-          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/SettingsDialogTests.cs",
-            "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/inventory/SettingsTreeViewUserControl",
-            "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/tests/windows/focused.trx",
-            "eng/avalonia/parity-evidence/P8.6i/settings-shell-27/final/tests/linux/focused.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-69/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-69/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-70/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-70/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-71/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-71/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-72/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-72/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json",
-            "eng/avalonia/framework-adaptations.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/VisualParityTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.SettingsPageSelectedEventArgs.functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.SettingsTreeViewUserControl.functional-findings.json"
           ],
           "platforms": [
             "windows",
-            "linux-wayland"
+            "linux"
           ],
-          "findingCount": 50,
-          "note": "Focused Windows and native-ext4 Linux tests cover the restored settings-shell geometry, navigation/search, checklist status rendering, and deterministic capture states; exhaustive live settings actions remain open. 2026-10-02 batch69: Shared native tree selection paints only the icon/label presenter, excluding the expander and dotted hierarchy. Focused/unfocused tests and representative Browse/tree/Settings renders cover the changed template; these are not exhaustive consumer state audits. Native palette, connector/font and residual image findings remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch70: Native-drawn tree selection is separated from owner-drawn file trees, with measured Explorer roles and real focus-transfer coverage. PictureBox Zoom applies source integer client destination sizing. CommitInfoHeader uses the original RichEdit tab/contents path rather than incompatible text-width compensations. Browse Commands/Plugins follow original AutoSize for font and translation changes. Stale generated Designer metadata is refreshed; that is measurement repair, not evidence of pixel closure. Paired native100 three-theme captures, focused tests and actual runtime gates are recorded; full-state and higher-DPI coverage remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch71: Menu AutoSize uses the original preferred-text sizing inputs rather than Fluent desired width; commit-header native formatting origin moves painted text, links and hit testing together, and contents sizing includes the final paragraph rather than counting newline separators. Dashboard client clipping and source minimum-size behavior retain source runtime geometry. Actual gate counts, source inventory, paired native100 captures and remaining debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch72: Windows96-DPI supported ASCII header HFONT character advances and SelectedRtf font conversion govern measured widths, painting and selection foreground; removed the port-only letter-spacing fudge. Unsupported/native-unavailable paths use the framework fallback, not claimed raster-identical. Browse tab captions use native advances, source image gap and fixed sibling allocations. Dashboard retains source hover timing, caption active/cursor/focus regions and integer image placement; headings and captions share source font quantization/baseline paint. RepoObjectsTree Explorer selection-part fill/edge compose over the live PanelBackground; labels use ambient-control HFONT advances plus source text-slot padding, with a portable measurement fallback. Settings trees and ownerdrawn FileStatusList are corroborating consumers, not newly repaired by this tree change. Actual gate counts, native100 images and unresolved raster/state/selection debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-03 batch73: Native-width commit-header anchors are real selectable decorated text with actual URI identity; partial keyboard/context Copy, source press activation, forward/reverse smart-word/link drag and X-button routing are exercised. Generic XHTML keeps its existing control route; complex shaping, punctuation/backtracking and exact glyph raster remain debt. Image-free/empty Browse tabs retain source font-based minimum and height without sibling reflow. Dashboard client-clipped descenders, viewport-anchored tile and source caption non-left-button state routes are exercised; heading advance and raster remain open. Explorer tree corners composite measured native image-part samples over live PanelBackground; regular NodeFont inherits ambient tree font and styled nodes retain source settings fonts. Search Button uses source flat light/dark fill/edge and inset3 solid/dotted keyboard focus, live theme/state styles, unchanged26x26/2px/16px layout; rounded raster/full physical-state coverage remains open. Settings trees/FileStatusList are corroborating consumers, not complete components. Actual tests/captures and unresolved platform/coverage debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. Settings search now cycles results on Enter release, with a native default-button guard on press and a tested wraparound. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md. 2026-12-02 owner decision review: The native Settings tree uses application font resources for its captions. 2026-12-02: Programmatic and native selection of a nested heading publish its first editable page exactly once."
+          "findingCount": 0,
+          "note": "Verify page hierarchy, filtering, retained selection and keyboard routing. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -31638,18 +31784,22 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-08-26",
-          "commit": "0d44d4321760cf00e2da1911e92af72232c04a50",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/HotkeyTests.cs",
-            "eng/avalonia/parity-evidence/PR-feedback/unmapped-shortcuts/inventory/HotkeySettingsManager.json",
-            "eng/avalonia/parity-evidence/P8.6i/repository-host-native-semantics-47/tests/windows/focused.trx",
-            "eng/avalonia/parity-evidence/P8.6i/repository-host-native-semantics-47/tests/linux/focused.trx"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.Hotkey.HotkeySettingsManager.functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.Hotkey.IHotkeySettingsManager.functional-findings.json"
           ],
-          "platforms": ["windows", "linux"],
-          "findingCount": 21,
-          "note": "The FileViewer default table now preserves all 20 source commands and gestures, including context navigation, view modes, coloring, occurrence selection, and line stage/unstage/reset actions. The 97-test Windows/Linux gate covers the complete default table plus reset/merge behavior; broader command-inventory parity remains open. Saved script shortcuts accompany each registered hotkey category. The original Scripts group stays unique and unknown groups are empty."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check load, merge, override, duplicate, reset and XML save. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -40066,18 +40216,21 @@
           "note": "The measured source inventory reports no structural or member difference for this binding."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-08-24",
-          "commit": "9bbdf0bdb855be7005dba2771c66139d04dff30e",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/inventory-final/BoolSettingControlBinding.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/windows-avalonia.trx",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/windows-winforms.trx",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/linux-avalonia.trx"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.SettingControlBindings.BoolSettingControlBinding.functional-findings.json"
           ],
-          "platforms": ["windows", "linux"],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The measured source inventory is clean and focused tests cover nullable, effective-default, explicit-value, and unchanged-save behavior; exhaustive behavior remains open."
+          "note": "Exercise effective defaults, null, explicit values and unchanged saves. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -40170,18 +40323,21 @@
           "note": "The measured source inventory reports no structural or member difference for this binding."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-08-24",
-          "commit": "9bbdf0bdb855be7005dba2771c66139d04dff30e",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/inventory-final/ChoiceSettingControlBinding.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/windows-avalonia.trx",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/windows-winforms.trx",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/linux-avalonia.trx"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.SettingControlBindings.ChoiceSettingControlBinding.functional-findings.json"
           ],
-          "platforms": ["windows", "linux"],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The measured source inventory is clean and focused tests cover declared choices, matched and unmatched legacy values, null saves, and effective comparisons; exhaustive behavior remains open."
+          "note": "Exercise choices, unmatched legacy values and null or effective saves. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -40488,18 +40644,21 @@
           "note": "The measured source inventory reports no structural or member difference for this binding, including the original ToolTip member shape."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-08-24",
-          "commit": "9bbdf0bdb855be7005dba2771c66139d04dff30e",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/inventory-final/NumberSettingNumericUpDownBinding.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/windows-avalonia.trx",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/windows-winforms.trx",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/linux-avalonia.trx"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.SettingControlBindings.NumberSettingNumericUpDownBinding.functional-findings.json"
           ],
-          "platforms": ["windows", "linux"],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The measured source inventory is clean and focused tests cover range, effective default, explicit null, tooltip, valid save, and unchanged save; exhaustive behavior remains open."
+          "note": "Verify ranges, nulls, defaults, tooltip and save. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -40592,18 +40751,21 @@
           "note": "The measured source inventory reports no structural or member difference for this binding; the parser adaptation is isolated at the compat boundary."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-08-24",
-          "commit": "9bbdf0bdb855be7005dba2771c66139d04dff30e",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/inventory-final/NumberSettingTextBoxBinding.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/windows-avalonia.trx",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/windows-winforms.trx",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/linux-avalonia.trx"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.SettingControlBindings.NumberSettingTextBoxBinding.functional-findings.json"
           ],
-          "platforms": ["windows", "linux"],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The measured source inventory is clean and focused tests cover Int32, Single, Double, Int64, culture parsing, null/default, invalid styling, invalid-null save, and recovery; exhaustive behavior remains open."
+          "note": "Check numeric parsing, culture, validation, recovery and persistence. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -40696,18 +40858,21 @@
           "note": "The measured source inventory reports no structural or member difference for this binding."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-08-24",
-          "commit": "9bbdf0bdb855be7005dba2771c66139d04dff30e",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/inventory-final/PasswordSettingControlBinding.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/windows-avalonia.trx",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/windows-winforms.trx",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/linux-avalonia.trx"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.SettingControlBindings.PasswordSettingControlBinding.functional-findings.json"
           ],
-          "platforms": ["windows", "linux"],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The measured source inventory is clean and focused tests cover masking, placeholder, null, explicit empty, trim, default/effective, and explicit saves; exhaustive behavior remains open."
+          "note": "Verify masking, placeholder, null, explicit empty values, trim and persistence. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -40805,18 +40970,21 @@
           "note": "The measured source inventory reports no structural or member difference after retaining the compat adapter on the native control Tag."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-08-24",
-          "commit": "9bbdf0bdb855be7005dba2771c66139d04dff30e",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/inventory-final/PseudoSettingControlBinding.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/windows-avalonia.trx",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/windows-winforms.trx",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/linux-avalonia.trx"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.SettingControlBindings.PseudoSettingControlBinding.functional-findings.json"
           ],
-          "platforms": ["windows", "linux"],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The measured source inventory is clean and focused tests cover text/check/choice/link adaptation, round-trip synchronization, link activation, and no setting persistence; exhaustive behavior remains open."
+          "note": "Check control adaptation, model synchronization and link invocation without a persisted setting. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -41008,18 +41176,21 @@
           "note": "The measured source inventory reports no structural or member difference for this binding."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-08-24",
-          "commit": "9bbdf0bdb855be7005dba2771c66139d04dff30e",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/inventory-final/StringSettingControlBinding.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/windows-avalonia.trx",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/windows-winforms.trx",
-            "eng/avalonia/parity-evidence/P8.6i/setting-bindings-26/tests/linux-avalonia.trx"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.SettingControlBindings.StringSettingControlBinding.functional-findings.json"
           ],
-          "platforms": ["windows", "linux"],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The measured source inventory is clean and focused tests cover null, explicit empty, placeholder, trim, multiline normalization, default/effective, and explicit saves; exhaustive behavior remains open."
+          "note": "Verify placeholder, null, explicit empty values, trim, normalization and persistence. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -53057,7 +53228,23 @@
           "findingCount": 0,
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
-        "functional": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "012f9c1592ed8cf38c98e5a9709d172bca4e1013", "evidence": ["eng/avalonia/parity-evidence/P8.6i/settings-pages-25/final/inventory/SettingsCheckBox.functional-findings.json", "eng/avalonia/parity-evidence/P8.6i/settings-pages-25/final/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-pages-25/final/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 34, "note": "Focused behavior and source-authored native-96 geometry contracts pass; remaining inventory and exhaustive action routes stay open." },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.UserControls.Settings.SettingsCheckBox.functional-findings.json"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check inherited and explicit options and saved values. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
+        },
         "visual": {
           "status": "verified",
           "verifiedOn": "2026-12-11",
@@ -53148,7 +53335,23 @@
           "findingCount": 0,
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
-        "functional": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "012f9c1592ed8cf38c98e5a9709d172bca4e1013", "evidence": ["eng/avalonia/parity-evidence/P8.6i/settings-pages-25/final/inventory/SettingsCheckBox.functional-findings.json", "eng/avalonia/parity-evidence/P8.6i/settings-pages-25/final/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-pages-25/final/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 34, "note": "Focused behavior and source-authored native-96 geometry contracts pass; remaining inventory and exhaustive action routes stay open." },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.UserControls.Settings.SettingsCheckBox.functional-findings.json"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check inherited and explicit options and saved values. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
+        },
         "visual": {
           "status": "verified",
           "verifiedOn": "2026-12-11",
@@ -55871,19 +56074,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "a914354a4ecfa2cf7b580bf164ff71e658359799",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/BuildServerIntegrationTests.cs",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/TeamCityIntegration.Settings.TeamCityBuildChooser.functional-findings.json"
           ],
           "platforms": [
-            "linux",
-            "windows"
+            "windows",
+            "linux"
           ],
-          "findingCount": 60,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native project items use Expanded to call the original lazy-build handler. The source selected build follows the same TreeViewItem tags. The 2026-12-01 focused review covers this behavior. The TeamCity chooser preserves the fixed captions of the original plain form without emitting XLF keys through the inherited native dialog base. Broader interaction and native desktop evidence remain open. The recorded earlier finding count describes the historical inventory."
+          "findingCount": 0,
+          "note": "Check lazy project loading, selection, confirmation, translation boundary and cancellation. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -60917,7 +61122,26 @@
           "findingCount": 0,
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
-        "functional": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "3b16982e3e35c999c9000a9f1b6b0d207665de0f", "evidence": ["eng/avalonia/parity-evidence/P8.6i/settings-core-29/final/inventory/AutoLayoutSettingsPage.functional-findings.json", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 15, "note": "Focused coverage verifies AutoScroll, source-default margins/spacing, native binding load, and the original throwing root GetControl contract; concrete consumer closure remains open." },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.AutoLayoutSettingsPage.functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.BaseSettingsLayout.functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.ISettingsLayout.functional-findings.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.TableSettingsLayout.functional-findings.json"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify root lookup, page layout, native settings initialization and plugin binding. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
+        },
         "visual": {
           "status": "verified",
           "verifiedOn": "2026-12-11",
@@ -60999,7 +61223,23 @@
           "findingCount": 0,
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
-        "functional": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "3b16982e3e35c999c9000a9f1b6b0d207665de0f", "evidence": ["eng/avalonia/parity-evidence/P8.6i/settings-core-29/final/inventory/AutoLayoutSettingsPage.functional-findings.json", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 15, "note": "Focused coverage verifies AutoScroll, source-default margins/spacing, native binding load, and the original throwing root GetControl contract; concrete consumer closure remains open." },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.AutoLayoutSettingsPage.functional-findings.json"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify root lookup, page layout, native settings initialization and plugin binding. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
+        },
         "visual": {
           "status": "notApplicable",
           "verifiedOn": "2026-12-11",
@@ -61436,7 +61676,23 @@
           "findingCount": 0,
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
-        "functional": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "3b16982e3e35c999c9000a9f1b6b0d207665de0f", "evidence": ["eng/avalonia/parity-evidence/P8.6i/settings-core-29/final/inventory/CommitDialogSettingsPage.functional-findings.json", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-core-29/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 81, "note": "Focused behavior and exact native-96 outer/content/nested GroupBox geometry contracts pass; remaining exhaustive action routes stay open." },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.CommitDialogSettingsPage.functional-findings.json"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check commit options, dependent enablement and persisted changes. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
+        },
         "visual": {
           "status": "verified",
           "verifiedOn": "2026-12-11",
@@ -61531,7 +61787,23 @@
           "findingCount": 0,
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
-        "functional": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "d210eb209a335568dbae7ff0d26bd2cc3f4c6228", "evidence": ["eng/avalonia/parity-evidence/P8.6i/settings-pages-28/inventory/FormBrowseRepoSettingsPage.functional-findings.json", "eng/avalonia/parity-evidence/P8.6i/settings-pages-28/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-pages-28/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 96, "note": "Focused tests cover provider order, fallback, selection, platform commands, and the source-authored native-96 geometry without a substitute scroll host; exhaustive routes remain open. Runtime load measures the original source controls after translation and applies their widest desired width to both first columns. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md." },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.FormBrowseRepoSettingsPage.functional-findings.json"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check saved repository presentation and panel visibility. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
+        },
         "visual": {
           "status": "verified",
           "verifiedOn": "2026-12-11",
@@ -61626,7 +61898,23 @@
           "findingCount": 0,
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
-        "functional": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "d210eb209a335568dbae7ff0d26bd2cc3f4c6228", "evidence": ["eng/avalonia/parity-evidence/P8.6i/settings-pages-28/inventory/FormBrowseRepoSettingsPage.functional-findings.json", "eng/avalonia/parity-evidence/P8.6i/settings-pages-28/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-pages-28/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 96, "note": "Focused tests cover provider order, fallback, selection, platform commands, and the source-authored native-96 geometry without a substitute scroll host; exhaustive routes remain open." },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.FormBrowseRepoSettingsPage.functional-findings.json"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check saved repository presentation and panel visibility. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
+        },
         "visual": {
           "status": "verified",
           "verifiedOn": "2026-12-11",
@@ -61721,7 +62009,23 @@
           "findingCount": 0,
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
-        "functional": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "d210eb209a335568dbae7ff0d26bd2cc3f4c6228", "evidence": ["eng/avalonia/parity-evidence/P8.6i/settings-pages-28/inventory/FormChooseTranslation.functional-findings.json", "eng/avalonia/parity-evidence/P8.6i/settings-pages-28/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-pages-28/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 44, "note": "Focused tests cover original LargeIcon-shaped three-column layout, pointer-hover selection, one-click activation, and Enter activation; exhaustive routes remain open." },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.FormChooseTranslation.functional-findings.json"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify language selection, cancel, activation and persisted preference. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
+        },
         "visual": {
           "status": "partial",
           "verifiedOn": "2026-12-11",
@@ -61787,7 +62091,23 @@
           "findingCount": 0,
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
-        "functional": { "status": "partial", "verifiedOn": "2026-08-24", "commit": "d210eb209a335568dbae7ff0d26bd2cc3f4c6228", "evidence": ["eng/avalonia/parity-evidence/P8.6i/settings-pages-28/inventory/FormChooseTranslation.functional-findings.json", "eng/avalonia/parity-evidence/P8.6i/settings-pages-28/tests/windows/focused.trx", "eng/avalonia/parity-evidence/P8.6i/settings-pages-28/tests/linux/focused.trx"], "platforms": ["windows", "linux"], "findingCount": 44, "note": "Focused tests cover original LargeIcon-shaped three-column layout, pointer-hover selection, one-click activation, and Enter activation; exhaustive routes remain open." },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.FormChooseTranslation.functional-findings.json"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify language selection, cancel, activation and persisted preference. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
+        },
         "visual": {
           "status": "partial",
           "verifiedOn": "2026-12-11",
@@ -61854,25 +62174,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-10-02",
-          "commit": "03cea46cf1b98dda17993dbf7d6ddb23a4241773",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/HelpInfoDialogsTests.cs",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/AboutDialogsTests.cs",
-            "eng/avalonia/parity-evidence/P8.6i/settings-pages-28/inventory/ShellExtensionSettingsPage.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/settings-pages-28/tests/windows/focused.trx",
-            "eng/avalonia/parity-evidence/P8.6i/settings-pages-28/tests/linux/focused.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/extraction-proof.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.SettingsDialog.Pages.ShellExtensionSettingsPage.functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.ShellExtensionSettingsPage.functional-findings.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
-          "findingCount": 100,
-          "note": "Focused behavior and source-authored native-96 geometry pass without the substitute scroll host; remaining inventory and exhaustive shell-extension actions stay open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. The source timer and tooltip names are retained in code-behind. Native closure stops the contributor timer only after the cancellable close succeeds. The parent About window supplies the source-named tooltip component through the original property. The dynamic report label stays outside translation."
+          "findingCount": 0,
+          "note": "Verify cascading context settings, preview, disabled and enabled values. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -61992,23 +62308,21 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-10-02",
-          "commit": "03cea46cf1b98dda17993dbf7d6ddb23a4241773",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "12b7eac4e76de348e547d5464389841e0879374f",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/settings-pages-28/inventory/ShellExtensionSettingsPage.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/settings-pages-28/tests/windows/focused.trx",
-            "eng/avalonia/parity-evidence/P8.6i/settings-pages-28/tests/linux/focused.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/extraction-proof.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.SettingsDialog.Pages.ShellExtensionSettingsPage.functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W9-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191642-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261215-192106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.SettingsDialog.Pages.ShellExtensionSettingsPage.functional-findings.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
-          "findingCount": 100,
-          "note": "Focused behavior and source-authored native-96 geometry pass without the substitute scroll host; remaining inventory and exhaustive shell-extension actions stay open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open."
+          "findingCount": 0,
+          "note": "Verify cascading context settings, preview, disabled and enabled values. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W9-functional.json."
         },
         "visual": {
           "status": "verified",
