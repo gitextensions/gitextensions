@@ -242,6 +242,28 @@ public sealed class NavigationDialogTests
     }
 
     [AvaloniaTest]
+    public void FormDonate_should_open_the_original_uri_only_on_a_completed_badge_click()
+    {
+        using FormDonate form = new();
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        Border badge = form.FindControl<Border>("pbxDonate")!;
+        Point center = badge.TranslatePoint(new Rect(badge.Bounds.Size).Center, form)!.Value;
+        form.MouseDown(center, MouseButton.Left);
+        _shell.Target.Should().BeNull();
+        form.MouseMove(new Point(2, 2), RawInputModifiers.LeftMouseButton);
+        form.MouseUp(new Point(2, 2), MouseButton.Left);
+        _shell.Target.Should().BeNull();
+
+        Point edge = badge.TranslatePoint(new Point(2, 2), form)!.Value;
+        form.MouseDown(edge, MouseButton.Left);
+        _shell.Target.Should().BeNull();
+        form.MouseUp(edge, MouseButton.Left);
+        _shell.Target.Should().Be(FormDonate.DonationUrl);
+        _shell.Kind.Should().Be(WinFormsShims.OsShellLaunchKind.OpenUri);
+    }
+
+    [AvaloniaTest]
     public void FormGoToCommit_rev_parse_link_should_be_keyboard_focusable_and_open_the_original_uri()
     {
         (IGitUICommands commands, _) = CreateCommands();

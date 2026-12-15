@@ -20,6 +20,7 @@
             Grid.Row="1"
             Margin="12"
             MinWidth="90" MinHeight="35"
+            Background="{DynamicResource GitExtensionsTransparentBrush}"
             Cursor="Hand">
       <Image Stretch="Uniform"
              StretchDirection="Both"
