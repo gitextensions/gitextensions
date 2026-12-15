@@ -1572,6 +1572,78 @@ public sealed class FileStatusListTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public async Task FileStatusList_should_reuse_the_associated_and_missing_icons_on_the_correct_rows_after_refresh()
+    {
+        using AppSettingsTestScope settings = new();
+        using JoinableTaskContextTestScope context = new();
+        string known = $".known-{Guid.NewGuid():N}";
+        string missing = $".missing-{Guid.NewGuid():N}";
+        GitRevision revision = new(ObjectId.Random());
+        using FileStatusList control = new();
+        Window window = new() { Width = 660, Height = 380, Content = control };
+        TreeView tree = control.FindControl<TreeView>("tvFiles")!;
+        WinFormsShims.IIconExtractor? previous = WinFormsShims.ShimHost.IconExtractor;
+        WinFormsShims.IIconExtractor extractor = Substitute.For<WinFormsShims.IIconExtractor>();
+        TaskCompletionSource requested = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IImage icon = Images.StatusBadgeSuccess;
+        extractor.Extract(Arg.Any<string>()).Returns(call =>
+        {
+            string path = call.Arg<string>();
+            string extension = Path.GetExtension(path);
+            if (extension == missing)
+            {
+                requested.TrySetResult();
+                return null;
+            }
+
+            return extension == known ? new WinFormsShims.Icon { PlatformIcon = icon } : previous?.Extract(path);
+        });
+        WinFormsShims.ShimHost.IconExtractor = extractor;
+        try
+        {
+            window.Show();
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(5));
+            await RefreshAsync("a", "z");
+            await RefreshAsync("z", "a");
+            extractor.Received(1).Extract(Arg.Is<string>(path => Path.GetExtension(path) == known));
+            extractor.Received(1).Extract(Arg.Is<string>(path => Path.GetExtension(path) == missing));
+
+            async Task RefreshAsync(string first, string second)
+            {
+                GitItemStatus[] files =
+                [
+                    new(first + known) { IsTracked = true },
+                    new(second + missing) { IsTracked = true },
+                    new("second" + missing) { IsTracked = true },
+                ];
+                control.SetDiffs([new FileStatusWithDescription(null, revision, "Files", files)], isFileTreeMode: true);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                await requested.Task.WaitAsync(timeout.Token);
+                FileTreeNode[] nodes = [.. tree.Items.Cast<FileTreeNode>()];
+                nodes.Should().HaveCount(3);
+                foreach (FileTreeNode node in nodes)
+                {
+                    Image image = tree.TreeContainerFromItem(node).Should().BeOfType<TreeViewItem>().Which.GetVisualDescendants().OfType<Image>().Single();
+                    IImage expected = Path.GetExtension(node.Name) == known ? icon : Images.File;
+                    while (!ReferenceEquals(image.Source, expected))
+                    {
+                        await Task.Delay(10, timeout.Token);
+                    }
+
+                    image.Source.Should().BeSameAs(expected);
+                }
+            }
+        }
+        finally
+        {
+            window.Close();
+            WinFormsShims.ShimHost.IconExtractor = previous;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public async Task File_tree_should_request_associated_icons_when_a_folder_is_expanded()
     {
         using AppSettingsTestScope settings = new();

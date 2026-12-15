@@ -35,6 +35,50 @@ namespace GitExtensionsTests;
 public sealed class NavigationDialogTests
 {
     [AvaloniaTest]
+    public void CommitPickerSmallControl_should_restore_invalid_input_and_skip_validation_on_close()
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands();
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        ObjectId original = ObjectId.Parse("1111111111111111111111111111111111111111");
+        module.RevParse("topic").Returns(original);
+        GitUI.UserControls.CommitPickerSmallControl picker = new() { UICommandsSource = source };
+        Window host = new() { Width = 400, Height = 90, Content = picker };
+        int changed = 0;
+        picker.SelectedObjectIdChanged += (_, _) => changed++;
+        try
+        {
+            host.Show();
+            TextBox edit = picker.FindControl<TextBox>("textBoxCommitHash")!;
+            Button pick = picker.FindControl<Button>("buttonPickCommit")!;
+            edit.Focus();
+            edit.Text = "  topic  ";
+            pick.Focus();
+            picker.SelectedObjectId.Should().Be(original);
+            changed.Should().Be(1);
+            edit.Focus();
+            edit.Text = "invalid";
+            pick.Focus();
+            _messageBoxes.Messages.Should().ContainSingle().Which.Should().Contain("not valid");
+            picker.SelectedObjectId.Should().Be(original);
+            edit.Text.Should().Be(original.ToShortString());
+            changed.Should().Be(1);
+            edit.Focus();
+            edit.Text = "discarded";
+            host.Close();
+            module.DidNotReceive().RevParse("discarded");
+            _messageBoxes.Messages.Should().ContainSingle();
+        }
+        finally
+        {
+            if (host.IsVisible)
+            {
+                host.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
     [Category("P8.6i.126")]
     public void CommitPickerSmallControl_should_auto_size_empty_and_populated_commit_count_labels()
     {
