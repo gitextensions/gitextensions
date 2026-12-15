@@ -120,13 +120,16 @@ run_in_test_temp()
 )
 
 run_tests()
-{
+(
     local filter=$1
+    shift
     local -a results=()
 
     # eng/avalonia/gate.ps1 reads these results back through the Windows mount.
     if [[ -n "${GITEXTENSIONS_GATE_RESULTS:-}" ]]; then
-        results=(--logger "trx;LogFileName=linux-focused.trx" --results-directory "$GITEXTENSIONS_GATE_RESULTS")
+        output="$(mktemp -d)"
+        trap 'cp -a "$output/." "$GITEXTENSIONS_GATE_RESULTS/" && rm -r -- "$output"' EXIT
+        results=(--logger "trx;LogFileName=${GITEXTENSIONS_GATE_TRX:-linux-focused.trx}" --results-directory "$output")
     fi
 
     cd "$mirror_root"
@@ -136,9 +139,9 @@ run_tests()
         -m:1 \
         --no-restore \
         -v:minimal \
-        "${results[@]}" \
+        "$@" "${results[@]}" \
         -- NUnit.AssemblySelectLimit=100000
-}
+)
 
 run_runtime_smokes()
 {
@@ -197,7 +200,13 @@ case "$command_name" in
         [[ $# -eq 2 ]] || { usage >&2; exit 2; }
         sync_source
         build_solution
-        run_tests "$2"
+        run_tests "$2" --no-build
+        ;;
+    retry)
+        [[ $# -eq 2 ]] || { usage >&2; exit 2; }
+        ensure_source
+        ensure_mirror
+        run_tests "$2" --no-build
         ;;
     runtime)
         [[ $# -eq 1 ]] || { usage >&2; exit 2; }
