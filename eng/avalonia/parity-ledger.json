@@ -120,21 +120,20 @@
           "note": "The mapped type has no current structural findings in file path, type and member names, member order, control names, or partial-file placement."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-10-01",
-          "commit": "6e90fc1bf2bad453d1a18a290aceff87caaf4338",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-61/tests/windows-focused-final-2.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-61/tests/linux-focused-final.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-61/tests/windows-final-dashboard-2.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-61/tests/linux-final-dashboard-2.trx"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.UserControls.NativeTreeViewDoubleClickDecorator.functional-findings.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Source interaction boundaries are covered by 239/239 affected-surface tests on Windows and native-ext4 Linux, plus a final 28/28 dashboard/decorator/capture-seeding subset on each after a source-binder correction. Exhaustive consuming-tree functional audit remains open."
+          "note": "Check arrow navigation, delayed activation, click-count handling, chevron separation and double taps. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -32092,18 +32091,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-02",
-          "commit": "3292abf4d586cb26586c85d2fbd8f3f618fad852",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/types/GitUI.LeftPanel.BaseRevisionNode.functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.BaseRevisionNode.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 29,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-03 batch75: Repository-tree logical underlined filter flags are independent of the single highlighted caret. Source breadth-first search, raw native Info/InfoText color boundary and horizontal/Shift-wheel/vertical-only visibility behavior are covered by consumer-specific regressions. FileStatusList selection is not globally substituted. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-12-02 native tree reload and stash ownership: The native tree keeps displayed ref and stash identities for selection and actions through refresh."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check attached ref identity, selection and activation after refresh. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -32192,16 +32193,20 @@
           "note": "The mapped type has no current structural findings in file path, type and member names, member order, control names, or partial-file placement."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-02",
-          "commit": "3292abf4d586cb26586c85d2fbd8f3f618fad852",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.BaseRevisionTree.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 12,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-12-02 native tree reload and stash ownership: Shared reload ownership protects each revision tree. Branch, tag and stash tests cover publication and selection."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check publication, reload, filtering and selection across roots. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -32259,15 +32264,20 @@
           "note": "Source review retained the original names and member order, and the reviewed inventory reported zero findings for this type."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-11-25",
-          "commit": "750cf73492d3152c0125028a7e3881cbca56b25c",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.BisectNode.functional-findings.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "Headless tree refresh covers the original ref order, icons, navigation and removal."
+          "note": "Check exact bisect ref order, navigation and removal. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -32355,15 +32365,20 @@
           "note": "Source review retained the original names and member order, and the reviewed inventory reported zero findings for this type."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-11-25",
-          "commit": "750cf73492d3152c0125028a7e3881cbca56b25c",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.BisectTree.functional-findings.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "Headless tree refresh covers the original ref order, icons, navigation and removal."
+          "note": "Check root refresh and exclusion from persisted ordering. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -32771,7 +32786,7 @@
     {
       "source": "src/app/GitUI/LeftPanel/ContextMenu/IMenuItemFactory.cs",
       "twin": "src/app/GitUI.Avalonia/LeftPanel/ContextMenu/IMenuItemFactory.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -32786,15 +32801,20 @@
           "note": "The mapped type has no current structural findings in file path, type and member names, member order, control names, or partial-file placement."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.ContextMenu.IMenuItemFactory.functional-findings.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "This mapping is outside the class-oriented P0.4 inventory."
+          "note": "Check context construction, ownership, availability and routed commands. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -33848,22 +33868,20 @@
           "note": "The reviewed source sweep reports no actionable or dependent findings for this worktree branch type."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-13",
-          "commit": "09222e4934fa4cd419ef9b980ab87ca2b7d536e5",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeSourceActionTests.cs",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/BranchOperationsTests.cs",
-            "src/app/GitUI.Avalonia/LeftPanel/LocalBranchNode.cs",
-            "eng/avalonia/parity-evidence/run-20261223/report.md"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.LocalBranchNode.functional-findings.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "The focused tests exercise the new worktree association, badge and menu routes. The complete branch action matrix remains open."
+          "note": "Check local branch actions, applicability, visibility, current checkout and worktree associations. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -33933,16 +33951,20 @@
           "note": "The reviewed source sweep reports no actionable or dependent findings for this worktree branch type."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-02",
-          "commit": "3292abf4d586cb26586c85d2fbd8f3f618fad852",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.LocalBranchTree.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 34,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-12-02 native tree reload and stash ownership: Local branches retain nested paths and the active branch across the shared native reload."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check nested branch paths, current branch, reload and configuration. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -34016,16 +34038,20 @@
           "note": "The mapped type has no current structural findings in file path, type and member names, member order, control names, or partial-file placement."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.Node.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Covered by named headless tests. Native repository item names follow current text and replaced headers. Open. Select a File tree node by pointer and keyboard. Single-click, double-click, rename and delete where its exact node type supports them. Open. Check active revision routing, correct owner of confirmation and no operation on close/cancel. Reopen and verify the updated refs."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check revision ownership, confirmation, selection and cancellation. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -34099,20 +34125,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/types/GitUI.LeftPanel.NodeBase.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/types/GitUI.LeftPanel.NodeBase.functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.NodeBase.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Covered by named headless tests. Selection stays independent of caret, survives refresh and resets on repository change. Open. Select, collapse, expand and revisit nodes when leaving and returning to the tree; check keyboard focus and that clicks route to the selected item. Open. Rebuild the tree on a module change and verify selection follows the original identity rules."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check node identity, selection and hierarchy during reload. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -34476,16 +34502,20 @@
           "note": "The mapped type has no current structural findings in file path, type and member names, member order, control names, or partial-file placement."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-02",
-          "commit": "3292abf4d586cb26586c85d2fbd8f3f618fad852",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.RemoteBranchTree.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 20,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-15 main-window viewport, popup and lower-pane behavior: Actual original configured remotes exclude orphan remote-tracking refs. The portable tree filters through the explicit owner configuration before node creation, preserving source cancellation and zero-object validation. Explicit empty configuration is distinct from omitted standalone preview inference; real-Git packed/case-sensitive refs, remove/readd and cached refresh have regression coverage. Bounded applicable gates: Windows product 1326/1326; Linux 1323 passed plus three qualified Windows-only font skips from the identical 1326 identities; construction3/3, capture-driver17/17 and bookkeeping78/78 on each OS; native original probes108/108; capture harness1/1. Native100 matrices54/54 in light/dark/custom validate resolvedARGB and byte-identical tree round trips; retained comparison885 findings, including image279. Whole-port reviewed source2494+400=2894, raw7232+542=7774, are separate denominators. Evidence: eng/avalonia/parity-evidence/main-window-render-2026-10-15/verification.json; analyzed parent014e87fd07bbb4bb7a7ac2a0e9dccba91511b7c6. No full-axis closure; higherDPI/macOS/complete paired manual audit remain open. Flatpak package rebuild is N/A to this ordinary framework-neutral UI/input batch. Historical statuses, dates, hashes, counts and evidence are preserved. 2026-12-02 native tree reload and stash ownership: Remote roots keep configured empty and inactive remotes plus their exact nested branch identities."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify branch grouping, empty and inactive remotes, configuration, selection and actions. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -34966,41 +34996,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/windows-product.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/linux-product.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/windows-accepted.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/linux-accepted.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/windows-clipping.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/linux-clipping.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-69/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-69/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-70/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-70/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-71/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-71/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-72/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-72/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-77/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-77/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-78/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-78/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Covered by named headless tests. Local, stash, worktree and submodule context commands use source applicability and routes. Open. Open context action menus on local, remote, stash, worktree and submodule nodes using right click and keyboard. Verify applicability and dispatch on the requested node. Open. Cancel a confirmation and dismiss menus; check ref/tree selection stays correct and saved expansion returns. 20261211 wave 2. Browse_worktree_context_should_apply_only_confirmed_switch_or_delete_to_the_linked_checkout and Browse_remote_context_should_persist_deactivation_and_reactivate_the_same_remote_after_reopening cover owned confirmation and saved worktree and remote changes. Stash, submodule and remaining node menus stay open."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Exercise pointer and keyboard menu routing, applicability, stashes, submodules and worktrees. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -35238,40 +35247,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/windows-product.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/linux-product.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/windows-accepted.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/linux-accepted.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/windows-clipping.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/linux-clipping.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-69/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-69/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-70/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-70/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-71/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-71/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-72/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-72/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-77/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-77/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-78/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-78/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Covered by named headless tests. Tree visibility and order use the original settings. Open. Open left-panel options, toggle each tree and move one up/down by pointer. Navigate the resulting tree using keys. Open. Reopen Browse and check saved visibility/order and no duplicate roots. Close the popup by Escape and check owner focus. 20261211 wave 2. Browse_tree_options_should_restore_pointer_visibility_and_order_after_reopening drives each visibility toggle, both reorder directions, keyboard navigation and Escape. It checks the same saved settings and unique roots when Browse reopens."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Exercise root visibility, ordering, menu actions and saved options. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -35505,39 +35494,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "36cd1e29fc0a16aaa84637c9fd99887ed23e2fb8",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261217/report.md#wave-2--worktree-folders",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/windows-product.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/linux-product.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/windows-accepted.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/linux-accepted.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/windows-clipping.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-65/tests/linux-clipping.trx",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-69/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-69/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-70/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-70/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-71/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-71/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-72/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-72/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-73/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-77/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-77/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-78/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-78/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.RepoObjectsTree.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 15,
-          "note": "Whole-type reviewed source report: 15 diagnostics. The root and toolbar use native ControlText, including runtime palette updates. Standalone capture uses the panel background and native selection roles consistently with the embedded tree. Tree connector, text/layout and exhaustive interaction parity remain open. Affected-surface regression: 179 passed each on Windows and Linux; final 37-test Dashboard/tree/capture-driver checks passed each. Native consumer sizing: 6 passed. This is not exhaustive six-axis coverage. 2026-10-02 batch69: Shared native tree selection paints only the icon/label presenter, excluding the expander and dotted hierarchy. Focused/unfocused tests and representative Browse/tree/Settings renders cover the changed template; these are not exhaustive consumer state audits. Native palette, connector/font and residual image findings remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch70: Native-drawn tree selection is separated from owner-drawn file trees, with measured Explorer roles and real focus-transfer coverage. PictureBox Zoom applies source integer client destination sizing. CommitInfoHeader uses the original RichEdit tab/contents path rather than incompatible text-width compensations. Browse Commands/Plugins follow original AutoSize for font and translation changes. Stale generated Designer metadata is refreshed; that is measurement repair, not evidence of pixel closure. Paired native100 three-theme captures, focused tests and actual runtime gates are recorded; full-state and higher-DPI coverage remain open. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch71: Menu AutoSize uses the original preferred-text sizing inputs rather than Fluent desired width; commit-header native formatting origin moves painted text, links and hit testing together, and contents sizing includes the final paragraph rather than counting newline separators. Dashboard client clipping and source minimum-size behavior retain source runtime geometry. Actual gate counts, source inventory, paired native100 captures and remaining debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-02 batch72: Windows96-DPI supported ASCII header HFONT character advances and SelectedRtf font conversion govern measured widths, painting and selection foreground; removed the port-only letter-spacing fudge. Unsupported/native-unavailable paths use the framework fallback, not claimed raster-identical. Browse tab captions use native advances, source image gap and fixed sibling allocations. Dashboard retains source hover timing, caption active/cursor/focus regions and integer image placement; headings and captions share source font quantization/baseline paint. RepoObjectsTree Explorer selection-part fill/edge compose over the live PanelBackground; labels use ambient-control HFONT advances plus source text-slot padding, with a portable measurement fallback. Settings trees and ownerdrawn FileStatusList are corroborating consumers, not newly repaired by this tree change. Actual gate counts, native100 images and unresolved raster/state/selection debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-03 batch73: Native-width commit-header anchors are real selectable decorated text with actual URI identity; partial keyboard/context Copy, source press activation, forward/reverse smart-word/link drag and X-button routing are exercised. Generic XHTML keeps its existing control route; complex shaping, punctuation/backtracking and exact glyph raster remain debt. Image-free/empty Browse tabs retain source font-based minimum and height without sibling reflow. Dashboard client-clipped descenders, viewport-anchored tile and source caption non-left-button state routes are exercised; heading advance and raster remain open. Explorer tree corners composite measured native image-part samples over live PanelBackground; regular NodeFont inherits ambient tree font and styled nodes retain source settings fonts. Search Button uses source flat light/dark fill/edge and inset3 solid/dotted keyboard focus, live theme/state styles, unchanged26x26/2px/16px layout; rounded raster/full physical-state coverage remains open. Settings trees/FileStatusList are corroborating consumers, not complete components. Actual tests/captures and unresolved platform/coverage debt are recorded; no complete-axis claim. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-03 batch75: Repository-tree logical underlined filter flags are independent of the single highlighted caret. Source breadth-first search, raw native Info/InfoText color boundary and horizontal/Shift-wheel/vertical-only visibility behavior are covered by consumer-specific regressions. FileStatusList selection is not globally substituted. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-03 batch77: Native caret arrows, visible Home/End/Page steps, Ctrl row scrolling and incremental prefix navigation use source-corroborated contracts without changing checked-node state or explorer activation suppression. Actual ImageList conversion proof and selected/disabled image states are recorded separately in verification.json; physical input and exhaustive states remain open. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-04 batch78: Actual native96 queued keyboard probes corroborate Ctrl Home/End/Page and horizontal five-pixel navigation without caret changes, Backspace-to-parent, Shift singleton selection, mixed-case prefixes, horizontal scroll preservation and sibling-before-parent dynamic caret fallback. Qualified light/dark TREEVIEW part queries are corroborated against every pixel of the actual native glyph and PlusMinus hit ink rather than treating transparent padding as a hit rectangle. Query APIs do not establish its paint allocation; glyph shipping remains deferred with no screenshot-derived offsets. Bounded keyboard repairs and remaining custom paint/platform/state limitations are recorded in verification.json. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-23 tree/popup follow-up: Actual original Browse and native update probes distinguish pre-show ambient-font cached labels from live styled NodeFont labels. Styled live repository headers now opt into that native measured slot (Segoe9 bold148 versus former ambient141 for repository (Avalonia_Port)); default cached route, regular inheritance, four-pixel slot, clipping, indentation and scrollbars are unchanged. Initial overflow-ink hypothesis was rejected by native pixels; ClipToBounds remains true. Two regular-label one-pixel native extents and GDI/Skia glyph raster remain open. Bounded applicable verification completed2026-10-24: Windows product 1627/1627; Linux 1624 passed plus three qualified Windows-only font skips from the identical 1627 identities; construction3/3, capture-driver17/17 and bookkeeping78/78 on each OS; native original probes203/203; capture harness1/1. Native100 matrices54/54 in light/dark/custom validate resolvedARGB and byte-identical tree round trips; retained comparison387 findings, including image279. Whole-port reviewed source2494+400=2894, raw7232+542=7774, are separate denominators observed in the selected final source-accounting receipt. Evidence: eng/avalonia/parity-evidence/main-window-tree-popup-2026-10-23/verification.json; analyzed parent7de4d81c0230b6fafbaeddbdf411fe5ed4ac75be. No full-axis closure; higherDPI/macOS/complete paired manual audit remain open. Flatpak package rebuild is N/A to this ordinary framework-neutral UI/input batch. Historical statuses, dates, hashes, counts and evidence are preserved. Comparison accounting retains54 real RevisionInfo viewport-width findings and54 elapsed-hour-only header readings in addition to279 image metrics. The original header uses its own DateFormatter clock even with RelativeDate=false; same-clock capture and native details-viewport sizing remain126-owned follow-ups, not repaired or filtered findings. The54-state matrices predate the final source-backed hint-dismissal correction and are explicitly reused as bounded paint/schema evidence, not freshly rerun or proof of the new pointer route; capture-reuse-final2.json records this boundary. Their unchanged captured surfaces contain no ToolTip and declare no overflow state; the pointer-only owning-strip class handler cannot execute there, while removal of the rejected tooltip-only passive style restores default hit testing. Candidate native PopupRoot hint-covered dismissal and uncovered-command interaction remain a separate126 platform check; headless source-contract tests do not establish it. 2026-11-02 source-action batch (analyzed parent 3c9b3696c): Expand and Collapse operate on all selected logical parents rather than only the caret node. Exact scoped regression results and retained evidence: eng/avalonia/parity-evidence/main-window-source-actions-2026-11-02/. No complete axis, native desktop/runtime verification or unremeasured screenshot-finding reduction is claimed. The real toolbar and native repository tree consume the owning window's same submodule status result across two open repositories."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify navigation, selection, reloads, worktrees, repository switches, visibility, operations and lifetime. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "partial",
@@ -35792,16 +35762,20 @@
           "note": "The mapped type has no current structural findings in file path, type and member names, member order, control names, or partial-file placement."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-02",
-          "commit": "3292abf4d586cb26586c85d2fbd8f3f618fad852",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.StashNode.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 18,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-12-02 native tree reload and stash ownership: The native confirmation retains the initiating repository, stash selector and displayed object."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify the chosen stash selector, command dispatch, confirmation ownership and cancellation. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -35870,18 +35844,20 @@
           "note": "The mapped type has no current structural findings in file path, type and member names, member order, control names, or partial-file placement."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-02",
-          "commit": "3292abf4d586cb26586c85d2fbd8f3f618fad852",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/types/GitUI.LeftPanel.StashTree.functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.StashTree.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 13,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-03 batch75: Repository-tree logical underlined filter flags are independent of the single highlighted caret. Source breadth-first search, raw native Info/InfoText color boundary and horizontal/Shift-wheel/vertical-only visibility behavior are covered by consumer-specific regressions. FileStatusList selection is not globally substituted. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-12-02 native tree reload and stash ownership: The shared stash read leaves the dispatcher and the latest reload alone publishes its rows."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check stash enumeration, reload ordering and command targeting. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -36129,20 +36105,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "af9d34c8e67a1dcb333e1c1ea82fbc943b4c964c",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/types/GitUI.LeftPanel.SubmoduleTree.functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeRefreshStateTests.cs",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/ResetChangesTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.SubmoduleTree.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 97,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-03 batch75: Repository-tree logical underlined filter flags are independent of the single highlighted caret. Source breadth-first search, raw native Info/InfoText color boundary and horizontal/Shift-wheel/vertical-only visibility behavior are covered by consumer-specific regressions. FileStatusList selection is not globally substituted. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. The native tree keeps the current repository's child after a stale status report for another module arrives. Existing hide, show, and refresh behavior retains its checks. Two real dirty checkouts show that one accepted tree action resets the original path despite a replaced node snapshot. A changing repository cancels it."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify grouped paths, status publication, selection restoration and commands through refresh or cancellation. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -36309,16 +36285,20 @@
           "note": "The mapped type has no current structural findings in file path, type and member names, member order, control names, or partial-file placement."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-02",
-          "commit": "3292abf4d586cb26586c85d2fbd8f3f618fad852",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.TagTree.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 4,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-12-02 native tree reload and stash ownership: Native tag nodes retain their source identity, visibility and nested paths across the shared reload."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check nested tag selection, visibility, identity, refresh and available commands. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -36392,21 +36372,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-02",
-          "commit": "3292abf4d586cb26586c85d2fbd8f3f618fad852",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261217/report.md#wave-2--worktree-folders",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/types/GitUI.LeftPanel.Tree.functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-78/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-78/types/GitUI.LeftPanel.Tree.functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.Tree.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 50,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-03 batch75: Repository-tree logical underlined filter flags are independent of the single highlighted caret. Source breadth-first search, raw native Info/InfoText color boundary and horizontal/Shift-wheel/vertical-only visibility behavior are covered by consumer-specific regressions. FileStatusList selection is not globally substituted. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-04 batch78: The original owner update/selection-suppression boundary is preserved around async UI node capture, rebuild, same-identity restoration and reveal. Loading, awaiting, cancellation and UI access checks are unchanged. Transient deletion fallback cannot erase logical filters or activate nodes during owner reconstruction; ordinary deletion resumes afterward. Exact async owner regression and existing ref-resort test remain in the product gate; full physical/state/platform coverage remains open. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-04 bounded Browse-threading verification dependency, working-tree basis 98c70f00101020b60e923810afa1767f4d21db90: isolated design-mode construction uses a private ExclusiveTaskRunner/TaskManager/JoinableTaskContext because the previewer has not performed the runtime ThreadHelper bootstrap. The non-design branch retains ThreadHelper.CreateExclusiveTaskRunner unchanged. This construction guard is confined to the Avalonia twin; it does not modify repository-tree behavior or initialize the global runtime context in a preview. Actual Previewability regression outcomes and coverage limitations are recorded in eng/avalonia/parity-evidence/browse-threading-2026-10-04/verification.json; this note does not assert a test or official IDE-preview pass. Historical source/visual/theming/state/platform findings and uncaptured states remain open in their original owners; no complete axis/component claim. 2026-10-30 bounded repository-tree subscription lifetime repair, working-tree basis 8b6265569215a08e2a21925def1d6c2c8f0a77bf: the original keeps a stable readonly commands-source owner, while the portable SetRefs path replaces tree owners. Scope the exact UICommandsChanged handler to the currently bound publisher and unsubscribe before source replacement and Dispose, so retired trees do not retain stale callbacks. New lifetime regressions and all applicable gates are pending; actual outcomes belong to eng/avalonia/parity-evidence/main-window-tree-lifetime-2026-10-30/ receipts. This note asserts no test pass, axis promotion, finding reduction, fresh capture or complete parity; all existing statuses, dates, hashes, counts, evidence and deferred coverage remain unchanged. 2026-12-02 native tree reload and stash ownership: A cancelled reload completes its own signal. Only the current load and repository can replace native rows."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check root attachment, hierarchy, search, expansion, placement and keyboard navigation. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -36696,19 +36675,20 @@
           "note": "The reviewed source sweep reports no actionable or dependent findings for this worktree branch type."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-02",
-          "commit": "3292abf4d586cb26586c85d2fbd8f3f618fad852",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "e249e7319532618517c3277618372da184f3ff5c",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261217/report.md#wave-2--worktree-folders",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/types/GitUI.LeftPanel.WorktreeTree.functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepoObjectsTreeTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W8-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-191106-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.LeftPanel.WorktreeTree.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 31,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. 2026-10-03 batch75: Repository-tree logical underlined filter flags are independent of the single highlighted caret. Source breadth-first search, raw native Info/InfoText color boundary and horizontal/Shift-wheel/vertical-only visibility behavior are covered by consumer-specific regressions. FileStatusList selection is not globally substituted. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-12-02 native tree reload and stash ownership: The worktree tree retains its source paths and current checkout identity when refreshing the snapshot."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify path identity, refresh, branch badges, disabled actions and context navigation. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W8-functional.json."
         },
         "visual": {
           "status": "notApplicable",
