@@ -64,7 +64,8 @@ public sealed partial class PreviewabilityTests
         Button button = new() { Content = "Action" };
         TextBox editor = new() { Text = "Original", IsReadOnly = true };
         HyperlinkButton link = new() { Content = "Link", Classes = { "gitextensions-native-link-label" } };
-        StackPanel content = new() { Children = { button, editor, link } };
+        NumericUpDown number = new() { Value = 10 };
+        StackPanel content = new() { Children = { button, editor, link, number } };
         Window host = new() { Content = content };
         try
         {
@@ -77,6 +78,7 @@ public sealed partial class PreviewabilityTests
             driver.Checks.Should().Contain(entry => entry.Contains("pressed GitExtensionsControlPressedBackgroundBrush"));
             driver.Checks.Should().Contain(entry => entry.Contains("read only GitExtensionsReadOnlyTextInputBackgroundBrush"));
             driver.Checks.Should().Contain(entry => entry.Contains("pressed GitExtensionsNativeLinkActiveBrush"));
+            driver.Checks.Count(entry => entry.Contains("disabled arrow GitExtensionsDisabledForegroundBrush")).Should().Be(2);
             editor.IsReadOnly.Should().BeTrue();
             editor.Text.Should().Be("Original");
             button.IsEnabled.Should().BeTrue();
@@ -88,11 +90,29 @@ public sealed partial class PreviewabilityTests
     }
 
     [AvaloniaTest]
+    public void State_driver_should_distinguish_editable_and_list_only_combo_focus()
+    {
+        ComboBox editable = new() { IsEditable = true, Items = { "origin" }, SelectedIndex = 0 };
+        ComboBox list = new() { Items = { "origin" }, SelectedIndex = 0 };
+        StackPanel content = new() { Children = { editable, list } };
+        using InitializedTestForm form = new() { Content = content };
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        ComponentStateDriver driver = new(form);
+        driver.Inspect(content);
+        driver.Issues.Should().BeEmpty();
+        driver.Checks.Should().Contain(entry => entry.Contains("focus border GitExtensionsHighlightBackgroundBrush"));
+        driver.Checks.Should().Contain(entry => entry.Contains("focus border GitExtensionsControlBorderBrush"));
+    }
+
+    [AvaloniaTest]
     public void State_driver_should_measure_selection_and_drop_down()
     {
         ListBox list = new() { Items = { "First", "Second" }, SelectedIndex = 1 };
         ComboBox combo = new() { IsEditable = true, Items = { "A", "B" }, SelectedIndex = 0 };
-        StackPanel content = new() { Children = { list, combo } };
+        ListBox grid = new() { Items = { "Row" }, Classes = { "gitextensions-data-grid-rows" } };
+        StackPanel content = new() { Children = { list, combo, grid } };
         Window host = new() { Content = content, Width = 320, Height = 240 };
         try
         {
@@ -105,6 +125,7 @@ public sealed partial class PreviewabilityTests
             driver.Checks.Should().Contain(entry => entry.Contains("selected background GitExtensionsNativeSelectionBackgroundBrush"));
             driver.Checks.Should().Contain(entry => entry.Contains("inactive selection GitExtensionsInactiveSelectionBackgroundBrush"));
             driver.Checks.Should().Contain(entry => entry.Contains("selected foreground GitExtensionsHighlightForegroundBrush"));
+            driver.Checks.Should().Contain(entry => entry.Contains("inactive selection GitExtensionsDataGridViewSelectionBackgroundBrush"));
             list.SelectedIndex.Should().Be(1);
             combo.SelectedIndex.Should().Be(0);
             combo.IsDropDownOpen.Should().BeFalse();

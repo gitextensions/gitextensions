@@ -195,9 +195,7 @@ internal static class AvaloniaThemeResources
         DrawingColor otherBackground = isDark
             ? DrawingColor.FromArgb(53, 53, 53)
             : DrawingColor.FromArgb(251, 251, 251);
-        DrawingColor mergeConflicts = isDark
-            ? DrawingColor.FromArgb(112, 18, 18)
-            : DrawingColor.FromArgb(230, 99, 99);
+        DrawingColor mergeConflicts = DrawingColor.FromArgb(230, 99, 99).AdaptBackColor(adaptationSettings);
 
         // Native TreeView resolves its dotted hierarchy renderer to the same #6D6D6D
         // pixels in the paired light, dark, and custom WinForms captures.
@@ -275,6 +273,10 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsHotkeyAssignedForegroundBrush", DrawingColor.Red.AdaptForeColor(window));
         SetBrush(resources, "GitExtensionsNativeLinkForegroundBrush", DrawingColor.Blue.AdaptForeColor(control));
         SetBrush(resources, "GitExtensionsNativeLinkActiveBrush", DrawingColor.Red.AdaptForeColor(control));
+        SetBrush(resources, "GitExtensionsControlErrorForegroundBrush", DrawingColor.Red.AdaptForeColor(control));
+
+        // The native marquee uses the green visual style in light mode and the system highlight in dark mode.
+        SetBrush(resources, "GitExtensionsNativeProgressForegroundBrush", isDark ? highlight : DrawingColor.FromArgb(15, 123, 15));
         SetBrush(resources, "GitExtensionsNativeProcessOutputBackgroundBrush", isDark ? editor : ResolveNativeSystemColor(false, KnownColor.Info));
         SetBrush(resources, "GitExtensionsWindowBackgroundBrush", window);
         SetBrush(resources, "GitExtensionsCommitEditorBackgroundBrush", commitEditorBackground);
@@ -392,7 +394,7 @@ internal static class AvaloniaThemeResources
             ? DrawingColor.FromArgb(136, 136, 0)
             : DrawingColor.Yellow.AdaptBackColor(adaptationSettings));
         SetBrush(resources, "GitExtensionsInfoErrorForegroundBrush", DrawingColor.Red.AdaptForeColor(info));
-        SetBrush(resources, "GitExtensionsMergeConflictsForegroundBrush", controlText);
+        SetBrush(resources, "GitExtensionsMergeConflictsForegroundBrush", controlText.AdaptForeColor(mergeConflicts));
         SetBrush(resources, "GitExtensionsRefLabelBackgroundBrush", refLabelBackground);
         SetBrush(resources, "GitExtensionsBranchRefBrush", ResolveAppColor(settings, AppColor.Branch));
         SetBrush(resources, "GitExtensionsRemoteBranchRefBrush", ResolveAppColor(settings, AppColor.RemoteBranch));

@@ -576,7 +576,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
             Grid header = new()
             {
                 ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"),
-                Background = Brushes.Transparent,
+                [!Grid.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsTransparentBrush"),
                 Height = 21,
                 Margin = new Thickness(0, listView1.Items.IndexOf(group) == 0 ? 0 : 3, 0, 0),
             };
@@ -587,7 +587,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
                 VerticalAlignment = VerticalAlignment.Top,
                 IsHitTestVisible = false,
             };
-            caption[!TextBlock.ForegroundProperty] = new DynamicResourceExtension("DashboardGroupHeadingBrush");
+            caption[!TextBlock.ForegroundProperty] = new DynamicResourceExtension("GitExtensionsNativeListGroupHeadingBrush");
             header.Children.Add(caption);
             Border rule = new()
             {
@@ -595,7 +595,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
                 Margin = new Thickness(4, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,
             };
-            rule[!Border.BackgroundProperty] = new DynamicResourceExtension("DashboardGroupDividerBrush");
+            rule[!Border.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsNativeListGroupDividerBrush");
             Grid.SetColumn(rule, 1);
             header.Children.Add(rule);
 
@@ -612,7 +612,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
                 Margin = new Thickness(0, 0, 2, 0),
                 Data = StreamGeometry.Parse(group.IsExpanded ? "M0,0 L6,0 L3,3 Z" : "M0,0 L3,3 L0,6 Z"),
             };
-            arrow[!PathIcon.ForegroundProperty] = new DynamicResourceExtension("DashboardGroupHeadingBrush");
+            arrow[!PathIcon.ForegroundProperty] = new DynamicResourceExtension("GitExtensionsNativeListGroupHeadingBrush");
             ToggleButton toggle = new()
             {
                 Classes = { "dashboard-group-toggle" },

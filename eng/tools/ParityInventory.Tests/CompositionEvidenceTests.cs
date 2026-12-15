@@ -178,6 +178,112 @@ public sealed class CompositionEvidenceTests
         }
     }
 
+    [TestCase("<Window/>", false, true)]
+    [TestCase("<GitModuleForm/>", false, true)]
+    [TestCase("<GitExtensionsFormBase/>", false, true)]
+    [TestCase("<GitExtensionsForm/>", false, true)]
+    [TestCase("<UserControl/>", true, true)]
+    [TestCase("<UserControl/>", false, false)]
+    public void Native_review_should_cover_windows_and_custom_drawing(string markup, bool paints, bool expected)
+        => NativePairReview.Required(markup, paints).Should().Be(expected);
+
+    [TestCase("reviewed", true)]
+    [TestCase("missing pair", false)]
+    [TestCase("same capture", false)]
+    [TestCase("changed capture", false)]
+    [TestCase("different checkout", false)]
+    [TestCase("wrong scale", false)]
+    [TestCase("no observation", false)]
+    [TestCase("wrong color", false)]
+    [TestCase("wrong dpi", false)]
+    [TestCase("wrong app", false)]
+    [TestCase("empty file", false)]
+    [TestCase("missing dimensions", false)]
+    public void Native_review_should_require_two_reviewed_pairs(string difference, bool expected)
+    {
+        using TemporaryDirectory temporary = new();
+        JsonArray pairs = [];
+        foreach ((string theme, int scale) in new[] { ("light", 100), ("dark", 150) })
+        {
+            pairs.Add(new JsonObject
+            {
+                ["theme"] = theme,
+                ["scale"] = scale,
+                ["acquisition"] = "nativeMonitor",
+                ["observation"] = "Aligned and legible.",
+                ["result"] = "passed",
+                ["winforms"] = Frame(theme, scale, "WinForms"),
+                ["avalonia"] = Frame(theme, scale, "Avalonia"),
+            });
+        }
+
+        JsonObject dark = pairs[1]!.AsObject();
+        switch (difference)
+        {
+            case "missing pair":
+                pairs.RemoveAt(1);
+                break;
+            case "same capture":
+                dark["avalonia"] = dark["winforms"]!.DeepClone();
+                break;
+            case "changed capture":
+                File.AppendAllText(Path.Combine(temporary.Path, "dark/WinForms/dialog.png"), "modified");
+                break;
+            case "different checkout":
+                dark["winforms"]!["repositoryHead"] = "other";
+                break;
+            case "wrong scale":
+                dark["scale"] = 100;
+                break;
+            case "no observation":
+                dark["observation"] = "";
+                break;
+            case "wrong color":
+                dark["result"] = "failed";
+                break;
+        }
+
+        JsonObject review = new() { ["pairs"] = pairs };
+        bool valid = NativePairReview.Validate(temporary.Path, FixtureHead, review).Length == 0;
+        valid.Should().Be(expected);
+        return;
+
+        JsonObject Frame(string theme, int scale, string app)
+        {
+            string name = $"{theme}/{app}/dialog.png";
+            string path = Path.Combine(temporary.Path, name);
+            string directory = Directory.CreateDirectory(Path.GetDirectoryName(path)!).FullName;
+            bool change = app == "Avalonia" && theme == "dark";
+            int dpi = scale * 96 / 100;
+            File.WriteAllText(Path.Combine(directory, "fixture.json"), JsonSerializer.Serialize(new
+            {
+                app = change && difference == "wrong app" ? "WinForms" : app,
+                head = FixtureHead,
+                theme,
+                dpi,
+            }));
+            if (!change || difference != "missing dimensions")
+            {
+                File.WriteAllText(Path.Combine(directory, "dialog-dimensions.json"), JsonSerializer.Serialize(new
+                {
+                    width = 1,
+                    height = 1,
+                    dpi = change && difference == "wrong dpi" ? 96 : dpi,
+                    provenance = "GetDpiForWindow",
+                }));
+            }
+
+            const string Pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+            File.WriteAllBytes(path, change && difference == "empty file" ? [] : Convert.FromBase64String(Pixel));
+            return new JsonObject
+            {
+                ["repositoryHead"] = FixtureHead,
+                ["path"] = name,
+                ["sha256"] = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))),
+            };
+        }
+    }
+
     [TestCase("complete", true)]
     [TestCase("changed sources", false)]
     [TestCase("untracked sources", false)]

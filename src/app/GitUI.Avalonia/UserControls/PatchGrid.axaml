@@ -4,13 +4,14 @@
   <Grid x:Name="columnsGrid"
         RowDefinitions="Auto,*">
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="45" />
-      <ColumnDefinition Width="48" />
+      <!-- The shared grid must measure translated headers for the original auto-sized columns. -->
+      <ColumnDefinition Width="Auto" />
+      <ColumnDefinition Width="Auto" />
       <ColumnDefinition Width="50" />
       <ColumnDefinition Width="*" />
       <ColumnDefinition Width="140" />
-      <ColumnDefinition Width="37" />
-      <ColumnDefinition Width="85" />
+      <ColumnDefinition Width="Auto" />
+      <ColumnDefinition Width="Auto" />
     </Grid.ColumnDefinitions>
     <Border x:Name="Status"
             Classes="gitextensions-list-header-cell"

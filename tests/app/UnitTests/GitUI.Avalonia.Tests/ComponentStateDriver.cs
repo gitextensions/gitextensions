@@ -46,6 +46,12 @@ internal sealed class ComponentStateDriver(Window host)
             .Where(c => InputAccessibility.IsActionable(c) || c is Expander or TreeViewItem or ListBoxItem or TabItem or GridSplitter or TreeView)];
         foreach (Control control in controls)
         {
+            // The common combo template keeps its invisible edit even in WinForms DropDownList mode.
+            if (control is TextBox { Name: "PART_EditableTextBox", TemplatedParent: ComboBox { IsEditable: false }, IsVisible: false })
+            {
+                continue;
+            }
+
             _target = $"{++Controls} {control.GetType().Name}#{control.Name}";
             if (!control.IsEffectivelyVisible || control.Bounds.Width <= 0 || control.Bounds.Height <= 0
                 || TopLevel.GetTopLevel(control) != host)
@@ -347,7 +353,14 @@ internal sealed class ComponentStateDriver(Window host)
         Control focusTarget = input is ComboBox { IsEditable: true }
             ? Part<TextBox>(input, "PART_EditableTextBox")
             : input;
-        Focus(focusTarget, () => Brush("focus", input.Foreground, WindowText));
+        Focus(focusTarget, () =>
+        {
+            Brush("focus", input.Foreground, WindowText);
+            if (input is ComboBox selector)
+            {
+                Brush("focus border", Part<Border>(selector, "Background").BorderBrush, selector.IsEditable ? Highlight : "ControlBorder");
+            }
+        });
         Disable(input, () =>
         {
             Brush("disabled", input.Background, ControlBackground);
@@ -456,7 +469,7 @@ internal sealed class ComponentStateDriver(Window host)
                 }
                 else
                 {
-                    SelectedItem(item, list as ComboBox);
+                    SelectedItem(item, list);
                     ContentPresenter caption = Part<ContentPresenter>(item, "PART_ContentPresenter");
                     list.SelectedIndex = -1;
                     Layout();
@@ -483,10 +496,12 @@ internal sealed class ComponentStateDriver(Window host)
         }
     }
 
-    private void SelectedItem(Control item, ComboBox? owner = null)
+    private void SelectedItem(Control item, SelectingItemsControl? list = null)
     {
+        ComboBox? owner = list as ComboBox;
         bool combo = item is ComboBoxItem;
-        string active = combo ? Highlight : "NativeSelectionBackground";
+        bool grid = list?.Classes.Contains("gitextensions-data-grid-rows") == true;
+        string active = combo ? Highlight : grid ? "DataGridViewSelectionBackground" : "NativeSelectionBackground";
         ContentPresenter caption = Part<ContentPresenter>(item,
             item is TreeViewItem ? "PART_HeaderPresenter" : "PART_ContentPresenter");
         Border? tree = item is TreeViewItem ? Part<Border>(item, "PART_LayoutRoot") : null;
@@ -502,18 +517,24 @@ internal sealed class ComponentStateDriver(Window host)
                 () => Brush("selected hover", tree?.Background ?? caption.Background, active),
                 () => Brush("selected pressed", tree?.Background ?? caption.Background, active));
         });
-        Brush("inactive selection", tree?.Background ?? caption.Background, combo ? Highlight : "InactiveSelectionBackground");
+        Brush("inactive selection", tree?.Background ?? caption.Background, combo || grid ? active : "InactiveSelectionBackground");
         Disable(item, () => Brush("disabled item", caption.Foreground, DisabledForeground));
     }
 
     private void SpinnerButton(RepeatButton spinner)
     {
         Border chrome = Part<Border>(spinner, "PART_SpinnerChrome");
+        PathIcon arrow = (PathIcon)spinner.Content!;
+        Brush("enabled arrow", arrow.Foreground, WindowText);
         Brush("enabled", chrome.Background, "Transparent");
         Hover(spinner,
             () => Brush("hover", chrome.Background, "ControlPointerOverBackground"),
             () => Brush("pressed", chrome.Background, "ControlPressedBackground"));
-        Disable(spinner, () => Brush("disabled", chrome.Background, "Transparent"));
+        Disable(spinner, () =>
+        {
+            Brush("disabled", chrome.Background, "Transparent");
+            Brush("disabled arrow", arrow.Foreground, DisabledForeground);
+        });
     }
 
     private void TextState(TextBox text)

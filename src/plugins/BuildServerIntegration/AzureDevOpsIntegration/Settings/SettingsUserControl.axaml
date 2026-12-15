@@ -48,7 +48,7 @@
                Grid.Row="6"
                Grid.Column="1"
                Margin="3,5"
-               Foreground="Red"
+               Classes="gitextensions-error-text"
                IsVisible="False"
                TextWrapping="Wrap"
                Text="The 'Build definition name' regular expression is not valid and won't be saved!" />

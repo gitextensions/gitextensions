@@ -65,7 +65,7 @@
       <TextBlock Text="Regexp" />
       <TextBlock x:Name="labelRegexError"
                  Margin="6,0,0,0"
-                 Foreground="Red"
+                 Classes="gitextensions-error-text"
                  IsVisible="False"
                  TextWrapping="Wrap"
                  Text="The &quot;Build Id Filter&quot; regular expression is not valid and won't be saved!" />
