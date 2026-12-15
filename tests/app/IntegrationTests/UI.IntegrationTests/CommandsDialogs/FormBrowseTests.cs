@@ -174,12 +174,13 @@ public class FormBrowseTests
 
                 form.SetWorkingDir(otherRepository.Module.WorkingDir);
 
+                // The refresh latch is reset on the UI thread after the data load has been marked as complete
                 UITest.ProcessUntil(
                     "loading the revisions of the repository switched to",
-                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete && revisionGrid.GetRevision(otherCommit) is not null,
+                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete
+                        && revisionGrid.GetRevision(otherCommit) is not null
+                        && !revisionGrid.GetTestAccessor().IsRefreshingRevisions,
                     maxMilliseconds: 10_000);
-
-                revisionGrid.GetTestAccessor().IsRefreshingRevisions.Should().BeFalse();
             });
     }
 
@@ -200,12 +201,13 @@ public class FormBrowseTests
 
                 form.GetTestAccessor().RefreshRevisions();
 
+                // The refresh latch is reset on the UI thread after the data load has been marked as complete
                 UITest.ProcessUntil(
                     "reloading the revisions",
-                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete && revisionGrid.GetRevision(newCommit) is not null,
+                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete
+                        && revisionGrid.GetRevision(newCommit) is not null
+                        && !revisionGrid.GetTestAccessor().IsRefreshingRevisions,
                     maxMilliseconds: 10_000);
-
-                revisionGrid.GetTestAccessor().IsRefreshingRevisions.Should().BeFalse();
             });
     }
 
