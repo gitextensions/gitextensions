@@ -121,7 +121,34 @@ public sealed class FormBrowseTests
             Button primary = advanced.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
             Button arrow = advanced.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_SecondaryButton");
 
-            await EditAdvancedAsync(() => Click(browse, primary, MouseButton.Left), expected: string.Empty, text: discarded, approve: false);
+            // Revision loading can finish before the toolbar has its final hit target. Send a single
+            // click to the rendered primary, without pumping layout again between the probe and press.
+            Point point = default;
+            Visual? target = null;
+            await WaitUntilAsync(() =>
+            {
+                using WriteableBitmap? frame = browse.CaptureRenderedFrame();
+                if (!primary.IsEffectivelyEnabled || !primary.IsEffectivelyVisible || primary.Bounds.Width <= 0
+                    || primary.TranslatePoint(new Rect(primary.Bounds.Size).Center, browse) is not Point center)
+                {
+                    return false;
+                }
+
+                browse.MouseMove(center);
+                point = center;
+                target = browse.InputHitTest(point) as Visual;
+                return ReferenceEquals(target, primary) || (target is not null && primary.IsVisualAncestorOf(target));
+            }, () => $"Advanced Filter primary should be under the pointer at {point}, hit {target}");
+            menu.Items.OfType<MenuItem>().Single(item => item.Name == "tsmiResetAllFilters").IsEnabled.Should().BeFalse();
+            int clicks = 0;
+            advanced.Click += (_, _) => clicks++;
+            await EditAdvancedAsync(() =>
+            {
+                browse.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
+                browse.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+                clicks.Should().Be(1, "one primary click should reach Advanced Filter");
+                menu.IsOpen.Should().BeFalse("the empty filter opens the editor directly");
+            }, expected: string.Empty, text: discarded, approve: false);
             status.Text.Should().Be("2 revisions");
             AppSettings.RevisionFilterDropdowns.Should().NotContain(discarded);
 

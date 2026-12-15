@@ -17,13 +17,15 @@ public partial class FormDonate : GitExtensionsForm
     public FormDonate()
     {
         InitializeComponent();
-        pbxDonate.PointerPressed += PictureBox1Click;
+
+        // Avalonia Border has no Click. Tapped waits for the completed gesture.
+        pbxDonate.Tapped += PictureBox1Click;
         InitializeComplete();
 
         lblText.Text = _donateText.Text;
     }
 
-    private void PictureBox1Click(object? sender, PointerPressedEventArgs e)
+    private void PictureBox1Click(object? sender, TappedEventArgs e)
     {
         OsShellUtil.OpenUrlInDefaultBrowser(DonationUrl);
     }
