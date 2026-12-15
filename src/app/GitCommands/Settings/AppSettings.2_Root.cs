@@ -220,11 +220,6 @@ public static partial class AppSettings
 
     public static TextSetting PrioritizedRemoteNames { get; } = new(RootSettingsPath, nameof(PrioritizedRemoteNames), defaultValue: "origin|upstream");
 
-    /// <summary>
-    ///  The regular expressions for branch names that get a reserved lane in the left of the revision graph.
-    /// </summary>
-    public static TextSetting ReservedLanesBranchNames { get; } = new(RootSettingsPath, nameof(ReservedLanesBranchNames), defaultValue: "main[^/]*|master[^/]*");
-
     public static BooleanSetting ProvideAutocompletion { get; } = new(RootSettingsPath, "provideautocompletion", defaultValue: true);
 
     public static BooleanSetting RebaseAutoStash { get; } = new(RootSettingsPath, "RebaseAutostash", defaultValue: false);

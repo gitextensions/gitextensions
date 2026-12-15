@@ -8,6 +8,11 @@ public static partial class AppSettings
 
     public static BooleanSetting RenderGraphWithDiagonals { get; } = new(RevisionGraphSettingsPath, nameof(RenderGraphWithDiagonals), defaultValue: true);
 
+    /// <summary>
+    ///  The regular expressions for branch names that get a reserved lane in the left of the revision graph.
+    /// </summary>
+    public static TextSetting ReservedLanesBranchNames { get; } = new(RevisionGraphSettingsPath, nameof(ReservedLanesBranchNames), defaultValue: "main[^/]*|master[^/]*");
+
     public static BooleanSetting StraightenGraphDiagonals { get; } = new(RevisionGraphSettingsPath, nameof(StraightenGraphDiagonals), defaultValue: true);
 
     /// <summary>
