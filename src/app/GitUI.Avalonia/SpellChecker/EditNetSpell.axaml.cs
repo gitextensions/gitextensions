@@ -676,7 +676,6 @@ public partial class EditNetSpell : GitModuleControl
 
         _customUnderlines.MisspelledWords.Clear();
         _customUnderlines.IllFormedLines.Clear();
-        _customUnderlines.ForegroundRanges.Clear();
         _customUnderlines.InvalidateVisual();
         TextChanged?.Invoke(this, EventArgs.Empty);
 
@@ -801,6 +800,12 @@ public partial class EditNetSpell : GitModuleControl
 
     private void TextBox_SelectionChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
+        if (e.Property == TextBox.TextProperty)
+        {
+            // Avalonia defers TextChanged until after TextAssigned can already have formatted the new text.
+            _customUnderlines.UpdateForegroundRanges((string?)e.OldValue ?? string.Empty, Text);
+        }
+
         if (e.Property == TextBox.CaretIndexProperty
             || e.Property == TextBox.SelectionStartProperty
             || e.Property == TextBox.SelectionEndProperty)

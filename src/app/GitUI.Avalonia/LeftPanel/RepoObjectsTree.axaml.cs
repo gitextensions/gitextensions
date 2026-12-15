@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -172,8 +173,8 @@ public sealed partial class RepoObjectsTree : GitModuleControl
                 Height = 23,
                 Margin = default,
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Background = Brushes.Transparent
             };
+            search[!BackgroundProperty] = new DynamicResourceExtension("GitExtensionsTransparentBrush");
             KeyboardNavigation.SetTabIndex(search, 1);
             search.OnTextEntered += () =>
             {

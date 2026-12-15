@@ -2259,6 +2259,9 @@ public sealed class FormBrowseTests
         using (form.CaptureRenderedFrame())
         {
             field.IsEffectivelyEnabled.Should().BeFalse();
+            form.TryFindResource("GitExtensionsTransparentBrush", form.ActualThemeVariant, out object? transparent).Should().BeTrue();
+            settings.Children.OfType<Button>().Where(icon => icon.Name!.StartsWith("pic", StringComparison.Ordinal))
+                .Should().NotBeEmpty().And.OnlyContain(icon => ReferenceEquals(icon.Background, transparent));
             form.TryFindResource("GitExtensionsKnownColorControlDarkBrush", form.ActualThemeVariant, out object? disabledText).Should().BeTrue();
             ((ISolidColorBrush)caption.Foreground!).Color.Should().Be(((ISolidColorBrush)disabledText!).Color);
             form.TryFindResource("GitExtensionsNativeButtonDisabledBackgroundBrush", form.ActualThemeVariant, out object? disabledBackground).Should().BeTrue();

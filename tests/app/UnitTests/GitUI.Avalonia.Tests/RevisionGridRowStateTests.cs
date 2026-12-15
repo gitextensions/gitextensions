@@ -118,6 +118,12 @@ public sealed class RevisionGridRowStateTests
         fixture.Graph.IsRowRelative(index).Should().Be(relative);
         fixture.SetSelection(revision, selected, focused);
         Control row = fixture.Row(revision);
+        if (selected)
+        {
+            row.TryFindResource("GitExtensionsTransparentBrush", row.ActualThemeVariant, out object? transparent).Should().BeTrue();
+            ((Grid)row).Background.Should().BeSameAs(transparent);
+        }
+
         DrawingColor expected = SourceForeground(gray && !relative, selected, focused);
         TextBlock[] cells = MetadataClasses.Select(name => row.GetVisualDescendants().OfType<TextBlock>()
             .Single(text => text.Classes.Contains(name))).ToArray();

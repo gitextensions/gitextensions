@@ -3,7 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
-using Avalonia.Media;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using GitCommands;
 using GitCommands.Git;
 using Image = Avalonia.Controls.Image;
@@ -89,7 +89,6 @@ public partial class GitConfigAdvancedSettingsPage : GitConfigBaseSettingsPage
             // Avalonia's Image has no Click event. Keep the icon's source click boundary on a button.
             Button helpIcon = new()
             {
-                Background = Brushes.Transparent,
                 BorderThickness = default,
                 Content = new Image { Source = Properties.Images.Information },
                 HorizontalAlignment = HorizontalAlignment.Left,
@@ -104,6 +103,7 @@ public partial class GitConfigAdvancedSettingsPage : GitConfigBaseSettingsPage
                 Padding = default,
                 IsVisible = visible
             };
+            helpIcon[!Button.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsTransparentBrush");
             AutomationProperties.SetName(helpIcon, gitSetting.DescriptionLabel.Content?.ToString());
             helpIcon.Click += (_, _) => OsShellUtil.OpenUrlInDefaultBrowser(url);
             Grid.SetColumn(helpIcon, 2);

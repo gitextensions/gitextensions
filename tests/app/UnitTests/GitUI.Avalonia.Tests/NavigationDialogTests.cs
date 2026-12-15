@@ -626,6 +626,10 @@ public sealed class NavigationDialogTests
             AvaloniaThemeSettings.ApplyAppSettings();
             using GitUI.LeftPanel.RepoObjectsTree tree = new();
             SearchControl<string> search = tree.GetLogicalDescendants().OfType<SearchControl<string>>().Single();
+            using InitializedTestForm host = new() { Content = tree };
+            host.Show();
+            search.TryFindResource("GitExtensionsTransparentBrush", search.ActualThemeVariant, out object? transparent).Should().BeTrue();
+            search.Background.Should().BeSameAs(transparent);
             search.SearchBoxBorderDefaultColor.ToArgb().Should().Be(expected.ToArgb(), "the native branch search uses the theme's invariant color adaptation");
         }
     }

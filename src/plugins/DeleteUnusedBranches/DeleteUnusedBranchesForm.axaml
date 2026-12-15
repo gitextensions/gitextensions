@@ -123,7 +123,7 @@
                 <!-- Avalonia headers need a background for pointer input across the whole cell. -->
                 <Border x:Name="nameDataGridViewTextBoxColumn"
                         Grid.Column="1"
-                        Background="Transparent"
+                        Background="{DynamicResource GitExtensionsTransparentBrush}"
                         Padding="6,4"
                         BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
                         BorderThickness="0,0,1,1">
@@ -131,7 +131,7 @@
                 </Border>
                 <Border x:Name="dateDataGridViewTextBoxColumn"
                         Grid.Column="2"
-                        Background="Transparent"
+                        Background="{DynamicResource GitExtensionsTransparentBrush}"
                         Padding="6,4"
                         BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
                         BorderThickness="0,0,1,1">
@@ -139,7 +139,7 @@
                 </Border>
                 <Border x:Name="Author"
                         Grid.Column="3"
-                        Background="Transparent"
+                        Background="{DynamicResource GitExtensionsTransparentBrush}"
                         Padding="6,4"
                         BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
                         BorderThickness="0,0,1,1">
