@@ -36997,17 +36997,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "738df09a151fe2954a72e5d768694a9618d66144",
           "evidence": [
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/MessageBoxesTests.cs",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W12-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-195035-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitUI.MessageBoxes.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Open. Open a Yes/No or suppressible prompt from an attached owner. Press default, refusal and Escape, then close the owner while the prompt is open. Open. Check returned result, that confirmation cannot resume or open another prompt on owner closure, and that only a valid verification decision changes saved suppression. Covered by named headless tests. Yes/No owner-close refusal, no follow-up prompt, and TaskDialog verification discard. MessageBoxesTests.Confirmation_input_should_only_keep_verification_after_a_button_decision exercises default, refusal and Escape. Closing the owner cancels the pending reply, and only an explicit decision updates suppression."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify button results, verification, suppression, ownership, closure and prompt sequencing. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W12-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -38486,16 +38489,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "738df09a151fe2954a72e5d768694a9618d66144",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W12-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-195035-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitUI.ScriptsEngine.FormFilePrompt.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 3,
-          "note": "Open. Open a script file prompt, tab from the file field to Browse and OK, and use the owned chooser by keys and pointer. Confirm a fixture path with Enter and click. Open. Cancel the picker, cancel the prompt and check the script did not run. Verify the approved path becomes the literal argument. Open. Verify the authored focus and dialog actions. AcceptButton is Covered by named headless tests. Picker blocks input, discards late replies and rejects an empty file prompt. ScriptsEngineTests.File_prompt_input_should_stage_only_the_approved_literal_path verifies keyboard and pointer prompt results through the Git index."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check chooser ownership, backing directory, cancellation, empty result and quoted literal paths. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W12-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -39082,16 +39089,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "738df09a151fe2954a72e5d768694a9618d66144",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W12-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-195035-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitUI.ScriptsEngine.PowerShellHelper.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 1,
-          "note": "Covered by a named headless test. Platform host selection. Open. Launch a harmless script from an isolated working directory. Verify command and arguments, the environment, and foreground (`-NoExit` and a window) or background launch. ScriptsEngineTests.PowerShell_launcher_should_run_in_the_fixture_with_the_requested_window_mode verifies foreground and background startup, arguments, working directory and environment through the script output."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify executable selection on each system and Windows launch arguments, environment and window mode. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W12-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -39236,16 +39247,20 @@
           "note": "The mapped type has no current structural findings in file path, type and member names, member order, control names, or partial-file placement."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "738df09a151fe2954a72e5d768694a9618d66144",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W12-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-195035-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitUI.ScriptsEngine.ScriptInfo.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Covered by named headless tests. Script XML contract, shipped icons, and clearing an invalid resource name. Open. Check mnemonic removal including escaped ampersands and verify changing either icon setting invalidates the cached image. External. Confirm icon lookup against a registered native file association. SettingsDialogTests.Script_icon_input_should_replace_both_sources_and_reopen_the_escaped_script_name checks the saved icon and name, with actual file associations on Windows."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check mnemonic removal, invalid icon names, both cache invalidators and embedded and file icons. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W12-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -39372,7 +39387,7 @@
     {
       "source": "src/app/GitUI/ScriptsEngine/ScriptOptionsProviderBase.cs",
       "twin": "src/app/GitUI.Avalonia/ScriptsEngine/ScriptOptionsProviderBase.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -39386,16 +39401,20 @@
           "note": "The native twin preserves the original type, member order and signatures."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "738df09a151fe2954a72e5d768694a9618d66144",
           "evidence": [
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/PluginScriptTests.cs",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W12-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-195035-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitUI.ScriptsEngine.ScriptOptionsProviderBase.functional-findings.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "2026-12-02: The default provider discovers the known application options when another loaded provider has no static metadata. Tests exercise the empty default for the registered options."
+          "note": "Verify the provider without metadata preserves registered options and scoped inputs. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W12-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -39472,17 +39491,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "85992bb7f3fa643ba1f11c6e1fc90d6748e7f294",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "738df09a151fe2954a72e5d768694a9618d66144",
           "evidence": [
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/PluginScriptTests.cs",
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/ScriptsEngineTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W12-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-195035-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitUI.ScriptsEngine.ScriptsManager.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 21,
-          "note": "Headless tests exercise the real configured self-launch aliases against the running process identity. The dotnet route preserves the managed entry assembly and the original arguments. The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The Windows script command uses the configured application path. Other hosts use the native process path and preserve managed launcher arguments when needed. 2026-12-02: Native confirmation, labelled input and file prompts cannot dispatch a script for a replacement repository. Process and plug-in completion invalidate only the active repository."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check process and plugin completion, option replacement, owner changes, stale requests and cancellation. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W12-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -39590,7 +39612,7 @@
     {
       "source": "src/app/GitUI/ScriptsEngine/SimplePrompt.Designer.cs",
       "twin": "src/app/GitUI.Avalonia/ScriptsEngine/SimplePrompt.axaml",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -39605,18 +39627,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-13",
-          "commit": "ada463a75fe4af6b89b6a3a3a52df2ce303e8623",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "738df09a151fe2954a72e5d768694a9618d66144",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
-            "eng/avalonia/parity-evidence/run-20261211/open-routes.md",
-            "eng/avalonia/parity-evidence/run-20261222/A1-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261222/A1-linux-focused.trx"
+            "eng/avalonia/parity-evidence/run-20261226/W12-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-195035-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitUI.ScriptsEngine.SimplePrompt.functional-findings.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The named Windows and Linux script input replay covers the initial value and focus, Enter, pointer approval and ordinary Escape. It replaces the selection before invoking Escape. Title-bar dismissal and Escape while a selection exists lack behavioral proof for this mapping."
+          "note": "Verify acceptance, first Escape clearing the selection, second Escape cancelling and closure discarding the draft. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W12-functional.json."
         },
         "visual": {
           "status": "verified",
