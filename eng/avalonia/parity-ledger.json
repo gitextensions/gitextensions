@@ -54932,7 +54932,22 @@
           "findingCount": 0,
           "note": "The mapped type has no current structural findings in file path, type and member names, member order, control names, or partial-file placement."
         },
-        "functional": { "status": "partial", "verifiedOn": "2026-12-09", "commit": "7ad37590056acb759d590ffd1599cb9ec670ace5", "evidence": ["tests/app/UnitTests/GitUI.Avalonia.Tests/Platform/GitProcessEnvironmentTests.cs"], "platforms": [], "findingCount": 0, "note": "Scheduled command environment has targeted regression coverage. Live plugin scheduling remains open." },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
+          "evidence": [
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitExtensions.Plugins.BackgroundFetch.BackgroundFetchPlugin.functional-findings.json"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Run opening triggers with periodic mode enabled and disabled and a timer-only trigger, verify the configured Git command in a disposable repository and check refresh, unregister and settings restoration. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
+        },
         "visual": { "status": "notApplicable", "verifiedOn": "2026-12-09", "commit": "7ad37590056acb759d590ffd1599cb9ec670ace5", "evidence": [], "platforms": [], "findingCount": 0, "note": "The scheduled command runner has no view." },
         "themingAndColor": { "status": "notApplicable", "verifiedOn": "2026-12-09", "commit": "7ad37590056acb759d590ffd1599cb9ec670ace5", "evidence": [], "platforms": [], "findingCount": 0, "note": "The scheduled command runner has no color settings." },
         "behavioralState": { "status": "unverified", "verifiedOn": "2026-12-09", "commit": "7ad37590056acb759d590ffd1599cb9ec670ace5", "evidence": [], "platforms": [], "findingCount": 0, "note": "Live timer and repository-open scheduling have no parity evidence." },
@@ -56461,16 +56476,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitExtensions.Plugins.CreateLocalBranches.CreateLocalBranchesForm.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 2,
-          "note": "Observed on Windows. Opened the Browse-owned Create local tracking branches dialog from Plugins. Open. Open Create Local Branches from Plugins. Focus the branch selection and navigate to the action by Tab. Select a remote ref by keys and pointer and create its local branch. Open. Cancel before creating another branch. Check the resulting local tracking ref, the plugin dialog owner and return to Browse. Covered by named headless tests. Creates tracking branches only for the selected remote. CreateLocalBranchesPluginTests.Create_local_branches_form_should_create_tracking_branches_for_the_selected_remote verifies the selected remote and configured tracking refs after reopening."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check selected remote, creation of tracking branches and protection against a second request during the result dialog. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -56548,16 +56567,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-02",
-          "commit": "af9d34c8e67a1dcb333e1c1ea82fbc943b4c964c",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/CreateLocalBranchesPluginTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitExtensions.Plugins.CreateLocalBranches.CreateLocalBranchesForm.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 30,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Real remote refs and Git tracking branches show one origin operation. Editing the remote and clicking again during its result message cannot create another remote's branch, including on closure."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check selected remote, creation of tracking branches and protection against a second request during the result dialog. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -56635,15 +56658,19 @@
           "note": "The portable checkbox header uses the Avalonia IsCheckedChanged event and the form handler's EventArgs. The original named event arguments class is excluded."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "This mapping is outside the class-oriented P0.4 inventory."
+          "note": "Verify the checked value through a header action and the resulting row flags. Accepted the framework event in place of a custom payload. The handler reads IsChecked from the originating checkbox and applies it to the rows. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -56705,15 +56732,19 @@
           "note": "The native checkbox named checkBoxHeaderCell is in the AXAML header. The original DataGridView column-header class is excluded."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "This mapping is outside the class-oriented P0.4 inventory."
+          "note": "Exercise the header checkbox, all-rows selection, individual choices and owned delete confirmation. Accepted the named CheckBox in the AXAML header. IsCheckedChanged updates all rows and the guarded reverse update preserves individual choices. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "partial",
@@ -56784,16 +56815,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitExtensions.Plugins.DeleteUnusedBranches.DeleteUnusedBranchesForm.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 3,
-          "note": "Observed on Windows. Opened the Browse-owned Delete obsolete branches dialog from Plugins. Open. Open Delete Unused Branches. Use Tab through criteria, Refresh and Delete; select recovered rows by keyboard and pointer. Change each filter and verify results invalidate. Open. Cancel deletion and check refs; then confirm deletion in the fixture and reopen to verify saved criteria and focus. Open. Verify the authored focus and dialog actions. CancelButton is Covered by named headless tests. Real branch search, sort, filter invalidation and confirmation ownership. DeleteUnusedBranchesPluginTests.Delete_unused_branches_input_should_invalidate_filters_and_remove_only_the_approved_local_ref checks filter input, cancellation, removal and the reopened refs."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check criteria, header sorting, scan invalidation, local and remote targets, recovery and confirmation ownership. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "partial",
@@ -56864,17 +56899,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "c1209a26731d0799ee58aa8139964c6dd6ce5e90",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/DeleteUnusedBranchesPluginTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitExtensions.Plugins.DeleteUnusedBranches.DeleteUnusedBranchesForm.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 264,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Native OnLoad initializes the original filter settings and search. The source-named checkbox header updates all branch rows, the named row handler updates its branch and the count, and filter changes clear rows while retaining the original search prompt. The native status region keeps Designer ownership of the displayed label. Branch metadata reads use the exact local or remote-tracking ref, and remote deletion names the branch ref so a same-named tag is preserved. A filter change cancels its previous scan before the dialog accepts a replacement search. The remote scan omits tracking refs that match more than one configured remote namespace. Actual repositories verify a same-named tag, a remote change during modal confirmation, and a remote tip change both during metadata loading and after publication. Session ref tests verify the default and opt-in filter, age selection, translated warning and continuing past a locked ref. Native dialogs remain open. The native delete button delivers confirmation on the dispatcher. Tests exercise duplicate dispatch and closing during confirmation against disposable local Git repositories."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check criteria, header sorting, scan invalidation, local and remote targets, recovery and confirmation ownership. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "partial",
@@ -57034,16 +57072,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitExtensions.Plugins.FindLargeFiles.FindLargeFilesForm.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 3,
-          "note": "Observed on Windows. Opened the Browse-owned Find large files dialog from Plugins. Open. Open Find Large Files. Tab through scan constraints and results, select the target and inspect the Delete route. Decline cleanup once and confirm only on a disposable copy. Open. Cancel or close the owned plugin during scanning and verify it stops publishing rows. Reopen and check the persisted scan options. Open. Verify the authored focus and dialog actions. CancelButton is Covered by named headless tests. Operation stays with the approved paths and originating window. FindLargeFilesPluginTests.Large_file_threshold_input_should_keep_the_repository_setting_and_limit_the_next_scan verifies the persisted filter. The suite checks selected-path cleanup in a disposable history and publishes rows while a later scan is pending."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Exercise repository scans, incremental rows, script generation, approved paths, window lifetime and reporting after failure. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "partial",
@@ -57114,17 +57156,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "af9d34c8e67a1dcb333e1c1ea82fbc943b4c964c",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/FindLargeFilesPluginTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitExtensions.Plugins.FindLargeFiles.FindLargeFilesForm.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 156,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The original OnLoad starts the owned cancellable scan. Native collection notifications add visible results before later revisions finish. Repeated blobs and packed sizes update the realized row, and the source progress and delete controls finish with the scan. The original test accessor retains the Windows generator, while the POSIX script stays on its portable execution route. The native confirmation offers one generated deletion plan, isolates changed file selections, and discards the answer after closure. The scan failure dialog opens after the scan and progress have settled."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Exercise repository scans, incremental rows, script generation, approved paths, window lifetime and reporting after failure. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "partial",
@@ -57456,16 +57501,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitExtensions.Plugins.ReleaseNotesGenerator.ReleaseNotesGeneratorForm.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 3,
-          "note": "Observed on Windows. Opened the Browse-owned Release Notes Generator dialog from Plugins. Open. Open Release Notes Generator. Navigate the range or filter fields and Generate. Select/copy output using text, tab-separated, space-separated and HTML actions. Open. Close and reopen with the same repository. Check the saved options and that generation/copy did not mutate Git history. Open. Verify the authored focus and dialog actions. AcceptButton is Covered by named headless tests. Real Git-log generation and clipboard retention through input changes. ReleaseNotesGeneratorPluginTests.Release_notes_copy_should_keep_the_generated_range_after_the_inputs_change checks the generated range and copied output formats through routed input."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify ranges, plain text, HTML encoding, copy after inputs change and clearing empty results. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -57535,16 +57584,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "c1209a26731d0799ee58aa8139964c6dd6ce5e90",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/ReleaseNotesGeneratorPluginTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitExtensions.Plugins.ReleaseNotesGenerator.ReleaseNotesGeneratorForm.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 214,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The real Generate and Copy HTML buttons keep the completed revision range with the exported rows and encode the HTML header. A subsequent empty result clears the controls."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Verify ranges, plain text, HTML encoding, copy after inputs change and clearing empty results. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -57986,19 +58039,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "a914354a4ecfa2cf7b580bf164ff71e658359799",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/GitImpactPluginTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitExtensions.Plugins.GitImpact.ImpactLoader.functional-findings.json"
           ],
           "platforms": [
-            "linux",
-            "windows"
+            "windows",
+            "linux"
           ],
-          "findingCount": 56,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. The 2026-12-01 focused review covers this behavior. The native main repository load can publish commits while live submodule discovery is pending. Both operations remain owned by the loader and its cancellation token. Broader interaction and native desktop evidence remain open. The recorded earlier finding count describes the historical inventory."
+          "findingCount": 0,
+          "note": "Verify author history, partial publication during submodule discovery, cancellation and joining the owned request. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -58223,15 +58277,19 @@
           "note": "The portable chart carries lightness calculations inside PieChart3D.AdjustLightness and GetBrightness. The original ColorUtil type is excluded."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "This mapping is outside the class-oriented P0.4 inventory."
+          "note": "Verify lightness correction on the rendered chart against the independently calculated expected edge color. Accepted the inline AdjustLightness implementation in PieChart3D. The channels scale toward black for a negative factor and toward white for a positive factor. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -58289,15 +58347,19 @@
           "note": "The portable chart resolves its edge pen in PieChart3D.CreatePen. The original EdgeColor type is excluded."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "This mapping is outside the class-oriented P0.4 inventory."
+          "note": "Verify the rendered slice and darkened outline through the chart consumer. Accepted pen selection in the drawing path. The same threshold and correction factors select contrast, and a null pen omits the edge. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -58355,15 +58417,19 @@
           "note": "The portable chart uses Avalonia geometry and point containment. The original GDI GraphicsUtil type is excluded."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "This mapping is outside the class-oriented P0.4 inventory."
+          "note": "Verify fitted height, displacement and hit extents in the consumer. Accepted computing the fitted bounds in PieChart3D where Avalonia has immutable points and rectangles. The chart consumes the resulting bounds directly. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -58421,16 +58487,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "c1209a26731d0799ee58aa8139964c6dd6ce5e90",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/GitStatisticsPluginTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitExtensions.Plugins.GitStatistics.PieChart.PieChart3D.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 173,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. Wave 6 headless tests exercise constructor height, mutable bounds and displaced fitting through the actual drawing and hit-test routes, plus debug displacement assertions. Native visual confirmation and structural findings remain open. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md. The native chart owns managed slice geometry. The replacement-data test verifies that previous chart coordinates stop serving hover and selection before the new data renders."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check bounds, hit testing, displacement, resizing, style updates, outlines and selection. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -58499,16 +58569,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-01",
-          "commit": "c1209a26731d0799ee58aa8139964c6dd6ce5e90",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/GitStatisticsPluginTests.cs"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitExtensions.Plugins.GitStatistics.PieChart.PieChartControl.functional-findings.json"
           ],
-          "platforms": [],
-          "findingCount": 77,
-          "note": "The P0.4 functional inventory found member/event/menu/hotkey/settings/translation differences. B131-009 exercises a non-square plot through the actual pointer route. The original named Paint, Resize and mouse actions enter through Avalonia render, size and pointer callbacks. Native tooltip and full state review remain open. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md. Headless tests replace and clear chart data through the real control after a slice is highlighted and verify the current tooltip, value and tag."
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "Check selection, hover, replacement, side hits and tooltip expiry on rendered data. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "verified",
@@ -58589,15 +58663,19 @@
           "note": "The original public IDisposable PieSlice is replaced by the protected nested PieChart3D.PieSlice record and the chart's draw methods."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "This mapping is outside the class-oriented P0.4 inventory."
+          "note": "Verify top, bottom, cut sides, periphery and displaced slices, including tooltip and selection targets. Accepted the nested slice model and chart-owned drawing and hit testing. The consuming chart handles the faces, angles and displacement without GDI objects. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "notApplicable",
@@ -58655,15 +58733,20 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-08-05",
-          "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
+          "status": "verified",
+          "verifiedOn": "2026-12-15",
+          "commit": "a627c556db828fb5c88ccc8ef0ad2173ca956b79",
           "evidence": [
-            "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
+            "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json",
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitExtensions.Plugins.GitStatistics.PieChart.Quadrilateral.functional-findings.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "This mapping is outside the class-oriented P0.4 inventory."
+          "note": "Check the four points and optional closing outline. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
           "status": "notApplicable",

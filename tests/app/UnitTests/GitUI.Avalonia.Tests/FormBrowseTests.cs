@@ -1897,6 +1897,45 @@ public sealed class FormBrowseTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    [TestCase(0, true)]
+    [TestCase(60, true)]
+    [TestCase(5, false)]
+    public async Task Background_fetch_should_run_the_configured_command_and_notify_after_success(int interval, bool onOpen)
+    {
+        using GitModuleTestHelper repository = new("scheduled-fetch");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "fixture" }).Should().BeTrue();
+        SettingsSource settings = Substitute.For<SettingsSource>();
+        IGitPluginSettingsContainer container = Substitute.For<IGitPluginSettingsContainer>();
+        container.GetSettingsSource().Returns(settings);
+        BackgroundFetchPlugin plugin = new() { SettingsContainer = container };
+        ISetting[] options = plugin.GetSettings().ToArray();
+        settings.GetValue(options[0].Name).Returns("branch scheduled");
+        settings.GetValue(options[1].Name).Returns(interval.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        settings.GetValue(options[2].Name).Returns("true");
+        settings.GetValue(options[4].Name).Returns(onOpen ? "true" : "false");
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        TaskCompletionSource refreshed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        commands.RepoChangedNotifier.When(notifier => notifier.Notify()).Do(_ => refreshed.TrySetResult());
+
+        plugin.Register(commands);
+        try
+        {
+            await refreshed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("show-ref") { "--verify", "--quiet", "refs/heads/scheduled" }).Should().BeTrue();
+            commands.RepoChangedNotifier.Received(1).Notify();
+        }
+        finally
+        {
+            plugin.Unregister(commands);
+        }
+
+        container.Received(1).SetSettingsSource(null);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     [TestCase(typeof(AutoCompileSubModulesPlugin), 3)]
     [TestCase(typeof(BackgroundFetchPlugin), 5)]
     [TestCase(typeof(DeleteUnusedBranchesPlugin), 10)]
