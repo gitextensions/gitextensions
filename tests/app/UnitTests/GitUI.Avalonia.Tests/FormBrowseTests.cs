@@ -8999,6 +8999,81 @@ public sealed class FormBrowseTests
     }
 
     [AvaloniaTest]
+    public async Task Browse_compare_to_branch_should_discard_a_draft_and_open_the_chosen_range()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        ObjectId common = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("checkout -q -b comparison-branch").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --allow-empty -q -m comparison").Should().BeTrue();
+        ObjectId branch = module.GetCurrentCheckout();
+        module.GitExecutable.RunCommand("checkout -q -b current-branch HEAD~1").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --allow-empty -q -m current").Should().BeTrue();
+        ObjectId head = module.GetCurrentCheckout();
+        using FormBrowse browse = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        FormDiff? comparison = null;
+        Exception? failure = null;
+        int opened = 0;
+        using IDisposable diffs = Window.WindowOpenedEvent.AddClassHandler<FormDiff>((diff, _) => comparison = diff);
+        using IDisposable pickers = Window.WindowOpenedEvent.AddClassHandler<FormCompareToBranch>((picker, _) =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                try
+                {
+                    opened++;
+                    BranchSelector selector = picker.FindControl<BranchSelector>("branchSelector")!;
+                    Click(picker, selector.FindControl<RadioButton>("LocalBranch")!, MouseButton.Left);
+                    ComboBox branches = selector.FindControl<ComboBox>("Branches")!;
+                    branches.Items.OfType<string>().Should().Contain("comparison-branch");
+                    TextBox edit = branches.GetVisualDescendants().OfType<TextBox>().Single();
+                    Click(picker, edit, MouseButton.Left);
+                    picker.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+                    picker.KeyTextInput(opened == 1 ? "discard-me" : "comparison-branch");
+                    if (opened == 1)
+                    {
+                        picker.PressKey(Key.Escape, PhysicalKey.Escape);
+                    }
+                    else
+                    {
+                        branches.Text.Should().Be("comparison-branch");
+                        Click(picker, picker.FindControl<Button>("btnCompare")!, MouseButton.Left);
+                        picker.BranchCommit.Should().Be(branch);
+                    }
+
+                    picker.IsVisible.Should().BeFalse();
+                }
+                catch (Exception ex)
+                {
+                    failure = ex;
+                    picker.Close();
+                }
+            }));
+
+        browse.Show();
+        try
+        {
+            await WaitUntilAsync(() => browse.RevisionGrid.SelectedRevision?.ObjectId == head);
+            browse.RevisionGrid.ExecuteCommand(RevisionGridControl.Command.CompareToBranch).Should().BeTrue();
+            failure.Should().BeNull();
+            opened.Should().Be(1);
+            comparison.Should().BeNull();
+            browse.RevisionGrid.ExecuteCommand(RevisionGridControl.Command.CompareToBranch).Should().BeTrue();
+            failure.Should().BeNull();
+            opened.Should().Be(2);
+            comparison.Should().NotBeNull();
+            comparison!.GetTestAccessor().FirstId.Should().Be(branch);
+            comparison.GetTestAccessor().SecondId.Should().Be(head);
+            CheckBox merge = comparison.FindControl<CheckBox>("ckCompareToMergeBase")!;
+            merge.IsEnabled.Should().BeTrue();
+            merge.Content!.ToString().Should().Contain(common.ToShortString());
+        }
+        finally
+        {
+            comparison?.Close();
+            browse.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task Browse_compare_to_branch_should_ignore_an_accepted_result_after_switching_repositories()
     {
         GitModule first = CreateRepositoryWithInitialCommit();
