@@ -56,6 +56,56 @@ public sealed class AvatarTests
     }
 
     [AvaloniaTest]
+    public async Task GithubAvatarProvider_should_preserve_user_identity_and_reject_unrequested_identicons()
+    {
+        IAvatarDownloader downloader = Substitute.For<IAvatarDownloader>();
+        GithubAvatarProvider github = new(downloader, onlySupplyNoReply: true);
+        const string user = "123+some-user@users.noreply.github.com";
+        const string address = "user+tag@example.com";
+        InitialsAvatarProvider initials = new();
+        byte[] large = (await initials.GetAvatarAsync(user, "Example", 420))!;
+        byte[] small = (await initials.GetAvatarAsync(user, "Example", 32))!;
+        AvatarImage.GetPixelSize(large).Should().Be(new PixelSize(420, 420));
+        (await github.GetAvatarAsync(address, null, 32)).Should().BeNull();
+        await downloader.DidNotReceiveWithAnyArgs().DownloadImageAsync(null);
+
+        Uri account = new("https://avatars.githubusercontent.com/some-user?s=32");
+        Uri requested = new("https://avatars.githubusercontent.com/some-user?s=420");
+        Uri regular = new("https://avatars.githubusercontent.com/u/e?email=user%2btag%40example.com&s=32");
+        downloader.DownloadImageAsync(account).Returns(Task.FromResult<byte[]?>(large), Task.FromResult<byte[]?>(small));
+        downloader.DownloadImageAsync(requested).Returns(Task.FromResult<byte[]?>(large));
+        downloader.DownloadImageAsync(regular).Returns(Task.FromResult<byte[]?>(small));
+        (await github.GetAvatarAsync(user, null, 32)).Should().BeNull();
+        (await github.GetAvatarAsync(user, null, 32)).Should().BeSameAs(small);
+        (await github.GetAvatarAsync(user, null, 420)).Should().BeSameAs(large);
+        (await new GithubAvatarProvider(downloader).GetAvatarAsync(address, null, 32)).Should().BeSameAs(small);
+    }
+
+    [Test]
+    public async Task GithubAvatarProvider_should_allow_fallback_for_missing_canceled_and_rate_limited_downloads()
+    {
+        const string address = "user@users.noreply.github.com";
+        IAvatarDownloader downloader = Substitute.For<IAvatarDownloader>();
+        IAvatarProvider fallback = Substitute.For<IAvatarProvider>();
+        byte[] image = [1, 2, 3];
+        fallback.GetAvatarAsync(address, null, 32).Returns(Task.FromResult<byte[]?>(image));
+        Uri account = new("https://avatars.githubusercontent.com/user?s=32");
+        downloader.DownloadImageAsync(account).Returns(
+            Task.FromResult<byte[]?>(null),
+            Task.FromCanceled<byte[]?>(new CancellationToken(canceled: true)),
+            Task.FromException<byte[]?>(new HttpRequestException("Rate limited", null, HttpStatusCode.TooManyRequests)));
+        ChainedAvatarProvider chain = new(new GithubAvatarProvider(downloader), fallback);
+
+        for (int request = 0; request < 3; request++)
+        {
+            (await chain.GetAvatarAsync(address, null, 32)).Should().BeSameAs(image);
+        }
+
+        await downloader.Received(3).DownloadImageAsync(account);
+        await fallback.Received(3).GetAvatarAsync(address, null, 32);
+    }
+
+    [AvaloniaTest]
     public async Task GravatarProvider_should_hash_normalized_addresses_during_concurrent_requests()
     {
         const string expectedHash = "b4c9a289323b21a01c3e940f150eb9b8c542587f1abfd8f0e1cc1ffc5e475514";
