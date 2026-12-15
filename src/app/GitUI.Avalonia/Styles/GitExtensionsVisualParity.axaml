@@ -1661,23 +1661,28 @@
     <Setter Property="TextElement.Foreground" Value="{Binding $parent[TabItem].Foreground}" />
   </Style>
   <!-- RichEdit's automatic link foreground follows the native theme, not Fluent's blue link palette. -->
+  <Style Selector="compat|XhtmlTextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource GitExtensionsNativeEditSelectionBackgroundBrush}" />
+    <Setter Property="SelectionForegroundBrush" Value="{DynamicResource GitExtensionsNativeEditSelectionForegroundBrush}" />
+  </Style>
+  <Style Selector="compat|XhtmlTextBlock:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
+  </Style>
   <Style Selector="HyperlinkButton">
+    <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeLinkForegroundBrush}" />
   </Style>
   <Style Selector="compat|XhtmlTextBlock HyperlinkButton">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsXhtmlLinkForegroundBrush}" />
   </Style>
-  <Style Selector="HyperlinkButton.gitextensions-native-link-label">
-    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeLinkForegroundBrush}" />
-    <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />
+  <Style Selector="HyperlinkButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{Binding $parent[HyperlinkButton].Foreground}" />
   </Style>
-  <Style Selector="HyperlinkButton.gitextensions-native-link-label:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeLinkForegroundBrush}" />
-  </Style>
-  <Style Selector="HyperlinkButton.gitextensions-native-link-label:pressed /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="HyperlinkButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeLinkActiveBrush}" />
   </Style>
-  <Style Selector="HyperlinkButton.gitextensions-native-link-label:disabled /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="HyperlinkButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
   </Style>
   <Style Selector="TabItem.gitextensions-dialog-tab">
@@ -2785,6 +2790,9 @@
   <Style Selector="ToggleButton:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
   </Style>
+  <Style Selector="ToggleButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
+  </Style>
   <!-- The native ToolStrip renderer paints a distinct blue outlined hover, not the
        Fluent gray button hover. Keep this after the general button states so it wins. -->
   <Style Selector="Button.gitextensions-toolbar-button:pointerover,
@@ -2794,6 +2802,10 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsToolStripPointerOverBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
     <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="DropDownButton.gitextensions-toolbar-button:not(.gitextensions-native-toolstrip-drop-down-button):pointerover /template/ Border#RootBorder">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsToolStripPointerOverBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
   </Style>
   <Style Selector="Button.gitextensions-toolbar-button:pointerover /template/ ContentPresenter#PART_ContentPresenter,
                    ToggleButton.gitextensions-toolbar-button:pointerover /template/ ContentPresenter#PART_ContentPresenter,
@@ -3582,6 +3594,9 @@
     <Setter Property="Background" Value="Transparent" />
   </Style>
 
+  <Style Selector="TreeView">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+  </Style>
   <Style Selector="ListBox:disabled, TreeView:disabled, TabControl:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
   </Style>

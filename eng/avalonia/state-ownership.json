@@ -722,5 +722,49 @@
   "src/app/GitUI/BrowseForPrivateKey.cs": {
     "reason": "BrowseForPrivateKey supplies filter options to the shared picker and returns its result. The owner dialog controls retry and cancel.",
     "sha256": "76991536874aec398754bfa6f2f067d1270115f8efb445d27d7d1d8f7161648f"
+  },
+  "src/app/GitUI/Editor/ContinuousScrollEventManager.cs": {
+    "reason": "Throttles top and bottom scroll notifications using timestamps and modifiers. The editor owns the scrolling surface.",
+    "sha256": "e49a385e78cb5be8211a98142fa03ae69976e842291805bb13f2effc8ca95c99"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/Graph/Rendering/Context.cs": {
+    "reason": "The revision graph passes a drawing context, pen, dimensions and configuration by value. This record has no interactive state.",
+    "sha256": "179569cc7f0e99f9d0c6c4f89f05413a9fca9f7276cb5f20746260b366b91f3f"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/RefLabelIcon.cs": {
+    "reason": "Only enumerates the icon identifiers. The revision grid draws the label and handles its selection.",
+    "sha256": "2cc2dad76a14c6be34c4fb10828cd7b18ab460097ec4711364cb03ef3759919b"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/GroupSettingsPage.cs": {
+    "reason": "The settings group supplies a title and page reference. Its GuiControl is always null.",
+    "sha256": "299ec7b954eebc1d8c69219b0b71cd2d93b699c066f5160ee454243e5f0a959e"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/SettingsGroupPages.cs": {
+    "reason": "These descriptors name the settings groups and resolve their page references. The settings tree owns the interactive nodes.",
+    "sha256": "4c843741b44cfd83157a95a288fdd165085891966954f47c70c7fb5f9337f47f"
+  },
+  "src/app/GitUI/UserControls/Settings/ToolTipIcon.cs": {
+    "reason": "The enum identifies the Information and Warning icons. The tooltip host owns the popup.",
+    "sha256": "54a86eb2031fee6953b5a5700bf17ecf4f3897c02ad802267b8cea6352a23728"
+  },
+  "src/app/GitUI/NestedSplitterManager.cs": {
+    "reason": "Prefixes a splitter registration key before forwarding to SplitterManager. It creates no splitters and retains no selection or focus.",
+    "sha256": "20a88149ca46c0f3b7a196f491a153684a5bfe838dcd0ec72e66dad34f563e0e"
+  },
+  "src/app/GitUI/Theming/SystemBrushesCache.cs": {
+    "reason": "Caches immutable brushes by color. It has no control, interaction or state-dependent brush selection.",
+    "sha256": "f3ad015f88b86ea7b161caad8049a0201a1a3296265347790959cdb8de44fbdf"
+  },
+  "src/app/GitUI/SettingControlBindings/NumberSettingControlBinding.cs": {
+    "reason": "Only stores the shared placeholder text. The separate numeric and text binding types create the editors.",
+    "sha256": "707ff38aa74ef807de089d41149d18bda2367a94f97969be790d50d7c28edc29"
+  },
+  "src/app/GitUI/WindowsThumbnailToolbarButton.cs": {
+    "reason": "The immutable descriptor carries a caption, image and click delegate. The taskbar host creates and updates the button.",
+    "sha256": "29ff75bac55b994fbff55885b4a2db98367f7f90c3f0fbb2c4bf5f3b8c673124"
+  },
+  "src/app/GitUI/WindowsThumbnailToolbarButtons.cs": {
+    "reason": "Aggregates the four immutable command descriptors. It has no UI element or changeable button state.",
+    "sha256": "971c31d57c54acc82969d20c228d587e8bb4d94b9cba15b87b6fbdc39c406283"
   }
 }

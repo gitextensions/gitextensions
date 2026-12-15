@@ -8,7 +8,11 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using GitCommands;
 using GitExtUtils.GitUI.Theming;
+using GitUI;
 using GitUI.Compat;
+using Microsoft.VisualStudio.Threading;
+using NSubstitute;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -22,6 +26,11 @@ public sealed partial class PreviewabilityTests
         AppSettings.ThemeVariations = ThemeVariations.None;
         AvaloniaThemeSettings.ApplyAppSettings();
         SetDesignMode(true);
+        // Opening settings and toggling destructive options can ask for confirmation in the isolated audit.
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        messages.Show(default, default, default, default, default, default).ReturnsForAnyArgs(WinFormsShims.DialogResult.No);
+        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        using JoinableTaskContext context = new();
         int passed = 0;
         foreach (ViewDescriptor view in GetViewDescriptors(includeAllProjects: true))
         {
@@ -29,7 +38,16 @@ public sealed partial class PreviewabilityTests
             PreviewabilityResult result = RenderPreview(view, (host, content) =>
             {
                 driver = new ComponentStateDriver(host);
-                driver.Inspect(content);
+                // Designer construction needs no command context, but editing a live filter schedules work.
+                ThreadHelper.JoinableTaskContext = context;
+                try
+                {
+                    driver.Inspect(content);
+                }
+                finally
+                {
+                    ThreadHelper.JoinableTaskContext = null!;
+                }
             });
             List<string> issues = [.. driver?.Issues ?? []];
             if (result.Status != "passed")
@@ -73,7 +91,10 @@ public sealed partial class PreviewabilityTests
         TextBox editor = new() { Text = "Original", IsReadOnly = true };
         HyperlinkButton link = new() { Content = "Link", Classes = { "gitextensions-native-link-label" } };
         NumericUpDown number = new() { Value = 10 };
-        StackPanel content = new() { Children = { button, editor, link, number } };
+        HyperlinkButton plain = new() { Content = "Privacy" };
+        XhtmlTextBlock block = new();
+        block.SetXHTMLText("Revision");
+        StackPanel content = new() { Children = { button, editor, link, number, plain, block } };
         Window host = new() { Content = content };
         try
         {
@@ -87,6 +108,8 @@ public sealed partial class PreviewabilityTests
             driver.Checks.Should().Contain(entry => entry.Contains("read only GitExtensionsReadOnlyTextInputBackgroundBrush"));
             driver.Checks.Should().Contain(entry => entry.Contains("pressed GitExtensionsNativeLinkActiveBrush"));
             driver.Checks.Count(entry => entry.Contains("disabled arrow GitExtensionsDisabledForegroundBrush")).Should().Be(2);
+            block.SelectionStart.Should().Be(block.SelectionEnd);
+            block.GetPlainText().Should().Be("Revision");
             editor.IsReadOnly.Should().BeTrue();
             editor.Text.Should().Be("Original");
             button.IsEnabled.Should().BeTrue();
@@ -104,7 +127,10 @@ public sealed partial class PreviewabilityTests
         IconSplitButton split = new() { Content = "Filter", Classes = { "gitextensions-toolbar-button" } };
         ScrollBar scroll = new() { Height = 140, AllowAutoHide = false, Maximum = 100, ViewportSize = 10 };
         Button tool = new() { Content = "Diff", Classes = { "gitextensions-toolbar-button" } };
-        StackPanel content = new() { Children = { editor, split, scroll, tool } };
+        ToggleButton toggle = new() { Content = "Check", IsChecked = true, Classes = { "gitextensions-toolbar-button" } };
+        IconDropDownButton dropDown = new() { Content = "More", Classes = { "gitextensions-toolbar-button" } };
+        IconDropDownButton nativeDropDown = new() { Content = "Menu", UseNativeToolStripLayout = true, Classes = { "gitextensions-toolbar-button" } };
+        StackPanel content = new() { Children = { editor, split, scroll, tool, toggle, dropDown, nativeDropDown } };
         using InitializedTestForm form = new() { Content = content, Width = 480, Height = 360 };
         form.Show();
         Dispatcher.UIThread.RunJobs();
@@ -121,6 +147,8 @@ public sealed partial class PreviewabilityTests
         scroll.Value.Should().Be(0);
         driver.Checks.Should().Contain(entry => entry.Contains("#PART_PageUpButton pressed page GitExtensionsTransparentBrush"));
         driver.Checks.Should().Contain(entry => entry.Contains("#PART_PageDownButton pressed page GitExtensionsTransparentBrush"));
+        toggle.IsChecked.Should().BeTrue();
+        driver.Checks.Should().Contain(entry => entry.Contains("ToggleButton# checked GitExtensionsToolStripCheckedBackgroundBrush"));
         editor.SelectedText.Should().Be("rig");
         editor.Text.Should().Be("Original");
     }
@@ -170,6 +198,33 @@ public sealed partial class PreviewabilityTests
         {
             host.Close();
         }
+    }
+
+    [AvaloniaTest]
+    public void State_driver_should_realize_empty_and_hidden_lists_and_restore_their_sources()
+    {
+        string[] source = [];
+        ListBox list = new() { ItemsSource = source, Height = 64, Classes = { "gitextensions-data-grid-rows" } };
+        TreeView tree = new() { Height = 64, Classes = { "gitextensions-native-tree" } };
+        Button button = new() { Content = "Action", IsVisible = false };
+        StackPanel content = new() { Children = { list, tree, button }, IsEnabled = false };
+        using InitializedTestForm form = new() { Content = content, Width = 360, Height = 300 };
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        ComponentStateDriver driver = new(form);
+        driver.Inspect(content);
+        driver.Issues.Should().BeEmpty();
+        driver.Checks.Should().Contain(entry => entry.Contains("selected background GitExtensionsDataGridViewSelectionBackgroundBrush"));
+        driver.Checks.Should().Contain(entry => entry.Contains("selected foreground GitExtensionsFileStatusSelectionForegroundBrush"));
+        driver.Checks.Should().Contain(entry => entry.Contains("expanded GitExtensionsWindowTextBrush"));
+        driver.Checks.Should().Contain(entry => entry.Contains("pressed GitExtensionsControlPressedBackgroundBrush"));
+        list.ItemsSource.Should().BeSameAs(source);
+        list.SelectedIndex.Should().Be(-1);
+        tree.ItemsSource.Should().BeNull();
+        tree.ItemCount.Should().Be(0);
+        button.IsVisible.Should().BeFalse();
+        content.IsEnabled.Should().BeFalse();
     }
 
     [AvaloniaTest]

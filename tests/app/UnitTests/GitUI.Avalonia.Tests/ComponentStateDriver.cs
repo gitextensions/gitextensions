@@ -1,3 +1,4 @@
+using System.Reactive.Disposables;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
@@ -27,6 +28,7 @@ internal sealed class ComponentStateDriver(Window host)
     private const string WindowText = "WindowText";
 
     private readonly List<string> _checks = [];
+    private readonly HashSet<Control> _measuredItems = [];
     private readonly SortedSet<string> _issues = new(StringComparer.Ordinal);
     private string _target = string.Empty;
 
@@ -47,6 +49,12 @@ internal sealed class ComponentStateDriver(Window host)
             .Where(c => InputAccessibility.IsActionable(c) || c is Expander or TreeViewItem or ListBoxItem or TabItem or GridSplitter or TreeView)];
         foreach (Control control in controls)
         {
+            // Selection already exercised these containers before the popup closed or virtualization recycled them.
+            if (_measuredItems.Contains(control))
+            {
+                continue;
+            }
+
             // The common combo template keeps its invisible edit even in WinForms DropDownList mode.
             if (control is TextBox { Name: "PART_EditableTextBox", TemplatedParent: ComboBox { IsEditable: false }, IsVisible: false })
             {
@@ -58,16 +66,26 @@ internal sealed class ComponentStateDriver(Window host)
             ScrollBar? scroll = control is RepeatButton { Name: "PART_PageUpButton" or "PART_PageDownButton", IsEffectivelyVisible: true }
                 && (control.Bounds.Width <= 0 || control.Bounds.Height <= 0) ? control.FindAncestorOfType<ScrollBar>() : null;
             double position = scroll?.Value ?? 0;
+            Popup? popup = control.GetLogicalAncestors().OfType<Popup>().FirstOrDefault(p => !p.IsOpen);
             try
             {
+                if (popup is not null)
+                {
+                    popup.IsOpen = true;
+                    Layout();
+                }
+
+                using IDisposable available = MakeAvailable(control);
                 if (scroll is not null)
                 {
                     scroll.SetCurrentValue(RangeBase.ValueProperty, (scroll.Minimum + scroll.Maximum) / 2);
                     Layout();
                 }
 
-                if (!control.IsEffectivelyVisible || control.Bounds.Width <= 0 || control.Bounds.Height <= 0
-                    || TopLevel.GetTopLevel(control) != host)
+                TopLevel? owner = TopLevel.GetTopLevel(control);
+                // An empty auto-sized list acquires its extent when Select supplies rows.
+                if (!control.IsEffectivelyVisible || (control is not ListBox { ItemCount: 0 } && !HasExtent(control))
+                    || owner is null || (owner != host && (popup?.Child is null || owner != TopLevel.GetTopLevel(popup.Child))))
                 {
                     Fail("not realized in this preview");
                     continue;
@@ -84,6 +102,15 @@ internal sealed class ComponentStateDriver(Window host)
                 if (scroll is not null)
                 {
                     scroll.SetCurrentValue(RangeBase.ValueProperty, position);
+                }
+
+                if (popup is not null)
+                {
+                    popup.IsOpen = false;
+                }
+
+                if (scroll is not null || popup is not null)
+                {
                     Layout();
                 }
             }
@@ -94,6 +121,8 @@ internal sealed class ComponentStateDriver(Window host)
             Fail("no state measurement");
         }
     }
+
+    private static bool HasExtent(Control control) => control.Bounds.Width > 0 && control.Bounds.Height > 0;
 
     private static T Part<T>(Control control, string name)
         where T : Control
@@ -131,13 +160,14 @@ internal sealed class ComponentStateDriver(Window host)
         bool native = chrome is not null;
         // The split template leaves both buttons transparent over the shared owner at rest.
         bool splitPart = button.TemplatedParent is SplitButton && button.Name is "PART_PrimaryButton" or "PART_SecondaryButton";
-        Brush("enabled", Background(), splitPart ? "Transparent" : native ? "NativeButtonBackground" : ControlBackground);
+        bool clear = button.Classes.Contains("filestatus-filter-delete");
+        Brush("enabled", Background(), clear ? "WindowBackground" : splitPart ? "Transparent" : native ? "NativeButtonBackground" : ControlBackground);
         Brush("caption", button.Foreground, ControlForeground);
         Hover(button, () =>
         {
-            Brush("hover", Background(), native ? "NativeButtonPointerOverBackground" : "ControlPointerOverBackground");
+            Brush("hover", Background(), clear ? "WindowBackground" : native ? "NativeButtonPointerOverBackground" : "ControlPointerOverBackground");
             Brush("hover border", BorderBrush(), native ? "NativeButtonPointerOverBorder" : Highlight);
-        }, () => Brush("pressed", Background(), native ? "NativeButtonPressedBackground" : "ControlPressedBackground"));
+        }, () => Brush("pressed", Background(), clear ? "WindowBackground" : native ? "NativeButtonPressedBackground" : "ControlPressedBackground"));
         if (button.Focusable)
         {
             Focus(button, () =>
@@ -157,7 +187,7 @@ internal sealed class ComponentStateDriver(Window host)
 
         Disable(button, () =>
         {
-            Brush("disabled", Background(), native ? "NativeButtonDisabledBackground" : ControlBackground);
+            Brush("disabled", Background(), clear ? "WindowBackground" : native ? "NativeButtonDisabledBackground" : ControlBackground);
             Brush("disabled caption", presenter?.Foreground ?? button.Foreground, !native ? DisabledForeground
                 : button.Classes.Contains("gitextensions-icon-button") ? "NativeImageButtonDisabledForeground" : "NativeButtonDisabledForeground");
         });
@@ -182,6 +212,25 @@ internal sealed class ComponentStateDriver(Window host)
             control.SetCurrentValue(InputElement.IsEnabledProperty, true);
             Layout();
         }
+    }
+
+    private void DropDownState(DropDownButton button)
+    {
+        Border border = Part<Border>(button, "RootBorder");
+        bool native = button is IconDropDownButton { UseNativeToolStripLayout: true };
+        Brush("enabled", border.Background, "Transparent");
+        Brush("caption", button.Foreground, native ? "SourceControlText" : ControlForeground);
+        ToolbarHover(button, () =>
+        {
+            Brush("hover", border.Background, "ToolStripPointerOverBackground");
+            Brush("hover border", border.BorderBrush, Highlight);
+        }, () => Brush("pressed", border.BorderBrush, Highlight));
+        if (button.Focusable)
+        {
+            Focus(button, () => Brush("focused", border.Background, native ? "ToolStripPointerOverBackground" : "Transparent"));
+        }
+
+        Disable(button, () => Brush("disabled", button.Foreground, DisabledForeground));
     }
 
     private void EditorState(FileViewerTextEditor editor, TextArea area)
@@ -266,7 +315,7 @@ internal sealed class ComponentStateDriver(Window host)
                 case RepeatButton spinner when spinner.TemplatedParent is ButtonSpinner:
                     SpinnerButton(spinner);
                     break;
-                case HyperlinkButton link when link.Classes.Contains("gitextensions-native-link-label"):
+                case HyperlinkButton link:
                     Link(link);
                     break;
                 case GridSplitter splitter:
@@ -284,8 +333,14 @@ internal sealed class ComponentStateDriver(Window host)
                 case SplitButton split:
                     SplitButtonState(split);
                     break;
+                case DropDownButton dropDown when dropDown.Classes.Contains("gitextensions-toolbar-button"):
+                    DropDownState(dropDown);
+                    break;
                 case Button button:
                     ButtonState(button);
+                    break;
+                case XhtmlTextBlock block:
+                    SelectableTextState(block);
                     break;
                 case TextBox text:
                     TextState(text);
@@ -298,15 +353,10 @@ internal sealed class ComponentStateDriver(Window host)
                     InputState(numeric, TextBackground);
                     break;
                 case TreeView treeView:
-                    if (!treeView.GetRealizedContainers().Any())
-                    {
-                        Fail("no realized tree nodes");
-                    }
-
                     ListState(treeView);
+                    TreeState(treeView);
                     break;
                 case SelectingItemsControl list:
-                    ListState(list);
                     Select(list);
                     break;
                 case Expander expander:
@@ -339,6 +389,11 @@ internal sealed class ComponentStateDriver(Window host)
                     if (control.FindAncestorOfType<SelectingItemsControl>() is not { } parent || parent.IndexFromContainer(control) < 0)
                     {
                         Fail("missing selection owner");
+                    }
+                    else
+                    {
+                        // The owner drives selection and focus across siblings. Measure the container itself as well.
+                        Disable(control, () => Brush("disabled item", Part<ContentPresenter>(control, "PART_ContentPresenter").Foreground, DisabledForeground));
                     }
 
                     break;
@@ -377,13 +432,15 @@ internal sealed class ComponentStateDriver(Window host)
             {
                 control.SetCurrentValue(property, expanded);
                 Layout();
-                Require(control.Classes.Contains(":expanded") == expanded, expanded ? "expanded" : "collapsed");
+                Require(control.GetValue(property) == expanded, expanded ? "expanded" : "collapsed");
                 if (control is Expander expander)
                 {
+                    Require(control.Classes.Contains(":expanded") == expanded, "expander state");
                     Require(Part<ContentPresenter>(expander, "PART_ContentPresenter").IsEffectivelyVisible == expanded, "expander client visibility");
                 }
                 else if (control is TreeViewItem tree && tree.ItemCount > 0)
                 {
+                    Require(Part<ToggleButton>(tree, "PART_ExpandCollapseChevron").IsChecked == expanded, "tree chevron");
                     Require(tree.ContainerFromIndex(0)?.IsEffectivelyVisible == expanded, "child visibility");
                 }
 
@@ -400,9 +457,11 @@ internal sealed class ComponentStateDriver(Window host)
 
     private void Focus(Control control, Action check)
     {
+        // Selection and text notifications can hide a filter or disable a dependent edit mid-audit.
+        using IDisposable available = MakeAvailable(control);
         control.Focus(NavigationMethod.Tab);
         Layout();
-        Require(control.IsKeyboardFocusWithin, $"focused {control.GetType().Name}");
+        Require(control.IsEffectivelyVisible && control.IsEffectivelyEnabled && control.IsKeyboardFocusWithin, $"focused {control.GetType().Name}");
         check();
         host.FocusManager?.Focus(null);
         Layout();
@@ -423,6 +482,21 @@ internal sealed class ComponentStateDriver(Window host)
         classes.Set(Pressed, false);
         classes.Set(PointerOver, false);
         Layout();
+    }
+
+    private void ToolbarHover(Button button, Action checkHover, Action checkPressed)
+    {
+        // ToolStrip records PointerEntered separately from the button's :pointerover pseudo-class.
+        using Pointer pointer = new(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
+        button.RaiseEvent(new PointerEventArgs(InputElement.PointerEnteredEvent, button, pointer, host, default, 0, new(), KeyModifiers.None));
+        try
+        {
+            Hover(button, checkHover, checkPressed);
+        }
+        finally
+        {
+            button.RaiseEvent(new PointerEventArgs(InputElement.PointerExitedEvent, button, pointer, host, default, 1, new(), KeyModifiers.None));
+        }
     }
 
     private void InputState(TemplatedControl input, string background)
@@ -459,6 +533,53 @@ internal sealed class ComponentStateDriver(Window host)
     {
         Dispatcher.UIThread.RunJobs();
         host.UpdateLayout();
+    }
+
+    private IDisposable MakeAvailable(Control control)
+    {
+        if (control.IsEffectivelyVisible && control.IsEffectivelyEnabled)
+        {
+            return Disposable.Empty;
+        }
+
+        Control[] ancestors = [.. control.GetVisualAncestors().OfType<Control>().Prepend(control)];
+        Control[] hidden = [.. ancestors.Where(item => !item.IsVisible)];
+        Control[] disabled = [.. ancestors.Where(item => !item.IsEnabled)];
+        IDisposable restore = Disposable.Create(() =>
+        {
+            foreach (Control ancestor in disabled.Reverse())
+            {
+                ancestor.SetCurrentValue(InputElement.IsEnabledProperty, false);
+            }
+
+            foreach (Control ancestor in hidden.Reverse())
+            {
+                ancestor.SetCurrentValue(Visual.IsVisibleProperty, false);
+            }
+
+            Layout();
+        });
+
+        try
+        {
+            foreach (Control ancestor in hidden)
+            {
+                ancestor.SetCurrentValue(Visual.IsVisibleProperty, true);
+            }
+
+            foreach (Control ancestor in disabled)
+            {
+                ancestor.SetCurrentValue(InputElement.IsEnabledProperty, true);
+            }
+
+            Layout();
+            return restore;
+        }
+        catch
+        {
+            restore.Dispose();
+            throw;
+        }
     }
 
     private void Link(HyperlinkButton link)
@@ -500,13 +621,20 @@ internal sealed class ComponentStateDriver(Window host)
     private void Select(SelectingItemsControl list)
     {
         int original = list.SelectedIndex;
-        bool populate = list is ComboBox or ListBox && list.ItemCount == 0 && list.ItemsSource is null && list.ItemTemplate is null;
+        bool populate = list is ComboBox or ListBox && list.ItemCount == 0;
+        System.Collections.IEnumerable? source = list.ItemsSource;
         try
         {
             if (populate)
             {
-                list.Items.Add("A");
-                list.Items.Add("B");
+                // Supply real containers to an empty typed list without fabricating a domain object for its row template.
+                object[] sample = list switch
+                {
+                    ComboBox { IsEditable: true } => ["A", "B"],
+                    ComboBox => [new ComboBoxItem { Content = "A" }, new ComboBoxItem { Content = "B" }],
+                    _ => [new ListBoxItem { Content = "A" }, new ListBoxItem { Content = "B" }],
+                };
+                list.SetCurrentValue(ItemsControl.ItemsSourceProperty, sample);
                 Layout();
             }
 
@@ -516,24 +644,35 @@ internal sealed class ComponentStateDriver(Window host)
                 Layout();
                 Require(combo.IsDropDownOpen, "expanded");
             }
-
-            Control[] items = [.. list.GetRealizedContainers()];
-            if (items.Length != list.ItemCount)
+            else
             {
-                Fail($"only {items.Length} of {list.ItemCount} items realized");
+                Require(HasExtent(list), "measurable list");
+                ListState(list);
             }
 
-            if (items.Length == 0)
+            int count = list.ItemCount;
+            if (count == 0)
             {
                 Fail("no realized selection items");
             }
 
-            foreach (Control item in items)
+            for (int index = 0; index < count; index++)
             {
-                int index = list.IndexFromContainer(item);
+                if (list.ContainerFromIndex(index) is null)
+                {
+                    list.ScrollIntoView(index);
+                    Layout();
+                }
+
+                if (list.ContainerFromIndex(index) is not { } item)
+                {
+                    Fail($"item {index} of {count} not realized");
+                    break;
+                }
+
                 list.SelectedIndex = index;
                 Layout();
-                Require(index >= 0 && item.Classes.Contains(":selected"), $"selected item {index}");
+                Require(list.IndexFromContainer(item) == index && item.Classes.Contains(":selected"), $"selected item {index}");
                 if (item is TabItem)
                 {
                     Border tab = Part<Border>(item, "PART_LayoutRoot");
@@ -564,6 +703,7 @@ internal sealed class ComponentStateDriver(Window host)
                 }
 
                 Require(!item.Classes.Contains(":selected"), "unselected");
+                _measuredItems.Add(item);
             }
         }
         finally
@@ -578,7 +718,8 @@ internal sealed class ComponentStateDriver(Window host)
             list.SelectedIndex = original;
             if (populate)
             {
-                list.Items.Clear();
+                list.SetCurrentValue(ItemsControl.ItemsSourceProperty, source);
+                Layout();
             }
         }
     }
@@ -586,25 +727,43 @@ internal sealed class ComponentStateDriver(Window host)
     private void SelectedItem(Control item, SelectingItemsControl? list = null)
     {
         ComboBox? owner = list as ComboBox;
-        bool combo = item is ComboBoxItem;
         bool grid = list?.Classes.Contains("gitextensions-data-grid-rows") == true;
-        string active = combo ? Highlight : grid ? "DataGridViewSelectionBackground" : "NativeSelectionBackground";
+        bool nativeList = list?.Classes.Contains("gitextensions-native-list-items") == true;
+        bool suggestions = list?.Classes.Contains("gitextensions-directory-suggestions") == true;
+        bool standard = list?.Classes.Contains("gitextensions-native-list-box-selection") == true;
+        TreeView? ownerTree = item is TreeViewItem ? item.FindAncestorOfType<TreeView>() : null;
+        bool nativeTree = ownerTree?.Classes.Contains("gitextensions-native-tree") == true;
+        bool explorer = ownerTree?.Classes.Contains("gitextensions-explorer-tree") == true;
+        (string active, string inactive, string foreground) = item switch
+        {
+            ComboBoxItem => (Highlight, Highlight, "HighlightForeground"),
+            TreeViewItem when explorer => ("NativeTreeSelectionBackground",
+                ownerTree!.Classes.Contains("gitextensions-hide-tree-selection") ? "Transparent" : "NativeTreeInactiveSelectionBackground",
+                "NativeTreeSelectionForeground"),
+            TreeViewItem when nativeTree => (Highlight, "InactiveSelectionBackground", "FileStatusSelectionForeground"),
+            _ when suggestions => ("NativeEditSelectionBackground", "NativeEditSelectionBackground", "NativeEditSelectionForeground"),
+            _ when nativeList => ("NativeListSelectionBackground", "NativeListInactiveSelectionBackground", WindowText),
+            _ when standard => ("NativeListBoxSelectionBackground", "NativeListBoxSelectionBackground", "NativeListBoxSelectionForeground"),
+            _ when grid => ("DataGridViewSelectionBackground", "DataGridViewSelectionBackground", "NativeSelectionForeground"),
+            _ => ("NativeSelectionBackground", "InactiveSelectionBackground", "NativeSelectionForeground"),
+        };
         ContentPresenter caption = Part<ContentPresenter>(item,
             item is TreeViewItem ? "PART_HeaderPresenter" : "PART_ContentPresenter");
-        Border? tree = item is TreeViewItem ? Part<Border>(item, "PART_LayoutRoot") : null;
+        Border? tree = explorer ? Part<Border>(item, "PART_NativeSelectionBorder")
+            : item is TreeViewItem && !nativeTree ? Part<Border>(item, "PART_LayoutRoot") : null;
         Require(item.Classes.Contains(":selected"), "selected");
         // A ComboBox keeps keyboard focus in its edit while the popup highlights the item.
         Control target = owner is { IsEditable: true } ? Part<TextBox>(owner, "PART_EditableTextBox") : owner ?? item;
         Focus(target, () =>
         {
             Require(item.IsEffectivelyVisible && item.Bounds.Height > 0, "visible selection");
-            Brush("selected foreground", caption.Foreground, combo ? "HighlightForeground" : "NativeSelectionForeground");
+            Brush("selected foreground", caption.Foreground, foreground);
             Brush("selected background", tree?.Background ?? caption.Background, active);
             Hover(item,
                 () => Brush("selected hover", tree?.Background ?? caption.Background, active),
                 () => Brush("selected pressed", tree?.Background ?? caption.Background, active));
         });
-        Brush("inactive selection", tree?.Background ?? caption.Background, combo || grid ? active : "InactiveSelectionBackground");
+        Brush("inactive selection", tree?.Background ?? caption.Background, inactive);
         Disable(item, () => Brush("disabled item", caption.Foreground, DisabledForeground));
     }
 
@@ -695,7 +854,8 @@ internal sealed class ComponentStateDriver(Window host)
             Border border = Part<Border>(text, "PART_BorderElement");
             bool embedded = text.TemplatedParent is ComboBox or NumericUpDown;
             bool transparent = embedded || text.Classes.Contains("gitextensions-borderless-readonly");
-            string background = transparent ? "Transparent" : TextBackground;
+            bool cleanup = text.Classes.Contains("gitextensions-cleanup-preview");
+            string background = transparent ? "Transparent" : cleanup ? "CleanupPreviewBackground" : TextBackground;
             Require(!text.IsReadOnly, "editable");
             Brush("editable", border.Background, background);
             Brush("enabled", text.Foreground, WindowText);
@@ -736,20 +896,59 @@ internal sealed class ComponentStateDriver(Window host)
             text.SetCurrentValue(TextBox.IsReadOnlyProperty, true);
             Layout();
             Require(text.IsReadOnly, "read only");
-            Brush("read only", border.Background, transparent ? "Transparent"
+            Brush("read only", border.Background, cleanup ? "CleanupPreviewBackground" : transparent ? "Transparent"
                 : text.Classes.Contains("gitextensions-native-readonly-edit") ? "NativeDisabledEditBackground"
                 : text.Classes.Contains("plugin-setting-text") ? "SettingReadOnlyBackground" : "ReadOnlyTextInputBackground");
             text.SetCurrentValue(TextBox.IsReadOnlyProperty, false);
             Disable(text, () =>
             {
                 Brush("disabled foreground", text.Foreground, DisabledForeground);
-                Brush("disabled background", border.Background, transparent ? "Transparent"
+                Brush("disabled background", border.Background, cleanup ? "CleanupPreviewBackground" : transparent ? "Transparent"
+                    : text.Classes.Contains("gitextensions-native-disabled-text") ? "NativeButtonDisabledBackground"
                     : text.Classes.Contains("gitextensions-native-disabled-edit") ? "NativeDisabledEditBackground" : ControlBackground);
             });
         }
         finally
         {
             text.SetCurrentValue(TextBox.IsReadOnlyProperty, readOnly);
+        }
+    }
+
+    private void SelectableTextState(XhtmlTextBlock block)
+    {
+        int start = block.SelectionStart;
+        int end = block.SelectionEnd;
+        bool empty = string.IsNullOrEmpty(block.Text) && block.GetPlainText().Length == 0;
+        try
+        {
+            if (empty)
+            {
+                block.SetXHTMLText("Revision");
+                Layout();
+            }
+
+            Brush("enabled", block.Foreground, WindowText);
+            Hover(block, () => Brush("hover", block.Foreground, WindowText), () => Brush("pressed", block.Foreground, WindowText));
+            block.SelectAll();
+            Require(block.SelectionStart != block.SelectionEnd, "text selected");
+            Focus(block, () =>
+            {
+                Brush("selected", block.SelectionBrush, "NativeEditSelectionBackground");
+                Brush("selected text", block.SelectionForegroundBrush, "NativeEditSelectionForeground");
+            });
+            block.SelectionEnd = block.SelectionStart;
+            Require(block.SelectionStart == block.SelectionEnd, "text unselected");
+            Disable(block, () => Brush("disabled", block.Foreground, DisabledForeground));
+        }
+        finally
+        {
+            if (empty)
+            {
+                block.Clear();
+            }
+
+            block.SelectionStart = start;
+            block.SelectionEnd = end;
         }
     }
 
@@ -818,7 +1017,15 @@ internal sealed class ComponentStateDriver(Window host)
     {
         ContentPresenter caption = Part<ContentPresenter>(button, "PART_ContentPresenter");
         Brush("enabled", caption.Background, "Transparent");
-        Brush("caption", caption.Foreground, ControlForeground);
+        string foreground = button.Classes.Contains("filestatus-toolbar-item") ? button.Name switch
+        {
+            "btnUnequalChange" => "FileFilterRemoved",
+            "btnOnlyB" => "FileFilterRenamed",
+            "btnOnlyA" => "FileFilterModified",
+            "btnSameChange" => "FileFilterAdded",
+            _ => ControlForeground,
+        } : ControlForeground;
+        Brush("caption", caption.Foreground, foreground);
         if (button.Focusable)
         {
             Focus(button, () =>
@@ -828,26 +1035,16 @@ internal sealed class ComponentStateDriver(Window host)
             });
         }
 
-        // ToolStrip records PointerEntered separately from the button's :pointerover pseudo-class.
-        using Pointer pointer = new(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
-        button.RaiseEvent(new PointerEventArgs(InputElement.PointerEnteredEvent, button, pointer, host, default, 0, new(), KeyModifiers.None));
-        try
+        ToolbarHover(button, () =>
         {
-            Hover(button, () =>
-            {
-                Require(chrome.IsSelected, "toolbar hover");
-                Brush("hover", chrome.SelectedBrush, "NativeToolStripButtonSelected");
-                Brush("hover border", chrome.BorderBrush, "NativeToolStripButtonBorder");
-            }, () =>
-            {
-                Require(chrome.IsPressed, "toolbar pressed");
-                Brush("pressed", chrome.PressedBrush, "NativeToolStripButtonPressed");
-            });
-        }
-        finally
+            Require(chrome.IsSelected, "toolbar hover");
+            Brush("hover", chrome.SelectedBrush, "NativeToolStripButtonSelected");
+            Brush("hover border", chrome.BorderBrush, "NativeToolStripButtonBorder");
+        }, () =>
         {
-            button.RaiseEvent(new PointerEventArgs(InputElement.PointerExitedEvent, button, pointer, host, default, 1, new(), KeyModifiers.None));
-        }
+            Require(chrome.IsPressed, "toolbar pressed");
+            Brush("pressed", chrome.PressedBrush, "NativeToolStripButtonPressed");
+        });
 
         Require(!chrome.IsSelected, "toolbar unselected");
         Disable(button, () =>
@@ -862,6 +1059,20 @@ internal sealed class ComponentStateDriver(Window host)
         bool? original = toggle.IsChecked;
         try
         {
+            if (toggle.GetVisualDescendants().OfType<NativeToolStripButtonChrome>().FirstOrDefault(c => c.TemplatedParent == toggle) is { } chrome)
+            {
+                foreach (bool value in new[] { false, true })
+                {
+                    toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, value);
+                    Layout();
+                    Require(toggle.IsChecked == value && chrome.IsChecked == value, $"toolbar checked={value}");
+                    Brush(value ? "checked" : "unchecked", chrome.CheckedBrush, "ToolStripCheckedBackground");
+                    ToolStripButtonState(toggle, chrome);
+                }
+
+                return;
+            }
+
             ContentPresenter presenter = Part<ContentPresenter>(toggle, "PART_ContentPresenter");
             toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
             Layout();
@@ -878,6 +1089,30 @@ internal sealed class ComponentStateDriver(Window host)
         finally
         {
             toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, original);
+        }
+    }
+
+    private void TreeState(TreeView tree)
+    {
+        if (tree.ItemCount != 0)
+        {
+            Require(tree.GetRealizedContainers().Any(), "realized tree nodes");
+            return;
+        }
+
+        System.Collections.IEnumerable? source = tree.ItemsSource;
+        TreeViewItem parent = new() { Header = "Root", Items = { new TreeViewItem { Header = "Child" } } };
+        try
+        {
+            tree.SetCurrentValue(ItemsControl.ItemsSourceProperty, new[] { parent });
+            Layout();
+            Require(parent.IsEffectivelyVisible && parent.Bounds.Height > 0, "realized tree nodes");
+            Exercise(parent);
+        }
+        finally
+        {
+            tree.SetCurrentValue(ItemsControl.ItemsSourceProperty, source);
+            Layout();
         }
     }
 
