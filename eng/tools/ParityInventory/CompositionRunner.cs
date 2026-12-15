@@ -282,7 +282,7 @@ internal static class CompositionRunner
 
             component["complete"] = _axisNames.All(axis => CompositionEvidence.ReadString(axes[axis]!.AsObject(), "status") is "verified" or "notApplicable");
             decisions.Add(new CompositionRow(source, twin, decision.Families, decision.ViewIssues, decision.PlatformIssues,
-                granted, inspection, stateIssues, themeIssues, needsNative, stateViews, reason, [.. layoutIssues]));
+                granted, inspection, stateIssues, themeIssues, needsNative, stateViews, reason, [.. layoutIssues], decision.PlatformSites));
         }
 
         CompositionResult result = new(commit, familyManifest, proofs.PlatformEvidence, [.. proofs.VerifiedFamilies.Order(StringComparer.Ordinal)], decisions);
@@ -371,4 +371,5 @@ internal sealed record CompositionRow(
     bool RequiresNativeReview,
     string[] StateViews,
     string? StateNotApplicable,
-    string[] LayoutIssues);
+    string[] LayoutIssues,
+    IReadOnlyList<PlatformSite> PlatformSites);

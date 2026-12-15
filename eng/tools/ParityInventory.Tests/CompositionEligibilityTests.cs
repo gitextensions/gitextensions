@@ -17,6 +17,27 @@ public sealed class CompositionEligibilityTests
     private static readonly HashSet<string> _mappedViews = new(["SimplePrompt", "QuickGitRefSelector"], StringComparer.Ordinal);
 
     [Test]
+    public void Check_should_keep_individual_platform_calls_and_distinguish_conditional_operands()
+    {
+        CompositionDecision decision = Check("<Button />", """
+            using System.IO;
+            class View
+            {
+                bool Exists(string path) => File.Exists(path) || File.Exists(path + ".bak");
+                void Launch() => OsShellUtil.OpenUrlInDefaultBrowser("url");
+                void Choose() => window?.StorageProvider.OpenFilePickerAsync(options);
+                void Copy() => ClipboardUtil.TrySetText("text");
+            }
+            """);
+
+        decision.PlatformSites.Select(site => site.Api).Should().Equal("File", "File", "OsShellUtil", "StorageProvider", "ClipboardUtil");
+        decision.PlatformSites.Select(site => site.Line).Should().Equal(4, 4, 5, 6, 7);
+        decision.PlatformSites[1].Column.Should().BeGreaterThan(decision.PlatformSites[0].Column);
+        decision.PlatformSites.Select(site => site.RequiresFlatpak).Should().Equal(false, false, true, true, true);
+        decision.PlatformSites.Select(site => site.Conditional).Should().Equal(false, true, false, true, false);
+    }
+
+    [Test]
     public void Check_should_allow_a_verified_control_and_platform_neutral_code()
     {
         CompositionDecision decision = Check(

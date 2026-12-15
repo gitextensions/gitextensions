@@ -21,6 +21,7 @@ Usage:
   eng/avalonia/wsl-gate.sh gate <dotnet-test-filter>
   eng/avalonia/wsl-gate.sh runtime
   eng/avalonia/wsl-gate.sh flatpak
+  eng/avalonia/wsl-gate.sh flatpak-routes
   eng/avalonia/wsl-gate.sh all <dotnet-test-filter>
   eng/avalonia/wsl-gate.sh run <command> [arguments...]
 
@@ -161,6 +162,51 @@ run_runtime_smokes()
     bash eng/avalonia/linux-credential-smoke.sh "$evidence_root/credentials-unconfined"
 }
 
+run_flatpak_routes()
+(
+    local app_id=$1
+    local destination=$2
+    local selectors=(
+        ClipboardTests PortalShellTests FileRevealTests.Native_folder_picker FileRevealTests.Conflict_actions
+        NavigationDialogTests.FormGoToCommit NavigationDialogTests.FormDonate NavigationDialogTests.FormAbout
+        FormOpenDirectory_folder_picker FormApplyPatch_file_picker Apply_patch_folder_picker Format_patch_picker
+        ModalDialogTests.File_picker FormViewPatch_should_keep ArchiveTests FormCreateWorktree
+        GitConfigAdvancedSettingsPage_should_open_documentation Sorting_settings_should_open
+        DialogContextHelpTests Output_history_should_send_link Plain_text_command_output_should_send_link
+        Gource_links_should_use_the_portable_shell_boundary MergeSubmoduleTests FlatpakHostEnvironmentTests
+        TerminalLauncherTests.Launch_should_forward ScriptsEngineTests.File_prompt_should_browse
+        FormResetCurrentBranch_should_build Failed_plugin_should_copy Copy_context_menu_should_filter
+        CreateLocalBranchesPluginTests FindLargeFilesPluginTests GitImpactPluginTests
+        FormResetAnotherBranch FormCompareToBranch FormDeleteRemoteBranch FormReflog
+        GitBlameParser FormSubmodules_should_validate FormFileHistory_should_remove_the_build_report
+    )
+    local filter
+    printf -v filter 'FullyQualifiedName~%s|' "${selectors[@]}"
+    filter=${filter%|}
+    cd "$mirror_root"
+    # /tmp is private to Flatpak. Keep the SDK and results on the native build filesystem.
+    local scratch
+    scratch=$(mktemp -d "$mirror_root/artifacts/Debug/flatpak-routes.XXXXXXXX")
+    mkdir -p "$destination"
+    trap 'cp -a "$scratch/results/." "$destination/" && rm -r -- "$scratch"' EXIT
+    mkdir "$scratch/results"
+    flatpak run --user --command=sh --cwd="$mirror_root" \
+        --env=DOTNET_GENERATE_ASPNET_CERTIFICATE=false --env=DOTNET_NOLOGO=1 \
+        --env=GITEXTENSIONS_DEBUG_FAIL_FAST=1 --env=DOTNET_CLI_HOME="$scratch" \
+        --env=NUGET_PACKAGES="$HOME/.nuget/packages" --env=DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+        "$app_id" -ec '
+        test -f /.flatpak-info
+        test "$FLATPAK_ID" = "$1"
+        printf "%s\n" "$FLATPAK_ID" > "$2/app-id.txt"
+        export PATH="$HOME/.dotnet:$PATH"
+        dotnet test tests/app/UnitTests/GitUI.Avalonia.Tests/GitUI.Avalonia.Tests.csproj \
+            --no-build --no-restore -p:BuildAvalonia=true -m:1 -v:minimal \
+            --filter "$3" --logger "trx;LogFileName=flatpak.trx" --results-directory "$2" \
+            "-p:PlatformCoverage=$2/flatpak-coverage" --environment "GE_PLATFORM_COVERAGE=$2/flatpak-coverage" \
+            -- NUnit.AssemblySelectLimit=100000 NUnit.WorkDirectory="$2"
+        ' routes "$app_id" "$scratch/results" "$filter"
+)
+
 run_flatpak_smoke()
 {
     mkdir -p "$evidence_root"
@@ -176,6 +222,9 @@ run_flatpak_smoke()
     installed_app=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["appId"])' "$evidence_root/flatpak/smoke.json")
     GITEXTENSIONS_FLATPAK_APP_ID="$installed_app" \
         eng/avalonia/flatpak/https-credentials-smoke.sh "$evidence_root/flatpak/credentials"
+    if [[ "${GE_COLLECT_PLATFORM_COVERAGE:-0}" == 1 ]]; then
+        run_flatpak_routes "$installed_app" "$evidence_root/flatpak/routes"
+    fi
 }
 
 command_name=${1:-}
@@ -216,6 +265,11 @@ case "$command_name" in
         sync_source
         build_solution
         run_runtime_smokes
+        ;;
+    flatpak-routes)
+        [[ $# -eq 1 ]] || { usage >&2; exit 2; }
+        sync_source
+        run_flatpak_routes "${GITEXTENSIONS_FLATPAK_APP_ID:-com.github.gitextensions.GitExtensions.Avalonia.P83Smoke}" "$evidence_root/flatpak/routes"
         ;;
     flatpak)
         [[ $# -eq 1 ]] || { usage >&2; exit 2; }
