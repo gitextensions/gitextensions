@@ -130,6 +130,9 @@ run_tests()
         output="$(mktemp -d)"
         trap 'cp -a "$output/." "$GITEXTENSIONS_GATE_RESULTS/" && rm -r -- "$output"' EXIT
         results=(--logger "trx;LogFileName=${GITEXTENSIONS_GATE_TRX:-linux-focused.trx}" --results-directory "$output")
+        if [[ "${GE_COLLECT_PLATFORM_COVERAGE:-0}" == 1 ]]; then
+            results+=("-p:PlatformCoverage=$output/linux-coverage" --environment "GE_PLATFORM_COVERAGE=$output/linux-coverage")
+        fi
     fi
 
     cd "$mirror_root"
