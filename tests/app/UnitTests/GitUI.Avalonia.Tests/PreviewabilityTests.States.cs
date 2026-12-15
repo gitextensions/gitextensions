@@ -38,6 +38,14 @@ public sealed partial class PreviewabilityTests
             }
 
             bool success = result.Status == "passed" && driver?.Passed == true;
+            if (view.Path.EndsWith("/Editor/FileViewer.axaml", StringComparison.Ordinal))
+            {
+                issues.Should().BeEmpty();
+                driver!.Checks.Should().Contain(check => check.Contains("#nextChangeButton pressed GitExtensionsNativeToolStripButtonPressedBrush"));
+                driver.Checks.Should().Contain(check => check.Contains("#encodingToolStripComboBox selected foreground"));
+                driver.Checks.Should().Contain(check => check.Contains("FileViewerTextArea# focused selection"));
+            }
+
             if (success)
             {
                 passed++;
@@ -87,6 +95,34 @@ public sealed partial class PreviewabilityTests
         {
             host.Close();
         }
+    }
+
+    [AvaloniaTest]
+    public void State_driver_should_measure_viewer_selection_split_parts_and_scroll_arrows()
+    {
+        FileViewerTextEditor editor = new() { Text = "Original", IsReadOnly = true, Height = 80, Classes = { "gitextensions-diff-editor" } };
+        IconSplitButton split = new() { Content = "Filter", Classes = { "gitextensions-toolbar-button" } };
+        ScrollBar scroll = new() { Height = 140, AllowAutoHide = false, Maximum = 100, ViewportSize = 10 };
+        Button tool = new() { Content = "Diff", Classes = { "gitextensions-toolbar-button" } };
+        StackPanel content = new() { Children = { editor, split, scroll, tool } };
+        using InitializedTestForm form = new() { Content = content, Width = 480, Height = 360 };
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        editor.Select(1, 3);
+
+        ComponentStateDriver driver = new(form);
+        driver.Inspect(content);
+        driver.Issues.Should().BeEmpty();
+        driver.Checks.Should().Contain(entry => entry.Contains("focused selection GitExtensionsSelectionBackgroundBrush"));
+        driver.Checks.Should().Contain(entry => entry.Contains("#PART_PrimaryButton enabled GitExtensionsTransparentBrush"));
+        driver.Checks.Should().Contain(entry => entry.Contains("#PART_SecondaryButton enabled GitExtensionsTransparentBrush"));
+        driver.Checks.Count(entry => entry.Contains("disabled arrow GitExtensionsNativeScrollBarThumbBrush")).Should().BeGreaterThanOrEqualTo(2);
+        editor.IsReadOnly.Should().BeTrue();
+        scroll.Value.Should().Be(0);
+        driver.Checks.Should().Contain(entry => entry.Contains("#PART_PageUpButton pressed page GitExtensionsTransparentBrush"));
+        driver.Checks.Should().Contain(entry => entry.Contains("#PART_PageDownButton pressed page GitExtensionsTransparentBrush"));
+        editor.SelectedText.Should().Be("rig");
+        editor.Text.Should().Be("Original");
     }
 
     [AvaloniaTest]
