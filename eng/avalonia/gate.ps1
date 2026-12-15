@@ -61,7 +61,7 @@ param(
     [string]$Base = 'HEAD',
 
     # Run only these legs. Such a run never satisfies -Verify.
-    [ValidateSet('winforms', 'edit-build', 'avalonia-build', 'focused', 'construction', 'tool-tests', 'linux-tool-tests', 'inventory', 'linux', 'linux-inventory', 'windows-smoke', 'linux-runtime', 'flatpak')]
+    [ValidateSet('winforms', 'edit-build', 'avalonia-build', 'focused', 'construction', 'tool-tests', 'linux-tool-tests', 'inventory', 'linux', 'linux-inventory', 'windows-smoke', 'linux-runtime', 'flatpak', 'flatpak-routes')]
     [string[]]$Only,
 
     # Print the legs and why, and run nothing.
@@ -461,6 +461,9 @@ bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' runtime
             }
         }
     }
+    'flatpak-routes' = {
+        Invoke-FlatpakRoutes
+    }
     'flatpak' = {
         $runtimeEvidence = ConvertTo-WslPath (Join-Path $runDirectory 'flatpak-smoke')
         $privateLinuxRuntime = if ($PrivateRuntime) { "export GITEXTENSIONS_PRIVATE_XVFB='$PrivateLinuxXvfb'" }
@@ -468,6 +471,7 @@ bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' runtime
 export GITEXTENSIONS_RUNTIME_EVIDENCE=`$(mktemp -d)
 trap 'cp -a "`$GITEXTENSIONS_RUNTIME_EVIDENCE" "$runtimeEvidence" && rm -r -- "`$GITEXTENSIONS_RUNTIME_EVIDENCE"' EXIT
 $privateLinuxRuntime
+export GE_COLLECT_PLATFORM_COVERAGE='$([int]$PlatformCoverage.IsPresent)'
 bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' flatpak
 "@
         if ($exitCode -ne 0) { throw "Flatpak smoke failed (exit $exitCode)" }
@@ -480,6 +484,7 @@ bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' flatpak
             throw "The Flatpak X11-only start was not proven: $manifestPath"
         }
         Assert-FlatpakCredentialEvidence (Join-Path $runDirectory 'flatpak-smoke/flatpak/credentials')
+        if ($PlatformCoverage) { Assert-ConfinedRoutes $manifest.appId }
     }
 }
 

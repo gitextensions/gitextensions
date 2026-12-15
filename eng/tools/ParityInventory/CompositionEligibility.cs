@@ -58,6 +58,7 @@ internal static partial class CompositionEligibility
         SortedSet<string> families = new(StringComparer.Ordinal);
         SortedSet<string> viewIssues = new(StringComparer.Ordinal);
         SortedSet<string> platformIssues = new(StringComparer.Ordinal);
+        List<PlatformSite> sites = [];
         foreach ((string path, string text) in files)
         {
             if (path.EndsWith(".axaml", StringComparison.OrdinalIgnoreCase))
@@ -75,7 +76,7 @@ internal static partial class CompositionEligibility
             }
         }
 
-        return new CompositionDecision([.. families], [.. viewIssues], [.. platformIssues]);
+        return new CompositionDecision([.. families], [.. viewIssues], [.. platformIssues], sites);
 
         void CheckControl(string path, string key, IEnumerable<string> classes)
         {
@@ -209,6 +210,10 @@ internal static partial class CompositionEligibility
                                     || access.Expression.ToString().StartsWith("System.", StringComparison.Ordinal))))))
                 {
                     platformIssues.Add($"{path} uses the platform or file-system API {name}.");
+                    if (identifier.FirstAncestorOrSelf<UsingDirectiveSyntax>() is null)
+                    {
+                        sites.Add(PlatformSite.From(identifier));
+                    }
                 }
 
                 bool changesStyleClasses = name == "Classes" && identifier.Parent switch
@@ -317,4 +322,5 @@ internal sealed record CompositionControl(string Family, IReadOnlyList<string> S
 internal sealed record CompositionDecision(
     IReadOnlyList<string> Families,
     IReadOnlyList<string> ViewIssues,
-    IReadOnlyList<string> PlatformIssues);
+    IReadOnlyList<string> PlatformIssues,
+    IReadOnlyList<PlatformSite> PlatformSites);

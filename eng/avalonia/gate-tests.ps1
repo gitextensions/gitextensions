@@ -199,3 +199,26 @@ trap 'cp -a "`$output/." "$(ConvertTo-WslPath $runDirectory)/" && rm -r -- "`$ou
 bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' test-project '$Project' $options -m:1 -v:minimal --logger 'trx;LogFileName=$Name.trx' --results-directory "`$output" -- NUnit.AssemblySelectLimit=100000
 "@
 }
+
+function Assert-ConfinedRoutes([string]$AppId) {
+    $routes = Join-Path $runDirectory 'flatpak-smoke/flatpak/routes'
+    Assert-PlatformCoverage (Join-Path $routes 'flatpak-coverage')
+    if ((Get-Content -LiteralPath (Join-Path $routes 'app-id.txt') -Raw).Trim() -cne $AppId) {
+        throw "The route tests did not run inside $AppId"
+    }
+    $result = Read-Trx (Join-Path $routes 'flatpak.trx') 0
+    Assert-Tests $result 0 0
+    if (!$result.passed) { throw 'No Flatpak route passed' }
+    return $result
+}
+
+function Invoke-FlatpakRoutes {
+    $runtimeEvidence = ConvertTo-WslPath (Join-Path $runDirectory 'flatpak-smoke')
+    $exitCode = Invoke-WslScript 'flatpak-routes' @"
+export GITEXTENSIONS_RUNTIME_EVIDENCE=`$(mktemp -d)
+trap 'cp -a "`$GITEXTENSIONS_RUNTIME_EVIDENCE" "$runtimeEvidence" && rm -r -- "`$GITEXTENSIONS_RUNTIME_EVIDENCE"' EXIT
+bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' flatpak-routes
+"@
+    if ($exitCode -ne 0) { throw "Flatpak routes failed (exit $exitCode)" }
+    Assert-ConfinedRoutes 'com.github.gitextensions.GitExtensions.Avalonia.P83Smoke'
+}
