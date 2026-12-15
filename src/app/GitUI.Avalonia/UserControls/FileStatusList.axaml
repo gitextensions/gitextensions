@@ -157,8 +157,8 @@
     <Grid>
       <TextBlock x:Name="LoadingFiles" ZIndex="1" Padding="2" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{DynamicResource GitExtensionsPanelBackgroundBrush}" Foreground="{DynamicResource GitExtensionsDisabledForegroundBrush}" FontStyle="Italic" IsVisible="False" IsHitTestVisible="False" />
       <TextBlock x:Name="NoFiles" ZIndex="1" Padding="2" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{DynamicResource GitExtensionsPanelBackgroundBrush}" Foreground="{DynamicResource GitExtensionsDisabledForegroundBrush}" FontStyle="Italic" IsHitTestVisible="False" />
-      <ListBox x:Name="FileStatusListView" SelectionMode="Single" Focusable="True" Background="{DynamicResource GitExtensionsPanelBackgroundBrush}" Foreground="{DynamicResource GitExtensionsWindowTextBrush}" IsVisible="False" />
-      <ListBox x:Name="lstFiles" SelectionMode="Single" Focusable="True" Background="{DynamicResource GitExtensionsPanelBackgroundBrush}" Foreground="{DynamicResource GitExtensionsWindowTextBrush}">
+      <ListBox x:Name="FileStatusListView" SelectionMode="Single" Focusable="True" Background="{DynamicResource GitExtensionsPanelBackgroundBrush}" IsVisible="False" />
+      <ListBox x:Name="lstFiles" SelectionMode="Single" Focusable="True" Background="{DynamicResource GitExtensionsPanelBackgroundBrush}">
         <ListBox.ContextMenu>
           <wf:ContextMenuStrip x:Name="ItemContextMenu">
             <MenuItem x:Name="tsmiUpdateSubmodule" Header="_Update submodule">
@@ -272,11 +272,11 @@
           </wf:ContextMenuStrip>
         </ListBox.ContextMenu>
       </ListBox>
-      <TreeView x:Name="tvDiffFiles" Classes="gitextensions-native-tree gitextensions-native-tree-no-root-lines" IsVisible="False" Focusable="True" Background="{DynamicResource GitExtensionsPanelBackgroundBrush}" Foreground="{DynamicResource GitExtensionsWindowTextBrush}" x:CompileBindings="False">
+      <TreeView x:Name="tvDiffFiles" Classes="gitextensions-native-tree gitextensions-native-tree-no-root-lines" IsVisible="False" Focusable="True" Background="{DynamicResource GitExtensionsPanelBackgroundBrush}" x:CompileBindings="False">
         <TreeView.Resources><x:Double x:Key="GitExtensionsTreeViewItemIndent">14</x:Double></TreeView.Resources>
         <TreeView.Styles><Style Selector="TreeViewItem"><Setter Property="IsExpanded" Value="{Binding IsExpanded}" /></Style></TreeView.Styles>
       </TreeView>
-      <TreeView x:Name="tvFiles" Classes="gitextensions-native-tree" IsVisible="False" Focusable="True" Background="{DynamicResource GitExtensionsPanelBackgroundBrush}" Foreground="{DynamicResource GitExtensionsWindowTextBrush}" x:CompileBindings="False">
+      <TreeView x:Name="tvFiles" Classes="gitextensions-native-tree" IsVisible="False" Focusable="True" Background="{DynamicResource GitExtensionsPanelBackgroundBrush}" x:CompileBindings="False">
         <TreeView.Resources><x:Double x:Key="GitExtensionsTreeViewItemIndent">14</x:Double></TreeView.Resources>
         <TreeView.Styles><Style Selector="TreeViewItem"><Setter Property="IsExpanded" Value="{Binding IsExpanded}" /></Style></TreeView.Styles>
       </TreeView>
