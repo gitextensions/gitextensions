@@ -264,6 +264,63 @@ public sealed class NavigationDialogTests
     }
 
     [AvaloniaTest]
+    public void FormGoToCommit_should_trim_expressions_and_discard_a_canceled_draft()
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands();
+        const string missing = "missing-revision";
+        const string valid = "HEAD~1";
+        ObjectId target = ObjectId.Parse("3333333333333333333333333333333333333333");
+        module.RevParse(missing).Returns(default(ObjectId));
+        module.RevParse(valid).Returns(target);
+        using (FormGoToCommit canceled = new(commands))
+        {
+            canceled.Show();
+            Dispatcher.UIThread.RunJobs();
+            TextBox edit = canceled.FindControl<TextBox>("textboxCommitExpression")!;
+            edit.Focus();
+            canceled.KeyTextInput($"  {missing}  ");
+            Dispatcher.UIThread.RunJobs();
+            canceled.ValidateAndGetSelectedObjectId().IsZero.Should().BeTrue();
+            module.Received().RevParse(missing);
+            canceled.PressKey(Key.Escape, PhysicalKey.Escape);
+            canceled.IsVisible.Should().BeFalse();
+            canceled.DialogResult.Should().NotBe(WinFormsShims.DialogResult.OK);
+        }
+
+        using FormGoToCommit reopened = new(commands);
+        reopened.Show();
+        Dispatcher.UIThread.RunJobs();
+        TextBox input = reopened.FindControl<TextBox>("textboxCommitExpression")!;
+        input.Text.Should().BeNullOrEmpty();
+        input.Focus();
+        reopened.KeyTextInput($"  {valid}  ");
+        Dispatcher.UIThread.RunJobs();
+        reopened.PressKey(Key.Enter, PhysicalKey.Enter);
+        reopened.IsVisible.Should().BeFalse();
+        reopened.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+        reopened.ValidateAndGetSelectedObjectId().Should().Be(target);
+    }
+
+    [AvaloniaTest]
+    public void FormChangeLog_should_scroll_the_packaged_text_and_reject_typed_edits()
+    {
+        using FormChangeLog form = new();
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        TextBox log = form.FindControl<TextBox>("ChangeLog")!;
+        log.Focus();
+        ScrollViewer viewer = log.GetVisualDescendants().OfType<ScrollViewer>().Single();
+        form.PressKey(Key.End, PhysicalKey.End, RawInputModifiers.Control);
+        form.UpdateLayout();
+        viewer.Offset.Y.Should().BeGreaterThan(0);
+        form.KeyTextInput("discard");
+        log.Text.Should().Be(GitUI.Properties.Resources.ChangeLog);
+        form.PressKey(Key.Home, PhysicalKey.Home, RawInputModifiers.Control);
+        form.UpdateLayout();
+        viewer.Offset.Y.Should().Be(0);
+    }
+
+    [AvaloniaTest]
     public void FormGoToCommit_rev_parse_link_should_be_keyboard_focusable_and_open_the_original_uri()
     {
         (IGitUICommands commands, _) = CreateCommands();
