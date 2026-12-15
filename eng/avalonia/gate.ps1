@@ -15,7 +15,8 @@
     CommentOnly (Batch) proves the complete HEAD delta before building Windows and running the
            reviewed inventory. All tests and Linux are skipped with reasons in the receipt.
 
-    Legs run one at a time because the solutions share intermediate paths. A Batch leg is reused
+    The Linux mirror can build and test while Windows runs. Windows solutions share intermediate
+    paths and stay sequential, as do the desktop smokes. A Batch leg is reused
     when no path it depends on changed since it last passed with the same filter, so a retry costs
     only what the fix can affect. A receipt names the git tree it verified; -Verify checks that a
     passing receipt covers the current tree.
@@ -45,6 +46,10 @@ param(
 
     # When positive, a focused leg must execute exactly this many cases.
     [int]$ExpectedCases = 0,
+
+    # Optionally benchmark complementary name filters on a focused selection.
+    [ValidatePattern('^[A-Za-z0-9_.]+$')]
+    [string]$WindowsPartition,
 
     # Standalone tooling is in neither solution. Build and test these projects on both systems.
     [string[]]$ToolTestProject = @(),
@@ -107,7 +112,8 @@ $inventoryDll = 'artifacts/Debug/bin/ParityInventory/net10.0/ParityInventory.dll
 $constructionFilter = 'FullyQualifiedName~PreviewabilityTests.Every_AXAML_view_should_construct|FullyQualifiedName~PreviewabilityTests.Non_window_AXAML_views|FullyQualifiedName~PreviewabilityTests.Every_AXAML_control_type'
 $wholeAssemblyFilter = 'Category!=VisualParityCapture'
 $buildArguments = @('-m:1', '-nr:false', '-p:CreateHardLinksForCopyLocalIfPossible=true', '-v:minimal')
-$adapterArguments = @('--', 'NUnit.AssemblySelectLimit=100000')
+$testHelpers = Join-Path $PSScriptRoot 'gate-tests.ps1'
+. $testHelpers
 
 # Paths that can never reach the WinForms solution. Anything else, unknown paths included, builds it.
 $cannotAffectWinForms = '^(src/app/GitUI\.Avalonia/|src/app/GitExtensions\.Avalonia/|src/app/GitExtensions\.Platform/|src/app/GitExtensions\.Shims\.WinForms/|tests/app/UnitTests/GitUI\.Avalonia\.Tests/|eng/avalonia/|eng/tools/|GitExtensions\.Avalonia\.slnx$)'
@@ -191,19 +197,10 @@ function Get-PriorRuns {
         ForEach-Object { Get-Content -LiteralPath (Join-Path $_.FullName 'receipt.json') -Raw | ConvertFrom-Json })
 }
 
-function ConvertTo-WslPath([string]$Path) {
-    return '/mnt/' + $Path.Substring(0, 1).ToLowerInvariant() + $Path.Substring(2).Replace('\', '/')
-}
-
 function Assert-CleanBuild([string]$Log, [int]$ExitCode) {
     $warnings = @(Select-String -LiteralPath $Log -Pattern ':\s+warning\s+[A-Z]+\d+\s*:' | Select-Object -First 10)
     if ($ExitCode -ne 0) { throw "build failed (exit $ExitCode); see $Log" }
     if ($warnings.Count) { throw "build has warnings, for example: $($warnings[0].Line.Trim())" }
-}
-
-function Invoke-Dotnet([string]$Log, [string[]]$Arguments) {
-    & dotnet @Arguments *> $Log
-    return $LASTEXITCODE
 }
 
 function Assert-CommentOnlyProof([string]$Log, [string]$Report) {
@@ -227,28 +224,6 @@ function Get-CommentOnlyLegs {
     }
 }
 
-function Read-Trx([string]$Path, [int]$ExitCode) {
-    if (-not (Test-Path -LiteralPath $Path)) { throw "no test results (exit $ExitCode); expected $Path" }
-    $results = @(([xml](Get-Content -LiteralPath $Path -Raw)).TestRun.Results.UnitTestResult | Where-Object { $_ })
-    $passed = @($results | Where-Object outcome -EQ 'Passed').Count
-    $skipped = @($results | Where-Object outcome -EQ 'NotExecuted').Count
-    $failed = @($results | Where-Object { $_.outcome -notin 'Passed', 'NotExecuted' })
-    return [pscustomobject]@{
-        total = $results.Count
-        passed = $passed
-        skipped = $skipped
-        failed = $failed.Count
-        failedNames = @($failed | Select-Object -First 15 | ForEach-Object testName)
-    }
-}
-
-function Assert-Tests($Result, [int]$ExitCode, [int]$Expected) {
-    if ($Result.failed) { throw "$($Result.failed) failed: $($Result.failedNames -join ', ')" }
-    if ($ExitCode -ne 0) { throw "test host exited $ExitCode with no failed case; the run may have aborted" }
-    if ($Result.total -eq 0) { throw 'the filter selected no tests' }
-    if ($Expected -gt 0 -and $Result.total -ne $Expected) { throw "expected $Expected cases, ran $($Result.total)" }
-}
-
 function Get-ApplicationPopups([datetime]$Since) {
     # Windows logs each hard-error dialog as System event 26, for example a child git.exe that could
     # not start (0xc0000142). The dialog does not block the tests, so record it instead of relying on
@@ -267,67 +242,49 @@ function Get-ApplicationPopups([datetime]$Since) {
 
 function Invoke-WindowsTests([string]$Name, [string]$Project, [string]$TestFilter, [int]$Expected = 0, [switch]$Avalonia) {
     $testStart = Get-Date
-    $log = Join-Path $runDirectory "$Name.log"
-    $trx = Join-Path $runDirectory "$Name.trx"
-    $arguments = @('test', $Project, '--no-build', '--no-restore', '--filter', $TestFilter, '--logger', "trx;LogFileName=$Name.trx", '--results-directory', $runDirectory)
-    if ($Avalonia) { $arguments += '-p:BuildAvalonia=true' }
-    $testTemp = [IO.Directory]::CreateTempSubdirectory('ge-')
-    $testTempParent = $testTemp.Parent.FullName
-    $originalTemp = $env:TEMP
-    $originalTmp = $env:TMP
-    try {
-        $env:TEMP = $testTemp.FullName
-        $env:TMP = $testTemp.FullName
-        $exitCode = Invoke-Dotnet $log ($arguments + $adapterArguments)
-    }
-    finally {
-        $env:TEMP = $originalTemp
-        $env:TMP = $originalTmp
-        if (Test-Path -LiteralPath $testTemp.FullName) {
-            $target = Get-Item -LiteralPath $testTemp.FullName -Force
-            if ($target -isnot [IO.DirectoryInfo] -or $target.FullName -ne $testTemp.FullName -or
-                $target.Parent.FullName -ne $testTempParent -or
-                ($target.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-                throw "cannot clean the temporary test directory $($testTemp.FullName)"
-            }
 
-            Remove-Item -LiteralPath $target.FullName -Recurse -Force
+    $partition = if ($Name -eq 'focused') {
+        if ($WindowsPartition) { $WindowsPartition } elseif ($Level -eq 'Exit') { 'Form' }
+    }
+    if ($partition) {
+        $filters = @("($TestFilter)&FullyQualifiedName~$partition", "($TestFilter)&FullyQualifiedName!~$partition")
+        $job = Start-Job -WorkingDirectory $repo -ScriptBlock {
+            $ErrorActionPreference = 'Stop'
+            $runDirectory = $using:runDirectory
+            . $using:testHelpers
+            Invoke-WindowsHost 'focused-1' $using:Project ($using:filters)[0] -Avalonia
         }
+        try { $second = Invoke-WindowsHost 'focused-2' $Project $filters[1] -Avalonia }
+        finally { $first = Receive-Job $job -Wait -AutoRemoveJob -ErrorAction Stop }
+        $paths = @()
+        $record.partitions = foreach ($i in 0, 1) {
+            $path = Join-Path $runDirectory "focused-$($i + 1).trx"
+            $paths += $path
+            $code = @($first, $second)[$i]
+            $part = Read-Trx $path $code
+            if (!$part.total -or !(Test-AssemblyCompleted $path) -or $code -ne [int]($part.failed -gt 0)) {
+                throw "Incomplete Windows partition $path (exit $code)"
+            }
+            [ordered]@{ filter = $filters[$i]; total = $part.total; passed = $part.passed; skipped = $part.skipped; failed = $part.failed }
+        }
+        Merge-TestResults (Join-Path $runDirectory "$Name.trx") $paths
+        $exitCode = [Math]::Max([int]$first, [int]$second)
     }
-
+    else {
+        $exitCode = Invoke-WindowsHost $Name $Project $TestFilter -Avalonia:$Avalonia
+    }
+    $result = Complete-TestRun $Name $exitCode $Expected {
+        param($retryName, $selection)
+        Invoke-WindowsHost $retryName $Project $selection -Avalonia:$Avalonia
+    }
     $popups = @(Get-ApplicationPopups $testStart)
     if ($popups.Count) {
         $popups | ConvertTo-Json -Depth 3 -AsArray | Set-Content -LiteralPath (Join-Path $runDirectory "$Name-application-popups.json") -Encoding utf8
         Write-Warning "$($popups.Count) Windows application popup(s) during $Name, first at $($popups[0].time): $($popups[0].message)"
     }
 
-    $result = Read-Trx $trx $exitCode
     $result | Add-Member -NotePropertyName applicationPopups -NotePropertyValue $popups
-    Assert-Tests $result $exitCode $Expected
     return $result
-}
-
-function Test-AssemblyCompleted([string]$Trx) {
-    if (-not (Test-Path -LiteralPath $Trx)) { return $false }
-    try {
-        $run = [xml][IO.File]::ReadAllText($Trx)
-        $summary = $run.SelectSingleNode('//*[local-name()="ResultSummary"]')
-        $runErrors = @($run.SelectNodes('//*[local-name()="RunInfo"]') | Where-Object outcome -in 'Error', 'Aborted')
-        return $null -ne $summary -and $summary.outcome -in 'Passed', 'Completed', 'Failed' -and
-            $null -eq $summary.SelectSingleNode('./*[local-name()="ErrorInfo"]') -and $runErrors.Count -eq 0
-    }
-    catch { return $false }
-}
-
-# Multiline commands reach WSL as an owned LF script: Windows argument reparsing corrupts them otherwise.
-function Invoke-WslScript([string]$Name, [string]$Body) {
-    # A CR after a Bash export becomes part of its value, so normalize generated wrappers.
-    $Body = $Body.Replace("`r`n", "`n")
-    $script = Join-Path $runDirectory "$Name.sh"
-    [IO.File]::WriteAllText($script, "#!/usr/bin/env bash`nset -euo pipefail`n$Body`n", [Text.UTF8Encoding]::new($false))
-    # A login shell, because dotnet is only on PATH through the user's profile.
-    & wsl.exe -d Ubuntu -- bash -l (ConvertTo-WslPath $script) *> (Join-Path $runDirectory "$Name.log")
-    return $LASTEXITCODE
 }
 
 function Read-InventorySummary([string]$Inventory) {
@@ -393,13 +350,14 @@ $legActions = @{
     'linux-tool-tests' = {
         $results = foreach ($project in $ToolTestProject) {
             $name = 'linux-tool-' + [IO.Path]::GetFileNameWithoutExtension($project)
-            $exitCode = Invoke-WslScript $name @"
-bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' test-project '$project' -m:1 -v:minimal --logger 'trx;LogFileName=$name.trx' --results-directory '$(ConvertTo-WslPath $runDirectory)' -- NUnit.AssemblySelectLimit=100000
-"@
-            Assert-CleanBuild (Join-Path $runDirectory "$name.log") $exitCode
-            $result = Read-Trx (Join-Path $runDirectory "$name.trx") $exitCode
-            Assert-Tests $result $exitCode 0
-            $result
+            $exitCode = Invoke-LinuxToolHost $name $project
+            if (Select-String -LiteralPath (Join-Path $runDirectory "$name.log") -Pattern ':\s+warning\s+[A-Z]+\d+\s*:' -Quiet) {
+                throw "Linux tool build has warnings in $name.log"
+            }
+            Complete-TestRun $name $exitCode 0 {
+                param($retryName, $selection)
+                Invoke-LinuxToolHost $retryName $project $selection
+            }
         }
         [pscustomobject]@{ total = ($results.total | Measure-Object -Sum).Sum; passed = ($results.passed | Measure-Object -Sum).Sum; skipped = ($results.skipped | Measure-Object -Sum).Sum; failed = 0 }
     }
@@ -439,26 +397,25 @@ bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' test-project '$projec
         $tests
     }
     'linux' = {
-        $testFilter = if ($Level -eq 'Exit') { $wholeAssemblyFilter } else { $Filter }
-        $quoted = "'" + $testFilter.Replace("'", "'\''") + "'"
-        $exitCode = Invoke-WslScript 'linux' @"
-export GITEXTENSIONS_DEBUG_FAIL_FAST=1
-export GITEXTENSIONS_GATE_RESULTS='$(ConvertTo-WslPath $runDirectory)'
-bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' gate $quoted
-"@
-        $log = Join-Path $runDirectory 'linux.log'
+        $hostResult = Receive-Job $linuxJob -Wait -AutoRemoveJob -ErrorAction Stop
+        $exitCode = $hostResult.exitCode
+        $record.seconds = [math]::Round($hostResult.seconds)
+        $log = Join-Path $runDirectory 'linux-focused.log'
         $warnings = @(Select-String -LiteralPath $log -Pattern ':\s+warning\s+[A-Z]+\d+\s*:' | Select-Object -First 1)
         if ($warnings.Count) { throw "Linux build has warnings, for example: $($warnings[0].Line.Trim())" }
-        $result = Read-Trx (Join-Path $runDirectory 'linux-focused.trx') $exitCode
-        Assert-Tests $result $exitCode $ExpectedCases
-        $result
+        Complete-TestRun 'linux-focused' $exitCode $ExpectedCases {
+            param($name, $selection)
+            Invoke-LinuxHost $name $selection 'retry'
+        }
     }
     'linux-inventory' = {
         $windows = Join-Path $gateRoot 'latest-inventory'
         if (-not (Test-Path -LiteralPath (Join-Path $windows 'current-inventory.json'))) { throw 'run the inventory leg first' }
         $output = Join-Path $runDirectory 'linux-inventory'
         $exitCode = Invoke-WslScript 'linux-inventory' @"
-bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' run bash -c 'dotnet build $inventoryProject -m:1 -v:minimal && dotnet $inventoryDll sweep --portmap eng/avalonia/portmap.json --original-root src/app/GitUI --twin-root src/app/GitUI.Avalonia --translations src/app/GitUI/Translation/English.xlf --analyzed-commit $head --output "$(ConvertTo-WslPath $output)/current-inventory.json" --framework-adaptations eng/avalonia/framework-adaptations.json'
+export inventory=`$(mktemp -d)
+trap 'cp -a "`$inventory" "$(ConvertTo-WslPath $output)" && rm -r -- "`$inventory"' EXIT
+bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' run bash -c 'dotnet build $inventoryProject -m:1 -v:minimal && dotnet $inventoryDll sweep --portmap eng/avalonia/portmap.json --original-root src/app/GitUI --twin-root src/app/GitUI.Avalonia --translations src/app/GitUI/Translation/English.xlf --analyzed-commit $head --output "`$inventory/current-inventory.json" --framework-adaptations eng/avalonia/framework-adaptations.json'
 "@
         if ($exitCode -ne 0) { throw "Linux inventory failed (exit $exitCode)" }
         $difference = @(Compare-Object `
@@ -485,7 +442,8 @@ bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' run bash -c 'dotnet b
         $privateLinuxRuntime = if ($PrivateRuntime) { "export GITEXTENSIONS_PRIVATE_XVFB='$PrivateLinuxXvfb'" }
         $runtimeEvidence = ConvertTo-WslPath (Join-Path $runDirectory 'linux-runtime')
         $exitCode = Invoke-WslScript 'linux-runtime' @"
-export GITEXTENSIONS_RUNTIME_EVIDENCE='$runtimeEvidence'
+export GITEXTENSIONS_RUNTIME_EVIDENCE=`$(mktemp -d)
+trap 'cp -a "`$GITEXTENSIONS_RUNTIME_EVIDENCE" "$runtimeEvidence" && rm -r -- "`$GITEXTENSIONS_RUNTIME_EVIDENCE"' EXIT
 $privateLinuxRuntime
 bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' runtime
 "@
@@ -503,7 +461,8 @@ bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' runtime
         $runtimeEvidence = ConvertTo-WslPath (Join-Path $runDirectory 'flatpak-smoke')
         $privateLinuxRuntime = if ($PrivateRuntime) { "export GITEXTENSIONS_PRIVATE_XVFB='$PrivateLinuxXvfb'" }
         $exitCode = Invoke-WslScript 'flatpak' @"
-export GITEXTENSIONS_RUNTIME_EVIDENCE='$runtimeEvidence'
+export GITEXTENSIONS_RUNTIME_EVIDENCE=`$(mktemp -d)
+trap 'cp -a "`$GITEXTENSIONS_RUNTIME_EVIDENCE" "$runtimeEvidence" && rm -r -- "`$GITEXTENSIONS_RUNTIME_EVIDENCE"' EXIT
 $privateLinuxRuntime
 bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' flatpak
 "@
@@ -633,6 +592,7 @@ foreach ($leg in $legs) {
         continue
     }
 
+    if ($WindowsPartition -and $leg.Name -eq 'focused') { continue }
     if ($leg.Skip -or $CommentOnly -or $NoReuse -or $Only -or $Level -ne 'Batch') { continue }
     foreach ($run in $priorRuns) {
         if ($run.commentOnly) { continue }
@@ -689,15 +649,30 @@ $id = '{0}-{1}' -f (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss'), $Le
 $runDirectory = Join-Path $gateRoot $id
 $null = New-Item -ItemType Directory -Path $runDirectory
 $started = Get-Date
+$timer = [Diagnostics.Stopwatch]::StartNew()
 $records = [Collections.Generic.List[object]]::new()
 $status = 'passed'
 $oldFailFast = $env:GITEXTENSIONS_DEBUG_FAIL_FAST
 $env:GITEXTENSIONS_DEBUG_FAIL_FAST = '1'
 
+$linuxJob = $null
 try {
+    if ($legs | Where-Object { $_.Name -eq 'linux' -and !$_.Skip -and !$_.Reused }) {
+        $linuxStart = $timer.Elapsed
+        $linuxJob = Start-Job -WorkingDirectory $repo -ScriptBlock {
+            $ErrorActionPreference = 'Stop'
+            $repo = $using:repo
+            $runDirectory = $using:runDirectory
+            . $using:testHelpers
+            $clock = [Diagnostics.Stopwatch]::StartNew()
+            $code = Invoke-LinuxHost 'linux-focused' $using:focusedFilter 'gate'
+            [pscustomobject]@{ exitCode = $code; seconds = $clock.Elapsed.TotalSeconds }
+        }
+        '[start] Linux build and tests'
+    }
     foreach ($leg in $legs) {
         $record = [ordered]@{ name = $leg.Name; filter = $leg.TestFilter; status = ''; seconds = 0 }
-        if ($status -ne 'passed') {
+        if ($status -ne 'passed' -and !($leg.Name -eq 'linux' -and $linuxJob)) {
             $record.status = 'notRun'
         }
         elseif ($leg.Skip) {
@@ -708,13 +683,13 @@ try {
         elseif ($leg.Reused) {
             $record.status = 'passed'
             $record.reusedFrom = $leg.Reused.run
-            foreach ($key in 'total', 'passed', 'skipped', 'failed', 'inventory', 'applicationPopups') {
+            foreach ($key in 'total', 'passed', 'skipped', 'failed', 'inventory', 'applicationPopups', 'retries', 'partitions') {
                 if ($leg.Reused.result.PSObject.Properties[$key]) { $record[$key] = $leg.Reused.result.$key }
             }
             '[reuse] {0,-15} passed in {1}' -f $leg.Name, $leg.Reused.run
         }
         else {
-            $legStart = Get-Date
+            $legStart = if ($leg.Name -eq 'linux') { $linuxStart } else { $timer.Elapsed }
             try {
                 $result = & $legActions[$leg.Name] | Select-Object -Last 1
                 if ($result -and $result.PSObject.Properties['total']) {
@@ -729,7 +704,9 @@ try {
                 $record.error = "$_"
                 $status = 'failed'
             }
-            $record.seconds = [math]::Round(((Get-Date) - $legStart).TotalSeconds)
+            if (!$record.seconds -or $record.retries) {
+                $record.seconds = [math]::Round(($timer.Elapsed - $legStart).TotalSeconds)
+            }
             $detail = if ($record.Contains('total')) { "$($record.passed) passed, $($record.skipped) skipped" } else { '' }
             if ($record.Contains('inventory')) { $detail += ", inventory $($record.inventory.findingCount)+$($record.inventory.dependentFindingCount)" }
             if ($record.status -eq 'failed') { $detail = $record.error }
@@ -739,6 +716,9 @@ try {
     }
 }
 finally {
+    if ($linuxJob -and (Get-Job -Id $linuxJob.Id -ErrorAction SilentlyContinue)) {
+        $null = $linuxJob | Wait-Job | Remove-Job
+    }
     $env:GITEXTENSIONS_DEBUG_FAIL_FAST = $oldFailFast
     $lock.Dispose()
     Remove-Item -LiteralPath $lockPath -ErrorAction SilentlyContinue
@@ -776,7 +756,7 @@ if ((Get-WorkTree) -ne $tree) {
     toolTestProjects = $ToolTestProject
     changedPaths = $changedSinceBase.Count
     startedUtc = $started.ToUniversalTime().ToString('o')
-    seconds = [math]::Round(((Get-Date) - $started).TotalSeconds)
+    seconds = [math]::Round($timer.Elapsed.TotalSeconds)
     freeGb = Get-FreeGb
     legs = $records
     notRun = $notRun
@@ -787,6 +767,6 @@ if (!$KeepEvidence) {
     Remove-ExpiredGateLogs $gateRoot $keepPassingLogs
 }
 
-$total = [math]::Round(((Get-Date) - $started).TotalMinutes, 1)
+$total = [math]::Round($timer.Elapsed.TotalMinutes, 1)
 "$($status.ToUpperInvariant()) $Level tree $tree in $total min, $(Get-FreeGb) GB free; receipt: eng/avalonia/parity-evidence/gates/$id/receipt.json"
 if ($status -ne 'passed') { exit 1 }

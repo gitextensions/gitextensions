@@ -1,0 +1,184 @@
+# parity-scaffolding: Keep the original test runs alongside a consolidated TRX for composition.
+function Merge-TestResults([string]$Destination, [string[]]$Sources, [switch]$Retry) {
+    $document = [xml][IO.File]::ReadAllText($Sources[0])
+    $run = $document.TestRun
+    $ids = @{}
+    foreach ($test in $run.Results.UnitTestResult) {
+        if (!$Retry -or $test.outcome -eq 'Failed') { $ids[$test.testId] = $test }
+    }
+    foreach ($source in $Sources[1..($Sources.Count - 1)]) {
+        $next = ([xml][IO.File]::ReadAllText($source)).TestRun
+        foreach ($test in $next.Results.UnitTestResult) {
+            $copy = $document.ImportNode($test, $true)
+            if ($Retry) {
+                $old = $ids[$test.testId]
+                if (!$old -or $old.outcome -ne 'Failed' -or $test.outcome -ne 'Passed') {
+                    throw "Unexpected retry result for $($test.testName)"
+                }
+                $null = $run.Results.ReplaceChild($copy, $old)
+                $ids.Remove($test.testId)
+            }
+            else {
+                # NUnit can emit repeated cases within a host. No case may cross hosts.
+                if ($ids.ContainsKey($test.testId)) { throw "Overlapping partition for $($test.testName)" }
+                $null = $run.Results.AppendChild($copy)
+            }
+        }
+        foreach ($section in 'TestDefinitions', 'TestEntries') {
+            foreach ($item in $next.$section.ChildNodes) {
+                $copy = $document.ImportNode($item, $true)
+                if ($Retry) {
+                    $key = if ($section -eq 'TestEntries') { 'testId' } else { 'id' }
+                    $old = $run.$section.SelectSingleNode("*[@$key='$($item.$key)']")
+                    $null = $run.$section.ReplaceChild($copy, $old)
+                }
+                else { $null = $run.$section.AppendChild($copy) }
+            }
+        }
+        if ($next.Times.finish -gt $run.Times.finish) { $run.Times.finish = $next.Times.finish }
+    }
+    if ($Retry -and $ids.Count) { throw 'The retry omitted failed cases.' }
+    $results = @($run.Results.UnitTestResult)
+    $counters = $run.ResultSummary.Counters
+    $counters.total = [string]$results.Count
+    $counters.passed = [string]@($results | Where-Object outcome -EQ Passed).Count
+    $counters.failed = [string]@($results | Where-Object outcome -EQ Failed).Count
+    $counters.executed = [string]([int]$counters.passed + [int]$counters.failed)
+    $run.ResultSummary.outcome = if ([int]$counters.failed) { 'Failed' } else { 'Completed' }
+    $document.Save($Destination)
+}
+
+function Complete-TestRun([string]$Name, [int]$ExitCode, [int]$Expected, [scriptblock]$Repeat) {
+    $trx = Join-Path $runDirectory "$Name.trx"
+    $result = Read-Trx $trx $ExitCode
+    if ($result.failed -and $ExitCode -eq 1 -and (Test-AssemblyCompleted $trx)) {
+        # VSTest includes NUnit arguments in the fully qualified name. Match the individual cases.
+        $run = ([xml][IO.File]::ReadAllText($trx)).TestRun
+        $methods = @{}
+        foreach ($definition in $run.TestDefinitions.UnitTest) { $methods[$definition.id] = $definition.TestMethod }
+        $filters = foreach ($test in $run.Results.UnitTestResult) {
+            if ($test.outcome -ne 'Failed') { continue }
+            $method = $methods[$test.testId]
+            $fullName = "$($method.className).$($method.name)"
+            'FullyQualifiedName=' + ($fullName -replace '([\\()&|=!~])', '\$1')
+        }
+        $first = Join-Path $runDirectory "$Name-first.trx"
+        Copy-Item -LiteralPath $trx -Destination $first
+        $attempt = [ordered]@{ name = $Name; first = $result; second = $null }
+        $record.retries += @($attempt)
+        $retryCode = & $Repeat "$Name-retry" ($filters -join '|')
+        $retry = Join-Path $runDirectory "$Name-retry.trx"
+        $attempt.second = Read-Trx $retry $retryCode
+        Assert-Tests $attempt.second $retryCode $result.failed
+        Merge-TestResults $trx @($first, $retry) -Retry
+        $ExitCode = 0
+        $result = Read-Trx $trx $ExitCode
+    }
+    Assert-Tests $result $ExitCode $Expected
+    return $result
+}
+
+function ConvertTo-WslPath([string]$Path) {
+    return '/mnt/' + $Path.Substring(0, 1).ToLowerInvariant() + $Path.Substring(2).Replace('\', '/')
+}
+
+function Invoke-Dotnet([string]$Log, [string[]]$Arguments) {
+    & dotnet @Arguments *> $Log
+    return $LASTEXITCODE
+}
+
+function Read-Trx([string]$Path, [int]$ExitCode) {
+    if (-not (Test-Path -LiteralPath $Path)) { throw "no test results (exit $ExitCode); expected $Path" }
+    $results = @(([xml](Get-Content -LiteralPath $Path -Raw)).TestRun.Results.UnitTestResult | Where-Object { $_ })
+    $passed = @($results | Where-Object outcome -EQ 'Passed').Count
+    $skipped = @($results | Where-Object outcome -EQ 'NotExecuted').Count
+    $failed = @($results | Where-Object { $_.outcome -notin 'Passed', 'NotExecuted' })
+    return [pscustomobject]@{
+        total = $results.Count
+        passed = $passed
+        skipped = $skipped
+        failed = $failed.Count
+        failedNames = @($failed |  ForEach-Object testName)
+    }
+}
+
+function Assert-Tests($Result, [int]$ExitCode, [int]$Expected) {
+    if ($Result.failed) { throw "$($Result.failed) failed: $($Result.failedNames -join ', ')" }
+    if ($ExitCode -ne 0) { throw "test host exited $ExitCode with no failed case; the run may have aborted" }
+    if ($Result.total -eq 0) { throw 'the filter selected no tests' }
+    if ($Expected -gt 0 -and $Result.total -ne $Expected) { throw "expected $Expected cases, ran $($Result.total)" }
+}
+
+function Test-AssemblyCompleted([string]$Trx) {
+    if (-not (Test-Path -LiteralPath $Trx)) { return $false }
+    try {
+        $run = [xml][IO.File]::ReadAllText($Trx)
+        $summary = $run.SelectSingleNode('//*[local-name()="ResultSummary"]')
+        $runErrors = @($run.SelectNodes('//*[local-name()="RunInfo"]') | Where-Object outcome -in 'Error', 'Aborted')
+        return $null -ne $summary -and $summary.outcome -in 'Passed', 'Completed', 'Failed' -and
+            $null -eq $summary.SelectSingleNode('./*[local-name()="ErrorInfo"]') -and $runErrors.Count -eq 0
+    }
+    catch { return $false }
+}
+
+# Multiline commands reach WSL as an owned LF script: Windows argument reparsing corrupts them otherwise.
+function Invoke-WslScript([string]$Name, [string]$Body) {
+    # A CR after a Bash export becomes part of its value, so normalize generated wrappers.
+    $Body = $Body.Replace("`r`n", "`n")
+    $script = Join-Path $runDirectory "$Name.sh"
+    [IO.File]::WriteAllText($script, "#!/usr/bin/env bash`nset -euo pipefail`n$Body`n", [Text.UTF8Encoding]::new($false))
+    # A login shell, because dotnet is only on PATH through the user's profile.
+    & wsl.exe -d Ubuntu -- bash -l (ConvertTo-WslPath $script) *> (Join-Path $runDirectory "$Name.log")
+    return $LASTEXITCODE
+}
+
+function Invoke-WindowsHost([string]$Name, [string]$Project, [string]$TestFilter, [switch]$Avalonia) {
+    $adapterArguments = @('--', 'NUnit.AssemblySelectLimit=100000')
+    $log = Join-Path $runDirectory "$Name.log"
+    $arguments = @('test', $Project, '--no-build', '--no-restore', '--filter', $TestFilter, '--logger', "trx;LogFileName=$Name.trx", '--results-directory', $runDirectory)
+    if ($Avalonia) { $arguments += '-p:BuildAvalonia=true' }
+    $testTemp = [IO.Directory]::CreateTempSubdirectory('ge-')
+    $testTempParent = $testTemp.Parent.FullName
+    $originalTemp = $env:TEMP
+    $originalTmp = $env:TMP
+    try {
+        $env:TEMP = $testTemp.FullName
+        $env:TMP = $testTemp.FullName
+        $exitCode = Invoke-Dotnet $log ($arguments + $adapterArguments)
+    }
+    finally {
+        $env:TEMP = $originalTemp
+        $env:TMP = $originalTmp
+        if (Test-Path -LiteralPath $testTemp.FullName) {
+            $target = Get-Item -LiteralPath $testTemp.FullName -Force
+            if ($target -isnot [IO.DirectoryInfo] -or $target.FullName -ne $testTemp.FullName -or
+                $target.Parent.FullName -ne $testTempParent -or
+                ($target.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw "cannot clean the temporary test directory $($testTemp.FullName)"
+            }
+
+            Remove-Item -LiteralPath $target.FullName -Recurse -Force
+        }
+    }
+
+    return $exitCode
+}
+
+function Invoke-LinuxHost([string]$Name, [string]$TestFilter, [string]$Mode) {
+    $quoted = "'" + $TestFilter.Replace("'", "'\''") + "'"
+    Invoke-WslScript $Name @"
+export GITEXTENSIONS_DEBUG_FAIL_FAST=1
+export GITEXTENSIONS_GATE_RESULTS='$(ConvertTo-WslPath $runDirectory)'
+export GITEXTENSIONS_GATE_TRX='$Name.trx'
+bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' $Mode $quoted
+"@
+}
+
+function Invoke-LinuxToolHost([string]$Name, [string]$Project, [string]$Selection) {
+    $options = if ($Selection) { "--no-build --filter '" + $Selection.Replace("'", "'\''") + "'" }
+    Invoke-WslScript $Name @"
+output=`$(mktemp -d)
+trap 'cp -a "`$output/." "$(ConvertTo-WslPath $runDirectory)/" && rm -r -- "`$output"' EXIT
+bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' test-project '$Project' $options -m:1 -v:minimal --logger 'trx;LogFileName=$Name.trx' --results-directory "`$output" -- NUnit.AssemblySelectLimit=100000
+"@
+}
