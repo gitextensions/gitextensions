@@ -11,6 +11,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit.Editing;
 using GitUI.Compat;
+using GitUI.LeftPanel;
 using PathShape = Avalonia.Controls.Shapes.Path;
 
 namespace GitExtensionsTests;
@@ -61,7 +62,10 @@ internal sealed class ComponentStateDriver(Window host)
                 continue;
             }
 
-            _target = $"{++Controls} {control.GetType().Name}#{control.Name}";
+            // The left panel stores the owner on the real tree item. Never infer a consumer from a name or data template.
+            string type = control is TreeViewItem { Tag: NodeBase node } && ReferenceEquals(node.TreeViewNode, control)
+                ? node.GetType().Name : control.GetType().Name;
+            _target = $"{++Controls} {type}#{control.Name}";
             // At either end of a track one page target has no extent. Reveal it without changing the scroll range.
             ScrollBar? scroll = control is RepeatButton { Name: "PART_PageUpButton" or "PART_PageDownButton", IsEffectivelyVisible: true }
                 && (control.Bounds.Width <= 0 || control.Bounds.Height <= 0) ? control.FindAncestorOfType<ScrollBar>() : null;
@@ -152,6 +156,12 @@ internal sealed class ComponentStateDriver(Window host)
         if (button.GetVisualDescendants().OfType<NativeToolStripButtonChrome>().FirstOrDefault(c => c.TemplatedParent == button) is { } strip)
         {
             ToolStripButtonState(button, strip);
+            return;
+        }
+
+        if (button.Classes.Contains("gitextensions-native-flat-button"))
+        {
+            FlatButtonState(button);
             return;
         }
 
@@ -370,6 +380,11 @@ internal sealed class ComponentStateDriver(Window host)
                         tree.IsSelected = true;
                         Layout();
                         SelectedItem(tree);
+                        if (tree.FindAncestorOfType<TreeView>()!.Classes.Contains("gitextensions-native-tree"))
+                        {
+                            NativeTreeParts(tree);
+                        }
+
                         tree.IsSelected = false;
                         Layout();
                         Require(!tree.IsSelected && !tree.Classes.Contains(":selected"), "unselected tree node");
@@ -455,6 +470,38 @@ internal sealed class ComponentStateDriver(Window host)
 
     private void Fail(string reason) => _issues.Add($"{_target} {reason}");
 
+    private void FlatButtonState(Button button)
+    {
+        NativeFlatButtonChrome chrome = Part<NativeFlatButtonChrome>(button, "PART_NativeFlatButtonChrome");
+        Brush("enabled", chrome.Background, "NativeFlatButtonBackground");
+        Brush("border", chrome.BorderBrush, "NativeFlatButtonBorder");
+        Hover(button, () =>
+        {
+            Brush("hover", chrome.Background, "NativeFlatButtonHoverBackground");
+            Brush("hover border", chrome.BorderBrush, "NativeFlatButtonHoverBorder");
+        }, () =>
+        {
+            Brush("pressed", chrome.Background, "NativeFlatButtonPressedBackground");
+            Brush("pressed border", chrome.BorderBrush, "NativeFlatButtonPressedBorder");
+        });
+        if (button.Focusable)
+        {
+            Focus(button, () =>
+            {
+                Require(chrome.ShowKeyboardFocus, "keyboard focus");
+                Brush("focus", chrome.FocusBrush, "NativeFlatButtonFocus");
+            });
+        }
+
+        Disable(button, () =>
+        {
+            Require(!chrome.ShowKeyboardFocus, "disabled without focus");
+            Brush("disabled", chrome.Background, "NativeFlatButtonDisabledBackground");
+            Brush("disabled border", chrome.BorderBrush, "NativeFlatButtonDisabledBorder");
+            Brush("disabled caption", Part<ContentPresenter>(button, "PART_ContentPresenter").Foreground, DisabledForeground);
+        });
+    }
+
     private void Focus(Control control, Action check)
     {
         // Selection and text notifications can hide a filter or disable a dependent edit mid-audit.
@@ -506,7 +553,7 @@ internal sealed class ComponentStateDriver(Window host)
         if (input is ComboBox combo)
         {
             Border chrome = Part<Border>(combo, "Background");
-            Brush("normal border", chrome.BorderBrush, "ControlBorder");
+            Brush("normal border", chrome.BorderBrush, combo.IsEditable ? "NativeEditBorder" : "ControlBorder");
             Hover(combo, () => Brush("hover border", chrome.BorderBrush, Highlight), () => Brush("pressed border", chrome.BorderBrush, Highlight));
         }
 
@@ -519,7 +566,8 @@ internal sealed class ComponentStateDriver(Window host)
             Brush("focus", input.Foreground, WindowText);
             if (input is ComboBox selector)
             {
-                Brush("focus border", Part<Border>(selector, "Background").BorderBrush, selector.IsEditable ? Highlight : "ControlBorder");
+                Brush("focus border", selector.BorderBrush, selector.IsEditable ? Highlight : "ControlBorder");
+                Brush("painted focus border", Part<Border>(selector, "Background").BorderBrush, selector.IsEditable ? "NativeComboFocusBorder" : "ControlBorder");
             }
         });
         Disable(input, () =>
@@ -610,6 +658,32 @@ internal sealed class ComponentStateDriver(Window host)
         Disable(list, () => Brush("disabled", list.Foreground, DisabledForeground));
     }
 
+    private void NativeTreeParts(TreeViewItem item)
+    {
+        // The template focus target and chevron belong to this row. Selection must never paint its hierarchy lines.
+        Border frame = Part<Border>(item, "PART_LayoutRoot");
+        NativeTreeExpander toggle = Part<NativeTreeExpander>(item, "PART_ExpandCollapseChevron");
+        Require(frame.TemplatedParent == item && toggle.TemplatedParent == item, "tree template ownership");
+        Require(toggle.IsChecked == item.IsExpanded, "expansion indicator");
+        Brush("tree frame", frame.Background, "Transparent");
+        Focus(item, () => Brush("tree focus frame", frame.Background, "Transparent"));
+        Hover(frame, () => Brush("tree hover frame", frame.Background, "Transparent"),
+            () => Brush("tree pressed frame", frame.Background, "Transparent"));
+        if (toggle.IsEffectivelyVisible && item.ItemCount > 0)
+        {
+            Hover(toggle, () => Brush("chevron hover", frame.Background, "Transparent"),
+                () => Brush("chevron pressed", frame.Background, "Transparent"));
+        }
+
+        Disable(item, () =>
+        {
+            Require(!toggle.IsEffectivelyEnabled && !frame.IsEffectivelyEnabled, "disabled tree parts");
+            Brush("tree disabled frame", frame.Background, "Transparent");
+        });
+        _measuredItems.Add(frame);
+        _measuredItems.Add(toggle);
+    }
+
     private void Require(bool condition, string expectation)
     {
         if (!condition)
@@ -640,7 +714,11 @@ internal sealed class ComponentStateDriver(Window host)
 
             if (list is ComboBox combo)
             {
-                combo.IsDropDownOpen = true;
+                // Match the native press route. Opening while another control owns focus lets light-dismiss
+                // close the two-way popup during layout before its containers can be measured.
+                combo.Focus(NavigationMethod.Pointer);
+                Layout();
+                combo.SetCurrentValue(ComboBox.IsDropDownOpenProperty, true);
                 Layout();
                 Require(combo.IsDropDownOpen, "expanded");
             }
@@ -658,6 +736,8 @@ internal sealed class ComponentStateDriver(Window host)
 
             for (int index = 0; index < count; index++)
             {
+                // A search results list closes on focus loss between items.
+                using IDisposable available = MakeAvailable(list);
                 if (list.ContainerFromIndex(index) is null)
                 {
                     list.ScrollIntoView(index);
@@ -710,7 +790,7 @@ internal sealed class ComponentStateDriver(Window host)
         {
             if (list is ComboBox combo)
             {
-                combo.IsDropDownOpen = false;
+                combo.SetCurrentValue(ComboBox.IsDropDownOpenProperty, false);
                 Layout();
                 Require(!combo.IsDropDownOpen, "collapsed");
             }
@@ -853,7 +933,7 @@ internal sealed class ComponentStateDriver(Window host)
             Layout();
             Border border = Part<Border>(text, "PART_BorderElement");
             bool embedded = text.TemplatedParent is ComboBox or NumericUpDown;
-            bool transparent = embedded || text.Classes.Contains("gitextensions-borderless-readonly");
+            bool transparent = embedded || text.Classes.Contains("gitextensions-borderless-readonly") || text.Classes.Contains("gitextensions-search-fixed-single");
             bool cleanup = text.Classes.Contains("gitextensions-cleanup-preview");
             string background = transparent ? "Transparent" : cleanup ? "CleanupPreviewBackground" : TextBackground;
             Require(!text.IsReadOnly, "editable");
@@ -891,6 +971,15 @@ internal sealed class ComponentStateDriver(Window host)
             {
                 Brush("focus", text.BorderBrush, Highlight);
                 Brush("focus fill", border.Background, background);
+                if (text.TemplatedParent is NumericUpDown)
+                {
+                    Brush("embedded focus rim", border.BorderBrush, "Transparent");
+                }
+                else if (!embedded && text.BorderThickness != default)
+                {
+                    Brush("focus rim", border.BorderBrush, "NativeEditFocusBorder");
+                    Brush("focus underline", (border.Child as Border)?.Background, "NativeEditFocusUnderline");
+                }
             });
             Brush("unfocused", text.BorderBrush, text.TemplatedParent is NumericUpDown ? "Transparent" : "ControlBorder");
             text.SetCurrentValue(TextBox.IsReadOnlyProperty, true);

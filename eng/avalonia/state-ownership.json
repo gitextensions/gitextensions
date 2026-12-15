@@ -766,5 +766,33 @@
   "src/app/GitUI/WindowsThumbnailToolbarButtons.cs": {
     "reason": "Aggregates the four immutable command descriptors. It has no UI element or changeable button state.",
     "sha256": "971c31d57c54acc82969d20c228d587e8bb4d94b9cba15b87b6fbdc39c406283"
+  },
+  "src/app/GitUI/CommandsDialogs/BrowseDialog/DashboardControl/DashboardTheme.cs": {
+    "reason": "Immutable dashboard palette and background image. The consuming dashboard controls own the hover, focus and press states.",
+    "sha256": "7a8f57db726959d6f53d640eb43bc46d65a3dceff8f1eedd40b681b6b831a102"
+  },
+  "src/app/GitUI/Editor/Diff/TextHighlightService.cs": {
+    "reason": "The plain-text singleton applies no highlighting and stores no state. The editor and specialized highlight services are measured separately.",
+    "sha256": "c3b5b1e8e8afd89e39441ff2ef4d14a1df7596f70005ca316e8091dae981716e"
+  },
+  "src/app/GitUI/Resources/Help/HelpCommandMerge.png": {
+    "reason": "Fixed merge help illustration. The hosting help control owns input, visibility and focus.",
+    "sha256": "74cf27570d5320ca1d9cb432890312b4cc26746d4e9a711fa5e59e810d6e31ec"
+  },
+  "src/app/GitUI/Resources/Help/HelpCommandMergeFastForward.png": {
+    "reason": "Fixed fast-forward merge illustration. It contains no control or interaction state.",
+    "sha256": "47f883ff2c7d44bf02b89fce21867a98244b6949b1e026aceaed443714059b70"
+  },
+  "src/app/GitUI/Resources/Help/HelpCommandRebase.png": {
+    "reason": "Fixed rebase illustration. Showing or hiding it is a state of the help panel.",
+    "sha256": "a5b41f5ad6548a0fdb908a620e4c41099356ed1eceebf4efdf23f6a69f7d9b41"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/RefLabelShape.cs": {
+    "reason": "Linked enum of ref label edge shapes. The label renderer owns the drawn appearance and selection.",
+    "sha256": "f5fb9e83a3ce35c7a2504698ab268857498c4fcd61f54edc26703d5f827f0a1e"
+  },
+  "src/app/ResourceManager/GitExtensionsControlInitialiser.cs": {
+    "reason": "Runs translation and input accessibility setup on an existing form or control. Its flag tracks initialization only. The host owns all interactive state.",
+    "sha256": "a1f43e74368cfbb342c6c60c31582571d1ceb0baccb995cf2c392518c0bbc2ac"
   }
 }

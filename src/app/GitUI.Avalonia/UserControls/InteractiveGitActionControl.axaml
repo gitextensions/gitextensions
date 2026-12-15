@@ -26,10 +26,10 @@
                 HorizontalAlignment="Right"
                 Orientation="Horizontal"
                 Spacing="0">
-      <Button x:Name="ResolveButton" MinWidth="75" MinHeight="23" Padding="3,0" Margin="3,5,3,6" VerticalAlignment="Top" Content="Resolve..." />
-      <Button x:Name="ContinueButton" MinWidth="75" MinHeight="23" Padding="3,0" Margin="3,5,3,6" VerticalAlignment="Top" Content="Continue" />
-      <Button x:Name="AbortButton" MinWidth="75" MinHeight="23" Padding="3,0" Margin="3,5,3,6" VerticalAlignment="Top" Content="Abort" />
-      <Button x:Name="MoreButton" MinWidth="75" MinHeight="23" Padding="3,0" Margin="3,5,3,6" VerticalAlignment="Top" Content="M_ore..." />
+      <Button x:Name="ResolveButton" Classes="gitextensions-native-dialog-action" MinWidth="75" MinHeight="23" Padding="3,0" Margin="3,5,3,6" VerticalAlignment="Top" Content="Resolve..." />
+      <Button x:Name="ContinueButton" Classes="gitextensions-native-dialog-action" MinWidth="75" MinHeight="23" Padding="3,0" Margin="3,5,3,6" VerticalAlignment="Top" Content="Continue" />
+      <Button x:Name="AbortButton" Classes="gitextensions-native-dialog-action" MinWidth="75" MinHeight="23" Padding="3,0" Margin="3,5,3,6" VerticalAlignment="Top" Content="Abort" />
+      <Button x:Name="MoreButton" Classes="gitextensions-native-dialog-action" MinWidth="75" MinHeight="23" Padding="3,0" Margin="3,5,3,6" VerticalAlignment="Top" Content="M_ore..." />
     </StackPanel>
   </Grid>
 </UserControl>

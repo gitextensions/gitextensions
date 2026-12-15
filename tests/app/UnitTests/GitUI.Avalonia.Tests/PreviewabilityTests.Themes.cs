@@ -153,12 +153,14 @@ public sealed partial class PreviewabilityTests
         RepeatButton repeat = new();
         Separator separator = new();
         ListBox list = new();
+        NumericUpDown number = new();
+        ProgressBar progress = new();
         CheckBox toggle = new() { Content = "_Toggle", IsChecked = true };
         ToggleButton filter = new() { Content = "_Filter", IsChecked = true, Classes = { "gitextensions-toolbar-button" } };
         HyperlinkButton link = new() { Content = "Details" };
         SplitButton split = new() { Content = "_Action" };
         ThemeAwareTextEditor editor = new() { Height = 50, ShowLineNumbers = true };
-        Window host = new() { Content = new StackPanel { Children = { text, combo, repeat, separator, list, toggle, filter, split, link, editor } } };
+        Window host = new() { Content = new StackPanel { Children = { text, combo, repeat, separator, list, number, progress, toggle, filter, split, link, editor } } };
         try
         {
             host.Show();
@@ -188,6 +190,21 @@ public sealed partial class PreviewabilityTests
             repeat.Foreground.Should().BeSameAs(text.CaretBrush);
             list.Foreground.Should().BeSameAs(text.CaretBrush);
             list.BorderBrush.Should().BeSameAs(text.CaretBrush);
+            list.Background.Should().BeSameAs(palette["GitExtensionsWindowBackgroundBrush"]);
+            combo.IsEnabled = false;
+            combo.GetVisualDescendants().OfType<PathIcon>().Single(icon => icon.Name == "DropDownGlyph")
+                .Foreground.Should().BeSameAs(palette["GitExtensionsDisabledForegroundBrush"]);
+            combo.GetVisualDescendants().OfType<ContentControl>().Single(content => content.Name == "ContentPresenter")
+                .Foreground.Should().BeSameAs(palette["GitExtensionsDisabledForegroundBrush"]);
+            text.IsEnabled = false;
+            text.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_BorderElement")
+                .BorderBrush.Should().BeSameAs(palette["GitExtensionsNativeEditBorderBrush"]);
+            text.IsEnabled = true;
+            number.PlaceholderForeground.Should().BeSameAs(text.PlaceholderForeground);
+            number.GetVisualDescendants().OfType<TextBox>().Single().PlaceholderForeground.Should().BeSameAs(text.PlaceholderForeground);
+            progress.Background.Should().BeSameAs(palette["GitExtensionsControlBackgroundBrush"]);
+            progress.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "ProgressBarRoot")
+                .Background.Should().BeSameAs(progress.Background);
             separator.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should()
                 .Be(Color.FromArgb(102, windowText.R, windowText.G, windowText.B));
             text.PlaceholderForeground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should()

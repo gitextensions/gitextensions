@@ -165,6 +165,8 @@ public partial class FormResolveConflicts : GitModuleForm
     {
         InitializeComponent();
 
+        // The Avalonia row list and its column headers are separate controls.
+        Compat.WinFormsControls.DataGridView.TrackCurrentColumn(ConflictedFiles, FileName);
         ConflictedFiles.ItemTemplate = new FuncDataTemplate<object>(
             (item, _) => new TextBlock { Text = item is ConflictData conflict ? conflict.Filename : string.Empty },
             supportsRecycling: false);

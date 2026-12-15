@@ -79,6 +79,8 @@ public sealed partial class FormReflog : GitModuleForm
 
     private void WireControls()
     {
+        // The Avalonia row list and its column headers are separate controls.
+        Compat.WinFormsControls.DataGridView.TrackCurrentColumn(gridReflog, Sha);
         gridReflog.ItemTemplate = new FuncDataTemplate<RefLine>(CreateRefLineRow, supportsRecycling: false);
         gridReflog.SelectionChanged += (_, _) => UpdateActionState();
         gridReflog.AddHandler(PointerReleasedEvent, gridReflog_MouseClick, Avalonia.Interactivity.RoutingStrategies.Tunnel);
