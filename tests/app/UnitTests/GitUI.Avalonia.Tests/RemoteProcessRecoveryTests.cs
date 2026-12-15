@@ -192,6 +192,55 @@ public sealed class RemoteProcessRecoveryTests
     }
 
     [AvaloniaTest]
+    public void Key_picker_cancellation_should_leave_the_authentication_dialog_open_for_retry_or_cancel([Values] bool retry)
+    {
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        FilePickerOpenOptions? options = null;
+        storage.OpenFilePickerAsync(Arg.Do<FilePickerOpenOptions>(request => options = request))
+            .Returns(Task.FromResult<IReadOnlyList<IStorageFile>>([]));
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = InstallStorageFactory(factory);
+        using InitializedTestForm owner = new();
+        owner.Show();
+        Exception? failure = null;
+        bool exercised = false;
+        using IDisposable opened = ObserveWindows(window =>
+        {
+            if (window is FormPuttyError form)
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    try
+                    {
+                        form.Owner.Should().BeSameAs(owner);
+                        form.ClickControl(form.FindControl<Button>("LoadSSHKey")!);
+                        options.Should().NotBeNull();
+                        options!.Title.Should().Be("Browse for key");
+                        options.FileTypeFilter!.Should().ContainSingle().Which.Patterns.Should().Equal("*.ppk");
+                        form.IsVisible.Should().BeTrue();
+                        form.KeyPath.Should().BeNull();
+                        form.ClickControl(form.FindControl<Button>(retry ? "Retry" : "Cancel")!);
+                        form.IsVisible.Should().BeFalse();
+                        exercised = true;
+                    }
+                    catch (Exception ex)
+                    {
+                        failure = ex;
+                        form.Close();
+                    }
+                });
+            }
+        });
+
+        bool accepted = FormPuttyError.AskForKey(owner, out string? keyPath);
+        failure.Should().BeNull();
+        exercised.Should().BeTrue();
+        accepted.Should().Be(retry);
+        keyPath.Should().BeNull();
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public void Push_should_load_and_persist_the_chosen_key_before_retrying(bool loadKey)
