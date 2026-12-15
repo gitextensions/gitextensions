@@ -1021,6 +1021,66 @@ public sealed class RebaseTests
     }
 
     [AvaloniaTest]
+    public async Task CommitPickerSmallControl_should_publish_only_an_approved_chooser_revision([Values] bool approve)
+    {
+        GitModule module = CreateLinearRepository(out ObjectId firstId, out _, out _);
+        GitUICommands commands = new(_serviceContainer, module);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        CommitPickerSmallControl picker = new() { UICommandsSource = source };
+        Window window = new() { Width = 500, Height = 80, Content = picker };
+        try
+        {
+            window.Show();
+            picker.SetSelectedCommitHash(firstId.ToString());
+            Button pick = picker.FindControl<Button>("buttonPickCommit")!;
+            pick.Focus();
+            int changed = 0;
+            Exception? failure = null;
+            picker.SelectedObjectIdChanged += (_, _) => changed++;
+            bool opened = false;
+            using IDisposable registration = Window.WindowOpenedEvent.AddClassHandler<FormChooseCommit>((dialog, _) =>
+                dialog.InvokeAndForget(async () =>
+                {
+                    try
+                    {
+                        opened = true;
+                        await WaitUntilAsync(() => dialog.SelectedRevision?.ObjectId == firstId);
+                        if (approve)
+                        {
+                            dialog.ClickControl(dialog.FindControl<Button>("btnOK")!);
+                        }
+                        else
+                        {
+                            dialog.PressKey(Avalonia.Input.Key.Escape, Avalonia.Input.PhysicalKey.Escape);
+                        }
+
+                        dialog.IsVisible.Should().BeFalse();
+                    }
+                    catch (Exception ex)
+                    {
+                        failure = ex;
+                        dialog.Close();
+                    }
+                }));
+
+            // The asynchronous count changes the width of the trailing Auto column.
+            TextBlock count = picker.FindControl<TextBlock>("lbCommits")!;
+            await WaitUntilAsync(() => count.Text == "(+2-0)");
+            window.UpdateLayout();
+            window.ClickControl(pick);
+            failure.Should().BeNull();
+            opened.Should().BeTrue();
+            picker.SelectedObjectId.Should().Be(firstId);
+            changed.Should().Be(approve ? 1 : 0);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task CommitPickerSmallControl_should_show_commit_count_relative_to_HEAD()
     {
         GitModule module = CreateLinearRepository(out ObjectId firstId, out _, out _);
