@@ -29,7 +29,9 @@ internal static class CompositionRunner
         string familyManifest,
         string? platformReceipt,
         string reportPath,
-        bool apply)
+        bool apply,
+        string? viewReceipt = null,
+        string? nativeReview = null)
     {
         string resolvedLedger = CompositionEvidence.Resolve(repository, ledgerPath);
         string originalLedger = File.ReadAllText(resolvedLedger);
@@ -38,6 +40,8 @@ internal static class CompositionRunner
         JsonArray components = ledger["components"]!.AsArray();
         JsonObject inventory = CompositionEvidence.Load(repository, inventoryPath);
         CompositionProofs proofs = CompositionEvidence.Read(repository, familyManifest, platformReceipt);
+        CompositionViewEvidence? views = viewReceipt is null ? null : new(repository, viewReceipt);
+        NativePairReview? native = nativeReview is null ? null : new(repository, nativeReview);
         string inventoryDirectory = Path.GetDirectoryName(inventoryPath) ?? ".";
         string commit = CompositionEvidence.ReadString(inventory, "analyzedCommit");
         Dictionary<string, JsonObject> mappings = inventory["mappings"]!.AsArray().Cast<JsonObject>()
@@ -112,19 +116,49 @@ internal static class CompositionRunner
                 ViewIssues = [.. decision.ViewIssues, .. unresolved],
                 PlatformIssues = [.. decision.PlatformIssues, .. unresolved],
             };
+            List<string> common = [.. unresolved];
+            bool needsNative = false;
+            foreach (string view in inspection.Views)
+            {
+                if (NativePairReview.Required(files[view], inspection.CustomDrawing))
+                {
+                    needsNative = true;
+                    common.AddRange(native?.Check(view) ?? [$"Missing native review of {view}."]);
+                }
+            }
+
+            string[] stateIssues = [.. common, .. views?.Check(inspection.Views, state: true) ?? ["Missing state audit."]];
+            string[] themeIssues =
+            [
+                .. common,
+                .. inspection.Issues.Except(unresolved, StringComparer.Ordinal),
+                .. views?.Check(inspection.Views, state: false) ?? ["Missing theme audit."],
+            ];
             JsonObject axes = component["axes"]!.AsObject();
             List<string> granted = [];
             foreach (string name in _compositionAxes)
             {
                 bool platform = name == "platform";
-                bool hasEvidence = platform ? proofs.PlatformEvidence.Count > 0 : decision.Families.Count > 0;
+
+                // A view-only run must not rewrite existing platform conclusions, or vice versa.
+                if (platform ? platformReceipt is null : views is null)
+                {
+                    continue;
+                }
+
                 JsonObject axis = axes[name]!.AsObject();
                 string status = CompositionEvidence.ReadString(axis, "status");
                 string oldNote = CompositionEvidence.ReadString(axis, "note");
                 bool previousComposition = oldNote.StartsWith(CreditPrefix, StringComparison.Ordinal)
                     || oldNote.StartsWith(StalePrefix, StringComparison.Ordinal);
-                bool eligible = platform ? decision.PlatformIssues.Count == 0 : decision.ViewIssues.Count == 0;
-                if (!eligible || !hasEvidence)
+                bool eligible = name switch
+                {
+                    "platform" => decision.PlatformIssues.Count == 0 && proofs.PlatformEvidence.Count > 0,
+                    "behavioralState" => stateIssues.Length == 0,
+                    "themingAndColor" => themeIssues.Length == 0,
+                    _ => false,
+                };
+                if (!eligible)
                 {
                     if (status == "verified" && previousComposition)
                     {
@@ -140,12 +174,18 @@ internal static class CompositionRunner
                     continue;
                 }
 
-                string[] evidence = platform ? [.. proofs.PlatformEvidence] : [familyManifest];
+                string[] evidence = platform ? [.. proofs.PlatformEvidence]
+                    : needsNative ? [reportPath, .. views!.Evidence, nativeReview!]
+                    : [reportPath, .. views!.Evidence];
+                evidence = [.. evidence.Select(path => Path.GetRelativePath(repository, CompositionEvidence.Resolve(repository, path)).Replace('\\', '/'))];
                 string[] previousEvidence = CompositionEvidence.ReadStrings(axis, "evidence");
-                string[] platforms = platform ? _platforms : ["windows"];
-                string proof = platform
-                    ? $"{CreditPrefix}the Linux suite and the Windows, X11, Wayland and Flatpak runtime smokes."
-                    : $"{CreditPrefix}the shared {string.Join(", ", decision.Families)} control evidence.";
+                string[] platforms = platform ? _platforms : ["windows", "linux"];
+                string proof = CreditPrefix + name switch
+                {
+                    "platform" => "the Linux suite and the Windows, X11, Wayland and Flatpak runtime smokes.",
+                    "behavioralState" => "Windows and Linux state checks on the realized controls in each mapped view.",
+                    _ => "source inspection and Windows and Linux renders in light, dark and custom themes.",
+                };
                 if (status == "verified" && oldNote.StartsWith(proof, StringComparison.Ordinal)
                     && evidence.All(path => previousEvidence.Contains(path, StringComparer.Ordinal)))
                 {
@@ -175,7 +215,8 @@ internal static class CompositionRunner
             }
 
             component["complete"] = _axisNames.All(axis => CompositionEvidence.ReadString(axes[axis]!.AsObject(), "status") is "verified" or "notApplicable");
-            decisions.Add(new CompositionRow(source, twin, decision.Families, decision.ViewIssues, decision.PlatformIssues, granted, inspection));
+            decisions.Add(new CompositionRow(source, twin, decision.Families, decision.ViewIssues, decision.PlatformIssues,
+                granted, inspection, stateIssues, themeIssues, needsNative));
         }
 
         CompositionResult result = new(commit, familyManifest, proofs.PlatformEvidence, [.. proofs.VerifiedFamilies.Order(StringComparer.Ordinal)], decisions);
@@ -245,4 +286,7 @@ internal sealed record CompositionRow(
     IReadOnlyList<string> ViewIssues,
     IReadOnlyList<string> PlatformIssues,
     IReadOnlyList<string> Credits,
-    ThemeInspection Theme);
+    ThemeInspection Theme,
+    string[] StateIssues,
+    string[] ThemeIssues,
+    bool RequiresNativeReview);

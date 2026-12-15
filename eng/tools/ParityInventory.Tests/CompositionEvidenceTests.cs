@@ -137,13 +137,15 @@ public sealed class CompositionEvidenceTests
             platformReceipt: null, "decisions.json", apply: true);
         JsonObject axes = CompositionEvidence.Load(root, ledgerPath)["components"]![0]!["axes"]!.AsObject();
         result.Components.Should().ContainSingle();
-        result.Components[0].Credits.Should().BeEquivalentTo(expected ? ["behavioralState", "themingAndColor"] : Array.Empty<string>());
+        result.Components[0].Credits.Should().BeEmpty("verified family matrices alone cannot prove the view");
+        result.Components[0].StateIssues.Should().Contain("Missing state audit.");
+        result.Components[0].ThemeIssues.Should().Contain("Missing theme audit.");
         CompositionEvidence.ReadString(axes["structural"]!.AsObject(), "status").Should().Be("verified");
         CompositionEvidence.ReadString(axes["functional"]!.AsObject(), "status").Should().Be("partial");
         CompositionEvidence.ReadString(axes["visual"]!.AsObject(), "status").Should().Be("gap");
         CompositionEvidence.ReadString(axes["platform"]!.AsObject(), "status").Should().Be("unverified");
-        CompositionEvidence.ReadString(axes["behavioralState"]!.AsObject(), "status").Should().Be(expected ? "verified" : "unverified");
-        CompositionEvidence.ReadString(axes["themingAndColor"]!.AsObject(), "status").Should().Be(expected ? "verified" : "unverified");
+        CompositionEvidence.ReadString(axes["behavioralState"]!.AsObject(), "status").Should().Be("unverified");
+        CompositionEvidence.ReadString(axes["themingAndColor"]!.AsObject(), "status").Should().Be("unverified");
         string after = File.ReadAllText(Path.Combine(root, ledgerPath));
         CompositionRunner.Run(root, ledgerPath, "inventory.json", FamilyPath, platformReceipt: null, "decisions.json", apply: true);
         File.ReadAllText(Path.Combine(root, ledgerPath)).Should().Be(after);
@@ -156,14 +158,14 @@ public sealed class CompositionEvidenceTests
             changed.Components[0].Credits.Should().BeEmpty();
             changed.Components[0].PlatformIssues.Should().ContainSingle().Which.Should().Contain("OperatingSystem");
             JsonObject changedAxes = CompositionEvidence.Load(root, ledgerPath)["components"]![0]!["axes"]!.AsObject();
-            CompositionEvidence.ReadString(changedAxes["behavioralState"]!.AsObject(), "status").Should().Be("verified");
-            CompositionEvidence.ReadString(changedAxes["themingAndColor"]!.AsObject(), "status").Should().Be("verified");
+            CompositionEvidence.ReadString(changedAxes["behavioralState"]!.AsObject(), "status").Should().Be("unverified");
+            CompositionEvidence.ReadString(changedAxes["themingAndColor"]!.AsObject(), "status").Should().Be("unverified");
 
             WriteEntry("View.axaml", """<Button xmlns="https://github.com/avaloniaui" Background="Red" />""");
             CompositionRunner.Run(root, ledgerPath, "inventory.json", FamilyPath, platformReceipt: null, "decisions.json", apply: true);
             JsonObject overriddenAxes = CompositionEvidence.Load(root, ledgerPath)["components"]![0]!["axes"]!.AsObject();
-            CompositionEvidence.ReadString(overriddenAxes["behavioralState"]!.AsObject(), "status").Should().Be("partial");
-            CompositionEvidence.ReadString(overriddenAxes["themingAndColor"]!.AsObject(), "status").Should().Be("partial");
+            CompositionEvidence.ReadString(overriddenAxes["behavioralState"]!.AsObject(), "status").Should().Be("unverified");
+            CompositionEvidence.ReadString(overriddenAxes["themingAndColor"]!.AsObject(), "status").Should().Be("unverified");
         }
 
         JsonObject WriteEntry(string path, string contents)
@@ -297,9 +299,9 @@ public sealed class CompositionEvidenceTests
         string root = temporary.Path;
         Directory.CreateDirectory(Path.Combine(root, "src"));
         File.WriteAllText(Path.Combine(root, "src/Pure.cs"), "class Pure { }");
-        Git("init", "--quiet");
-        Git("add", "src/Pure.cs");
-        string tree = Git("write-tree");
+        temporary.Git("init", "--quiet");
+        temporary.Git("add", "src/Pure.cs");
+        string tree = temporary.Git("write-tree");
         Write(FamilyPath, new JsonObject { ["schemaVersion"] = 1, ["families"] = new JsonArray() });
         const string receipt = "verification/run/receipt.json";
         JsonArray legs =
@@ -397,21 +399,6 @@ public sealed class CompositionEvidenceTests
             read.Should().Throw<InvalidDataException>();
         }
 
-        string Git(params string[] arguments)
-        {
-            ProcessStartInfo start = new("git") { WorkingDirectory = root, RedirectStandardOutput = true };
-            foreach (string argument in arguments)
-            {
-                start.ArgumentList.Add(argument);
-            }
-
-            using Process process = Process.Start(start) ?? throw new InvalidOperationException("Could not start git.");
-            string output = process.StandardOutput.ReadToEnd();
-            process.WaitForExit();
-            process.ExitCode.Should().Be(0);
-            return output.Trim();
-        }
-
         void Write(string path, JsonObject content)
         {
             string destination = Path.Combine(root, path);
@@ -460,9 +447,152 @@ public sealed class CompositionEvidenceTests
         CompositionLedgerFile.Update(updated, components, ["platform"], options).Should().Be(updated);
     }
 
+    [Test]
+    public void View_checks_should_require_both_platforms_and_assess_the_two_axes_independently()
+    {
+        using TemporaryDirectory temporary = new();
+        string root = temporary.Path;
+        Directory.CreateDirectory(Path.Combine(root, "src"));
+        File.WriteAllText(Path.Combine(root, "src/View.axaml"), "<UserControl/>");
+        temporary.Git("init", "--quiet");
+        temporary.Git("add", "src/View.axaml");
+        string tree = temporary.Git("write-tree");
+        File.WriteAllText(Path.Combine(root, FamilyPath), """{"schemaVersion":1,"families":[]}""");
+        File.WriteAllText(Path.Combine(root, "inventory.json"), """
+            {
+              "analyzedCommit": "0123456789abcdef0123456789abcdef01234567",
+              "types": [],
+              "mappings": [{"source":"View.cs","twin":"src/View.axaml","typeNames":[],"analysisStatus":"analyzed"}]
+            }
+            """);
+        string ledger = Path.Combine(root, "ledger.json");
+        File.WriteAllText(ledger, """
+            {
+              "components": [
+                {
+                  "source":"View.cs",
+                  "twin":"src/View.axaml",
+                  "complete":false,
+                  "axes":{
+                    "structural":{"status":"verified","note":""},
+                    "functional":{"status":"partial","note":"Open command"},
+                    "visual":{"status":"gap","note":"Layout"},
+                    "behavioralState":{"status":"unverified","note":""},
+                    "themingAndColor":{"status":"unverified","note":""},
+                    "platform":{"status":"verified","note":"Verified by composition from existing runtime checks."}
+                  }
+                }
+              ]
+            }
+            """);
+        Directory.CreateDirectory(Path.Combine(root, "checks"));
+        string windows = Path.Combine(root, "checks/focused.trx");
+        string linux = Path.Combine(root, "checks/linux-focused.trx");
+        WriteReceipt(tree);
+        File.WriteAllText(windows, Results());
+        File.WriteAllText(linux, Results());
+        Run().Credits.Should().BeEquivalentTo("behavioralState", "themingAndColor");
+        string measured = File.ReadAllText(ledger);
+        measured.Should().Contain("checks/linux-focused.trx").And.Contain("checks/receipt.json").And.Contain("report.json");
+        Run().Credits.Should().BeEmpty();
+        File.ReadAllText(ledger).Should().Be(measured);
+        Status("platform").Should().Be("verified");
+
+        File.WriteAllText(linux, Results(controls: 2));
+        Run().StateIssues.Should().ContainSingle().Which.Should().Contain("unmeasured controls");
+        File.WriteAllText(linux, Results(controls: 0));
+        Run().StateIssues.Should().ContainSingle().Which.Should().Contain("linux state");
+        Status("behavioralState").Should().Be("partial");
+        Status("themingAndColor").Should().Be("verified");
+        File.WriteAllText(linux, Results());
+        File.WriteAllText(windows, Results(custom: false));
+        CompositionRow missing = Run();
+        missing.ThemeIssues.Should().ContainSingle().Which.Should().Contain("windows custom");
+        missing.Credits.Should().Equal("behavioralState");
+        Status("themingAndColor").Should().Be("partial");
+
+        File.WriteAllText(windows, Results());
+        File.WriteAllText(Path.Combine(root, "src/View.axaml"), """<UserControl Background="Red"/>""");
+        Action stale = () => Run();
+        stale.Should().Throw<InvalidDataException>();
+        UpdateReceipt();
+        Run().ThemeIssues.Should().ContainSingle().Which.Should().Contain("untraced paint");
+        Status("themingAndColor").Should().Be("partial");
+
+        File.WriteAllText(Path.Combine(root, "src/View.axaml"), "<Window/>");
+        UpdateReceipt();
+        CompositionRow window = Run();
+        window.RequiresNativeReview.Should().BeTrue();
+        window.StateIssues.Should().ContainSingle().Which.Should().Contain("native review");
+        Status("behavioralState").Should().Be("partial");
+        Status("platform").Should().Be("verified");
+        Status("functional").Should().Be("partial");
+        Status("visual").Should().Be("gap");
+        File.WriteAllText(linux, Results().Replace("outcome=\"Passed\"", "outcome=\"NotExecuted\""));
+        Action skipped = () => Run();
+        skipped.Should().Throw<InvalidDataException>();
+
+        static string Results(int controls = 1, bool custom = true)
+        {
+            string themes = string.Join("\n", (custom ? new[] { "light", "dark", "custom" } : ["light", "dark"]).Select(
+                theme => "theme-audit " + JsonSerializer.Serialize(new
+                {
+                    Path = "src/View.axaml",
+                    Theme = theme,
+                    Checked = 4,
+                    Frame = "passed",
+                    Passed = true,
+                    Issues = Array.Empty<string>(),
+                })));
+            return $$"""
+                <TestRun><Results>
+                <UnitTestResult testName="Theme_audit_should_measure_each_view_in_three_themes" outcome="Passed">
+                  <Output><StdOut>{{themes}}</StdOut></Output>
+                </UnitTestResult>
+                <UnitTestResult testName="State_audit_should_measure_the_realized_controls_in_each_view" outcome="Passed">
+                  <Output><StdOut>state-audit {"Path":"src/View.axaml","Frame":"passed","Controls":{{controls}},"Checked":1,"Checks":["1 Button#save disabled GitExtensionsDisabledForegroundBrush Gray"],"Issues":[],"Passed":true}</StdOut></Output>
+                </UnitTestResult>
+                </Results></TestRun>
+                """;
+        }
+
+        CompositionRow Run() => CompositionRunner.Run(root, "ledger.json", "inventory.json", FamilyPath, platformReceipt: null,
+            "report.json", apply: true, viewReceipt: "checks/receipt.json").Components.Single();
+
+        string Status(string axis) => JsonNode.Parse(File.ReadAllText(ledger))!["components"]![0]!["axes"]![axis]!["status"]!.GetValue<string>();
+
+        void UpdateReceipt()
+        {
+            temporary.Git("add", "src/View.axaml");
+            WriteReceipt(temporary.Git("write-tree"));
+        }
+
+        void WriteReceipt(string revision) => File.WriteAllText(Path.Combine(root, "checks/receipt.json"), $$"""
+            {
+              "level":"Batch","status":"passed","partial":false,"tree":"{{revision}}",
+              "legs":[{"name":"focused","status":"passed","passed":2,"failed":0},{"name":"linux","status":"passed","passed":2,"failed":0}]
+            }
+            """);
+    }
+
     private sealed class TemporaryDirectory : IDisposable
     {
         internal string Path { get; } = Directory.CreateTempSubdirectory("composition-tests-").FullName;
+
+        internal string Git(params string[] arguments)
+        {
+            ProcessStartInfo start = new("git") { WorkingDirectory = Path, RedirectStandardOutput = true };
+            foreach (string argument in arguments)
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            using Process process = Process.Start(start) ?? throw new InvalidOperationException("Could not start git.");
+            string output = process.StandardOutput.ReadToEnd();
+            process.WaitForExit();
+            process.ExitCode.Should().Be(0);
+            return output.Trim();
+        }
 
         public void Dispose()
         {

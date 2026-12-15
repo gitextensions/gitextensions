@@ -1,12 +1,14 @@
 ﻿namespace GitExtensions.ParityInventory;
 
-// parity-scaffolding: Reads the control-family evidence and optional Exit receipt supplied to the composition script.
+// parity-scaffolding: Reads the optional view and platform evidence for composition.
 internal sealed record CompositionOptions(
     string Repository,
     string Ledger,
     string Inventory,
     string Families,
     string? PlatformReceipt,
+    string? ViewReceipt,
+    string? NativeReview,
     string Report,
     bool Apply)
 {
@@ -21,7 +23,8 @@ internal sealed record CompositionOptions(
             {
                 apply = true;
             }
-            else if ((key is "--repository" or "--ledger" or "--inventory" or "--families" or "--platform-receipt" or "--report")
+            else if ((key is "--repository" or "--ledger" or "--inventory" or "--families" or "--platform-receipt"
+                      or "--view-receipt" or "--native-review" or "--report")
                      && i + 1 < args.Length)
             {
                 paths.Add(key, args[++i]);
@@ -42,7 +45,8 @@ internal sealed record CompositionOptions(
         }
 
         return new CompositionOptions(repository, ledger, Required("--inventory"), Required("--families"),
-            paths.GetValueOrDefault("--platform-receipt"), report, apply);
+            paths.GetValueOrDefault("--platform-receipt"), paths.GetValueOrDefault("--view-receipt"),
+            paths.GetValueOrDefault("--native-review"), report, apply);
 
         string Required(string key) => paths.TryGetValue(key, out string? value)
             ? value
