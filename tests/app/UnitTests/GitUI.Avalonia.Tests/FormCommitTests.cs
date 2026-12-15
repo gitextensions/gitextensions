@@ -24,6 +24,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.ParityCapture;
 using GitExtUtils;
+using GitExtUtils.GitUI.Theming;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;
@@ -31,6 +32,7 @@ using GitUI.Editor;
 using GitUI.HelperDialogs;
 using GitUI.ScriptsEngine;
 using GitUI.SpellChecker;
+using GitUI.Theming;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
@@ -1659,6 +1661,100 @@ public sealed class FormCommitTests
             AppSettings.CommitValidationRegEx.Value = validationRegex;
             WinFormsShims.ShimHost.MessageBoxHost = new StubMessageBoxHost { Result = WinFormsShims.DialogResult.Yes };
             form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void FormCommit_should_format_message_ranges_with_the_current_editor_colors(bool dark, bool custom)
+    {
+        using DialogThemeProbe palette = new();
+        ThemeId theme = dark ? ThemeId.DefaultDark : ThemeId.DefaultLight;
+        AppSettings.ThemeVariations = ThemeVariations.None;
+        AppSettings.ThemeId = theme;
+        AvaloniaThemeSettings.ApplyAppSettings();
+        if (custom)
+        {
+            ThemePathProvider paths = new();
+            Directory.CreateDirectory(paths.UserThemesDirectory!);
+            theme = new ThemeId("commit-message");
+            File.WriteAllText(paths.GetThemePath(theme),
+                "@import url(\"dark.css\");\n.WindowText { color: #EDDBBA; }\n.ControlText { color: #FADEAF; }");
+            AppSettings.ThemeId = theme;
+            ThemeModule.TestAccessor.ReloadThemeSettings(new ThemeRepository(
+                new ThemePersistence(new ThemeLoader(new ThemeCssUrlResolver(paths), new ThemeFileReader())), paths));
+            AvaloniaThemeResources.Apply(Application.Current!, ThemeModule.Settings);
+        }
+
+        ThemeModule.Settings.Theme.Id.Should().Be(theme);
+        AppSettings.CommitValidationMaxCntCharsFirstLine.Value = 4;
+        AppSettings.CommitValidationMaxCntCharsPerLine.Value = 3;
+        AppSettings.CommitValidationSecondLineMustBeEmpty.Value = true;
+        AppSettings.CommitValidationAutoWrap.Value = false;
+        AppSettings.CommitValidationIndentAfterFirstLine.Value = false;
+        using FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()));
+        EditNetSpell message = form.GetTestAccessor().Message;
+        message.Text = "Sample\n\nBody";
+        System.Drawing.Color background = AvaloniaThemeResources.ResolveSystemColor(
+            ThemeModule.Settings, dark ? System.Drawing.KnownColor.ControlLight : System.Drawing.KnownColor.Window);
+        Avalonia.Media.Color warning = AvaloniaThemeResources.ToMediaColor(System.Drawing.Color.Red.AdaptForeColor(background));
+        Avalonia.Media.Color normal = AvaloniaThemeResources.ToMediaColor(
+            AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, System.Drawing.KnownColor.WindowText));
+        Avalonia.Media.Color reset = AvaloniaThemeResources.ToMediaColor(
+            AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, System.Drawing.KnownColor.ControlText));
+        if (custom)
+        {
+            normal.Should().Be(Avalonia.Media.Color.Parse("#EDDBBA"));
+            reset.Should().Be(Avalonia.Media.Color.Parse("#FADEAF"));
+        }
+
+        IReadOnlyList<SpellCheckAdorner.TextColorRange> ranges = message.GetSpellTestAccessor().ForegroundRanges;
+        ranges.Should().Contain(new SpellCheckAdorner.TextColorRange(new TextPos(0, 4), normal));
+        ranges.Should().Contain(new SpellCheckAdorner.TextColorRange(new TextPos(4, 6), warning));
+        ranges.Should().Contain(new SpellCheckAdorner.TextColorRange(new TextPos(8, 12), reset));
+        ranges.Should().Contain(new SpellCheckAdorner.TextColorRange(new TextPos(8, 11), normal));
+        ranges.Should().Contain(new SpellCheckAdorner.TextColorRange(new TextPos(11, 12), warning));
+    }
+
+    [AvaloniaTest]
+    public async Task FormCommit_should_keep_the_message_highlights_after_the_editor_dispatches_its_text_change()
+    {
+        AppSettings.CommitValidationMaxCntCharsFirstLine.Value = 4;
+        AppSettings.CommitValidationMaxCntCharsPerLine.Value = 3;
+        AppSettings.CommitValidationSecondLineMustBeEmpty.Value = false;
+        AppSettings.CommitValidationAutoWrap.Value = false;
+        using FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()));
+        form.Show();
+        try
+        {
+            await WaitForCountsAsync(form.FindControl<FileStatusList>("Unstaged")!, 2, form.FindControl<FileStatusList>("Staged")!, 0);
+            EditNetSpell message = form.GetTestAccessor().Message;
+            EditNetSpellTestSupport.Accessor editor = message.GetSpellTestAccessor();
+            message.Text = "Sample\nBody";
+            AssertPainted(6);
+            editor.TextBox.Text = "Samples\nBody";
+            AssertPainted(7);
+            editor.TextBox.Text = "Samples\nOK";
+            Dispatcher.UIThread.RunJobs();
+            editor.ForegroundRanges.Should().OnlyContain(range => range.Range.End <= message.Text.Length);
+            editor.ForegroundRanges.Should().Contain(range => range.Range.Start == 4 && range.Range.End == 7);
+
+            void AssertPainted(int subjectLength)
+            {
+                Dispatcher.UIThread.RunJobs();
+                using Avalonia.Media.Imaging.WriteableBitmap frame = form.CaptureRenderedFrame()
+                    ?? throw new AssertionException("The Commit dialog should render.");
+                editor.ForegroundRanges.Should().Contain(range => range.Range.Start == 4 && range.Range.End == subjectLength);
+                editor.ForegroundRanges.Should().Contain(range => range.Range.Start == subjectLength + 4 && range.Range.End == subjectLength + 5);
+                editor.RenderedForegroundRangeCount.Should().BeGreaterThanOrEqualTo(4);
+            }
+        }
+        finally
+        {
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
         }
     }
 

@@ -4849,7 +4849,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             bool isSelected = container?.IsSelected == true;
             if (isSelected)
             {
-                Background = Brushes.Transparent;
+                this[!BackgroundProperty] = new DynamicResourceExtension("GitExtensionsTransparentBrush");
             }
             else
             {

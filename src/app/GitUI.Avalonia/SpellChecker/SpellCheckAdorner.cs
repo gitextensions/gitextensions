@@ -90,6 +90,43 @@ internal sealed class SpellCheckAdorner : Control
         }
     }
 
+    // The plain TextBox has no rich-text spans. Keep unchanged lines aligned while the owner reformats edited lines.
+    internal void UpdateForegroundRanges(string previous, string current)
+    {
+        if (ForegroundRanges.Count == 0)
+        {
+            return;
+        }
+
+        string[] oldLines = previous.Split('\n');
+        string[] newLines = current.Split('\n');
+        TextColorRange[] ranges = [.. ForegroundRanges.OrderBy(item => item.Range.Start)];
+        ForegroundRanges.Clear();
+        int line = 0;
+        int oldStart = 0;
+        int newStart = 0;
+        foreach (TextColorRange item in ranges)
+        {
+            while (line < oldLines.Length && line < newLines.Length && oldStart + oldLines[line].Length < item.Range.Start)
+            {
+                oldStart += oldLines[line].Length + 1;
+                newStart += newLines[line].Length + 1;
+                line++;
+            }
+
+            if (line >= oldLines.Length || line >= newLines.Length)
+            {
+                break;
+            }
+
+            if (oldLines[line].AsSpan().TrimEnd('\r').Equals(newLines[line].AsSpan().TrimEnd('\r'), StringComparison.OrdinalIgnoreCase))
+            {
+                int delta = newStart - oldStart;
+                ForegroundRanges.Add(new TextColorRange(new TextPos(item.Range.Start + delta, item.Range.End + delta), item.Color));
+            }
+        }
+    }
+
     private void DrawForegroundRanges(DrawingContext context, TextPresenter presenter, TextLayout layout, Point origin)
     {
         TextBox? textBox = TextBox;

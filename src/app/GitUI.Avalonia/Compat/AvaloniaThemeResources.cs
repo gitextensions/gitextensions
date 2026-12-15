@@ -280,6 +280,7 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeProcessOutputBackgroundBrush", isDark ? editor : ResolveNativeSystemColor(false, KnownColor.Info));
         SetBrush(resources, "GitExtensionsWindowBackgroundBrush", window);
         SetBrush(resources, "GitExtensionsCommitEditorBackgroundBrush", commitEditorBackground);
+        SetBrush(resources, "GitExtensionsCommitEditorErrorForegroundBrush", DrawingColor.Red.AdaptForeColor(commitEditorBackground));
         SetBrush(resources, "GitExtensionsTextInputBackgroundBrush", textInputBackground);
         SetBrush(resources, "GitExtensionsDialogControlsBackgroundBrush", dialogControlsBackground);
         SetBrush(resources, "GitExtensionsDialogFooterDividerBrush", dialogFooterDivider);
@@ -560,6 +561,19 @@ internal static class AvaloniaThemeResources
         }
 
         DrawingColor ResolveThemeTextColor(DrawingColor background) => windowText.AdaptForeColor(background);
+    }
+
+    // Rich text spans store a color snapshot, so resolve the active brush when the span is written.
+    internal static DrawingColor GetThemeColor(string key)
+    {
+        Application application = Application.Current!;
+        if (application.TryGetResource(key, application.ActualThemeVariant, out object? resource) && resource is ISolidColorBrush brush)
+        {
+            MediaColor color = brush.Color;
+            return DrawingColor.FromArgb(color.A, color.R, color.G, color.B);
+        }
+
+        throw new InvalidOperationException($"Missing theme brush {key}.");
     }
 
     internal static DrawingColor ResolveTextColor(DrawingColor background)

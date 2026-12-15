@@ -2476,7 +2476,8 @@ public sealed partial class FormCommit : GitModuleForm
                 Message.EnsureEmptyLine(commitValidationIndentAfterFirstLine, 1);
                 if (Message.LineCount() > 2)
                 {
-                    Message.ChangeTextColor(2, 0, Message.LineLength(2), System.Drawing.SystemColors.WindowText);
+                    // The portable editor snapshots the resolved brush for each formatted range.
+                    Message.ChangeTextColor(2, 0, Message.LineLength(2), AvaloniaThemeResources.GetThemeColor("GitExtensionsControlForegroundBrush"));
                     changed |= FormatLine(2);
                 }
             }
@@ -2499,12 +2500,12 @@ public sealed partial class FormCommit : GitModuleForm
                 int validLength = Math.Min(lineLimit, lineLength);
                 if (validLength > 0)
                 {
-                    Message.ChangeTextColor(line, 0, validLength, System.Drawing.SystemColors.WindowText);
+                    Message.ChangeTextColor(line, 0, validLength, AvaloniaThemeResources.GetThemeColor("GitExtensionsWindowTextBrush"));
                 }
 
                 if (lineLength > lineLimit)
                 {
-                    Message.ChangeTextColor(line, lineLimit, lineLength - lineLimit, System.Drawing.Color.Red);
+                    Message.ChangeTextColor(line, lineLimit, lineLength - lineLimit, AvaloniaThemeResources.GetThemeColor("GitExtensionsCommitEditorErrorForegroundBrush"));
                 }
             }
         }

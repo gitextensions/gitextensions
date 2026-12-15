@@ -424,6 +424,8 @@ public sealed class DeleteUnusedBranchesPluginTests
                 Dispatcher.UIThread.RunJobs();
                 form.UpdateLayout();
                 Border header = form.FindControl<Border>(name)!;
+                header.TryFindResource("GitExtensionsTransparentBrush", header.ActualThemeVariant, out object? transparent).Should().BeTrue();
+                header.Background.Should().BeSameAs(transparent);
                 Point target = header.TranslatePoint(new Point(header.Bounds.Width / 2, header.Bounds.Height / 2), form)!.Value;
                 form.MouseDown(target, MouseButton.Left);
                 form.MouseUp(target, MouseButton.Left);
