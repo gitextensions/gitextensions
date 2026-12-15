@@ -1254,6 +1254,50 @@ public sealed class RepoObjectsTreeTests
     }
 
     [AvaloniaTest]
+    public void Local_branch_actions_should_preserve_the_target_and_return_each_command_result([Values] bool success)
+    {
+        SettingsSnapshot settings = SettingsSnapshot.Capture();
+        bool confirmCheckout = AppSettings.ConfirmBranchCheckout.Value;
+        try
+        {
+            settings.EnableAllTrees();
+            AppSettings.ConfirmBranchCheckout.Value = false;
+            IGitUICommands commands = Substitute.For<IGitUICommands>();
+            commands.Module.Returns(Substitute.For<IGitModule>());
+            IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+            source.UICommands.Returns(commands);
+            using RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create(source);
+            const string branch = "topic/feature";
+            control.SetRefs([CreateRef($"refs/heads/{branch}")], [], "main");
+            TreeViewItem root = control.GetTestAccessor().TreeView.Items.Cast<TreeViewItem>().First();
+            TreeViewItem folder = root.Items.Cast<TreeViewItem>().Single();
+            LocalBranchNode node = folder.Items.Cast<TreeViewItem>().Single().Tag.Should().BeOfType<LocalBranchNode>().Which;
+            commands.StartCheckoutBranch(control, branch, remote: false).Returns(success);
+            commands.StartCreateBranchDialog(control, branch).Returns(success);
+            commands.StartMergeBranchDialog(control, branch).Returns(success);
+            commands.StartRenameDialog(control, branch).Returns(success);
+            commands.StartDeleteBranchDialog(control, branch).Returns(success);
+
+            node.Checkout().Should().Be(success);
+            node.CreateBranch().Should().Be(success);
+            node.Merge().Should().Be(success);
+            node.Rename().Should().Be(success);
+            node.Delete().Should().Be(success);
+
+            commands.Received(1).StartCheckoutBranch(control, branch, remote: false);
+            commands.Received(1).StartCreateBranchDialog(control, branch);
+            commands.Received(1).StartMergeBranchDialog(control, branch);
+            commands.Received(1).StartRenameDialog(control, branch);
+            commands.Received(1).StartDeleteBranchDialog(control, branch);
+        }
+        finally
+        {
+            AppSettings.ConfirmBranchCheckout.Value = confirmCheckout;
+            settings.Restore();
+        }
+    }
+
+    [AvaloniaTest]
     [Category("P8.6i.126")]
     [TestCase(0)]
     [TestCase(1)]
