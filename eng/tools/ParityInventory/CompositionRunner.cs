@@ -1,4 +1,6 @@
 ﻿using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -53,6 +55,12 @@ internal static class CompositionRunner
             .ToHashSet(StringComparer.Ordinal);
         Dictionary<string, (string[] Original, string[] Twin)> parts = inventory["types"]!.AsArray().Cast<JsonObject>()
             .ToDictionary(row => CompositionEvidence.ReadString(row, "typeName"), ReadParts, StringComparer.Ordinal);
+        string ownershipPath = Path.Combine(Path.GetDirectoryName(familyManifest) ?? ".", "state-ownership.json").Replace('\\', '/');
+        JsonObject ownership = File.Exists(CompositionEvidence.Resolve(repository, ownershipPath))
+            ? CompositionEvidence.Load(repository, ownershipPath) : [];
+        HashSet<string> uniqueTypes = parts.Keys.Select(type => type.Split('.').Last())
+            .GroupBy(type => type, StringComparer.Ordinal).Where(group => group.Count() == 1)
+            .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
         List<CompositionRow> decisions = [];
 
         foreach (JsonObject component in components.Cast<JsonObject>())
@@ -116,25 +124,60 @@ internal static class CompositionRunner
                 ViewIssues = [.. decision.ViewIssues, .. unresolved],
                 PlatformIssues = [.. decision.PlatformIssues, .. unresolved],
             };
-            List<string> common = [.. unresolved];
+            List<string> nativeIssues = [];
+            List<string> layoutIssues = [];
             bool needsNative = false;
             foreach (string view in inspection.Views)
             {
-                if (NativePairReview.Required(files[view], inspection.CustomDrawing))
+                if (NativePairReview.Required(files[view], inspection.CustomDrawing) || native?.Contains(view) == true)
                 {
                     needsNative = true;
-                    common.AddRange(native?.Check(view) ?? [$"Missing native review of {view}."]);
+                    nativeIssues.AddRange(native?.Check(view) ?? [$"Missing native review of {view}."]);
+                }
+
+                layoutIssues.AddRange(native?.LayoutFindings(view) ?? []);
+            }
+
+            string[] stateViews = inspection.Views;
+            string? reason = null;
+            if (stateViews.Length == 0 && views is not null)
+            {
+                if (ownership[source] is JsonObject reviewed)
+                {
+                    string? content = files.GetValueOrDefault(twin);
+                    if (content is null && CompositionEvidence.ReadString(mapping, "analysisStatus") == "linkedExact")
+                    {
+                        content = originals.GetValueOrDefault(source);
+                    }
+
+                    reason = StatelessReason(reviewed, content);
+                }
+                else if (CompositionEvidence.ReadStrings(mapping, "typeNames") is [string fullName]
+                    && uniqueTypes.Contains(fullName.Split('.').Last()))
+                {
+                    stateViews = views.Consumers(fullName.Split('.').Last());
                 }
             }
 
-            string[] stateIssues = [.. common, .. views?.Check(inspection.Views, state: true) ?? ["Missing state audit."]];
+            string[] stateIssues = reason is not null ? [] :
+                [.. unresolved, .. views?.Check(stateViews, state: true) ?? ["Missing state audit."]];
             string[] themeIssues =
             [
-                .. common,
+                .. unresolved,
+                .. nativeIssues,
                 .. inspection.Issues.Except(unresolved, StringComparer.Ordinal),
                 .. views?.Check(inspection.Views, state: false) ?? ["Missing theme audit."],
             ];
             JsonObject axes = component["axes"]!.AsObject();
+            if (layoutIssues.Count > 0 && axes["visual"] is JsonObject visual
+                && CompositionEvidence.ReadString(visual, "status") == "verified")
+            {
+                visual["status"] = "partial";
+                visual["findingCount"] = layoutIssues.Count;
+                visual["note"] = string.Join(" ", layoutIssues);
+                visual["evidence"] = MakeArray(CompositionEvidence.ReadStrings(visual, "evidence").Append(nativeReview!).Distinct(StringComparer.Ordinal));
+            }
+
             List<string> granted = [];
             foreach (string name in _compositionAxes)
             {
@@ -149,6 +192,29 @@ internal static class CompositionRunner
                 JsonObject axis = axes[name]!.AsObject();
                 string status = CompositionEvidence.ReadString(axis, "status");
                 string oldNote = CompositionEvidence.ReadString(axis, "note");
+                if (name == "behavioralState" && reason is not null)
+                {
+                    if (status != "notApplicable" || oldNote != reason)
+                    {
+                        axis["status"] = "notApplicable";
+                        axis["note"] = reason;
+                        axis["verifiedOn"] = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                        axis["commit"] = commit;
+                        axis["platforms"] = new JsonArray();
+                        axis["evidence"] = MakeArray([ownershipPath, reportPath]);
+                        axis["findingCount"] = 0;
+                        granted.Add(name);
+                    }
+
+                    continue;
+                }
+
+                if (name == "behavioralState" && status == "notApplicable"
+                    && CompositionEvidence.ReadStrings(axis, "evidence").Contains(ownershipPath, StringComparer.Ordinal))
+                {
+                    throw new InvalidDataException($"The state ownership review no longer applies to {source}.");
+                }
+
                 bool previousComposition = oldNote.StartsWith(CreditPrefix, StringComparison.Ordinal)
                     || oldNote.StartsWith(StalePrefix, StringComparison.Ordinal);
                 bool eligible = name switch
@@ -175,7 +241,7 @@ internal static class CompositionRunner
                 }
 
                 string[] evidence = platform ? [.. proofs.PlatformEvidence]
-                    : needsNative ? [reportPath, .. views!.Evidence, nativeReview!]
+                    : needsNative && name == "themingAndColor" ? [reportPath, .. views!.Evidence, nativeReview!]
                     : [reportPath, .. views!.Evidence];
                 evidence = [.. evidence.Select(path => Path.GetRelativePath(repository, CompositionEvidence.Resolve(repository, path)).Replace('\\', '/'))];
                 string[] previousEvidence = CompositionEvidence.ReadStrings(axis, "evidence");
@@ -216,14 +282,14 @@ internal static class CompositionRunner
 
             component["complete"] = _axisNames.All(axis => CompositionEvidence.ReadString(axes[axis]!.AsObject(), "status") is "verified" or "notApplicable");
             decisions.Add(new CompositionRow(source, twin, decision.Families, decision.ViewIssues, decision.PlatformIssues,
-                granted, inspection, stateIssues, themeIssues, needsNative));
+                granted, inspection, stateIssues, themeIssues, needsNative, stateViews, reason, [.. layoutIssues]));
         }
 
         CompositionResult result = new(commit, familyManifest, proofs.PlatformEvidence, [.. proofs.VerifiedFamilies.Order(StringComparer.Ordinal)], decisions);
         Write(CompositionEvidence.Resolve(repository, reportPath), JsonSerializer.Serialize(result, _jsonOptions) + "\n");
         if (apply)
         {
-            string updated = CompositionLedgerFile.Update(originalLedger, components, _compositionAxes, _jsonOptions);
+            string updated = CompositionLedgerFile.Update(originalLedger, components, [.. _compositionAxes, "visual"], _jsonOptions);
             if (updated != originalLedger)
             {
                 Write(resolvedLedger, updated);
@@ -249,6 +315,19 @@ internal static class CompositionRunner
                 ];
             }
         }
+    }
+
+    internal static string StatelessReason(JsonObject reviewed, string? content)
+    {
+        string reason = CompositionEvidence.ReadString(reviewed, "reason");
+        if (string.IsNullOrWhiteSpace(reason) || content is null
+            || !Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content.ReplaceLineEndings("\n"))))
+                .Equals(CompositionEvidence.ReadString(reviewed, "sha256"), StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidDataException($"Missing or outdated state ownership review: {reason}");
+        }
+
+        return reason;
     }
 
     private static JsonArray MakeArray(IEnumerable<string> values) => new([.. values.Select(value => JsonValue.Create(value))]);
@@ -289,4 +368,7 @@ internal sealed record CompositionRow(
     ThemeInspection Theme,
     string[] StateIssues,
     string[] ThemeIssues,
-    bool RequiresNativeReview);
+    bool RequiresNativeReview,
+    string[] StateViews,
+    string? StateNotApplicable,
+    string[] LayoutIssues);

@@ -11,6 +11,8 @@ internal sealed class CompositionViewEvidence
     private static readonly string[] _platforms = ["windows", "linux"];
     private static readonly string[] _palettes = ["light", "dark", "custom"];
 
+    private readonly Dictionary<(string Platform, string Type), HashSet<string>> _consumers = [];
+
     private readonly Dictionary<(string Platform, string Path, string Kind), string[]> _measurements = [];
 
     internal CompositionViewEvidence(string repository, string receiptPath)
@@ -72,7 +74,23 @@ internal sealed class CompositionViewEvidence
                         throw new InvalidDataException($"Unknown palette {kind}.");
                     }
 
-                    if (!_measurements.TryAdd((platform, view, kind), Issues(row, kind == "state")))
+                    string[] issues = Issues(row, kind == "state");
+                    if (kind == "state" && issues.Length == 0)
+                    {
+                        foreach (string check in CompositionEvidence.ReadStrings(row, "Checks"))
+                        {
+                            string type = check.Split(' ', 3)[1].Split('#')[0];
+                            if (!_consumers.TryGetValue((platform, type), out HashSet<string>? consumers))
+                            {
+                                consumers = new(StringComparer.Ordinal);
+                                _consumers.Add((platform, type), consumers);
+                            }
+
+                            consumers.Add(view);
+                        }
+                    }
+
+                    if (!_measurements.TryAdd((platform, view, kind), issues))
                     {
                         throw new InvalidDataException($"Duplicate {platform} {kind} result for {view}.");
                     }
@@ -82,6 +100,17 @@ internal sealed class CompositionViewEvidence
     }
 
     internal string[] Evidence { get; }
+
+    internal string[] Consumers(string type)
+    {
+        if (!_consumers.TryGetValue(("windows", type), out HashSet<string>? windows)
+            || !_consumers.TryGetValue(("linux", type), out HashSet<string>? linux))
+        {
+            return [];
+        }
+
+        return [.. windows.Intersect(linux, StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+    }
 
     internal string[] Check(IEnumerable<string> paths, bool state)
     {

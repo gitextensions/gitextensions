@@ -13,7 +13,7 @@ internal static class CompositionEvidence
     [
         "src", "externals", "setup", "tests", "GitExtensions.Avalonia.slnx", "global.json",
         "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props",
-        "eng/avalonia/wsl-gate.sh", "eng/avalonia/flatpak", "eng/avalonia/gate.ps1",
+        "eng/avalonia/wsl-gate.sh", "eng/avalonia/flatpak", "eng/avalonia/gate.ps1", "eng/avalonia/gate-tests.ps1",
         "eng/avalonia/Capture-SmokeWindow.ps1", "eng/Tests.props", "eng/Tests.targets",
     ];
 
