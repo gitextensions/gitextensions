@@ -289,9 +289,26 @@ public sealed class NavigationDialogTests
     public void FormDonate_should_open_the_original_uri_only_on_a_completed_badge_click()
     {
         using FormDonate form = new();
+        AssertDonationClick(form, "pbxDonate");
+    }
+
+    [AvaloniaTest]
+    public void FormAbout_should_open_the_original_links_and_require_a_completed_donation_click()
+    {
+        UserEnvironmentInformation.Initialise("9999999999999999999999999999999999abcdef", isDirty: true);
+        using FormAbout form = new();
+        AssertDonationClick(form, "pictureDonate");
+        form.ClickControl(form.FindControl<HyperlinkButton>("_NO_TRANSLATE_labelProductName")!);
+        _shell.Target.Should().Be("https://github.com/gitextensions/gitextensions");
+        form.ClickControl(form.FindControl<HyperlinkButton>("linkLabelIcons")!);
+        _shell.Target.Should().Be("http://p.yusukekamiyamane.com/");
+    }
+
+    private void AssertDonationClick(GitExtensionsForm form, string name)
+    {
         form.Show();
         Dispatcher.UIThread.RunJobs();
-        Border badge = form.FindControl<Border>("pbxDonate")!;
+        Border badge = form.FindControl<Border>(name)!;
         Point center = badge.TranslatePoint(new Rect(badge.Bounds.Size).Center, form)!.Value;
         form.MouseDown(center, MouseButton.Left);
         _shell.Target.Should().BeNull();
@@ -536,6 +553,26 @@ public sealed class NavigationDialogTests
         {
             window.Close();
         }
+    }
+
+    [AvaloniaTest]
+    public async Task SearchWindow_should_return_only_the_confirmed_keyboard_selection([Values] bool confirm)
+    {
+        using JoinableTaskContextTestScope context = new();
+        using SearchWindow<string> window = new(query => [$"{query}/One.cs", $"{query}/Two.cs"]);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        SearchControl<string> search = window.GetLogicalDescendants().OfType<SearchControl<string>>().Single();
+        search.FindControl<TextBox>("txtSearchBox")!.IsFocused.Should().BeTrue();
+        window.KeyTextInput("src");
+        Dispatcher.UIThread.RunJobs();
+        await search.PendingSearch.WaitAsync(TimeSpan.FromSeconds(8));
+        window.SelectedItem.Should().Be("src/One.cs");
+        window.PressKey(Key.Down, PhysicalKey.ArrowDown);
+        window.SelectedItem.Should().Be("src/Two.cs");
+        window.PressKey(confirm ? Key.Enter : Key.Escape, confirm ? PhysicalKey.Enter : PhysicalKey.Escape);
+        window.IsVisible.Should().BeFalse();
+        window.SelectedItem.Should().Be(confirm ? "src/Two.cs" : null);
     }
 
     [AvaloniaTest]

@@ -31,6 +31,7 @@
       <Border x:Name="pictureDonate"
               Width="145" Height="32"
               Margin="6,12,6,4"
+              Background="{DynamicResource GitExtensionsTransparentBrush}"
               Cursor="Hand">
         <Image Stretch="Uniform"
                StretchDirection="DownOnly"
