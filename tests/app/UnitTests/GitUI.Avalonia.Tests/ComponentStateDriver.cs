@@ -8,6 +8,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using AvaloniaEdit.Editing;
 using GitUI.Compat;
 using PathShape = Avalonia.Controls.Shapes.Path;
 
@@ -53,20 +54,38 @@ internal sealed class ComponentStateDriver(Window host)
             }
 
             _target = $"{++Controls} {control.GetType().Name}#{control.Name}";
-            if (!control.IsEffectivelyVisible || control.Bounds.Width <= 0 || control.Bounds.Height <= 0
-                || TopLevel.GetTopLevel(control) != host)
-            {
-                Fail("not realized in this preview");
-                continue;
-            }
-
+            // At either end of a track one page target has no extent. Reveal it without changing the scroll range.
+            ScrollBar? scroll = control is RepeatButton { Name: "PART_PageUpButton" or "PART_PageDownButton", IsEffectivelyVisible: true }
+                && (control.Bounds.Width <= 0 || control.Bounds.Height <= 0) ? control.FindAncestorOfType<ScrollBar>() : null;
+            double position = scroll?.Value ?? 0;
             try
             {
+                if (scroll is not null)
+                {
+                    scroll.SetCurrentValue(RangeBase.ValueProperty, (scroll.Minimum + scroll.Maximum) / 2);
+                    Layout();
+                }
+
+                if (!control.IsEffectivelyVisible || control.Bounds.Width <= 0 || control.Bounds.Height <= 0
+                    || TopLevel.GetTopLevel(control) != host)
+                {
+                    Fail("not realized in this preview");
+                    continue;
+                }
+
                 Exercise(control);
             }
             catch (Exception exception)
             {
                 Fail(exception.GetBaseException().Message);
+            }
+            finally
+            {
+                if (scroll is not null)
+                {
+                    scroll.SetCurrentValue(RangeBase.ValueProperty, position);
+                    Layout();
+                }
             }
         }
 
@@ -101,10 +120,18 @@ internal sealed class ComponentStateDriver(Window host)
 
     private void ButtonState(Button button)
     {
+        if (button.GetVisualDescendants().OfType<NativeToolStripButtonChrome>().FirstOrDefault(c => c.TemplatedParent == button) is { } strip)
+        {
+            ToolStripButtonState(button, strip);
+            return;
+        }
+
         Border? chrome = button.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Name == "PART_NativeButtonChrome");
         ContentPresenter? presenter = chrome is null ? Part<ContentPresenter>(button, "PART_ContentPresenter") : null;
         bool native = chrome is not null;
-        Brush("enabled", Background(), native ? "NativeButtonBackground" : ControlBackground);
+        // The split template leaves both buttons transparent over the shared owner at rest.
+        bool splitPart = button.TemplatedParent is SplitButton && button.Name is "PART_PrimaryButton" or "PART_SecondaryButton";
+        Brush("enabled", Background(), splitPart ? "Transparent" : native ? "NativeButtonBackground" : ControlBackground);
         Brush("caption", button.Foreground, ControlForeground);
         Hover(button, () =>
         {
@@ -157,6 +184,54 @@ internal sealed class ComponentStateDriver(Window host)
         }
     }
 
+    private void EditorState(FileViewerTextEditor editor, TextArea area)
+    {
+        bool readOnly = editor.IsReadOnly;
+        int start = editor.SelectionStart;
+        int length = editor.SelectionLength;
+        int offset = editor.CaretOffset;
+        bool empty = editor.Document.TextLength == 0;
+        try
+        {
+            if (empty)
+            {
+                editor.Document.Insert(0, "a");
+            }
+
+            Brush("enabled", editor.Background, "DiffEditorBackground");
+            Hover(area, () => Brush("hover", editor.Foreground, "DiffText"), () => Brush("pressed", editor.Foreground, "DiffText"));
+            editor.IsReadOnly = true;
+            Layout();
+            Require(!area.ReadOnlySectionProvider.CanInsert(0), "read only");
+            Brush("read only", editor.Foreground, "DiffText");
+            editor.Select(0, 1);
+            Focus(area, () =>
+            {
+                Require(!area.Selection.IsEmpty, "selected");
+                Brush("focused selection", area.SelectionBrush, "SelectionBackground");
+                Brush("selected text", area.SelectionForeground, "SelectionForeground");
+            });
+            Brush("unfocused selection", area.SelectionBrush, "SelectionBackground");
+            editor.Select(0, 0);
+            Require(area.Selection.IsEmpty, "unselected");
+            editor.IsReadOnly = false;
+            Require(area.ReadOnlySectionProvider.CanInsert(0), "editable");
+            Brush("editable", editor.Foreground, "DiffText");
+            Disable(area, () => Brush("disabled", editor.Background, "DiffEditorBackground"));
+        }
+        finally
+        {
+            editor.IsReadOnly = readOnly;
+            if (empty)
+            {
+                editor.Document.Remove(0, 1);
+            }
+
+            editor.Select(start, length);
+            editor.CaretOffset = offset;
+        }
+    }
+
     private void Exercise(Control control)
     {
         bool wasEnabled = control.IsEnabled;
@@ -179,6 +254,15 @@ internal sealed class ComponentStateDriver(Window host)
                 case ToggleButton toggle:
                     ToggleButtonState(toggle);
                     break;
+                case TextArea area when area.FindAncestorOfType<FileViewerTextEditor>() is { } editor:
+                    EditorState(editor, area);
+                    break;
+                case RepeatButton scroll when scroll.TemplatedParent is ScrollBar && scroll.Name is "PART_LineUpButton" or "PART_LineDownButton":
+                    ScrollButton(scroll);
+                    break;
+                case RepeatButton page when page.Name is "PART_PageUpButton" or "PART_PageDownButton" && page.FindAncestorOfType<ScrollBar>() is { } bar:
+                    ScrollPage(page, bar);
+                    break;
                 case RepeatButton spinner when spinner.TemplatedParent is ButtonSpinner:
                     SpinnerButton(spinner);
                     break;
@@ -196,6 +280,9 @@ internal sealed class ComponentStateDriver(Window host)
                     }
 
                     Disable(splitter, () => Brush("disabled", splitter.Background, "Transparent"));
+                    break;
+                case SplitButton split:
+                    SplitButtonState(split);
                     break;
                 case Button button:
                     ButtonState(button);
@@ -521,6 +608,67 @@ internal sealed class ComponentStateDriver(Window host)
         Disable(item, () => Brush("disabled item", caption.Foreground, DisabledForeground));
     }
 
+    private void ScrollButton(RepeatButton button)
+    {
+        ContentPresenter presenter = Part<ContentPresenter>(button, "PART_ContentPresenter");
+        PathIcon arrow = button.GetVisualDescendants().OfType<PathIcon>().Single();
+        Check("enabled");
+        Hover(button, () => Check("hover"), () => Check("pressed"));
+        Disable(button, () => Check("disabled"));
+        return;
+
+        void Check(string state)
+        {
+            Brush(state, presenter.Background, "Transparent");
+            Brush($"{state} border", presenter.BorderBrush, "Transparent");
+            Brush($"{state} arrow", arrow.Foreground, "NativeScrollBarThumb");
+        }
+    }
+
+    private void SplitButtonState(SplitButton split)
+    {
+        Button primary = Part<Button>(split, "PART_PrimaryButton");
+        Button secondary = Part<Button>(split, "PART_SecondaryButton");
+        Brush("enabled", split.Foreground, ControlForeground);
+        Require(primary.IsEffectivelyEnabled && secondary.IsEffectivelyEnabled, "enabled parts");
+        if (split.Focusable)
+        {
+            Focus(split, () => Brush("focused", split.Foreground, ControlForeground));
+        }
+
+        if (split.Classes.Contains("gitextensions-toolbar-button"))
+        {
+            Hover(split, () =>
+            {
+                Brush("hover primary", Part<ContentPresenter>(primary, "PART_ContentPresenter").Background, "ToolStripPointerOverBackground");
+                Brush("hover arrow", Part<ContentPresenter>(secondary, "PART_ContentPresenter").Background, "ToolStripPointerOverBackground");
+            }, () => Brush("pressed", split.BorderBrush, Highlight));
+        }
+
+        Disable(split, () =>
+        {
+            Require(!primary.IsEffectivelyEnabled && !secondary.IsEffectivelyEnabled, "disabled parts");
+            Brush("disabled primary", Part<ContentPresenter>(primary, "PART_ContentPresenter").Foreground, DisabledForeground);
+            Brush("disabled arrow", Part<ContentPresenter>(secondary, "PART_ContentPresenter").Foreground, DisabledForeground);
+        });
+    }
+
+    private void ScrollPage(RepeatButton page, ScrollBar bar)
+    {
+        // The page targets are transparent hit areas on the shared track.
+        Rectangle track = Part<Rectangle>(bar, "TrackRect");
+        Check("enabled");
+        Hover(page, () => Check("hover"), () => Check("pressed"));
+        Disable(page, () => Check("disabled"));
+        return;
+
+        void Check(string state)
+        {
+            Brush(state, track.Fill, "NativeScrollBarBackground");
+            Brush($"{state} page", page.GetVisualDescendants().OfType<Border>().First().Background, "Transparent");
+        }
+    }
+
     private void SpinnerButton(RepeatButton spinner)
     {
         Border chrome = Part<Border>(spinner, "PART_SpinnerChrome");
@@ -664,6 +812,49 @@ internal sealed class ComponentStateDriver(Window host)
         {
             toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, original);
         }
+    }
+
+    private void ToolStripButtonState(Button button, NativeToolStripButtonChrome chrome)
+    {
+        ContentPresenter caption = Part<ContentPresenter>(button, "PART_ContentPresenter");
+        Brush("enabled", caption.Background, "Transparent");
+        Brush("caption", caption.Foreground, ControlForeground);
+        if (button.Focusable)
+        {
+            Focus(button, () =>
+            {
+                Require(chrome.IsSelected, "toolbar keyboard selection");
+                Brush("focused", chrome.SelectedBrush, "NativeToolStripButtonSelected");
+            });
+        }
+
+        // ToolStrip records PointerEntered separately from the button's :pointerover pseudo-class.
+        using Pointer pointer = new(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
+        button.RaiseEvent(new PointerEventArgs(InputElement.PointerEnteredEvent, button, pointer, host, default, 0, new(), KeyModifiers.None));
+        try
+        {
+            Hover(button, () =>
+            {
+                Require(chrome.IsSelected, "toolbar hover");
+                Brush("hover", chrome.SelectedBrush, "NativeToolStripButtonSelected");
+                Brush("hover border", chrome.BorderBrush, "NativeToolStripButtonBorder");
+            }, () =>
+            {
+                Require(chrome.IsPressed, "toolbar pressed");
+                Brush("pressed", chrome.PressedBrush, "NativeToolStripButtonPressed");
+            });
+        }
+        finally
+        {
+            button.RaiseEvent(new PointerEventArgs(InputElement.PointerExitedEvent, button, pointer, host, default, 1, new(), KeyModifiers.None));
+        }
+
+        Require(!chrome.IsSelected, "toolbar unselected");
+        Disable(button, () =>
+        {
+            Require(!chrome.IsSelected && !chrome.IsEffectivelyEnabled, "toolbar disabled");
+            Brush("disabled", caption.Foreground, DisabledForeground);
+        });
     }
 
     private void ToggleButtonState(ToggleButton toggle)

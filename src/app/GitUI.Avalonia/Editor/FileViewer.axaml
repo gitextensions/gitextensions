@@ -149,6 +149,7 @@
     </Border>
 
     <HyperlinkButton x:Name="_NO_TRANSLATE_lblShowPreview"
+                     Classes="gitextensions-native-link-label"
                      HorizontalAlignment="Left"
                      VerticalAlignment="Top"
                      Margin="43,23,0,0"
