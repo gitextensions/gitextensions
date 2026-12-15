@@ -173,6 +173,7 @@ Inactive remote is completely invisible to git.");
                     return new TextBlock
                     {
                         Text = entry?.Header ?? string.Empty,
+                        [!TextBlock.ForegroundProperty] = new DynamicResourceExtension("GitExtensionsNativeListGroupHeadingBrush"),
                         FontWeight = FontWeight.SemiBold,
                         Margin = new Avalonia.Thickness(4, 4, 4, 2),
                     };

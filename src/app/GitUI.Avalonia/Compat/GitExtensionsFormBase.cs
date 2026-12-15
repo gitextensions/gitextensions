@@ -203,7 +203,24 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
             {
                 // A control assigned before Show cannot receive Avalonia focus until it is attached.
                 FocusActiveControl();
+
+                // WinForms chooses the first tab stop on entry even when no ActiveControl was assigned.
+                if (ActiveControl is null && !IsKeyboardFocusWithin && Content is InputElement client)
+                {
+                    IInputElement? first = client is { Focusable: true, IsEffectivelyEnabled: true } && KeyboardNavigation.GetIsTabStop(client)
+                        ? client
+                        : Avalonia.Input.FocusManager.FindFirstFocusableElement(client);
+                    first?.Focus(first is TextBox ? NavigationMethod.Tab : NavigationMethod.Unspecified);
+                }
+
                 OnShown(e);
+
+                // WinForms selects the initial text even when Load or Shown focused the edit programmatically.
+                if (!HasClosed && FocusManager?.GetFocusedElement() is TextBox { AcceptsReturn: false, IsReadOnly: false } edit
+                    && edit.SelectionStart == edit.SelectionEnd && edit.CaretIndex == 0)
+                {
+                    edit.SelectAll();
+                }
             }
         }
     }

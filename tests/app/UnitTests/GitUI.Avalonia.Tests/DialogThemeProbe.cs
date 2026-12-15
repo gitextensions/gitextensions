@@ -41,10 +41,21 @@ internal sealed class DialogThemeProbe : IDisposable
             {
                 brush.Color.Should().Be(theme == ThemeId.DefaultLight ? Colors.Yellow : Color.FromRgb(136, 136, 0));
             }
-            else if (key == "GitExtensionsInfoErrorForegroundBrush")
+            else if (key is "GitExtensionsMergeConflictsBackgroundBrush" or "GitExtensionsMergeConflictsForegroundBrush")
             {
-                System.Drawing.Color info = AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, System.Drawing.KnownColor.Info);
-                brush.Color.Should().Be(AvaloniaThemeResources.ToMediaColor(System.Drawing.Color.Red.AdaptForeColor(info)));
+                System.Drawing.Color conflict = System.Drawing.Color.FromArgb(230, 99, 99).AdaptBackColor();
+                System.Drawing.Color text = AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, System.Drawing.KnownColor.ControlText);
+                brush.Color.Should().Be(AvaloniaThemeResources.ToMediaColor(key == "GitExtensionsMergeConflictsBackgroundBrush"
+                    ? conflict
+                    : text.AdaptForeColor(conflict)));
+            }
+            else if (key is "GitExtensionsInfoErrorForegroundBrush" or "GitExtensionsControlErrorForegroundBrush")
+            {
+                System.Drawing.KnownColor role = key == "GitExtensionsInfoErrorForegroundBrush"
+                    ? System.Drawing.KnownColor.Info
+                    : System.Drawing.KnownColor.Control;
+                System.Drawing.Color background = AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, role);
+                brush.Color.Should().Be(AvaloniaThemeResources.ToMediaColor(System.Drawing.Color.Red.AdaptForeColor(background)));
             }
         }
     }

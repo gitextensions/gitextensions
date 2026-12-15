@@ -168,7 +168,10 @@ public static class NativeMenuImage
             if (_disabled is null || !ReferenceEquals(_disabled.Original, bitmap))
             {
                 RetireDisabledImage();
-                _disabled = new DisabledImage(bitmap, _image.Classes.Contains("gitextensions-button-image"));
+                bool buttonImage = _image.Classes.Contains("gitextensions-button-image")
+                    || (_image.Parent is Button button && button.Classes.Contains("gitextensions-icon-only")
+                        && !button.Classes.Contains("gitextensions-toolbar-button"));
+                _disabled = new DisabledImage(bitmap, buttonImage);
             }
 
             _disabled.IsDarkMode = GetIsDarkMode(_image);

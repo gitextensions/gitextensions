@@ -67,6 +67,27 @@ public sealed class ThemeInspectionTests
         }
     }
 
+    [TestCase("label.SetForeColorForBackColor()")]
+    [TestCase("this.label.SetForeColorForBackColor()")]
+    [TestCase("ColorHelper.SetForeColorForBackColor(this.label)")]
+    public void Inspect_should_reject_only_the_foreground_adapted_by_the_original_helper(string call)
+    {
+        ThemeInspection result = ThemeInspection.Inspect(
+            new Dictionary<string, string>
+            {
+                ["View.axaml"] = "<Grid><TextBlock Name='label' Foreground='Red'/><TextBlock Name='other' Foreground='Red'/></Grid>",
+            },
+            new Dictionary<string, string>
+            {
+                ["View.cs"] = $"class View {{ void Init() {{ InitializeComponent(); {call}; }} }}",
+                ["View.Designer.cs"] = "class View { void InitializeComponent() { label.ForeColor = Color.Red; other.ForeColor = Color.Red; } }",
+            },
+            []);
+
+        result.Issues.Should().ContainSingle();
+        result.OriginalLiterals.Should().ContainSingle().Which.Should().Contain("other.Foreground").And.EndWith("View.Designer.cs:1");
+    }
+
     private static ThemeInspection Inspect(string markup, string statement = "", string designer = "")
         => ThemeInspection.Inspect(
             new Dictionary<string, string> { ["View.axaml"] = markup, ["View.axaml.cs"] = $"class View {{ void Init() {{ {statement} }} }}" },

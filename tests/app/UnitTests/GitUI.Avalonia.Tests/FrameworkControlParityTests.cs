@@ -298,11 +298,36 @@ public sealed class FrameworkControlParityTests
     }
 
     [AvaloniaTest]
-    public void Native_dialog_button_should_use_the_native_default_and_disabled_colors()
+    public void Native_progress_should_use_the_visual_style_or_dark_highlight()
     {
         foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
         {
-            Button button = new() { Content = "Confirm", Classes = { "gitextensions-native-dialog-action" } };
+            ProgressBar progress = new() { IsIndeterminate = true };
+            Window host = Show(theme, progress);
+            try
+            {
+                Color expected = theme == ThemeVariant.Dark
+                    ? GetResourceColor("GitExtensionsHighlightBackgroundBrush", theme)
+                    : Color.Parse("#0F7B0F");
+                GetColor(progress.Foreground).Should().Be(expected);
+                progress.GetVisualDescendants().OfType<Border>().Should().Contain(
+                    part => part.Background is ISolidColorBrush && GetColor(part.Background) == expected);
+            }
+            finally
+            {
+                host.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("gitextensions-native-dialog-action")]
+    [TestCase("gitextensions-dialog-action")]
+    public void Native_dialog_button_should_use_the_native_default_and_disabled_colors(string actionClass)
+    {
+        foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            Button button = new() { Content = "Confirm", Classes = { actionClass } };
             TextBox input = new() { Text = "Pending value" };
             Window host = Show(theme, new StackPanel { Children = { input, button } });
             try
@@ -310,6 +335,7 @@ public sealed class FrameworkControlParityTests
                 input.Focus().Should().BeTrue();
                 Border chrome = Find<Border>(button, "PART_NativeButtonChrome");
                 GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeButtonBorderBrush", theme));
+                GetColor(chrome.Background).Should().Be(GetResourceColor("GitExtensionsNativeButtonBackgroundBrush", theme));
 
                 button.IsDefault = true;
                 Dispatcher.UIThread.RunJobs();

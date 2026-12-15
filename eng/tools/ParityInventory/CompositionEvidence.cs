@@ -112,7 +112,23 @@ internal static class CompositionEvidence
         return cells.Count == required.Length * _themes.Length * _scales.Length;
     }
 
-    private static bool MatchesHash(string repository, JsonObject entry)
+    internal static void CheckRuntimeInputs(string repository, JsonObject receipt)
+    {
+        string tree = ReadString(receipt, "tree");
+        if (tree.Length != 40 || !tree.All(Uri.IsHexDigit)
+            || RunGit(repository, ["diff", "--quiet", tree, "--", .. _runtimeInputs]).ExitCode != 0)
+        {
+            throw new InvalidDataException("The evidence does not cover the current runtime and test sources.");
+        }
+
+        var untracked = RunGit(repository, ["ls-files", "--others", "--exclude-standard", "--", .. _runtimeInputs]);
+        if (untracked.ExitCode != 0 || !string.IsNullOrWhiteSpace(untracked.Output))
+        {
+            throw new InvalidDataException("The evidence cannot cover untracked runtime or test sources.");
+        }
+    }
+
+    internal static bool MatchesHash(string repository, JsonObject entry)
     {
         string path = Resolve(repository, ReadString(entry, "path"));
         if (!File.Exists(path))
@@ -132,19 +148,7 @@ internal static class CompositionEvidence
             throw new InvalidDataException("Platform composition requires a passing full Exit receipt.");
         }
 
-        string tree = ReadString(receipt, "tree");
-        if (tree.Length != 40 || !tree.All(Uri.IsHexDigit)
-            || RunGit(repository, ["diff", "--quiet", tree, "--", .. _runtimeInputs]).ExitCode != 0)
-        {
-            throw new InvalidDataException("The Exit receipt does not cover the current runtime and test sources.");
-        }
-
-        var untracked = RunGit(repository, ["ls-files", "--others", "--exclude-standard", "--", .. _runtimeInputs]);
-        if (untracked.ExitCode != 0 || !string.IsNullOrWhiteSpace(untracked.Output))
-        {
-            throw new InvalidDataException("The Exit receipt cannot cover untracked runtime or test sources.");
-        }
-
+        CheckRuntimeInputs(repository, receipt);
         JsonArray legs = receipt["legs"]!.AsArray();
         JsonObject linux = FindPassingLeg(legs, "linux");
         if (ReadString(linux, "filter") != "Category!=VisualParityCapture"

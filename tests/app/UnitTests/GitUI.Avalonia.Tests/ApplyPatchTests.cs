@@ -7,6 +7,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
@@ -321,6 +322,14 @@ public sealed class ApplyPatchTests
 
         form.Show();
 
+        Dispatcher.UIThread.RunJobs();
+        foreach (string name in new[] { "Status", "dateDataGridViewTextBoxColumn" })
+        {
+            Border header = form.PatchGrid.FindControl<Border>(name)!;
+            TextBlock caption = header.Child.Should().BeOfType<TextBlock>().Which;
+            caption.TextLayout.TextLines.Should().NotBeEmpty().And.OnlyContain(line => !line.HasCollapsed);
+        }
+
         form.AddFiles.IsEnabled.Should().BeTrue("the unchanged WinForms load path leaves continuation buttons at their Designer defaults");
         form.Resolved.IsEnabled.Should().BeTrue();
         form.Mergetool.IsEnabled.Should().BeTrue();
@@ -484,6 +493,21 @@ public sealed class ApplyPatchTests
         form.Show();
         palette.Check(() => (resolved ? form.ContinuePanel : form.MergeToolPanel).Background, "GitExtensionsKnownColorControlTextBrush");
         palette.Check(() => (resolved ? form.MergeToolPanel : form.ContinuePanel).Background, "GitExtensionsTransparentBrush");
+        foreach (Button action in new[] { form.Mergetool, form.Resolved })
+        {
+            Border face = action.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_NativeButtonChrome");
+            bool enabled = action == form.Resolved ? resolved : !resolved;
+            action.IsEffectivelyEnabled.Should().Be(enabled);
+            palette.Check(() => face.Background, enabled ? "GitExtensionsNativeButtonBackgroundBrush" : "GitExtensionsNativeButtonDisabledBackgroundBrush");
+        }
+
+        if (!resolved)
+        {
+            Border chrome = form.SolveMergeConflicts.GetVisualDescendants().OfType<Border>()
+                .Single(border => border.Name == "PART_NativeButtonChrome");
+            palette.Check(() => chrome.Background, "GitExtensionsMergeConflictsBackgroundBrush");
+            palette.Check(() => form.SolveMergeConflicts.Foreground, "GitExtensionsMergeConflictsForegroundBrush");
+        }
     }
 
     [AvaloniaTest]

@@ -51,6 +51,26 @@ public sealed class BuildServerIntegrationTests
     }
 
     [AvaloniaTest]
+    public void Build_server_filter_errors_should_adapt_the_original_red_to_the_control_background()
+    {
+        using DialogThemeProbe palette = new();
+        AzureDevOpsSettingsUserControl azure = new();
+        TeamCitySettingsUserControl teamCity = new();
+        using InitializedTestForm form = new() { Content = new StackPanel { Children = { azure, teamCity } } };
+        form.Show();
+        azure.FindControl<TextBox>("TfsBuildDefinitionNameFilter")!.Text = "[";
+        teamCity.FindControl<TextBox>("TeamCityBuildIdFilter")!.Text = "[";
+        Dispatcher.UIThread.RunJobs();
+
+        foreach (Control settings in new Control[] { azure, teamCity })
+        {
+            TextBlock warning = settings.FindControl<TextBlock>("labelRegexError")!;
+            warning.IsVisible.Should().BeTrue();
+            palette.Check(() => warning.Foreground, "GitExtensionsControlErrorForegroundBrush");
+        }
+    }
+
+    [AvaloniaTest]
     public async Task Build_server_settings_page_should_be_registered_translated_and_populate_the_selector()
     {
         SettingsSource settings = AppSettings.SettingsContainer;

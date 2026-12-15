@@ -28,7 +28,8 @@ internal sealed partial record ThemeInspection(string[] Views, string[] Issues, 
         bool drawing = false;
         foreach ((string path, string text) in originals.OrderByDescending(pair => IsDesigner(pair.Key)))
         {
-            foreach (AssignmentExpressionSyntax assignment in CSharpSyntaxTree.ParseText(text).GetRoot().DescendantNodes().OfType<AssignmentExpressionSyntax>())
+            SyntaxNode root = CSharpSyntaxTree.ParseText(text).GetRoot();
+            foreach (AssignmentExpressionSyntax assignment in root.DescendantNodes().OfType<AssignmentExpressionSyntax>())
             {
                 if (Target(assignment.Left) is not { } target || !IsPaint(target.Property))
                 {
@@ -48,6 +49,19 @@ internal sealed partial record ThemeInspection(string[] Views, string[] Issues, 
                 }
 
                 source[target] = (color, $"{path}:{Line(assignment)}");
+            }
+
+            // ColorHelper assigns ForeColor from the current background, even when the Designer supplied a literal.
+            foreach (InvocationExpressionSyntax call in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
+            {
+                if (Target(call.Expression) is { Property: "SetForeColorForBackColor" } helper)
+                {
+                    string element = call.ArgumentList.Arguments.Count == 0
+                        ? helper.Element
+                        : Element(call.ArgumentList.Arguments[0].Expression);
+                    runtime.Add((element, "Foreground"));
+                    source[(element, "Foreground")] = (null, $"{path}:{Line(call)}");
+                }
             }
         }
 
@@ -266,12 +280,17 @@ internal sealed partial record ThemeInspection(string[] Views, string[] Issues, 
             return null;
         }
 
-        string element = member.Expression.ToString();
-        return (element.StartsWith("this.", StringComparison.Ordinal) ? element[5..] : element, Name(left) switch
+        return (Element(member.Expression), Name(left) switch
         {
             "ForeColor" => "Foreground",
             "BackColor" => "Background",
             _ => Name(left),
         });
+    }
+
+    private static string Element(ExpressionSyntax expression)
+    {
+        string element = expression.ToString();
+        return element.StartsWith("this.", StringComparison.Ordinal) ? element[5..] : element;
     }
 }

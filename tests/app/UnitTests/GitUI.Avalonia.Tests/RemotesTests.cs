@@ -252,6 +252,8 @@ public sealed class RemotesTests
             accessor.RemoteGroupHeaders.Should().Equal("Active");
             accessor.Delete.IsEnabled.Should().BeTrue("the saved remote is selected again");
             ListBox remotes = form.FindControl<ListBox>("Remotes")!;
+            palette.Check(() => remotes.GetVisualDescendants().OfType<TextBlock>().Single(label => label.Text == "Active").Foreground,
+                "GitExtensionsNativeListGroupHeadingBrush");
             palette.Check(() => remotes.GetVisualDescendants().OfType<TextBlock>().Single(label => label.Text == "origin").Foreground,
                 "GitExtensionsKnownColorWindowTextBrush");
 
@@ -260,6 +262,8 @@ public sealed class RemotesTests
             module.GetRemoteNames().Should().NotContain("origin");
             accessor.RemoteCount.Should().Be(1, "the inactive remote stays listed");
             accessor.RemoteGroupHeaders.Should().Equal("Inactive");
+            palette.Check(() => remotes.GetVisualDescendants().OfType<TextBlock>().Single(label => label.Text == "Inactive").Foreground,
+                "GitExtensionsNativeListGroupHeadingBrush");
             palette.Check(() => remotes.GetVisualDescendants().OfType<TextBlock>().Single(label => label.Text == "origin").Foreground,
                 "GitExtensionsKnownColorGrayTextBrush");
 
