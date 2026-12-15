@@ -1,9 +1,11 @@
-# parity-scaffolding: Applies reviewed control-family and runtime evidence to the parity ledger.
+# parity-scaffolding: Applies view audits, native reviews and runtime evidence to the parity ledger.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Output,
     [string]$FamilyEvidence = 'eng/avalonia/control-families.json',
     [string]$PlatformReceipt,
+    [string]$ViewReceipt,
+    [string]$NativeReview,
     [switch]$Apply
 )
 
@@ -33,6 +35,8 @@ try {
     $arguments = @('compose', '--repository', $repo, '--ledger', 'eng/avalonia/parity-ledger.json',
         '--inventory', $inventory, '--families', $FamilyEvidence, '--report', $report)
     if ($PlatformReceipt) { $arguments += @('--platform-receipt', $PlatformReceipt) }
+    if ($ViewReceipt) { $arguments += @('--view-receipt', $ViewReceipt) }
+    if ($NativeReview) { $arguments += @('--native-review', $NativeReview) }
     if ($Apply) { $arguments += '--apply' }
     dotnet $tool @arguments
     if ($LASTEXITCODE -ne 0) { throw 'Could not evaluate composition evidence.' }

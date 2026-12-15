@@ -33,9 +33,10 @@ internal static class Program
             {
                 CompositionOptions composition = CompositionOptions.Parse(args);
                 CompositionResult result = CompositionRunner.Run(composition.Repository, composition.Ledger, composition.Inventory,
-                    composition.Families, composition.PlatformReceipt, composition.Report, composition.Apply);
+                    composition.Families, composition.PlatformReceipt, composition.Report, composition.Apply,
+                    composition.ViewReceipt, composition.NativeReview);
                 int credits = result.Components.Sum(component => component.Credits.Count);
-                Console.WriteLine($"Checked {result.Components.Count} ledger rows using {result.VerifiedFamilies.Count} verified shared control families. "
+                Console.WriteLine($"Checked {result.Components.Count} ledger rows against the supplied evidence. "
                     + $"{credits} credits {(composition.Apply ? "written" : "available")}.");
                 return 0;
             }
