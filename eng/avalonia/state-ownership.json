@@ -622,5 +622,105 @@
   "src/app/BugReporter/Serialization/SerializableDictionary.cs": {
     "reason": "SerializableDictionary handles diagnostic data and reporting. It owns no control or visual state.",
     "sha256": "de0b44e64d3fcb7423cfcb5c5f9877d951f8a1a26ba96f29b31d201586f29f7a"
+  },
+  "src/app/GitExtUtils/GitUI/DpiUtil.cs": {
+    "reason": "DpiUtil reads scale and converts measurements. The caller owns the window and its state.",
+    "sha256": "6f6c0fe091d5d708b4cbaee733abb4edb33a0765d43d0fe22b592374678dc4b5"
+  },
+  "src/app/GitCommands/Git/OsShellUtil.cs": {
+    "reason": "OsShellUtil forwards file, directory and URI requests and returns picker results. The shell and picker own their controls.",
+    "sha256": "66975e3a12d3c0df2dbe6421cb677908e9b4c738c40ff8e8369ba45bf39bb8a4"
+  },
+  "src/app/GitUI/CommandsDialogs/BrowseDialog/DashboardControl/UserRepositoriesListController.cs": {
+    "reason": "UserRepositoriesListController caches and filters repository records. UserRepositoriesList owns focus and selection.",
+    "sha256": "506b8fe2fe08a55c6fecb73e15a6ec689e0aec7ae48deb827d07479f25888bae"
+  },
+  "src/app/GitUI/CommandsDialogs/BrowseDialog/MenuCommandsBase.cs": {
+    "reason": "MenuCommandsBase enumerates translation entries. Concrete menu commands and their menu items own interaction.",
+    "sha256": "51d200353e7ddd1827dec60b09058e07a370ee64347d5d97f1c21d9ccefa54e2"
+  },
+  "src/app/GitUI/CommandsDialogs/FileStatusListContextMenuController.cs": {
+    "reason": "FileStatusListContextMenuController computes availability from revision metadata. The host owns the actual menu and its item states.",
+    "sha256": "6b213a4b031c50530c808ac4af5bfc708973f05b95f3acaae04ca8c7c8d581cf"
+  },
+  "src/app/GitUI/CommandsDialogs/FormRemotesController.cs": {
+    "reason": "FormRemotesController updates stored remote URLs after deletion or renaming. It has no controls or visual state.",
+    "sha256": "cd73d610f0123f5c8bb70f632dc0567fd3fbbc8dcda14dc30290c3ec18e6cb4b"
+  },
+  "src/app/GitUI/CommandsDialogs/MergeConflictHandler.cs": {
+    "reason": "MergeConflictHandler checks pending Git operations and dispatches resolution commands. The resulting dialogs own their controls.",
+    "sha256": "84e73a72eacfd0a830f9beaa4c1130fa50d78d661a5e286ab927ec740515e0b0"
+  },
+  "src/app/GitUI/CommandsDialogs/RememberFileContextMenuController.cs": {
+    "reason": "RememberFileContextMenuController retains a file and revision for later comparison and returns eligibility predicates. It owns no menu or visual state.",
+    "sha256": "487a9ed192d615604cd03b34e8bc2f6b9111cc867f77127dbe43cd984d04c827"
+  },
+  "src/app/GitUI/CommandsDialogs/RevisionDiffController.cs": {
+    "reason": "RevisionDiffController evaluates Git and path conditions and dispatches file operations. The diff view owns the menu items.",
+    "sha256": "5115151b5bbaa83940a12290ebae60e60895528566179507bc60c7ff59044c6d"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/CheckSettingsLogic.cs": {
+    "reason": "CheckSettingsLogic discovers and repairs tool paths. The checklist owns the visible status indicators.",
+    "sha256": "7e9f8a0323b5135b8955afba336bb883668809ffe420555b25a5858d4a7e406e"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/EditorHelper.cs": {
+    "reason": "EditorHelper resolves editor executables and formats command strings. It owns no picker or visual state.",
+    "sha256": "9d968a7295e01004f33a9069223f9b7c5bd96c297d7827f6d18bc0ea80f92878"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/Pages/GitConfigSettingsPageController.cs": {
+    "reason": "GitConfigSettingsPageController computes an initial folder from paths. The settings page owns the picker.",
+    "sha256": "30595210c05c3728d08229338871189b19bffdcb0e4fed2894043a0315147ff7"
+  },
+  "src/app/GitUI/Editor/IFileViewer.cs": {
+    "reason": "IFileViewer is a contract and SelectedLineEventArgs carries a line index. The implementing viewer owns the controls and their state.",
+    "sha256": "8bb740e93b7cda4b398d6eb4800714ffd7f8228c4c2198734d8f6f5e9da36307"
+  },
+  "src/app/GitUI/Hotkey/HotkeySettingsManager.cs": {
+    "reason": "HotkeySettingsManager creates, merges and persists key assignments. The hotkey editor owns input and selection.",
+    "sha256": "1c664b4148e6d2d81b41ae3ea84ba4233297f19536ba9d2209329e5273d747fd"
+  },
+  "src/app/GitUI/LeftPanel/NodeExtensions.cs": {
+    "reason": "NodeExtensions only queries the caller’s nodes for children or expansion eligibility. It owns no tree or expansion state.",
+    "sha256": "9629024c03bb29bfbc9faebd86352e3a32d14bda83e2589e7120b34a16d9abfc"
+  },
+  "src/app/GitUI/NBugReports/BugReportInvoker.cs": {
+    "reason": "BugReportInvoker classifies and logs errors and delegates reporting. UIReporter and the report form own the prompts.",
+    "sha256": "cd90244788061cdcebde58486c9e30b7f21903ef264557376291d68d29b25c09"
+  },
+  "src/app/GitUI/Properties/Images.resx": {
+    "reason": "Images provides cached image resources. Each consuming control owns interaction and selection.",
+    "sha256": "9de51509f4f099f75a448ecf52f2d80c2052ed9e5d35708f205ee8247a836f5e"
+  },
+  "src/app/GitUI/ScriptsEngine/FilePromptCreator.cs": {
+    "reason": "FilePromptCreator constructs and returns a prompt to its caller. FormFilePrompt owns all input state.",
+    "sha256": "fc3e3626dbe1061577ab912c6be0c162fa084d9b6b40c42e336b660250f37f0e"
+  },
+  "src/app/GitUI/ScriptsEngine/ScriptOptionsParser.cs": {
+    "reason": "ScriptOptionsParser resolves substitutions from command inputs and returned prompt values. The separate selector dialogs own choice state.",
+    "sha256": "0ae865af8b5f70929e946613b04abf172498432b21054ca9456f1628904141f5"
+  },
+  "src/app/GitUI/ScriptsEngine/ScriptsManager.ScriptRunner.cs": {
+    "reason": "ScriptRunner expands arguments and routes process and plugin requests. The prompt and process forms own their controls.",
+    "sha256": "990e50e3a53f8b09ffa76cddb1c9f064bf5db9ed18be472c0f5e471daa7659e2"
+  },
+  "src/app/GitUI/ScriptsEngine/ScriptsManager.cs": {
+    "reason": "ScriptsManager stores script definitions and dispatches events. The settings and execution dialogs own their controls.",
+    "sha256": "c38f0a226f49f439108eebd012ef7d129ac98478e3e843fc83e07a5a33cd6007"
+  },
+  "src/app/GitUI/ScriptsEngine/SimplePromptCreator.cs": {
+    "reason": "SimplePromptCreator constructs and returns the prompt. SimplePrompt owns focus, selection and dismissal.",
+    "sha256": "f562e9a5f46f984f46a80507b6495ecfd3b8be7929b8c979d83216f4b6567123"
+  },
+  "src/app/GitUI/SettingControlBindings/SettingControlBindingsProvider.cs": {
+    "reason": "SettingControlBindingsProvider selects binding implementations. The returned binding and its control own the edited value and interaction.",
+    "sha256": "8dfa37ae6d7bca2cdfa7f6189da53478aba881146e388dd50e6e6e1fed8a53bc"
+  },
+  "src/plugins/BackgroundFetch/BackgroundFetchPlugin.cs": {
+    "reason": "BackgroundFetchPlugin schedules Git work and requests repository refresh. The plugin settings page owns the editors.",
+    "sha256": "fb90460bfea27257cd64a2380abcac16e71c0a15bef8d192bdaba6377a1bcd30"
+  },
+  "src/app/GitUI/BrowseForPrivateKey.cs": {
+    "reason": "BrowseForPrivateKey supplies filter options to the shared picker and returns its result. The owner dialog controls retry and cancel.",
+    "sha256": "76991536874aec398754bfa6f2f067d1270115f8efb445d27d7d1d8f7161648f"
   }
 }
