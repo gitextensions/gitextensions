@@ -8,6 +8,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -195,6 +196,33 @@ public sealed class ScriptsEngineTests
     }
 
     [AvaloniaTest]
+    public void Script_info_should_preserve_literal_ampersands_and_invalidate_both_icon_sources()
+    {
+        ScriptInfo script = new() { Name = "&Fetch && &Review", Icon = "EditFile" };
+        script.GetDisplayName().Should().Be("Fetch & Review");
+        Bitmap embedded = script.GetIcon().Should().BeAssignableTo<Bitmap>().Which;
+        script.GetIcon().Should().BeSameAs(embedded);
+        string file = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.png");
+        try
+        {
+            embedded.Save(file, PngBitmapEncoderOptions.Default);
+            script.IconFilePath = file;
+            using Bitmap decoded = script.GetIcon().Should().BeAssignableTo<Bitmap>().Which;
+            decoded.Should().NotBeSameAs(embedded);
+            decoded.PixelSize.Should().Be(embedded.PixelSize);
+            script.GetIcon().Should().BeSameAs(decoded);
+            script.IconFilePath = null;
+            script.GetIcon().Should().BeSameAs(embedded);
+            script.Icon = "Push";
+            script.GetIcon().Should().NotBeNull().And.NotBeSameAs(embedded);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [AvaloniaTest]
     public void Script_info_should_resolve_packaged_icons_and_discard_invalid_names()
     {
         ScriptInfo packaged = new() { Name = "Edit", Icon = "EditFile" };
@@ -293,6 +321,55 @@ public sealed class ScriptsEngineTests
         {
             owner.Close();
         }
+    }
+
+    [AvaloniaTest]
+    public void Simple_prompt_should_discard_the_draft_on_close_or_a_second_escape([Values] bool close)
+    {
+        using SimplePrompt prompt = new("Script input", "Branch", "main");
+        using InitializedTestForm owner = new();
+        owner.Show();
+        Exception? failure = null;
+        bool exercised = false;
+        prompt.Opened += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                prompt.Owner.Should().BeSameAs(owner);
+                TextBox input = prompt.FindControl<TextBox>("txtUserInput")!;
+                input.IsFocused.Should().BeTrue();
+                input.Text = "topic/feature";
+                input.SelectAll();
+                input.SelectedText.Should().Be("topic/feature");
+                if (close)
+                {
+                    prompt.Close();
+                }
+                else
+                {
+                    prompt.PressKey(Key.Escape, PhysicalKey.Escape);
+                    prompt.IsVisible.Should().BeTrue();
+                    input.SelectionEnd.Should().Be(input.SelectionStart);
+                    input.Text.Should().Be("topic/feature");
+                    prompt.PressKey(Key.Escape, PhysicalKey.Escape);
+                }
+
+                prompt.IsVisible.Should().BeFalse();
+                exercised = true;
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+                prompt.Close();
+            }
+        });
+
+        WinFormsShims.DialogResult result = prompt.ShowDialog(owner);
+        failure.Should().BeNull();
+        exercised.Should().BeTrue();
+        result.Should().Be(WinFormsShims.DialogResult.Cancel);
+        prompt.IsVisible.Should().BeFalse();
+        prompt.UserInput.Should().BeEmpty();
     }
 
     [AvaloniaTest]
