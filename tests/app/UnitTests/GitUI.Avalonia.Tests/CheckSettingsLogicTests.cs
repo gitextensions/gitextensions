@@ -116,6 +116,24 @@ public sealed class CheckSettingsLogicTests
     }
 
     [Test]
+    public void SolveLinuxToolsDir_should_keep_an_explicit_shell_directory_only_on_Windows()
+    {
+        string previousTools = AppSettings.LinuxToolsDir;
+        try
+        {
+            File.WriteAllText(Path.Combine(_directory, "sh.exe"), string.Empty);
+            AppSettings.LinuxToolsDir = Path.Join(_directory, "stale");
+
+            CheckSettingsLogic.SolveLinuxToolsDir(_directory).Should().BeTrue();
+            Path.TrimEndingDirectorySeparator(AppSettings.LinuxToolsDir).Should().Be(OperatingSystem.IsWindows() ? _directory : string.Empty);
+        }
+        finally
+        {
+            AppSettings.LinuxToolsDir = previousTools;
+        }
+    }
+
+    [Test]
     [Platform(Include = "Win")]
     [TestCase("bin", true)]
     [TestCase("bin", false)]
