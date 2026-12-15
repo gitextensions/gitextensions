@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Xml.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -152,13 +153,35 @@ public sealed partial class PreviewabilityTests
         RepeatButton repeat = new();
         Separator separator = new();
         ListBox list = new();
-        Window host = new() { Content = new StackPanel { Children = { text, combo, repeat, separator, list } } };
+        CheckBox toggle = new() { Content = "_Toggle", IsChecked = true };
+        ToggleButton filter = new() { Content = "_Filter", IsChecked = true, Classes = { "gitextensions-toolbar-button" } };
+        HyperlinkButton link = new() { Content = "Details" };
+        SplitButton split = new() { Content = "_Action" };
+        ThemeAwareTextEditor editor = new() { Height = 50, ShowLineNumbers = true };
+        Window host = new() { Content = new StackPanel { Children = { text, combo, repeat, separator, list, toggle, filter, split, link, editor } } };
         try
         {
             host.Show();
             Dispatcher.UIThread.RunJobs();
             Color windowText = AvaloniaThemeResources.ToMediaColor(AvaloniaThemeResources.ResolveSystemColor(
                 ThemeModule.Settings, System.Drawing.KnownColor.WindowText));
+            object? caption = palette["GitExtensionsControlForegroundBrush"];
+            toggle.Foreground.Should().BeSameAs(caption);
+            toggle.GetVisualDescendants().OfType<AccessText>().Single().Foreground.Should().BeSameAs(caption);
+            filter.GetVisualDescendants().OfType<AccessText>().Single().Foreground.Should().BeSameAs(caption);
+            filter.Foreground = text.CaretBrush;
+            filter.GetVisualDescendants().OfType<AccessText>().Single().Foreground.Should().BeSameAs(text.CaretBrush);
+            link.Foreground.Should().BeSameAs(palette["GitExtensionsNativeLinkForegroundBrush"]);
+            split.Foreground.Should().BeSameAs(caption);
+            split.GetVisualDescendants().OfType<ContentPresenter>().Where(presenter => presenter.Name == "PART_ContentPresenter")
+                .Should().NotBeEmpty().And.OnlyContain(presenter => presenter.Foreground == caption);
+            editor.LineNumbersForeground.Should().BeSameAs(palette["GitExtensionsDiffLineNumberBrush"]);
+            editor.LineNumbersForeground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(
+                AvaloniaThemeResources.ToMediaColor(AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, System.Drawing.KnownColor.GrayText)));
+            editor.TextArea.TextView.LinkTextForegroundBrush.Should().BeSameAs(palette["GitExtensionsNativeLinkForegroundBrush"]);
+            editor.SearchResultsBrush.Should().BeSameAs(palette["GitExtensionsEditorSearchResultsBrush"]);
+            editor.SearchResultsBrush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(
+                AvaloniaThemeResources.ToMediaColor(System.Drawing.Color.Yellow.AdaptBackColor()));
             text.CaretBrush.Should().BeSameAs(palette["GitExtensionsWindowTextBrush"]);
             text.CaretBrush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(windowText);
             combo.PlaceholderForeground.Should().BeSameAs(text.CaretBrush);
@@ -250,7 +273,9 @@ public sealed partial class PreviewabilityTests
                     }
                     else if (brush is not ISolidColorBrush { Color.A: 0 })
                     {
-                        Issues.Add($"{control.GetType().Name}#{control.Name}.{property.Name} fallback {brush}");
+                        Control? owner = control.GetVisualAncestors().OfType<Control>().FirstOrDefault(parent => !string.IsNullOrEmpty(parent.Name)
+                            && !parent.Name.StartsWith("PART_", StringComparison.Ordinal));
+                        Issues.Add($"{control.GetType().Name}#{control.Name}.{property.Name} fallback {brush} in {owner?.GetType().Name}#{owner?.Name}");
                     }
                 }
             }

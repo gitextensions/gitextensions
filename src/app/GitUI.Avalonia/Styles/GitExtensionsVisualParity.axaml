@@ -181,6 +181,7 @@
       <SolidColorBrush x:Key="GitExtensionsNativeListGroupHeadingBrush" Color="#003399" />
       <SolidColorBrush x:Key="GitExtensionsNativeListGroupTaskBrush" Color="#0066CC" />
       <SolidColorBrush x:Key="GitExtensionsNativeLinkActiveBrush" Color="Red" />
+      <SolidColorBrush x:Key="GitExtensionsEditorSearchResultsBrush" Color="Yellow" />
       <SolidColorBrush x:Key="GitExtensionsNativeLinkForegroundBrush" Color="Blue" />
       <SolidColorBrush x:Key="GitExtensionsChecklistStatusHoverBrush" Color="#C0C0FF" />
       <SolidColorBrush x:Key="GitExtensionsFileFilterRemovedBrush" Color="#FF0000" />
@@ -1340,6 +1341,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeTogglePressedBorderBrush}" />
   </Style>
   <Style Selector="CheckBox:checked, CheckBox:indeterminate, RadioButton:checked">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsControlForegroundBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleSelectedBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleSelectedBrush}" />
   </Style>
@@ -1437,6 +1439,12 @@
                Source="{Binding $parent[compat:IconToggleButton].Icon}" />
       </DataTemplate>
     </Setter>
+  </Style>
+  <Style Selector="SplitButton, DropDownButton">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsControlForegroundBrush}" />
+  </Style>
+  <Style Selector="SplitButton:disabled, DropDownButton:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
   </Style>
   <Style Selector="SplitButton.gitextensions-icon-split-button">
     <Setter Property="ContentTemplate">
@@ -1653,6 +1661,9 @@
     <Setter Property="TextElement.Foreground" Value="{Binding $parent[TabItem].Foreground}" />
   </Style>
   <!-- RichEdit's automatic link foreground follows the native theme, not Fluent's blue link palette. -->
+  <Style Selector="HyperlinkButton">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeLinkForegroundBrush}" />
+  </Style>
   <Style Selector="compat|XhtmlTextBlock HyperlinkButton">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsXhtmlLinkForegroundBrush}" />
   </Style>
@@ -2008,6 +2019,10 @@
   <Style Selector="avaloniaEdit|TextEditor.gitextensions-native-readonly-edit[IsReadOnly=True]">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDisabledEditBackgroundBrush}" />
   </Style>
+  <Style Selector="avaloniaEdit|TextEditor">
+    <Setter Property="LineNumbersForeground" Value="{DynamicResource GitExtensionsDiffLineNumberBrush}" />
+    <Setter Property="SearchResultsBrush" Value="{DynamicResource GitExtensionsEditorSearchResultsBrush}" />
+  </Style>
   <Style Selector="avaloniaEdit|TextEditor.gitextensions-diff-editor">
     <Setter Property="FontFamily" Value="{DynamicResource GitExtensionsFixedWidthFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource GitExtensionsFixedWidthFontSize}" />
@@ -2021,6 +2036,7 @@
     <Setter Property="SelectionForeground" Value="{DynamicResource GitExtensionsSelectionForegroundBrush}" />
   </Style>
   <Style Selector="editorRendering|TextView">
+    <Setter Property="LinkTextForegroundBrush" Value="{DynamicResource GitExtensionsNativeLinkForegroundBrush}" />
     <Setter Property="NonPrintableCharacterBrush" Value="{DynamicResource GitExtensionsEditorWhitespaceBrush}" />
   </Style>
   <Style Selector="FlyoutPresenter.gitextensions-toolstrip-flyout">
@@ -2755,6 +2771,11 @@
   </Style>
   <Style Selector="ToggleButton:pressed, ToggleButton:checked">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlPressedBackgroundBrush}" />
+  </Style>
+  <!-- Fluent replaces the checked caption foreground, including explicit file filter colors. -->
+  <Style Selector="ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter,
+                   ToggleButton:indeterminate /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{Binding $parent[ToggleButton].Foreground}" />
   </Style>
   <Style Selector="ToggleButton:pressed /template/ ContentPresenter#PART_ContentPresenter,
                    ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter">
