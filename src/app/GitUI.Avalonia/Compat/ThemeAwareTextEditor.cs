@@ -1,12 +1,9 @@
 using Avalonia;
-using Avalonia.Media;
-using Avalonia.Styling;
 using AvaloniaEdit;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Highlighting;
 using AvaloniaEdit.Rendering;
 using GitUI.Theming;
-using MediaColor = Avalonia.Media.Color;
 
 namespace GitUI.Compat;
 
@@ -23,12 +20,7 @@ public class ThemeAwareTextEditor : TextEditor
     protected ThemeAwareTextEditor(TextArea textArea)
         : base(textArea)
     {
-        UpdateLinkForeground();
-        ActualThemeVariantChanged += (_, _) =>
-        {
-            UpdateLinkForeground();
-            TextArea.TextView.Redraw();
-        };
+        ActualThemeVariantChanged += (_, _) => TextArea.TextView.Redraw();
     }
 
     protected override Type StyleKeyOverride => typeof(TextEditor);
@@ -43,13 +35,5 @@ public class ThemeAwareTextEditor : TextEditor
         {
             textArea.TextView.Redraw();
         }
-    }
-
-    private void UpdateLinkForeground()
-    {
-        TextArea.TextView.LinkTextForegroundBrush = new SolidColorBrush(
-            ActualThemeVariant == ThemeVariant.Dark
-                ? MediaColor.Parse("#4DA3FF")
-                : MediaColor.Parse("#0563C1"));
     }
 }
