@@ -1496,6 +1496,48 @@ public sealed class DashboardTests
 
     [AvaloniaTest]
     [Category("P4.5")]
+    public void Recent_repositories_should_show_the_task_link_without_hover()
+    {
+        Repository recent = new(@"C:\repos\recent");
+        RepositoryHistorySnapshot snapshot = new(
+            [new RepositoryHistoryEntry(recent, "recent", "main", IsFavourite: false, IsAnchored: false)],
+            []);
+        UserRepositoriesList list = new();
+        Initialize(list, CreateController(snapshot), CreateHistory(snapshot));
+        list.ShowRecentRepositories(reloadData: false);
+        Window window = new() { Width = 700, Height = 500, Content = list };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Button task = list.GetVisualDescendants().OfType<Button>()
+                .Single(button => button.Classes.Contains("dashboard-group-action"));
+            task.IsEffectivelyVisible.Should().BeTrue();
+            task.Bounds.Width.Should().BeGreaterThan(0);
+            Grid header = (Grid)task.Parent!;
+            window.MouseMove(header.TranslatePoint(new Point(20, 10), window)!.Value);
+            window.MouseMove(new Point(window.Bounds.Width - 1, window.Bounds.Height - 1));
+            Dispatcher.UIThread.RunJobs();
+            task.IsEffectivelyVisible.Should().BeTrue();
+
+            Point point = task.TranslatePoint(new Point(task.Bounds.Width / 2, task.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            ContextMenu menu = list.FindControl<ContextMenu>("contextMenuStripCategory")!;
+            menu.IsOpen.Should().BeTrue();
+            list.FindControl<MenuItem>("tsmiCategoryClear")!.IsVisible.Should().BeTrue();
+            list.FindControl<MenuItem>("tsmiCategoryDelete")!.IsVisible.Should().BeFalse();
+            menu.Close();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [Category("P4.5")]
     public void Category_header_action_should_remain_enabled_and_hover_color_should_be_applied()
     {
         Repository favourite = new(@"C:\repos\favourite") { Category = "Team" };

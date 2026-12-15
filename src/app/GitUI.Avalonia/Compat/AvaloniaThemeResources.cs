@@ -135,9 +135,7 @@ internal static class AvaloniaThemeResources
         DrawingColor controlLight = ResolveSystemColor(settings, KnownColor.ControlLight);
         DrawingColor dialogControlsBackground = controlLight.MakeDarkerBy(-0.04);
         DrawingColor dialogFooterDivider = controlLight.MakeDarkerBy(0.04);
-        DrawingColor readOnlyTextInputBackground = isDark
-            ? ResolveSystemColor(settings, KnownColor.ControlDarkDark)
-            : control;
+        DrawingColor readOnlyTextInputBackground = isDark ? controlLight : control;
         DrawingColor dataGridViewGridLine = isDark
             ? DrawingColor.FromArgb(40, 40, 40)
             : DrawingColor.FromArgb(100, 100, 100);
@@ -380,6 +378,9 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsHighlightBackgroundBrush", highlight);
         SetBrush(resources, "GitExtensionsHighlightForegroundBrush", highlightText);
         SetBrush(resources, "GitExtensionsDataGridViewSelectionBackgroundBrush", dataGridViewSelectionBackground);
+
+        // Visual styles paint a light blue current header. The dark grid uses the theme's selection color.
+        SetBrush(resources, "GitExtensionsDataGridViewCurrentHeaderBrush", isDark ? highlight : DrawingColor.FromArgb(188, 220, 244));
         SetBrush(resources, "GitExtensionsFileStatusSelectionForegroundBrush", isDark ? controlText : highlightText);
         SetBrush(resources, "GitExtensionsFileStatusSelectionDecorationBrush", isDark ? grayText : DrawingColor.Silver);
         SetBrush(resources, "GitExtensionsInactiveSelectionForegroundBrush", inactiveSelectionText);
@@ -408,6 +409,8 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsSelectionPointerOverBackgroundBrush", ColorHelper.Lerp(selection, windowText, 0.08f));
         SetBrush(resources, "GitExtensionsSelectionForegroundBrush", windowText);
         SetBrush(resources, "GitExtensionsNativeEditSelectionBackgroundBrush", DrawingColor.FromArgb(0, 120, 215));
+        SetBrush(resources, "GitExtensionsNativeEditBorderBrush", isDark ? windowText : controlDark);
+        SetBrush(resources, "GitExtensionsNativeComboFocusBorderBrush", isDark ? windowText : highlight);
         SetBrush(resources, "GitExtensionsNativeEditFocusUnderlineBrush", ResolveNativeSystemColor(false, KnownColor.Highlight));
         SetBrush(resources, "GitExtensionsNativeEditSelectionForegroundBrush", ResolveNativeSystemColor(false, KnownColor.HighlightText));
         SetBrush(resources, "GitExtensionsNativeEditFocusBorderBrush", ResolveNativeSystemColor(isDark, isDark ? KnownColor.WindowText : KnownColor.ControlLight));

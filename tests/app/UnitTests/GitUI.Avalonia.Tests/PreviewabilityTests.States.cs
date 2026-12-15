@@ -2,14 +2,21 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using GitCommands;
+using GitCommands.Git;
+using GitCommands.Submodules;
+using GitExtensions.Extensibility.Git;
 using GitExtUtils.GitUI.Theming;
 using GitUI;
 using GitUI.Compat;
+using GitUI.LeftPanel;
+using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -82,7 +89,100 @@ public sealed partial class PreviewabilityTests
         }
 
         passed.Should().BeGreaterThan(0);
+        SetDesignMode(false);
+        ThreadHelper.JoinableTaskContext = context;
+        try
+        {
+            await MeasureRepositoryNodesAsync();
+        }
+        finally
+        {
+            ThreadHelper.JoinableTaskContext = null!;
+        }
     });
+
+    // This populated scope supplies consumer evidence only. It cannot replace the whole-view verdict above.
+    private static async Task MeasureRepositoryNodesAsync()
+    {
+        AppSettings.RepoObjectsTreeShowBranches.Value = true;
+        AppSettings.RepoObjectsTreeShowRemotes.Value = true;
+        AppSettings.RepoObjectsTreeShowTags.Value = true;
+        AppSettings.RepoObjectsTreeShowStashes.Value = true;
+        AppSettings.RepoObjectsTreeShowWorktrees.Value = true;
+        AppSettings.RepoObjectsTreeShowSubmodules.Value = true;
+        using RepoObjectsTree control = new();
+        Window host = new() { Content = control, Width = 520, Height = 820 };
+        try
+        {
+            host.Show();
+            IGitModule module = Substitute.For<IGitModule>();
+            control.SetRefs(
+                [
+                    new GitRef(module, ObjectId.Random(), "refs/heads/main", ""),
+                    new GitRef(module, ObjectId.Random(), "refs/heads/topic/work", ""),
+                    new GitRef(module, ObjectId.Random(), "refs/remotes/origin/main", "origin"),
+                    new GitRef(module, ObjectId.Random(), "refs/tags/v1", ""),
+                ],
+                [new GitRevision(ObjectId.Random()) { ReflogSelector = "refs/stash@{0}", Subject = "On main: saved work" }],
+                "main");
+            RepoObjectsTree.TestAccessor accessor = control.GetTestAccessor();
+            string path = Path.Combine(Environment.CurrentDirectory, "repository");
+            accessor.SetWorktrees(
+                [
+                    new GitWorktree(path, GitWorktreeHeadType.Branch, "1111111111111111111111111111111111111111", "main", IsDeleted: false),
+                    new GitWorktree(Path.Combine(path, "trees", "feature"), GitWorktreeHeadType.Branch, "2222222222222222222222222222222222222222", "topic/work", IsDeleted: false),
+                ], path);
+            module.WorkingDir.Returns(path);
+            module.GetTopModule().Returns(module);
+            module.SuperprojectModule.Returns((IGitModule?)null);
+            accessor.SetSubmodules(new SubmoduleInfoResult
+            {
+                Module = module,
+                TopProject = new SubmoduleInfo("repository (main)", path, bold: true),
+                AllSubmodules =
+                {
+                    new SubmoduleInfo("modules/library (main)", Path.Combine(path, "modules", "library"), bold: false),
+                },
+            });
+            TreeView tree = accessor.TreeView;
+            ExpandChildren(tree);
+            Dispatcher.UIThread.RunJobs();
+            host.UpdateLayout();
+            using WriteableBitmap frame = host.CaptureRenderedFrame()
+                ?? throw new InvalidOperationException("The populated repository tree did not render.");
+            HasPaintedContent(frame).Should().BeTrue();
+            ComponentStateDriver driver = new(host);
+            driver.Inspect(tree);
+            await TestContext.Out.WriteLineAsync("state-audit " + JsonSerializer.Serialize(new
+            {
+                Path = "src/app/GitUI.Avalonia/LeftPanel/RepoObjectsTree.axaml#treeMain",
+                Frame = "passed",
+                driver.Controls,
+                driver.Checked,
+                driver.Checks,
+                driver.Issues,
+                driver.Passed,
+            }));
+            driver.Issues.Should().BeEmpty();
+            driver.Checks.Should().Contain(check => check.Contains("LocalBranchNode# selected background"));
+            driver.Checks.Should().Contain(check => check.Contains("RemoteBranchNode# inactive selection"));
+            driver.Checks.Should().Contain(check => check.Contains("WorktreeNode# disabled item"));
+            driver.Checks.Should().Contain(check => check.Contains("SubmoduleFolderNode# expanded"));
+        }
+        finally
+        {
+            host.Close();
+        }
+
+        static void ExpandChildren(ItemsControl parent)
+        {
+            foreach (TreeViewItem child in parent.Items.OfType<TreeViewItem>().Where(item => item.ItemCount > 0))
+            {
+                child.IsExpanded = true;
+                ExpandChildren(child);
+            }
+        }
+    }
 
     [AvaloniaTest]
     public void State_driver_should_measure_button_and_edit_template_parts()

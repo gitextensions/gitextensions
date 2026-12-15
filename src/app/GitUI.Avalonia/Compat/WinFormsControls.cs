@@ -133,6 +133,15 @@ public class DataGridView : ListBox
 
     protected override Type StyleKeyOverride => typeof(ListBox);
 
+    // Row-only lists have no current cell. Their first visible column owns the selection header.
+    internal static void TrackCurrentColumn(ListBox rows, Control header)
+    {
+        rows.SelectionChanged += (_, _) => UpdateHeader();
+        UpdateHeader();
+
+        void UpdateHeader() => header.Classes.Set("gitextensions-current-column", rows.SelectedIndex >= 0);
+    }
+
     public void AddColumns(params ColumnHeader[] columns)
     {
         for (int index = 0; index < columns.Length; index++)

@@ -43,6 +43,8 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
     private void WireControls()
     {
+        // The Avalonia row list and its column headers are separate controls.
+        Compat.WinFormsControls.DataGridView.TrackCurrentColumn(Worktrees, Path);
         WinFormsShims.Font font = AppSettings.MonospaceFont;
         Worktrees.ItemTemplate = new FuncDataTemplate<GitWorktree>(
             (worktree, _) => CreateWorktreeRow(worktree, font),

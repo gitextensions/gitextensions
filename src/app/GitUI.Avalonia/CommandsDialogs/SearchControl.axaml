@@ -36,7 +36,6 @@
              Grid.Row="1"
              Classes="search-results gitextensions-native-list-box-selection"
              Background="{DynamicResource GitExtensionsWindowBackgroundBrush}"
-             Foreground="{DynamicResource GitExtensionsWindowTextBrush}"
              MinWidth="64"
              Margin="0"
              IsVisible="False" />

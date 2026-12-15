@@ -50,6 +50,8 @@ public partial class FormSubmodules : GitModuleForm
 
     private void WireControls()
     {
+        // The Avalonia row list and its column headers are separate controls.
+        Compat.WinFormsControls.DataGridView.TrackCurrentColumn(Submodules, nameDataGridViewTextBoxColumn);
         Pull.Icon = Properties.Images.Pull.AdaptLightness();
         Submodules.ItemTemplate = new FuncDataTemplate<IGitSubmoduleInfo>(
             (submodule, _) =>

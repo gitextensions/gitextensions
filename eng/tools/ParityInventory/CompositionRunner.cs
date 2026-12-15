@@ -150,7 +150,10 @@ internal static class CompositionRunner
                         content = originals.GetValueOrDefault(source);
                     }
 
-                    reason = StatelessReason(reviewed, content);
+                    // A linked illustration is binary. Decoding it as source can map different bytes to the same text.
+                    reason = twin.EndsWith(".png", StringComparison.OrdinalIgnoreCase) && files.ContainsKey(twin)
+                        ? StatelessAssetReason(reviewed, File.ReadAllBytes(CompositionEvidence.Resolve(repository, twin)))
+                        : StatelessReason(reviewed, content);
                 }
                 else if (CompositionEvidence.ReadStrings(mapping, "typeNames") is [string fullName]
                     && uniqueTypes.Contains(fullName.Split('.').Last()))
@@ -318,10 +321,13 @@ internal static class CompositionRunner
     }
 
     internal static string StatelessReason(JsonObject reviewed, string? content)
+        => StatelessAssetReason(reviewed, content is null ? null : Encoding.UTF8.GetBytes(content.ReplaceLineEndings("\n")));
+
+    internal static string StatelessAssetReason(JsonObject reviewed, byte[]? bytes)
     {
         string reason = CompositionEvidence.ReadString(reviewed, "reason");
-        if (string.IsNullOrWhiteSpace(reason) || content is null
-            || !Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content.ReplaceLineEndings("\n"))))
+        if (string.IsNullOrWhiteSpace(reason) || bytes is null
+            || !Convert.ToHexString(SHA256.HashData(bytes))
                 .Equals(CompositionEvidence.ReadString(reviewed, "sha256"), StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidDataException($"Missing or outdated state ownership review: {reason}");

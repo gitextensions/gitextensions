@@ -599,10 +599,14 @@ public partial class UserRepositoriesList : GitExtensionsControl
             Grid.SetColumn(rule, 1);
             header.Children.Add(rule);
 
-            // The native group task link is revealed by the header hover, not always painted.
-            actions.IsVisible = false;
-            header.PointerEntered += (_, _) => actions.IsVisible = true;
-            header.PointerExited += (_, _) => actions.IsVisible = false;
+            // The native Recent repositories header keeps its task link visible without a pointer.
+            if (!group.IsRecentGroup)
+            {
+                actions.IsVisible = false;
+                header.PointerEntered += (_, _) => actions.IsVisible = true;
+                header.PointerExited += (_, _) => actions.IsVisible = false;
+            }
+
             Grid.SetColumn(actions, 2);
             PathIcon arrow = new()
             {

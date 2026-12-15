@@ -50,6 +50,8 @@ public partial class FormViewPatch : GitModuleForm
 
     private void WireControls()
     {
+        // The Avalonia row list and its column headers are separate controls.
+        Compat.WinFormsControls.DataGridView.TrackCurrentColumn(GridChangedFiles, FileNameA);
         GridChangedFiles.ItemTemplate = new FuncDataTemplate<Patch>(
             (_, _) => new PatchRow(),
             supportsRecycling: true);

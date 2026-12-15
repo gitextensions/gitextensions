@@ -611,6 +611,23 @@ public sealed class CompositionEvidenceTests
         missing.Should().Throw<InvalidDataException>();
     }
 
+    [Test]
+    public void StatelessAssetReason_should_distinguish_bytes_that_decode_to_the_same_replacement_character()
+    {
+        byte[] image = [0x89, 0x50, 0x4e, 0x47, 0xff];
+        JsonObject review = new()
+        {
+            ["reason"] = "Static help illustration",
+            ["sha256"] = Convert.ToHexString(SHA256.HashData(image)),
+        };
+        CompositionRunner.StatelessAssetReason(review, image).Should().Be("Static help illustration");
+        image[^1] = 0xfe;
+        Action changed = () => CompositionRunner.StatelessAssetReason(review, image);
+        changed.Should().Throw<InvalidDataException>();
+        Action missing = () => CompositionRunner.StatelessAssetReason(review, null);
+        missing.Should().Throw<InvalidDataException>();
+    }
+
     private sealed class TemporaryDirectory : IDisposable
     {
         internal string Path { get; } = Directory.CreateTempSubdirectory("composition-tests-").FullName;

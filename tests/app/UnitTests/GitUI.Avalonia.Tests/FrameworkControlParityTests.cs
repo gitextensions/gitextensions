@@ -199,6 +199,83 @@ public sealed class FrameworkControlParityTests
     [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
+    public void Grid_current_header_and_row_divider_should_track_selection(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        Border first = new() { Classes = { "gitextensions-list-header-cell" } };
+        GitUI.Compat.WinFormsControls.DataGridViewTextBoxColumn column = new() { Classes = { "gitextensions-list-header-cell" } };
+        Border second = new() { Classes = { "gitextensions-list-header-cell" } };
+        ListBox rows = new() { Classes = { "gitextensions-data-grid-rows" }, Items = { "main", "origin" } };
+        GitUI.Compat.WinFormsControls.DataGridView.TrackCurrentColumn(rows, first);
+        Window host = Show(theme, new StackPanel { Children = { first, column, second, rows } });
+        try
+        {
+            Color normal = GetResourceColor("GitExtensionsNativeListHeaderBackgroundBrush", theme);
+            Color current = GetResourceColor("GitExtensionsDataGridViewCurrentHeaderBrush", theme);
+            GetColor(first.Background).Should().Be(normal);
+            rows.SelectedIndex = 0;
+            GitUI.Compat.WinFormsControls.DataGridView.TrackCurrentColumn(rows, column);
+            Dispatcher.UIThread.RunJobs();
+            GetColor(first.Background).Should().Be(current);
+            GetColor(column.Background).Should().Be(current);
+            GetColor(second.Background).Should().Be(normal);
+            ListBoxItem row = (ListBoxItem)rows.ContainerFromIndex(0)!;
+            ContentPresenter cell = Find<ContentPresenter>(row, "PART_ContentPresenter");
+            GetColor(cell.Background).Should().Be(GetResourceColor("GitExtensionsDataGridViewSelectionBackgroundBrush", theme));
+            GetColor(cell.BorderBrush).Should().Be(GetResourceColor("GitExtensionsDataGridViewGridLineBrush", theme));
+            cell.BorderThickness.Should().Be(new Thickness(0, 0, 0, 1));
+            rows.SelectedIndex = 1;
+            GetColor(first.Background).Should().Be(current);
+            rows.SelectedIndex = -1;
+            GetColor(first.Background).Should().Be(normal);
+            GetColor(column.Background).Should().Be(normal);
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Framed_edits_should_keep_their_fill_and_leave_embedded_frames_to_the_owner(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        TextBox text = new() { IsReadOnly = true, Text = "Branch" };
+        ComboBox combo = new() { IsEditable = true };
+        TextBox borderless = new() { BorderThickness = default };
+        Window host = Show(theme, new StackPanel { Children = { text, combo, borderless } });
+        try
+        {
+            Border chrome = Find<Border>(text, "PART_BorderElement");
+            text.Focus().Should().BeTrue();
+            GetColor(chrome.Background).Should().Be(GetResourceColor("GitExtensionsReadOnlyTextInputBackgroundBrush", theme));
+            GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditFocusBorderBrush", theme));
+            GetColor(chrome.Child.Should().BeOfType<Border>().Which.Background).Should().Be(Color.Parse("#0078D4"));
+            text.IsReadOnly = false;
+            GetColor(chrome.Background).Should().Be(GetResourceColor("GitExtensionsTextInputBackgroundBrush", theme));
+
+            TextBox embedded = Find<TextBox>(combo, "PART_EditableTextBox");
+            embedded.Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            Find<Border>(embedded, "PART_BorderElement").Child.Should().BeNull();
+            GetColor(Find<Border>(combo, "Background").BorderBrush).Should().Be(
+                GetResourceColor(dark ? "GitExtensionsNativeEditBorderBrush" : "GitExtensionsHighlightBackgroundBrush", theme));
+            chrome.Child.Should().BeNull();
+            GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditBorderBrush", theme));
+            borderless.Focus().Should().BeTrue();
+            Find<Border>(borderless, "PART_BorderElement").Child.Should().BeNull();
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
     public void Native_edit_should_show_selection_and_the_focused_border_in_source_system_colors(bool isPassword)
     {
         foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
