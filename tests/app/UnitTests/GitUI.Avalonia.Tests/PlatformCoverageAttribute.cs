@@ -1,0 +1,112 @@
+using System.Reflection;
+using System.Text.Json;
+using System.Xml;
+using GitExtensionsTests;
+using NUnit.Framework.Interfaces;
+
+[assembly: PlatformCoverage]
+
+namespace GitExtensionsTests;
+
+// parity-scaffolding: attribute Coverlet counter increments to individual NUnit cases before TRX validation.
+[AttributeUsage(AttributeTargets.Assembly)]
+internal sealed class PlatformCoverageAttribute : Attribute, ITestAction
+{
+    private static readonly string? Prefix = Environment.GetEnvironmentVariable("GE_PLATFORM_COVERAGE");
+    private readonly Dictionary<string, Counters> _modules = new(StringComparer.Ordinal);
+    private readonly HashSet<Assembly> _inspected = [];
+    private string? _identifier;
+    private string? _running;
+
+    public ActionTargets Targets => ActionTargets.Test;
+
+    public void BeforeTest(ITest test)
+    {
+        if (Prefix is null)
+        {
+            return;
+        }
+
+        if (Interlocked.CompareExchange(ref _running, test.Id, null) is not null)
+        {
+            throw new InvalidOperationException("Counter attribution requires sequential NUnit cases per test host.");
+        }
+
+        FindTrackers(Prefix);
+        foreach (Counters module in _modules.Values)
+        {
+            module.Hits.CopyTo(module.Before, 0);
+        }
+    }
+
+    public void AfterTest(ITest test)
+    {
+        if (Prefix is null)
+        {
+            return;
+        }
+
+        try
+        {
+            FindTrackers(Prefix);
+            Dictionary<string, List<int>> hits = new(StringComparer.Ordinal);
+            foreach ((string name, Counters module) in _modules)
+            {
+                List<int> changed = [];
+                for (int index = 0; index < module.Hits.Length; index++)
+                {
+                    if (module.Hits[index] > module.Before[index])
+                    {
+                        changed.Add(index);
+                    }
+                }
+
+                if (changed.Count != 0)
+                {
+                    hits.Add(name, changed);
+                }
+            }
+
+            string record = JsonSerializer.Serialize(new { test.FullName, test.Name, Identifier = _identifier, Hits = hits });
+            File.AppendAllText($"{Prefix}-{Environment.ProcessId}.jsonl", record + Environment.NewLine);
+        }
+        finally
+        {
+            _running = null;
+        }
+    }
+
+    private void FindTrackers(string prefix)
+    {
+        if (_identifier is null)
+        {
+            using XmlReader map = XmlReader.Create(prefix + ".xml");
+            map.ReadToFollowing("Identifier");
+            _identifier = map.ReadElementContentAsString();
+        }
+
+        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            if (assembly.IsDynamic || !_inspected.Add(assembly))
+            {
+                continue;
+            }
+
+            string name = assembly.GetName().Name ?? string.Empty;
+            if (name is not ("GitUI.Avalonia" or "GitCommands" or "GitExtensions.Avalonia")
+                && !name.StartsWith("GitExtensions.Plugins.", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            // Coverlet embeds the dots of the assembly name in the type name, not its namespace.
+            Type? tracker = assembly.DefinedTypes.SingleOrDefault(type => type.Name == $"{name}_{_identifier}");
+            if (tracker?.GetField("HitsArray", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null) is int[] hits)
+            {
+                _modules.Add(name, new Counters(hits, new int[hits.Length]));
+            }
+        }
+    }
+
+    private sealed record Counters(int[] Hits, int[] Before);
+}

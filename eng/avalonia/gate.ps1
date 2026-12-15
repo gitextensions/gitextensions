@@ -41,6 +41,9 @@ param(
     # dotnet test filter for the focused tests. Omit for a tooling-only Batch with -ToolTestProject.
     [string]$Filter,
 
+    # Collect line and per-test hit evidence for platform routes in the UI test assembly.
+    [switch]$PlatformCoverage,
+
     # Prove the complete HEAD delta first, then build Windows and measure inventory without tests.
     [switch]$CommentOnly,
 
@@ -252,9 +255,9 @@ function Invoke-WindowsTests([string]$Name, [string]$Project, [string]$TestFilte
             $ErrorActionPreference = 'Stop'
             $runDirectory = $using:runDirectory
             . $using:testHelpers
-            Invoke-WindowsHost 'focused-1' $using:Project ($using:filters)[0] -Avalonia
+            Invoke-WindowsHost 'focused-1' $using:Project ($using:filters)[0] -Avalonia -Coverage:$using:PlatformCoverage
         }
-        try { $second = Invoke-WindowsHost 'focused-2' $Project $filters[1] -Avalonia }
+        try { $second = Invoke-WindowsHost 'focused-2' $Project $filters[1] -Avalonia -Coverage:$PlatformCoverage }
         finally { $first = Receive-Job $job -Wait -AutoRemoveJob -ErrorAction Stop }
         $paths = @()
         $record.partitions = foreach ($i in 0, 1) {
@@ -271,7 +274,7 @@ function Invoke-WindowsTests([string]$Name, [string]$Project, [string]$TestFilte
         $exitCode = [Math]::Max([int]$first, [int]$second)
     }
     else {
-        $exitCode = Invoke-WindowsHost $Name $Project $TestFilter -Avalonia:$Avalonia
+        $exitCode = Invoke-WindowsHost $Name $Project $TestFilter -Avalonia:$Avalonia -Coverage:($PlatformCoverage -and $Name -eq 'focused')
     }
     $result = Complete-TestRun $Name $exitCode $Expected {
         param($retryName, $selection)
@@ -399,6 +402,7 @@ $legActions = @{
     'linux' = {
         $hostResult = Receive-Job $linuxJob -Wait -AutoRemoveJob -ErrorAction Stop
         $exitCode = $hostResult.exitCode
+        if ($PlatformCoverage -and !$exitCode) { Assert-PlatformCoverage (Join-Path $runDirectory 'linux-coverage') }
         $record.seconds = [math]::Round($hostResult.seconds)
         $log = Join-Path $runDirectory 'linux-focused.log'
         $warnings = @(Select-String -LiteralPath $log -Pattern ':\s+warning\s+[A-Z]+\d+\s*:' | Select-Object -First 1)
@@ -593,6 +597,7 @@ foreach ($leg in $legs) {
     }
 
     if ($WindowsPartition -and $leg.Name -eq 'focused') { continue }
+    if ($PlatformCoverage -and $leg.Name -in 'linux', 'focused') { continue }
     if ($leg.Skip -or $CommentOnly -or $NoReuse -or $Only -or $Level -ne 'Batch') { continue }
     foreach ($run in $priorRuns) {
         if ($run.commentOnly) { continue }
@@ -665,7 +670,7 @@ try {
             $runDirectory = $using:runDirectory
             . $using:testHelpers
             $clock = [Diagnostics.Stopwatch]::StartNew()
-            $code = Invoke-LinuxHost 'linux-focused' $using:focusedFilter 'gate'
+            $code = Invoke-LinuxHost 'linux-focused' $using:focusedFilter 'gate' -Coverage:$using:PlatformCoverage
             [pscustomobject]@{ exitCode = $code; seconds = $clock.Elapsed.TotalSeconds }
         }
         '[start] Linux build and tests'
@@ -746,6 +751,7 @@ if ((Get-WorkTree) -ne $tree) {
     schema = 1
     id = $id
     level = $Level
+    platformCoverage = [bool]$PlatformCoverage
     commentOnly = [bool]$CommentOnly
     partial = [bool]$Only
     status = $status

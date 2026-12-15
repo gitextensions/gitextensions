@@ -132,11 +132,26 @@ function Invoke-WslScript([string]$Name, [string]$Body) {
     return $LASTEXITCODE
 }
 
-function Invoke-WindowsHost([string]$Name, [string]$Project, [string]$TestFilter, [switch]$Avalonia) {
+function Assert-PlatformCoverage([string]$Prefix) {
+    foreach ($extension in '.xml', '.json') {
+        if ((Get-Item -LiteralPath ($Prefix + $extension)).Length -eq 0) {
+            throw "Empty Coverlet evidence at $Prefix$extension"
+        }
+    }
+    if (!(Get-ChildItem -Path "$Prefix-*.jsonl" -File | Where-Object Length)) {
+        throw "Missing NUnit counter records at $Prefix"
+    }
+}
+
+function Invoke-WindowsHost([string]$Name, [string]$Project, [string]$TestFilter, [switch]$Avalonia, [switch]$Coverage) {
     $adapterArguments = @('--', 'NUnit.AssemblySelectLimit=100000')
     $log = Join-Path $runDirectory "$Name.log"
     $arguments = @('test', $Project, '--no-build', '--no-restore', '--filter', $TestFilter, '--logger', "trx;LogFileName=$Name.trx", '--results-directory', $runDirectory)
     if ($Avalonia) { $arguments += '-p:BuildAvalonia=true' }
+    if ($Coverage) {
+        $prefix = Join-Path $runDirectory "$Name-coverage"
+        $arguments += @("-p:PlatformCoverage=$prefix", '--environment', "GE_PLATFORM_COVERAGE=$prefix")
+    }
     $testTemp = [IO.Directory]::CreateTempSubdirectory('ge-')
     $testTempParent = $testTemp.Parent.FullName
     $originalTemp = $env:TEMP
@@ -145,6 +160,7 @@ function Invoke-WindowsHost([string]$Name, [string]$Project, [string]$TestFilter
         $env:TEMP = $testTemp.FullName
         $env:TMP = $testTemp.FullName
         $exitCode = Invoke-Dotnet $log ($arguments + $adapterArguments)
+        if ($Coverage -and !$exitCode) { Assert-PlatformCoverage $prefix }
     }
     finally {
         $env:TEMP = $originalTemp
@@ -164,12 +180,13 @@ function Invoke-WindowsHost([string]$Name, [string]$Project, [string]$TestFilter
     return $exitCode
 }
 
-function Invoke-LinuxHost([string]$Name, [string]$TestFilter, [string]$Mode) {
+function Invoke-LinuxHost([string]$Name, [string]$TestFilter, [string]$Mode, [switch]$Coverage) {
     $quoted = "'" + $TestFilter.Replace("'", "'\''") + "'"
     Invoke-WslScript $Name @"
 export GITEXTENSIONS_DEBUG_FAIL_FAST=1
 export GITEXTENSIONS_GATE_RESULTS='$(ConvertTo-WslPath $runDirectory)'
 export GITEXTENSIONS_GATE_TRX='$Name.trx'
+export GE_COLLECT_PLATFORM_COVERAGE='$([int]$Coverage.IsPresent)'
 bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' $Mode $quoted
 "@
 }

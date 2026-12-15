@@ -82,6 +82,7 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Headless.NUnit" />
+    <PackageReference Include="coverlet.msbuild" VersionOverride="10.1.1" PrivateAssets="all" />
     <!-- Skia renderer for graph golden images and the opt-in all-view parity captures. -->
     <PackageReference Include="Avalonia.Skia" />
   </ItemGroup>
@@ -139,4 +140,30 @@
                       LogicalName="GitUI.Avalonia.Tests.IconEmbedded.png" />
   </ItemGroup>
 
+  <!-- parity-scaffolding: save Coverlet's counter-to-source map before the report task consumes it. -->
+  <PropertyGroup Condition="'$(PlatformCoverage)' != ''">
+    <CollectCoverage>true</CollectCoverage>
+    <Include>[GitUI.Avalonia]*,[GitExtensions.Avalonia]*,[GitExtensions.Plugins.*]*,[GitCommands]*</Include>
+    <CoverletOutput>$(PlatformCoverage).json</CoverletOutput>
+  </PropertyGroup>
+
+  <!-- Keep both Windows partitions off the hard-linked build outputs and off each other's probes. -->
+  <Target Name="IsolatePlatformCoverage" BeforeTargets="InstrumentModules" Condition="'$(PlatformCoverage)' != ''">
+    <PropertyGroup>
+      <_CoverageDirectory>$(TargetDir)../coverage-$([System.Guid]::NewGuid())/</_CoverageDirectory>
+      <TargetPath>$(_CoverageDirectory)$(TargetFileName)</TargetPath>
+    </PropertyGroup>
+    <ItemGroup>
+      <_CoverageFile Include="$(TargetDir)**/*" Exclude="$(TargetDir)TestResults/**/*;$(TargetDir)*Probe/**/*;$(TargetDir)ConstructionClockEvidence/**/*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_CoverageFile)" DestinationFiles="@(_CoverageFile->'$(_CoverageDirectory)%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
+
+  <Target Name="CleanPlatformCoverage" AfterTargets="GenerateCoverageResult" Condition="'$(_CoverageDirectory)' != ''">
+    <RemoveDir Directories="$(_CoverageDirectory)" />
+  </Target>
+
+  <Target Name="SavePlatformCoverageMap" AfterTargets="InstrumentModules" Condition="'$(PlatformCoverage)' != ''">
+    <Copy SourceFiles="$(InstrumenterState)" DestinationFiles="$(PlatformCoverage).xml" />
+  </Target>
 </Project>
