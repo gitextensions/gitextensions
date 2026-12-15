@@ -1,4 +1,3 @@
-using Avalonia.Input;
 using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Extensibility;
@@ -31,7 +30,9 @@ public sealed partial class FormAbout : GitExtensionsForm
         // Click handlers
         _NO_TRANSLATE_labelProductName.Click += delegate { OsShellUtil.OpenUrlInDefaultBrowser(@"https://github.com/gitextensions/gitextensions"); };
         _NO_TRANSLATE_ThanksTo.Click += delegate { ShowContributorsForm(); };
-        pictureDonate.PointerPressed += delegate { OsShellUtil.OpenUrlInDefaultBrowser(FormDonate.DonationUrl); };
+
+        // Avalonia Border raises Tapped after the click completes.
+        pictureDonate.Tapped += delegate { OsShellUtil.OpenUrlInDefaultBrowser(FormDonate.DonationUrl); };
         linkLabelIcons.Click += delegate { OsShellUtil.OpenUrlInDefaultBrowser(@"http://p.yusukekamiyamane.com/"); };
 
         IReadOnlyList<string> contributorsList = GetContributorList();
