@@ -52,6 +52,32 @@ public sealed partial class PreviewabilityTests
     // parity-scaffolding: Use the product row template, including optional columns, in both audits.
     private static IDisposable PopulateRevisionPreview(Control content)
     {
+        if (content is GitUI.SpellChecker.EditNetSpell message)
+        {
+            message.Text = "This sentnce contains a misspeling.";
+            // TextChanged clears stale markings before the spelling timer runs.
+            Dispatcher.UIThread.RunJobs();
+
+            // LoadDictionary skips design mode. Use the deployed dictionary for the rendered sample.
+            bool design = Design.IsDesignMode;
+            AppSettings.TestAccessor settings = AppSettings.GetTestAccessor();
+            string executable = settings.ApplicationExecutablePath;
+            string dictionary = AppSettings.Dictionary;
+            try
+            {
+                SetDesignMode(false);
+                settings.ApplicationExecutablePath = Path.Combine(AppContext.BaseDirectory, "GitExtensions.Avalonia.exe");
+                AppSettings.Dictionary = "en-US";
+                message.CheckSpelling();
+            }
+            finally
+            {
+                AppSettings.Dictionary = dictionary;
+                settings.ApplicationExecutablePath = executable;
+                SetDesignMode(design);
+            }
+        }
+
         if (content is not RevisionGridControl grid)
         {
             return Disposable.Empty;
@@ -59,6 +85,7 @@ public sealed partial class PreviewabilityTests
 
         AvatarProvider original = AppSettings.AvatarProvider;
         AvatarFallbackType fallback = AppSettings.AvatarFallbackType;
+        bool authored = AppSettings.HighlightAuthoredRevisions;
         bool notes = AppSettings.ShowGitNotesColumn;
         bool avatars = AppSettings.ShowAuthorAvatarColumn;
         bool text = AppSettings.ShowBuildStatusTextColumn;
@@ -67,6 +94,7 @@ public sealed partial class PreviewabilityTests
             AppSettings.AvatarProvider.Value = original;
             AppSettings.AvatarFallbackType.Value = fallback;
             AvatarService.UpdateAvatarProvider();
+            AppSettings.HighlightAuthoredRevisions.Value = authored;
             AppSettings.ShowGitNotesColumn.Value = notes;
             AppSettings.ShowAuthorAvatarColumn.Value = avatars;
             AppSettings.ShowBuildStatusTextColumn.Value = text;
@@ -77,6 +105,7 @@ public sealed partial class PreviewabilityTests
             AppSettings.AvatarProvider.Value = AvatarProvider.None;
             AppSettings.AvatarFallbackType.Value = AvatarFallbackType.AuthorInitials;
             AvatarService.UpdateAvatarProvider();
+            AppSettings.HighlightAuthoredRevisions.Value = true;
             AppSettings.ShowGitNotesColumn.Value = true;
             AppSettings.ShowAuthorAvatarColumn.Value = true;
             AppSettings.ShowBuildStatusTextColumn.Value = true;
@@ -137,6 +166,7 @@ public sealed partial class PreviewabilityTests
             PreviewabilityResult result = RenderPreview(view, (host, content) =>
             {
                 driver = new ComponentStateDriver(host);
+                InspectAdditionalConsumers(host, content, owners);
                 if (content is RevisionGridControl grid)
                 {
                     InspectGraph(host, grid, owners);
@@ -178,6 +208,9 @@ public sealed partial class PreviewabilityTests
                     commit.Icon.Should().BeSameAs(RepoStateVisualiser.Clean.Item1);
                     owners.Add(typeof(IRepoStateVisualiser).FullName!);
                     owners.Add(typeof(RepoStateVisualiser).FullName!);
+                    InspectTaskbar(content, commit);
+                    owners.Add(typeof(IWindowsJumpListManager).FullName!);
+                    owners.Add(typeof(WindowsJumpListManager).FullName!);
                 }
 
                 if (content is BlameControl blame)
@@ -716,6 +749,14 @@ public sealed partial class PreviewabilityTests
             views.Add(new ViewDescriptor($"code/{typeof(FileViewer).FullName}/{mode}", typeof(FileViewer).FullName!, typeof(FileViewer), () => CreateEditor(mode)));
         }
 
+        foreach (Type service in new[] { typeof(MessageBoxes), typeof(GitUI.NBugReports.UIReporter), typeof(InvalidRepositoryRemover) })
+        {
+            views.Add(new ViewDescriptor($"code/{service.FullName}", service.FullName!, typeof(DialogPreview), () => new DialogPreview(service)));
+        }
+
+        Add(() => new ReportPreview());
+        Add(() => new ToolPreview());
+        Add(() => CreateSplitterPreview());
         Add(() => new CommandPreview());
         foreach (bool panel in new[] { true, false })
         {

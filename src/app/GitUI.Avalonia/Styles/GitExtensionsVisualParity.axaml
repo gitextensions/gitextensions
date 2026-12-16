@@ -53,6 +53,30 @@
       <compat:WinFormsFocusAdornerTemplate x:Key="GitExtensionsToggleFocusAdorner" Inset="0.5" IsClipEnabled="False" />
       <converters:PlatformKeyGestureConverter x:Key="GitExtensionsMenuKeyGestureConverter" />
 
+      <!-- TaskDialog uses a command button and immediately reveals its details in the same window. -->
+      <ControlTheme x:Key="GitExtensionsTaskExpander" TargetType="Expander">
+        <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsControlBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <StackPanel Spacing="6">
+              <ToggleButton x:Name="TaskDetailsHeader"
+                            HorizontalAlignment="Left"
+                            Content="{TemplateBinding Header}"
+                            IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
+              <ContentPresenter x:Name="PART_ContentPresenter"
+                                IsVisible="{TemplateBinding IsExpanded}"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}" />
+            </StackPanel>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:disabled">
+          <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
+        </Style>
+      </ControlTheme>
+
       <!-- Avalonia popup descendants live in a detached visual root, so an outer style cannot
            override the Fluent dropdown content margin. Preserve the framework template and
            change only the popup measurements and chrome that differ from native WinForms. -->
@@ -2233,6 +2257,14 @@
     <Setter Property="FontStyle" Value="Normal" />
     <Setter Property="FontWeight" Value="Bold" />
   </Style>
+  <Style Selector="Grid.gitextensions-task-content SelectableTextBlock">
+    <Setter Property="SelectionBrush" Value="{DynamicResource GitExtensionsNativeEditSelectionBackgroundBrush}" />
+    <Setter Property="SelectionForegroundBrush" Value="{DynamicResource GitExtensionsNativeEditSelectionForegroundBrush}" />
+  </Style>
+  <Style Selector="Grid.gitextensions-task-content Expander">
+    <Setter Property="Theme" Value="{StaticResource GitExtensionsTaskExpander}" />
+  </Style>
+
   <Style Selector="SelectableTextBlock.gitextensions-commit-message">
     <Setter Property="FontFamily" Value="{DynamicResource GitExtensionsCommitFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource GitExtensionsCommitFontSize}" />

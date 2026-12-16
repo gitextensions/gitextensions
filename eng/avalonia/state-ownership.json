@@ -938,5 +938,9 @@
   "src/app/GitUI/WindowPositionManager.cs": {
     "reason": "WindowPositionManager reads window bounds and persists geometry. It returns placement data to the host, which owns the window and applies its visual state.",
     "sha256": "6e47c592d5f638e71fa836158583b9d25d427b1f5c1fe106150b88aa2d370496"
+  },
+  "src/app/GitUI/TaskbarProgress.cs": {
+    "reason": "TaskbarProgress forwards progress calls to the desktop taskbar manager. It owns no controls and retains no progress or other visual state.",
+    "sha256": "33afeab7a00d5c628d144e2b4e4605b927cf3d9e1350506bba3ae39dfcdb5e80"
   }
 }
