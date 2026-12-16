@@ -47,6 +47,9 @@ public sealed class BranchDialogCaptureTests
             deleteNodes["tlpnlMain"].Margin.Dip.Left.Should().Be(0);
             deleteNodes["tlpnlMain"].Dock.Should().Be("Fill");
             deleteNodes["tlpnlMain"].AutoSize.Should().BeTrue();
+            Label label = delete.FindControl<Label>("labelSelectBranches")!;
+            label.VerticalContentAlignment.Should().Be(Avalonia.Layout.VerticalAlignment.Center);
+            label.Bounds.Height.Should().Be(28);
 
             IReadOnlyDictionary<string, CaptureNode> renameNodes = ReadNodes(rename);
             renameNodes["label1"].BoundsDip.Should().Be(

@@ -78,11 +78,13 @@ public partial class FormChooseTranslation : GitExtensionsForm
             {
                 Bitmap image = new(imagePath);
                 _translationImages.Add(image);
+
+                // ImageList scales the whole GIF into its ImageSize, including non-2:1 flags.
                 imageHost.Child = new Image
                 {
                     Width = 150,
                     Height = 75,
-                    Stretch = Stretch.None,
+                    Stretch = Stretch.Fill,
                     Source = image,
                 };
             }

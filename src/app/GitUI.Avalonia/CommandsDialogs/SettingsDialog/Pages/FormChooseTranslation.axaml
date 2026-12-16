@@ -35,6 +35,7 @@
              Grid.Row="5"
              Grid.Column="1"
              Background="{DynamicResource GitExtensionsKnownColorWindowBrush}"
+             BorderThickness="1"
              BorderBrush="{DynamicResource GitExtensionsKnownColorWindowFrameBrush}"
              Padding="2,1,0,0">
       <ListBox.ItemsPanel>
@@ -50,6 +51,11 @@
           <Setter Property="Padding" Value="0" />
           <Setter Property="HorizontalContentAlignment" Value="Center" />
           <Setter Property="VerticalContentAlignment" Value="Top" />
+        </Style>
+        <Style Selector="ListBoxItem:focus /template/ ContentPresenter#PART_ContentPresenter">
+          <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
+          <Setter Property="BorderThickness" Value="1" />
+          <Setter Property="VerticalAlignment" Value="Top" />
         </Style>
       </ListBox.Styles>
     </ListBox>

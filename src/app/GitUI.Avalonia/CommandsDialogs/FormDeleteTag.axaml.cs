@@ -42,6 +42,11 @@ public sealed partial class FormDeleteTag : GitModuleForm
     private void FormDeleteTagLoad(object sender, EventArgs e)
     {
         // Avalonia uses each item for the editable text, so provide the source DisplayMember value directly.
+        // The platform font can make the help row wider than the original client area.
+        // Keep the Designer height and allow the original 1000-wide outer window minus its frame.
+        flowLayoutPanel1.Measure(Avalonia.Size.Infinity);
+        Width = Math.Clamp(Math.Ceiling(flowLayoutPanel1.DesiredSize.Width), MinWidth, MaxWidth);
+
         Tags.ItemsSource = Module.GetRefs(RefsFilter.Tags).Select(tag => tag.LocalName).ToArray();
         Tags.Text = Tag as string;
         remotesComboboxControl1.SelectedRemote = Module.GetCurrentRemote();

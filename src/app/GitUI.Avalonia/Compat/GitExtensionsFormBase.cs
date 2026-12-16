@@ -2,6 +2,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
+using Avalonia.Data;
+using Avalonia.Diagnostics;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
@@ -213,13 +215,16 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
 
                     // FindFirstFocusableElement follows visual order. A bottom-docked footer can precede
                     // the first tab stop in the main panel even when the Designer gives it a later index.
-                    // A nested user control has its own tab order, local to that control.
+                    // A nested user control has its own tab order. An editable ComboBox delegates its
+                    // tab stop to the template edit, but the Designer index still belongs to the ComboBox.
                     if (first is InputElement initial && initial.IsSet(InputElement.TabIndexProperty))
                     {
                         first = client.GetLogicalDescendants().OfType<InputElement>()
                             .Where(item => item.IsSet(InputElement.TabIndexProperty) && item.TabIndex < initial.TabIndex
                                 && item.Focusable && item.IsEffectivelyVisible && item.IsEffectivelyEnabled
-                                && KeyboardNavigation.GetIsTabStop(item) && TopLevel.GetTopLevel(item) == this
+                                && (KeyboardNavigation.GetIsTabStop(item)
+                                    || (item is ComboBox { IsEditable: true } && item.GetDiagnostic(KeyboardNavigation.IsTabStopProperty).Priority != BindingPriority.LocalValue))
+                                && TopLevel.GetTopLevel(item) == this
                                 && !item.GetLogicalAncestors().TakeWhile(parent => parent != client).OfType<UserControl>().Any())
                             .MinBy(item => item.TabIndex) ?? first;
                     }
