@@ -647,7 +647,7 @@ public sealed class CompositionEvidenceTests
                     "structural":{"status":"verified","note":""},
                     "functional":{"status":"partial","note":"Open command"},
                     "visual":{"status":"gap","note":"Layout"},
-                    "behavioralState":{"status":"unverified","note":""},
+                    "behavioralState":{"status":"unverified","note":"the complete interaction state matrix has not been exercised Retain prior observations."},
                     "themingAndColor":{"status":"unverified","note":""},
                     "platform":{"status":"verified","note":"Verified by composition from existing runtime checks."}
                   }
@@ -663,6 +663,7 @@ public sealed class CompositionEvidenceTests
         File.WriteAllText(linux, Results());
         Run().Credits.Should().BeEquivalentTo("behavioralState", "themingAndColor");
         string measured = File.ReadAllText(ledger);
+        measured.Should().NotContain(LedgerRunner.UnmeasuredState).And.Contain("Retain prior observations.");
         measured.Should().Contain("checks/linux-focused.trx").And.Contain("checks/receipt.json").And.Contain("report.json");
         Run().Credits.Should().BeEmpty();
         File.ReadAllText(ledger).Should().Be(measured);

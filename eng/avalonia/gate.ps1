@@ -148,12 +148,80 @@ function Get-FreeGb {
     return [math]::Round((Get-PSDrive -Name $repo.Substring(0, 1)).Free / 1GB, 1)
 }
 
+# Only the gate's two coverage output locations are eligible. Persist hashes before deletion.
+function Remove-RawCoverage([string]$RunDirectory) {
+    $run = Get-Item -LiteralPath $RunDirectory
+    if ($run.LinkType -or $run.Name -notmatch '^\d{8}-\d{6}-(edit|batch|exit)$') { throw "Unexpected gate run: $run" }
+    $directories = @($run)
+    $folder = $run
+    foreach ($part in 'flatpak-smoke', 'flatpak', 'routes') {
+        $path = Join-Path $folder.FullName $part
+        if (!(Test-Path -LiteralPath $path -PathType Container)) { break }
+        $folder = Get-Item -LiteralPath $path
+        if ($folder.LinkType) { throw "Linked coverage directory: $path" }
+        if ($part -eq 'routes') { $directories += $folder }
+    }
+    $files = @(foreach ($directory in $directories) {
+        Get-ChildItem -LiteralPath $directory.FullName -File | Where-Object {
+            !$_.LinkType -and $_.Name -match '^(focused(-[12])?|linux|flatpak)-coverage(-[0-9]+\.jsonl|\.(xml|json))$'
+        }
+    })
+    if (!$files.Count) { return }
+
+    $manifest = Join-Path $run.FullName 'coverage-manifest.json'
+    $entries = [ordered]@{}
+    if (Test-Path -LiteralPath $manifest) {
+        foreach ($entry in (Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json).deleted) {
+            $entries[$entry.path] = $entry
+        }
+    }
+    foreach ($file in $files) {
+        $relative = [IO.Path]::GetRelativePath($run.FullName, $file.FullName).Replace('\', '/')
+        $entries[$relative] = [ordered]@{
+            path = $relative
+            bytes = $file.Length
+            sha256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+        }
+    }
+    [ordered]@{
+        note = "Raw Coverlet files removed on $(Get-Date -Format yyyy-MM-dd) under the gate coverage retention policy."
+        deleted = @($entries.Values)
+    } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$manifest.tmp" -Encoding utf8
+    [IO.File]::Move("$manifest.tmp", $manifest, $true)
+    foreach ($file in $files) { Remove-Item -LiteralPath $file.FullName }
+}
+
+function Complete-GateCoverage([string]$RunDirectory) {
+    $run = Get-Item -LiteralPath $RunDirectory
+    $receipt = Get-Content -LiteralPath (Join-Path $run.FullName 'receipt.json') -Raw | ConvertFrom-Json
+    if ($receipt.level -ne 'Exit' -or $receipt.partial -or $receipt.status -ne 'passed') {
+        Remove-RawCoverage $run.FullName
+        return
+    }
+    if (!$receipt.platformCoverage) { return }
+    $summary = Get-Content -LiteralPath (Join-Path $run.FullName 'platform-summary.json') -Raw | ConvertFrom-Json
+    if (!$summary.components.Count -or !$receipt.tree -or $summary.tree -ne $receipt.tree) {
+        throw "Missing or stale platform summary for $run"
+    }
+    foreach ($old in Get-ChildItem -LiteralPath $run.Parent.FullName -Directory -Filter '*-exit') {
+        if ($old.LinkType -or $old.Name -ge $run.Name -or $old.Name -notmatch '^\d{8}-\d{6}-exit$') { continue }
+        $path = Join-Path $old.FullName 'receipt.json'
+        if (!(Test-Path -LiteralPath $path)) { continue }
+        $prior = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+        if ($prior.status -eq 'passed' -and !$prior.partial -and $prior.platformCoverage) {
+            Remove-RawCoverage $old.FullName
+        }
+    }
+}
+
 function Remove-ExpiredGateLogs([string]$GateRoot, [int]$KeepPassingLogs) {
     $passingRuns = @(Get-ChildItem -LiteralPath $gateRoot -Directory |
         Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'receipt.json') } |
         Sort-Object Name -Descending |
         Where-Object { (Get-Content -LiteralPath (Join-Path $_.FullName 'receipt.json') -Raw | ConvertFrom-Json).status -eq 'passed' })
     foreach ($old in @($passingRuns | Select-Object -Skip $keepPassingLogs)) {
+        # platform-coverage.py joins the retained Exit counters to these passing cases.
+        if ($old.Name -like '*-exit' -and (Get-ChildItem -LiteralPath $old.FullName -File -Filter '*-coverage.json')) { continue }
         $files = @(Get-ChildItem -LiteralPath $old.FullName -File)
         foreach ($result in @($files | Where-Object Extension -eq '.trx')) {
             try { $document = [xml][IO.File]::ReadAllText($result.FullName) }
@@ -618,7 +686,7 @@ foreach ($leg in $legs) {
     }
 
     if ($WindowsPartition -and $leg.Name -eq 'focused') { continue }
-    if ($PlatformCoverage -and $leg.Name -in 'linux', 'focused') { continue }
+    if ($PlatformCoverage -and $leg.Name -in 'linux', 'focused', 'inventory') { continue }
     if ($leg.Skip -or $CommentOnly -or $NoReuse -or $Only -or $Level -ne 'Batch') { continue }
     foreach ($run in $priorRuns) {
         if ($run.commentOnly) { continue }
@@ -740,6 +808,72 @@ try {
         }
         $records.Add([pscustomobject]$record)
     }
+
+    $notRun = @('native captures and paired comparison', 'manual side-by-side walk', 'IDE preview')
+    if (-not @($records | Where-Object { $_.name -eq 'flatpak' -and $_.status -eq 'passed' }).Count) {
+        $notRun += 'passing Flatpak smoke (use -IncludeFlatpak on an Exit gate)'
+    }
+    if ($CommentOnly) { $notRun += 'all test legs and Linux: comment-only mode requires proof, Windows build and inventory instead' }
+    if ($Level -ne 'Exit') { $notRun += @('runtime smokes', 'Linux inventory comparison') }
+    foreach ($assemblyLeg in @(@{ Name = 'focused'; Platform = 'Windows'; Trx = 'focused.trx' }, @{ Name = 'linux'; Platform = 'Linux'; Trx = 'linux-focused.trx' })) {
+        $wholeAssemblyRan = @($records | Where-Object {
+            $_.name -eq $assemblyLeg.Name -and $_.filter -eq $wholeAssemblyFilter -and
+                ($_.status -eq 'passed' -or
+                    ($_.status -eq 'failed' -and (Test-AssemblyCompleted (Join-Path $runDirectory $assemblyLeg.Trx))))
+        }).Count -gt 0
+        if (-not $wholeAssemblyRan) { $notRun += "$($assemblyLeg.Platform) whole test assembly" }
+    }
+    if ((Get-WorkTree) -ne $tree) {
+        $status = 'failed'
+        Write-Warning 'The working tree changed during the gate; this receipt cannot verify the final tree.'
+    }
+    $receipt = [pscustomobject]@{
+        schema = 1
+        id = $id
+        level = $Level
+        platformCoverage = [bool]$PlatformCoverage
+        serialWindowsPartitions = [bool]$SerialWindowsPartitions
+        commentOnly = [bool]$CommentOnly
+        partial = [bool]$Only
+        status = $status
+        head = $head
+        tree = $tree
+        base = $Base
+        filter = $Filter
+        toolTestProjects = $ToolTestProject
+        changedPaths = $changedSinceBase.Count
+        startedUtc = $started.ToUniversalTime().ToString('o')
+        seconds = [math]::Round($timer.Elapsed.TotalSeconds)
+        freeGb = Get-FreeGb
+        legs = $records
+        notRun = $notRun
+    }
+    $receiptPath = Join-Path $runDirectory 'receipt.json'
+    $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $receiptPath -Encoding utf8
+    if ($PlatformCoverage -and $status -eq 'passed' -and !$Only -and $Level -ne 'Edit' -and !$retryFlatpak -and !$skipProduct -and !$CommentOnly) {
+        try {
+            $relative = "eng/avalonia/parity-evidence/gates/$id"
+            $composition = "$relative/platform-composition.json"
+            dotnet $inventoryDll compose --repository . --ledger eng/avalonia/parity-ledger.json --families eng/avalonia/control-families.json `
+                --inventory eng/avalonia/parity-evidence/gates/latest-inventory/current-inventory.json --report $composition
+            if ($LASTEXITCODE) { throw 'Platform composition failed.' }
+            python eng/avalonia/platform-coverage.py $composition "$relative/receipt.json" "$relative/platform-summary.json"
+            if ($LASTEXITCODE) { throw 'Platform coverage summary failed.' }
+        }
+        catch {
+            $status = $receipt.status = 'failed'
+            $receipt | Add-Member -NotePropertyName coverageError -NotePropertyValue "$_"
+            Write-Warning "$_"
+        }
+        $receipt.seconds = [math]::Round($timer.Elapsed.TotalSeconds)
+        $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $receiptPath -Encoding utf8
+    }
+    if (!$retryFlatpak) { Complete-GateCoverage $runDirectory }
+
+    # Receipts and retained evidence stay forever; prune old successful logs/results.
+    if (!$KeepEvidence) {
+        Remove-ExpiredGateLogs $gateRoot $keepPassingLogs
+    }
 }
 finally {
     if ($linuxJob -and (Get-Job -Id $linuxJob.Id -ErrorAction SilentlyContinue)) {
@@ -748,51 +882,6 @@ finally {
     $env:GITEXTENSIONS_DEBUG_FAIL_FAST = $oldFailFast
     $lock.Dispose()
     Remove-Item -LiteralPath $lockPath -ErrorAction SilentlyContinue
-}
-
-$notRun = @('native captures and paired comparison', 'manual side-by-side walk', 'IDE preview')
-if (-not @($records | Where-Object { $_.name -eq 'flatpak' -and $_.status -eq 'passed' }).Count) {
-    $notRun += 'passing Flatpak smoke (use -IncludeFlatpak on an Exit gate)'
-}
-if ($CommentOnly) { $notRun += 'all test legs and Linux: comment-only mode requires proof, Windows build and inventory instead' }
-if ($Level -ne 'Exit') { $notRun += @('runtime smokes', 'Linux inventory comparison') }
-foreach ($assemblyLeg in @(@{ Name = 'focused'; Platform = 'Windows'; Trx = 'focused.trx' }, @{ Name = 'linux'; Platform = 'Linux'; Trx = 'linux-focused.trx' })) {
-    $wholeAssemblyRan = @($records | Where-Object {
-        $_.name -eq $assemblyLeg.Name -and $_.filter -eq $wholeAssemblyFilter -and
-            ($_.status -eq 'passed' -or
-                ($_.status -eq 'failed' -and (Test-AssemblyCompleted (Join-Path $runDirectory $assemblyLeg.Trx))))
-    }).Count -gt 0
-    if (-not $wholeAssemblyRan) { $notRun += "$($assemblyLeg.Platform) whole test assembly" }
-}
-if ((Get-WorkTree) -ne $tree) {
-    $status = 'failed'
-    Write-Warning 'The working tree changed during the gate; this receipt cannot verify the final tree.'
-}
-[pscustomobject]@{
-    schema = 1
-    id = $id
-    level = $Level
-    platformCoverage = [bool]$PlatformCoverage
-    serialWindowsPartitions = [bool]$SerialWindowsPartitions
-    commentOnly = [bool]$CommentOnly
-    partial = [bool]$Only
-    status = $status
-    head = $head
-    tree = $tree
-    base = $Base
-    filter = $Filter
-    toolTestProjects = $ToolTestProject
-    changedPaths = $changedSinceBase.Count
-    startedUtc = $started.ToUniversalTime().ToString('o')
-    seconds = [math]::Round($timer.Elapsed.TotalSeconds)
-    freeGb = Get-FreeGb
-    legs = $records
-    notRun = $notRun
-} | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $runDirectory 'receipt.json') -Encoding utf8
-
-# Receipts and retained evidence stay forever; prune old successful logs/results.
-if (!$KeepEvidence) {
-    Remove-ExpiredGateLogs $gateRoot $keepPassingLogs
 }
 
 $total = [math]::Round($timer.Elapsed.TotalMinutes, 1)

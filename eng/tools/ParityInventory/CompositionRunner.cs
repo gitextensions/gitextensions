@@ -337,6 +337,11 @@ internal static class CompositionRunner
                     baselineNote = proofEnd >= 0 ? baselineNote[(proofEnd + 2)..] : string.Empty;
                 }
 
+                if (name == "behavioralState" && baselineNote.StartsWith(LedgerRunner.UnmeasuredState, StringComparison.OrdinalIgnoreCase))
+                {
+                    baselineNote = baselineNote[LedgerRunner.UnmeasuredState.Length..].TrimStart();
+                }
+
                 axis["status"] = "verified";
                 axis["verifiedOn"] = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 axis["commit"] = commit;
