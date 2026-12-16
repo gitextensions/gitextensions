@@ -134,6 +134,9 @@ public static class TaskDialog
             Window dialog = new()
             {
                 Title = page.Caption ?? string.Empty,
+
+                // The original system task dialog retains its own light palette under a dark app theme.
+                RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light,
                 Icon = Properties.Images.ApplicationIcon,
                 SizeToContent = Avalonia.Controls.SizeToContent.WidthAndHeight,
                 CanResize = false,
@@ -168,7 +171,7 @@ public static class TaskDialog
                 content.Children.Add(new SelectableTextBlock
                 {
                     Text = page.Heading,
-                    FontWeight = FontWeight.Bold,
+                    Classes = { "gitextensions-task-heading" },
                     FontSize = 16,
                     TextWrapping = TextWrapping.Wrap,
                 });
@@ -193,6 +196,7 @@ public static class TaskDialog
                 content.Children.Add(commandLink);
             }
 
+            StackPanel footer = new() { Spacing = 8 };
             CheckBox? verification = null;
             if (page.Verification is not null)
             {
@@ -201,7 +205,7 @@ public static class TaskDialog
                     Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(page.Verification.Text ?? string.Empty),
                     IsChecked = page.Verification.Checked,
                 };
-                content.Children.Add(verification);
+                footer.Children.Add(verification);
             }
 
             if (!string.IsNullOrEmpty(page.Footnote))
@@ -236,7 +240,7 @@ public static class TaskDialog
                         expander.Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(text);
                     }
                 };
-                content.Children.Add(expander);
+                footer.Children.Add(expander);
             }
 
             StackPanel buttonPanel = new()
@@ -262,7 +266,7 @@ public static class TaskDialog
 
             if (buttonPanel.Children.Count > 0)
             {
-                content.Children.Add(buttonPanel);
+                footer.Children.Add(buttonPanel);
             }
 
             Grid root = new()
@@ -280,7 +284,22 @@ public static class TaskDialog
 
             Grid.SetColumn(content, 1);
             root.Children.Add(content);
-            dialog.Content = root;
+            DockPanel layout = new();
+            if (footer.Children.Count > 0)
+            {
+                Border actions = new()
+                {
+                    Classes = { "gitextensions-task-footer" },
+                    Child = footer,
+                    Padding = new Avalonia.Thickness(12, 8),
+                    BorderThickness = new Avalonia.Thickness(0, 1, 0, 0),
+                };
+                DockPanel.SetDock(actions, Dock.Bottom);
+                layout.Children.Add(actions);
+            }
+
+            layout.Children.Add(root);
+            dialog.Content = layout;
             configureWindow?.Invoke(dialog);
 
             await ModalDialog.ShowAsync<object>(dialog, ownerWindow);

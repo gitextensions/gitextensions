@@ -536,6 +536,23 @@ public sealed class NavigationDialogTests
     }
 
     [AvaloniaTest]
+    public void SearchWindow_should_round_the_list_to_complete_rows_at_high_DPI()
+    {
+        using SearchWindow<string> window = new(_ => []);
+        window.Show();
+        window.SetRenderScaling(1.5);
+        Dispatcher.UIThread.RunJobs();
+        SearchControl<string> search = window.GetLogicalDescendants().OfType<SearchControl<string>>().Single();
+        Invoke(search, "SearchForCandidates", (object)new[] { "src/App.cs" });
+        Dispatcher.UIThread.RunJobs();
+
+        ListBox results = search.FindControl<ListBox>("listBoxSearchResult")!;
+        Control item = results.ContainerFromIndex(0)!;
+        results.Bounds.Height.Should().BeInRange(item.Bounds.Height - 1, item.Bounds.Height + 3);
+        window.Bounds.Height.Should().BeLessThan(75);
+    }
+
+    [AvaloniaTest]
     public void SearchWindow_should_match_the_reference_one_result_geometry()
     {
         SearchWindow<string> window = new(_ => []);

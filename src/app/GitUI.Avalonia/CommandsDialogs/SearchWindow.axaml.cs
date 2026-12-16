@@ -67,7 +67,10 @@ public partial class SearchWindow<T> : SearchWindow where T : class
 
         // WinForms AutoSize retains the TableLayoutPanel's native three-pixel leading extent.
         Width = newSize.Width + 3;
-        SearchTableLayoutPanel.Height = newSize.Height + labelHeight;
+
+        // WinForms AutoSize uses the list's actual integral height after the resize.
+        _searchControl.Measure(new AvaloniaSize(newSize.Width, double.PositiveInfinity));
+        SearchTableLayoutPanel.Height = Math.Min(newSize.Height, _searchControl.DesiredSize.Height) + labelHeight;
         Height = SearchTableLayoutPanel.Height + 3;
     }
 
