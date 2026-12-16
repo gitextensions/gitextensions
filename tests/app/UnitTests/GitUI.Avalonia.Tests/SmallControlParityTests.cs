@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
@@ -123,6 +124,9 @@ public sealed class SmallControlParityTests
             control.Bounds.Width.Should().BeApproximately(325, 1);
             control.Bounds.Height.Should().BeApproximately(54, 1);
             control.GetTestAccessor().Branches.MinWidth.Should().Be(214);
+            RadioButton remote = control.GetTestAccessor().Remotebranch;
+            Border indicator = remote.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_Indicator");
+            indicator.TranslatePoint(default, remote)!.Value.X.Should().BeApproximately(remote.Padding.Left, 0.01);
         }
         finally
         {

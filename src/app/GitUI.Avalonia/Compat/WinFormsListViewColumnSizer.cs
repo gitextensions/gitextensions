@@ -53,6 +53,15 @@ internal static class WinFormsListViewColumnSizer
         return Math.Ceiling(width + HorizontalCellPadding + additionalWidth);
     }
 
+    public static void FitHeaders(Grid header, double[] widths)
+    {
+        foreach (WinFormsControls.ColumnHeader column in header.Children.OfType<WinFormsControls.ColumnHeader>())
+        {
+            int index = Grid.GetColumn(column);
+            widths[index] = Math.Max(widths[index], Measure(column, [column.Text]));
+        }
+    }
+
     public static ColumnDefinitions CreateColumns(IReadOnlyList<double> widths, int fillColumn = -1)
     {
         ColumnDefinitions columns = [];

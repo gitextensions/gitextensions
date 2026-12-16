@@ -106,7 +106,7 @@
       </Grid>
     </wf:FlowLayoutPanel>
     <Button x:Name="btnSolveMergeconflicts"
-            Classes="gitextensions-dialog-action"
+            Classes="gitextensions-dialog-action gitextensions-merge-conflicts"
             Grid.RowSpan="2"
             Margin="12,6,0,8"
             Width="214"
@@ -114,8 +114,6 @@
             HorizontalAlignment="Left"
             VerticalAlignment="Bottom"
             Content="There are unresolved merge conflicts&#xA;"
-            Background="{DynamicResource GitExtensionsMergeConflictsBackgroundBrush}"
-            Foreground="{DynamicResource GitExtensionsMergeConflictsForegroundBrush}"
             IsVisible="False" />
   </Grid>
 </Window>

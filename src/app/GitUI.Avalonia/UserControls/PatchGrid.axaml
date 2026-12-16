@@ -70,20 +70,15 @@
     </Border>
 
     <ListBox x:Name="Patches"
-             Classes="gitextensions-stretch-items"
+             Classes="gitextensions-stretch-items gitextensions-data-grid-rows gitextensions-control-light-grid"
              Grid.Row="1"
              Grid.ColumnSpan="7"
              Background="{DynamicResource GitExtensionsKnownColorControlLightBrush}"
-             Foreground="{DynamicResource GitExtensionsKnownColorControlTextBrush}"
              SelectionMode="Single">
       <ListBox.Styles>
         <Style Selector="ListBoxItem">
           <Setter Property="Padding" Value="0" />
           <Setter Property="MinHeight" Value="28" />
-        </Style>
-        <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-          <Setter Property="Background" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
-          <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorHighlightTextBrush}" />
         </Style>
       </ListBox.Styles>
     </ListBox>

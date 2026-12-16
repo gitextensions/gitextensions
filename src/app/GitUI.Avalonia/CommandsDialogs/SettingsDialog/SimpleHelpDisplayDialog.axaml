@@ -12,8 +12,7 @@
         Title="SimpleHelpDisplayDialog">
   <TextBox x:Name="textBox1"
            AcceptsReturn="True"
-           Background="{DynamicResource GitExtensionsKnownColorInfoBrush}"
-           Foreground="{DynamicResource GitExtensionsKnownColorInfoTextBrush}"
+           Classes="gitextensions-info-edit"
            IsReadOnly="True"
            TextWrapping="Wrap"
            ScrollViewer.AllowAutoHide="False"

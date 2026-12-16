@@ -158,13 +158,11 @@
               Height="25"
               Content="A_bort patch" />
       <Button x:Name="SolveMergeConflicts"
-              Classes="gitextensions-native-dialog-action"
+              Classes="gitextensions-native-dialog-action gitextensions-merge-conflicts"
               Canvas.Left="3"
               Canvas.Top="213"
               Width="125"
               Height="78"
-              Background="{DynamicResource GitExtensionsMergeConflictsBackgroundBrush}"
-              Foreground="{DynamicResource GitExtensionsMergeConflictsForegroundBrush}"
               Content="There are unresolved merge conflicts&#10;"
               IsVisible="False" />
     </Canvas>

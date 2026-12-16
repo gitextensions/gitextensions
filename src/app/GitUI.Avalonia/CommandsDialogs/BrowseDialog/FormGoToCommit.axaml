@@ -21,7 +21,7 @@
               Grid.Column="0"
               Grid.ColumnSpan="3"
               Margin="33,0,0,0"
-              Padding="13,0,0,0"
+              Padding="19,0,0,0"
               Background="{DynamicResource GitExtensionsControlBackgroundBrush}"
               Header="Help">
       <StackPanel Spacing="15">

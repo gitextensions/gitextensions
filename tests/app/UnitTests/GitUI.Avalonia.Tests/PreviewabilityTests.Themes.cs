@@ -150,6 +150,7 @@ public sealed partial class PreviewabilityTests
     {
         TextBox text = new();
         ComboBox combo = new();
+        DatePicker date = new() { Classes = { "gitextensions-native-disabled-edit" }, SelectedDate = DateTimeOffset.Now };
         RepeatButton repeat = new();
         Separator separator = new();
         ListBox list = new();
@@ -160,7 +161,7 @@ public sealed partial class PreviewabilityTests
         HyperlinkButton link = new() { Content = "Details" };
         SplitButton split = new() { Content = "_Action" };
         ThemeAwareTextEditor editor = new() { Height = 50, ShowLineNumbers = true };
-        Window host = new() { Content = new StackPanel { Children = { text, combo, repeat, separator, list, number, progress, toggle, filter, split, link, editor } } };
+        Window host = new() { Content = new StackPanel { Children = { text, combo, date, repeat, separator, list, number, progress, toggle, filter, split, link, editor } } };
         try
         {
             host.Show();
@@ -191,6 +192,13 @@ public sealed partial class PreviewabilityTests
             list.Foreground.Should().BeSameAs(text.CaretBrush);
             list.BorderBrush.Should().BeSameAs(text.CaretBrush);
             list.Background.Should().BeSameAs(palette["GitExtensionsWindowBackgroundBrush"]);
+            TextBlock month = date.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Name == "PART_MonthTextBlock");
+            month.Foreground.Should().BeSameAs(text.CaretBrush);
+            date.IsEnabled = false;
+            month.Foreground.Should().BeSameAs(palette["GitExtensionsNativeDisabledDateForegroundBrush"]);
+            date.GetVisualDescendants().OfType<ContentPresenter>().Single(presenter =>
+                presenter.Name == "PART_ContentPresenter" && presenter.TemplatedParent is Button { Name: "PART_FlyoutButton" })
+                .Background.Should().BeSameAs(palette["GitExtensionsNativeDisabledDateBackgroundBrush"]);
             combo.IsEnabled = false;
             combo.GetVisualDescendants().OfType<PathIcon>().Single(icon => icon.Name == "DropDownGlyph")
                 .Foreground.Should().BeSameAs(palette["GitExtensionsDisabledForegroundBrush"]);
@@ -292,7 +300,7 @@ public sealed partial class PreviewabilityTests
                     {
                         Control? owner = control.GetVisualAncestors().OfType<Control>().FirstOrDefault(parent => !string.IsNullOrEmpty(parent.Name)
                             && !parent.Name.StartsWith("PART_", StringComparison.Ordinal));
-                        Issues.Add($"{control.GetType().Name}#{control.Name}.{property.Name} fallback {brush} in {owner?.GetType().Name}#{owner?.Name}");
+                        Issues.Add($"{control.GetType().Name}#{control.Name}.{property.Name} fallback {brush} in {owner?.GetType().Name}#{owner?.Name} ({control.TemplatedParent?.GetType().Name})");
                     }
                 }
             }

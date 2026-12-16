@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
@@ -43,6 +44,7 @@ public sealed partial class PreviewabilityTests
         foreach (ViewDescriptor view in GetViewDescriptors(includeAllProjects: true))
         {
             ComponentStateDriver? driver = null;
+            List<(string Path, ComponentStateDriver Measurement)> consumers = [];
             PreviewabilityResult result = RenderPreview(view, (host, content) =>
             {
                 driver = new ComponentStateDriver(host);
@@ -51,6 +53,16 @@ public sealed partial class PreviewabilityTests
                 try
                 {
                     driver.Inspect(content);
+
+                    // Each code-only control gets its own measurement in the real view, including its template children.
+                    foreach (Control control in content.GetLogicalDescendants().OfType<Control>().Distinct().Where(child =>
+                        child is GitUI.CommandsDialogs.Menus.WorkingDirectoryToolStripSplitButton
+                            or GitUI.CommandsDialogs.ToolStripPushButton or GitUI.UserControls.CaseSensitiveComboBox))
+                    {
+                        ComponentStateDriver consumer = new(host);
+                        consumer.Inspect(control);
+                        consumers.Add(($"{view.Path}#{control.Name}", consumer));
+                    }
                 }
                 finally
                 {
@@ -72,9 +84,40 @@ public sealed partial class PreviewabilityTests
                 driver.Checks.Should().Contain(check => check.Contains("FileViewerTextArea# focused selection"));
             }
 
+            string? requiredCheck = Path.GetFileName(view.Path) switch
+            {
+                "ExceptionDetails.axaml" => "TreeViewItem# expanded GitExtensionsWindowTextBrush",
+                "FormGitCommandLog.axaml" => "#LogOutput read only GitExtensionsKnownColorControlLightBrush",
+                "FormApplyPatch.axaml" => "#SolveMergeConflicts enabled GitExtensionsMergeConflictsBackgroundBrush",
+                "FormResetCurrentBranch.axaml" => "#Soft radio surface GitExtensionsResetSoftBackgroundBrush",
+                "HelpToolStripMenuItem.axaml" => "#userManualToolStripMenuItem hover GitExtensionsNativeMenuSelectedBackgroundBrush",
+                "PatchGrid.axaml" => "#Patches disabled item GitExtensionsDisabledForegroundBrush",
+                "SimpleHelpDisplayDialog.axaml" => "#textBox1 disabled background GitExtensionsControlBackgroundBrush",
+                _ => null,
+            };
+            if (requiredCheck is not null)
+            {
+                issues.Should().BeEmpty(view.Path);
+                driver!.Checks.Should().Contain(check => check.Contains(requiredCheck), view.Path);
+            }
+
             if (success)
             {
                 passed++;
+            }
+
+            foreach ((string path, ComponentStateDriver measurement) in consumers)
+            {
+                await TestContext.Out.WriteLineAsync("state-audit " + JsonSerializer.Serialize(new
+                {
+                    Path = path,
+                    Frame = result.Status,
+                    measurement.Controls,
+                    measurement.Checked,
+                    measurement.Checks,
+                    measurement.Issues,
+                    Passed = result.Status == "passed" && measurement.Passed,
+                }));
             }
 
             await TestContext.Out.WriteLineAsync("state-audit " + JsonSerializer.Serialize(new

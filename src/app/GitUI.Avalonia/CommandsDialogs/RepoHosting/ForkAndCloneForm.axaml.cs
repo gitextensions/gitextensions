@@ -132,7 +132,11 @@ public partial class ForkAndCloneForm : GitExtensionsForm
                         _ => string.Empty,
                     });
                 double[] widths = isSearchResult ? _searchResultColumnWidths : _myRepositoryColumnWidths;
-                widths[columnIndex] = WinFormsListViewColumnSizer.Measure(list, values);
+                widths[columnIndex] = WinFormsListViewColumnSizer.MeasureAutoSizedColumn(
+                    list, values, sizeToHeader: resizeStrategy == ResizeOnHeader, firstColumn: columnIndex == 0);
+
+                // Avalonia's fallback fonts can be wider than the fixed native headers.
+                WinFormsListViewColumnSizer.FitHeaders((Grid)column.Parent!, widths);
                 ApplyRepositoryColumnWidths(isSearchResult);
             };
         }

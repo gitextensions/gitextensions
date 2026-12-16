@@ -162,14 +162,13 @@
               Margin="1">
           <editor:FileViewer x:Name="SelectedDiff" />
           <compat:IconButton x:Name="SolveMergeconflicts"
+                             Classes="gitextensions-native-dialog-action gitextensions-merge-conflicts"
                              Width="188"
                              Height="42"
                              Margin="14,12,0,0"
                              HorizontalAlignment="Left"
                              VerticalAlignment="Top"
                              Icon="{x:Static properties:Images.SolveMerge}"
-                             Background="{DynamicResource GitExtensionsMergeConflictsBackgroundBrush}"
-                             Foreground="{DynamicResource GitExtensionsMergeConflictsForegroundBrush}"
                              FontWeight="Bold"
                              Content="There are unresolved merge conflicts&#x0a;"
                              IsVisible="False" />

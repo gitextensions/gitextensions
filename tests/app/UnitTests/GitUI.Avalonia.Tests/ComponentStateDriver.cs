@@ -46,6 +46,16 @@ internal sealed class ComponentStateDriver(Window host)
 
     internal void Inspect(Control root)
     {
+        // The exception view resolves selected nodes through its own exception dictionary.
+        foreach (BugReporter.ExceptionDetails details in root.GetLogicalDescendants().Prepend(root).OfType<BugReporter.ExceptionDetails>())
+        {
+            if (details.FindControl<TreeView>("exceptionTreeView") is { ItemCount: 0 })
+            {
+                details.Initialize(new BugReporter.Serialization.SerializableException(new InvalidOperationException("State audit", new Exception("Cause"))));
+                Layout();
+            }
+        }
+
         Control[] controls = [.. root.GetLogicalDescendants().OfType<Control>()
             .Concat(root.GetVisualDescendants().OfType<Control>()).Prepend(root).Distinct()
             .Where(c => InputAccessibility.IsActionable(c) || c is Expander or TreeViewItem or ListBoxItem or TabItem or GridSplitter or TreeView)];
@@ -67,13 +77,14 @@ internal sealed class ComponentStateDriver(Window host)
             string type = control is TreeViewItem { Tag: NodeBase node } && ReferenceEquals(node.TreeViewNode, control)
                 ? node.GetType().Name : control.GetType().Name;
             _target = $"{++Controls} {type}#{control.Name}";
-            // At either end of a track one page target has no extent. Reveal it without changing the scroll range.
-            ScrollBar? scroll = control is RepeatButton { Name: "PART_PageUpButton" or "PART_PageDownButton", IsEffectivelyVisible: true }
-                && (control.Bounds.Width <= 0 || control.Bounds.Height <= 0) ? control.FindAncestorOfType<ScrollBar>() : null;
-            double position = scroll?.Value ?? 0;
+            ScrollBar? scroll = null;
+            double position = 0;
+            double maximum = 0;
             Popup? popup = control.GetLogicalAncestors().OfType<Popup>().FirstOrDefault(p => !p.IsOpen);
             try
             {
+                using IDisposable pages = SelectContainingTabs(control);
+                using IDisposable menus = OpenContainingMenus(control);
                 if (popup is not null)
                 {
                     popup.IsOpen = true;
@@ -81,22 +92,48 @@ internal sealed class ComponentStateDriver(Window host)
                 }
 
                 using IDisposable available = MakeAvailable(control);
-                if (scroll is not null)
+
+                // A page target has no extent at the end of a track. Supply a range for empty previews.
+                if (control is RepeatButton { Name: "PART_PageUpButton" or "PART_PageDownButton" } && !HasExtent(control)
+                    && control.FindAncestorOfType<ScrollBar>() is { } bar)
                 {
+                    scroll = bar;
+                    position = scroll.Value;
+                    maximum = scroll.Maximum;
+                    if (maximum == scroll.Minimum)
+                    {
+                        scroll.SetCurrentValue(RangeBase.MaximumProperty, scroll.Minimum + 100);
+                    }
+
                     scroll.SetCurrentValue(RangeBase.ValueProperty, (scroll.Minimum + scroll.Maximum) / 2);
                     Layout();
                 }
 
                 TopLevel? owner = TopLevel.GetTopLevel(control);
                 // An empty auto-sized list acquires its extent when Select supplies rows.
+                bool menuPopup = control is MenuItem && control.GetLogicalAncestors().OfType<MenuItem>().FirstOrDefault() is { IsSubMenuOpen: true } menu
+                    && menu.IndexFromContainer(control) >= 0 && control.FindAncestorOfType<ItemsPresenter>()?.TemplatedParent == menu;
                 if (!control.IsEffectivelyVisible || (control is not ListBox { ItemCount: 0 } && !HasExtent(control))
-                    || owner is null || (owner != host && (popup?.Child is null || owner != TopLevel.GetTopLevel(popup.Child))))
+                    || owner is null || (owner != host && !menuPopup && (popup?.Child is null || owner != TopLevel.GetTopLevel(popup.Child))))
                 {
                     Fail("not realized in this preview");
                     continue;
                 }
 
-                Exercise(control);
+                // The filter recomputes the enabled state on every option change.
+                CheckBox? history = control is CheckBox { Name: "SimplifyMergesCheck" }
+                    ? controls.OfType<CheckBox>().Single(check => check.Name == "FullHistoryCheck") : null;
+                bool? original = history?.IsChecked;
+                try
+                {
+                    history?.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+                    Exercise(control);
+                }
+                finally
+                {
+                    history?.SetCurrentValue(ToggleButton.IsCheckedProperty, original);
+                }
+
                 if (control is TreeViewItem { Tag: NodeBase ownerNode } && ReferenceEquals(ownerNode.TreeViewNode, control))
                 {
                     // Exercise inherited node state against a live derived item, once per base and with the same control ordinal.
@@ -119,6 +156,10 @@ internal sealed class ComponentStateDriver(Window host)
                 if (scroll is not null)
                 {
                     scroll.SetCurrentValue(RangeBase.ValueProperty, position);
+                    if (maximum == scroll.Minimum)
+                    {
+                        scroll.SetCurrentValue(RangeBase.MaximumProperty, maximum);
+                    }
                 }
 
                 if (popup is not null)
@@ -184,8 +225,11 @@ internal sealed class ComponentStateDriver(Window host)
         // The split template leaves both buttons transparent over the shared owner at rest.
         bool splitPart = button.TemplatedParent is SplitButton && button.Name is "PART_PrimaryButton" or "PART_SecondaryButton";
         bool clear = button.Classes.Contains("filestatus-filter-delete");
-        Brush("enabled", Background(), clear ? "WindowBackground" : splitPart ? "Transparent" : native ? "NativeButtonBackground" : ControlBackground);
-        Brush("caption", button.Foreground, ControlForeground);
+        DatePicker? date = button.TemplatedParent as DatePicker;
+        bool conflicts = button.Classes.Contains("gitextensions-merge-conflicts");
+        Brush("enabled", Background(), conflicts ? "MergeConflictsBackground" : date is not null ? TextBackground : clear ? "WindowBackground"
+            : splitPart ? "Transparent" : native ? "NativeButtonBackground" : ControlBackground);
+        Brush("caption", button.Foreground, conflicts ? "MergeConflictsForeground" : date is not null ? WindowText : ControlForeground);
         Hover(button, () =>
         {
             Brush("hover", Background(), clear ? "WindowBackground" : native ? "NativeButtonPointerOverBackground" : "ControlPointerOverBackground");
@@ -201,17 +245,18 @@ internal sealed class ComponentStateDriver(Window host)
                 }
                 else
                 {
-                    Brush("focused", Background(), ControlBackground);
+                    Brush("focused", Background(), date is not null ? TextBackground : ControlBackground);
                 }
 
                 VerifyFocusCue();
             });
         }
 
-        Disable(button, () =>
+        Disable(date is null ? button : date, () =>
         {
-            Brush("disabled", Background(), clear ? "WindowBackground" : native ? "NativeButtonDisabledBackground" : ControlBackground);
-            Brush("disabled caption", presenter?.Foreground ?? button.Foreground, !native ? DisabledForeground
+            Require(!button.IsEffectivelyEnabled, "disabled button");
+            Brush("disabled", Background(), date is not null ? "NativeDisabledDateBackground" : clear ? "WindowBackground" : native ? "NativeButtonDisabledBackground" : ControlBackground);
+            Brush("disabled caption", presenter?.Foreground ?? button.Foreground, date is not null ? "NativeDisabledDateForeground" : !native ? DisabledForeground
                 : button.Classes.Contains("gitextensions-icon-button") ? "NativeImageButtonDisabledForeground" : "NativeButtonDisabledForeground");
         });
         return;
@@ -327,6 +372,34 @@ internal sealed class ComponentStateDriver(Window host)
             Require(control.IsEffectivelyEnabled && !control.IsKeyboardFocusWithin, "enabled and unfocused");
             switch (control)
             {
+                case StackPanel { Name: "ButtonContainer" } panel when panel.FindAncestorOfType<GitUI.UserControls.InteractiveGitActionControl>() is { } banner:
+                    bool conflict = banner.Classes.Contains("conflict");
+                    try
+                    {
+                        foreach (bool active in new[] { false, true })
+                        {
+                            banner.Classes.Set("conflict", active);
+                            Layout();
+                            string role = active ? "InteractiveConflict" : "InteractiveAction";
+                            Brush("banner", banner.Background, role + "Background");
+                            Brush("caption", banner.Foreground, role + "Foreground");
+                            Hover(panel, () => Brush("hover", banner.Background, role + "Background"),
+                                () => Brush("pressed", banner.Background, role + "Background"));
+                            Focus(panel, () => Brush("focused", banner.Background, role + "Background"));
+                            Disable(panel, () =>
+                            {
+                                Require(panel.Children.OfType<Button>().Any() && panel.Children.OfType<Button>().All(child => !child.IsEffectivelyEnabled),
+                                    "disabled action group");
+                                Brush("disabled", banner.Background, role + "Background");
+                            });
+                        }
+                    }
+                    finally
+                    {
+                        banner.Classes.Set("conflict", conflict);
+                    }
+
+                    break;
                 case GitUI.UserControls.WaitSpinner wait:
                     SpinnerState(wait);
                     break;
@@ -390,6 +463,9 @@ internal sealed class ComponentStateDriver(Window host)
                 case TreeView treeView:
                     ListState(treeView);
                     TreeState(treeView);
+                    break;
+                case MenuItem command:
+                    MenuState(command);
                     break;
                 case SelectingItemsControl list:
                     Select(list);
@@ -606,6 +682,148 @@ internal sealed class ComponentStateDriver(Window host)
     {
         Dispatcher.UIThread.RunJobs();
         host.UpdateLayout();
+    }
+
+    private IDisposable SelectContainingTabs(Control control)
+    {
+        if (TopLevel.GetTopLevel(control) is not null)
+        {
+            return Disposable.Empty;
+        }
+
+        // TabControl keeps inactive content in the logical tree without a presentation root.
+        Stack<(TabControl Owner, int Index)> previous = new();
+        IDisposable restore = Disposable.Create(() =>
+        {
+            while (previous.TryPop(out var tab))
+            {
+                tab.Owner.SetCurrentValue(SelectingItemsControl.SelectedIndexProperty, tab.Index);
+                Layout();
+            }
+        });
+        try
+        {
+            foreach (TabItem page in control.GetLogicalAncestors().OfType<TabItem>().Reverse())
+            {
+                if (!page.IsSelected && page.GetLogicalAncestors().OfType<TabControl>().FirstOrDefault() is { } owner
+                    && owner.IndexFromContainer(page) >= 0)
+                {
+                    previous.Push((owner, owner.SelectedIndex));
+                    owner.SetCurrentValue(SelectingItemsControl.SelectedIndexProperty, owner.IndexFromContainer(page));
+                    Layout();
+                }
+            }
+
+            return restore;
+        }
+        catch
+        {
+            restore.Dispose();
+            throw;
+        }
+    }
+
+    private IDisposable OpenContainingMenus(Control control)
+    {
+        if (control is not MenuItem)
+        {
+            return Disposable.Empty;
+        }
+
+        Stack<MenuItem> opened = new();
+        IDisposable restore = Disposable.Create(() =>
+        {
+            while (opened.TryPop(out MenuItem? menu))
+            {
+                menu.SetCurrentValue(MenuItem.IsSubMenuOpenProperty, false);
+                Layout();
+            }
+        });
+        try
+        {
+            foreach (MenuItem menu in control.GetLogicalAncestors().OfType<MenuItem>().Reverse())
+            {
+                if (!menu.IsSubMenuOpen)
+                {
+                    opened.Push(menu);
+                    menu.SetCurrentValue(MenuItem.IsSubMenuOpenProperty, true);
+                    Layout();
+                }
+            }
+
+            return restore;
+        }
+        catch
+        {
+            restore.Dispose();
+            throw;
+        }
+    }
+
+    private void MenuState(MenuItem item)
+    {
+        bool top = item.Parent is Menu;
+        bool selected = item.IsSelected;
+        bool expanded = item.IsSubMenuOpen;
+        bool marked = item.IsChecked;
+        ContentPresenter caption = Part<ContentPresenter>(item, "PART_HeaderPresenter");
+        Border frame = Part<Border>(item, top ? "PART_LayoutRoot" : "PART_NativeSelectionBorder");
+        try
+        {
+            item.SetCurrentValue(MenuItem.IsSelectedProperty, false);
+            Layout();
+            Brush("enabled", caption.Foreground, WindowText);
+            Require(!item.Classes.Contains(":selected") && (top || !frame.IsVisible), "unselected");
+            Hover(item, () => HighlightItem("hover"), () => HighlightItem("pressed"));
+            item.SetCurrentValue(MenuItem.IsSelectedProperty, true);
+            Layout();
+            Require(item.Classes.Contains(":selected"), "selected");
+            HighlightItem("selected");
+            if (item.Focusable)
+            {
+                Focus(item, () => Brush("focused", caption.Foreground, WindowText));
+            }
+
+            if (item.ToggleType != MenuItemToggleType.None)
+            {
+                foreach (bool value in new[] { true, false })
+                {
+                    item.SetCurrentValue(MenuItem.IsCheckedProperty, value);
+                    Layout();
+                    Require(item.Classes.Contains(":checked") == value && item.IsChecked == value, "menu check");
+                    Brush("toggle caption", caption.Foreground, WindowText);
+                }
+            }
+
+            if (item.ItemCount > 0)
+            {
+                item.SetCurrentValue(MenuItem.IsSubMenuOpenProperty, true);
+                Layout();
+                Require(item.IsSubMenuOpen && item.Classes.Contains(":open") && item.GetRealizedContainers().Any(HasExtent), "expanded");
+                if (top)
+                {
+                    Brush("open", frame.Background, "NativeMenuOpenBackground");
+                }
+
+                item.SetCurrentValue(MenuItem.IsSubMenuOpenProperty, false);
+                Layout();
+                Require(!item.IsSubMenuOpen && !item.Classes.Contains(":open"), "collapsed");
+            }
+
+            Disable(item, () => Brush("disabled", caption.Foreground, DisabledForeground));
+        }
+        finally
+        {
+            item.SetCurrentValue(MenuItem.IsSubMenuOpenProperty, expanded);
+            item.SetCurrentValue(MenuItem.IsSelectedProperty, selected);
+            item.SetCurrentValue(MenuItem.IsCheckedProperty, marked);
+        }
+
+        void HighlightItem(string state)
+        {
+            Require(frame.IsVisible, state + " selection");
+            Brush(state, frame.Background, "NativeMenuSelectedBackground");
+        }
     }
 
     private IDisposable MakeAvailable(Control control)
@@ -847,6 +1065,8 @@ internal sealed class ComponentStateDriver(Window host)
                 "NativeTreeSelectionForeground"),
             TreeViewItem when nativeTree => (Highlight, "InactiveSelectionBackground", "FileStatusSelectionForeground"),
             _ when list?.Classes.Contains("revision-grid") == true => ("DataGridViewSelectionBackground", "InactiveSelectionBackground", "RevisionSelectedSubject"),
+            _ when list is { Name: "AutoComplete" } && list.FindAncestorOfType<GitUI.SpellChecker.EditNetSpell>() is not null
+                => ("NativeSelectionBackground", Highlight, "NativeSelectionForeground"),
             _ when suggestions => ("NativeEditSelectionBackground", "NativeEditSelectionBackground", "NativeEditSelectionForeground"),
             _ when nativeList => ("NativeListSelectionBackground", "NativeListInactiveSelectionBackground", WindowText),
             _ when standard => ("NativeListBoxSelectionBackground", "NativeListBoxSelectionBackground", "NativeListBoxSelectionForeground"),
@@ -988,10 +1208,17 @@ internal sealed class ComponentStateDriver(Window host)
             bool embedded = text.TemplatedParent is ComboBox or NumericUpDown;
             bool transparent = embedded || text.Classes.Contains("gitextensions-borderless-readonly") || text.Classes.Contains("gitextensions-search-fixed-single");
             bool cleanup = text.Classes.Contains("gitextensions-cleanup-preview");
-            string background = transparent ? "Transparent" : cleanup ? "CleanupPreviewBackground" : TextBackground;
+            GitUI.SpellChecker.EditNetSpell? editor = text.FindAncestorOfType<GitUI.SpellChecker.EditNetSpell>();
+            string? fixedFill = text.Classes.Contains("gitextensions-control-light-edit") ? "KnownColorControlLight"
+                : text.Classes.Contains("gitextensions-control-edit") ? "KnownColorControl"
+                : text.Classes.Contains("gitextensions-info-edit") ? "KnownColorInfo" : null;
+            string background = editor is not null ? "CommitEditorBackground" : fixedFill ?? (transparent ? "Transparent" : cleanup ? "CleanupPreviewBackground" : TextBackground);
             Require(!text.IsReadOnly, "editable");
             Brush("editable", border.Background, background);
-            string foreground = text.Classes.Contains("gitextensions-hotkey-assigned") ? "HotkeyAssignedForeground" : WindowText;
+            string foreground = text.Classes.Contains("winforms-watermark") ? "KnownColorGrayText"
+                : text.Classes.Contains("gitextensions-hotkey-assigned") ? "HotkeyAssignedForeground"
+                : text.Classes.Contains("gitextensions-info-edit") ? "KnownColorInfoText"
+                : text.Classes.Contains("gitextensions-control-edit") ? "KnownColorControlText" : WindowText;
             Brush("enabled", text.Foreground, foreground);
             Brush("edit content", Part<TextPresenter>(text, "PART_TextPresenter").Foreground, foreground);
             int start = text.SelectionStart;
@@ -1020,10 +1247,11 @@ internal sealed class ComponentStateDriver(Window host)
                 text.SelectionEnd = end;
             }
 
-            Hover(text, () => Brush("hover", text.BorderBrush, Highlight), () => Brush("pressed", text.BorderBrush, Highlight));
+            string activeBorder = editor is null ? Highlight : "Transparent";
+            Hover(text, () => Brush("hover", text.BorderBrush, activeBorder), () => Brush("pressed", text.BorderBrush, activeBorder));
             Focus(text, () =>
             {
-                Brush("focus", text.BorderBrush, Highlight);
+                Brush("focus", text.BorderBrush, activeBorder);
                 Brush("focus fill", border.Background, background);
                 if (text.TemplatedParent is NumericUpDown)
                 {
@@ -1035,16 +1263,27 @@ internal sealed class ComponentStateDriver(Window host)
                     Brush("focus underline", (border.Child as Border)?.Background, "NativeEditFocusUnderline");
                 }
             });
-            Brush("unfocused", text.BorderBrush, text.TemplatedParent is NumericUpDown ? "Transparent" : "ControlBorder");
+            Brush("unfocused", text.BorderBrush, text.TemplatedParent is NumericUpDown || editor is not null ? "Transparent" : "ControlBorder");
             text.SetCurrentValue(TextBox.IsReadOnlyProperty, true);
             Layout();
             Require(text.IsReadOnly, "read only");
-            Brush("read only", border.Background, cleanup ? "CleanupPreviewBackground" : transparent ? "Transparent"
+            Brush("read only", border.Background, editor is not null ? "CommitEditorReadOnlyBackground" : fixedFill ?? (cleanup ? "CleanupPreviewBackground" : transparent ? "Transparent"
                 : text.Classes.Contains("gitextensions-native-readonly-edit") ? "NativeDisabledEditBackground"
-                : text.Classes.Contains("plugin-setting-text") ? "SettingReadOnlyBackground" : "ReadOnlyTextInputBackground");
+                : text.Classes.Contains("plugin-setting-text") ? "SettingReadOnlyBackground" : "ReadOnlyTextInputBackground"));
             text.SetCurrentValue(TextBox.IsReadOnlyProperty, false);
-            Disable(text, () =>
+
+            // The embedded edit takes its enabled state and watermark foreground from the owning combo.
+            Disable(editor is not null ? editor : text.TemplatedParent is ComboBox owner ? owner : text, () =>
             {
+                Require(!text.IsEffectivelyEnabled && text.Classes.Contains(":disabled"), "disabled edit");
+                if (editor is not null)
+                {
+                    Require(text.IsReadOnly, "disabled editor is read only");
+                    Brush("disabled foreground", text.Foreground, WindowText);
+                    Brush("disabled background", border.Background, "CommitEditorReadOnlyBackground");
+                    return;
+                }
+
                 Brush("disabled foreground", text.Foreground, DisabledForeground);
                 Brush("disabled background", border.Background, cleanup ? "CleanupPreviewBackground" : transparent ? "Transparent"
                     : text.Classes.Contains("gitextensions-native-disabled-text") ? "NativeButtonDisabledBackground"
@@ -1108,13 +1347,22 @@ internal sealed class ComponentStateDriver(Window host)
                 Layout();
                 Require(toggle.IsChecked == value, $"checked={value}");
                 bool marked = value != false;
+                bool mixedList = value is null && toggle.FindAncestorOfType<ListBox>()?.Classes.Contains("gitextensions-native-checked-list") == true;
                 Brush("indicator", indicator.Background, marked ? "NativeToggleSelected" : ControlBackground);
                 Brush("border", indicator.BorderBrush, marked ? "NativeToggleSelected" : "NativeToggleBorder");
-                Brush("caption", toggle.Foreground, ControlForeground);
+                string? surface = toggle.Classes.Contains("gitextensions-reset-soft") ? "ResetSoft"
+                    : toggle.Classes.Contains("gitextensions-reset-mixed") ? "ResetMixed"
+                    : toggle.Classes.Contains("gitextensions-reset-hard") ? "ResetHard" : null;
+                if (surface is not null)
+                {
+                    Brush("radio surface", Part<Grid>(toggle, "PART_RadioContent").Background, surface + "Background");
+                }
+
+                Brush("caption", toggle.Foreground, surface is null ? ControlForeground : surface + "Foreground");
                 if (toggle is CheckBox)
                 {
-                    Require(Part<PathShape>(toggle, "PART_CheckGlyph").IsVisible == (value == true), "check glyph");
-                    Require(Part<Border>(toggle, "PART_IndeterminateGlyph").IsVisible == (value is null), "indeterminate glyph");
+                    Require(Part<PathShape>(toggle, "PART_CheckGlyph").IsVisible == (value == true || mixedList), "check glyph");
+                    Require(Part<Border>(toggle, "PART_IndeterminateGlyph").IsVisible == (value is null && !mixedList), "indeterminate glyph");
                 }
                 else
                 {
@@ -1123,7 +1371,7 @@ internal sealed class ComponentStateDriver(Window host)
 
                 if (marked)
                 {
-                    Brush("marked glyph", Glyph(), "HighlightForeground");
+                    Brush("marked glyph", Glyph(), mixedList ? "NativeToggleDisabledGlyph" : "HighlightForeground");
                 }
 
                 Hover(toggle,
@@ -1147,7 +1395,7 @@ internal sealed class ComponentStateDriver(Window host)
                 });
 
                 IBrush? Glyph() => toggle is RadioButton ? Part<Ellipse>(toggle, "PART_CheckedGlyph").Fill
-                    : value is null ? Part<Border>(toggle, "PART_IndeterminateGlyph").Background : Part<PathShape>(toggle, "PART_CheckGlyph").Stroke;
+                    : value is null && !mixedList ? Part<Border>(toggle, "PART_IndeterminateGlyph").Background : Part<PathShape>(toggle, "PART_CheckGlyph").Stroke;
             }
         }
         finally
@@ -1167,7 +1415,7 @@ internal sealed class ComponentStateDriver(Window host)
             "btnOnlyA" => "FileFilterModified",
             "btnSameChange" => "FileFilterAdded",
             _ => ControlForeground,
-        } : ControlForeground;
+        } : button.Classes.Contains("gitextensions-source-caption") ? "SourceControlText" : ControlForeground;
         Brush("caption", caption.Foreground, foreground);
         if (button.Focusable)
         {

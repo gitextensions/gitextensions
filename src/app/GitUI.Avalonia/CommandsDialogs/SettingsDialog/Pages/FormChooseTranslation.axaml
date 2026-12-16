@@ -36,7 +36,6 @@
              Grid.Column="1"
              Background="{DynamicResource GitExtensionsKnownColorWindowBrush}"
              BorderBrush="{DynamicResource GitExtensionsKnownColorWindowFrameBrush}"
-             Foreground="{DynamicResource GitExtensionsKnownColorWindowTextBrush}"
              Padding="2,1,0,0">
       <ListBox.ItemsPanel>
         <ItemsPanelTemplate>

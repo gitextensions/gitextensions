@@ -128,6 +128,9 @@ public sealed class TypographyAndMetricsTests
             doNotShorten.Margin.Should().Be(new Thickness(3));
             topLabel.FontWeight.Should().Be(FontWeight.Normal);
             recentLabel.FontWeight.Should().Be(FontWeight.Normal);
+            TextBlock note = form.FindControl<TextBlock>("comboMinWidthNote")!;
+            note.TextLayout.TextLines.Should().HaveCountGreaterThan(1).And.OnlyContain(line => !line.HasCollapsed);
+            note.Bounds.Height.Should().BeGreaterThanOrEqualTo(Math.Floor(note.TextLayout.Height));
         }
         finally
         {

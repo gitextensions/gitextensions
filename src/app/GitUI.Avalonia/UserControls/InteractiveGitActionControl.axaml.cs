@@ -53,8 +53,12 @@ public partial class InteractiveGitActionControl : GitModuleControl
         // and no higher, so the captions would be cut off unless the height the buttons need is
         // reserved here. Measuring covers an enlarged system font as well, which the DPI scaling
         // of the designer values does not see.
-        ButtonContainer.Measure(Avalonia.Size.Infinity);
-        MinHeight = ButtonContainer.DesiredSize.Height;
+        // Avalonia resolves the application button template only after attachment to the window.
+        AttachedToVisualTree += (_, _) =>
+        {
+            ButtonContainer.Measure(Avalonia.Size.Infinity);
+            MinHeight = ButtonContainer.DesiredSize.Height;
+        };
     }
 
     // It is possible for a repo to be in a middle of a bisect operation and

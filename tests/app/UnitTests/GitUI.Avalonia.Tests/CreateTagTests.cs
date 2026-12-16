@@ -168,6 +168,7 @@ public sealed class CreateTagTests
         Button create = form.FindControl<Button>("Ok")
             ?? throw new InvalidOperationException("Create-tag button was not created.");
 
+        force.IsVisible.Should().BeFalse("the original creates ForceTag without adding it to the dialog");
         tagName.Text = "v1.0";
         force.IsChecked = true;
         create.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
