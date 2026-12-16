@@ -106,6 +106,20 @@ public sealed class ApplicationStartupTests
     }
 
     [Test]
+    public void GetWorkingDir_should_find_the_repository_for_a_nested_file_argument()
+    {
+        using GitModuleTestHelper repository = new("file-argument");
+        string directory = Directory.CreateDirectory(Path.Join(repository.Module.WorkingDir, "nested path")).FullName;
+        string file = Path.Join(directory, "message.txt");
+        File.WriteAllText(file, "message");
+
+        string? resolved = GetWorkingDir(["ge", "fileeditor", file]);
+
+        resolved.Should().Be(Path.GetFullPath(repository.Module.WorkingDir));
+        Path.EndsInDirectorySeparator(resolved!).Should().BeTrue();
+    }
+
+    [Test]
     public void GetWorkingDir_should_apply_the_trailing_quote_workaround_only_on_windows()
     {
         bool windows = OperatingSystem.IsWindows();

@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using GitExtensions.Platform;
@@ -22,7 +24,7 @@ internal sealed class PortalConformanceProbe
     private readonly string _expectedMode;
     private readonly string _fixturePath;
     private readonly Window _mainWindow;
-    private readonly XdgDesktopPortal _portal = new();
+    private bool? _clipboardRoundTrip;
     private string _stage = "starting";
     private bool? _fileChooserAvailable;
     private bool? _openUriAvailable;
@@ -79,6 +81,12 @@ internal sealed class PortalConformanceProbe
             _openUriAvailable = await IsInterfaceAvailableAsync(XdgDesktopPortal.OpenUriInterface);
             WriteReport();
 
+            IOsShell shell = ShimHost.OsShell;
+            if (shell is not AvaloniaOsShell)
+            {
+                throw new InvalidOperationException("Desktop shell was not installed.");
+            }
+
             if (_expectedMode == "present")
             {
                 RunPickers();
@@ -87,19 +95,24 @@ internal sealed class PortalConformanceProbe
             string directory = Path.GetDirectoryName(_fixturePath)!;
             _stage = "openAsAction";
             WriteReport();
-            _openAsAccepted = await _portal.TryLaunchAsync(_fixturePath, OsShellLaunchKind.OpenAs);
+            _openAsAccepted = shell.TryLaunch(_fixturePath, OsShellLaunchKind.OpenAs);
             _stage = "openFileAction";
             WriteReport();
-            _openFileAccepted = await _portal.TryLaunchAsync(_fixturePath, OsShellLaunchKind.Open);
+            _openFileAccepted = shell.TryLaunch(_fixturePath, OsShellLaunchKind.Open);
             _stage = "openDirectoryAction";
             WriteReport();
-            _openDirectoryAccepted = await _portal.TryLaunchAsync(directory, OsShellLaunchKind.OpenDirectory);
+            _openDirectoryAccepted = shell.TryLaunch(directory, OsShellLaunchKind.OpenDirectory);
             _stage = "showInDirectoryAction";
             WriteReport();
-            _showInDirectoryAccepted = await _portal.TryLaunchAsync(_fixturePath, OsShellLaunchKind.ShowInDirectory);
+            _showInDirectoryAccepted = shell.TryLaunch(_fixturePath, OsShellLaunchKind.ShowInDirectory);
             _stage = "openUriAction";
             WriteReport();
-            _openUriAccepted = await _portal.TryLaunchAsync("https://portal-p82.example.invalid/", OsShellLaunchKind.OpenUri);
+            _openUriAccepted = shell.TryLaunch("https://portal-p82.example.invalid/", OsShellLaunchKind.OpenUri);
+            if (AppPlatform.IsFlatpak && _expectedMode == "present")
+            {
+                await CheckClipboardAsync();
+            }
+
             _stage = "completed";
         }
         catch (Exception exception)
@@ -148,6 +161,50 @@ internal sealed class PortalConformanceProbe
         }
     }
 
+    // parity-scaffolding: Wayland needs the serial of a real input event to publish a selection.
+    private async Task CheckClipboardAsync()
+    {
+        TaskCompletionSource pressed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _mainWindow.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+        try
+        {
+            _stage = "clipboard";
+            WriteReport();
+            await pressed.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        }
+        finally
+        {
+            _mainWindow.RemoveHandler(InputElement.KeyDownEvent, OnKeyDown);
+        }
+
+        return;
+
+        void OnKeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.F12)
+            {
+                return;
+            }
+
+            e.Handled = true;
+            try
+            {
+                if (ShimHost.Clipboard is not AvaloniaClipboard clipboard)
+                {
+                    throw new InvalidOperationException("Desktop clipboard was not installed.");
+                }
+
+                clipboard.SetText(_fixturePath);
+                _clipboardRoundTrip = clipboard.ContainsText() && clipboard.GetText() == _fixturePath;
+                pressed.TrySetResult();
+            }
+            catch (Exception exception)
+            {
+                pressed.TrySetException(exception);
+            }
+        }
+    }
+
     private void RunPickers()
     {
         _stage = "openFilePicker";
@@ -193,6 +250,9 @@ internal sealed class PortalConformanceProbe
             expectedMode = _expectedMode,
             stage = _stage,
             backend = "xdgDesktopPortal",
+            confined = AppPlatform.IsFlatpak,
+            clipboardRoundTrip = _clipboardRoundTrip,
+            shell = ShimHost.OsShell.GetType().FullName,
             interfaces = new
             {
                 fileChooser = _fileChooserAvailable,

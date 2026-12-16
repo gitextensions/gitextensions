@@ -588,6 +588,7 @@ public sealed class RevisionGridSupportTests
         watcher.Changed += (_, e) => changes.Add(e.IsIndexChanged);
 
         watcher.Reset();
+        watcher.GetTestAccessor().RaiseChanged(Path.Join(module.WorkingDirGitDir, "index"));
 
         changes.Should().Equal(true);
     }

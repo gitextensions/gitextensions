@@ -87,6 +87,29 @@ public sealed class CompositionEligibilityTests
     }
 
     [Test]
+    public void Check_should_restrict_only_operations_dominated_by_an_OS_guard()
+    {
+        CompositionDecision decision = Check("<Button />", """
+            class View
+            {
+                void Run()
+                {
+                    if (AppPlatform.IsWindows) File.Exists("a"); else Directory.Exists("b");
+                    if (OperatingSystem.IsMacOS()) File.Exists("c");
+                    if (!AppPlatform.IsLinux || !File.Exists("d")) return;
+                    ClipboardUtil.TrySetText("text");
+                }
+
+                bool Choose() => AppPlatform.IsWindows ? File.Exists("e") : File.Exists("f");
+                bool Other() => flag || File.Exists("g");
+            }
+            """);
+
+        decision.PlatformSites.Select(site => site.OperatingSystem).Should().Equal(
+            null, "windows", "linux", null, "macos", null, "linux", "linux", null, "windows", "linux", null);
+    }
+
+    [Test]
     public void Check_should_allow_a_verified_control_and_platform_neutral_code()
     {
         CompositionDecision decision = Check(

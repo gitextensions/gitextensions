@@ -523,6 +523,11 @@ flatpak_pid=
     printf 'closeAll=running Browse exited\n'
 } >>"$actions_log"
 
+# Weston lacks the exported parent handle needed by Avalonia's Wayland portal picker.
+# Exercise the same installed app over X11 for the portal and independent clipboard checks.
+GITEXTENSIONS_PORTAL_CONFORMANCE_FLATPAK_APP_ID="$app_id" \
+    env -u WAYLAND_DISPLAY bash "$repo_root/eng/avalonia/portal-conformance.sh" "$evidence_dir/portal"
+
 # An X11-only desktop has no Wayland socket, so fallback-x11 grants the X11 display. Only a private
 # display can prove this; the developer session also exposes a Wayland socket.
 x11_fallback=not-run

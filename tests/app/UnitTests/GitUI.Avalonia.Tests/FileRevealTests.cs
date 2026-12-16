@@ -43,6 +43,36 @@ public sealed class FileRevealTests
 
     [TestCase(true)]
     [TestCase(false)]
+    public void Browse_reveal_should_select_a_file_or_open_the_requested_directory(bool parent)
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory();
+        string folder = directory.CreateSubdirectory("two words").FullName;
+        string file = Path.Join(folder, "file.txt");
+        File.WriteAllText(file, string.Empty);
+        Action<string> reveal = parent ? FormBrowseUtil.ShowFileOrParentFolderInFileExplorer : FormBrowseUtil.ShowFileOrFolderInFileExplorer;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(Arg.Any<string>(), Arg.Any<WinFormsShims.OsShellLaunchKind>()).Returns(true);
+        FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField("_osShell", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousShell = shellField.GetValue(null);
+        try
+        {
+            WinFormsShims.ShimHost.OsShell = shell;
+            reveal(Path.Join(folder, "absent"));
+            shell.ReceivedCalls().Should().BeEmpty();
+            reveal(file);
+            reveal(folder);
+            shell.Received(1).TryLaunch(file, WinFormsShims.OsShellLaunchKind.ShowInDirectory);
+            shell.Received(1).TryLaunch(parent ? directory.FullName : folder, WinFormsShims.OsShellLaunchKind.OpenDirectory);
+        }
+        finally
+        {
+            shellField.SetValue(null, previousShell);
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
     public void OpenWithFileExplorer_should_preserve_raw_Windows_arguments_and_native_path_launches(bool quote)
     {
         string path = Path.Combine(Path.GetTempPath(), "repository with spaces");

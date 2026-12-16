@@ -72781,6 +72781,225 @@
           "note": "Coverlet attributed 7 of 7 flagged sites to passing Windows and Linux tests with the required route evidence. The routes file lists the tests for this source by site and system."
         }
       }
+    },
+    {
+      "source": "src/app/GitUI.Avalonia/Compat/AvaloniaOsShell.cs",
+      "twin": "src/app/GitUI.Avalonia/Compat/AvaloniaOsShell.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/AvaloniaOsShell.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Port-only adapter. There is no original type to compare."
+        },
+        "functional": {
+          "status": "unverified",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/AvaloniaOsShell.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The installed boundary needs direct route evidence."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/AvaloniaOsShell.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "AvaloniaOsShell owns no controls or visual states. Routes shell launches through the desktop launcher or the XDG OpenURI portal."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/AvaloniaOsShell.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "AvaloniaOsShell owns no controls or visual states. Routes shell launches through the desktop launcher or the XDG OpenURI portal."
+        },
+        "behavioralState": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/AvaloniaOsShell.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "AvaloniaOsShell owns no controls or visual states. Routes shell launches through the desktop launcher or the XDG OpenURI portal."
+        },
+        "platform": {
+          "status": "unverified",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/AvaloniaOsShell.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Confined and desktop boundary evidence pending."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI.Avalonia/Compat/AvaloniaClipboard.cs",
+      "twin": "src/app/GitUI.Avalonia/Compat/AvaloniaClipboard.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/AvaloniaClipboard.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Port-only adapter. There is no original type to compare."
+        },
+        "functional": {
+          "status": "unverified",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/AvaloniaClipboard.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The installed boundary needs direct route evidence."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/AvaloniaClipboard.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "AvaloniaClipboard owns no controls or visual states. Transfers clipboard data to and from the active desktop."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/AvaloniaClipboard.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "AvaloniaClipboard owns no controls or visual states. Transfers clipboard data to and from the active desktop."
+        },
+        "behavioralState": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/AvaloniaClipboard.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "AvaloniaClipboard owns no controls or visual states. Transfers clipboard data to and from the active desktop."
+        },
+        "platform": {
+          "status": "unverified",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/AvaloniaClipboard.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Confined and desktop boundary evidence pending."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI.Avalonia/Compat/NativePicker.cs",
+      "twin": "src/app/GitUI.Avalonia/Compat/NativePicker.cs",
+      "complete": false,
+      "axes": {
+        "structural": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/NativePicker.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Port-only adapter. There is no original type to compare."
+        },
+        "functional": {
+          "status": "unverified",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/NativePicker.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The installed boundary needs direct route evidence."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/NativePicker.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "NativePicker owns no controls or visual states. Delegates file and directory choice to the platform storage provider."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/NativePicker.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "NativePicker owns no controls or visual states. Delegates file and directory choice to the platform storage provider."
+        },
+        "behavioralState": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/NativePicker.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "NativePicker owns no controls or visual states. Delegates file and directory choice to the platform storage provider."
+        },
+        "platform": {
+          "status": "unverified",
+          "verifiedOn": "2026-12-16",
+          "commit": "9e7ce54f6d793b69c260b192fac2663827905752",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Compat/NativePicker.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Confined and desktop boundary evidence pending."
+        }
+      }
     }
   ]
 }
