@@ -37,7 +37,6 @@ public sealed partial class FormAddSubmodule : GitModuleForm
 
         InitializeComponent();
         WireControls();
-        AcceptButton = Add;
         InitializeComplete();
 
         IList<Repository> repositoryHistory = ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Remotes.LoadRecentHistoryAsync);

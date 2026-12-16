@@ -1135,6 +1135,8 @@ public sealed class RebaseTests
         using ServiceContainer services = new();
         GitExtensions.ServiceContainerRegistry.RegisterServices(services);
         using FormAddFiles form = new(new GitUICommands(services, repository.Module), "approved.txt");
+        form.AcceptButton.Should().BeNull();
+        form.FindControl<Button>("AddFiles")!.IsDefault.Should().BeFalse();
         form.Show();
         TextBox filter = form.FindControl<TextBox>("Filter")!;
         Button preview = form.FindControl<Button>("ShowFiles")!;

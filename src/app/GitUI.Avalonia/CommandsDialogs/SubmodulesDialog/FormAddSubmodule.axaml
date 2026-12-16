@@ -41,7 +41,6 @@
             Classes="gitextensions-dialog-action"
             Grid.Row="3" Grid.Column="2"
             Width="102"
-            Content="Add"
-            IsDefault="True" />
+            Content="Add" />
   </Grid>
 </Window>

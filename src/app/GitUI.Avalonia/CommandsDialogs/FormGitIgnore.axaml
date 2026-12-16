@@ -102,8 +102,7 @@
                          Height="27"
                          TabIndex="1"
                          Content="Save"
-                         Icon="{x:Static properties:Images.Save}"
-                         IsDefault="True" />
+                         Icon="{x:Static properties:Images.Save}" />
       <Button x:Name="btnCancel"
               Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               Canvas.Left="382"

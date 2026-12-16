@@ -9,13 +9,12 @@
         Title="Select multiple branches">
   <Grid Classes="gitextensions-dialog-main" RowDefinitions="Auto,*,Auto" RowSpacing="8">
     <TextBlock x:Name="selectBranchesLabel" Text="Select branches" />
-    <ListBox x:Name="Branches" Classes="gitextensions-settings-list-frame" Grid.Row="1" />
+    <ListBox x:Name="Branches" Classes="gitextensions-settings-list-frame gitextensions-compact-list gitextensions-native-checked-list gitextensions-native-list-box-selection" Grid.Row="1" />
     <Button x:Name="okButton"
             Classes="gitextensions-dialog-action"
             Grid.Row="2"
             MinHeight="23"
             HorizontalAlignment="Right"
-            Content="OK"
-            IsDefault="True" />
+            Content="OK" />
   </Grid>
 </Window>

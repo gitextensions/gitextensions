@@ -994,9 +994,9 @@ internal sealed class ComponentStateDriver(Window host)
 
     private IDisposable MakeAvailable(Control control)
     {
-        // FileViewer can hide a strip on an asynchronous range change between the focus and popup assertions.
-        bool toolbarEdit = control is ToolbarComboBox;
-        if (!toolbarEdit && control.IsEffectivelyVisible && control.IsEffectivelyEnabled && TopLevel.GetTopLevel(control) is not null && control is not RepeatButton)
+        // An asynchronous file change can hide the strip or its deferred preview link while focus is being measured.
+        bool dynamicViewerControl = control is ToolbarComboBox or HyperlinkButton { Name: "_NO_TRANSLATE_lblShowPreview" };
+        if (!dynamicViewerControl && control.IsEffectivelyVisible && control.IsEffectivelyEnabled && TopLevel.GetTopLevel(control) is not null && control is not RepeatButton)
         {
             return Disposable.Empty;
         }
@@ -1004,7 +1004,7 @@ internal sealed class ComponentStateDriver(Window host)
         // A collapsed presenter can leave only logical ancestors until its content attaches.
         Control[] ancestors = [.. control.GetVisualAncestors().Concat<object>(control.GetLogicalAncestors())
             .OfType<Control>().Prepend(control).Distinct()];
-        Control[] hidden = [.. ancestors.Where(item => toolbarEdit || !item.IsVisible || item is ScrollBar)];
+        Control[] hidden = [.. ancestors.Where(item => dynamicViewerControl || !item.IsVisible || item is ScrollBar)];
         CompositeDisposable visible = new();
         Control[] disabled = [.. ancestors.Where(item => !item.IsEnabled)];
         IDisposable restore = Disposable.Create(() =>

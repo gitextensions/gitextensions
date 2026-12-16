@@ -207,6 +207,7 @@ public sealed class FrameworkControlParityTests
                 radioButton.IsEnabled = false;
                 Dispatcher.UIThread.RunJobs();
                 GetColor(checkBox.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeToggleDisabledTextBrush", themeVariant));
+                GetColor(checkBox.Foreground).Should().Be(themeVariant == ThemeVariant.Dark ? Color.Parse("#101010") : Color.Parse("#6D6D6D"));
                 GetColor(radioButton.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeToggleDisabledTextBrush", themeVariant));
                 GetColor(checkIndicator.Background).Should().Be(GetResourceColor("GitExtensionsNativeToggleDisabledFillBrush", themeVariant));
 
@@ -293,6 +294,31 @@ public sealed class FrameworkControlParityTests
         finally
         {
             window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Patch_headers_should_share_grid_lines(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        GitUI.PatchGrid grid = new();
+        Window host = Show(theme, grid);
+        try
+        {
+            Border[] headers = [.. grid.FindControl<Grid>("columnsGrid")!.Children.OfType<Border>()];
+            headers.Should().HaveCount(7);
+            Color line = GetResourceColor("GitExtensionsDataGridViewGridLineBrush", theme);
+            foreach (Border header in headers)
+            {
+                GetColor(header.BorderBrush).Should().Be(line);
+                header.BorderThickness.Should().Be(header == headers[0] ? new Thickness(1) : new Thickness(0, 1, 1, 1));
+            }
+        }
+        finally
+        {
+            host.Close();
         }
     }
 
@@ -523,6 +549,7 @@ public sealed class FrameworkControlParityTests
                 Dispatcher.UIThread.RunJobs();
                 GetColor(chrome.BorderBrush).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#A0A0A0" : "#E9E9E9"));
                 GetColor(button.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeButtonDisabledForegroundBrush", theme));
+                GetColor(button.Foreground).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#CCCCCC" : "#6D6D6D"));
             }
             finally
             {
@@ -866,6 +893,26 @@ public sealed class FrameworkControlParityTests
         finally
         {
             window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Compact_lists_should_have_native_edges_and_reversed_checks_should_keep_caption_spacing()
+    {
+        foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            ListBox list = new() { Classes = { "gitextensions-compact-list", "gitextensions-settings-list-frame" } };
+            CheckBox check = new() { FlowDirection = Avalonia.Media.FlowDirection.RightToLeft, Content = "Enable regex" };
+            Window window = Show(theme, new StackPanel { Children = { list, check } });
+            try
+            {
+                GetColor(Find<Border>(list, "border").BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditBorderBrush", theme));
+                Find<ContentPresenter>(check, "PART_ToggleCaption").Margin.Left.Should().Be(4.5);
+            }
+            finally
+            {
+                window.Close();
+            }
         }
     }
 

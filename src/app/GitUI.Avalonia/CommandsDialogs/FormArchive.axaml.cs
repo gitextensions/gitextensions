@@ -113,7 +113,6 @@ public sealed partial class FormArchive : GitModuleForm
         btnDiffChooseRevision.Click += btnDiffChooseRevision_Click;
         checkBoxPathFilter.IsCheckedChanged += checkBoxPathFilter_CheckedChanged;
         checkboxRevisionFilter.IsCheckedChanged += checkboxRevisionFilter_CheckedChanged;
-        AcceptButton = buttonArchiveRevision;
         UpdateFilterState();
 
         // Avalonia needs an activated window before it can focus the initial button.

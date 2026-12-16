@@ -92,7 +92,6 @@ public partial class FormSelectMultipleBranches : GitExtensionsForm
         Branches.DoubleTapped += Branches_Tapped;
         Branches.AddHandler(KeyDownEvent, Branches_KeyDown, RoutingStrategies.Tunnel);
         okButton.Click += okButton_Click;
-        AcceptButton = okButton;
     }
 
     private void okButton_Click(object? sender, EventArgs e)

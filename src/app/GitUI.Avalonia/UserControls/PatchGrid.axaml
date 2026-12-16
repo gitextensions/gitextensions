@@ -16,57 +16,57 @@
     <Border x:Name="Status"
             Classes="gitextensions-list-header-cell"
             Padding="6,4"
-            BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-            BorderThickness="0,0,1,1">
-      <TextBlock Text="Status" FontWeight="SemiBold" />
+            BorderBrush="{DynamicResource GitExtensionsDataGridViewGridLineBrush}"
+            BorderThickness="1">
+      <TextBlock Text="Status" />
     </Border>
     <Border x:Name="Action"
             Classes="gitextensions-list-header-cell"
             Grid.Column="1"
             Padding="6,4"
-            BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-            BorderThickness="0,0,1,1">
-      <TextBlock Text="Action" FontWeight="SemiBold" />
+            BorderBrush="{DynamicResource GitExtensionsDataGridViewGridLineBrush}"
+            BorderThickness="0,1,1,1">
+      <TextBlock Text="Action" />
     </Border>
     <Border x:Name="FileName"
             Classes="gitextensions-list-header-cell"
             Grid.Column="2"
             Padding="6,4"
-            BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-            BorderThickness="0,0,1,1">
-      <TextBlock Text="Name" FontWeight="SemiBold" />
+            BorderBrush="{DynamicResource GitExtensionsDataGridViewGridLineBrush}"
+            BorderThickness="0,1,1,1">
+      <TextBlock Text="Name" />
     </Border>
     <Border x:Name="subjectDataGridViewTextBoxColumn"
             Classes="gitextensions-list-header-cell"
             Grid.Column="3"
             Padding="6,4"
-            BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-            BorderThickness="0,0,1,1">
-      <TextBlock Text="Subject" FontWeight="SemiBold" />
+            BorderBrush="{DynamicResource GitExtensionsDataGridViewGridLineBrush}"
+            BorderThickness="0,1,1,1">
+      <TextBlock Text="Subject" />
     </Border>
     <Border x:Name="authorDataGridViewTextBoxColumn"
             Classes="gitextensions-list-header-cell"
             Grid.Column="4"
             Padding="6,4"
-            BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-            BorderThickness="0,0,1,1">
-      <TextBlock Text="Author" FontWeight="SemiBold" />
+            BorderBrush="{DynamicResource GitExtensionsDataGridViewGridLineBrush}"
+            BorderThickness="0,1,1,1">
+      <TextBlock Text="Author" />
     </Border>
     <Border x:Name="dateDataGridViewTextBoxColumn"
             Classes="gitextensions-list-header-cell"
             Grid.Column="5"
             Padding="6,4"
-            BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-            BorderThickness="0,0,1,1">
-      <TextBlock Text="Date" FontWeight="SemiBold" />
+            BorderBrush="{DynamicResource GitExtensionsDataGridViewGridLineBrush}"
+            BorderThickness="0,1,1,1">
+      <TextBlock Text="Date" />
     </Border>
     <Border x:Name="CommitHash"
             Classes="gitextensions-list-header-cell"
             Grid.Column="6"
             Padding="6,4"
-            BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-            BorderThickness="0,0,0,1">
-      <TextBlock Text="Commit hash" FontWeight="SemiBold" />
+            BorderBrush="{DynamicResource GitExtensionsDataGridViewGridLineBrush}"
+            BorderThickness="0,1,1,1">
+      <TextBlock Text="Commit hash" />
     </Border>
 
     <ListBox x:Name="Patches"

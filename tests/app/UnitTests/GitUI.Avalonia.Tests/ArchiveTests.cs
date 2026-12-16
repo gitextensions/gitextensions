@@ -2,6 +2,7 @@ using System.ComponentModel.Design;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
@@ -395,6 +396,27 @@ public sealed class ArchiveTests
         {
             form.Close();
         }
+    }
+
+    [AvaloniaTest]
+    [TestCase(594, 571)]
+    [TestCase(720, 650)]
+    public void FormArchive_should_anchor_the_save_action_and_format_group_to_the_footer(int width, int height)
+    {
+        using FormArchive form = new();
+        Button save = form.FindControl<Button>("buttonArchiveRevision")!;
+        HeaderedContentControl formats = form.FindControl<HeaderedContentControl>("groupBox1")!;
+        Control panel = (Control)form.Content!;
+        form.Content = null;
+        panel.Measure(new Size(width, height));
+        panel.Arrange(new Rect(0, 0, width, height));
+        Control footer = (Control)save.Parent!;
+        footer.Bounds.Bottom.Should().Be(height);
+        save.Bounds.Right.Should().Be(width - 3);
+        formats.Bounds.Right.Should().Be(save.Bounds.Left - 6);
+        save.Bounds.Bottom.Should().Be(footer.Bounds.Height - 1);
+        formats.Bounds.Bottom.Should().Be(save.Bounds.Bottom);
+        save.IsDefault.Should().BeFalse();
     }
 
     [AvaloniaTest]

@@ -63,6 +63,7 @@ public sealed class CreateBranchTests
         try
         {
             Dispatcher.UIThread.RunJobs();
+            form.FindControl<CheckBox>("chkCreateOrphan")!.Bounds.Width.Should().BeGreaterThanOrEqualTo(101);
             CheckBox clear = form.FindControl<CheckBox>("chkClearOrphan")!;
             clear.IsEnabled.Should().BeFalse();
             clear.IsChecked.Should().BeTrue();

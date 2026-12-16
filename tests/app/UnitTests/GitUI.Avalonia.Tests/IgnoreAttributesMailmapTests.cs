@@ -235,6 +235,8 @@ public sealed class IgnoreAttributesMailmapTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(repository.Module);
         using FormGitIgnore form = new(commands, localExclude: false);
+        form.AcceptButton.Should().BeNull();
+        form.FindControl<Button>("Save")!.IsDefault.Should().BeFalse();
         GitUI.Editor.FileViewer viewer = form.GetTestAccessor().Editor;
         TaskCompletionSource textLoaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
         viewer.TextLoaded += OnTextLoaded;

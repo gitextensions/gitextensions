@@ -493,7 +493,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeButtonPressedBorderBrush" Color="#005499" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledBackgroundBrush" Color="#F9F9F9" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledBorderBrush" Color="#E9E9E9" />
-          <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledForegroundBrush" Color="#A0A0A0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledForegroundBrush" Color="#6D6D6D" />
           <SolidColorBrush x:Key="GitExtensionsNativeImageButtonDisabledForegroundBrush" Color="#555555" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabBorderBrush" Color="#E5E5E5" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabSelectedBackgroundBrush" Color="#FFFFFF" />
@@ -553,7 +553,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeToggleSelectedHoverBrush" Color="#1169BC" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleSelectedPressedBrush" Color="#357FC4" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledBorderBrush" Color="#C8C8C8" />
-          <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledTextBrush" Color="#A0A0A0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledTextBrush" Color="#6D6D6D" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledFillBrush" Color="#C3C3C3" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledGlyphBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeRadioInactiveCenterBrush" Color="#FFFFFF" />
@@ -807,7 +807,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeToggleSelectedHoverBrush" Color="#5CC1EF" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleSelectedPressedBrush" Color="#52A7CE" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledBorderBrush" Color="#464646" />
-          <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledTextBrush" Color="#4A4A4A" />
+          <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledTextBrush" Color="#101010" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledFillBrush" Color="#4A4A4A" />
           <SolidColorBrush x:Key="GitExtensionsNativeToggleDisabledGlyphBrush" Color="#969696" />
           <SolidColorBrush x:Key="GitExtensionsNativeRadioInactiveCenterBrush" Color="#101010" />
@@ -1337,6 +1337,10 @@
         </Grid>
       </ControlTemplate>
     </Setter>
+  </Style>
+  <!-- Keep the caption clear of the indicator when the text runs toward it. -->
+  <Style Selector="CheckBox[FlowDirection=RightToLeft] /template/ ContentPresenter#PART_ToggleCaption">
+    <Setter Property="Margin" Value="4.5,0,-1.5,0" />
   </Style>
   <Style Selector="CheckBox.gitextensions-check-align-top">
     <Setter Property="Height" Value="NaN" />
@@ -2314,6 +2318,13 @@
     <Setter Property="MinHeight" Value="24" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-compact-list.gitextensions-settings-list-frame /template/ Border#border">
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeEditBorderBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-compact-list.gitextensions-native-checked-list CheckBox">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Height" Value="18" />
   </Style>
   <Style Selector="ListBox.gitextensions-compact-list ListBoxItem">
     <Setter Property="MinHeight" Value="0" />

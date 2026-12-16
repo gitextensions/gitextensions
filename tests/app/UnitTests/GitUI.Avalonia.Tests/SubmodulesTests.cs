@@ -142,6 +142,8 @@ public sealed class SubmodulesTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(repository.Module);
         using FormAddSubmodule form = new(commands);
+        form.AcceptButton.Should().BeNull();
+        form.FindControl<Button>("Add")!.IsDefault.Should().BeFalse();
         form.Show();
         ComboBox remote = form.FindControl<ComboBox>("Directory")!;
         TextBox local = form.FindControl<TextBox>("LocalPath")!;
