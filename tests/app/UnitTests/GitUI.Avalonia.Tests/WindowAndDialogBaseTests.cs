@@ -376,6 +376,19 @@ public sealed class WindowAndDialogBaseTests
     }
 
     [Test]
+    public void Window_positions_should_default_to_the_local_application_data_directory()
+    {
+        // parity-scaffolding: Check the real default without routing any reads or writes to the user's file.
+        [UnsafeAccessor(UnsafeAccessorKind.StaticField, Name = "ConfigFilePath")]
+        static extern ref string DefaultPath(WindowPositionList instance);
+
+        string path = DefaultPath(null!);
+        Path.GetFileName(path).Should().Be("WindowPositions.xml");
+        Path.GetDirectoryName(path).Should().Be(Path.TrimEndingDirectorySeparator(GitCommands.AppSettings.LocalApplicationDataPath.Value!));
+        WindowPositionList.ConfigFilePathProvider().Should().NotBe(path);
+    }
+
+    [Test]
     [NonParallelizable]
     public void Window_positions_should_recover_a_missing_or_invalid_store_and_replace_the_exact_name()
     {

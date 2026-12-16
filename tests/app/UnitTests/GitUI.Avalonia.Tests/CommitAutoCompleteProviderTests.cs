@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.Design;
+using System.Runtime.CompilerServices;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.Git.Extensions;
@@ -62,6 +63,32 @@ public sealed class CommitAutoCompleteProviderTests
             "NewWorker",
         ]);
     }
+
+    [Test]
+    public async Task CommitAutoCompleteProvider_should_return_no_words_after_a_failed_status_in_a_non_repository()
+    {
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
+        module.IsValidGitWorkingDir().Should().BeFalse();
+        CommitAutoCompleteProvider provider = new(() => module);
+        (await provider.GetAutoCompleteWordsAsync(CancellationToken.None)).Should().BeEmpty();
+    }
+
+    [Test]
+    [NonParallelizable]
+    public void CommitAutoCompleteProvider_should_read_the_configured_patterns_before_using_embedded_defaults()
+    {
+        using AppSettingsTestScope settings = new();
+        string path = Path.Join(AppSettings.ApplicationDataPath.Value!, "AutoCompleteRegexes.txt");
+        string[] custom = ["cs=FirstSymbol", "txt=SecondSymbol"];
+        File.WriteAllLines(path, custom);
+        ReadOrInitializeAutoCompleteRegexes(null!).Should().Equal(custom);
+        File.Delete(path);
+        ReadOrInitializeAutoCompleteRegexes(null!).Should().NotBeEmpty().And.NotContain(custom[0]);
+    }
+
+    // parity-scaffolding: Read the source file without replacing the process-wide lazy regex cache.
+    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "ReadOrInitializeAutoCompleteRegexes")]
+    private static extern IEnumerable<string> ReadOrInitializeAutoCompleteRegexes(CommitAutoCompleteProvider provider);
 
     [Test]
     public async Task CommitAutoCompleteProvider_should_honor_an_already_cancelled_request()

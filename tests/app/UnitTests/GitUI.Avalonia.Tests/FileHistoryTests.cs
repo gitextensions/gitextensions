@@ -137,6 +137,69 @@ public sealed class FileHistoryTests
     }
 
     [AvaloniaTest]
+    public async Task GitBlameParser_and_the_tracked_diff_should_agree_on_the_parent_line()
+    {
+        using GitModuleTestHelper repository = new(nameof(FileHistoryTests));
+        GitModule module = repository.Module;
+        const string name = "lines.txt";
+        repository.CreateRepoFile(name, "first\nsecond\nthird\n");
+        module.GitExecutable.RunCommand("add -- lines.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m original").Should().BeTrue();
+        GitRevision parent = new(module.GetCurrentCheckout());
+        repository.CreateRepoFile(name, "first\nupdated\ninserted\nthird\n");
+        module.GitExecutable.RunCommand("commit --quiet -am inserted").Should().BeTrue();
+        GitRevision child = new(module.GetCurrentCheckout()) { ParentIds = [parent.ObjectId] };
+        GitBlameParser parser = new(() => module);
+        parser.GetOriginalLineInPreviousCommit(parent, name, 3).Should().Be(3);
+        parser.GetOriginalLineInPreviousCommit(child, name, 4).Should().Be(3);
+
+        StringBuilder diff = new();
+        FileStatusItem item = new(parent, child, new GitItemStatus(name) { IsTracked = true, IsChanged = true });
+        await DiffProvider.AppendDiffsAsync(diff, [item], module, contextLines: 0);
+        diff.ToString().Should().Contain("@@ -2 +2,2 @@").And.Contain("+inserted");
+    }
+
+    [AvaloniaTest]
+    public void PatchFile_should_recognize_an_applied_patch_only_after_the_file_disappears()
+    {
+        PatchFile patch = new();
+        patch.Status.Should().BeEmpty();
+        patch.FullName = Path.Combine(_workingDirectory, "unapplied.patch");
+        File.WriteAllText(patch.FullName, "patch");
+        patch.Status.Should().BeEmpty();
+        File.Delete(patch.FullName);
+        patch.Status.Should().Be("Applied");
+        patch.IsSkipped = true;
+        patch.Status.Should().Be("Skipped");
+    }
+
+    [AvaloniaTest]
+    public void File_history_should_resolve_the_native_case_of_an_existing_path()
+    {
+        const string name = "History Document MixedCase.txt";
+        string original = Path.Combine(_workingDirectory, name);
+        File.WriteAllText(original, "tracked file");
+        string path = Path.Combine(_workingDirectory, name.ToLowerInvariant());
+        FormFileHistoryController controller = new();
+        if (OperatingSystem.IsWindows())
+        {
+            controller.TryGetExactPath(path, out string? resolved).Should().BeTrue();
+            Path.GetFileName(resolved).Should().Be(name);
+            File.ReadAllText(resolved!).Should().Be("tracked file");
+        }
+        else
+        {
+            controller.TryGetExactPath(original, out string? exact).Should().BeTrue();
+            exact.Should().Be(original);
+            if (!File.Exists(path))
+            {
+                controller.TryGetExactPath(path, out string? missing).Should().BeFalse();
+                missing.Should().BeNull();
+            }
+        }
+    }
+
+    [AvaloniaTest]
     [NonParallelizable]
     [TestCase("filehistory", false, true)]
     [TestCase("filehistory", true, true)]
