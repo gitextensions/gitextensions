@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -261,8 +262,15 @@ public sealed class IgnoreAttributesMailmapTests
     }
 
     [AvaloniaTest]
-    public async Task FormGitIgnore_should_add_defaults_without_writing_the_unnamed_draft()
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormGitIgnore_should_add_defaults_without_writing_the_unnamed_draft(bool customized)
     {
+        // parity-scaffolding: Redirect only the test host's lookup, leaving the user profile untouched.
+        [UnsafeAccessor(UnsafeAccessorKind.StaticField, Name = "DefaultIgnorePatternsFile")]
+        static extern ref string PatternsFile(FormGitIgnore instance);
+
         using GitModuleTestHelper repository = new(nameof(IgnoreAttributesMailmapTests));
         string path = Path.Combine(repository.Module.WorkingDir, ".gitignore");
         IGitUICommands commands = Substitute.For<IGitUICommands>();
@@ -271,20 +279,38 @@ public sealed class IgnoreAttributesMailmapTests
         form.Show();
         GitUI.Editor.FileViewer viewer = form.GetTestAccessor().Editor;
         viewer.HasFileName.Should().BeFalse();
-        string defaults = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GitExtensions/DefaultIgnorePatterns.txt");
-        string[] expected = File.Exists(defaults) ? File.ReadAllLines(defaults) : ["Thumbs.db", "*.obj", "*.pdb"];
+        string original = PatternsFile(null!);
+        original.Should().Be(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GitExtensions/DefaultIgnorePatterns.txt"));
+        string defaults = Path.Join(repository.Module.WorkingDir, "DefaultIgnorePatterns.txt");
+        string[] expected = customized ? ["# local defaults", "*.custom-build", "subfolder/"] : ["Thumbs.db", "*.obj", "*.pdb"];
+        if (customized)
+        {
+            File.WriteAllLines(defaults, expected);
+        }
+
         TaskCompletionSource loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
         viewer.TextLoaded += (_, _) => loaded.TrySetResult();
         try
         {
-            form.GetTestAccessor().AddDefault.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            if (expected.Length > 0)
+            PatternsFile(null!) = defaults;
+            try
             {
-                await loaded.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                form.GetTestAccessor().AddDefault.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             }
+            finally
+            {
+                PatternsFile(null!) = original;
+            }
+
+            await loaded.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
             string[] lines = viewer.GetText().Split(Environment.NewLine);
             expected.All(lines.Contains).Should().BeTrue();
+            if (customized)
+            {
+                lines.Should().NotContain("Thumbs.db");
+            }
+
             File.Exists(path).Should().BeFalse();
         }
         finally
