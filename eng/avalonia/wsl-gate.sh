@@ -222,6 +222,7 @@ run_flatpak_routes()
         FileStatusList_should_move_the_reviewed FileStatusList_should_preserve_exports
         FormCommit_should_start_file_drag FormBrowse_quick_revision_filter_should_reload
         FormFileHistory_should_allow_two FormCleanupRepository_should_block_filter
+        Remote_process_should_validate_the_configured Dubious_ownership_actions_should FormPull_should_resolve_the_configured_merge_ref
         TestGetPlinkCompatibleUrl Clone_should_block_source_input Tools_menu_should_keep_the_current
         Missing_git_find_action_should StartPushDialog_should_pull Selected_line_patch_failures_should
         Git_tools_folder_input_should Filtered_HEAD_should_place_art

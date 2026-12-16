@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.Loader;
+using System.Runtime.Versioning;
 using System.Text;
 using Avalonia.Headless.NUnit;
 using GitExtensions.Extensibility;
@@ -15,6 +16,23 @@ namespace GitExtensionsTests;
 [NonParallelizable]
 public sealed class VisualStudioDiscoveryTests
 {
+    [Test]
+    public void Visual_studio_integration_should_declare_windows_only_entry_points()
+    {
+        Type integration = typeof(VisualStudioIntegration);
+        const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        foreach (MemberInfo member in new MemberInfo[]
+        {
+            integration.GetMethod("OpenFile", flags)!,
+            integration.GetMethod("TryOpenFileInRunningInstance", flags)!,
+            integration.GetMethod("GetVisualStudioInstances", flags)!,
+            integration.GetNestedType("NativeMethods", BindingFlags.NonPublic)!,
+        })
+        {
+            member.GetCustomAttribute<SupportedOSPlatformAttribute>()!.PlatformName.Should().Be("windows");
+        }
+    }
+
     [Test]
     [Platform(Exclude = "Win")]
     public void Installer_path_should_be_unavailable_off_Windows()

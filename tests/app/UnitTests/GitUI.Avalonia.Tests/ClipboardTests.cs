@@ -12,6 +12,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Plugins.ReleaseNotesGenerator;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
@@ -48,6 +49,16 @@ public sealed class ClipboardTests
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
         UserEnvironmentInformation.Initialise("9999999999999999999999999999999999abcdef", isDirty: true);
     }
+
+    [AvaloniaTest]
+    public Task Release_notes_should_round_trip_native_html_through_the_main_window()
+        => WithMainWindowAsync(async mainWindow =>
+        {
+            const string fragment = "<b>Release notes \u2014 \u010D</b>";
+            HtmlFragment.CopyToClipboard(fragment);
+            (await mainWindow.Clipboard!.TryGetTextAsync()).Should().Be(fragment);
+            HtmlFragment.FromClipboard().Fragment.Should().Be(fragment);
+        });
 
     [AvaloniaTest]
     public Task FormAbout_copy_button_should_use_the_installed_clipboard_and_production_main_window()

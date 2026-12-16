@@ -39,7 +39,15 @@ internal partial class HtmlFragment
         string? rawClipboardText = ClipboardHtml.Data.Format == ClipboardHtmlFormat.Utf8Bytes
             ? Decode(ThreadHelper.JoinableTaskFactory.Run(() => clipboard.TryGetValueAsync(LinuxHtmlFormat)))
             : ThreadHelper.JoinableTaskFactory.Run(() => clipboard.TryGetValueAsync(HtmlStringFormat));
-        return new HtmlFragment(rawClipboardText ?? throw new FormatException("No HTML data specified"));
+        if (rawClipboardText is null)
+        {
+            throw new FormatException("No HTML data specified");
+        }
+
+        // Only Windows supplies CF_HTML offsets. Wrap a native HTML fragment for the original parser.
+        return new HtmlFragment(ClipboardHtml.Data.Format == ClipboardHtmlFormat.WindowsHeader
+            ? rawClipboardText
+            : CreateHtmlFormatClipboardText(rawClipboardText));
 
         static string? Decode(byte[]? value) => value is null ? null : Encoding.UTF8.GetString(value);
     }

@@ -157,6 +157,39 @@ public sealed class NBugReportsDecisionRouteTests
         return CurrentObservation;
     }
 
+    [Test]
+    public void Dubious_ownership_actions_should_use_the_current_page_once()
+    {
+        ProbeObservation previous = CurrentObservation;
+        WinFormsShims.IOsShell shell = WinFormsShims.ShimHost.OsShell;
+        IGitExecutorProvider? provider = BugReportInvoker.ExecutorProvider;
+        Action<Window?, string?> presenter = GitExtensionsTests.BugReportTestSupport.RepositoryPresenter;
+        try
+        {
+            WinFormsShims.ShimHost.OsShell = new RecordingOsShell();
+            BugReportInvoker.ExecutorProvider = CreateGitExecutorProvider();
+            GitExtensionsTests.BugReportTestSupport.RepositoryPresenter = (_, workingDirectory) =>
+            {
+                CurrentObservation.RepositoryCount++;
+                CurrentObservation.RepositoryWorkingDirectory = workingDirectory;
+            };
+            foreach (string scenario in new[] { "dubious-ownership-open", "dubious-ownership-trust", "dubious-ownership-help" })
+            {
+                CurrentObservation = new ProbeObservation { Scenario = scenario };
+                TaskDialogPage page = UIReporter.TestAccessor.CreateDubiousOwnershipReport(CreateDubiousOwnershipException());
+                SelectButton(scenario, page).PerformClick();
+                AssertObservation(CurrentObservation);
+            }
+        }
+        finally
+        {
+            GitExtensionsTests.BugReportTestSupport.RepositoryPresenter = presenter;
+            BugReportInvoker.ExecutorProvider = provider;
+            WinFormsShims.ShimHost.OsShell = shell;
+            CurrentObservation = previous;
+        }
+    }
+
     private static ProbeObservation CurrentObservation { get; set; } = null!;
 
     private static TaskDialogButton SelectButton(string scenario, TaskDialogPage page)

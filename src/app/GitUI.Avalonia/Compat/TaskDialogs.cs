@@ -22,7 +22,9 @@ public class TaskDialogButton
     public static TaskDialogButton No { get; } = new("No");
     public static TaskDialogButton Cancel { get; } = new("Cancel");
     public static TaskDialogButton Close { get; } = new("Close");
-    public static TaskDialogButton Help { get; } = new("Help");
+
+    // Help carries a page-specific Click handler. A shared instance would invoke every previous page.
+    public static TaskDialogButton Help => new("Help");
 
     public TaskDialogButton(string? text = null, string? descriptionText = null)
     {
