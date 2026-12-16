@@ -77,9 +77,12 @@ internal sealed class CompositionViewEvidence
                     string[] issues = Issues(row, kind == "state");
                     if (kind == "state" && issues.Length == 0)
                     {
-                        foreach (string check in CompositionEvidence.ReadStrings(row, "Checks"))
+                        // Only a successfully rendered and fully exercised scope can witness a code-built
+                        // view, its actual base types or the bindings which produced its controls.
+                        IEnumerable<string> checkedTypes = CompositionEvidence.ReadStrings(row, "Checks")
+                            .Select(check => check.Split(' ', 3)[1].Split('#')[0]);
+                        foreach (string type in checkedTypes.Concat(CompositionEvidence.ReadStrings(row, "Owners")))
                         {
-                            string type = check.Split(' ', 3)[1].Split('#')[0];
                             if (!_consumers.TryGetValue((platform, type), out HashSet<string>? consumers))
                             {
                                 consumers = new(StringComparer.Ordinal);

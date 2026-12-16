@@ -44,7 +44,6 @@
                      Grid.Row="1" Grid.Column="1"
                      Height="23"
                      Margin="3"
-                     Background="{DynamicResource GitExtensionsWindowBackgroundBrush}"
                      VerticalAlignment="Center"
                      TabIndex="1" />
 
@@ -59,7 +58,6 @@
             <TextBox x:Name="_NO_TRANSLATE_textCommitTemplateText"
                      Grid.Row="2" Grid.RowSpan="2" Grid.Column="1"
                      Margin="3"
-                     Background="{DynamicResource GitExtensionsWindowBackgroundBrush}"
                      AcceptsReturn="True"
                      TextWrapping="Wrap"
                      VerticalContentAlignment="Top"
@@ -107,7 +105,6 @@
                            Grid.Row="0" Grid.Column="1"
                            Width="60" Height="23"
                            Margin="3"
-                           Background="{DynamicResource GitExtensionsWindowBackgroundBrush}"
                            HorizontalAlignment="Left"
                            VerticalAlignment="Center"
                            Minimum="0" Maximum="100"
@@ -125,7 +122,6 @@
                            Grid.Row="1" Grid.Column="1"
                            Width="60" Height="23"
                            Margin="3"
-                           Background="{DynamicResource GitExtensionsWindowBackgroundBrush}"
                            HorizontalAlignment="Left"
                            VerticalAlignment="Center"
                            Minimum="0" Maximum="100"
@@ -160,7 +156,6 @@
                      Grid.Row="3" Grid.Column="1"
                      Height="23"
                      Margin="3"
-                     Background="{DynamicResource GitExtensionsWindowBackgroundBrush}"
                      VerticalAlignment="Center"
                      TabIndex="14" />
 
@@ -205,14 +200,12 @@
     <Grid x:Name="ControlsPanel"
           Grid.Row="1"
           Height="41"
-          Background="{DynamicResource GitExtensionsPanelBackgroundBrush}"
           ColumnDefinitions="*,75,6,75,13">
       <Button x:Name="buttonOk"
               Grid.Column="1"
               Classes="gitextensions-dialog-action"
               Width="75" Height="25"
               Margin="0,8"
-              Background="{DynamicResource GitExtensionsPanelBackgroundBrush}"
               Content="OK"
               IsDefault="True" />
       <Button x:Name="buttonCancel"
@@ -220,7 +213,6 @@
               Classes="gitextensions-dialog-action"
               Width="75" Height="25"
               Margin="0,8"
-              Background="{DynamicResource GitExtensionsPanelBackgroundBrush}"
               Content="Cancel"
               IsCancel="True" />
     </Grid>

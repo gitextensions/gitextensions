@@ -323,14 +323,33 @@ public sealed partial class PreviewabilityTests
     private static PreviewabilityResult RenderView(ViewDescriptor view, Action<Window, Control>? inspect)
     {
         Type viewType = view.ViewType ?? throw new TypeLoadException($"Could not resolve {view.ClassName}.");
-        Control control = (Control)(Activator.CreateInstance(viewType)
+        Control control = view.Create?.Invoke() ?? (Control)(Activator.CreateInstance(viewType)
             ?? throw new InvalidOperationException($"Could not construct {view.ClassName}."));
         using IDisposable? disposable = control as IDisposable;
+        if (inspect is not null)
+        {
+            SupplyAuditCommands(control);
+        }
+
         Control? content = control;
         if (control is Window window)
         {
             content = window.Content as Control;
             window.Content = null;
+        }
+
+        if (view.Create is not null && control is MenuItem item)
+        {
+            content = new Menu { Items = { item } };
+        }
+
+        if (control is GitUI.ConsoleEmulation.PlainText.PlainTextConsoleCommandRunner runner)
+        {
+            // Match the output panel in FormStatus and render text in the actual redirected editor.
+            Panel panel = new() { Children = { runner } };
+            panel.Classes.Add("gitextensions-process-output");
+            ((AvaloniaEdit.TextEditor)runner.Content!).Text = "git status";
+            content = panel;
         }
 
         if (content is null)
@@ -545,7 +564,8 @@ public sealed partial class PreviewabilityTests
     private sealed record ViewDescriptor(
         string Path,
         string ClassName,
-        Type? ViewType);
+        Type? ViewType,
+        Func<Control>? Create = null);
 
     private sealed class DesignPreviewApplication : Application
     {

@@ -601,9 +601,11 @@ public sealed class CompositionEvidenceTests
 
         CompositionViewEvidence views = new(root, "checks/receipt.json");
         views.Consumers("Button").Should().Equal("src/View.axaml");
+        views.Consumers("GitUI.Binding").Should().Equal("src/View.axaml");
         views.Consumers("OtherButton").Should().BeEmpty();
         File.WriteAllText(linux, Results(controls: 2));
         new CompositionViewEvidence(root, "checks/receipt.json").Consumers("Button").Should().BeEmpty();
+        new CompositionViewEvidence(root, "checks/receipt.json").Consumers("GitUI.Binding").Should().BeEmpty();
         Run().StateIssues.Should().ContainSingle().Which.Should().Contain("unmeasured controls");
         File.WriteAllText(linux, Results(controls: 0));
         Run().StateIssues.Should().ContainSingle().Which.Should().Contain("linux state");
@@ -656,7 +658,7 @@ public sealed class CompositionEvidenceTests
                   <Output><StdOut>{{themes}}</StdOut></Output>
                 </UnitTestResult>
                 <UnitTestResult testName="State_audit_should_measure_the_realized_controls_in_each_view" outcome="Passed">
-                  <Output><StdOut>state-audit {"Path":"src/View.axaml","Frame":"passed","Controls":{{controls}},"Checked":1,"Checks":["1 Button#save disabled GitExtensionsDisabledForegroundBrush Gray"],"Issues":[],"Passed":true}</StdOut></Output>
+                  <Output><StdOut>state-audit {"Path":"src/View.axaml","Frame":"passed","Controls":{{controls}},"Checked":1,"Owners":["GitUI.Binding"],"Checks":["1 Button#save disabled GitExtensionsDisabledForegroundBrush Gray"],"Issues":[],"Passed":true}</StdOut></Output>
                 </UnitTestResult>
                 </Results></TestRun>
                 """;

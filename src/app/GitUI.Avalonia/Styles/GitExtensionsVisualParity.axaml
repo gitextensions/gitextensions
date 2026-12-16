@@ -923,11 +923,13 @@
   <Style Selector="TextBox:focus">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
   </Style>
-  <Style Selector="TextBox:disabled /template/ Border#PART_BorderElement,
-                   TextBox:focus:not(:error) /template/ Border#PART_BorderElement">
+  <Style Selector="TextBox:focus:not(:error) /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{Binding $parent[TextBox].Background}" />
   </Style>
+  <!-- An explicit enabled fill outranks a disabled setter on the edit itself. Paint disabled chrome
+       on the template part, leaving the more specific embedded and fixed-fill styles below in control. -->
   <Style Selector="TextBox:disabled /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeEditBorderBrush}" />
   </Style>
   <Style Selector="TextBox:disabled">
@@ -980,6 +982,15 @@
   <Style Selector="TextBox.gitextensions-borderless-readonly">
     <Setter Property="Background" Value="{StaticResource GitExtensionsTransparentBrush}" />
     <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="TextBox.gitextensions-borderless-readonly:disabled /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsTransparentBrush}" />
+  </Style>
+  <Style Selector="TextBox.gitextensions-native-readonly-surface">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDisabledEditBackgroundBrush}" />
+  </Style>
+  <Style Selector="TextBox.gitextensions-control-light-light-edit">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorControlLightLightBrush}" />
   </Style>
   <Style Selector="TextBlock.gitextensions-info-label">
     <Setter Property="Padding" Value="7,5" />
@@ -3717,6 +3728,9 @@
   <Style Selector="Menu > MenuItem:disabled:pointerover /template/ Border#PART_LayoutRoot,
                    Menu > MenuItem:disabled:selected /template/ Border#PART_LayoutRoot">
     <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Menu > MenuItem:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
   </Style>
   <Style Selector="Menu > MenuItem:disabled /template/ ContentPresenter#PART_HeaderPresenter">
     <Setter Property="Foreground" Value="{Binding $parent[MenuItem].Foreground}" />

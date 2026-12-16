@@ -13,6 +13,8 @@ internal class SettingControlBindingsCaptureSurface : Grid
 {
     private readonly Grid _layout = new();
 
+    internal HashSet<Type> BindingTypes { get; } = [];
+
     public SettingControlBindingsCaptureSurface()
         : this(useNullAndInvalidValues: false)
     {
@@ -45,6 +47,7 @@ internal class SettingControlBindingsCaptureSurface : Grid
         CredentialsSetting credentials = new("Credentials", "Credentials", () => null);
         PluginSettingBinding credentialsBinding = SettingControlBindingsProvider.CreateControlBinding(credentials);
         Control credentialsControl = credentialsBinding.GetControl();
+        BindingTypes.Add(credentialsBinding.GetType());
         credentialsControl.Name = "credentialsControl";
         if (useNullAndInvalidValues)
         {
@@ -70,6 +73,7 @@ internal class SettingControlBindingsCaptureSurface : Grid
     {
         PluginSettingBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
         Control control = binding.GetControl();
+        BindingTypes.Add(binding.GetType());
         control.Name = name;
         binding.LoadSetting(settings);
         AddControl(caption, control);

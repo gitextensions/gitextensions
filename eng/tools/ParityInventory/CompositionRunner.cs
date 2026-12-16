@@ -152,6 +152,7 @@ internal static class CompositionRunner
             }
 
             string[] stateViews = inspection.Views;
+            string[] themeViews = inspection.Views;
             string? reason = null;
             if (stateViews.Length == 0 && views is not null)
             {
@@ -171,7 +172,16 @@ internal static class CompositionRunner
                 else if (CompositionEvidence.ReadStrings(mapping, "typeNames") is [string fullName]
                     && uniqueTypes.Contains(fullName.Split('.').Last()))
                 {
-                    stateViews = views.Consumers(fullName.Split('.').Last());
+                    stateViews = views.Consumers(fullName);
+                    if (stateViews.Length == 0)
+                    {
+                        stateViews = views.Consumers(fullName.Split('.').Last());
+                    }
+                    else if (!inspection.CustomDrawing)
+                    {
+                        // The same measured scope must also render in all three palettes on both systems.
+                        themeViews = stateViews;
+                    }
                 }
             }
 
@@ -182,7 +192,7 @@ internal static class CompositionRunner
                 .. unresolved,
                 .. nativeIssues,
                 .. inspection.Issues.Except(unresolved, StringComparer.Ordinal),
-                .. views?.Check(inspection.Views, state: false) ?? ["Missing theme audit."],
+                .. views?.Check(themeViews, state: false) ?? ["Missing theme audit."],
             ];
             JsonObject axes = component["axes"]!.AsObject();
             if (layoutIssues.Count > 0 && axes["visual"] is JsonObject visual
@@ -298,7 +308,7 @@ internal static class CompositionRunner
 
             component["complete"] = _axisNames.All(axis => CompositionEvidence.ReadString(axes[axis]!.AsObject(), "status") is "verified" or "notApplicable");
             decisions.Add(new CompositionRow(source, twin, decision.Families, decision.ViewIssues, decision.PlatformIssues,
-                granted, inspection, stateIssues, themeIssues, needsNative, stateViews, reason, [.. layoutIssues], decision.PlatformSites));
+                granted, inspection, stateIssues, themeIssues, needsNative, stateViews, themeViews, reason, [.. layoutIssues], decision.PlatformSites));
         }
 
         CompositionResult result = new(commit, familyManifest, proofs.PlatformEvidence, [.. proofs.VerifiedFamilies.Order(StringComparer.Ordinal)], decisions);
@@ -436,6 +446,7 @@ internal sealed record CompositionRow(
     string[] ThemeIssues,
     bool RequiresNativeReview,
     string[] StateViews,
+    string[] ThemeViews,
     string? StateNotApplicable,
     string[] LayoutIssues,
     IReadOnlyList<PlatformSite> PlatformSites);
