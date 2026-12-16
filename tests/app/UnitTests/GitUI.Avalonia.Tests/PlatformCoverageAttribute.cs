@@ -13,7 +13,7 @@ namespace GitExtensionsTests;
 internal sealed class PlatformCoverageAttribute : Attribute, ITestAction
 {
     private static readonly string? Prefix = Environment.GetEnvironmentVariable("GE_PLATFORM_COVERAGE");
-    private readonly Dictionary<string, Counters> _modules = new(StringComparer.Ordinal);
+    private readonly List<Counters> _modules = [];
     private readonly HashSet<Assembly> _inspected = [];
     private string? _identifier;
     private string? _running;
@@ -32,7 +32,7 @@ internal sealed class PlatformCoverageAttribute : Attribute, ITestAction
         _running = test.Id;
 
         FindTrackers(Prefix);
-        foreach (Counters module in _modules.Values)
+        foreach (Counters module in _modules)
         {
             module.Hits.CopyTo(module.Before, 0);
         }
@@ -53,21 +53,24 @@ internal sealed class PlatformCoverageAttribute : Attribute, ITestAction
         try
         {
             FindTrackers(Prefix);
-            Dictionary<string, List<int>> hits = new(StringComparer.Ordinal);
-            foreach ((string name, Counters module) in _modules)
+            Dictionary<string, HashSet<int>> hits = new(StringComparer.Ordinal);
+            // Isolated load contexts can load the same instrumented module more than once.
+            // Compare each instance to its own snapshot before combining hits for this case.
+            foreach (Counters module in _modules)
             {
-                List<int> changed = [];
+                HashSet<int>? changed = null;
                 for (int index = 0; index < module.Hits.Length; index++)
                 {
                     if (module.Hits[index] > module.Before[index])
                     {
+                        if (changed is null && !hits.TryGetValue(module.Name, out changed))
+                        {
+                            changed = [];
+                            hits.Add(module.Name, changed);
+                        }
+
                         changed.Add(index);
                     }
-                }
-
-                if (changed.Count != 0)
-                {
-                    hits.Add(name, changed);
                 }
             }
 
@@ -107,10 +110,10 @@ internal sealed class PlatformCoverageAttribute : Attribute, ITestAction
             Type? tracker = assembly.DefinedTypes.SingleOrDefault(type => type.Name == $"{name}_{_identifier}");
             if (tracker?.GetField("HitsArray", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null) is int[] hits)
             {
-                _modules.Add(name, new Counters(hits, new int[hits.Length]));
+                _modules.Add(new Counters(name, hits, new int[hits.Length]));
             }
         }
     }
 
-    private sealed record Counters(int[] Hits, int[] Before);
+    private sealed record Counters(string Name, int[] Hits, int[] Before);
 }
