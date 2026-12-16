@@ -498,7 +498,10 @@ public sealed class ApplyPatchTests
             Border face = action.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_NativeButtonChrome");
             bool enabled = action == form.Resolved ? resolved : !resolved;
             action.IsEffectivelyEnabled.Should().Be(enabled);
-            palette.Check(() => face.Background, enabled ? "GitExtensionsNativeButtonBackgroundBrush" : "GitExtensionsNativeButtonDisabledBackgroundBrush");
+            palette.Check(
+                () => face.Background,
+                enabled ? "GitExtensionsNativeButtonBackgroundBrush" : "GitExtensionsNativeButtonDisabledBackgroundBrush",
+                action == form.Mergetool ? "GitExtensionsKnownColorControlDarkBrush" : null);
         }
 
         if (!resolved)

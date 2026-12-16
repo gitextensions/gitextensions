@@ -108,7 +108,7 @@ public class GitExtensionsDialog : GitModuleForm
 
         // Lighten up the control panel
         // The right-aligned Avalonia button stack covers only its buttons. Paint the dock behind its margins as well.
-        if (controlsPanel is StackPanel { Parent: DockPanel dock } && controlsPanel.Classes.Contains("gitextensions-dialog-controls"))
+        if (controlsPanel is Panel { Parent: DockPanel dock } && controlsPanel.Classes.Contains("gitextensions-dialog-controls"))
         {
             SetPanelBackground(dock, "GitExtensionsDialogControlsBackgroundBrush");
         }

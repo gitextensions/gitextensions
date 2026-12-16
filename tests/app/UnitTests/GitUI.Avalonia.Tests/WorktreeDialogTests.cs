@@ -74,6 +74,7 @@ public sealed class WorktreeDialogTests
         WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
         double left = accessor.Branches.TranslatePoint(default, form)!.Value.X;
         accessor.WorktreeDirectory.TranslatePoint(default, form)!.Value.X.Should().BeApproximately(left, 1);
+        accessor.NewBranchName.Classes.Should().Contain("gitextensions-native-disabled-edit");
         form.FindControl<TextBox>("txtNewBranchName")!.TranslatePoint(default, form)!.Value.X.Should().BeApproximately(left, 1);
 
         StackPanel footer = form.FindControl<StackPanel>("ControlsPanel")!;
@@ -736,6 +737,9 @@ public sealed class WorktreeDialogTests
             Dispatcher.UIThread.RunJobs();
             form.UpdateLayout();
             ListBox worktrees = form.FindControl<ListBox>("Worktrees")!;
+            worktrees.IsKeyboardFocusWithin.Should().BeTrue();
+            Grid footer = form.FindControl<Grid>("ControlsPanel")!;
+            ((DockPanel)footer.Parent!).Background.Should().BeSameAs(footer.Background);
             TextBlock id = worktrees.GetVisualDescendants().OfType<TextBlock>()
                 .Single(block => block.Text == main.Sha1);
 

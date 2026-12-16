@@ -15,6 +15,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.Plugins.GitImpact;
 using GitExtUtils;
+using GitExtUtils.GitUI.Theming;
 using GitUI;
 using GitUI.Compat;
 using Microsoft.VisualStudio.Threading;
@@ -276,6 +277,8 @@ public sealed class GitImpactPluginTests
             accessor.PathCount.Should().Be(1);
             accessor.GraphWidth.Should().Be(170);
             control.Authors.Should().Equal("Alice");
+            System.Drawing.Color author = System.Drawing.Color.FromArgb("Alice".GetHashCode() | unchecked((int)0xFF000000)).AdaptBackColor();
+            control.GetAuthorColor("Alice").Should().Be(Color.FromArgb(author.A, author.R, author.G, author.B));
             control.GetAuthorInfo("Alice").Should().BeEquivalentTo(new ImpactLoader.DataPoint(2, 12, 3));
             invalidated.Should().Be(1);
             window.CaptureRenderedFrame().Should().NotBeNull();

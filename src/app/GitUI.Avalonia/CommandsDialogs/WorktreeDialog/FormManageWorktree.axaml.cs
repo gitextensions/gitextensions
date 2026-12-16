@@ -31,6 +31,9 @@ public partial class FormManageWorktree : GitExtensionsDialog
     {
         InitializeComponent();
         WireControls();
+
+        // Worktrees.Select() takes effect when the native list is attached.
+        ActiveControl = Worktrees;
         AcceptButton = buttonOpenSelectedWorktree;
         InitializeComplete();
     }

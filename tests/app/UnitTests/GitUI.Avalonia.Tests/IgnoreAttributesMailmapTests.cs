@@ -222,6 +222,8 @@ public sealed class IgnoreAttributesMailmapTests
         FormGitIgnore form = new();
         DialogTestSupport.GitIgnoreAccessor accessor = form.GetTestAccessor();
 
+        form.FindControl<HyperlinkButton>("lnkGitIgnorePatterns")!.Classes.Should().Contain("gitextensions-system-link");
+        form.FindControl<HyperlinkButton>("lnkGitIgnoreGenerate")!.Classes.Should().Contain("gitextensions-system-link");
         accessor.Editor.Should().NotBeNull();
         accessor.Save.Should().NotBeNull();
         accessor.AddDefault.Should().NotBeNull();

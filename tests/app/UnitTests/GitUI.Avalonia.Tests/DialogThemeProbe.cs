@@ -22,7 +22,7 @@ internal sealed class DialogThemeProbe : IDisposable
         Application.Current!.RequestedThemeVariant = _originalVariant;
     }
 
-    internal void Check(Func<IBrush?> read, string key)
+    internal void Check(Func<IBrush?> read, string lightKey, string? darkKey = null)
     {
         Application application = Application.Current!;
         foreach (ThemeId theme in new[] { ThemeId.DefaultLight, ThemeId.DefaultDark })
@@ -30,6 +30,7 @@ internal sealed class DialogThemeProbe : IDisposable
             AppSettings.ThemeId = theme;
             AvaloniaThemeSettings.ApplyAppSettings();
             Dispatcher.UIThread.RunJobs();
+            string key = theme == ThemeId.DefaultLight ? lightKey : darkKey ?? lightKey;
             application.TryGetResource(key, application.ActualThemeVariant, out object? expected).Should().BeTrue();
             ISolidColorBrush brush = read().Should().BeAssignableTo<ISolidColorBrush>().Which;
             brush.Should().BeSameAs(expected);

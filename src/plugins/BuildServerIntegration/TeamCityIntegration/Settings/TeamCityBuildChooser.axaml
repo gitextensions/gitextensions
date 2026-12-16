@@ -13,7 +13,7 @@
         RowDefinitions="*,Auto"
         RowSpacing="13">
     <TreeView x:Name="treeViewTeamCityProjects"
-              Classes="gitextensions-native-tree"
+              Classes="gitextensions-native-tree gitextensions-explorer-tree gitextensions-hide-tree-selection"
               Background="{DynamicResource GitExtensionsWindowBackgroundBrush}"
               BorderBrush="{DynamicResource GitExtensionsControlBorderBrush}"
               BorderThickness="1" />
@@ -22,6 +22,7 @@
           Height="22"
           ColumnDefinitions="112,56,*,56,112">
       <Button x:Name="buttonCancel"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               Grid.Column="1"
               Padding="4,0"
               HorizontalAlignment="Stretch"
@@ -29,11 +30,11 @@
               IsCancel="True"
               Content="Cancel" />
       <Button x:Name="buttonOK"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               Grid.Column="3"
               Padding="4,0"
               HorizontalAlignment="Stretch"
               HorizontalContentAlignment="Center"
-              IsDefault="True"
               IsEnabled="False"
               Content="OK" />
     </Grid>

@@ -172,7 +172,7 @@ internal static class AvaloniaThemeResources
             ? DrawingColor.FromArgb(59, 59, 59)
             : DrawingColor.FromArgb(229, 229, 229);
         DrawingColor nativeTabSelectedBackground = isDark ? control : window;
-        DrawingColor nativeTabPageBackground = isDark ? control : DrawingColor.FromArgb(246, 246, 246);
+        DrawingColor nativeTabPageBackground = isDark ? control : DrawingColor.FromArgb(249, 249, 249);
         DrawingColor highlight = ResolveSystemColor(settings, KnownColor.Highlight);
         DrawingColor highlightText = ResolveSystemColor(settings, KnownColor.HighlightText);
         DrawingColor dataGridViewSelectionBackground = highlight;
@@ -349,6 +349,10 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeButtonPressedBackgroundBrush", nativeButtonPressedBackground);
         SetBrush(resources, "GitExtensionsNativeButtonPressedBorderBrush", nativeButtonPressedBorder);
         SetBrush(resources, "GitExtensionsNativeButtonDisabledBackgroundBrush", nativeButtonDisabledBackground);
+
+        // ThemeFix changes Standard buttons to Flat in dark mode, exposing Designer BackColor.
+        resources["GitExtensionsControlDarkActionBrush"] = resources[isDark ? "GitExtensionsKnownColorControlDarkBrush" : "GitExtensionsNativeButtonBackgroundBrush"];
+        resources["GitExtensionsControlDarkDisabledActionBrush"] = resources[isDark ? "GitExtensionsKnownColorControlDarkBrush" : "GitExtensionsNativeButtonDisabledBackgroundBrush"];
         SetBrush(resources, "GitExtensionsNativeButtonDisabledBorderBrush", nativeButtonDisabledBorder);
         SetBrush(resources, "GitExtensionsNativeButtonDisabledForegroundBrush", isDark ? nativeButtonDisabledForeground : ResolveNativeSystemColor(false, KnownColor.GrayText));
         SetBrush(resources, "GitExtensionsNativeSecondaryButtonDisabledForegroundBrush", nativeButtonDisabledForeground);

@@ -158,13 +158,10 @@ public partial class FormFormatPatch : GitModuleForm
     private void WireEvents()
     {
         Closed += (_, _) => ((IDisposable)RevisionGrid).Dispose();
-        EventHandler? focusInitialControl = null;
-        focusInitialControl = (_, _) =>
-        {
-            Activated -= focusInitialControl;
-            OutputPath.Focus();
-        };
-        Activated += focusInitialControl;
+
+        // The embedded grid loads asynchronously. The path owns initial focus while that load finishes.
+        ActiveControl = OutputPath;
+        RevisionGrid.CanFocusRevisionGridWhenShown = () => !OutputPath.IsKeyboardFocusWithin;
         Browse.Click += Browse_Click;
         FormatPatch.Click += FormatPatch_Click;
     }

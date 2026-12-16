@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
@@ -26,6 +28,70 @@ public static class ListGridLines
             line.HorizontalAlignment = HorizontalAlignment.Right;
             Grid.SetColumn(line, column);
             row.Children.Add(line);
+        }
+    }
+
+    /// <summary>
+    ///  Tracks the current column for a DataGridView with cell selection. The ListBox owns the row.
+    /// </summary>
+    public static Action<Grid> TrackCellSelection(ListBox list)
+    {
+        int column = 0;
+        list.Classes.Add("gitextensions-cell-select");
+        list.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+        {
+            if (e.Source is Visual visual && visual.FindAncestorOfType<ListBoxItem>() is { } item
+                && item.GetVisualDescendants().OfType<Grid>().FirstOrDefault(IsDataRow) is { } row)
+            {
+                double x = e.GetPosition(row).X;
+                for (int index = 0; index < row.ColumnDefinitions.Count; index++)
+                {
+                    x -= row.ColumnDefinitions[index].ActualWidth;
+                    if (x < 0)
+                    {
+                        SelectColumn(index);
+                        break;
+                    }
+                }
+            }
+        }, RoutingStrategies.Tunnel);
+        list.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Left or Key.Right
+                && list.SelectedIndex >= 0 && list.ContainerFromIndex(list.SelectedIndex) is ListBoxItem item
+                && item.GetVisualDescendants().OfType<Grid>().FirstOrDefault(IsDataRow) is { } row)
+            {
+                SelectColumn(Math.Clamp(column + (e.Key == Key.Left ? -1 : 1), 0, row.ColumnDefinitions.Count - 1));
+                e.Handled = true;
+            }
+        }, RoutingStrategies.Tunnel);
+        return row =>
+        {
+            row.Classes.Add("gitextensions-cell-row");
+            Border highlight = new() { IsHitTestVisible = false, Classes = { "gitextensions-cell-highlight" } };
+            row.Children.Insert(0, highlight);
+            row.AttachedToVisualTree += (_, _) => Update(row);
+            Update(row);
+        };
+
+        static bool IsDataRow(Grid row) => row.Classes.Contains("gitextensions-cell-row");
+
+        void SelectColumn(int index)
+        {
+            column = index;
+            foreach (Grid row in list.GetVisualDescendants().OfType<Grid>().Where(IsDataRow))
+            {
+                Update(row);
+            }
+        }
+
+        void Update(Grid row)
+        {
+            Grid.SetColumn(row.Children[0], column);
+            foreach (TextBlock text in row.Children.OfType<TextBlock>())
+            {
+                text.Classes.Set("gitextensions-current-cell", Grid.GetColumn(text) == column);
+            }
         }
     }
 

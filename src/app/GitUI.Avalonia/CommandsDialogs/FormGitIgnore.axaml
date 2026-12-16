@@ -68,7 +68,7 @@
                 TabIndex="5">
           <!-- Avalonia HyperlinkButton replaces the original LinkLabel. -->
           <HyperlinkButton x:Name="lnkGitIgnoreGenerate"
-                           Classes="gitextensions-native-link-label"
+                           Classes="gitextensions-native-link-label gitextensions-system-link"
                            Canvas.Left="62"
                            Canvas.Top="2"
                            Width="197"
@@ -77,7 +77,7 @@
                            TabIndex="7"
                            Content="Generate a custom ignore file for git" />
           <HyperlinkButton x:Name="lnkGitIgnorePatterns"
-                           Classes="gitextensions-native-link-label"
+                           Classes="gitextensions-native-link-label gitextensions-system-link"
                            Canvas.Left="125"
                            Canvas.Top="21"
                            Width="134"

@@ -95,7 +95,7 @@
         <ListBox x:Name="BranchesGrid"
                  Classes="gitextensions-read-only-rows gitextensions-data-grid-rows gitextensions-dense-items"
                  Grid.Row="1"
-                 SelectionMode="Single">
+                 SelectionMode="AlwaysSelected">
           <ListBox.Styles>
             <Style Selector="ListBox.gitextensions-read-only-rows CheckBox">
               <Setter Property="IsEnabled" Value="False" />
