@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Xml.Linq;
 
 namespace GitExtensions.ParityInventory;
 
@@ -90,7 +91,14 @@ internal static class CompositionRunner
             foreach (string path in paths)
             {
                 string resolved = CompositionEvidence.Resolve(repository, path);
-                if (File.Exists(resolved))
+                if (!File.Exists(resolved) && path == twin
+                    && CompositionEvidence.ReadString(mapping, "analysisStatus") == "linkedExact"
+                    && HasCompileLink(repository, source, twin))
+                {
+                    // The sequence points in the assembly refer to the physical file, not its logical project name.
+                    files.Add(source, File.ReadAllText(CompositionEvidence.Resolve(repository, source)));
+                }
+                else if (File.Exists(resolved))
                 {
                     files.Add(path, File.ReadAllText(resolved));
                 }
@@ -100,7 +108,9 @@ internal static class CompositionRunner
                 }
             }
 
-            if (CompositionEvidence.ReadString(mapping, "analysisStatus") == "unsupported")
+            if (CompositionEvidence.ReadString(mapping, "analysisStatus") == "unsupported"
+                && !(files.Count == 1 && twin.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+                     && files.TryGetValue(twin, out string? text) && CompositionEligibility.IsSelfContainedDeclaration(text)))
             {
                 unresolved.Add("The inventory could not resolve the complete set of twin parts.");
             }
@@ -318,6 +328,47 @@ internal static class CompositionRunner
                 ];
             }
         }
+    }
+
+    internal static bool HasCompileLink(string repository, string source, string twin)
+    {
+        string original = CompositionEvidence.Resolve(repository, source);
+        string logical = CompositionEvidence.Resolve(repository, twin);
+        if (!File.Exists(original) || !source.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        string root = Path.GetFullPath(repository);
+        for (DirectoryInfo? directory = Directory.GetParent(logical); directory is not null && directory.FullName != root; directory = directory.Parent)
+        {
+            if (!directory.Exists)
+            {
+                continue;
+            }
+
+            string[] projects = Directory.GetFiles(directory.FullName, "*.csproj");
+            if (projects.Length == 0)
+            {
+                continue;
+            }
+
+            if (projects.Length != 1)
+            {
+                return false;
+            }
+
+            XElement project = XDocument.Load(projects[0]).Root!;
+            return project.Elements("ItemGroup").Where(group => group.Attribute("Condition") is null)
+                .SelectMany(group => group.Elements("Compile"))
+                .Any(item => item.Attribute("Condition") is null && item.Attribute("Exclude") is null
+                    && Matches(item.Attribute("Include"), original) && Matches(item.Attribute("Link"), logical));
+
+            bool Matches(XAttribute? attribute, string path) =>
+                attribute is not null && Path.GetFullPath(attribute.Value.Replace('\\', '/'), directory.FullName) == path;
+        }
+
+        return false;
     }
 
     internal static string StatelessReason(JsonObject reviewed, string? content)

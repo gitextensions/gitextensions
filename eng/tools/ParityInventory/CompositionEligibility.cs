@@ -35,12 +35,12 @@ internal static partial class CompositionEligibility
         "AppPlatform", "ApplicationActivation", "Clipboard", "ClipboardUtil", "DllImport", "DllImportAttribute", "FileSystem",
         "FileSystemAvatarCache", "FileSystemPath", "FileSystemWatcher", "ForceActivate", "GetEnvironmentVariable", "GetFolderPath", "GetTempFileName", "GetTempPath", "GitExecutable", "HostGitExecutable",
         "IClipboard", "IFileSystem", "IHostProcessLauncher", "ILocalFileSystem", "IStorageProvider",
-        "Launcher", "LibSecret", "LibraryImport", "LibraryImportAttribute", "NativeLibrary", "NativePicker", "OperatingSystem", "OSVersion", "OsShellUtil",
+        "Launcher", "LibSecret", "LibraryImport", "LibraryImportAttribute", "LinuxDesktopBackend", "LocalRepositoryHistory", "NativeLibrary", "NativePicker", "OperatingSystem", "OSVersion", "OsShellUtil",
         "OpenFolder", "OpenUri", "OpenUrl", "OSPlatform", "PlatformHandle", "PlatformID", "PlatformImpl", "PlatformServices", "PlatformSettings",
         "Plink", "ProcessStartInfo", "PuttyTools",
         "RunDetached", "RunGitCmd", "RunGitCommand", "RunGitCommandAsync", "RuntimeInformation", "RuntimePlatform", "ShellExecute", "SpecialFolder", "StartProcess",
         "ScreenFromWindow", "Screens", "SetEnvironmentVariable", "ShellCatalog", "StorageProvider", "SupportedOSPlatform", "SupportedOSPlatformAttribute",
-        "TaskbarManager", "TerminalLauncher", "Topmost", "TryGetPlatformHandle", "UnsupportedOSPlatform", "UnsupportedOSPlatformAttribute", "WindowsIdentity", "WindowsPrincipal",
+        "TaskbarManager", "TaskbarProgress", "TerminalLauncher", "Topmost", "TryGetPlatformHandle", "UnsupportedOSPlatform", "UnsupportedOSPlatformAttribute", "WindowsIdentity", "WindowsPrincipal",
     };
 
     private static readonly HashSet<string> NativeTypes = new(StringComparer.Ordinal)
@@ -48,6 +48,16 @@ internal static partial class CompositionEligibility
         "Directory", "DirectoryInfo", "DriveInfo", "File", "FileInfo", "FileStream",
         "FileSystemInfo", "Graphics", "Path", "Process", "Registry", "RegistryKey", "Screen", "StreamReader", "StreamWriter",
     };
+
+    // The structural sweep compares same-named types. A record, enum or renamed type may still
+    // supply its entire platform surface in a single non-partial declaration.
+    internal static bool IsSelfContainedDeclaration(string text)
+    {
+        CompilationUnitSyntax unit = CSharpSyntaxTree.ParseText(text).GetCompilationUnitRoot();
+        return !unit.ContainsDiagnostics && !unit.ContainsDirectives
+            && unit.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().ToArray() is [var declaration]
+            && !declaration.Modifiers.Any(SyntaxKind.PartialKeyword);
+    }
 
     internal static CompositionDecision Check(
         IReadOnlyDictionary<string, string> files,

@@ -16,6 +16,31 @@ public sealed class CompositionEligibilityTests
     };
     private static readonly HashSet<string> _mappedViews = new(["SimplePrompt", "QuickGitRefSelector"], StringComparer.Ordinal);
 
+    [TestCase("record Value(int X);", true)]
+    [TestCase("enum Operation { Add, Remove }", true)]
+    [TestCase("class Owner { void Call() => File.Delete(path); }", true)]
+    [TestCase("partial class Owner { }", false)]
+    [TestCase("class Owner { } class View { }", false)]
+    [TestCase("class Owner {", false)]
+    [TestCase("#if WINDOWS\nclass Owner { }\n#endif", false)]
+    [TestCase("", false)]
+    public void Single_file_analysis_should_reject_incomplete_or_conditional_types(string code, bool expected)
+        => CompositionEligibility.IsSelfContainedDeclaration(code).Should().Be(expected);
+
+    [Test]
+    public void Check_should_require_routes_at_host_and_desktop_calls()
+    {
+        CompositionDecision decision = Check("<Button />", """
+            class View
+            {
+                void ActivateHistory() => LocalRepositoryHistory.Manager.SaveRecentHistoryAsync([]);
+                bool Supported => LinuxDesktopBackend.SupportsProgrammaticPositioning;
+                void Clear() => TaskbarProgress.Clear();
+            }
+            """);
+        decision.PlatformSites.Select(site => site.Api).Should().Equal("LocalRepositoryHistory", "LinuxDesktopBackend", "TaskbarProgress");
+    }
+
     [Test]
     public void Check_should_keep_individual_platform_calls_and_distinguish_conditional_operands()
     {

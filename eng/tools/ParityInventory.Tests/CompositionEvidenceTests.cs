@@ -15,6 +15,27 @@ public sealed class CompositionEvidenceTests
     private const string FixtureHead = "0123456789abcdef0123456789abcdef01234567";
     private const string FamilyPath = "families.json";
 
+    [TestCase("", "Source.cs", "Link.cs", true)]
+    [TestCase("", "Other.cs", "Link.cs", false)]
+    [TestCase("", "Source.cs", "Other.cs", false)]
+    [TestCase("Condition='false'", "Source.cs", "Link.cs", false)]
+    [TestCase("Exclude='**/*'", "Source.cs", "Link.cs", false)]
+    public void Compile_link_should_identify_the_same_physical_and_logical_files(string attributes, string file, string link, bool expected)
+    {
+        using TemporaryDirectory temporary = new();
+        string project = Directory.CreateDirectory(Path.Combine(temporary.Path, "Project")).FullName;
+        File.WriteAllText(Path.Combine(temporary.Path, "Source.cs"), "class Source { }");
+        File.WriteAllText(Path.Combine(project, "Project.csproj"), $"""
+            <Project>
+              <ItemGroup>
+                <Compile Include="..\{file}" Link="Folder\{link}" {attributes} />
+              </ItemGroup>
+            </Project>
+            """);
+        CompositionRunner.HasCompileLink(temporary.Path, "Source.cs", "Project/Folder/Link.cs").Should().Be(expected);
+        CompositionRunner.HasCompileLink(temporary.Path, "Absent.cs", "Project/Folder/Link.cs").Should().BeFalse();
+    }
+
     [TestCase("unchanged")]
     [TestCase("changed source")]
     [TestCase("changed twin")]
