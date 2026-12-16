@@ -371,6 +371,7 @@ public sealed partial class PreviewabilityTests
                 "GitUI.SettingControlBindings.SettingControlBindingsCaptureSurface" => "#numberTextControl disabled background GitExtensionsControlBackgroundBrush",
                 "Dashboard.axaml" => "DashboardLinkLabel# caption pressed GitExtensionsDashboardLinkActiveBrush",
                 "UserRepositoriesList.axaml" => "#listView1 selected tile GitExtensionsDashboardStartBackgroundBrush",
+                "FormDiff.axaml" or "FormLog.axaml" => "FileViewerTextArea# focused selection GitExtensionsSelectionBackgroundBrush",
                 "FormStash.axaml" => "#StashMessage disabled foreground GitExtensionsDisabledForegroundBrush",
                 "FormCommitTemplateSettings.axaml" => "#_NO_TRANSLATE_textBoxCommitTemplateName disabled background GitExtensionsControlBackgroundBrush",
                 "RevisionGpgInfoControl.axaml" => "#txtCommitGpgInfo read only GitExtensionsNativeDisabledEditBackgroundBrush",
@@ -1084,6 +1085,30 @@ public sealed partial class PreviewabilityTests
         {
             host.Close();
         }
+    }
+
+    [AvaloniaTest]
+    [TestCase("")]
+    [TestCase("replacement")]
+    public void State_driver_should_measure_the_viewer_after_a_pending_load(string next)
+    {
+        FileViewerTextEditor editor = new() { IsReadOnly = true, Height = 80, Classes = { "gitextensions-diff-editor" } };
+        Button before = new() { Content = "Previous" };
+        StackPanel content = new() { Children = { before, editor } };
+        using InitializedTestForm form = new() { Content = content, Width = 480, Height = 360 };
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        before.Focus();
+        editor.TextArea.GotFocus += (_, _) => Dispatcher.UIThread.Post(() => editor.Text = next);
+
+        ComponentStateDriver driver = new(form);
+        driver.Inspect(content);
+
+        driver.Issues.Should().BeEmpty();
+        driver.Checks.Should().Contain(entry => entry.Contains("focused selection GitExtensionsSelectionBackgroundBrush"));
+        driver.Checks.Should().Contain(entry => entry.Contains("unfocused selection GitExtensionsSelectionBackgroundBrush"));
+        editor.IsReadOnly.Should().BeTrue();
+        editor.Text.Should().Be(next);
     }
 
     [AvaloniaTest]
