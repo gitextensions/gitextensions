@@ -184,6 +184,7 @@
            HotTrack used by the owner-drawn repository branch names. -->
       <SolidColorBrush x:Key="GitExtensionsNativeListGroupHeadingBrush" Color="#003399" />
       <SolidColorBrush x:Key="GitExtensionsNativeLinkActiveBrush" Color="Red" />
+      <SolidColorBrush x:Key="GitExtensionsDashboardLinkActiveBrush" Color="Red" />
       <SolidColorBrush x:Key="GitExtensionsEditorSearchResultsBrush" Color="Yellow" />
       <SolidColorBrush x:Key="GitExtensionsNativeLinkForegroundBrush" Color="Blue" />
       <SolidColorBrush x:Key="GitExtensionsChecklistStatusHoverBrush" Color="#C0C0FF" />

@@ -13,7 +13,6 @@ using GitUI.Compat;
 using GitUI.Theming;
 using GitUIPluginInterfaces;
 using Color = System.Drawing.Color;
-using MediaColor = Avalonia.Media.Color;
 
 namespace GitUI.UserControls.RevisionGrid.Columns;
 
@@ -25,7 +24,7 @@ internal sealed class BuildStatusColumnProvider : ColumnProvider
     private readonly Func<IGitModule?> _module;
 
     // Increase contrast to selected rows (adapted to theme at use)
-    private readonly Color _lightBlue = Color.FromArgb(130, 180, 240);
+    private readonly Color _lightBlue = AvaloniaThemeResources.BuildInProgressSelected;
 
     public BuildStatusColumnProvider(Action<GitRevision> openBuildReport, Func<IGitModule?> module)
         : base("Build Status", new GridLength(150), minimumWidth: 16, resizable: true)
@@ -135,9 +134,8 @@ internal sealed class BuildStatusColumnProvider : ColumnProvider
                     break;
             }
 
-            Color resolved = customColor.AdaptForeColor(GetResolvedBackColor());
-            MediaColor color = AvaloniaThemeResources.ToMediaColor(resolved);
-            return new SolidColorBrush(color);
+            // Avalonia keeps the adapted status brushes in the shared theme dictionary.
+            return AvaloniaThemeResources.BuildStatusBrush(customColor, GetResolvedBackColor());
         }
 
         Color GetResolvedBackColor()

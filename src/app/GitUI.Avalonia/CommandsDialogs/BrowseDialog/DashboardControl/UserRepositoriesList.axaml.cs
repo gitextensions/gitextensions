@@ -80,9 +80,9 @@ public partial class UserRepositoriesList : GitExtensionsControl
     private Color _searchBackColor = AvaloniaThemeResources.ToMediaColor(DashboardTheme.Light.SearchBackColor);
     private Color _foreColor = AvaloniaThemeResources.ToMediaColor(DashboardTheme.Light.PrimaryText);
     private Brush _foreColorBrush;
-    private Brush _branchNameColorBrush = new SolidColorBrush(DefaultBranchNameColor);
-    private Brush _favouriteColorBrush = new SolidColorBrush(DefaultFavouriteColor);
-    private Brush _hoverColorBrush = new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(DashboardTheme.Light.StartBackColor));
+    private Brush _branchNameColorBrush = AvaloniaThemeResources.DashboardBrush("Branch", DefaultBranchNameColor);
+    private Brush _favouriteColorBrush = AvaloniaThemeResources.DashboardBrush("LinkHoverForeground", DefaultFavouriteColor);
+    private Brush _hoverColorBrush = AvaloniaThemeResources.DashboardBrush("StartBackground", AvaloniaThemeResources.ToMediaColor(DashboardTheme.Light.StartBackColor));
     private ListBoxItem? _hoveredItem;
     private readonly RepositoryGroupItem _lvgRecentRepositories;
     private bool _hasInvalidRepos;
@@ -119,11 +119,11 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
         mnuTop.Items.Clear();
         _lvgRecentRepositories = new RepositoryGroupItem(_groupRecentRepositories.Text, isRecentGroup: true, repositoryCount: 0);
-        _foreColorBrush = new SolidColorBrush(_foreColor);
+        _foreColorBrush = AvaloniaThemeResources.DashboardBrush("LinkForeground", _foreColor);
         Foreground = _foreColorBrush;
-        listView1.Foreground = _foreColorBrush;
+        Resources["DashboardRepositoryTextBrush"] = _foreColorBrush;
+        Resources["DashboardRepositoryBranchBrush"] = _branchNameColorBrush;
         menuStripRecentMenu.Foreground = _foreColorBrush;
-        mnuTop.Foreground = _foreColorBrush;
         Focusable = true;
         GotFocus += (_, e) =>
         {
@@ -144,13 +144,18 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
         // Apply owned defaults even when the first theme assignment equals a backing field;
         // the source Designer has already painted these properties before its setters run.
-        lblRecentRepositories.Foreground = new SolidColorBrush(_headerColor);
-        pnlHeader.Background = new SolidColorBrush(_headerBackColor);
-        Background = new SolidColorBrush(_mainBackColor);
-        listView1.Background = new SolidColorBrush(_mainBackColor);
-        menuStripRecentMenu.Background = new SolidColorBrush(_mainBackColor);
+        lblRecentRepositories.Foreground = AvaloniaThemeResources.DashboardBrush("Heading", _headerColor);
+        pnlHeader.Background = AvaloniaThemeResources.DashboardBrush("HeaderBackground", _headerBackColor);
+        Background = AvaloniaThemeResources.DashboardBrush("WindowBackground", _mainBackColor);
+        listView1.Background = AvaloniaThemeResources.DashboardBrush("WindowBackground", _mainBackColor);
+        menuStripRecentMenu.Background = AvaloniaThemeResources.DashboardBrush("WindowBackground", _mainBackColor);
         mnuTop.Background = menuStripRecentMenu.Background;
-        textBoxSearch.Background = new SolidColorBrush(_searchBackColor);
+        textBoxSearch.Background = AvaloniaThemeResources.DashboardBrush("SearchBackground", _searchBackColor);
+        if (GitUI.Theming.ThemeModule.Settings.Theme.SystemColorMode == GitExtensions.Shims.WinForms.SystemColorMode.Dark)
+        {
+            AvaloniaThemeResources.ApplyRepositoryColors(this, DashboardTheme.Dark);
+        }
+
         listView1.AddColumns(clmhdrPath, clmhdrBranch, clmhdrCategory);
         listView1.ItemTemplate = new FuncDataTemplate<object>(
             (item, _) => listView1_DrawItem(item),
@@ -202,14 +207,14 @@ public partial class UserRepositoriesList : GitExtensionsControl
     public Color BranchNameColor
     {
         get => _branchNameColor;
-        set => SetAppearance(ref _branchNameColor, ref _branchNameColorBrush, value);
+        set => SetAppearance(ref _branchNameColor, ref _branchNameColorBrush, value, "Branch");
     }
 
     [Category("Appearance")]
     public Color FavouriteColor
     {
         get => _favouriteColor;
-        set => SetAppearance(ref _favouriteColor, ref _favouriteColorBrush, value);
+        set => SetAppearance(ref _favouriteColor, ref _favouriteColorBrush, value, "LinkHoverForeground");
     }
 
     [Category("Appearance")]
@@ -218,12 +223,12 @@ public partial class UserRepositoriesList : GitExtensionsControl
         get => _foreColor;
         set
         {
-            SetAppearance(ref _foreColor, ref _foreColorBrush, value);
+            SetAppearance(ref _foreColor, ref _foreColorBrush, value, "LinkForeground");
 
             // Avalonia's Menu style supplies a local palette instead of inheriting its
             // owning control's foreground as the source MenuStrip does.
             menuStripRecentMenu.Foreground = _foreColorBrush;
-            mnuTop.Foreground = _foreColorBrush;
+            Foreground = _foreColorBrush;
         }
     }
 
@@ -239,7 +244,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
             }
 
             _headerColor = value;
-            lblRecentRepositories.Foreground = new SolidColorBrush(value);
+            lblRecentRepositories.Foreground = AvaloniaThemeResources.DashboardBrush("Heading", value);
         }
     }
 
@@ -255,7 +260,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
             }
 
             _headerBackColor = value;
-            pnlHeader.Background = new SolidColorBrush(value);
+            pnlHeader.Background = AvaloniaThemeResources.DashboardBrush("HeaderBackground", value);
         }
     }
 
@@ -279,7 +284,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
             }
 
             _hoverColor = value;
-            ((SolidColorBrush)_hoverColorBrush).Color = value;
+            _hoverColorBrush = AvaloniaThemeResources.DashboardBrush("StartBackground", value);
             Resources["DashboardRepositoryHoverBrush"] = _hoverColorBrush;
             InvalidateVisual();
         }
@@ -297,8 +302,8 @@ public partial class UserRepositoriesList : GitExtensionsControl
             }
 
             _mainBackColor = value;
-            Background = new SolidColorBrush(value);
-            listView1.Background = new SolidColorBrush(value);
+            Background = AvaloniaThemeResources.DashboardBrush("WindowBackground", value);
+            listView1.Background = AvaloniaThemeResources.DashboardBrush("WindowBackground", value);
             menuStripRecentMenu.Background = listView1.Background;
             mnuTop.Background = listView1.Background;
         }
@@ -316,7 +321,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
             }
 
             _searchBackColor = value;
-            textBoxSearch.Background = new SolidColorBrush(value);
+            textBoxSearch.Background = AvaloniaThemeResources.DashboardBrush("SearchBackground", value);
         }
     }
 
@@ -698,7 +703,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
                 repository.Text,
                 AppSettings.Font,
                 (float)Math.Max(1, row.Width - 2 - image.Width - 2)),
-            Foreground = _foreColorBrush,
+            [!TextBlock.ForegroundProperty] = new DynamicResourceExtension("DashboardRepositoryTextBrush"),
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
 
@@ -707,7 +712,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
         path.Height = WinFormsTextMeasurer.MeasureTextRenderer(path, repository.Text).Height;
         TextBlock branch = new()
         {
-            Foreground = _branchNameColorBrush,
+            [!TextBlock.ForegroundProperty] = new DynamicResourceExtension("DashboardRepositoryBranchBrush"),
             FontFamily = new FontFamily(_secondaryFont.Name),
             FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(_secondaryFont.Size),
             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -743,7 +748,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
         }
     }
 
-    private void SetAppearance(ref Color field, ref Brush brush, Color value)
+    private void SetAppearance(ref Color field, ref Brush brush, Color value, string role)
     {
         if (field == value)
         {
@@ -753,8 +758,13 @@ public partial class UserRepositoriesList : GitExtensionsControl
         field = value;
 
         // WinForms repaints existing tiles without changing selection or repository data.
-        // Mutate the retained brush so every realized tile reacts through the same boundary.
-        ((SolidColorBrush)brush).Color = value;
+        // Replace the local resource so realized tiles react without changing other Dashboard instances.
+        brush = AvaloniaThemeResources.DashboardBrush(role, value);
+        if (role is "LinkForeground" or "Branch")
+        {
+            Resources[role == "Branch" ? "DashboardRepositoryBranchBrush" : "DashboardRepositoryTextBrush"] = brush;
+        }
+
         InvalidateVisual();
     }
 

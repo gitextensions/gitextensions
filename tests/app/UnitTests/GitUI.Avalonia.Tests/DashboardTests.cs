@@ -2636,6 +2636,29 @@ public sealed class DashboardTests
         return history;
     }
 
+    // parity-scaffolding: Exercise the real group and tile templates in both the state and theme runs.
+    internal static void PopulatePreview(Control control)
+    {
+        UserRepositoriesList? list = control is Dashboard dashboard ? dashboard.userRepositoriesList : control as UserRepositoriesList;
+        if (list is null)
+        {
+            return;
+        }
+
+        Repository repository = new(@"C:\repos\recent");
+        RepositoryHistorySnapshot snapshot = new(
+            [new RepositoryHistoryEntry(repository, "recent", "main", IsFavourite: false, IsAnchored: false)], []);
+        Initialize(list, CreateController(snapshot), CreateHistory(snapshot));
+        if (control is Dashboard owner)
+        {
+            owner.RefreshContent();
+        }
+        else
+        {
+            list.ShowRecentRepositories(reloadData: false);
+        }
+    }
+
     private static Dashboard CreateDashboard()
     {
         Dashboard dashboard = new();

@@ -27,6 +27,36 @@ namespace GitExtensionsTests;
 public sealed class FrameworkControlParityTests
 {
     [AvaloniaTest]
+    public void Exception_details_grid_should_follow_both_live_column_widths()
+    {
+        BugReporter.ExceptionDetails details = new() { Width = 580, Height = 370 };
+        Window host = Show(ThemeVariant.Light, details);
+        try
+        {
+            ListBox list = details.GetTestAccessor().ExceptionDetailsListView;
+            Check(101, 350);
+            details.PropertyColumnWidth = 148;
+            Check(148, 350);
+            details.InformationColumnWidth = 240;
+            Check(148, 240);
+
+            void Check(double property, double information)
+            {
+                Dispatcher.UIThread.RunJobs();
+                host.UpdateLayout();
+                Canvas grid = (Canvas)AdornerLayer.GetAdorner(list)!;
+                grid.Children.Where(line => line.Bounds.Width == 1).Select(Canvas.GetLeft)
+                    .Should().Equal(property - 1, property + information - 1);
+                grid.Children.Should().Contain(line => line.Bounds.Height == 1 && line.Bounds.Width > 450);
+            }
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public void List_grid_lines_should_follow_columns_and_the_empty_viewport(bool dark)

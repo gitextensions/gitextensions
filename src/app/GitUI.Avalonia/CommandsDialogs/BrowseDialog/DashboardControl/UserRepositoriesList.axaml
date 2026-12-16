@@ -24,6 +24,12 @@
     </ResourceDictionary>
   </UserControl.Resources>
   <UserControl.Styles>
+    <Style Selector="ListBox#listView1:not(:disabled), MenuItem#mnuTop:not(:disabled)">
+      <Setter Property="Foreground" Value="{DynamicResource DashboardRepositoryTextBrush}" />
+    </Style>
+    <Style Selector="Grid.repository-tile-content">
+      <Setter Property="Background" Value="{StaticResource GitExtensionsTransparentBrush}" />
+    </Style>
     <Style Selector="ListBoxItem.repository-tile:pointerover Grid.repository-tile-content,
                      ListBoxItem.repository-tile:selected Grid.repository-tile-content,
                      ListBoxItem.repository-tile:selected:pointerover Grid.repository-tile-content,
@@ -46,6 +52,9 @@
       <Setter Property="Padding" Value="4,1" />
       <Setter Property="Background" Value="{StaticResource GitExtensionsTransparentBrush}" />
       <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.dashboard-group-action:disabled">
+      <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
     </Style>
     <Style Selector="ToggleButton.dashboard-group-toggle /template/ ContentPresenter#PART_ContentPresenter,
                      ToggleButton.dashboard-group-toggle:checked /template/ ContentPresenter#PART_ContentPresenter,
@@ -88,7 +97,6 @@
                            Margin="0">
         <TextBox x:Name="textBoxSearch"
                  Theme="{StaticResource GitExtensionsNativeSearchInputTheme}"
-                 Foreground="{DynamicResource GitExtensionsKnownColorWindowTextBrush}"
                  compat:TranslationCompat.TranslateWatermark="False"
                  Margin="3"
                  Height="23"
@@ -96,7 +104,7 @@
         <controls:NativeListView x:Name="listView1"
                                  Grid.Row="1"
                                  Margin="0,3"
-                                 Background="{DynamicResource ThemeBackgroundBrush}"
+                                 Background="{DynamicResource GitExtensionsWindowBackgroundBrush}"
                                  BorderThickness="0"
                                  Focusable="True"
                                  FocusAdorner="{x:Null}"

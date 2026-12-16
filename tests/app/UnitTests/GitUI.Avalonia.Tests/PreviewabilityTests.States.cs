@@ -1,3 +1,4 @@
+using System.Reactive.Disposables;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Avalonia;
@@ -5,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -15,10 +17,12 @@ using GitCommands;
 using GitCommands.Git;
 using GitCommands.Remotes;
 using GitCommands.Submodules;
+using GitExtensions.Extensibility.BuildServerIntegration;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtUtils.GitUI.Theming;
 using GitUI;
+using GitUI.Avatars;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.RepoHosting;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;
@@ -28,7 +32,9 @@ using GitUI.Editor.Diff;
 using GitUI.LeftPanel;
 using GitUI.LeftPanel.ContextMenu;
 using GitUI.SettingControlBindings;
+using GitUI.UserControls;
 using GitUI.UserControls.RevisionGrid;
+using GitUI.UserControls.RevisionGrid.Columns;
 using GitUIPluginInterfaces;
 using NSubstitute;
 
@@ -37,6 +43,64 @@ namespace GitExtensionsTests;
 // parity-scaffolding: Emit one independent state verdict per view in the isolated designer.
 public sealed partial class PreviewabilityTests
 {
+    // parity-scaffolding: Use the product row template, including optional columns, in both audits.
+    private static IDisposable PopulateRevisionPreview(Control content)
+    {
+        if (content is not RevisionGridControl grid)
+        {
+            return Disposable.Empty;
+        }
+
+        AvatarProvider original = AppSettings.AvatarProvider;
+        AvatarFallbackType fallback = AppSettings.AvatarFallbackType;
+        bool notes = AppSettings.ShowGitNotesColumn;
+        bool avatars = AppSettings.ShowAuthorAvatarColumn;
+        bool text = AppSettings.ShowBuildStatusTextColumn;
+        IDisposable restore = Disposable.Create(() =>
+        {
+            AppSettings.AvatarProvider.Value = original;
+            AppSettings.AvatarFallbackType.Value = fallback;
+            AvatarService.UpdateAvatarProvider();
+            AppSettings.ShowGitNotesColumn.Value = notes;
+            AppSettings.ShowAuthorAvatarColumn.Value = avatars;
+            AppSettings.ShowBuildStatusTextColumn.Value = text;
+        });
+
+        try
+        {
+            AppSettings.AvatarProvider.Value = AvatarProvider.None;
+            AppSettings.AvatarFallbackType.Value = AvatarFallbackType.AuthorInitials;
+            AvatarService.UpdateAvatarProvider();
+            AppSettings.ShowGitNotesColumn.Value = true;
+            AppSettings.ShowAuthorAvatarColumn.Value = true;
+            AppSettings.ShowBuildStatusTextColumn.Value = true;
+            grid.ApplyColumnSettings();
+
+            // Exercise status painting independently of the server integration and its live repository.
+            grid.ColumnProviders.OfType<BuildStatusColumnProvider>().Single().Column.IsVisible = true;
+            grid.GetNativeTestAccessor().SetRevisions(
+            [
+                new GitRevision(ObjectId.Random())
+                {
+                    Author = "Author",
+                    AuthorEmail = "initials@example.invalid",
+                    Subject = "First",
+                    HasMultiLineMessage = true,
+                    Notes = "Note",
+                    BuildStatus = new BuildInfo { Status = BuildStatus.Failure, Description = "Failed" },
+                },
+                new GitRevision(ObjectId.Random()) { Author = "Reviewer", Subject = "Second", Notes = string.Empty },
+            ]);
+            grid.UpdateLayout();
+            return restore;
+        }
+        catch
+        {
+            restore.Dispose();
+            throw;
+        }
+    }
+
     [Test]
     public Task State_audit_should_measure_the_realized_controls_in_each_view() => RunViewAuditAsync(async () =>
     {
@@ -55,18 +119,22 @@ public sealed partial class PreviewabilityTests
                 driver = new ComponentStateDriver(host);
                 if (content is RevisionGridControl grid)
                 {
-                    // Use the product row template. Placeholder ListBoxItems would never create provider cells.
-                    grid.GetNativeTestAccessor().SetRevisions(
-                    [
-                        new GitRevision(ObjectId.Random()) { Author = "Author", Subject = "First", HasMultiLineMessage = true },
-                        new GitRevision(ObjectId.Random()) { Author = "Reviewer", Subject = "Second" },
-                    ]);
-                    host.UpdateLayout();
                     Grid? row = grid._gridView.GetVisualDescendants().OfType<Grid>()
                         .FirstOrDefault(panel => panel.GetType().DeclaringType == typeof(RevisionGridControl)
                             && panel.Children.Count == grid.ColumnProviders.Count);
                     if (row is not null)
                     {
+                        MultilineIndicator? indicator = row.GetVisualDescendants().OfType<MultilineIndicator>()
+                            .FirstOrDefault(item => item.IsEffectivelyVisible && item.Bounds.Width > 0 && item.Bounds.Height > 0);
+                        if (indicator is not null)
+                        {
+                            indicator.UpdateAvailableWidth(0);
+                            indicator.IsVisible.Should().BeFalse();
+                            indicator.UpdateAvailableWidth(indicator.Width * 3);
+                            indicator.IsVisible.Should().BeTrue();
+                            owners.Add(indicator.GetType().FullName!);
+                        }
+
                         foreach (var provider in grid.ColumnProviders)
                         {
                             if (row.Children[provider.Index] is { IsEffectivelyVisible: true, Bounds.Width: > 0, Bounds.Height: > 0 })
@@ -79,6 +147,31 @@ public sealed partial class PreviewabilityTests
                 }
 
                 driver.Inspect(content);
+                if (view.ViewType == typeof(FormPull))
+                {
+                    // FormPull uses both scopes. Observe the live window and its command through a nested wait.
+                    Button command = content.GetVisualDescendants().OfType<Button>().First(button => button.IsEffectivelyEnabled && button.IsEffectivelyVisible);
+                    Cursor? initial = host.Cursor;
+                    using Cursor wait = new(StandardCursorType.Wait);
+                    using (FormBusyScope.Enter(host, wait))
+                    {
+                        host.IsEnabled.Should().BeFalse();
+                        command.IsEffectivelyEnabled.Should().BeFalse();
+                        host.Cursor.Should().BeSameAs(wait);
+                        using (WaitCursorScope.Enter(null, host))
+                        {
+                            host.Cursor.Should().NotBeNull().And.NotBeSameAs(wait);
+                        }
+
+                        host.Cursor.Should().BeSameAs(wait);
+                    }
+
+                    host.Cursor.Should().BeSameAs(initial);
+                    command.IsEffectivelyEnabled.Should().BeTrue();
+                    owners.Add(typeof(FormBusyScope).FullName!);
+                    owners.Add(typeof(WaitCursorScope).FullName!);
+                }
+
                 if (content is FileViewer viewer)
                 {
                     FileViewerInternal editor = viewer.GetLogicalDescendants().OfType<FileViewerInternal>().Single();
@@ -149,6 +242,8 @@ public sealed partial class PreviewabilityTests
             string? requiredCheck = Path.GetFileName(view.Path) switch
             {
                 "GitUI.SettingControlBindings.SettingControlBindingsCaptureSurface" => "#numberTextControl disabled background GitExtensionsControlBackgroundBrush",
+                "Dashboard.axaml" => "DashboardLinkLabel# caption pressed GitExtensionsDashboardLinkActiveBrush",
+                "UserRepositoriesList.axaml" => "#listView1 selected tile GitExtensionsDashboardStartBackgroundBrush",
                 "FormStash.axaml" => "#StashMessage disabled foreground GitExtensionsDisabledForegroundBrush",
                 "FormCommitTemplateSettings.axaml" => "#_NO_TRANSLATE_textBoxCommitTemplateName disabled background GitExtensionsControlBackgroundBrush",
                 "RevisionGpgInfoControl.axaml" => "#txtCommitGpgInfo read only GitExtensionsNativeDisabledEditBackgroundBrush",
@@ -459,12 +554,22 @@ public sealed partial class PreviewabilityTests
                 return;
             }
 
+            // The decorator belongs to this populated control. Enter commits the keyboard highlight.
+            NativeTreeViewExplorerNavigationDecorator navigation = (NativeTreeViewExplorerNavigationDecorator)typeof(RepoObjectsTree)
+                .GetField("_explorerNavigationDecorator", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(control)!;
+            int activated = 0;
+            TreeViewItem first = tree.GetRealizedContainers().OfType<TreeViewItem>().First();
+            tree.SelectedItem = first;
+            navigation.AfterSelect += (_, _) => activated++;
+            tree.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+            tree.SelectedItem.Should().BeSameAs(first);
+            activated.Should().Be(1);
             ComponentStateDriver driver = new(host);
             driver.Inspect(tree);
             await TestContext.Out.WriteLineAsync("state-audit " + JsonSerializer.Serialize(new
             {
                 Path = pathPrefix + "treeMain",
-                Owners = new[] { typeof(Nodes).FullName },
+                Owners = new[] { typeof(Nodes).FullName, navigation.GetType().FullName },
                 Frame = "passed",
                 driver.Controls,
                 driver.Checked,
