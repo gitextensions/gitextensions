@@ -33,6 +33,11 @@ public partial class FormRecentReposSettings : GitExtensionsForm
         Dispatcher.UIThread.VerifyAccess();
 
         InitializeComponent();
+
+        // The non-AutoSize note contributes its scaled specified width to the two AutoSize columns.
+        double noteWidth = comboMinWidthNote.Width;
+        WinFormsTextMeasurer.ObserveRenderScaling(comboMinWidthNote, () => comboMinWidthNote.Width = noteWidth * RenderScaling);
+
         contextMenuStrip1.Opening += contextMenuStrip1_Opening;
         RecentLB.ContextMenu = contextMenuStrip1;
         TopLB.ItemTemplate = CreateRepositoryTemplate(Repository.RepositoryAnchor.AnchoredInTop);

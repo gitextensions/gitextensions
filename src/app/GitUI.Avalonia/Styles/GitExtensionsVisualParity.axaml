@@ -53,6 +53,7 @@
       <compat:WinFormsFocusAdornerTemplate x:Key="GitExtensionsToggleFocusAdorner" Inset="0.5" IsClipEnabled="False" />
       <converters:PlatformKeyGestureConverter x:Key="GitExtensionsMenuKeyGestureConverter" />
 
+      <SolidColorBrush x:Key="GitExtensionsTaskHeadingBrush" Color="#003399" />
       <!-- TaskDialog uses a command button and immediately reveals its details in the same window. -->
       <ControlTheme x:Key="GitExtensionsTaskExpander" TargetType="Expander">
         <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
@@ -2308,7 +2309,18 @@
     <Setter Property="SelectionBrush" Value="{DynamicResource GitExtensionsNativeEditSelectionBackgroundBrush}" />
     <Setter Property="SelectionForegroundBrush" Value="{DynamicResource GitExtensionsNativeEditSelectionForegroundBrush}" />
   </Style>
-  <Style Selector="Grid.gitextensions-task-content Expander">
+  <Style Selector="Window.gitextensions-task-dialog">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+  </Style>
+  <Style Selector="SelectableTextBlock.gitextensions-task-heading">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsTaskHeadingBrush}" />
+  </Style>
+  <Style Selector="Border.gitextensions-task-footer">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsSectionBorderBrush}" />
+  </Style>
+  <Style Selector="Border.gitextensions-task-footer Expander">
     <Setter Property="Theme" Value="{StaticResource GitExtensionsTaskExpander}" />
   </Style>
 
@@ -2970,6 +2982,10 @@
                    Button.gitextensions-dialog-action[IsDefault=True] /template/ Border#PART_NativeButtonChrome">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeDefaultButtonBorderBrush}" />
   </Style>
+  <!-- Some dialogs route Enter to OK without a WinForms AcceptButton. Only focus gives it the default edge. -->
+  <Style Selector="Button.gitextensions-enter-action[IsDefault=True]:not(:focus) /template/ Border#PART_NativeButtonChrome">
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeButtonBorderBrush}" />
+  </Style>
   <Style Selector="Button.gitextensions-native-dialog-action:pointerover /template/ Border#PART_NativeButtonChrome,
                    Button.gitextensions-dialog-action:pointerover /template/ Border#PART_NativeButtonChrome">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonPointerOverBackgroundBrush}" />
@@ -3292,6 +3308,8 @@
     <Setter Property="IsPressed" Value="True" />
   </Style>
   <Style Selector="Button.gitextensions-command-link">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsXhtmlLinkForegroundBrush}" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
     <Setter Property="Padding" Value="8,5" />
     <Setter Property="HorizontalContentAlignment" Value="Left" />
   </Style>

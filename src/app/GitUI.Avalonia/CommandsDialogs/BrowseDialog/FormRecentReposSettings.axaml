@@ -13,10 +13,10 @@
                          Title="Recent repositories settings">
   <Grid RowDefinitions="*,Auto">
     <Grid Grid.Row="0"
-          ColumnDefinitions="350,*">
+          ColumnDefinitions="Auto,*">
       <Grid x:Name="tableLayoutPanel1"
             Margin="8"
-            ColumnDefinitions="*,Auto"
+            ColumnDefinitions="Auto,Auto"
             RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,*"
             RowSpacing="0">
         <wf:Label x:Name="maxRecentRepositories"
@@ -25,6 +25,7 @@
                   Text="Maximum number of top repositories" />
         <NumericUpDown x:Name="_NO_TRANSLATE_maxRecentRepositories"
                        Grid.Column="1"
+                       HorizontalAlignment="Left"
                        Width="61"
                        Height="23"
                        MinHeight="0"
@@ -39,6 +40,7 @@
         <NumericUpDown x:Name="_NO_TRANSLATE_RecentRepositoriesHistorySize"
                        Grid.Row="1"
                        Grid.Column="1"
+                       HorizontalAlignment="Left"
                        Width="61"
                        Height="23"
                        MinHeight="0"
@@ -49,7 +51,6 @@
 
         <CheckBox x:Name="hideTopRepositoriesFromRecentList"
                   Grid.Row="2"
-                  Grid.ColumnSpan="2"
                   Margin="3"
                   Content="Hide top repositories from recent repositories list" />
         <CheckBox x:Name="sortTopRepos"
@@ -94,6 +95,7 @@
         <NumericUpDown x:Name="comboMinWidthEdit"
                        Grid.Row="6"
                        Grid.Column="1"
+                       HorizontalAlignment="Left"
                        Width="61"
                        Height="23"
                        MinHeight="0"
@@ -102,18 +104,19 @@
         <wf:Label x:Name="comboMinWidthNote"
                   Grid.Row="7"
                   Grid.ColumnSpan="2"
-                  Margin="15,3,3,3"
+                  Margin="3"
+                  Padding="12,0,0,0"
+                  Width="328"
                   TextWrapping="Wrap"
                   Text="NB: The width of the columns helps to visualise how the repository name will be shown in the combobox." />
       </Grid>
 
       <wf:Panel x:Name="comboPanel"
                 Grid.Column="1"
-                Margin="0,8,8,8">
-      <Grid RowDefinitions="Auto,*,Auto,*">
+                Margin="0,0,8,0">
+      <Grid RowDefinitions="Auto,121,Auto,*">
         <wf:Panel x:Name="panel2"
-                  Classes="gitextensions-section"
-                  Padding="4,2">
+                  Padding="3,6,0,0">
           <wf:Label x:Name="TopLabel"
                     Text="Top repositories" />
         </wf:Panel>
@@ -136,8 +139,7 @@
         </ListBox>
         <wf:Panel x:Name="panel3"
                   Grid.Row="2"
-                  Classes="gitextensions-section"
-                  Padding="4,2">
+                  Padding="3,9,0,0">
           <wf:Label x:Name="label1"
                     Text="Recent repositories" />
         </wf:Panel>

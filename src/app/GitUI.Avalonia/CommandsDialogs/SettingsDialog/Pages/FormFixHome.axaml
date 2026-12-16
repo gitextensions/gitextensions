@@ -65,7 +65,7 @@
                 HorizontalAlignment="Right"
                 Orientation="Horizontal">
       <Button x:Name="ok"
-              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action gitextensions-enter-action"
               Height="25"
               Width="130"
               Content="OK"

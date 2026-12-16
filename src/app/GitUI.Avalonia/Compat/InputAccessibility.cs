@@ -5,6 +5,8 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
+using Avalonia.Diagnostics;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
@@ -87,6 +89,59 @@ internal static class InputAccessibility
         foreach (MenuItem item in owner.Items.OfType<MenuItem>())
         {
             ShowMenuAccessKeys(item);
+        }
+    }
+
+    /// <summary>
+    ///  Finds the first enabled Designer tab stop, comparing indices only among siblings.
+    /// </summary>
+    internal static InputElement? FindFirstTabStop(InputElement client)
+    {
+        TopLevel? window = TopLevel.GetTopLevel(client);
+        return FirstIn(client);
+
+        InputElement? FirstIn(InputElement parent)
+        {
+            foreach (InputElement child in Children(parent).OrderBy(item => item.TabIndex))
+            {
+                // Editable combos delegate their tab stop to the template edit.
+                if (child.Focusable && (KeyboardNavigation.GetIsTabStop(child)
+                    || (child is ComboBox { IsEditable: true } && child.GetDiagnostic(KeyboardNavigation.IsTabStopProperty).Priority != BindingPriority.LocalValue)))
+                {
+                    return child;
+                }
+
+                if (FirstIn(child) is { } nested)
+                {
+                    return nested;
+                }
+            }
+
+            return null;
+        }
+
+        IEnumerable<InputElement> Children(InputElement parent)
+        {
+            foreach (InputElement child in parent.GetLogicalChildren().OfType<InputElement>())
+            {
+                if (!child.IsEffectivelyVisible || !child.IsEffectivelyEnabled || TopLevel.GetTopLevel(child) != window)
+                {
+                    continue;
+                }
+
+                if (child.IsSet(InputElement.TabIndexProperty))
+                {
+                    yield return child;
+                }
+                else if (child is not UserControl)
+                {
+                    // AXAML-only layout wrappers have no corresponding WinForms tab scope.
+                    foreach (InputElement nested in Children(child))
+                    {
+                        yield return nested;
+                    }
+                }
+            }
         }
     }
 

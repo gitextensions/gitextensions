@@ -910,6 +910,29 @@ public sealed class WorkingDirectorySelectorTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public void FormRecentReposSettings_should_size_the_columns_from_the_checkbox_and_the_spanning_note()
+    {
+        using AppSettingsTestScope settings = new();
+        using FormRecentReposSettings form = new();
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        double previewWidth = form.TopLB.Bounds.Width;
+        form.TopLB.Bounds.Height.Should().Be(121);
+        form.comboMinWidthEdit.Bounds.Left.Should().BeGreaterThanOrEqualTo(form.hideTopRepositoriesFromRecentList.Bounds.Right);
+
+        form.SetRenderScaling(1.5);
+        Dispatcher.UIThread.RunJobs();
+        form.comboMinWidthNote.Bounds.Width.Should().Be(328 * 1.5);
+        form.TopLB.Bounds.Width.Should().BePositive().And.BeLessThan(previewWidth);
+        form.RecentLB.Bounds.Width.Should().Be(form.TopLB.Bounds.Width);
+
+        form.SetRenderScaling(1);
+        Dispatcher.UIThread.RunJobs();
+        form.TopLB.Bounds.Width.Should().Be(previewWidth);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public void FormRecentReposSettings_should_keep_selected_preview_rows_when_the_width_changes()
     {
         using AppSettingsTestScope settings = new();

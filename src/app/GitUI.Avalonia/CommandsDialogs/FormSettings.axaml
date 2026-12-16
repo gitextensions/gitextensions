@@ -47,7 +47,7 @@
                     Spacing="6"
                     Margin="0,0,3,0">
           <Button x:Name="buttonOk"
-                  Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+                  Classes="gitextensions-dialog-action gitextensions-native-dialog-action gitextensions-enter-action"
                   Width="84"
                   Height="25"
                   Content="OK" />

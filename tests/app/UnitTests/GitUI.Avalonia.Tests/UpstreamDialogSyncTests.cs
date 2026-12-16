@@ -6,6 +6,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommonTestUtils;
@@ -30,6 +31,35 @@ public sealed class UpstreamDialogSyncTests
     {
         AvaloniaSynchronizationContext.InstallIfNeeded();
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+    }
+
+    [AvaloniaTest]
+    public void TaskDialog_should_keep_the_system_palette_and_separate_its_actions()
+    {
+        TaskDialogPage page = new()
+        {
+            Heading = "Operation failed",
+            Buttons = { new TaskDialogCommandLinkButton("Inspect"), TaskDialogButton.Cancel },
+            Verification = new TaskDialogVerificationCheckBox { Text = "Remember" },
+        };
+        using UpstreamTaskDialogObserver observer = new(window =>
+        {
+            window.ActualThemeVariant.Should().Be(ThemeVariant.Light);
+            window.TryFindResource("GitExtensionsWindowBackgroundBrush", ThemeVariant.Light, out object? body).Should().BeTrue();
+            window.Background.Should().BeSameAs(body);
+            window.TryFindResource("GitExtensionsControlBackgroundBrush", ThemeVariant.Light, out object? background).Should().BeTrue();
+            Border footer = window.GetVisualDescendants().OfType<Border>().Single(border => border.Classes.Contains("gitextensions-task-footer"));
+            footer.Background.Should().BeSameAs(background);
+            footer.GetVisualDescendants().OfType<CheckBox>().Should().ContainSingle();
+            Button command = window.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("gitextensions-command-link"));
+            window.TryFindResource("GitExtensionsXhtmlLinkForegroundBrush", ThemeVariant.Light, out object? link).Should().BeTrue();
+            command.Foreground.Should().BeSameAs(link);
+            window.Close();
+        });
+
+        TaskDialog.ShowDialog(owner: null, page).Should().BeSameAs(TaskDialogButton.Cancel);
+        observer.Count.Should().Be(1);
+        observer.Failure.Should().BeNull();
     }
 
     [AvaloniaTest]

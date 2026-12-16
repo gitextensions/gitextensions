@@ -233,7 +233,22 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
         double itemHeight = Math.Max(15 * renderScale, Math.Floor(lineHeight * renderScale)) / renderScale;
         double listHeight = Math.Min(800 / renderScale, itemHeight * (SearchResultList.ItemCount + 1))
             + (2 / renderScale);
+
+        // The native FixedSingle ListBox rounds the client area down to complete rows.
+        // Its requested Font.Height and the item font's text metrics can differ at high DPI.
+        // The system ListBox reports 15, 20 and 25 physical pixels for Segoe UI 9 at 96, 120 and 144 DPI.
+        double defaultRowPixels = renderScale switch
+        {
+            1.25 => 20,
+            1.5 => 25,
+            _ => 15 * renderScale,
+        };
+        double measuredRowPixels = WinFormsTextMeasurer.MeasureTextRenderer(SearchResultList, "0", renderScale).Height * renderScale;
+        double rowPixels = Math.Max(defaultRowPixels, Math.Max(itemHeight * renderScale, Math.Round(measuredRowPixels)));
+        double requestedPixels = Math.Min(800, Math.Max(Math.Ceiling(16 * renderScale), WinFormsGraphicsTextMeasurer.GetFontHeight(SearchResultList, renderScale)) * (SearchResultList.ItemCount + 1));
+        double rows = Math.Max(1, Math.Floor((requestedPixels - 2) / rowPixels));
         SearchResultList.Width = width;
+        SearchResultList.MaxHeight = ((rows * rowPixels) + 2) / renderScale;
         SearchResultList.Height = listHeight;
 
         _onSizeChanged(new AvaloniaSize(width, listHeight + Math.Max(22, SearchTextBox.Bounds.Height)));
