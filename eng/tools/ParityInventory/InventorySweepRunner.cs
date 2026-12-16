@@ -155,6 +155,7 @@ internal static class InventorySweepRunner
             .SelectMany(report => report.DependentFindings)
             .ToArray();
         manifest.ValidateAllApplied(appliedManifestEntries);
+        manifest.ValidateMappingReviews(mappingResults);
         InventorySweepResult result = new()
         {
             SchemaVersion = InventorySweepResult.CurrentSchemaVersion,
