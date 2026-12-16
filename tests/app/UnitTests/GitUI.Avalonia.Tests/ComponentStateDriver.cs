@@ -390,33 +390,16 @@ internal sealed class ComponentStateDriver(Window host)
         string foreground = history || output ? WindowText : "DiffText";
         string background = output ? "NativeProcessOutputBackground" : history ? "NativeDisabledEditBackground" : "DiffEditorBackground";
         bool readOnly = editor.IsReadOnly;
-        int start = editor.SelectionStart;
-        int length = editor.SelectionLength;
-        int offset = editor.CaretOffset;
-        bool empty = editor.Document.TextLength == 0;
         try
         {
-            if (empty)
-            {
-                editor.Document.Insert(0, "a");
-            }
-
             Brush("enabled", editor.Background, background);
             Hover(area, () => Brush("hover", editor.Foreground, foreground), () => Brush("pressed", editor.Foreground, foreground));
             editor.IsReadOnly = true;
             Layout();
             Require(!area.ReadOnlySectionProvider.CanInsert(0), "read only");
             Brush("read only", editor.Foreground, foreground);
-            editor.Select(0, 1);
-            Focus(area, () =>
-            {
-                Require(!area.Selection.IsEmpty, "selected");
-                Brush("focused selection", area.SelectionBrush, "SelectionBackground");
-                Brush("selected text", area.SelectionForeground, "SelectionForeground");
-            });
-            Brush("unfocused selection", area.SelectionBrush, "SelectionBackground");
-            editor.Select(0, 0);
-            Require(area.Selection.IsEmpty, "unselected");
+            Focus(area, () => CheckSelection(focused: true));
+            CheckSelection(focused: false);
             editor.IsReadOnly = false;
             Require(area.ReadOnlySectionProvider.CanInsert(0), "editable");
             Brush("editable", editor.Foreground, foreground);
@@ -428,13 +411,42 @@ internal sealed class ComponentStateDriver(Window host)
         finally
         {
             editor.IsReadOnly = readOnly;
-            if (empty)
-            {
-                editor.Document.Remove(0, 1);
-            }
+        }
 
-            editor.Select(start, length);
-            editor.CaretOffset = offset;
+        return;
+
+        void CheckSelection(bool focused)
+        {
+            // Layout and focus pump the dispatcher. A pending diff can replace the document in either.
+            // Borrow and restore the current selection without dispatching other work in between.
+            int start = editor.SelectionStart;
+            int length = editor.SelectionLength;
+            int offset = editor.CaretOffset;
+            bool empty = editor.Document.TextLength == 0;
+            try
+            {
+                if (empty)
+                {
+                    editor.Document.Insert(0, "a");
+                }
+
+                editor.Select(0, 1);
+                Require(!area.Selection.IsEmpty && area.IsKeyboardFocusWithin == focused, "selected");
+                Brush(focused ? "focused selection" : "unfocused selection", area.SelectionBrush, "SelectionBackground");
+                Brush("selected text", area.SelectionForeground, "SelectionForeground");
+                editor.Select(0, 0);
+                Require(area.Selection.IsEmpty, "unselected");
+            }
+            finally
+            {
+                if (empty)
+                {
+                    editor.Document.Remove(0, 1);
+                }
+
+                editor.Select(start, length);
+                editor.CaretOffset = offset;
+            }
         }
     }
 
