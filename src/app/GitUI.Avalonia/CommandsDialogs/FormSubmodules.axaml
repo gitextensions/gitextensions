@@ -49,7 +49,7 @@
           Grid.Column="2"
           RowDefinitions="*,Auto">
       <HeaderedContentControl x:Name="groupBox1"
-                              Classes="gitextensions-group-box"
+                              Classes="gitextensions-group-box gitextensions-native-group-border"
                               Margin="3"
                               Header="Details">
         <Grid x:Name="tableLayoutPanel1"

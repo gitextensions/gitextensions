@@ -1736,7 +1736,8 @@ internal sealed class ComponentStateDriver(Window host)
                         Brush("disabled glyph", Glyph(), toggle is RadioButton ? "NativeRadioInactiveCenter" : "NativeToggleDisabledGlyph");
                     }
 
-                    Brush("disabled caption", toggle.Foreground, "NativeToggleDisabledText");
+                    Brush("disabled caption", toggle.Foreground, toggle.Classes.Contains("gitextensions-native-disabled-caption")
+                        ? "KnownColorControlDark" : "NativeToggleDisabledText");
                     Brush("disabled indicator", indicator.Background, marked ? "NativeToggleDisabledFill"
                         : toggle is RadioButton ? "NativeRadioUncheckedDisabled" : ControlBackground);
                 });

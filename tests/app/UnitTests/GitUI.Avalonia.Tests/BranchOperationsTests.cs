@@ -896,6 +896,8 @@ public sealed class BranchOperationsTests
         accessor.Branches.Should().NotBeNull();
         accessor.Ok.Should().NotBeNull();
         accessor.Cancel.Should().NotBeNull();
+        accessor.Ok.IsDefault.Should().BeTrue();
+        accessor.Cancel.IsCancel.Should().BeTrue();
         accessor.ForceReset.Should().NotBeNull();
         accessor.CheckoutBranch.Should().NotBeNull();
     }

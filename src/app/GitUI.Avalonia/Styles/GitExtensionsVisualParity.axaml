@@ -1535,6 +1535,9 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleDisabledBorderBrush}" />
   </Style>
+  <Style Selector="CheckBox.gitextensions-native-disabled-caption:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
+  </Style>
   <Style Selector="RadioButton:disabled:not(:checked) /template/ Border#PART_Indicator">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeRadioUncheckedDisabledBrush}" />
   </Style>

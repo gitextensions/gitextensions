@@ -88,7 +88,8 @@
                 Height="25"
                 MinHeight="0"
                 Margin="0,3"
-                Content="OK" />
+                Content="OK"
+                IsDefault="True" />
         <Button x:Name="Cancel"
                 Classes="gitextensions-dialog-action"
                 Grid.Column="3"
