@@ -2222,6 +2222,7 @@ public sealed class FormBrowseTests
                     try
                     {
                         dialog.Owner.Should().BeSameAs(form);
+                        dialog.FindControl<Button>("ok")!.IsDefault.Should().BeTrue();
                         RadioButton other = dialog.FindControl<RadioButton>("otherHome")!;
                         TextBox folder = dialog.FindControl<TextBox>("otherHomeDir")!;
                         if (verifyLoaded)

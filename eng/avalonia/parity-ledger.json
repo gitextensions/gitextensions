@@ -22913,14 +22913,15 @@
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
             "eng/avalonia/parity-evidence/run-20261228/paired-review.json",
-            "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/FormFixHome.axaml"
+            "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/FormFixHome.axaml",
+            "eng/avalonia/parity-evidence/run-20261228/home-review.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
-          "findingCount": 1,
-          "note": "light 100%: Other, path and folder action now align. OK retains a blue focus rim in the port."
+          "findingCount": 2,
+          "note": "Both native pairs retain a different OK border after restoring Enter. It is blue instead of neutral at light 100% and lighter than the reference at dark 150%."
         },
         "behavioralState": {
           "status": "verified",
@@ -23015,14 +23016,15 @@
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
             "eng/avalonia/parity-evidence/run-20261228/paired-review.json",
-            "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/FormFixHome.axaml.cs"
+            "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/FormFixHome.axaml.cs",
+            "eng/avalonia/parity-evidence/run-20261228/home-review.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
-          "findingCount": 1,
-          "note": "light 100%: Other, path and folder action now align. OK retains a blue focus rim in the port."
+          "findingCount": 2,
+          "note": "Both native pairs retain a different OK border after restoring Enter. It is blue instead of neutral at light 100% and lighter than the reference at dark 150%."
         },
         "behavioralState": {
           "status": "verified",

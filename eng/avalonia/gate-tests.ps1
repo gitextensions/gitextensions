@@ -48,27 +48,31 @@ function Merge-TestResults([string]$Destination, [string[]]$Sources, [switch]$Re
     $document.Save($Destination)
 }
 
+function Get-TimeoutSelection([string]$Trx) {
+    # VSTest includes NUnit arguments in the fully qualified name. Match the individual cases.
+    $run = ([xml][IO.File]::ReadAllText($trx)).TestRun
+    $methods = @{}
+    foreach ($definition in $run.TestDefinitions.UnitTest) { $methods[$definition.id] = $definition.TestMethod }
+    foreach ($test in $run.Results.UnitTestResult) {
+        if ($test.outcome -in 'Passed', 'NotExecuted') { continue }
+        # A dedicated child host can crash inside an otherwise completed NUnit run.
+        if ($test.outcome -ne 'Failed' -or
+            $test.Output.InnerText -match 'stack\s*overflow|test\s*host.*(?:crash|abort)|test run (?:was )?aborted|fatal error' -or
+            $test.Output.ErrorInfo.Message -notmatch '^\s*(?:(?:System\.)?TimeoutException\b|Test exceeded Timeout value of \d+ms\b|Timed out\b)') {
+            throw "Non-timeout failure in $($test.testName). See $trx"
+        }
+        $method = $methods[$test.testId]
+        $fullName = "$($method.className).$($method.name)"
+        'FullyQualifiedName=' + ($fullName -replace '([\\()&|=!~])', '\$1')
+    }
+}
+
 function Complete-TestRun([string]$Name, [int]$ExitCode, [int]$Expected, [scriptblock]$Repeat) {
     $trx = Join-Path $runDirectory "$Name.trx"
     $result = Read-Trx $trx $ExitCode
     if (!(Test-AssemblyCompleted $trx)) { throw "Incomplete test run $Name (exit $ExitCode)" }
     if ($result.failed -and $ExitCode -eq 1) {
-        # VSTest includes NUnit arguments in the fully qualified name. Match the individual cases.
-        $run = ([xml][IO.File]::ReadAllText($trx)).TestRun
-        $methods = @{}
-        foreach ($definition in $run.TestDefinitions.UnitTest) { $methods[$definition.id] = $definition.TestMethod }
-        $filters = foreach ($test in $run.Results.UnitTestResult) {
-            if ($test.outcome -in 'Passed', 'NotExecuted') { continue }
-            # A dedicated child host can crash inside an otherwise completed NUnit run.
-            if ($test.outcome -ne 'Failed' -or
-                $test.Output.InnerText -match 'stack\s*overflow|test\s*host.*(?:crash|abort)|test run (?:was )?aborted|fatal error' -or
-                $test.Output.ErrorInfo.Message -notmatch '^\s*(?:(?:System\.)?TimeoutException\b|Test exceeded Timeout value of \d+ms\b|Timed out\b)') {
-                throw "Non-timeout failure in $($test.testName). See $trx"
-            }
-            $method = $methods[$test.testId]
-            $fullName = "$($method.className).$($method.name)"
-            'FullyQualifiedName=' + ($fullName -replace '([\\()&|=!~])', '\$1')
-        }
+        $filters = @(Get-TimeoutSelection $trx)
         $first = Join-Path $runDirectory "$Name-first.trx"
         Copy-Item -LiteralPath $trx -Destination $first
         $attempt = [ordered]@{ name = $Name; first = $result; second = $null }

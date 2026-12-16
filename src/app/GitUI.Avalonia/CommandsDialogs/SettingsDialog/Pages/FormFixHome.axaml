@@ -68,7 +68,8 @@
               Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               Height="25"
               Width="130"
-              Content="OK" />
+              Content="OK"
+              IsDefault="True" />
     </StackPanel>
   </Grid>
 </Window>

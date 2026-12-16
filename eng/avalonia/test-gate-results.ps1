@@ -57,6 +57,11 @@ try {
     }
     foreach ($message in 'Expected 2 but found 1', 'Stack overflow.', 'Timed out. Test host process crashed', 'Test Run Aborted.', '') {
         Write-Case blocked A Failed $message
+        try {
+            Get-TimeoutSelection "$runDirectory/blocked.trx"
+            throw 'A serial host accepted a non-timeout failure.'
+        }
+        catch { if ($_ -notmatch 'Non-timeout failure') { throw } }
         Merge-TestResults $trx @("$runDirectory/blocked.trx", $paths[1])
         try {
             Complete-TestRun combined 1 2 { throw 'Unexpected retry.' }
